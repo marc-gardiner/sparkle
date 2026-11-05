@@ -1,0 +1,51 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the quality baseline: the probe's QUALITY section, --covered, and ignite's first picture (19.5.0; Phase 87 Wave 3c; docs/quality-programme-design.md § 26).
+no-quality-section	templates/sparkle-probe.sh	echo "=== QUALITY ==="	echo "=== QUALITIES ==="	tests/templates/sparkle-probe
+none-not-printed	templates/sparkle-probe.sh	[ "$qfound" = 0 ] && echo "covered: (none)"	<EMPTY>	tests/templates/sparkle-probe
+coveragerc-missed	templates/sparkle-probe.sh	for f in .coveragerc .coveragerc.toml; do	for f in .coveragerc.toml; do	tests/templates/sparkle-probe
+setup-cfg-coverage-missed	templates/sparkle-probe.sh	has "$f" '^\[coverage:'	has "$f" '^\[coverge:'	tests/templates/sparkle-probe
+pyproject-coverage-unconditional	templates/sparkle-probe.sh	has pyproject.toml '^\[tool\.coverage' && covered diff-coverage pyproject.toml	[ -f pyproject.toml ] && covered diff-coverage pyproject.toml	tests/templates/sparkle-probe
+jest-no-threshold-needed	templates/sparkle-probe.sh	has "$f" 'coverageThreshold' && covered diff-coverage "$f"	[ -f "$f" ] && covered diff-coverage "$f"	tests/templates/sparkle-probe
+vitest-missed	templates/sparkle-probe.sh	has "$f" 'thresholds' && covered diff-coverage "$f"	has "$f" 'thresholdz' && covered diff-coverage "$f"	tests/templates/sparkle-probe
+nyc-no-check-needed	templates/sparkle-probe.sh	has "$f" 'check-coverage|checkCoverage' && covered diff-coverage "$f"	[ -f "$f" ] && covered diff-coverage "$f"	tests/templates/sparkle-probe
+package-json-threshold-missed	templates/sparkle-probe.sh	has package.json '"(coverageThreshold|check-coverage|checkCoverage)"' && covered diff-coverage package.json	<EMPTY>	tests/templates/sparkle-probe
+codecov-root-only	templates/sparkle-probe.sh	for d in . dev .github; do	for d in .; do	tests/templates/sparkle-probe
+dependabot-anywhere	templates/sparkle-probe.sh	[ -f .github/dependabot.yml ] && covered supply-chain .github/dependabot.yml	[ -f dependabot.yml ] && covered supply-chain dependabot.yml	tests/templates/sparkle-probe
+renovate-github-json5-missed	templates/sparkle-probe.sh	.github/renovate.json .github/renovate.jsonc .github/renovate.json5	.github/renovate.json .github/renovate.jsonc	tests/templates/sparkle-probe
+renovaterc-missed	templates/sparkle-probe.sh	.renovaterc .renovaterc.json 	.renovaterc.json 	tests/templates/sparkle-probe
+lint-one-dimension	templates/sparkle-probe.sh	lint() { covered readability-complexity "$1"; covered code-smells "$1"; }	lint() { covered readability-complexity "$1"; }	tests/templates/sparkle-probe
+eslint-flat-missed	templates/sparkle-probe.sh	for f in eslint.config.js eslint.config.mjs 	for f in eslint.config.js eslint.config.mjz 	tests/templates/sparkle-probe
+eslintrc-json-missed	templates/sparkle-probe.sh	.eslintrc.yml .eslintrc.json 	.eslintrc.yml 	tests/templates/sparkle-probe
+ruff-pyproject-unconditional	templates/sparkle-probe.sh	has pyproject.toml '^\[tool\.(ruff|pylint)' && lint pyproject.toml	[ -f pyproject.toml ] && lint pyproject.toml	tests/templates/sparkle-probe
+flake8-section-missed	templates/sparkle-probe.sh	has "$f" '^\[(flake8\]|pylint\.)'	has "$f" '^\[(flake9\]|pylint\.)'	tests/templates/sparkle-probe
+pylintrc-missed	templates/sparkle-probe.sh	pylintrc .pylintrc pylintrc.toml	pylintrc pylintrc.toml	tests/templates/sparkle-probe
+golangci-missed	templates/sparkle-probe.sh	.golangci.yml .golangci.yaml	.golangci.yaml	tests/templates/sparkle-probe
+rubocop-missed	templates/sparkle-probe.sh	.golangci.json .rubocop.yml; do	.golangci.json; do	tests/templates/sparkle-probe
+oas-no-surface	templates/sparkle-probe.sh	echo "surface: api $f"	<EMPTY>	tests/templates/sparkle-probe
+oas-not-covered	templates/sparkle-probe.sh	    covered api-compatibility "$f"	    :	tests/templates/sparkle-probe
+oas-json-missed	templates/sparkle-probe.sh	"(openapi|swagger)"[[:space:]]*:	"(openapix)"[[:space:]]*:	tests/templates/sparkle-probe
+oas-swagger-yaml-missed	templates/sparkle-probe.sh	'^(openapi|swagger):|	'^(openapi):|	tests/templates/sparkle-probe
+oas-unanchored	templates/sparkle-probe.sh	grep -qE '^(openapi|swagger):|	grep -qE '(openapi|swagger)|	tests/templates/sparkle-probe
+oas-searches-node-modules	templates/sparkle-probe.sh	-name .git -o -name node_modules -o	-name .git -o	tests/templates/sparkle-probe
+covered-still-proposed	scripts/quality-topology-check.sh	[ -n "${COV_BY[$id]+x}" ] && continue	<EMPTY>	tests/scripts/quality-topology-check
+covered-says-nothing-checks	scripts/quality-topology-check.sh	covered outside Sparkle by %s	nothing checks it yet %s	tests/scripts/quality-topology-check
+no-not-a-reading-line	scripts/quality-topology-check.sh	A config file is not a reading: it meets no target and changes no mode:	Covered:	tests/scripts/quality-topology-check
+unknown-id-accepted	scripts/quality-topology-check.sh	taxonomy_in_list "$1" QUALITY_IDS \	true \	tests/scripts/quality-topology-check
+file-reads-every-line	scripts/quality-topology-check.sh	[[ "$line" == "covered: "* ]] || continue	<EMPTY>	tests/scripts/quality-topology-check
+none-read-as-id	scripts/quality-topology-check.sh	[ "$line" = "(none)" ] && continue	<EMPTY>	tests/scripts/quality-topology-check
+second-path-overwrites	scripts/quality-topology-check.sh	COV_BY[$1]="${COV_BY[$1]:+${COV_BY[$1]}, }$2"	COV_BY[$1]="$2"	tests/scripts/quality-topology-check
+pairs-not-read	scripts/quality-topology-check.sh	add_covered "${pr%%=*}" "${pr#*=}"	<EMPTY>	tests/scripts/quality-topology-check
+covered-needs-propose	scripts/quality-topology-check.sh	COVERED="$2"; COVERING=1; PROPOSING=1; shift 2 ;;	COVERED="$2"; COVERING=1; shift 2 ;;	tests/scripts/quality-topology-check
+header-with-no-surface	scripts/quality-topology-check.sh	[ "${#SURF[@]}" -eq 0 ] || printf '  # Proposed	printf '  # Proposed	tests/scripts/quality-topology-check
+neither-file-nor-pairs-accepted	scripts/quality-topology-check.sh	die "$COVERED_USAGE — '$COVERED' is neither"	:	tests/scripts/quality-topology-check
+d-no-reading-rule	context/ignite/quality-topology.md	**A config file never counts as a reading.** It says a tool is set up	It says a tool is set up	tests/context/ignite-baseline
+d-reruns-probe	context/ignite/quality-topology.md	run once at discovery; do not run it again	run it again here	tests/context/ignite-baseline
+propose-without-covered	context/ignite/quality-topology.md	--propose <surface>[,<surface>...] --covered "<id>=<path>[,<id>=<path>...]"	--propose <surface>[,<surface>...]	tests/context/ignite-baseline
+no-profile	context/ignite/quality-topology.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch>	<EMPTY>	tests/context/ignite-baseline
+profile-recomputed	context/ignite/quality-topology.md	do not summarise or recompute it	summarise it	tests/context/ignite-baseline
+list-in-the-picture	context/ignite/quality-topology.md	**A config file never counts as a reading**:	<EMPTY>	tests/context/ignite-baseline
+notes-without-asking	context/ignite/quality-topology.md	Copy this list into .sparkle/quality.md's Notes? [y/N]	Copying this list into .sparkle/quality.md's Notes.	tests/context/ignite-baseline
+no-writes-anyway	context/ignite/quality-topology.md	- **N** → write nothing; the list is shown, not kept.	- **N** → write the notes anyway.	tests/context/ignite-baseline
+note-sets-a-mode	context/ignite/quality-topology.md	Nothing goes under `dimensions:`: a note changes no mode.	Add an entry under `dimensions:` for each.	tests/context/ignite-baseline
+asks-with-nothing-covered	context/ignite/quality-topology.md	profile alone, ask nothing, and the step is done.	profile alone, and ask anyway.	tests/context/ignite-baseline
+flow-no-picture	context/ignite/ignite-flow.md	(`scripts/quality-profile.sh`)	<EMPTY>	tests/context/ignite-baseline
+flow-no-quality-section	context/ignite/ignite-flow.md	(`QUALITY ===`, read by `§ Quality Topology`)	<EMPTY>	tests/context/ignite-baseline

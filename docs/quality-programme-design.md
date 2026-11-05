@@ -1081,3 +1081,85 @@ Further calls, not on the list above:
   than that every target is met.
 - **Tested in a real repo,** the same fixture as § 22's: `tests/scripts/quality-profile.test.sh`
   V1-V13. `tests/mutants/quality-verdict.tsv` breaks each rule above.
+
+## 26. The baseline: what a project already covers (decided 2026-11-05, Wave 3c)
+
+The baseline half of "The verdict and the baseline". Built in 19.5.0 (provisional number): the
+probe records the quality configs a project already has, the topology proposal stops offering
+those dimensions, and ignite shows the first profile beside the list. The verdict half
+(`quality-profile.sh --verdict`) is built separately.
+
+Decided 2026-11-05 (Marc):
+
+- **The probe map.** A coverage config (`.coveragerc`, `[tool.coverage]` in `pyproject.toml`, a
+  jest, vitest, nyc or c8 coverage threshold, `codecov.yml`) → `diff-coverage`;
+  `.github/dependabot.yml` → `supply-chain`; Renovate's config files → `supply-chain`; a lint
+  config (ESLint, Ruff, flake8, Pylint, golangci-lint, RuboCop) → `readability-complexity` and
+  `code-smells`; an OpenAPI file → the existing `api` surface plus `api-compatibility`. All five
+  ids are in `taxonomy://QUALITY_DIMENSIONS` and `context/quality-registry.yaml`.
+- **Where findings go.** The probe stays read-only `KEY: value` output: a new `=== QUALITY ===`
+  section printing `covered: <dimension-id> <path>` lines, on stdout only.
+- **How ignite uses them.** Ignite passes them to `quality-topology-check.sh --propose` with
+  `--covered`, which says "covered outside Sparkle by `<path>`" instead of "nothing checks it
+  yet". At the end of the topology step ignite shows the profile (`scripts/quality-profile.sh`)
+  beside the covered list, and copies the list into `quality.md`'s Notes only on a yes.
+- **A config file never counts as a reading.** It never makes a spoke met, never writes an
+  evidence line, and never changes a mode on its own.
+
+**The file names, and where each comes from.** Every name below is the tool's own documented
+one; a name the docs did not confirm was dropped rather than listed from memory.
+
+| Dimension | Files | Source |
+|---|---|---|
+| `diff-coverage` | `.coveragerc`, `.coveragerc.toml`; `setup.cfg` or `tox.ini` with a `[coverage:` section; `pyproject.toml` with `[tool.coverage` | [coverage.py configuration](https://coverage.readthedocs.io/en/latest/config.html) |
+| `diff-coverage` | `jest.config.{js,ts,mjs,mts,cjs,cts,json}` or `package.json`, holding `coverageThreshold` | [Jest configuration](https://jestjs.io/docs/configuration) (file names; `coverageThreshold`) |
+| `diff-coverage` | `vitest.config.*` or `vite.config.*` (`ts,mts,cts,js,mjs,cjs`) holding `thresholds` | [Vitest config file](https://vitest.dev/config/), [`coverage.thresholds`](https://vitest.dev/config/coverage) |
+| `diff-coverage` | `.nycrc`, `.nycrc.json`, `.nycrc.yaml`, `.nycrc.yml`, `nyc.config.{js,cjs,mjs}`, or `package.json`, holding `check-coverage` | [nyc README](https://github.com/istanbuljs/nyc) (configuration files; `check-coverage`) |
+| `diff-coverage` | `.c8rc`, `.c8rc.json` holding `check-coverage` (c8 also reads `.nycrc`, covered above) | [c8 README](https://github.com/bcoe/c8) |
+| `diff-coverage` | `codecov.yml` or `.codecov.yml`, in the root, `dev/` or `.github/` | [Codecov YAML](https://docs.codecov.com/docs/codecov-yaml) |
+| `supply-chain` | `.github/dependabot.yml` | [Configuring Dependabot version updates](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates) |
+| `supply-chain` | `renovate.json`, `renovate.jsonc`, `renovate.json5`, the same three in `.github/` and `.gitlab/`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.jsonc`, `.renovaterc.json5` | [Renovate configuration options](https://docs.renovatebot.com/configuration-options/) |
+| lint (both) | `eslint.config.{js,mjs,cjs,ts,mts,cts}` | [ESLint configuration files](https://eslint.org/docs/latest/use/configure/configuration-files) |
+| lint (both) | `.eslintrc.{js,cjs,yaml,yml,json}`, `package.json` with `eslintConfig` | [ESLint v8 configuration files](https://eslint.org/docs/v8.x/use/configure/configuration-files) |
+| lint (both) | `ruff.toml`, `.ruff.toml`, `pyproject.toml` with `[tool.ruff` | [Ruff configuration](https://docs.astral.sh/ruff/configuration/) |
+| lint (both) | `.flake8`; `setup.cfg` or `tox.ini` with `[flake8]` | [flake8 configuration](https://flake8.pycqa.org/en/latest/user/configuration.html) |
+| lint (both) | `pylintrc`, `.pylintrc`, `pylintrc.toml`, `.pylintrc.toml`; `pyproject.toml` with `[tool.pylint`; `setup.cfg` or `tox.ini` with `[pylint.` | [Pylint: running Pylint](https://pylint.readthedocs.io/en/latest/user_guide/usage/run.html) |
+| lint (both) | `.golangci.yml`, `.golangci.yaml`, `.golangci.toml`, `.golangci.json` | [golangci-lint configuration file](https://golangci-lint.run/docs/configuration/file/) |
+| lint (both) | `.rubocop.yml` | [RuboCop configuration](https://docs.rubocop.org/rubocop/latest/configuration.html) |
+| `api-compatibility`, and `surface: api` | any `*.json`, `*.yaml` or `*.yml` up to four folders deep whose first 4 KB holds the root `openapi` (or Swagger 2.0 `swagger`) field | [OpenAPI 3.1.0](https://spec.openapis.org/oas/v3.1.0.html) (`openapi` is REQUIRED), [Swagger 2.0](https://spec.openapis.org/oas/v2.0.html) (`swagger` is Required) |
+
+Decisions the record did not settle:
+
+- **My call; flagged.** A config file whose only job is coverage (`.coveragerc`, Codecov's file)
+  counts as soon as it exists. A shared file counts only with its coverage part: coverage.py's
+  section in `pyproject.toml`, `setup.cfg` or `tox.ini`, and, for jest, vitest, nyc and c8, the
+  threshold key (`coverageThreshold`, `thresholds`, `check-coverage`), because Marc's map names
+  "a coverage threshold" for those, and a jest config with no threshold checks nothing. The same
+  rule holds for lint sections in shared files (`[tool.ruff`, `[tool.pylint`, `[flake8]`,
+  `[pylint.`, `eslintConfig`).
+- **My call; flagged.** Dropped for want of a doc that confirms them: `.github/dependabot.yaml`
+  (GitHub's pages name only `.yml`), the extensionless `.eslintrc` (not in the ESLint v8 list),
+  and Renovate's `"renovate"` key in `package.json` (documented, but deprecated). A project
+  using one of them simply gets the old proposal.
+- **My call; flagged.** An OpenAPI document is found by its required root field, not only by
+  the spec's recommended names (`openapi.json`, `openapi.yaml`), because real projects often name
+  it otherwise (`api/petstore.yaml`). The search skips `.git`, `node_modules`, `.venv` and
+  `vendor`, and reads only the first 4 KB of each file, so the probe stays quick.
+- **My call; flagged.** "The existing `api` surface" is printed as its own line,
+  `surface: api <path>`, in the same section, so ignite's surface table (`api`: "an OpenAPI or
+  GraphQL schema") has a file behind it. It is not a `covered:` line: a surface is not coverage.
+- **My call; flagged.** No finding prints `covered: (none)`, the probe's convention for an empty
+  value, and `--covered` skips that line.
+- **My call; flagged.** `--covered` takes either a file (the whole probe output may be passed;
+  only `covered:` lines are read) or `id=path` pairs, comma-separated, which is the form ignite
+  uses, since it holds the probe output in memory. A path holding a comma or `=` cannot be given
+  as a pair; the file form takes it. `--covered` works without `--propose` and then prints only
+  the covered list; it refuses a `quality.md` path and `--effective`, as `--propose` does.
+- **My call; flagged.** A covered dimension is never proposed even when it has a checker and a
+  detected surface, and is listed whatever surfaces were detected (`diff-coverage` and
+  `supply-chain` apply `always`, so no surface ever proposes them). Today no covered dimension
+  has a checker except the two lint ones, which are `advise` by default and never proposed.
+- **My call; flagged.** The profile in § 5 is shown on every path, not only when something is
+  covered; the Notes question is asked only when the list has a line. With no `quality.md` yet, a
+  yes writes one from the template with an empty `dimensions:` list (every default stands) and
+  the notes; the template already says Notes are not machine-read.

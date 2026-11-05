@@ -42,7 +42,7 @@ Run the discovery + environment gather as a **single call** to the probe placed 
 bash .agent-logs/sparkle-probe.sh <metadata_branch>
 ```
 
-This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, and ecosystem manifests. Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
+This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
 
 If `§ Pre-Provision the Deny List` confirmed (or the project already had) `defaultMode: auto`, this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
 
@@ -704,8 +704,11 @@ data store) and from any Non-Functional Requirements group an older product.md f
 shows the result, and writes it, removing that product.md section, only when the human says
 yes. Nothing to propose → it skips silently, and the registry's defaults apply. Then, whatever
 the answer, it offers the CI workflow that topology asks for (`scripts/quality-ci.sh`, with the
-commands build Step 7 runs) and writes it only on yes. Runs on every path, after the Sparkle
-files exist and before the optional setups below.
+commands build Step 7 runs) and writes it only on yes. Last, it shows the sparkle profile
+(`scripts/quality-profile.sh`) beside the config files the probe found covering a dimension
+outside Sparkle, and copies that list into `quality.md`'s Notes only on yes; a config file is
+never a reading. Runs on every path, after the Sparkle files exist and before the optional
+setups below.
 
 ---
 
