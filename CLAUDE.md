@@ -329,7 +329,7 @@ The plugin spawns specialized subagents for complex work:
 The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
-- **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
+- **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/` and the lenses `scripts/quality-lenses.sh` lists: the security checklist, the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
 - **Documentation** - Sparkle file updates
 

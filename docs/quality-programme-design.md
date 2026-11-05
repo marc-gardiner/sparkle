@@ -94,7 +94,8 @@ service code), `code-security`, `naming-glossary`, `test-effectiveness`, `proces
 The registry's default entries add Phase 64's five, each naming its standard: `accessibility`,
 `api-security`, `llm-security`, `latency`, `availability-slo`. Since Wave 2 item 6b (§ 16),
 `api-security` and `llm-security` are enforced by default too, each only when the change has
-that surface, so the default topology is nine.
+that surface, so the default topology is nine. Since 6c, six more are enforced and two advised
+by default, the standards agent's code-quality sections (§ 16): fifteen enforced, two advised.
 
 ## 3. The registry entry
 
@@ -275,7 +276,7 @@ Built in 18.11.0 as `scripts/quality-evidence.sh`.
   guard's exit code (`--guard-exit`) in Step 12's existing second commit, the one that records
   the phase gate.
 - **Which dimensions are listed.** Every one `quality.md` names (any mode), plus every one whose
-  registry default is not `off` (today's seven; nine since § 16), in registry order. The rest are one count,
+  registry default is not `off` (today's seven; seventeen since § 16), in registry order. The rest are one count,
   `quality_off_by_default: <N>`, which the trust package prints as "N other dimensions — off
   by default, not named in quality.md". This keeps the package to one screen.
 - **No-spec tasks get the same lines.** The same script writes them into the `## Quality Steps`
@@ -391,3 +392,44 @@ scripts. A lens loads when any of its dimension's surfaces says yes, and is skip
 one says no. A surface with no fact script yet (`ui`, `data-store`), or a script that could not
 answer, still follows § 7. With `api-security` and `llm-security` enforced by default, the
 default topology is nine, and `quality-topology-check.sh --propose` no longer proposes either.
+
+**6c (built in 18.14.0).** The remaining sections became eight lenses, per the mapping above.
+Applying the defaults rule to each section as it stood:
+
+| Lens | Its section could raise | Default |
+|------|-------------------------|---------|
+| `functional-completeness` (journey compliance) | Blocker ("Journey Compliance is Blocker severity if") | `enforce` |
+| `resource-use` (performance) | Blocker ("Performance issues causing problems") | `enforce` |
+| `fault-tolerance` (error handling) | Blocker ("Security and error handling are non-negotiable") | `enforce` |
+| `operability` (12-factor) | Blocker ("Hardcoded production URLs/endpoints") | `enforce` |
+| `structure-drift` (file organization, architecture) | Blocker ("Guiding Principle violations", "Major architectural violations") | `enforce` |
+| `documentation-accuracy` (API docs and tests) | Blocker ("API Issues are Blocker severity if") | `enforce` |
+| `readability-complexity` (complexity) | Major only | `advise` |
+| `code-smells` (library usage, type safety, idioms, consistency, smells) | Major only ("near-mechanical only — Major, not Blocker") | `advise` |
+
+The default topology is fifteen enforced and two advised. The ledger gains one field per lens,
+named after its dimension (`structure_drift`), which the agent reports on one `Lens results:`
+line and the build session copies; `quality-evidence.sh` reads each. Decisions the record did
+not settle:
+
+- **My call; flagged.** Error handling defaults to `enforce`. Its section named no severity;
+  the agent's Standards Philosophy called error handling "non-negotiable", the same words it
+  used for security. The lens makes an unhandled or swallowed failure Blocker and an unhelpful
+  message Major.
+- **My call; flagged.** The two advise lenses' findings stay Major in either mode, like
+  process-integrity's change scope: their sections never blocked, so `enforce` adds no Blocker,
+  only T-005's criterion. Their ledger value is a count of findings, against threshold `"0"`.
+- **My call; flagged.** The four always-applying enforce lenses (`resource-use`,
+  `fault-tolerance`, `operability`, `structure-drift`) refuse `n/a` in the ledger, as
+  `code-security` does; `functional-completeness` (no journey design) and
+  `documentation-accuracy` (no API work) accept it, with a reason.
+- **My call; flagged.** `evidence` becomes `agent-lens` for the four entries that said `tier0`,
+  and `documentation-accuracy`'s cadence `per-phase`: the lens is the only checker today. A
+  Tier 0 checker (Wave 3a's complexity reading, a docs-drift check) can change them back.
+- **My call; flagged.** The 12-factor configuration anti-patterns 6a already put in the
+  code-security lens stay there. The operability lens carries the section's questions and the
+  hardcoded-configuration smell, and leaves secrets to code-security, so a finding is reported
+  once.
+- **My call; flagged.** The two advise dimensions are not pinned in
+  `tests/quality/default-gates.tsv`, whose rows are the enforced set; `quality-lenses.test.sh`
+  pins that both load, as `advise`, on a project with no `quality.md`.

@@ -5,8 +5,8 @@
 # quality.md says, for each quality dimension the project has a view on, whether it is
 # enforced, only reported, off, or does not apply, and may name a standard, a threshold and a
 # cadence. A dimension the file does not list keeps the registry's default_mode
-# (context/quality-registry.yaml), so a project with no quality.md gets the nine dimensions
-# the build already checks, and nothing else. Later items read the file (the evidence
+# (context/quality-registry.yaml), so a project with no quality.md gets what the build
+# already checks (fifteen dimensions enforced, two advised), and nothing else. Later items read the file (the evidence
 # lines, the spec writer's criteria, the generated CI), so a typo'd id or a mode with no
 # reason would quietly turn into a wrong verdict there. This is what stops that.
 #
@@ -122,7 +122,8 @@ if [ "$PROPOSING" = 1 ]; then
   printf '  # Proposed for the detected surfaces: %s\n' "${SURF[*]}"
   LATER=()
   # A dimension enforced by default is never proposed: every project already gets it. That is
-  # all seven `always` ones, and api-security and llm-security (Wave 2 item 6b).
+  # every `always` one (a surface is never `always`), and api-security and llm-security
+  # (Wave 2 item 6b).
   for id in "${REG_ORDER[@]}"; do
     [ "${REG_MODE[$id]}" = enforce ] && continue
     match=0 applies="${REG_APPLIES[$id]}"

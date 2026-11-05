@@ -1,0 +1,19 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 6c: each break switches off one thing the eight code-quality lenses' evidence rows, ledger fields or registry entries do, and the named tests must go red. A default_mode line repeats across the registry, so the defaults are broken through their checker lines.
+sd-field-unread	scripts/quality-evidence.sh	  put("standards.structure_drift", kv($0, "structure_drift"))	<EMPTY>	tests/scripts/quality-evidence
+cq-rows-dropped	scripts/quality-evidence.sh	    functional-completeness|resource-use|fault-tolerance|operability|readability-complexity|structure-drift|code-smells|documentation-accuracy)	    no-such-dimension)	tests/scripts/quality-evidence
+always-na-accepted	scripts/quality-evidence.sh	          ERRS+=("$field is '$v' — its lens applies to every change: expected pass or blocking-<N>"); return 0 ;;	          R="skipped — n/a"; return 0 ;;	tests/scripts/quality-evidence
+da-na-refused	scripts/quality-evidence.sh	            documentation-accuracy) R="skipped — $(skip_reason "$v" "the phase has no API work")"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence
+fco-na-refused	scripts/quality-evidence.sh	            functional-completeness) R="skipped — $(skip_reason "$v" "the task has no user-journey design")"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence
+count-takes-words	scripts/quality-evidence.sh	      [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of findings its lens raised"); return 0; }	      :	tests/scripts/quality-evidence
+count-not-measured	scripts/quality-evidence.sh	    readability-complexity|code-smells)	    no-such-dimension)	tests/scripts/quality-evidence
+sd-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/structure-drift.md]	    checker: []	tests/quality/default-gates
+da-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/documentation-accuracy.md]	    checker: []	tests/quality/default-gates
+smells-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/code-smells.md]	    checker: []	tests/scripts/quality-lenses
+ft-lens-swapped	context/quality-registry.yaml	    checker: [context/lenses/fault-tolerance.md]	    checker: [context/environment-management.md]	tests/scripts/quality-registry-check
+fco-field-unread	scripts/quality-evidence.sh	  put("standards.functional_completeness", kv($0, "functional_completeness"))	<EMPTY>	tests/scripts/quality-evidence
+ru-field-unread	scripts/quality-evidence.sh	  put("standards.resource_use", kv($0, "resource_use"))	<EMPTY>	tests/scripts/quality-evidence
+ft-field-unread	scripts/quality-evidence.sh	  put("standards.fault_tolerance", kv($0, "fault_tolerance"))	<EMPTY>	tests/scripts/quality-evidence
+op-field-unread	scripts/quality-evidence.sh	  put("standards.operability", kv($0, "operability"))	<EMPTY>	tests/scripts/quality-evidence
+rc-field-unread	scripts/quality-evidence.sh	  put("standards.readability_complexity", kv($0, "readability_complexity"))	<EMPTY>	tests/scripts/quality-evidence
+cs-field-unread	scripts/quality-evidence.sh	  put("standards.code_smells", kv($0, "code_smells"))	<EMPTY>	tests/scripts/quality-evidence
+da-field-unread	scripts/quality-evidence.sh	  put("standards.documentation_accuracy", kv($0, "documentation_accuracy"))	<EMPTY>	tests/scripts/quality-evidence
