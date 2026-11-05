@@ -25,7 +25,9 @@ q7-shared-checker-ignored	scripts/quality-registry-check.sh	          fail "Q7 s
 q8-two-fallbacks-allowed	scripts/quality-registry-check.sh	if [ "${#FALLBACKS[@]}" -gt 1 ]; then	if [ "${#FALLBACKS[@]}" -gt 2 ]; then	tests/scripts/quality-registry-check
 q8-false-counts-as-fallback	scripts/quality-registry-check.sh	      false) ;;	      false) FALLBACKS+=("$who") ;;	tests/scripts/quality-registry-check
 q9-enforce-without-checker-ignored	scripts/quality-registry-check.sh	        fail "Q9 enforce	        true "Q9 enforce	tests/scripts/quality-registry-check
+# loader-empty-set-allowed: taxonomy_load has the same line, further down. One line of text cannot tell the two apart, so this row relies on <old> being replaced at its first occurrence: taxonomy_load_quality, the loader scripts/quality-registry-check.sh calls.
 loader-empty-set-allowed	scripts/lib/taxonomy-sets.sh	    if [ "$count" -eq 0 ]; then	    if false; then	tests/scripts/quality-registry-check
 registry-gate-dropped	context/quality-registry.yaml	    checker: [context/lenses/naming-glossary.md, scripts/glossary-lint.sh]	    checker: []	tests/scripts/quality-registry-check
+# registry-enforces-fewer: all fifteen enforce lines read the same. The row turns the first one off, and any one is enough: default-gates must notice the set is one short.
 registry-enforces-fewer	context/quality-registry.yaml	    default_mode: enforce	    default_mode: off	tests/quality/default-gates
 default-gates-reads-nothing	tests/quality/default-gates.test.sh	$5 == "enforce" {	$5 == "enforced" {	tests/quality/default-gates
