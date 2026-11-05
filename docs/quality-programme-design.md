@@ -539,7 +539,7 @@ What an unmodified project gets: one `per-pr` file with one job, `project-checks
 [`pull_request`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) (opened, synchronize and reopened, the default activity types). It
 runs what `/sparkle:build` Step 7 runs: the project's setup, test, build and lint commands. No
 default dimension is at a CI cadence (all seventeen are `per-phase`), so the file lists none as
-not covered. Nothing writes the file yet (1c), so no project's checks change.
+not covered. Nothing writes the file yet (1c, § 18), so no project's checks change.
 
 - **My call; flagged.** "Today's checks" are Step 7's commands, not Sparkle's Tier 0 gates.
   The gates read a task's records (the Trust Ledger, the dispatch log, a fix loop's logs) inside
@@ -571,3 +571,42 @@ The validator, `quality-ci.sh --check`, fails on: a missing per-pr file, or anot
 (QC4); a checker the registry does not list (QC5); a CI dimension, or one of its checkers,
 missing from the file (QC6); and a `project-checks` job that is missing or runs nothing (QC7).
 `/sparkle:doctor` reporting it is Wave 3b item 2.
+
+## 18. Ignite writes the CI (decided 2026-11-05, Wave 3b item 1c)
+
+§ 8 decided that `/sparkle:ignite` runs the generator "at setup and whenever it changes the
+topology". As of 18.16.0 it does: `context/ignite/quality-topology.md` § 4 gathers the commands
+`/sparkle:build` Step 7 runs, generates a preview with `scripts/quality-ci.sh --out <temp>`,
+shows it, and writes `.github/workflows/` only when the human says yes. It calls the script and
+compares whatever files the script writes, so 1b's job-per-dimension shape changes nothing here.
+
+- **My call; flagged.** It runs every time the topology step runs, whatever the human answered
+  there, not only when `quality.md` changed. One place then covers setup, a topology ignite just
+  changed, a `quality.md` edited by hand, and a Sparkle upgrade that moved a registry default
+  (QC4). A workflow that is already current asks nothing, so a repeat run costs one check.
+- **My call; flagged.** The preview is the script writing into a temporary folder (`--out`), and
+  a yes runs it again into `.github/workflows/`. No `--dry-run` flag was added: the script stays
+  the only writer, and it is deterministic, so the preview is the file.
+- **My call; flagged.** "Current" means `--check` passes **and** every preview file matches the
+  file on disk (line endings aside). `--check` knows the topology but not the commands, so a test
+  command changed in `standards.md` would otherwise never reach CI.
+- **My call; flagged.** The commands come from where Step 7 takes them, with Step 7's fallback
+  (`package.json`, `pyproject.toml`, a `Makefile`) when a section is still a placeholder. `--lint`
+  carries the lint check command and the type check, one per line. `--setup` is the one command
+  Step 7 does not have, because the developer's machine is already set up: ignite proposes the
+  install command `technology.md` records, or the one the lockfile implies, and the human sees it
+  in the preview.
+- **My call; flagged.** With no test, build or lint command, ignite does not run the script (it
+  would refuse), prints one line saying what to record and to run ignite again, and setup goes
+  on. A preview that fails (exit 1, a topology failing its check; exit 2, the script could not
+  run) is handled the same way: nothing written, setup goes on.
+- **My call; flagged.** A "no" writes nothing and is not remembered: the next `/sparkle:ignite`
+  asks again, and that is the way to run it later (§ 8: no new command). `edit` changes the
+  commands, never the generated file, since `--check` fails a hand edit (QC3).
+- **My call; flagged.** The workflow is project code, so it must reach `pr_target`. It joins the
+  init commit only when `pr_target` is `metadata_branch` (the default, single-branch case), or on
+  the unprotected path's direct commit. When they differ it is left uncommitted, and the summary
+  tells the human to commit it in a pull request to `pr_target`: the init PR goes to
+  `metadata_branch`, and in the dedicated `sparkle-metadata` lane the `Guard` job would revert it.
+  Ignite has no path that opens a code PR, and adding a branch for one file was more surface than
+  the case needs.
