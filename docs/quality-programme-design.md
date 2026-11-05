@@ -579,6 +579,14 @@ The validator, `quality-ci.sh --check`, fails on: a missing per-pr file, or anot
 missing from the file (QC6); and a `project-checks` job that is missing or runs nothing (QC7).
 `/sparkle:doctor` reports it as C18 (§ 19).
 
+**Decided 2026-11-05 (Marc): 1b deferred.** 28 dimensions have a CI cadence in
+`context/quality-registry.yaml` (10 `per-pr`, 5 `nightly`, 1 `weekly`, 12 `release`). All 28
+default to `off`, and only one, `accessibility`, has any checker: the e2e walker agent and
+`context/wcag-criteria.md`, neither of them a script a runner can call. 1b would build CI
+machinery with nothing to run, so the generated file keeps its "not covered" lines. Reopen 1b
+when the first CI-cadence dimension gets a script checker, and design it against that checker:
+its arguments then answer the question above, how a checker runs from a pull request.
+
 ## 18. Ignite writes the CI (decided 2026-11-05, Wave 3b item 1c)
 
 § 8 decided that `/sparkle:ignite` runs the generator "at setup and whenever it changes the
@@ -616,7 +624,10 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
   tells the human to commit it in a pull request to `pr_target`: the init PR goes to
   `metadata_branch`, and in the dedicated `sparkle-metadata` lane the `Guard` job would revert it.
   Ignite has no path that opens a code PR, and adding a branch for one file was more surface than
-  the case needs.
+  the case needs. As of 18.18.1 this is not the CI workflow's own rule: `context/ignite/ignite-flow.md`
+  § Commit Init Writes (Branch Routing) states it once for every file ignite writes under
+  `.github/` (the sync workflow, a patched deploy workflow and `CODEOWNERS` too), and § 4 points
+  there.
 
 ## 19. Drift and CI parity (decided 2026-11-05, Wave 3b)
 

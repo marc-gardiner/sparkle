@@ -47,6 +47,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Phase 87 Wave 3b item 1b is deferred** (Marc, 2026-11-05). 28 dimensions have a CI cadence,
+  all default to `off`, and only `accessibility` has a checker, which is an agent, not a script;
+  a job per dimension would have nothing to run. The generated CI file keeps its "not covered"
+  lines. 1b reopens when the first CI-cadence dimension gets a script checker. ROADMAP.md Phase
+  87 Wave 3b; `docs/quality-programme-design.md` § 17.
 - **ROADMAP.md Phases 63, 64, 90, 92 and 98 are merged into Phase 87, the quality programme.**
   The six phases were one piece of work around a dimension registry, so they are now one phase in
   five waves: Wave 0 settles every open decision in one design record; Wave 1's three tracks
@@ -80,6 +85,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   inside the command substitution; with a stub hook that exits 3, the file goes from 1 failure
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
+
+## [18.18.1] - 2026-11-05
+
+`/sparkle:ignite` now has one rule for every file it writes under `.github/`: the CI workflow,
+the metadata sync workflow, a patched deploy workflow and `CODEOWNERS`. They go into the init
+commit only when that commit's pull request lands on `pr_target`; otherwise ignite leaves them
+uncommitted and tells you to commit them in a pull request to `pr_target`. Before, `CODEOWNERS`
+went to the dedicated `sparkle-metadata` branch, where it was reverted, and the sync workflow
+and deploy patch were committed nowhere.
+
+### Changed
+
+- **`context/ignite/ignite-flow.md` § Commit Init Writes states the rule for all `.github/`
+  writes**, widened from 18.16.0's rule for the CI workflow alone, with the reason: the CI
+  workflow runs on pull requests into `pr_target`, GitHub reads `CODEOWNERS` from a pull
+  request's base branch, and `sparkle-metadata` may hold only `.sparkle/`. The sync-workflow
+  scaffold, the CODEOWNERS offer and the CI offer (`context/ignite/quality-topology.md` § 4)
+  point at it instead of saying where they commit. `tests/context/ignite-github-routing.test.sh`,
+  `tests/mutants/ignite-github-routing.tsv`; the CI workflow's case and its three rows move there
+  from `ignite-ci`.
+- **The CODEOWNERS offer runs before the init commit**, so the same rule covers it, instead of
+  after it with a separate "commit it the same way" step. The Learner Loop's "no" now goes on to
+  the offer (`context/ignite/sbom-init.md`).
+- **`commands/ignite.md`'s Usage list names the quality-topology step and the CI offer**
+  (steps 6 and 7), which 18.16.0 added to the flow.
+
+### Fixed
+
+- **In the dedicated `sparkle-metadata` lane, ignite's `.github/` files never reached
+  `pr_target`.** `CODEOWNERS` rode the init pull request to `sparkle-metadata`, whose `Guard` job
+  reverts any file outside `.sparkle/`, and GitHub would not have read it there for pull requests
+  into `pr_target` anyway. The sync workflow and the deploy patch were left out of every commit
+  with no word to the human. All of them now stay uncommitted, and the final summary says to
+  commit them in a pull request to `pr_target`.
 
 ## [18.18.0] - 2026-11-05
 

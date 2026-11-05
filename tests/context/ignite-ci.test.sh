@@ -6,7 +6,8 @@
 # scripts/quality-ci.sh into a temporary folder first, checks an existing workflow before
 # asking, asks before writing, takes the commands from where build Step 7 takes them, and
 # carries on with setup when there is nothing to run. context/ignite/ignite-flow.md points at
-# it, commits the workflow only where pull requests run, and lists it in the final summary.
+# it and lists it in the final summary. Where the workflow is committed is the rule for all of
+# ignite's .github/ writes, pinned by tests/context/ignite-github-routing.test.sh.
 #
 # The last cases run the real script, to prove the two facts § 4 leans on: a preview in a
 # temporary folder is byte for byte the file a yes writes, and a changed command shows up as a
@@ -86,12 +87,6 @@ t "ignite's Quality Topology section loads the sub-flow and names the generator"
   expect_out '`${CLAUDE_PLUGIN_ROOT}/context/ignite/quality-topology.md`'
   expect_out '`scripts/quality-ci.sh`'
   expect_out 'writes it only on yes'
-
-t "Commit Init Writes commits the workflow only where pull requests run"
-  OUTPUT=$(section "$FLOW" '^### Commit Init Writes' '^### CODEOWNERS')
-  expect_out 'joins the init commit **only when `pr_target` is `metadata_branch`**'
-  expect_out 'in a pull request to <pr_target>'
-  expect_out 'and the CI workflow when it was written and `pr_target` is `metadata_branch`'
 
 t "the final summary has a line for the workflow"
   OUTPUT=$(section "$FLOW" '^### Final Summary and Next Steps' '^#### ')
