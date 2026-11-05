@@ -360,6 +360,9 @@ it. Per Step 7.4:
 
 Never collapse FAIL and ERROR into one message; they send the human to different places.
 
+The verifier's `ci:` line never gates (Step 7.4a); its `ci_not_run:` list goes to the human
+at Step 12.
+
 ### Artifact Seam Check (after EVERY worker returns)
 
 Before the next step, confirm the files the worker reported writing are in the worktree
@@ -407,8 +410,8 @@ lands, show: the phase summary (tests, build, lint, standards, security, adversa
 Step 7.0 mode ran), this phase's `## Trust Ledger` block **as committed** (it is what the
 human approves against — never summarise it away), the completion checklist
 (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/completion-checklists.md`), the pushed commit, any
-`FLAGGED_FOR_REVIEW:` block, any new glossary terms, and any files outside Scout's list
-(Step 2).
+`FLAGGED_FOR_REVIEW:` block, any new glossary terms, any files outside Scout's list
+(Step 2), and the verifier's `ci_not_run:` lines (Step 7.4a).
 
 **The verdict is a second commit.** Step 10 writes the block with
 `phase_gate: {verdict: pending}` and the phase commit carries it, already pushed and past the
