@@ -502,8 +502,11 @@ passed on its own SUT: the tests exit 0, and production and test lines both grew
 Found on the runs, not fixed here:
 
 - **The standards agent mostly does not read its lenses.** Every dispatch ran
-  `quality-lenses.sh` and copied its `Lenses:` list, but only 1 of the 8 standards dispatches
-  across the four runs opened the lens files it listed as `load` (the first one on `ui-api`).
+  `quality-lenses.sh` and copied its `Lenses:` list, but of the 8 standards dispatches across
+  the four runs, only 2 read every lens file listed as `load` in full, and both were re-runs
+  the session ordered with a prompt it rewrote (small-cli's and ui-api's second dispatches).
+  One more read nearly all of them and one read part, both on `main`; the other four read none.
+  (Corrected 2026-11-05: this line first said "1 of the 8 … the first one on `ui-api`".)
   The branch default's report says "I did not open the individual lens files"; Step 0.5 of
   `agents/build-standards-agent.md` says to read every one. The evidence lines still name the
   lens as checker and print `pass`. `main` behaves the same with 6a's four lenses, so this is
@@ -514,7 +517,11 @@ Found on the runs, not fixed here:
 - **An enforced dimension can go unmeasured.** On `ui-api`, `accessibility` is `enforce` and
   reads `not covered — no per-phase reading is recorded for it yet`: the fixture has no UI, so
   verify ran the command and no browser walk. QT8 passes because the dimension has a checker.
-  This is the fixture, not the rule; a real UI is Phase 15's.
+  This is the fixture, not the rule; a real UI is Phase 15's. **Decided 2026-11-05 (Marc,
+  option 1): keep the rule and the entry.** QT8 asks only that a checker exist, and that
+  stays. `ui-api.quality.md` keeps `accessibility` at `enforce`, with a comment by the entry
+  saying why: the run then keeps showing the line a project gets when it enforces a dimension
+  nothing measured, instead of hiding it by turning the entry down.
 - **G10 at close.** On `ui-api` the close session re-ran `scout-graph-check.sh` on the finished
   graph, and G10 failed (`dependents is 6, but scout-measure.sh reports 8`), because the task
   had grown the files Scout measured. The plan-time check had passed and the close finished.
@@ -665,3 +672,124 @@ request is open; this names the most common cause before it is.
   to the Trust Ledger. The list goes to the human at the phase gate (build Step 12; on the
   no-spec path, before `Next likely`). Recording it in the ledger would ripple into
   `scripts/quality-evidence.sh` and the trust package for a fact with no gate behind it.
+
+## 20. The lenses are pasted, and the paste is proven (decided 2026-11-05)
+
+§ 16's loader chose the lenses but left the reading to the agent, and the agent mostly skipped
+it: of the six standards dispatches sent with the stock Step 8a prompt across the Item 7b runs,
+none read every lens it listed, and their reports still printed `pass` for each lens. An
+instruction to read cannot be checked, so the read is gone. This is the proof half of Phase
+56's push; Phase 56's general loader stays open.
+
+- **The session pastes the lenses.** `scripts/quality-lenses.sh --inject` prints the usual list,
+  then each `load` lens's text between `=== LENS <id> sha256:<hash> ===` and
+  `=== END LENS <id> ===`. The hash is SHA-256 of the canonical text (CRs and trailing blanks
+  removed, outer blank lines dropped), so a copy that only changes line endings still matches
+  (`scripts/lib/lens-block.sh`). Step 8a, and the no-spec path through it, pastes the whole
+  output into the dispatch; the agent's Step 0.5 now applies what its prompt carries and reads
+  nothing from disk.
+- **The hook records what was sent.** `hooks/dispatch-record.sh` already sees the prompt of
+  every dispatch that ran. It re-hashes each block and adds a fifth field,
+  `lenses=<id>:<hash>:ok`, or `:altered` when the text no longer matches its header.
+- **C7 lenses-delivered.** Where C6 demands the standards agent, `scripts/commit-guard.sh` runs
+  the loader itself on the commit's files and task file, and refuses the commit unless the
+  last standards dispatch of the phase carried every `load` lens at the hash of the lens file
+  on disk. The last one, because its verdict is the one that stands. With no standards
+  dispatch at all C7 adds nothing: C6 already refuses.
+- **An undelivered lens is not a pass.** `scripts/quality-evidence.sh` turns a lens dimension's
+  `pass` into `not covered — lens not delivered to the agent` (measured `-`) when that record
+  does not carry the lens at its file's hash. This is § 14's existing `not covered — <reason>`
+  form, so `--render` and QE4 need no change. A `fail` is kept: a finding the agent raised
+  stands whether or not it had the lens text. `skipped` is kept too; since § 21, a lens's
+  `skipped` is the loader's answer, not the agent's.
+
+What this proves: the exact current text of each lens was in the agent's context, as a hook
+saw it. What it cannot prove: that the agent applied it. That stays the agent's verdict, shown
+at the phase gate. Cost: about 29 KB of lens text in each standards prompt, the same as an agent
+that read them, and one new refusal for every project that keeps the standards step.
+
+## 21. Lenses decide their own n/a (decided 2026-11-05)
+
+Two lenses check only part of their dimension, and each said in its own text when to skip
+itself: functional-completeness only when the task has a journey design, documentation-accuracy
+only for API work. The agent made that call, and on the Item 7b branch-default run it got both
+wrong: `pass` for a journey that did not exist, and for API docs on a change with no API. The
+loader meanwhile printed "applies always" for both. Now a script makes the call.
+
+- **The loader decides.** `scripts/quality-lenses.sh` gives each of the two lenses a condition
+  of its own, checked once its dimension applies. functional-completeness needs a
+  `<slug>-*-user-journey.md` in the design folder beside the task file's folder (so
+  `.sparkle/design/` for `.sparkle/tasks/<slug>.md`). documentation-accuracy needs
+  `scripts/api-surface.sh` to say yes. A condition that says no turns `load` into `skip`, with
+  the fact as the reason (`journey: no journey design: no .sparkle/design/<slug>-*-user-journey.md`,
+  `api: api-surface: no — …`). A condition that cannot be answered (no `--task`) follows § 7:
+  both dimensions are not security, so they fail open and skip, and the line says so.
+- **The evidence line takes the loader's answer.** `scripts/quality-evidence.sh` runs the loader
+  once, on the task file and the files changed since HEAD (tracked and untracked: what the
+  phase commit will hold). For a lens the loader skipped, the line reads `skipped — <its
+  reason>` when the ledger has no result for it, an `n/a`, or a `pass`. A blocking finding the
+  agent raised under it still fails, and a value that is not a reading is still refused. For a
+  lens the loader loaded that the agent answered `n/a`, the line reads `not covered — the agent
+  answered n/a for a lens that applies (<the loader's reason>)`.
+- **C7 needed no change.** It already runs the loader on the commit's own files and task file
+  and demands only the `load` lenses, so a lens the loader ruled out is never owed, and its
+  evidence line can never read `not delivered`. `tests/scripts/commit-guard.test.sh` pins it.
+
+Decisions the record did not settle:
+
+- **My call; flagged.** The condition belongs to the lens, not the dimension, so the registry's
+  `applies_when: [always]` stays for both. The dimensions are wider than today's lenses ("do the
+  docs match the code" covers a README, not only API docs), and a later checker, such as Wave 3a's
+  docs-drift check, should apply to every change. `applies_when` also has no value for "a
+  journey design exists"; that is a fact about one task, not a surface of the project. The
+  loader and the lenses now agree; the registry describes the dimension.
+- **My call; flagged.** The conditions are a two-line table in the loader (`lens_condition`),
+  not a field in each lens file. Two lenses do not justify a new file format; a third
+  conditional lens is the time to move it into the lens or the registry.
+- **My call; flagged.** documentation-accuracy follows `api-surface.sh` exactly, so the lens's
+  old wording, "or mentions REST endpoints", is gone: a task that only mentions endpoints in
+  prose no longer loads it. The same known miss as api-security (§ 16, 6b): a route-handler
+  change with no flag and no schema says no, and the reason prints what was checked.
+- **My call; flagged.** The journey design is looked up by the task's own slug, as the lens,
+  `/sparkle:design` and Step 7 already name it. A journey written under a separate design
+  task's slug (Scout splits an open design question into its own task) is not found, and the
+  lens skips. The same lookup is used everywhere else, so the miss is not new; fixing it is a
+  question for `/sparkle:design`'s naming, not the loader.
+- **My call; flagged.** The evidence script applies the loader's answer to all four conditional
+  lenses (api-security and llm-security too), not only the two. The loader already decided
+  those two; the evidence line still copied the agent's `n/a`, the same weakness.
+- **My call; flagged.** An `n/a` from the agent for a lens that applies becomes `not covered`,
+  not a refusal. A refusal at Step 10 asks a model to "fix the field", which invites it to write
+  `pass`. `not covered` records the truth and reaches the trust package's Not covered list. The
+  four always-applying lenses keep their refusal of `n/a` (§ 16, 6c); that rule is unchanged.
+- **My call; flagged.** `quality-evidence.sh` finds the changed files itself, from git, rather
+  than taking them as arguments. It runs before the phase commit, so HEAD is the phase's base,
+  as `lens_given` already assumes; a caller passing a list would be a model's say-so again.
+- **My call; flagged.** `tests/quality/default-gates.tsv`'s `loaded` check now runs the loader
+  for a task with every surface a lens can need (an API flag, an LLM flag, a journey design).
+  With no task at all, the two conditional lenses skip by § 7, which is right, so the old
+  no-argument run could no longer prove they load where they apply.
+
+Found with it (the investigation's Q5, 2026-11-05):
+
+- **Fixed.** `quality-evidence.sh` named `context/observability-checklist.md` and
+  `agents/build-standards-agent.md` as the checkers of observability and code-security; both
+  readings come from the agent's result on the lens it was handed, so the checker is now the
+  lens file, which the registry lists. A test checks every written line's checker against the
+  registry.
+- **Fixed, part of it.** naming-glossary named `scripts/glossary-lint.sh` as checker, but the
+  number is the agent's count, and on branch-default the agent never ran the script. The
+  checker is now `context/lenses/naming-glossary.md`. Having the evidence script run
+  `glossary-lint.sh` itself is a new check, on ROADMAP.md Phase 87 Wave 3a.
+- **Fixed.** Step 8a's startup reads still said "any `api-*-requirements.md`". It is not stale:
+  the api-security and documentation-accuracy lenses tell the agent to read those checklists,
+  and they are not pasted. The line now says to batch the checklists a pasted lens names.
+- **Not built; on ROADMAP.md Phase 87 Wave 3a.** Nothing compares a standards report's findings
+  with its own `Lens results:` line (small-cli #5 wrote `pass` under a lens it filed a Major
+  against). The report is not on disk for a script to read, so this needs more than a few hours.
+- **My call; flagged.** The investigation suggested writing the checker column as
+  `build-standards-agent (given <lens>)`. Not done. The column holds a path the registry lists
+  for the dimension, which the new test checks and Wave 3c's profile will key on, and the
+  registry's `evidence: agent-lens` already says the reading is an agent's verdict on a written
+  checklist. § 20 makes sure that checklist reached the agent; a different spelling of the same
+  path would add nothing a reader cannot already see.

@@ -9,13 +9,11 @@
 
 ## When it applies
 
-```
-IF .sparkle/design/<slug>-*-user-journey.md exists for this feature:
-    → Load its acceptance criteria section
-    → Verify the implementation matches the journey design
-```
-
-When there is no journey design, skip this lens and report `n/a`.
+Only when the task has a journey design, `.sparkle/design/<slug>-*-user-journey.md`. A script
+decides that, not you: `scripts/quality-lenses.sh` looks for the file and lists this lens as
+`skip` when there is none, so you are handed this lens only when the file exists. Its `Lenses:`
+line names the file. Read its acceptance criteria section and check the implementation against
+the journey design.
 
 ## User journey checklist
 
@@ -62,5 +60,6 @@ If the answer is NO or MAYBE, that is a Blocker.
 ## Result
 
 The completion signal's `Lens results:` line gives `functional_completeness: pass` or
-`blocking-<N>`, or `n/a` when the task has no journey design; the build session copies it into
-the Trust Ledger as `standards.functional_completeness`.
+`blocking-<N>`; the build session copies it into the Trust Ledger as
+`standards.functional_completeness`. Never `n/a`: the script already found the journey design.
+When it found none, this lens was not handed to you, and you leave the field out.

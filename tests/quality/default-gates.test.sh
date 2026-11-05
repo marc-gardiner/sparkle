@@ -58,13 +58,19 @@ check_row() {
       echo "MISSING GATE [$dim]: $site no longer names ${gate##*/}"; return 1 ;;
     loaded)
       # The site runs the lens loader, and the loader, on a project with no quality.md, lists
-      # the gate as a lens to read (Wave 2 item 6). Both halves, or the lens is not read.
+      # the gate as a lens to read (Wave 2 item 6). Both halves, or the lens is not read. The
+      # project's task has every surface a lens can need (an API, an LLM, a journey design,
+      # docs/quality-programme-design.md § 21), so a lens that loads only for some work is
+      # checked where that work is.
       local proj listed
       if ! grep -qF -e "bash \${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh" -e "bash \"\${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh" "$root/$site"; then
         echo "MISSING GATE [$dim]: $site no longer runs scripts/quality-lenses.sh, so no lens is read there"; return 1
       fi
       proj=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
-      listed=$(cd "$proj" && bash "$root/scripts/quality-lenses.sh" 2>/dev/null | tr -d '\r')
+      mkdir -p "$proj/.sparkle/tasks" "$proj/.sparkle/design"
+      printf '# Task: demo\n\nREST API: Yes\nLLM Integration: Yes\n' > "$proj/.sparkle/tasks/demo.md"
+      printf '# Journey\n' > "$proj/.sparkle/design/demo-flow-user-journey.md"
+      listed=$(cd "$proj" && bash "$root/scripts/quality-lenses.sh" --task .sparkle/tasks/demo.md 2>/dev/null | tr -d '\r')
       printf '%s\n' "$listed" | awk -F'\t' -v g="$gate" -v d="$dim" '$1 == "load" && $2 == g && $3 == d { f = 1 } END { exit !f }' && return 0
       echo "MISSING GATE [$dim]: scripts/quality-lenses.sh does not load $gate for $dim on a project with no quality.md"; return 1 ;;
     registered)
@@ -270,7 +276,17 @@ for mode in spec no-spec; do
 
   t "C6 ($mode): passes once every pinned worker has a dispatch on record"
     repo=$(cat "$TEST_TMP/c6-$mode.repo" 2>/dev/null)
-    for w in $pinned; do printf '%s\t%s\t%s\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"; done
+    # A standards dispatch also carries every lens, unedited, as the hook records a normal
+    # run's (commit-guard C7, docs/quality-programme-design.md § 20).
+    lenses=$(. "$REPO_ROOT/scripts/lib/lens-block.sh"
+      for f in "$REPO_ROOT"/context/lenses/*.md; do i="${f##*/}"; printf '%s:%s:ok,' "${i%.md}" "$(lens_hash_file "$f")"; done)
+    for w in $pinned; do
+      if [ "$w" = build-standards-agent ]; then
+        printf '%s\t%s\t%s\t\tlenses=%s\n' "$(date +%s)" "$w" demo "${lenses%,}" >> "$repo/.git/sparkle-dispatches.log"
+      else
+        printf '%s\t%s\t%s\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"
+      fi
+    done
     run_cmd bash "$REPO_ROOT/scripts/commit-guard.sh" "$repo" HEAD
     expect_exit 0
 done
