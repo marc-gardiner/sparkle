@@ -81,13 +81,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
-## [18.17.0] - 2026-11-05
+## [18.16.0] - 2026-11-05
 
 `/sparkle:ignite` now offers to write the project's CI workflow. It shows the file that would
 run the project's test, build and lint commands (the ones `/sparkle:build` Step 7 runs) on every
 pull request, and writes it only when you say yes. On a later run it checks the workflow and asks
 again only when the topology or the commands have moved. ROADMAP.md Phase 87, Wave 3b item 1c;
-`docs/quality-programme-design.md` § 19.
+`docs/quality-programme-design.md` § 18.
 
 ### Added
 

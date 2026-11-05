@@ -3440,9 +3440,9 @@ Precondition: Wave 2.
 Precondition: Wave 2. Item 1 is split in three (`docs/quality-programme-design.md` § 17). 1a is
 done (18.15.0): `scripts/quality-ci.sh` writes `.github/workflows/sparkle-quality-per-pr.yml`,
 whose one job runs Step 7's commands, lists each dimension set to run in CI as "not covered",
-and carries the topology hash; `--check` is its validator (QC1-QC7). 1c is done (18.17.0):
+and carries the topology hash; `--check` is its validator (QC1-QC7). 1c is done (18.16.0):
 `/sparkle:ignite` runs the script, with Step 7's commands, every time its topology step runs,
-and writes the workflow only after a human says yes (§ 19).
+and writes the workflow only after a human says yes (§ 18).
 
 - [ ] **1b. A job per dimension, a file per cadence.** One job per `enforce` or `advise`
       dimension at a CI cadence, each calling the same script or project command the build

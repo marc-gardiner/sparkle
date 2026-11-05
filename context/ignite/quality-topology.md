@@ -3,7 +3,7 @@
 Loaded by `context/ignite/ignite-flow.md § Quality Topology`, on every path (greenfield,
 brownfield, refresh). ROADMAP.md Phase 87, Wave 2 item 3; decided in
 `docs/quality-programme-design.md` § 4. § 4 below then offers the CI workflow the topology asks
-for (Wave 3b item 1c, design record § 19).
+for (Wave 3b item 1c, design record § 18).
 
 `.sparkle/quality.md` says which quality dimensions the project enforces, only reports, turns
 off, or marks `n/a — <reason>`. A dimension it does not list keeps the registry's default
