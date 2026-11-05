@@ -305,6 +305,29 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh
   FAIL line's advice>`.
 - Exit 2 → **YELLOW**, `could not run the quality check — <its message>`.
 
+### C18: generated CI drift
+
+Checks the CI file Sparkle generates from the topology, as C11 checks
+`sparkle-metadata-sync.yml` (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17
+and 18, `docs/quality-programme-design.md`).
+
+- Use Glob for `.github/workflows/sparkle-quality-*.yml`. None → **ℹ INFO**, `no generated CI
+  yet — scripts/quality-ci.sh writes it`. Until `/sparkle:ignite` runs the generator, no file
+  is the normal state, not drift.
+- Any found → script-backed; run it from the project root and report its output:
+  ```bash
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check
+  ```
+  - Exit 0 → **GREEN**.
+  - Exit 1 → **YELLOW**: the pull request's CI no longer matches the topology, but no Sparkle
+    command reads the file. Name each `FAIL` line's code (QC1-QC7); fix: `regenerate it —
+    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh` with `--test`, `--build`, `--lint` (and
+    `--setup`) set to the commands Step 7 uses, from the Test Execution Strategy section of
+    `standards.md` and the Development Commands section of `technology.md`.
+    For a QC3 (hand edit), add: `the regenerated file drops the hand edit; move it into the
+    topology or those commands first`.
+  - Exit 2 → **YELLOW**, `could not run the CI check — <its message>`.
+
 ---
 
 ## Output Format
@@ -329,6 +352,7 @@ SPARKLE DOCTOR
   C15 pre-rename E2E paths ........... GREEN
   C16 mutation config ................ ℹ INFO  (no mutation baseline established)
   C17 quality topology ............... ℹ INFO  (no quality.md — the registry's defaults apply: 15 enforced, 2 advised)
+  C18 generated CI ................... ℹ INFO  (no generated CI yet — scripts/quality-ci.sh writes it)
 
 DOCTOR: 6 green, 2 yellow, 1 red
 ```
