@@ -169,7 +169,6 @@ Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
 - **y** →
   1. Run the same command without `--out`, so it writes into `.github/workflows/`, then
      `quality-ci.sh --check`. It must pass; on exit 1 show the `FAIL` lines and stop.
-  2. Add the workflow to the final summary. It is project code, not Sparkle metadata, so it
-     has to reach `pr_target`, where pull requests run:
-     `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` says when it joins
-     the init commit and when it is left for the human to commit.
+  2. Add the workflow to the final summary. It is a `.github/` write:
+     `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` says where it is
+     committed.

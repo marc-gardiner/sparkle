@@ -17,8 +17,5 @@ nothing-to-propose-skips-ci	context/ignite/quality-topology.md	→ go straight t
 topology-no-skips-ci	context/ignite/quality-topology.md	- **N** → write nothing, change nothing, and go on to § 4.	- **N** → write nothing, change nothing.	tests/context/ignite-ci
 topology-yes-skips-ci	context/ignite/quality-topology.md	5. Go on to § 4: the topology just changed, so the CI it asks for may have too.	<EMPTY>	tests/context/ignite-ci
 flow-drops-generator	context/ignite/ignite-flow.md	it offers the CI workflow that topology asks for (`scripts/quality-ci.sh`, with the	it offers the CI workflow that topology asks for (with the	tests/context/ignite-ci
-flow-commits-to-metadata	context/ignite/ignite-flow.md	joins the init commit **only when `pr_target` is `metadata_branch`** (the default)	joins the init commit (the default)	tests/context/ignite-ci
-flow-no-pr-hint	context/ignite/ignite-flow.md	Commit .github/workflows/sparkle-quality-per-pr.yml in a pull request to <pr_target>;	<EMPTY>	tests/context/ignite-ci
-flow-stages-always	context/ignite/ignite-flow.md	and the CI workflow when it was written and `pr_target` is `metadata_branch` (above)	and the CI workflow	tests/context/ignite-ci
 flow-no-summary-line	context/ignite/ignite-flow.md	    - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written	    - CI on every PR [written	tests/context/ignite-ci
 preview-not-the-file	scripts/quality-ci.sh	printf '# source: %s, over context/quality-registry.yaml\n' "$SOURCE"	printf '# source: %s, over context/quality-registry.yaml, into %s\n' "$SOURCE" "$OUT"	tests/context/ignite-ci
