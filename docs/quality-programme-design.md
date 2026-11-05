@@ -570,4 +570,59 @@ The validator, `quality-ci.sh --check`, fails on: a missing per-pr file, or anot
 `sparkle-quality-*.yml` (QC1); no generated header (QC2); a hand edit (QC3); a stale topology
 (QC4); a checker the registry does not list (QC5); a CI dimension, or one of its checkers,
 missing from the file (QC6); and a `project-checks` job that is missing or runs nothing (QC7).
-`/sparkle:doctor` reporting it is Wave 3b item 2.
+`/sparkle:doctor` reports it as C18 (§ 18).
+
+## 18. Drift and CI parity (decided 2026-11-05, Wave 3b)
+
+Two gaps between what a phase checks and what a pull request checks. **Drift:** the generated
+CI file (§ 17) can fall behind the topology, or be edited by hand, and nothing said so.
+`/sparkle:doctor` C18 now runs `scripts/quality-ci.sh --check` and reports each QC failure
+with a one-line fix, as C11 does for `sparkle-metadata-sync.yml`. **Parity:** build Step 7
+takes its commands from `standards.md`, `technology.md` and config files and never reads
+`.github/workflows/`, so a phase can pass in the session and fail on the pull request.
+`scripts/ci-parity.sh` lists the `run:` commands in the project's workflows that Step 7 did
+not run; the verifier returns them as a `ci:` line and a `ci_not_run:` list, and the human
+sees them at the phase gate. ROADMAP.md Phase 93 handles a check that fails after the pull
+request is open; this names the most common cause before it is.
+
+- **My call; flagged.** No `sparkle-quality-*.yml` file is not drift: C18 reads ℹ INFO. Nothing
+  writes the file until `/sparkle:ignite` runs the generator (item 1c), so a missing file is
+  the normal state. That holds even when `quality.md` sends a dimension to CI. Once 1c ships,
+  a topology with no file could become YELLOW; that is 1c's call.
+- **My call; flagged.** C18 calls `--check` and reads its exit code and `FAIL` lines; it does
+  not know QC1-QC7's meaning or item 1b's file shape. When 1b changes what `--check` expects,
+  C18 needs no edit.
+- **My call; flagged.** A drifted CI file is YELLOW, not RED. Doctor's RED means a Sparkle
+  command will misbehave, and none reads this file: the pull request runs stale checks, and
+  that is worth fixing, not stopping for. `--normalize` does not regenerate it, because the
+  generator needs the project's commands, which doctor would have to guess.
+- **My call; flagged.** Parity is a new script, not a mode of `quality-ci.sh`. That script
+  writes and checks one generated file; this one reads every workflow a human wrote. Sharing a
+  file would put two unrelated jobs behind one set of flags.
+- **My call; flagged.** A `|` block gives one command per line, since GitHub runs each line
+  in the same shell
+  ([workflow syntax, `jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun)).
+  So `npm ci` then `npm test` in one block is two commands, and only the one Step 7 skipped is
+  listed. A `>` block, a quoted value and a plain value are one command each; a line ending in
+  `\` joins the next; comment and blank lines are dropped. A `run:` holding a mapping
+  (`defaults: run: shell: bash`) is not a command. The script reads YAML with a small line
+  parser, not a YAML library, so Sparkle gains no dependency; a value it misreads shows up as
+  one wrong "not run" line, never as a failure.
+- **My call; flagged.** Matching is exact after trimming and collapsing spaces: `npm run test`
+  in CI is listed even when Step 7 ran `npm test`. A fuzzy match could hide a real gap, and a
+  false line costs a glance. Install lines (`npm ci`, `pip install -r ...`) are listed too
+  unless the verifier ran them as setup; the reader can tell them apart, and a skip list of
+  installers would drift.
+- **My call; flagged.** `sparkle-metadata-sync.yml` is skipped: it is Sparkle's own
+  bookkeeping, git and gh plumbing, never a project check. The generated
+  `sparkle-quality-*.yml` files are read. They are meant to run Step 7's commands exactly, so a
+  line there that Step 7 did not run means the file's commands went stale, which `--check`
+  cannot see: it hashes the body against itself, not against `standards.md`.
+- **My call; flagged.** Only `run:` commands are compared. A `uses:` step (an action such as a
+  lint action) is a check Step 7 cannot see either, but there is no command to compare it
+  with. It is left out, not guessed at.
+- **My call; flagged.** Report-only all the way: the script exits 0 whatever it finds (2 only on
+  bad input), the verifier's `verdict` ignores it, it starts no fix loop, and it adds no field
+  to the Trust Ledger. The list goes to the human at the phase gate (build Step 12; on the
+  no-spec path, before `Next likely`). Recording it in the ledger would ripple into
+  `scripts/quality-evidence.sh` and the trust package for a fact with no gate behind it.
