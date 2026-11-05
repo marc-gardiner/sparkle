@@ -116,6 +116,10 @@ if this is a new feature. Then:
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-slug>.md
 ```
 
+Run it here, when Scout writes or changes `tasks:`, and nowhere else: G10 compares the measured
+numbers with the code as it is now, and once a task has started, its files have moved.
+`/sparkle:close` sets the file's `status` line and does not run the gate.
+
 Exit 1 means fix and re-run; never show a failing graph to the human, and never save one. An over-budget task (G8)
 is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
 step in neither list (G14) are fixed the same way. There is no override flag.

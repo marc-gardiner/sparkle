@@ -67,6 +67,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`scripts/reference-guard.sh` failed in the main checkout.** It found its markdown with a
+  plain `find`, so it also read the git worktrees Claude Code keeps at `.claude/worktrees/<name>`
+  inside the main checkout. Each is a copy of the repo at another commit, and their stale paths
+  made the guard report FAIL there while it passed inside any worktree. A directory below the root
+  that holds its own `.git` (a file for a worktree, a directory for a clone) is now another repo
+  and is skipped. A plain clone has no such directory, so CI scans the same files as before.
+  Four cases in `tests/scripts/reference-guard.test.sh`; `tests/mutants/reference-guard-worktrees.tsv`.
 - **`claude_hook_session_end.test.sh` could not fail on the exit code.** Each case ran
   `cd "$repo" && OUTPUT=$(…); cd - >/dev/null` and then read `STATUS=$?`, the exit code of
   `cd -`, so a hook that exits non-zero passed every "always exits 0" check. The `cd` now runs
@@ -106,6 +113,26 @@ project's checks change. ROADMAP.md Phase 87, Wave 3b item 1a; `docs/quality-pro
 - **ROADMAP.md Phase 87, Wave 3b item 1 is split** into 1a (done here), 1b (a job per dimension,
   a file per cadence, scheduled runs and their issue) and 1c (`/sparkle:ignite` runs the
   generator).
+
+## [18.14.1] - 2026-11-05
+
+`/sparkle:close` no longer re-checks Scout's plan against code the task has already changed, so
+it stops reporting a false failure on a finished task. Plan-time checking is unchanged.
+
+### Fixed
+
+- **Close re-ran Scout's plan gate and got a false G10 failure.** On a Hello World run
+  (2026-11-04, `ui-api`), the close session set the feature's `status` line, then ran
+  `scripts/scout-graph-check.sh` on the graph on its own initiative, and G10 failed:
+  `dependents is 6, but scout-measure.sh reports 8`. G10 compares Scout's measured numbers with
+  the code as it is now. That holds when Scout writes the graph; once the task has changed those
+  files it fails by design, and its advice ("copy the script's numbers") would have overwritten
+  the plan-time numbers `scripts/closeout-usage.sh` reports. Nothing told the session to run it.
+  `commands/close.md`'s status step now says the `status` line is its only edit, to leave the
+  numbers alone, and not to run the gate; `context/scout.md` S4 says the gate runs when Scout
+  writes `tasks:` and nowhere else. Three new cases in `tests/scripts/scout-graph-check.test.sh`
+  (W1-W3) check that S4 is the only instruction that runs the gate and that both files say so.
+  The gate itself is unchanged. `docs/quality-programme-design.md` § 16, item 7b.
 
 ## [18.14.0] - 2026-11-04
 

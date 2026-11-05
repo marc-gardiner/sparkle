@@ -223,6 +223,56 @@ t "scope: a dangling reference inside .untracked/ is not a failure"
   run_ref "$root"
   expect_exit 0
 
+# The main checkout holds Claude Code's own git worktrees at .claude/worktrees/<name>,
+# untracked there. Each is a whole second copy of the repo at some other commit, so
+# its stale paths are not this repo's, and scanning them made the guard FAIL in the
+# main checkout while it passed inside any worktree. A directory with its own `.git`
+# (a file for a worktree, a directory for a clone) is another repo, and is skipped.
+# mk_nested_fixture — an outer git repo with a linked worktree at
+# .claude/worktrees/wt whose own copy of commands/ points at a file that is gone.
+mk_nested_fixture() {
+  local root
+  root=$(mk_root)
+  md "$root" commands/go.md 'See `context/real.md`.'
+  git -C "$root" init -q
+  git -C "$root" config user.email "test@example.invalid"
+  git -C "$root" config user.name "Sparkle Test"
+  git -C "$root" add -A
+  git -C "$root" commit -qm baseline
+  git -C "$root" worktree add -q "$root/.claude/worktrees/wt" -b wt-branch 2>/dev/null
+  md "$root/.claude/worktrees/wt" commands/stale.md 'Run `scripts/gone-from-this-branch.sh`.'
+  printf '%s' "$root"
+}
+
+t "scope: a git worktree nested inside the repo is not scanned"
+  root=$(mk_nested_fixture)
+  [ -f "$root/.claude/worktrees/wt/.git" ] || _no "fixture: the nested worktree has no .git file"
+  run_ref "$root"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "scope: a nested checkout with its own .git directory is not scanned"
+  root=$(mk_root); mkdir -p "$root/vendor/other-repo/.git" "$root/vendor/other-repo/commands"
+  md "$root" commands/go.md 'See `context/real.md`.'
+  md "$root" vendor/other-repo/commands/x.md 'Run `scripts/not-ours.sh`.'
+  run_ref "$root"
+  expect_exit 0
+
+t "scope control: a dangling reference in the outer repo still fails beside a nested worktree"
+  root=$(mk_nested_fixture)
+  md "$root" commands/broken.md 'Run `scripts/really-missing.sh`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "R2 commands/broken.md: \`scripts/really-missing.sh\` does not exist"
+  expect_no_out "gone-from-this-branch"
+
+t "scope control: a directory whose name merely contains .git is still scanned"
+  root=$(mk_root); mkdir -p "$root/context/notes.git-style"
+  md "$root" context/notes.git-style/n.md 'Run `scripts/missing-here.sh`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "missing-here.sh"
+
 t "scope: skills/ IS scanned — the omission that hid the missing harness"
   root=$(mk_root); mkdir -p "$root/skills/thing"
   md "$root" skills/thing/SKILL.md 'Run `scripts/ghost-tool.sh` to compare.'

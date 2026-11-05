@@ -518,7 +518,10 @@ Found on the runs, not fixed here:
 - **G10 at close.** On `ui-api` the close session re-ran `scout-graph-check.sh` on the finished
   graph, and G10 failed (`dependents is 6, but scout-measure.sh reports 8`), because the task
   had grown the files Scout measured. The plan-time check had passed and the close finished.
-  Noted only.
+  Nothing told close to run it: the session did so after editing the feature file. Fixed in
+  18.14.1: `commands/close.md`'s status step says not to run the gate and to leave the measured
+  numbers alone, `context/scout.md` S4 says the gate runs only when Scout writes `tasks:`, and
+  `tests/scripts/scout-graph-check.test.sh` W1-W3 hold both. G10 itself is unchanged.
 
 ## 17. The generated CI, first part (decided 2026-11-05, Wave 3b item 1a)
 
