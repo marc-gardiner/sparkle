@@ -118,9 +118,9 @@ t "a graph only on the admin tip is read"
 
 t "a graph only on the metadata branch is read, ahead of the admin tip"
   R=$(mk_task demo)
-  printf 'metadata_branch: sparkle-metadata\n' > "$R/.sparkle/sparkle-config.md"
+  printf 'metadata_branch: dev\n' > "$R/.sparkle/sparkle-config.md"
   git -C "$R" add -A; git -C "$R" commit -qm config
-  graph_on_branch "$R" sparkle-metadata demo sonnet high
+  graph_on_branch "$R" dev demo sonnet high
   git -C "$R" checkout -q task/demo
   graph_on_branch "$R" chore/sparkle-admin demo opus high
   run_script bash "$SCRIPT" "$R" demo
@@ -146,9 +146,9 @@ t "a CRLF graph gives clean values"
 
 t "an entry with only one of the two fields does not take the other from an older graph"
   R=$(mk_task demo)
-  printf 'metadata_branch: sparkle-metadata\n' > "$R/.sparkle/sparkle-config.md"
+  printf 'metadata_branch: dev\n' > "$R/.sparkle/sparkle-config.md"
   git -C "$R" add -A; git -C "$R" commit -qm config
-  graph_on_branch "$R" sparkle-metadata demo opus low
+  graph_on_branch "$R" dev demo opus low
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\ntasks:\n  - slug: demo\n    model: sonnet\n---\n' > "$R/.sparkle/roadmap/feat-x.md"
   git -C "$R" add -A; git -C "$R" commit -qm partial
