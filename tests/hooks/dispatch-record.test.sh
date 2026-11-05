@@ -285,8 +285,11 @@ t "lenses: the real loader's --inject output, pasted whole, records every lens a
   # --rawfile, not --arg: 30 KB of lens text is past Windows' command-line limit.
   fire "$repo" "$(jq -cn --rawfile p "$repo/prompt.txt" \
     '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:$p}, tool_response:{}}')"
-  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{n = split($5, a, ","); bad = 0; for (i = 1; i <= n; i++) if (a[i] !~ /:ok$/) bad++; print n "|" bad}'); STATUS=$?
-  expect_out "14|0"
+  # Count the blocks the loader actually pasted rather than fixing a number: how many lenses
+  # load without --task moves whenever a lens gains a condition of its own (§ 21 took it 14 -> 12).
+  pasted=$(grep -c '^=== LENS ' "$repo/prompt.txt")
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' -v want="$pasted" '{n = split($5, a, ","); bad = 0; for (i = 1; i <= n; i++) if (a[i] !~ /:ok$/) bad++; print (want > 0 ? "pasted" : "none") "|" (n == want ? "same" : n "/" want) "|" bad}'); STATUS=$?
+  expect_out "pasted|same|0"
 
 # --- how it is wired -----------------------------------------------------------
 
