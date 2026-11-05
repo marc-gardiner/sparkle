@@ -20,7 +20,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 3 | The registry entry | The field list as proposed. `threshold` is a default a project may override |
 | 4 | 87 D1: where the topology lives | A new `.sparkle/quality.md`. `product.md`'s NFR groups are deleted, and their content moves into it |
 | 5 | 87 D2: does `advise` ever block | Never |
-| 6 | 87 D3: `n/a` and `human-attested` | Anyone may set either, with a reason or a named attester. The Trust Package shows each one, and marks self-attestation |
+| 6 | 87 D3: `n/a` and `human-attested` | Anyone may set `n/a`, with a reason. A project's own author may attest, with a named attester and a linked artefact. The Trust Package shows each one, and marks self-attestation |
 | 7 | 87 D4: when `applies_when` misfires | Security dimensions fail closed, the rest fail open. Every resolution is logged |
 | 8 | 90: the CI generator | Run by `/sparkle:ignite`, drift reported by `/sparkle:doctor`. Git history is the cadence log. A failed scheduled run opens a GitHub issue |
 | 9 | 92: the sparkle profile | Readings on the metadata branch. Stale at twice the cadence. No public badge |
@@ -194,7 +194,8 @@ seen and fixed.
   way `scripts/futures-ledger.sh` appends one structural reading per closed task. Recomputing from
   CI runs is out: artifacts expire, and the history goes with them.
 - **How stale is too stale.** Twice the dimension's cadence, set in the registry. A stale reading
-  is drawn hollow and counts as not met.
+  is drawn hollow and counts as not met. (§ 22 D2 makes "twice the cadence" concrete: two tasks
+  for a per-phase dimension, two releases for a release one.)
 - **Shown in public?** No. A single "sparkles: yes/no" badge is a composite score, which the
   programme rules out.
 
@@ -855,7 +856,9 @@ Decided 2026-11-05 (Marc):
 - **D7. A human-attested dimension is always hollow, "no attestation record yet".** No field
   anywhere records who attested (not the registry, `quality.md`, nor the evidence line). The
   attestation record is its own later item. *Why:* drawing an attester the data does not hold
-  would be a model's say-so.
+  would be a model's say-so. That item is parked in ROADMAP.md Phase 87 Wave 4 (2026-11-05): every
+  human-attested dimension has no checker, so QT8 bars `enforce` and D4 does not count `advise`,
+  and a record could only show a name, never count or block anything.
 - **D8. Output and display.** The table goes to stdout; 1b writes the SVGs to a folder argument,
   by default `.sparkle/.local/profile/` (gitignored). The trust package and `/sparkle:go` paste
   the text table (1c). A PR body cannot show a local SVG inline; committing one to the metadata

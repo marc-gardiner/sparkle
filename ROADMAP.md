@@ -3509,9 +3509,6 @@ and advise marks, nine family rows (each its weakest counted dimension), and the
 - [ ] **1c. The wiring.** Paste 1a's text table into `context/close/trust-package.md` (run with
       `--task` on the task being closed) and into `commands/go.md`'s status, verbatim, as the
       trust package already does for `quality-evidence.sh --render` (§ 22 D8).
-- [ ] **The attestation record.** Who attested a `human-attested` dimension, and the artefact,
-      kept somewhere a script can read (no field holds it today), so its spoke can show the
-      attester instead of staying hollow; self-attestation marked as § 6 says (§ 22 D7).
 - [ ] **The verdict and the baseline.** An exit code: `0` when every chosen dimension is at
       target and fresh, `1` otherwise, listing the spokes that fail. No override flag; usable as a
       CI step. Extend `templates/sparkle-probe.sh` to record what the project already covers (a
@@ -3544,6 +3541,21 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
       what they cost to close, not by how far below target they are. One markdown table per
       version boundary rolls up the per-task evidence, kept separate from Phase 29's structural
       report. UI Core Web Vitals are measured wherever Wave 0 settled the NFR record's D1 and D2.
+- [ ] **Parked: the attestation record (moved from Wave 3c, 2026-11-05).** Who attested a
+      `human-attested` dimension, and the artefact, kept where a script can read it, so its spoke
+      can show the attester instead of staying hollow (§ 22 D7). Parked because it could only
+      display a name: all 10 human-attested dimensions have `checker: []` and default `off`, QT8
+      refuses `enforce` on a dimension with no checker, and § 22 D4 does not count `advise`, so a
+      record could never count or block anything. **Reopen when** a human-attested dimension can
+      actually be enforced, for example QT8 accepting a record as its checker. Settle first:
+      - Self-attestation is defined against the PR's author (§ 6), but 9 of the 10 run once per
+        release, with no PR.
+      - review-quality cannot be attested at close: its PR does not exist yet.
+      - The phase gate stores `by: human` with no name; the taxonomy wants a named person.
+      The shape recommended on 2026-11-05: a `pending` evidence line that
+      `quality-evidence.sh --attest` fills, as `--guard-exit` fills process-integrity's. Freshness
+      counted in released version files (stale after two newer releases), and self-attestation
+      worked out from the task branch's authors when the line is filled, then stored.
 
 ### Kick-off prompts
 
