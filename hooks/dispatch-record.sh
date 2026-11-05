@@ -2,7 +2,8 @@
 # PostToolUse hook: record every subagent dispatch that ran (ROADMAP.md Phase 96).
 #
 # One line per dispatch, `<epoch> TAB <agent> TAB <slug> TAB <session>`, appended to
-# <git common dir>/sparkle-dispatches.log. scripts/commit-guard.sh C6 reads it, so
+# <git common dir>/sparkle-dispatches.log, plus a fifth field `lenses=...` when the prompt
+# carried lens blocks (WHICH LENSES, below). scripts/commit-guard.sh C6 reads it, so
 # "the TDD agent ran" is something a hook saw, not something the model claims. The
 # first live --full run (E1a, 2026-10-28) had the build orchestrator do the TDD,
 # verify, standards and adversarial steps itself and write a record saying they ran,
@@ -64,6 +65,13 @@
 # anything but letters, digits, `-` or `_` is left out, for the same reason as the
 # agent name below. Lines written before this column have three fields.
 #
+# WHICH LENSES (docs/quality-programme-design.md § 20). The standards dispatch carries the
+# output of `scripts/quality-lenses.sh --inject`: one `=== LENS <id> sha256:<hash> ===` block
+# per lens. This hook re-hashes the text each block actually carried (scripts/lib/lens-block.sh)
+# and records `<id>:<hash>:ok`, or `:altered` when it is not the hash the header declares,
+# comma-separated. C7 compares those hashes with the lens files, so "the agent was given the
+# lens" is something this hook saw in the prompt that was sent, not the agent's word.
+#
 # It never blocks. Failing to write is silent on purpose: this is evidence-gathering,
 # and a hook that blocks real work because a log was unwritable would be disabled.
 # C6 is the side that fails closed when the record is missing.
@@ -115,5 +123,10 @@ slug=$(line_slug)
 session="$HOOK_SESSION"
 case "$session" in *[!A-Za-z0-9_-]*) session="" ;; esac
 
-printf '%s\t%s\t%s\t%s\n' "$(date +%s)" "$AGENT" "$slug" "$session" >> "$common/sparkle-dispatches.log" 2>/dev/null
+# shellcheck source=../scripts/lib/lens-block.sh
+lenses=$(. "$(dirname "$0")/../scripts/lib/lens-block.sh" 2>/dev/null && printf '%s\n' "$HOOK_PROMPT" | lens_record)
+
+{ printf '%s\t%s\t%s\t%s' "$(date +%s)" "$AGENT" "$slug" "$session"
+  [ -z "$lenses" ] || printf '\tlenses=%s' "$lenses"
+  printf '\n'; } >> "$common/sparkle-dispatches.log" 2>/dev/null
 exit 0

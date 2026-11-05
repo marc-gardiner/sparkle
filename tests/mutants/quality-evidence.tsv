@@ -6,7 +6,7 @@ blocking-count-dropped	scripts/quality-evidence.sh	blocking-*) M="${v#blocking-}
 observability-na-refused	scripts/quality-evidence.sh	            observability) R="skipped — $(skip_reason "$v" "the change touches no service code")"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence
 guard-fail-reads-yes	scripts/quality-evidence.sh	fail) M=no ;;	fail) M=yes ;;	tests/scripts/quality-evidence
 dropped-step-ignored	scripts/quality-evidence.sh	if [ -n "${DROP[$step]+x}" ]; then R=	if false; then R=	tests/scripts/quality-evidence
-missing-field-not-flagged	scripts/quality-evidence.sh	if [ -z "${F[$field]+x}" ]; then R="not covered	if false; then R="not covered	tests/scripts/quality-evidence
+missing-field-not-flagged	scripts/quality-evidence.sh	    R="not covered — no $field recorded for this $UNIT"; return 0	    :	tests/scripts/quality-evidence
 bad-field-written	scripts/quality-evidence.sh	if [ "${#ERRS[@]}" -gt 0 ]; then	if false; then	tests/scripts/quality-evidence
 process-integrity-not-pending	scripts/quality-evidence.sh	process-integrity) C=scripts/commit-guard.sh; R=pending; return 0 ;;	process-integrity) C=scripts/commit-guard.sh; R=pass; M=yes; return 0 ;;	tests/scripts/quality-evidence
 defaults-not-listed	scripts/quality-evidence.sh	if [ "$src" != named ] && [ "$base" = off ]; then OFF=	if [ "$src" != named ]; then OFF=	tests/scripts/quality-evidence
