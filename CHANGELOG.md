@@ -101,6 +101,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.3.0] - 2026-11-05
+
+The sparkle profile now has pictures. `scripts/quality-profile-svg.sh` takes the rows
+`scripts/quality-profile.sh --rows` prints and draws a radar (one spoke per family, a ring for
+the targets, the project's shape over it) and a drill-down for each family, with one bar per
+dimension. It draws only what the rows say. Hollow, advise, not applied, none chosen and a
+loosened target each have their own look, and the same rows always give the same files. No
+command shows the pictures yet, and no picture adds anything up into a score.
+
+### Added
+
+- **`scripts/quality-profile-svg.sh`, the sparkle profile's pictures** (ROADMAP.md Phase 87,
+  Wave 3c item 1b; `docs/quality-programme-design.md` § 24). It reads the rows from a file or
+  stdin and writes `radar.svg` and `family-<family>.svg` for each of the nine families into
+  `--out`, by default `.sparkle/.local/profile/`. A point's place on its spoke is the row's
+  distance and a bar's length is the row's distance: nothing is worked out again. Each state
+  has its own dash pattern (hollow dashed, with an open point; advise-only dotted; not-applied
+  dash-dot; none-chosen sparse). An advise bar is pale, and an overridden target gets an amber
+  diamond on the radar and a dashed tick in the drill-down. Rows that break the format (a field
+  count, a state, mode or distance the format does not have, a row under the wrong family, a
+  family name that is not a slug, not nine families) fail with exit 1 and nothing is written.
+  The drawing is `scripts/lib/profile-svg.awk`, for Phase 71 to share if it ever draws a
+  radar. `tests/scripts/quality-profile-svg.test.sh` checks the bytes are identical, each look,
+  where points and bars land, the XML is well formed, and the real `quality-profile.sh` rows;
+  `tests/mutants/quality-profile-svg.tsv` breaks each of those.
+
+### Changed
+
+- **ROADMAP.md Phase 87, Wave 3c:** item 1b is done and removed.
+
 ## [19.1.0] - 2026-11-05
 
 Sparkle can now say where a project stands against the quality targets it chose, across all its

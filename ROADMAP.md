@@ -3498,14 +3498,10 @@ The renderer is split in three (`docs/quality-programme-design.md` § 22, which 
 decisions and the row format). 1a is done (19.1.0): `scripts/quality-profile.sh` reads the latest
 reading per chosen dimension from the metadata branch's task files and prints its rows (`--rows`)
 or a text table: distance from today's target, met / below / hollow / not applied, overridden
-and advise marks, nine family rows (each its weakest counted dimension), and the `n/a` list.
+and advise marks, nine family rows (each its weakest counted dimension), and the `n/a` list. 1b
+is done (19.3.0, § 24): `scripts/quality-profile-svg.sh` draws the radar and a drill-down per
+family from those rows, into `.sparkle/.local/profile/` by default; no command shows them yet.
 
-- [ ] **1b. The pictures.** A deterministic radar SVG (nine spokes, one per family, a ring for the
-      targets, the project's shape over it) and a drill-down SVG per family, drawn only from 1a's
-      `--rows` output, never recomputed. Written to a folder argument, by default
-      `.sparkle/.local/profile/`. Hollow spokes, overridden targets, advise, not-applied and
-      "none chosen" each look different, and the same rows give byte-identical SVGs. If Phase 71
-      ever builds a radar renderer, share one (§ 22).
 - [ ] **1c. The wiring.** Paste 1a's text table into `context/close/trust-package.md` (run with
       `--task` on the task being closed) and into `commands/go.md`'s status, verbatim, as the
       trust package already does for `quality-evidence.sh --render` (§ 22 D8).

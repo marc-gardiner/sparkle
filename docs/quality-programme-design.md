@@ -909,3 +909,69 @@ Decisions the record did not settle:
   nothing is mocked. Its fixture's newest task is committed with a 2001 date, so the order is
   proven to be commit order. `--topo-order` only matters on a branch with merges, which the
   fixture does not build, so no mutant row covers it.
+
+## 24. The sparkle profile, second part: the pictures (decided 2026-11-05, Wave 3c item 1b)
+
+1b draws the radar and the nine drill-downs from 1a's rows (§ 22), as
+`scripts/quality-profile-svg.sh`, built in 19.3.0. The drawing itself is
+`scripts/lib/profile-svg.awk`. It writes no row and wires into no command: 1c pastes the text
+table, and nothing shows the SVGs yet (§ 22 D8).
+
+**The interface.**
+
+```
+quality-profile.sh --ref <metadata_branch> --rows | quality-profile-svg.sh - [--out <dir>]
+quality-profile-svg.sh <rows-file> [--out <dir>]
+```
+
+It writes `<dir>/radar.svg` and `<dir>/family-<family>.svg` for each family, by default into
+`.sparkle/.local/profile/`, and prints each path. Exit 0 written, 1 the rows break the row format
+(nothing is written, and the folder is not made), 2 usage or a folder it cannot write. No
+override flag. Same rows, same bytes: one number format (coordinates to one decimal place), a
+fixed canvas, no dates, elements in row order, `LC_ALL=C`.
+
+**The looks.** Each state has its own dash pattern, so none is told apart by colour alone.
+
+| State | Radar spoke | Radar point | Drill-down bar |
+|---|---|---|---|
+| met | green, solid | filled, on the ring | green, full |
+| below | red, solid | filled, at the distance | red, to the distance |
+| hollow | grey, dashed `6 4` | open (white), only when the row has a distance | an empty dashed outline |
+| advise-only | purple, dotted `1 4` | none | (a family state; its bars are advise bars) |
+| not-applied | light grey, dash-dot `10 3 2 3` | none | a thin dash-dot line |
+| none-chosen | pale grey, sparse `2 8` | none | no bars; "None chosen" |
+| advise flag | - | - | pale (`fill-opacity` 0.35), dotted outline, "advise: shown, not counted" |
+| overridden flag | an open amber diamond on the family's ring | - | a dashed amber target tick, "target T, looser than the registry's D" |
+
+Decisions the item and § 22 did not settle:
+
+- **My call; flagged.** A separate script that reads the rows from a file or stdin, not an
+  `--svg <dir>` mode of `quality-profile.sh`. *Why:* the item says "drawn only from 1a's
+  `--rows` output, never recomputed", and a script that only sees the rows cannot recompute
+  anything; its tests can hand it every state the row format has, without building a git repo;
+  and one drawing file is what a later renderer would share.
+- **My call; flagged.** The shape is a line between two neighbouring spokes only when both
+  family rows carry a distance. When all nine do, it is a closed, lightly filled polygon. A family
+  with no distance (advise-only, not-applied, none-chosen, or hollow with `-`) gets no point:
+  drawing one at the centre would say 0.00, which the row does not say.
+- **My call; flagged.** A hollow family that still carries a distance (the lowest among its fresh
+  counted dimensions, § 22) is drawn as an open point at that distance on a dashed spoke, and
+  labelled "hollow, fresh ones at 1.00", so the number never reads as the family's own.
+- **My call; flagged.** The radar marks an overridden target per family, because a family row
+  has no flag of its own: the diamond appears when any of its dimension rows, advise included,
+  carries `overridden:`, and its tooltip names them. The drill-down marks the dimension itself.
+- **My call; flagged.** The rows are checked before anything is written: the field count of each
+  row kind; the states, modes and distances the format allows; each dimension and n/a row under
+  its own family's row; no family twice; family names that are slugs, since each names a file;
+  and exactly nine families (§ 22 D5). The script checks the format, not the numbers: a `met`
+  row is drawn as met whatever its distance says.
+- **My call; flagged.** A family file left in the folder by an earlier run with other families is
+  not deleted. The folder is a gitignored cache, and today's registry always has the same nine.
+- **Phase 71 has no radar renderer** (checked 2026-11-05: ROADMAP.md Phase 71 draws nothing).
+  If it builds one, it should share `scripts/lib/profile-svg.awk`, which takes its spokes from
+  the rows rather than from a fixed list.
+- **No composite score.** No picture carries an overall number, count, grade or badge; a test
+  greps every SVG for them.
+- **Not proven.** Byte-identical output across machines rests on awk's `sin` and `cos` agreeing to
+  one decimal place. The tests prove the same bytes on one machine (Git Bash here, Linux in CI),
+  not between the two.
