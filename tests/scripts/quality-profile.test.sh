@@ -1,0 +1,304 @@
+#!/usr/bin/env bash
+# Tests for scripts/quality-profile.sh, the sparkle profile's rows and text table (ROADMAP.md
+# Phase 87, Wave 3c item 1a; docs/quality-programme-design.md § 22).
+#
+# The script reads the latest evidence line per dimension from the task files on the metadata
+# branch, in commit order, and phase order inside a task, and prints one row per family and per
+# chosen dimension: its distance from target, whether its reading is fresh, and what marks it
+# carries. Every case runs in a REAL throwaway git repo (tests/lib/assert.sh's mk_repo) with the
+# task files committed to a real `sparkle-metadata` branch, and against the REAL registry,
+# taxonomy and scripts/quality-topology-check.sh, so nothing about git or the registry is mocked.
+#
+# The fixture's known shape (three task files, oldest first: task-a, task-b, task-c):
+#   functional-correctness  met, from task-c's no-spec block (task-c's commit is backdated to
+#                           2001, so this also proves order is commit order, not commit date)
+#   observability           hollow: its one real reading (task-a) is followed by two tasks that
+#                           recorded none, so it is stale
+#   api-security            met from task-a: the two later `skipped` lines fall back to it
+#   llm-security            skipped in every task: did not apply lately, not counted
+#   code-security           measured 1 against an overridden (looser) target of 2: met, marked
+#   readability-complexity  advise, overridden to 2, measured 3: 0.66, below, not counted
+#   latency                 advise, higher is better: 0.80 against 0.85 is 0.94
+#   test-effectiveness      `no` against `yes`: 0.00, below
+#   process-integrity       pending in task-c (one miss, not stale), so task-b's yes stands
+#   solves-real-problem     advise, human-attested: hollow, no attestation record yet
+#   supply-chain            advise, nightly: hollow, no scheduled readings file yet
+#   accessibility           advise only in its family: the family is advise-only
+#   privacy                 n/a, listed with its reason
+#   fits-surroundings, ai-specific   none chosen
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+QP="$REPO_ROOT/scripts/quality-profile.sh"
+
+# run_qp <repo> <args>... -- run from the project root, as /sparkle:go and the trust package do.
+run_qp() { local r="$1"; shift; OUTPUT=$(cd "$r" && bash "$QP" "$@" 2>&1); STATUS=$?; }
+
+# row <prefix> -- 0 when OUTPUT holds a line that starts with <prefix> (a tab-separated row).
+expect_row() {
+  local line
+  while IFS= read -r line; do
+    case "$line" in "$1"*) _ok; return ;; esac
+  done <<< "$OUTPUT"
+  _no "expected a row starting with: $(printf '%s' "$1" | tr '\t' '>')" "$OUTPUT"
+}
+
+L() { printf '    - %s\n' "$1"; } # one evidence line in a block
+
+ledger_task() { # ledger_task <file> <phase-blocks...>: each block is "N|lines"
+  local f="$1" b ph body; shift
+  { printf '# Task\n\n## Specification\n\nx\n\n## Trust Ledger\n\n```yaml\n'
+    for b in "$@"; do
+      ph="${b%%|*}" body="${b#*|}"
+      printf -- '- phase: %s\n  quality:   # dimension | mode | checker | measured | threshold | result\n%s\n  phase_gate: {verdict: approved}\n' "$ph" "$body"
+    done
+    printf '```\n'
+  } > "$f"
+}
+
+nospec_task() { # nospec_task <file> <lines>
+  { printf '# Task\n\n## Quality Steps\n\n'
+    printf -- '- quality:   # dimension | mode | checker | measured | threshold | result\n%s\n' "$2"
+  } > "$1"
+}
+
+QUALITY_MD='# Quality
+
+## Topology
+
+```yaml
+dimensions:
+  - id: code-security
+    mode: enforce
+    threshold: "2"
+  - id: readability-complexity
+    mode: advise
+    threshold: "2"
+  - id: latency
+    mode: advise
+  - id: solves-real-problem
+    mode: advise
+  - id: supply-chain
+    mode: advise
+  - id: accessibility
+    mode: advise
+  - id: privacy
+    mode: "n/a — the product stores no personal data"
+```
+'
+
+TA="$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass')
+$(L 'observability | enforce | context/lenses/observability.md | 0 | 0 | pass')
+$(L 'api-security | enforce | context/lenses/api-security.md | 0 | 0 | pass')
+$(L 'llm-security | enforce | context/lenses/llm-security.md | - | 0 | skipped — llm-surface: no')
+$(L 'process-integrity | enforce | scripts/commit-guard.sh | yes | yes | pass')"
+
+TB1="$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | no | yes | fail')
+$(L 'observability | enforce | context/lenses/observability.md | - | 0 | not covered — no standards.observability recorded for this phase')
+$(L 'api-security | enforce | context/lenses/api-security.md | - | 0 | skipped — api-surface: no')
+$(L 'llm-security | enforce | context/lenses/llm-security.md | - | 0 | skipped — llm-surface: no')
+$(L 'process-integrity | enforce | scripts/commit-guard.sh | yes | yes | pass')"
+
+TB2="$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass')
+$(L 'test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass')"
+
+TC="$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass')
+$(L 'observability | enforce | context/lenses/observability.md | - | 0 | not covered — no standards.observability recorded for this task')
+$(L 'api-security | enforce | context/lenses/api-security.md | - | 0 | skipped — api-surface: no')
+$(L 'llm-security | enforce | context/lenses/llm-security.md | - | 0 | skipped — llm-surface: no')
+$(L 'code-security | enforce | context/lenses/code-security.md | 1 | 0 | fail')
+$(L 'readability-complexity | advise | context/lenses/readability-complexity.md | 3 | 0 | fail')
+$(L 'latency | advise | - | 0.80 | 0.85 | fail')
+$(L 'test-effectiveness | enforce | scripts/adversarial-guard.sh | no | yes | fail')
+$(L 'process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending')"
+
+# mk_profile_repo -- the fixture: main holds quality.md; sparkle-metadata holds the task files,
+# committed oldest first, task-c's commit backdated so commit date and commit order disagree.
+mk_profile_repo() {
+  local r
+  r=$(mk_repo profile)
+  mkdir -p "$r/.sparkle/tasks"
+  printf '%s' "$QUALITY_MD" > "$r/.sparkle/quality.md"
+  git -C "$r" add -A && git -C "$r" commit -qm "quality.md"
+  git -C "$r" checkout -q -b sparkle-metadata
+  ledger_task "$r/.sparkle/tasks/task-a.md" "1|$TA"
+  git -C "$r" add -A && git -C "$r" commit -qm "task-a"
+  ledger_task "$r/.sparkle/tasks/task-b.md" "1|$TB1" "2|$TB2"
+  git -C "$r" add -A && git -C "$r" commit -qm "task-b"
+  nospec_task "$r/.sparkle/tasks/task-c.md" "$TC"
+  git -C "$r" add -A
+  GIT_COMMITTER_DATE="2001-01-01T00:00:00Z" GIT_AUTHOR_DATE="2001-01-01T00:00:00Z" \
+    git -C "$r" commit -qm "task-c"
+  git -C "$r" checkout -q -
+  rm -rf "$r/.sparkle/tasks"
+  printf '%s' "$r"
+}
+
+r=$(mk_profile_repo)
+TAB=$'\t'
+
+run_qp "$r" --ref sparkle-metadata --rows
+ROWS="$OUTPUT"
+
+t "P0: the fixture prints its rows"
+expect_exit 0
+
+t "D1: a dimension met by the newest task's reading, which is the newest by commit order"
+expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-c:no-spec${TAB}"
+
+t "D2: two later tasks with no reading make the last one stale: hollow, no distance"
+expect_row "dimension${TAB}stays-up${TAB}observability${TAB}enforce${TAB}hollow${TAB}-${TAB}0${TAB}0${TAB}-${TAB}task-a:phase-1${TAB}stale: 2 later task(s) recorded no reading"
+
+t "D3: skipped lines fall back to the last real reading, which stays fresh"
+expect_row "dimension${TAB}protects-people-and-data${TAB}api-security${TAB}enforce${TAB}met${TAB}1.00${TAB}0${TAB}0${TAB}-${TAB}task-a:phase-1${TAB}"
+
+t "D4: skipped in every task: did not apply lately"
+expect_row "dimension${TAB}protects-people-and-data${TAB}llm-security${TAB}enforce${TAB}not-applied${TAB}-${TAB}-${TAB}0${TAB}-${TAB}-${TAB}did not apply lately"
+
+t "D5: a looser target than the registry's is marked overridden, and distance uses today's target"
+expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}met${TAB}1.00${TAB}1${TAB}2${TAB}overridden:0,threshold-was:0${TAB}task-c:no-spec${TAB}"
+
+t "D6: lower is better, short of target: threshold over measured, cut (not rounded) to two places"
+expect_row "dimension${TAB}easy-to-change${TAB}readability-complexity${TAB}advise${TAB}below${TAB}0.66${TAB}3${TAB}2${TAB}advise,overridden:0,threshold-was:0${TAB}task-c:no-spec${TAB}"
+
+t "D7: higher is better, short of target: measured over threshold"
+expect_row "dimension${TAB}performs-and-scales${TAB}latency${TAB}advise${TAB}below${TAB}0.94${TAB}0.80${TAB}0.85${TAB}advise${TAB}task-c:no-spec${TAB}"
+
+t "D8: yes/no is 0 or 1"
+expect_row "dimension${TAB}evidence-quality${TAB}test-effectiveness${TAB}enforce${TAB}below${TAB}0.00${TAB}no${TAB}yes${TAB}-${TAB}task-c:no-spec${TAB}"
+
+t "D9: one task with no reading (pending) is not stale: the earlier reading stands"
+expect_row "dimension${TAB}evidence-quality${TAB}process-integrity${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-b:phase-1${TAB}"
+
+t "D10: within a task, the later phase's reading wins"
+OUTPUT=$(cd "$r" && git checkout -q sparkle-metadata && git rm -q .sparkle/tasks/task-c.md && git commit -qm "drop c" && bash "$QP" --ref sparkle-metadata --rows 2>&1; git checkout -q -)
+expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-b:phase-2${TAB}"
+r=$(mk_profile_repo)
+
+OUTPUT="$ROWS"
+t "D11: a human-attested dimension stays hollow: no attestation record yet"
+expect_row "dimension${TAB}behaves-correctly${TAB}solves-real-problem${TAB}advise${TAB}hollow${TAB}-${TAB}-${TAB}-${TAB}advise,human-attested${TAB}-${TAB}no attestation record yet"
+
+t "D12: a nightly dimension is hollow until scheduled readings exist"
+expect_row "dimension${TAB}protects-people-and-data${TAB}supply-chain${TAB}advise${TAB}hollow${TAB}-${TAB}-${TAB}-${TAB}advise${TAB}-${TAB}no scheduled readings file yet"
+
+t "D13: a chosen dimension no task ever measured is hollow"
+expect_row "dimension${TAB}behaves-correctly${TAB}regression-safety${TAB}enforce${TAB}hollow${TAB}-${TAB}-${TAB}0${TAB}-${TAB}-${TAB}no reading"
+
+t "D14: an off dimension is not shown"
+expect_no_out "${TAB}migration-safety${TAB}"
+
+t "N1: an n/a dimension is listed with its reason"
+expect_row "na${TAB}protects-people-and-data${TAB}privacy${TAB}the product stores no personal data"
+
+t "F1: a family's distance is its weakest counted dimension; advise and not-applied are not counted"
+expect_row "family${TAB}protects-people-and-data${TAB}met${TAB}1.00${TAB}code-security"
+
+t "F2: one counted dimension below target puts the family below, decided by it"
+expect_row "family${TAB}evidence-quality${TAB}below${TAB}0.00${TAB}test-effectiveness"
+
+t "F3: a hollow counted dimension makes the family hollow, decided by the first hollow one"
+expect_row "family${TAB}behaves-correctly${TAB}hollow${TAB}1.00${TAB}functional-completeness"
+
+t "F4: a family with nothing fresh among its counted dimensions has no distance"
+expect_row "family${TAB}stays-up${TAB}hollow${TAB}-${TAB}fault-tolerance"
+
+t "F5: a family whose chosen dimensions are all advise is advise-only"
+expect_row "family${TAB}usable-by-people${TAB}advise-only${TAB}-${TAB}-"
+
+t "F6: a family with nothing chosen is shown as none chosen"
+expect_row "family${TAB}fits-surroundings${TAB}none-chosen${TAB}-${TAB}-"
+expect_row "family${TAB}ai-specific${TAB}none-chosen${TAB}-${TAB}-"
+
+t "F7: nine family rows, in registry order"
+fams=$(printf '%s\n' "$ROWS" | awk -F'\t' '$1=="family"{printf "%s ", $2}')
+if [ "$fams" = "behaves-correctly performs-and-scales stays-up protects-people-and-data usable-by-people fits-surroundings easy-to-change evidence-quality ai-specific " ]; then _ok; else _no "family order: $fams"; fi
+
+t "S1: same input, byte-identical rows"
+run_qp "$r" --ref sparkle-metadata --rows
+if [ "$OUTPUT" = "$ROWS" ]; then _ok; else _no "second run differs" "$(diff <(printf '%s\n' "$ROWS") <(printf '%s\n' "$OUTPUT"))"; fi
+
+t "S2: no composite score: nothing counts or ranks the dimensions"
+expect_no_out "score"
+run_qp "$r" --ref sparkle-metadata
+expect_no_out "score"
+if printf '%s\n' "$OUTPUT" | grep -Eq '[0-9]+ (of|/) [0-9]+'; then _no "a count of dimensions met appears" "$OUTPUT"; else _ok; fi
+
+t "T1: the text table holds the same data"
+run_qp "$r" --ref sparkle-metadata
+TABLE="$OUTPUT"
+expect_exit 0
+expect_out "| protects-people-and-data | met | 1.00 | code-security |"
+expect_out "| code-security | protects-people-and-data | enforce | 1 | 2 | 1.00 | met | task-c no-spec | overridden: target 2 is looser than the registry's 0; target was 0 when measured |"
+expect_out "| observability | stays-up | enforce | 0 | 0 | - | hollow | task-a phase 1 | stale: 2 later task(s) recorded no reading |"
+expect_out "| readability-complexity | easy-to-change | advise | 3 | 2 | 0.66 | below | task-c no-spec | advise: shown, not counted; overridden: target 2 is looser than the registry's 0; target was 0 when measured |"
+expect_out "| fits-surroundings | none chosen | - | - |"
+expect_out "- \`privacy\` — the product stores no personal data"
+expect_out "3 task file(s) on sparkle-metadata"
+
+t "T2: the text table is byte-identical across runs"
+run_qp "$r" --ref sparkle-metadata
+if [ "$OUTPUT" = "$TABLE" ]; then _ok; else _no "second run differs"; fi
+
+t "W1: --task lays the working copy over the branch's copy of that task, as the newest"
+w="$r/.sparkle/tasks"; mkdir -p "$w"
+nospec_task "$w/task-c.md" "$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | no | yes | fail')"
+run_qp "$r" --ref sparkle-metadata --task .sparkle/tasks/task-c.md --rows
+expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}below${TAB}0.00${TAB}no${TAB}yes${TAB}-${TAB}task-c:no-spec${TAB}"
+# task-c's branch copy is replaced, not kept: its code-security reading is gone.
+expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}hollow${TAB}"
+
+t "W2: --task with a new slug is the newest task, after every branch task"
+nospec_task "$w/task-d.md" "$(L 'test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass')"
+run_qp "$r" --ref sparkle-metadata --task .sparkle/tasks/task-d.md --rows
+expect_row "dimension${TAB}evidence-quality${TAB}test-effectiveness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-d:no-spec${TAB}"
+run_qp "$r" --ref sparkle-metadata --task .sparkle/tasks/task-d.md
+expect_out "3 task file(s) on sparkle-metadata, and the working copy of .sparkle/tasks/task-d.md"
+rm -rf "$w"
+
+t "E1: a malformed evidence line on the branch fails (exit 1), naming the file"
+r2=$(mk_profile_repo)
+git -C "$r2" checkout -q sparkle-metadata
+nospec_task "$r2/.sparkle/tasks/task-e.md" "$(L 'functional-correctness | enforce | yes | pass')"
+git -C "$r2" add -A && git -C "$r2" commit -qm "task-e"
+git -C "$r2" checkout -q -
+run_qp "$r2" --ref sparkle-metadata
+expect_exit 1
+expect_out "task-e.md"
+expect_out "QE1 shape"
+
+t "E2: a topology that fails its check fails the profile (exit 1)"
+printf '# Quality\n\n```yaml\ndimensions:\n  - id: no-such-dimension\n    mode: enforce\n```\n' > "$r2/.sparkle/quality.md"
+git -C "$r2" checkout -q sparkle-metadata && git -C "$r2" rm -q .sparkle/tasks/task-e.md && git -C "$r2" commit -qm "drop e" && git -C "$r2" checkout -q -
+run_qp "$r2" --ref sparkle-metadata
+expect_exit 1
+expect_out "QT3"
+
+t "U1: no --ref is a usage error (exit 2)"
+run_qp "$r"
+expect_exit 2
+expect_out "usage"
+
+t "U2: a ref that does not exist is an error (exit 2)"
+run_qp "$r" --ref no-such-branch
+expect_exit 2
+expect_out "no-such-branch"
+
+t "U3: there is no override flag"
+run_qp "$r" --ref sparkle-metadata --force
+expect_exit 2
+expect_out "no override"
+
+t "U4: a --task file that does not exist is an error (exit 2)"
+run_qp "$r" --ref sparkle-metadata --task nope.md
+expect_exit 2
+expect_out "nope.md"
+
+t "B1: a branch with no task files: every chosen dimension is hollow, and it still prints"
+r3=$(mk_repo empty)
+git -C "$r3" branch -q sparkle-metadata
+run_qp "$r3" --ref sparkle-metadata --rows
+expect_exit 0
+expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}hollow${TAB}-${TAB}-${TAB}yes${TAB}-${TAB}-${TAB}no reading"
