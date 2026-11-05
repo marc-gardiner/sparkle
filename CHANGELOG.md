@@ -91,6 +91,14 @@ every one of them. Defaults match what the agent did before: the six checks that
 are enforced, the two that only ever reported (complexity, the smells) are advised. A project
 with no `quality.md` is checked exactly as before. Wave 2 item 6c, § 16.
 
+Scout now refuses a plan when the project's `quality.md` enforces a dimension nothing checks,
+so a task that skips the spec meets the problem before any code is written, not after. A
+project with no `quality.md` plans exactly as before. The Hello World benchmark fixture gains
+two quality topologies a run can opt into, a small CLI and a UI plus an API; the default run is
+unchanged. The fixture then ran for real, once per side: the default topology on this release
+cost no more than on 18.13.0, the quality gate passed on all four runs, both topologies planned,
+and the trust package listed each `off` dimension as not covered. Wave 2 item 7 (7a, 7b), § 16.
+
 ### Added
 
 - **`scripts/api-surface.sh`**: does the change touch an API? Yes when the task file flags
@@ -117,6 +125,23 @@ with no `quality.md` is checked exactly as before. Wave 2 item 6c, § 16.
   `blocking-<N>`; their lens applies to every change, so `n/a` is refused), and
   `readability_complexity` and `code_smells` (a count of findings). `quality-evidence.sh`
   writes an evidence line for each; a ledger without them reads "not covered", never a pass.
+- **Two quality topologies for the Hello World fixture** (7a):
+  `benchmark/topologies/small-cli.quality.md` and `ui-api.quality.md`, each raising, lowering,
+  turning off or marking n/a the dimensions such a project would, with its reason above each
+  entry. `benchmark/harness.py` stages one as the fixture's `.sparkle/quality.md` when a run's
+  config sets `quality_topology`; unset, the default, it stages none. The commands are in
+  `benchmark/README.md` § Quality topologies.
+- **`tests/quality/fixture-topologies.test.sh`** (7a): on each topology, an `enforce` dimension
+  with no checker is refused at plan time (G16 on the fixture's no-spec task, T-005 on a spec
+  task), and an `off` dimension reads "not covered" in the evidence lines and the trust
+  package. The fixture with no topology is the control. `tests/python/test_benchmark_harness.py`
+  pins the staging.
+- **The fixture runs** (7b), recorded in `docs/quality-programme-design.md` § 16: the default
+  topology on 18.13.0 (`main`) and on this release, and each topology on this release, four
+  `claude` runs, N=1 each. Default: $7.63 → $4.23, 144 → 92 turns, 26m 53s → 12m 17s
+  (`compare.py`: `cheaper`; within the ±25–35% single-run noise, and `main`'s run had a fix loop
+  the branch's did not). Quality gate passed on all four. The runs also showed the standards
+  agent opening its lens files in only 1 of 8 dispatches, on `main` too; recorded on Phase 56.
 
 ### Changed
 
@@ -142,6 +167,11 @@ with no `quality.md` is checked exactly as before. Wave 2 item 6c, § 16.
   maintainability smells and the API report section moved into the lenses. Step 2 is a table
   of criterion → lens, the Blocker list drops the four the new lenses now carry, and the completion signal
   gains a `Lens results:` line.
+- **`scripts/scout-graph-check.sh` G16** (7a): the project's quality topology
+  (`<root>/.sparkle/quality.md`, or `--quality <file>`) must pass
+  `scripts/quality-topology-check.sh`; each problem it reports is a G16 line. No `quality.md`,
+  no check. `context/scout.md` S4: a G16 failure is the human's to fix in `quality.md`, so Scout
+  stops rather than editing it.
 
 ## [18.13.0] - 2026-11-04
 
