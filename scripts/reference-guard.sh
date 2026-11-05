@@ -43,7 +43,11 @@
 # `.untracked/` is gitignored local scratch — never part of the repo, so a stale
 # path in there is not a defect in the plugin's instructions. It was being scanned
 # anyway until ROADMAP.md Phase 52 PR1, which is why this guard reported FAIL on a
-# clean checkout.
+# clean checkout. A directory below the root that holds its own `.git` (a file for a
+# git worktree, a directory for a clone) is another repo and is skipped too: Claude
+# Code keeps its worktrees at .claude/worktrees/<name> inside the main checkout,
+# untracked, each a copy of the repo at another commit, and their stale paths made
+# the guard FAIL there while it passed inside any worktree.
 #
 # Usage: reference-guard.sh [repo-root]
 # No override flag, per scripts/commit-guard.sh. Exit 0 = PASS, 1 = FAIL, 2 = usage.
@@ -153,14 +157,27 @@ missing_hits=0
 # The files in scope, in find order. benchmark/.runs/ is gitignored scratch: each run
 # copies the whole tree as it was, so a path deleted since then dangles there forever
 # and failed every local run while CI, which never has the directory, passed.
-SCAN=()
-while IFS= read -r f; do
+#
+# The same find also prints every `.git` it meets, file or directory, and does not
+# walk into one. A `.git` below the root marks a nested repo (see the header), and
+# every file under that repo's directory is left out. The markers are collected
+# first because find can list a directory's markdown before its `.git`. In a plain
+# clone the root's own .git is the only one, so the list of files is unchanged.
+FOUND=(); NESTED=(); SCAN=()
+while IFS= read -r f; do FOUND+=("$f"); done < <(find "$ROOT" -name node_modules -prune -o -name .git -prune -print -o -name '*.md' -type f -print)
+for f in "${FOUND[@]}"; do
+  rel="${f#"$ROOT"/}"
+  case "$rel" in */.git) NESTED+=("${rel%.git}") ;; esac
+done
+for f in "${FOUND[@]}"; do
   rel="${f#"$ROOT"/}"
   case "$rel" in
+    .git|*/.git) continue ;;
     docs/*|ROADMAP.md|CHANGELOG.md|tests/*|.untracked/*|benchmark/.runs/*) continue ;;
   esac
+  for n in "${NESTED[@]}"; do case "$rel" in "$n"*) continue 2 ;; esac; done
   SCAN+=("$f")
-done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/node_modules/*')
+done
 
 # Every R1 and R2 reference in every file, extracted in ONE awk pass (batched by
 # xargs) and sorted once. The loop below used to run `grep | sort` twice per file,

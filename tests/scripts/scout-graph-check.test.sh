@@ -552,3 +552,34 @@ run_guard --root "$r2" --drift login-form "$(graph "$r2" "$(task login-form '[]'
 ")"
 expect_exit 0
 expect_no_out "G16"
+
+# --- who runs the gate ---------------------------------------------------------
+#
+# G10 compares the graph with the code as it is now. That is true when Scout writes the
+# graph and false once a task has started: the task changes the very files Scout measured.
+# A Hello World close session (2026-11-04, ui-api) re-ran the gate after setting the
+# feature's `status` and got `G10 ... dependents is 6, but scout-measure.sh reports 8`.
+# Nothing told it to; these cases keep it that way and keep the instructions saying so.
+
+t "W1: Scout's S4 is the only instruction that runs the gate"
+OUTPUT=$(grep -rn 'bash .*scripts/scout-graph-check\.sh' "$ROOT_DIR/commands" "$ROOT_DIR/agents" "$ROOT_DIR/context" \
+  | sed "s|^$ROOT_DIR/||")
+STATUS=0
+expect_out "context/scout.md:"
+if [ "$(printf '%s\n' "$OUTPUT" | grep -c .)" = 1 ]; then _ok; else _no "expected exactly one line that runs the gate" "$OUTPUT"; fi
+
+# section <file> <start-pattern> <stop-pattern> — the lines from the first match of
+# start up to, not including, the next line matching stop.
+section() {
+  awk -v a="$2" -v b="$3" 'on && $0 ~ b { exit } $0 ~ a { on = 1 } on' "$1"
+}
+
+t "W2: S4 says the gate runs when Scout writes the graph and nowhere else"
+OUTPUT=$(section "$ROOT_DIR/context/scout.md" '^### S4[.]' '^### S5[.]')
+expect_out "and nowhere else"
+expect_out "\`/sparkle:close\`"
+
+t "W3: close's roadmap-status step says not to run the gate, nor rewrite the numbers"
+OUTPUT=$(section "$ROOT_DIR/commands/close.md" "Update the Roadmap Feature's Status" '^#### ')
+expect_out "Do not run \`scripts/scout-graph-check.sh\`"
+expect_out "leave the measured numbers as Scout wrote them"
