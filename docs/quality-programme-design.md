@@ -910,6 +910,53 @@ Decisions the record did not settle:
   proven to be commit order. `--topo-order` only matters on a branch with merges, which the
   fixture does not build, so no mutant row covers it.
 
+## 23. The sparkle profile, wired in (decided 2026-11-05, Wave 3c item 1c)
+
+1c pastes 1a's text table into two places, word for word, as the trust package already does
+for `quality-evidence.sh --render` (§ 22 D8): `context/close/trust-package.md`, run with `--task`
+on the task being closed, and `commands/go.md`'s status, run over the whole project. Built in
+19.2.0. § 22 settled what the table holds; these are the calls it left to the wiring.
+
+- **The task file is saved as `<slug>.md`.** The script takes the overlay's slug from the file
+  name (§ 22 D1), so the trust package fetches the task file to `${TMPDIR:-/tmp}/<slug>.md`, the
+  one file both `--render` and the profile read. Under any other name the branch's copy and the
+  working copy are two tasks and the task is counted twice;
+  `tests/context/quality-profile-wiring.test.sh` proves both against the real script. Follows
+  from § 22's interface.
+- **My call; flagged.** In the trust package the table sits in its own `### Sparkle profile`
+  subsection after `### Not covered`, folded in a `<details>` block. The package is bound to one
+  screen and the table runs to about 30 lines; folding keeps the bound and keeps the table a click away. It
+  comes after `### Not covered` so `scripts/pr-body-guard.sh` B4, which reads `### Not covered`
+  up to the next `###` heading, is unchanged; a test runs B4 over a body with the real table
+  pasted in.
+- **My call; flagged.** Exit 1 (a task file's evidence lines, or the topology, fail their check)
+  and exit 2 (it could not run) never block the close and are never hidden. The trust package
+  pastes what the script printed in place of the table and adds a `### Not covered` bullet
+  saying the profile is not shown; a bad file that is this task's is fixed as for `--render`'s
+  exit 1, and one that is another task's on the metadata branch, or `quality.md`, is named, not
+  fixed, because it is not this PR's to change. `/sparkle:go` is a query, so it pastes the
+  failure and fixes nothing. Neither place hand-writes the table or drops it. This treats exit 1
+  the way the trust package already treats `--render`'s.
+- **My call; flagged.** Only `/sparkle:go status` runs it. Bare `/sparkle:go` and `continue`
+  show the same status display without the profile section. The script runs
+  `quality-evidence.sh --render` over every task file on the branch: about 6 s, plus 0.75 s per
+  task file, under Git Bash on Windows (measured 2026-11-05), which is too slow for the command
+  run most often. The usage line says `status` shows it.
+- **My call; flagged.** `/sparkle:go` runs it with no `--task`: status is about the whole
+  project, and the task files on `<metadata_branch>` are its readings. An in-flight branch's
+  task file is laid over only at close.
+- **My call; flagged.** A fresh project is the script's to describe, not the prose's. With no
+  `.sparkle/quality.md` it reads the registry's default topology, and with no task file it prints
+  every chosen dimension hollow under "Readings from 0 task file(s)"; status shows that as it is
+  rather than leaving the section out. A metadata branch that is not in the clone is exit 2, one
+  line, pasted.
+- **Both places pass `<metadata_branch>`** as the rest of each file already does (`scout-ready.sh
+  --ref <metadata_branch>` in status; the close-out's `git show <metadata_branch>:...`), and run
+  from the project root, so the topology is the working tree's (§ 22).
+- **No-spec tasks get it too.** The trust package covers a no-spec task's `## Quality Steps`
+  through the same task file, and the script reads that block as `<slug>:no-spec`, so nothing
+  differs.
+
 ## 24. The sparkle profile, second part: the pictures (decided 2026-11-05, Wave 3c item 1b)
 
 1b draws the radar and the nine drill-downs from 1a's rows (§ 22), as
