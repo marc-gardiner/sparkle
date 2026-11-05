@@ -67,6 +67,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`scripts/reference-guard.sh` failed in the main checkout.** It found its markdown with a
+  plain `find`, so it also read the git worktrees Claude Code keeps at `.claude/worktrees/<name>`
+  inside the main checkout. Each is a copy of the repo at another commit, and their stale paths
+  made the guard report FAIL there while it passed inside any worktree. A directory below the root
+  that holds its own `.git` (a file for a worktree, a directory for a clone) is now another repo
+  and is skipped. A plain clone has no such directory, so CI scans the same files as before.
+  Four cases in `tests/scripts/reference-guard.test.sh`; `tests/mutants/reference-guard-worktrees.tsv`.
 - **`claude_hook_session_end.test.sh` could not fail on the exit code.** Each case ran
   `cd "$repo" && OUTPUT=$(…); cd - >/dev/null` and then read `STATUS=$?`, the exit code of
   `cd -`, so a hook that exits non-zero passed every "always exits 0" check. The `cd` now runs
