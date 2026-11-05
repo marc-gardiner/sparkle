@@ -74,6 +74,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.15.0] - 2026-11-05
+
+A project's quality topology can now be turned into a GitHub Actions workflow, and checked
+afterwards. `scripts/quality-ci.sh` writes `.github/workflows/sparkle-quality-per-pr.yml`: one
+job that runs on every pull request the same test, build and lint commands `/sparkle:build`
+Step 7 runs, so a pull request is held to the checks each phase passed. Its header records a
+hash of the topology and of the file itself, and `--check` fails when the file is stale, edited
+by hand, or leaves out a dimension the topology sends to CI. Nothing runs the script yet, so no
+project's checks change. ROADMAP.md Phase 87, Wave 3b item 1a; `docs/quality-programme-design.md`
+§ 17.
+
+### Added
+
+- **`scripts/quality-ci.sh`, the CI generator and its validator.** It reads the effective
+  topology and writes one file with one job, `project-checks`, whose steps are the `--setup`,
+  `--test`, `--build` and `--lint` commands it is given (a category with none reads `n/a`; with
+  no test, build or lint command it refuses). A dimension set to `enforce` or `advise` at a CI
+  cadence is listed as "not covered", with each of its registry checkers, until item 1b can run
+  checkers in CI. `--check` runs QC1-QC7: the file set, the generated header, a hand edit (the
+  body no longer matches `body-sha256`), a stale topology (`topology-sha256`), a checker the
+  registry does not list, a CI dimension or checker left out, and a `project-checks` job that
+  runs nothing. CRLF checkouts pass. `tests/scripts/quality-ci.test.sh`,
+  `tests/mutants/ci-generator.tsv`.
+
+### Changed
+
+- **`quality-topology-check.sh --effective` prints a seventh column, the effective cadence**
+  (the `quality.md` override, or the registry's). `scripts/taxonomy-lint.sh` reads the row with
+  the extra field; the other readers already ignored trailing fields.
+- **ROADMAP.md Phase 87, Wave 3b item 1 is split** into 1a (done here), 1b (a job per dimension,
+  a file per cadence, scheduled runs and their issue) and 1c (`/sparkle:ignite` runs the
+  generator).
+
 ## [18.14.0] - 2026-11-04
 
 The OWASP API and LLM security checks are now lenses, enforced by default, and a script, not
