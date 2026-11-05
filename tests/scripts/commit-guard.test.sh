@@ -1057,6 +1057,27 @@ t "C7: the phase's own files reach the loader -- an API schema demands the API l
   run_guard "$L8b"
   expect_exit 0
 
+t "C7: a lens the loader rules out (no journey design, no API) is not owed -- and is once its condition holds"
+  # docs/quality-programme-design.md § 19: the loader, not the agent, decides that these two
+  # lenses do not apply, and C7 owes only what it loads.
+  L8c=$(mk_build task/demo)
+  log_others "$L8c" demo
+  log_raw "$L8c" build-standards-agent demo "$(date +%s)" "$(lens_field_except functional-completeness documentation-accuracy api-security llm-security)"
+  run_guard "$L8c"
+  expect_exit 0
+  expect_no_out "C7"
+  # control: a journey design for the task, committed in the phase, makes functional-completeness owed
+  L8d=$(mk_build task/demo)
+  mkdir -p "$L8d/.sparkle/design"
+  printf '# Journey\n' > "$L8d/.sparkle/design/demo-flow-user-journey.md"
+  git -C "$L8d" add -A; git -C "$L8d" commit -qm "phase 2: journey"
+  log_others "$L8d" demo
+  log_raw "$L8d" build-standards-agent demo "$(date +%s)" "$(lens_field_except functional-completeness documentation-accuracy api-security llm-security)"
+  run_guard "$L8d"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens functional-completeness "
+  expect_no_out "lens documentation-accuracy"
+
 t "C7: with no standards dispatch in the phase, C6 refuses it and C7 adds nothing"
   L9=$(mk_build task/demo)
   log_others "$L9" demo

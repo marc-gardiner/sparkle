@@ -7,7 +7,8 @@
 # agent never decides for itself. Most cases run against the REAL registry and topology check.
 # A lens whose dimension applies to some surfaces (api, llm) loads only when that surface's
 # fact script says yes; the § 7 cases (a surface with no fact script yet) use a throwaway
-# plugin root, because no shipped lens has one.
+# plugin root, because no shipped lens has one. Two lenses add a condition of their own (§ 19):
+# functional-completeness needs the task's journey design, documentation-accuracy an API surface.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -16,8 +17,12 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 LOADER="$REPO_ROOT/scripts/quality-lenses.sh"
 TAB=$(printf '\t')
 
-# The lenses an unmodified project loads today, in registry order.
-DEFAULT_LENSES="context/lenses/functional-completeness.md context/lenses/resource-use.md context/lenses/fault-tolerance.md context/lenses/observability.md context/lenses/operability.md context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/readability-complexity.md context/lenses/structure-drift.md context/lenses/code-smells.md context/lenses/documentation-accuracy.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
+# Every lens an unmodified project can load, in registry order: all fourteen, when the change has
+# every surface and the task has a journey design.
+ALL_LENSES="context/lenses/functional-completeness.md context/lenses/resource-use.md context/lenses/fault-tolerance.md context/lenses/observability.md context/lenses/operability.md context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/readability-complexity.md context/lenses/structure-drift.md context/lenses/code-smells.md context/lenses/documentation-accuracy.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
+# What it loads with no task and no files: the two security lenses fail closed and load, the two
+# lenses with a condition of their own fail open and are skipped (§ 7, § 19).
+DEFAULT_LENSES=$(printf '%s' "$ALL_LENSES" | sed 's|context/lenses/functional-completeness.md ||; s| context/lenses/documentation-accuracy.md||')
 # Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, § 16).
 ADVISE_LENSES="context/lenses/readability-complexity.md context/lenses/code-smells.md"
 
@@ -55,19 +60,24 @@ t "usage: a --quality file that does not exist exits 2, never the defaults"
 
 # --- the default topology ------------------------------------------------------------------
 
-t "default: with no quality.md and no task or files, all fourteen lenses load, in registry order"
+t "default: with no quality.md and no task or files, twelve lenses load, in registry order"
   in_empty_project "$LOADER"
   expect_exit 0
   [ "$(loaded)" = "$DEFAULT_LENSES" ] && _ok || _no "loaded [$(loaded)], expected [$DEFAULT_LENSES]" "$OUTPUT"
   expect_out "load${TAB}context/lenses/code-security.md${TAB}code-security${TAB}enforce${TAB}applies always"
-  expect_no_out "skip"
+  [ "$(printf '%s\n' "$OUTPUT" | grep -c '^skip')" = 2 ] && _ok || _no "expected exactly two skip lines" "$OUTPUT"
+
+t "default: with no task, the two lenses with a condition of their own are skipped, failing open, and say why"
+  in_empty_project "$LOADER"
+  expect_out "skip${TAB}context/lenses/functional-completeness.md${TAB}functional-completeness${TAB}enforce${TAB}the lens needs journey, uncertain (no --task given, so no slug to look a journey design up by), and a non-security dimension fails open"
+  expect_out "skip${TAB}context/lenses/documentation-accuracy.md${TAB}documentation-accuracy${TAB}enforce${TAB}the lens needs api, uncertain (api-surface: usage:"
 
 t "default: the two lenses that only ever raised Major load as advise, every other as enforce"
   in_empty_project "$LOADER"
   got=$(printf '%s\n' "$OUTPUT" | awk -F'\t' '$1 == "load" && $4 == "advise" { printf "%s%s", s, $2; s = " " }')
   [ "$got" = "$ADVISE_LENSES" ] && _ok || _no "advise lenses [$got], expected [$ADVISE_LENSES]" "$OUTPUT"
   expect_out "load${TAB}context/lenses/structure-drift.md${TAB}structure-drift${TAB}enforce${TAB}applies always"
-  expect_out "load${TAB}context/lenses/documentation-accuracy.md${TAB}documentation-accuracy${TAB}enforce${TAB}applies always"
+  expect_out "load${TAB}context/lenses/operability.md${TAB}operability${TAB}enforce${TAB}applies always"
 
 t "default: only lens files are listed, never the other checkers"
   in_empty_project "$LOADER"
@@ -176,6 +186,70 @@ t "surface: a dimension the topology turns off is skipped without asking its sur
   mk_task_file '**LLM Integration**: Yes'
   run_cmd bash "$LOADER" --quality "$QF" --task "$TF" src/app.py
   expect_out "skip${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}off${TAB}the topology sets it off"
+
+# --- a lens's own condition (docs/quality-programme-design.md § 19) ----------------------
+#
+# The agent used to decide these two itself, and on the Item 7b runs it got both wrong: a `pass`
+# for a journey that did not exist, and for API docs on a change with no API. Now a fact decides.
+
+# mk_project <task body> -- a project with .sparkle/tasks/demo.md. Sets P.
+mk_project() {
+  P=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
+  mkdir -p "$P/.sparkle/tasks" "$P/.sparkle/design"
+  printf '# Task: demo\n\n%s\n' "$1" > "$P/.sparkle/tasks/demo.md"
+}
+in_project() { OUTPUT=$(cd "$P" && bash "$LOADER" "$@" 2>&1); STATUS=$?; }
+
+t "condition: a task with no journey design skips functional-completeness, naming the file it looked for"
+  mk_project 'A date formatter.'
+  in_project --task .sparkle/tasks/demo.md src/app.py
+  expect_exit 0
+  expect_out "skip${TAB}context/lenses/functional-completeness.md${TAB}functional-completeness${TAB}enforce${TAB}journey: no journey design: no .sparkle/design/demo-*-user-journey.md"
+
+t "condition: the task's journey design loads functional-completeness, naming it"
+  mk_project 'A date formatter.'
+  printf '# Journey\n' > "$P/.sparkle/design/demo-export-user-journey.md"
+  in_project --task .sparkle/tasks/demo.md src/app.py
+  expect_out "load${TAB}context/lenses/functional-completeness.md${TAB}functional-completeness${TAB}enforce${TAB}journey: journey design found: .sparkle/design/demo-export-user-journey.md"
+
+t "condition: another task's journey design, or another design of this task, does not count"
+  mk_project 'A date formatter.'
+  printf '# Journey\n' > "$P/.sparkle/design/other-export-user-journey.md"
+  printf '# Not a journey\n' > "$P/.sparkle/design/demo-export-architecture.md"
+  in_project --task .sparkle/tasks/demo.md src/app.py
+  expect_out "skip${TAB}context/lenses/functional-completeness.md${TAB}functional-completeness${TAB}enforce${TAB}journey: no journey design"
+
+t "condition: documentation-accuracy follows api-surface.sh -- a REST flag loads it, quoting the answer"
+  mk_project '**REST API**: Yes'
+  in_project --task .sparkle/tasks/demo.md src/app.py
+  expect_out "load${TAB}context/lenses/documentation-accuracy.md${TAB}documentation-accuracy${TAB}enforce${TAB}api: api-surface: yes — 1 signal(s)"
+
+t "condition: no API flag and no schema skips documentation-accuracy, saying what was checked"
+  mk_project 'REST API: No'
+  in_project --task .sparkle/tasks/demo.md src/app.py
+  expect_out "skip${TAB}context/lenses/documentation-accuracy.md${TAB}documentation-accuracy${TAB}enforce${TAB}api: api-surface: no — 1 changed file(s) checked"
+
+t "condition: with every surface and a journey design, all fourteen lenses load"
+  mk_project '**REST API**: Yes
+**LLM Integration**: Yes'
+  printf '# Journey\n' > "$P/.sparkle/design/demo-export-user-journey.md"
+  in_project --task .sparkle/tasks/demo.md src/app.py
+  [ "$(loaded)" = "$ALL_LENSES" ] && _ok || _no "loaded [$(loaded)], expected [$ALL_LENSES]" "$OUTPUT"
+
+t "condition: the topology still wins -- a lens set off is skipped as off, its condition never asked"
+  mk_project 'A date formatter.'
+  printf '# Journey\n' > "$P/.sparkle/design/demo-export-user-journey.md"
+  mk_quality '  - id: functional-completeness
+    mode: off'
+  in_project --quality "$QF" --task .sparkle/tasks/demo.md src/app.py
+  expect_out "skip${TAB}context/lenses/functional-completeness.md${TAB}functional-completeness${TAB}off${TAB}the topology sets it off"
+
+t "condition: --inject carries no block for a lens its condition skipped"
+  mk_project 'A date formatter.'
+  in_project --inject --task .sparkle/tasks/demo.md src/app.py
+  expect_no_out "=== LENS functional-completeness "
+  expect_no_out "=== LENS documentation-accuracy "
+  expect_out "=== LENS operability sha256:"
 
 # --- surfaces with no fact script yet (Wave 0 § 7), on a throwaway plugin root -------------
 

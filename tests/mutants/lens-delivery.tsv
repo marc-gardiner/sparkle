@@ -12,6 +12,6 @@ c7-first-dispatch-counts	scripts/lib/lens-block.sh	{ seen = 1; l = $5 }	{ if (!s
 c7-boundary-ignored	scripts/lib/lens-block.sh	$3 == s && $1+0 >= t+0 { seen	$3 == s && $1+0 >= 0 { seen	tests/scripts/commit-guard
 c7-loader-not-given-files	scripts/commit-guard.sh	"${files[@]}" 2>&1 < /dev/null); rc=$?	2>&1 < /dev/null); rc=$?	tests/scripts/commit-guard
 c7-loader-failure-ignored	scripts/commit-guard.sh	    add_fail "C7 lenses-delivered: scripts/quality-lenses.sh could not list	    : "C7 lenses-delivered: scripts/quality-lenses.sh could not list	tests/scripts/commit-guard
-evidence-pass-trusted	scripts/quality-evidence.sh	        if [ "$R" = pass ] && ! lens_given "$chk"; then M=- R="not covered — lens not delivered to the agent"; fi	<EMPTY>	tests/scripts/quality-evidence
+evidence-pass-trusted	scripts/quality-evidence.sh	        elif [ "$R" = pass ] && ! lens_given "$chk"; then M=- R="not covered — lens not delivered to the agent"; fi	        fi	tests/scripts/quality-evidence
 evidence-any-hash	scripts/quality-evidence.sh	  case ",$LENS_REC," in *",$id:$(lens_hash_file "$SCRIPT_DIR/../$lens"):"*) return 0 ;; esac	  case ",$LENS_REC," in *",$id:"*) return 0 ;; esac	tests/scripts/quality-evidence
-evidence-fail-hidden	scripts/quality-evidence.sh	        if [ "$R" = pass ] && ! lens_given	        if [ "$R" != pending ] && ! lens_given	tests/scripts/quality-evidence
+evidence-fail-hidden	scripts/quality-evidence.sh	        elif [ "$R" = pass ] && ! lens_given	        elif [ "$R" != pending ] && ! lens_given	tests/scripts/quality-evidence

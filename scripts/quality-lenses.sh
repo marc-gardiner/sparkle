@@ -21,6 +21,16 @@
 # answer (exit 2), follows Wave 0 § 7: a security dimension (family protects-people-and-data)
 # fails closed and loads, every other one fails open and is skipped. Either way the line says so.
 #
+# A lens that checks only part of its dimension has a condition of its own (§ 19), decided here
+# by a fact, never by the agent: functional-completeness needs a journey design for the task (a
+# <slug>-*-user-journey.md in the design folder beside the task file's folder, so
+# .sparkle/design/ for .sparkle/tasks/<slug>.md), and documentation-accuracy needs
+# scripts/api-surface.sh to say yes. A lens that would load is skipped when its condition says
+# no, with the fact as the reason. A condition that cannot be answered (no --task to take the
+# slug from) follows § 7, as a surface does. scripts/commit-guard.sh C7 and
+# scripts/quality-evidence.sh run this script, so a lens it skips is owed by neither, and its
+# evidence line reads `skipped — <the reason here>`.
+#
 # Usage:
 #   quality-lenses.sh [--inject] [--quality <quality.md>] [--task <task-file>] [<changed-file>...]
 #       --quality is the project's quality.md; left out, the topology check's own default,
@@ -109,6 +119,29 @@ surface() {
   case "$SURF_RC" in 0|1) ;; *) SURF_RC=2 ;; esac
 }
 
+# lens_condition <lens path> -- the condition a lens adds to its dimension's (§ 19), or nothing.
+lens_condition() {
+  case "$1" in
+    context/lenses/functional-completeness.md) echo journey ;;
+    context/lenses/documentation-accuracy.md) echo api ;;
+  esac
+}
+
+# condition <name> -- sets SURF_RC and SURF_LINE, as surface does. `journey` is a file lookup:
+# the task's journey design, in the design folder beside the task file's folder.
+condition() {
+  local slug f
+  [ "$1" = journey ] || { surface "$1"; return; }
+  if [ -z "$TASK" ]; then
+    SURF_RC=2; SURF_LINE="no --task given, so no slug to look a journey design up by"; return
+  fi
+  slug="${TASK##*/}"; slug="${slug%.md}"
+  for f in "$(dirname "$TASK")/../design/$slug"-*-user-journey.md; do
+    if [ -f "$f" ]; then SURF_RC=0; SURF_LINE="journey design found: .sparkle/design/${f##*/}"; return; fi
+  done
+  SURF_RC=1; SURF_LINE="no journey design: no .sparkle/design/$slug-*-user-journey.md"
+}
+
 LISTED=$(while IFS=$'\t' read -r id mode _ _ chk _; do
   [ -n "$id" ] || continue
   for path in ${chk//,/ }; do
@@ -119,28 +152,42 @@ LISTED=$(while IFS=$'\t' read -r id mode _ _ chk _; do
     esac
     applies="${APPLIES[$id]//[[:space:]\[\]]/}"
     if [ "$applies" = always ]; then
-      printf 'load\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "applies always"
-      continue
-    fi
-    yes="" no="" open=""
-    for s in ${applies//,/ }; do
-      surface "$s"
-      case "$SURF_RC" in
-        0) yes="$s: $SURF_LINE"; break ;;
-        1) no="${no:+$no; }$s: $SURF_LINE" ;;
-        2) open="${open:+$open, }$s (its check could not answer: $SURF_LINE)" ;;
-        3) open="${open:+$open, }$s (no surface check yet)" ;;
-      esac
-    done
-    if [ -n "$yes" ]; then
-      printf 'load\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "$yes"
-    elif [ -z "$open" ]; then
-      printf 'skip\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "$no"
-    elif [ "${FAMILY[$id]}" = protects-people-and-data ]; then
-      printf 'load\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "applies to ${applies}; surface uncertain for ${open}, and a security dimension fails closed"
+      kind=load why="applies always"
     else
-      printf 'skip\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "applies to ${applies}; surface uncertain for ${open}, and a non-security dimension fails open"
+      yes="" no="" open=""
+      for s in ${applies//,/ }; do
+        surface "$s"
+        case "$SURF_RC" in
+          0) yes="$s: $SURF_LINE"; break ;;
+          1) no="${no:+$no; }$s: $SURF_LINE" ;;
+          2) open="${open:+$open, }$s (its check could not answer: $SURF_LINE)" ;;
+          3) open="${open:+$open, }$s (no surface check yet)" ;;
+        esac
+      done
+      if [ -n "$yes" ]; then kind=load why="$yes"
+      elif [ -z "$open" ]; then kind=skip why="$no"
+      elif [ "${FAMILY[$id]}" = protects-people-and-data ]; then
+        kind=load why="applies to ${applies}; surface uncertain for ${open}, and a security dimension fails closed"
+      else
+        kind=skip why="applies to ${applies}; surface uncertain for ${open}, and a non-security dimension fails open"
+      fi
     fi
+    # The lens's own condition, once its dimension applies (§ 19).
+    cond=$(lens_condition "$path")
+    if [ "$kind" = load ] && [ -n "$cond" ]; then
+      condition "$cond"
+      case "$SURF_RC" in
+        0) why="$cond: $SURF_LINE" ;;
+        1) kind=skip why="$cond: $SURF_LINE" ;;
+        *)
+          if [ "${FAMILY[$id]}" = protects-people-and-data ]; then
+            why="the lens needs $cond, uncertain ($SURF_LINE), and a security dimension fails closed"
+          else
+            kind=skip why="the lens needs $cond, uncertain ($SURF_LINE), and a non-security dimension fails open"
+          fi ;;
+      esac
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$path" "$id" "$mode" "$why"
   done
 done <<< "$eff")
 [ -z "$LISTED" ] || printf '%s\n' "$LISTED"

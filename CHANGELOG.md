@@ -89,7 +89,9 @@ sent with the stock prompt read every lens it listed, yet each report said `pass
 lens. Now the session pastes the lens text into the dispatch, a hook re-hashes what was sent,
 and a phase commit is refused when the last standards dispatch did not carry every lens. An
 evidence line no longer says `pass` for a lens the agent never had. Every project that keeps
-the standards step gets this new refusal; a normal run passes it.
+the standards step gets this new refusal; a normal run passes it. A script, not the agent, now
+also decides whether the journey and API-docs lenses apply, so a task with no journey design or
+no API records `skipped`, with the fact that ruled the lens out, where it used to record `pass`.
 
 ### Added
 
@@ -119,7 +121,40 @@ the standards step gets this new refusal; a normal run passes it.
   `not covered — lens not delivered to the agent` instead of `pass` for a lens the last
   standards dispatch did not carry at its file's hash. A `fail` is kept.
 - **`tests/quality/default-gates.tsv`'s `loaded` rows** now point at Step 8a, which runs the
-  loader, instead of the agent file, which no longer does. No row was removed.
+  loader, instead of the agent file, which no longer does. No row was removed. Their check now
+  runs the loader for a task with an API flag, an LLM flag and a journey design, so every lens
+  that loads only for some work is checked where that work is.
+- **The loader decides when functional-completeness and documentation-accuracy apply.**
+  `scripts/quality-lenses.sh` lists functional-completeness as `skip` unless the task has a
+  `.sparkle/design/<slug>-*-user-journey.md`, and documentation-accuracy as `skip` unless
+  `scripts/api-surface.sh` says yes; each line gives the fact. Before, it printed "applies
+  always" for both and left the call to the agent, which got both wrong on a benchmark run.
+  With no task file, the two skip (they are not security dimensions, so they fail open). Both
+  lenses now say so, and the agent is told never to answer `n/a` for a lens it was handed.
+  `docs/quality-programme-design.md` § 19.
+- **The evidence line takes the loader's answer for every conditional lens.**
+  `scripts/quality-evidence.sh` runs the loader on the task file and the files changed since
+  HEAD. A lens it skipped reads `skipped — <its reason>` instead of the agent's `pass`, `n/a`
+  or missing result (a blocking finding still fails). An `n/a` for a lens that applies reads
+  `not covered`. C7 already owed only the lenses the loader lists as `load`, so a lens the
+  loader ruled out is never "not delivered".
+- **`benchmark/topologies/ui-api.quality.md`** explains, by its `accessibility` entry, why the
+  entry stays `enforce` on a fixture with no UI (Marc's decision, recorded in § 16).
+
+### Fixed
+
+- **The evidence line's checker for observability, code-security and naming-glossary** is now
+  the lens the agent was handed, as the registry lists, instead of the old observability
+  checklist, the agent file and `scripts/glossary-lint.sh` (the agent may never run the script;
+  having the evidence script run it is on ROADMAP.md Phase 87 Wave 3a). A test checks every
+  line's checker against the registry.
+- **Step 8a's startup reads** now say to batch the API checklists a pasted lens names, instead
+  of "any `api-*-requirements.md`".
+- **The lens-read count in § 16 and ROADMAP.md Phase 56** said 1 of 8 dispatches read its
+  lenses. It was 2 full reads, both re-runs the session ordered, plus one near-full and one
+  partial read on `main`.
+- **`tests/mutants/fold3-orchestrator.tsv`** says its `orchestrate-back` row needs
+  `--base cd01385^1`.
 
 ## [18.15.0] - 2026-11-05
 
