@@ -55,6 +55,11 @@ set -uo pipefail
 
 die() { printf 'quality-lenses: %s\n' "$1" >&2; exit 2; }
 
+# The associative arrays below need bash 4. macOS ships bash 3.2, where `declare -A` failed and
+# this script printed nothing and exited 0, so scripts/commit-guard.sh C7 owed no lens and passed
+# a standards dispatch that carried none. Refuse first, so every caller fails closed.
+[ "${BASH_VERSINFO[0]:-0}" -ge 4 ] || die "needs bash 4 or later, and this is bash ${BASH_VERSION:-unknown} -- macOS ships 3.2: install a newer bash (e.g. brew install bash) and put it first on PATH"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$SCRIPT_DIR/.."
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"

@@ -30,6 +30,13 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 13 | Each testing technique, in or out | All seven in, each with an owner (§ 13) |
 | 14 | The evidence lines (Wave 2 item 4, decided 2026-11-04) | A script writes them from the fields the phase already records. Six fields, `mode` included (§ 14) |
 | 15 | A declaration that bites (Wave 2 item 5, decided 2026-11-04) | Only a dimension the project raises to `enforce` needs a criterion. It is an AC block naming the dimension and its checker, never the threshold (§ 15) |
+| 16 | The standards agent's lenses (Wave 2 item 6, decided 2026-11-04) | One lens file per dimension under `context/lenses/`. Defaults rise so an unmodified project checks what it checked before. A script lists the lenses, the agent reads them (§ 16) |
+| 17 | The generated CI, first part (Wave 3b item 1a, decided 2026-11-05) | `scripts/quality-ci.sh` writes one `per-pr` workflow that runs Step 7's commands. A job per dimension waits for 1b (§ 17) |
+| 18 | Ignite writes the CI (Wave 3b item 1c, decided 2026-11-05) | `/sparkle:ignite` shows a preview of the generated workflow and writes it only when the human says yes (§ 18) |
+| 19 | Drift and CI parity (Wave 3b, decided 2026-11-05) | `/sparkle:doctor` C18 reports a CI file that has drifted from the topology. The verifier lists the workflow commands Step 7 did not run (§ 19) |
+| 20 | The lenses are pasted, and the paste is proven (decided 2026-11-05) | The session pastes the loader's `--inject` output, the hook hashes what was sent, and commit-guard C7 refuses a phase whose last standards dispatch lacked a lens (§ 20) |
+| 21 | Lenses decide their own n/a (decided 2026-11-05) | The loader, not the agent, skips functional-completeness without a journey design and documentation-accuracy without an API surface (§ 21) |
+| 22 | The sparkle profile, first part: the rows (Wave 3c item 1a, decided 2026-11-05) | `scripts/quality-profile.sh` works out the rows from the metadata branch and prints them as a text table. The radar and where it shows are 1b and 1c (§ 22) |
 
 ---
 
