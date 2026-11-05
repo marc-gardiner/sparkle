@@ -89,7 +89,7 @@ reading aid for the human, for `/sparkle:verify`'s capture and for the trust pac
 
 - tests-first: ran
 - verifier: PASS {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {security: pass, observability: n/a, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a, functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a}
+- standards: no Blockers {security: pass, observability: n/a, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0}
 - adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged) {guard: pass}
   techniques: mutation, edge-case: always; fault-injection: not run — no changed production line handles an error; contract: src/rates_client.py (client module); characterization: not run — Technology work-item type does not exist yet (Phase 60)
 ```

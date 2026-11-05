@@ -112,7 +112,10 @@ disk, and add none it does not carry. A lens whose mode is `advise` reports: its
 Major at most, never Blocker (Wave 0 § 5). Copy the list lines into your Summary as `Lenses:`,
 and give one result per lens block as `Lenses applied:`. No `## Lenses` block, or a `load`
 line with no block: stop and report that as a Blocker. `scripts/commit-guard.sh` C7 refuses
-the phase commit unless your dispatch carried every lens unedited.
+the phase commit unless your dispatch carried every lens unedited. Whether a lens applies is
+the script's answer too: a `skip` line names the fact that ruled it out (no journey design, no
+API surface), so leave that lens's result out, and never answer `n/a` for a lens you were handed.
+`scripts/quality-evidence.sh` records an `n/a` for a lens that applies as not covered.
 
 ### Step 1: Read All Changed Files with Line-by-Line Analysis
 
@@ -265,18 +268,18 @@ VERDICT: Return to TDD Agent for fixes                                ← on CHA
 ## Report sections from lenses
 
 Each loaded lens says what its section of the report looks like. The code-security,
-api-security and llm-security lenses' sections are required whenever that lens is loaded; the
-observability lens's only when the change touches service code, and the documentation-accuracy
-lens's only when the phase has API work. Omit a conditional section **entirely** when it does
+api-security, llm-security and documentation-accuracy lenses' sections are required whenever
+that lens is loaded (the script loads them only for API or LLM work); the observability lens's
+only when the change touches service code. Omit a conditional section **entirely** when it does
 not apply — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` rule 2, a section's
 absence is the signal; printing it with every field `N/A` costs the same tokens as the real
 content.
 
 The **`Lens results:`** line in the completion signal carries one entry per lens below that
 your prompt carried, as that lens's Result section says, and leaves out any it did not:
-`{functional_completeness: pass|blocking-<N>|n/a, resource_use: pass|blocking-<N>,
+`{functional_completeness: pass|blocking-<N>, resource_use: pass|blocking-<N>,
 fault_tolerance: pass|blocking-<N>, operability: pass|blocking-<N>, readability_complexity: <N>,
-structure_drift: pass|blocking-<N>, code_smells: <N>, documentation_accuracy: pass|blocking-<N>|n/a}`.
+structure_drift: pass|blocking-<N>, code_smells: <N>, documentation_accuracy: pass|blocking-<N>}`.
 
 ## Loop Termination Criteria
 

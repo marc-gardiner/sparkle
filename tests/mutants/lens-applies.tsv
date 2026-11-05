@@ -1,0 +1,18 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v18.16.0, part L2 (docs/quality-programme-design.md § 19): whether functional-completeness and documentation-accuracy apply is scripts/quality-lenses.sh's answer, and the evidence line takes it. Each break switches off one rule: the two lens conditions and the journey lookup, a condition's no and its fail-open, the evidence line's skip (on a pass, an n/a and a missing result), its not-covered for an n/a on a lens that applies, the changed files it hands the loader, the three checkers it names (item 2 and 4a), and C7 owing only `load` lenses.
+fc-condition-dropped	scripts/quality-lenses.sh	    context/lenses/functional-completeness.md) echo journey ;;	<EMPTY>	tests/scripts/quality-lenses
+da-condition-dropped	scripts/quality-lenses.sh	    context/lenses/documentation-accuracy.md) echo api ;;	<EMPTY>	tests/scripts/quality-lenses
+condition-never-asked	scripts/quality-lenses.sh	    if [ "$kind" = load ] && [ -n "$cond" ]; then	    if false; then	tests/scripts/quality-lenses
+journey-any-file	scripts/quality-lenses.sh	    if [ -f "$f" ]; then SURF_RC=0;	    if true; then SURF_RC=0;	tests/scripts/quality-lenses
+journey-any-slug	scripts/quality-lenses.sh	  for f in "$(dirname "$TASK")/../design/$slug"-*-user-journey.md; do	  for f in "$(dirname "$TASK")/../design/"*-user-journey.md; do	tests/scripts/quality-lenses
+condition-no-ignored	scripts/quality-lenses.sh	        1) kind=skip why="$cond: $SURF_LINE" ;;	        1) why="$cond: $SURF_LINE" ;;	tests/scripts/quality-lenses
+condition-uncertain-loads	scripts/quality-lenses.sh	            kind=skip why="the lens needs $cond, uncertain	            why="the lens needs $cond, uncertain	tests/scripts/quality-lenses
+c7-follows-condition	scripts/quality-lenses.sh	    context/lenses/functional-completeness.md) echo journey ;;	<EMPTY>	tests/scripts/commit-guard
+c7-owes-skipped-lenses	scripts/commit-guard.sh	    [ "$kind" = load ] || continue	    [ -n "$kind" ] || continue	tests/scripts/commit-guard
+evidence-skip-pass-trusted	scripts/quality-evidence.sh	        if [ "$R" = pass ] && [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then M=- R="skipped — $LENS_WHY"	        if false; then M=- R="skipped — $LENS_WHY"	tests/scripts/quality-evidence
+evidence-missing-not-skipped	scripts/quality-evidence.sh	    if [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi	<EMPTY>	tests/scripts/quality-evidence
+evidence-na-always-skipped	scripts/quality-evidence.sh	              if loader_skips "$C"; then R="skipped — $LENS_WHY"	              if true; then R="skipped — $LENS_WHY"	tests/scripts/quality-evidence
+evidence-agent-reason-kept	scripts/quality-evidence.sh	              if loader_skips "$C"; then R="skipped — $LENS_WHY"	              if loader_skips "$C"; then R="skipped — $(skip_reason "$v" "$LENS_WHY")"	tests/scripts/quality-evidence
+evidence-no-changed-files	scripts/quality-evidence.sh	        [ -n "$f" ] && files+=("$root/$f")	        :	tests/scripts/quality-evidence
+checker-observability-old	scripts/quality-evidence.sh	    observability) C=context/lenses/observability.md;	    observability) C=context/observability-checklist.md;	tests/scripts/quality-evidence
+checker-code-security-old	scripts/quality-evidence.sh	    code-security) C=context/lenses/code-security.md;	    code-security) C=agents/build-standards-agent.md;	tests/scripts/quality-evidence
+checker-naming-old	scripts/quality-evidence.sh	    naming-glossary) C=context/lenses/naming-glossary.md;	    naming-glossary) C=scripts/glossary-lint.sh;	tests/scripts/quality-evidence

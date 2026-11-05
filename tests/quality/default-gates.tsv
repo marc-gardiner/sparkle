@@ -20,7 +20,9 @@
 #                registered  hooks/hooks.json runs `bash ${CLAUDE_PLUGIN_ROOT}/<gate>` on the site,
 #                            written <event>:<matcher>
 #                loaded      the site runs scripts/quality-lenses.sh, and the loader, on a project
-#                            with no quality.md, lists the gate (a lens) as one to read
+#                            with no quality.md, lists the gate (a lens) as one to read, for a
+#                            task with every surface a lens can need (an API, an LLM, a journey
+#                            design; docs/quality-programme-design.md § 19)
 #                demanded    scripts/commit-guard.sh C6 refuses a commit with no dispatch of this
 #                            agent; the site is `spec` (a /sparkle:build phase) or `no-spec`
 #                            (/sparkle:task's no-spec path). The test also checks C6 demands
