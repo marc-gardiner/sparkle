@@ -3503,15 +3503,20 @@ is done (19.2.0, § 23): the trust package pastes that table, with the task bein
 the branch, and `/sparkle:go status` pastes it for the whole project. 1b is done (19.3.0, § 24):
 `scripts/quality-profile-svg.sh` draws the radar and a drill-down per family from those rows, into
 `.sparkle/.local/profile/` by default; no command shows them yet.
+2a is done (19.4.0, § 25): `--verdict` exits 0 when every enforced dimension that applies is
+met and fresh, and 1 otherwise, with one `FAIL` line per dimension that is not.
 
 - [ ] **The attestation record.** Who attested a `human-attested` dimension, and the artefact,
       kept somewhere a script can read (no field holds it today), so its spoke can show the
       attester instead of staying hollow; self-attestation marked as § 6 says (§ 22 D7).
-- [ ] **The verdict and the baseline.** An exit code: `0` when every chosen dimension is at
-      target and fresh, `1` otherwise, listing the spokes that fail. No override flag; usable as a
-      CI step. Extend `templates/sparkle-probe.sh` to record what the project already covers (a
-      coverage config, a `dependabot.yml`, a lint config, an OpenAPI file), so a brownfield ignite
-      draws the first picture and never proposes a dimension the project already covers.
+- [ ] **2b. The baseline.** Extend `templates/sparkle-probe.sh` to record what the project already
+      covers (a coverage config, a `dependabot.yml`, a lint config, an OpenAPI file), so a
+      brownfield ignite draws the first picture and never proposes a dimension the project already
+      covers. Split from 2a, the verdict (§ 25).
+- [ ] **The verdict in the generated CI.** Add 2a's `quality-profile.sh --verdict` step to the
+      workflow `scripts/quality-ci.sh` writes: the PR's task file as `--task`, a full fetch with
+      the metadata branch, and a `--check` rule for the step. Decide first what a project with no
+      measured task yet sees, since the verdict fails every PR until one is (§ 25 D4).
 
 ### Wave 4 — What is left
 
