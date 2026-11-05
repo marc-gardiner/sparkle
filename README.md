@@ -157,7 +157,11 @@ blocks), `off`, or `n/a` with a reason. `/sparkle:ignite` proposes the file from
                         in the trust package and /sparkle:go status
 ```
 
-A dimension nothing checked shows up as "not covered", never as a pass.
+A dimension nothing checked shows up as "not covered", never as a pass. On an existing codebase,
+ignite also notices tools you already have (a coverage config, Dependabot, a linter, an OpenAPI
+document), stops proposing those dimensions, and ends by showing your first profile with that list
+beside it. One yes-or-no check, `scripts/quality-profile.sh --verdict`, says whether every enforced
+dimension meets its target with a fresh reading; it can be run as a CI step.
 
 ### Progressive Context Disclosure
 

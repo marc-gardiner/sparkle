@@ -198,7 +198,7 @@ sparkle/
 │   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
 │   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
 │   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts); --usage for the close-out
-│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery)
+│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery); its QUALITY section lists config files that already cover a dimension
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
@@ -230,7 +230,7 @@ sparkle/
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
-│   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; doctor C17
+│   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite, --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; doctor C17
 │   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered); --check is QC1…QC7, run by doctor C18
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
@@ -423,11 +423,15 @@ registry + quality.md ─► quality-topology-check.sh --effective
   ├─ record  quality-evidence.sh ─► one evidence line per dimension per phase (Step 10)
   ├─ CI      quality-ci.sh ─► .github/workflows/sparkle-quality-per-pr.yml (ignite offers it; doctor C18)
   └─ report  quality-profile.sh ─► the sparkle profile in the trust package and /sparkle:go status
-             (quality-profile-svg.sh draws it; no command shows the pictures yet)
+             (quality-profile-svg.sh draws it; no command shows the pictures yet);
+             --verdict exits 1 if an enforced dimension is below target or has no fresh reading
 ```
 
-`advise` never blocks. `/sparkle:ignite` proposes `quality.md` from what the project is and writes
-it only on yes. Design record: `docs/quality-programme-design.md`.
+`advise` never blocks, and `--verdict` counts only `enforce` dimensions; it can be run as a CI step
+(the generated workflow does not run it yet). `/sparkle:ignite` proposes `quality.md` from what the
+project is and writes it only on yes, skipping dimensions a config file it found already covers (a
+coverage config, Dependabot, a linter, an OpenAPI document), then shows the first profile with
+that covered list beside it. A config file is never a reading: it marks nothing as met. Design record: `docs/quality-programme-design.md`.
 
 ### Story Complete Spec Gate (opt-in)
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the build session decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
