@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/reference-guard.sh's nested-repo skip.
+nested-repo-never-recorded	scripts/reference-guard.sh	  case "$rel" in */.git) NESTED+=("${rel%.git}") ;; esac	  :	tests/scripts/reference-guard
+nested-repo-never-skipped	scripts/reference-guard.sh	  for n in "${NESTED[@]}"; do case "$rel" in "$n"*) continue 2 ;; esac; done	  :	tests/scripts/reference-guard
+skip-everything-under-a-git-ish-name	scripts/reference-guard.sh	  case "$rel" in */.git) NESTED+=("${rel%.git}") ;; esac	  case "$rel" in */.git) NESTED+=("${rel%.git}") ;; esac; case "$rel" in *.git*) NESTED+=("$rel") ;; esac	tests/scripts/reference-guard
