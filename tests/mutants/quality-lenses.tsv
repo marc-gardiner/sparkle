@@ -1,5 +1,5 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 6a: each break switches off one thing scripts/quality-lenses.sh or the standards agent's lens wiring does, and the named tests must go red.
-override-flag-accepted	scripts/quality-lenses.sh	    *) die "unknown argument	    *) shift; continue; die "unknown argument	tests/scripts/quality-lenses
+override-flag-accepted	scripts/quality-lenses.sh	    -*) die "unknown argument	    -*) shift; continue; die "unknown argument	tests/scripts/quality-lenses
 missing-quality-ignored	scripts/quality-lenses.sh	eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1); rc=$?	eff=$(bash "$TOPO" --effective 2>&1); rc=$?	tests/scripts/quality-lenses
 bad-topology-listed	scripts/quality-lenses.sh	[ "$rc" -eq 1 ] && { printf	[ "$rc" -eq 9 ] && { printf	tests/scripts/quality-lenses
 non-lens-listed	scripts/quality-lenses.sh	[[ "$path" == "$LENS_DIR"* ]] || continue	:	tests/scripts/quality-lenses

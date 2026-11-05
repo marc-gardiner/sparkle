@@ -22,7 +22,7 @@ missing-task-file-fails-open	scripts/llm-surface.sh	    hits+=("  $TASK  uncerta
 yes-exits-1	scripts/llm-surface.sh	  exit 0	  exit 1	tests/scripts/llm-surface
 no-input-not-usage	scripts/llm-surface.sh	[ -n "$TASK" ] || [ "${#FILES[@]}" -gt 0 ] || usage	:	tests/scripts/llm-surface
 unknown-flag-taken-as-file	scripts/llm-surface.sh	    -*) usage ;;	    -*) FILES+=("$1"); shift ;;	tests/scripts/llm-surface
-agent-names-missing-script	agents/build-standards-agent.md	${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task	${CLAUDE_PLUGIN_ROOT}/scripts/llm-surfaces.sh --task	tests/scripts/reference-guard
-agent-names-missing-llm-checklist	agents/build-standards-agent.md	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md; apply	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirement.md; apply	tests/scripts/reference-guard
+agent-names-missing-script	context/api-llm-requirements.md	${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task	${CLAUDE_PLUGIN_ROOT}/scripts/llm-surfaces.sh --task	tests/scripts/reference-guard
+agent-names-missing-llm-checklist	context/lenses/llm-security.md	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md` and apply	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirement.md` and apply	tests/scripts/reference-guard
 no-exits-0	scripts/llm-surface.sh	exit 1	exit 0	tests/scripts/llm-surface
 tool-loop-word-end-dropped	scripts/llm-surface.sh	"(tool_choice|toolChoice)${E}"	"(tool_choice|toolChoice)"	tests/scripts/llm-surface

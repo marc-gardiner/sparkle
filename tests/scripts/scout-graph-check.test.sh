@@ -500,3 +500,55 @@ run_guard --root "$r" "$f"
 expect_exit 0
 expect_out "DROPPED VERIFY  login-form  docs only"
 expect_no_out "DROPPED VERIFY  session-store"
+
+# --- G16: the project's quality topology (ROADMAP.md Phase 87, Wave 2 item 7) ------------
+# tests/quality/fixture-topologies.test.sh runs it on the Hello World fixture's two topologies.
+
+# qtopo <entries> -- a quality.md. Sets Q.
+qtopo() {
+  Q="$TEST_TMP/quality-$RANDOM$RANDOM.md"
+  printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$Q"
+}
+
+# A fresh project: the cases above have edited r's files since its graph was measured.
+r3=$(mk_project)
+GOOD3="$(task login-form '[]' '[src/login.ts]' "$r3")
+"
+
+t "G16: a quality.md that passes its own check passes the gate"
+qtopo '  - id: platform-support
+    mode: off'
+run_guard --root "$r3" --quality "$Q" "$(graph "$r3" "$GOOD3")"
+expect_exit 0
+expect_no_out "G16"
+
+t "G16: a dimension enforced with no checker fails the plan, with QT8's reason"
+qtopo '  - id: latency
+    mode: enforce'
+run_guard --root "$r3" --quality "$Q" "$(graph "$r3" "$GOOD3")"
+expect_exit 1
+expect_out "G16 quality   $Q: QT8 enforce   latency"
+expect_out "not the graph"
+
+t "G16: every problem in quality.md is its own G16 line"
+qtopo '  - id: latency
+    mode: enforce
+  - id: no-such-dimension
+    mode: off'
+run_guard --root "$r3" --quality "$Q" "$(graph "$r3" "$GOOD3")"
+expect_exit 1
+expect_out "VERDICT: FAIL (2 problem(s))"
+
+t "G16: with no --quality, the project's own .sparkle/quality.md is read"
+r2=$(mk_project)
+printf '```yaml\ndimensions:\n  - id: latency\n    mode: enforce\n```\n' > "$r2/.sparkle/quality.md"
+run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
+")"
+expect_exit 1
+expect_out "G16 quality   $r2/.sparkle/quality.md: QT8 enforce   latency"
+
+t "G16: drift mode does not read the topology"
+run_guard --root "$r2" --drift login-form "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
+")"
+expect_exit 0
+expect_no_out "G16"

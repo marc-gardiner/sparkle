@@ -92,7 +92,10 @@ visible taxonomy change, not a quiet edit.
 `functional-correctness`, `regression-safety`, `observability` (only when the diff touches
 service code), `code-security`, `naming-glossary`, `test-effectiveness`, `process-integrity`.
 The registry's default entries add Phase 64's five, each naming its standard: `accessibility`,
-`api-security`, `llm-security`, `latency`, `availability-slo`.
+`api-security`, `llm-security`, `latency`, `availability-slo`. Since Wave 2 item 6b (§ 16),
+`api-security` and `llm-security` are enforced by default too, each only when the change has
+that surface, so the default topology is nine. Since 6c, six more are enforced and two advised
+by default, the standards agent's code-quality sections (§ 16): fifteen enforced, two advised.
 
 ## 3. The registry entry
 
@@ -273,7 +276,7 @@ Built in 18.11.0 as `scripts/quality-evidence.sh`.
   guard's exit code (`--guard-exit`) in Step 12's existing second commit, the one that records
   the phase gate.
 - **Which dimensions are listed.** Every one `quality.md` names (any mode), plus every one whose
-  registry default is not `off` (today's seven), in registry order. The rest are one count,
+  registry default is not `off` (today's seven; seventeen since § 16), in registry order. The rest are one count,
   `quality_off_by_default: <N>`, which the trust package prints as "N other dimensions — off
   by default, not named in quality.md". This keeps the package to one screen.
 - **No-spec tasks get the same lines.** The same script writes them into the `## Quality Steps`
@@ -358,9 +361,161 @@ decisions; Marc took the recommendation on each.
 `advise` lens's findings are Major at most (§ 5). For a dimension whose `applies_when` is not
 `always`, the loader follows § 7 until 6b wires in the surface facts: a security dimension loads
 (fails closed), any other skips with the reason logged. A `quality.md` that fails its own check
-exits 1 and lists nothing. The registry's `fallback:` field is still unset: it decides which
-entry a changed file belongs to, and 6a matches no files. 6b, which does, settles it.
+exits 1 and lists nothing. The registry's `fallback:` field is still unset (6b, below, keeps it
+so).
 
 **The test.** `tests/quality/default-gates.tsv` gains the `loaded` check: the site runs the
 loader, and the loader, on a project with no `quality.md`, lists the lens. The observability
 checklist's and the glossary lint's rows moved their site to the lens that now carries them.
+
+**6b (decided 2026-11-04, built in 18.14.0).** Three more decisions; Marc took the
+recommendation on each.
+
+- **The API fact is a script.** `scripts/api-surface.sh` says yes when the task file flags
+  `REST API: Yes` or `GraphQL API: Yes`, or a changed file is an interface schema (OpenAPI,
+  Swagger, AsyncAPI, protobuf, GraphQL), and fails closed when the task file cannot be read. It
+  is `scripts/llm-surface.sh`'s shape: exit 0, 1 or 2, and every answer prints why. Both
+  patterns live in `scripts/lib/api-patterns.sh`, which `scripts/adversarial-techniques.sh`'s
+  contract trigger reads too, so "API-shaped" means one thing in both. Known miss: a
+  route-handler change with no schema and no flag.
+- **The ledger records both results.** `standards:` gains `api_security` and `llm_security`
+  (`pass`, `blocking-<N>`, or `n/a` when that lens did not load), and `quality-evidence.sh`
+  reads them, as it reads `observability`. `llm_surface` may now be `n/a`, when the project
+  turns `llm-security` off and the check is never asked.
+- **The `fallback:` field stays unset.** The loader decides a surface with a fact script, not
+  by which registry entry owns a file's path, so nothing reads a fallback yet. The first item
+  that routes files by path ownership settles it (likely Wave 3b's generated CI); until then
+  Q8 still allows at most one.
+
+The loader now takes `--task <task-file>` and the changed files, and hands both to the surface
+scripts. A lens loads when any of its dimension's surfaces says yes, and is skipped when every
+one says no. A surface with no fact script yet (`ui`, `data-store`), or a script that could not
+answer, still follows § 7. With `api-security` and `llm-security` enforced by default, the
+default topology is nine, and `quality-topology-check.sh --propose` no longer proposes either.
+
+**6c (built in 18.14.0).** The remaining sections became eight lenses, per the mapping above.
+Applying the defaults rule to each section as it stood:
+
+| Lens | Its section could raise | Default |
+|------|-------------------------|---------|
+| `functional-completeness` (journey compliance) | Blocker ("Journey Compliance is Blocker severity if") | `enforce` |
+| `resource-use` (performance) | Blocker ("Performance issues causing problems") | `enforce` |
+| `fault-tolerance` (error handling) | Blocker ("Security and error handling are non-negotiable") | `enforce` |
+| `operability` (12-factor) | Blocker ("Hardcoded production URLs/endpoints") | `enforce` |
+| `structure-drift` (file organization, architecture) | Blocker ("Guiding Principle violations", "Major architectural violations") | `enforce` |
+| `documentation-accuracy` (API docs and tests) | Blocker ("API Issues are Blocker severity if") | `enforce` |
+| `readability-complexity` (complexity) | Major only | `advise` |
+| `code-smells` (library usage, type safety, idioms, consistency, smells) | Major only ("near-mechanical only — Major, not Blocker") | `advise` |
+
+The default topology is fifteen enforced and two advised. The ledger gains one field per lens,
+named after its dimension (`structure_drift`), which the agent reports on one `Lens results:`
+line and the build session copies; `quality-evidence.sh` reads each. Decisions the record did
+not settle:
+
+- **My call; flagged.** Error handling defaults to `enforce`. Its section named no severity;
+  the agent's Standards Philosophy called error handling "non-negotiable", the same words it
+  used for security. The lens makes an unhandled or swallowed failure Blocker and an unhelpful
+  message Major.
+- **My call; flagged.** The two advise lenses' findings stay Major in either mode, like
+  process-integrity's change scope: their sections never blocked, so `enforce` adds no Blocker,
+  only T-005's criterion. Their ledger value is a count of findings, against threshold `"0"`.
+- **My call; flagged.** The four always-applying enforce lenses (`resource-use`,
+  `fault-tolerance`, `operability`, `structure-drift`) refuse `n/a` in the ledger, as
+  `code-security` does; `functional-completeness` (no journey design) and
+  `documentation-accuracy` (no API work) accept it, with a reason.
+- **My call; flagged.** `evidence` becomes `agent-lens` for the four entries that said `tier0`,
+  and `documentation-accuracy`'s cadence `per-phase`: the lens is the only checker today. A
+  Tier 0 checker (Wave 3a's complexity reading, a docs-drift check) can change them back.
+- **My call; flagged.** The 12-factor configuration anti-patterns 6a already put in the
+  code-security lens stay there. The operability lens carries the section's questions and the
+  hardcoded-configuration smell, and leaves secrets to code-security, so a finding is reported
+  once.
+- **My call; flagged.** The two advise dimensions are not pinned in
+  `tests/quality/default-gates.tsv`, whose rows are the enforced set; `quality-lenses.test.sh`
+  pins that both load, as `advise`, on a project with no `quality.md`.
+
+**Item 7a (built in 18.14.0).** Item 7's first two sentences, proved on the fixture.
+`benchmark/topologies/` holds two `quality.md` files for Hello World, a small CLI and a UI plus
+an API. `benchmark/harness.py` stages one when a run's config sets `quality_topology`; the
+default run stages none, so it stays comparable with the baseline (7b's cost check).
+`tests/quality/fixture-topologies.test.sh` proves both sentences on each. Decisions the record
+did not settle:
+
+- **My call; flagged.** "Fails at plan time" is Scout's gate: `scripts/scout-graph-check.sh`
+  G16 runs the project's `quality.md` through `quality-topology-check.sh`, whose QT8 is the
+  rule, and fails the graph on any problem it reports. Before G16, only T-005 at
+  `/sparkle:spec` refused such a topology, so a task that drops `spec`, Hello World's among
+  them, met it only after its code was written, when `quality-evidence.sh` refused to write the
+  evidence lines. A project with no `quality.md` is checked as before.
+- **My call; flagged.** G16 reads `<root>/.sparkle/quality.md` from the working tree, as
+  `/sparkle:doctor` does, and Scout's call in `context/scout.md` S4 passes no `--quality`.
+  `/sparkle:spec` passes the `<metadata_branch>` copy instead. The two are one file in solo
+  mode; if a team's ever differ, S4 can pass that copy with `--quality`.
+- **My call; flagged.** A G16 failure is not Scout's to fix. S4 tells it to print the lines and
+  stop, never to edit `quality.md`: the topology is the project's decision, not the planner's.
+- **My call; flagged.** "Not covered" is the wording `quality-evidence.sh` already writes for a
+  named `off` dimension (`not covered — off in quality.md`, § 14), and the trust package's Not
+  covered list prints it. Nothing new was added. An off-by-default dimension a topology does not
+  name is still only counted, so each topology names the off dimensions a reader should see.
+- **My call; flagged.** The topologies sit beside the fixture, not in it, so the directory the
+  default run copies is unchanged byte for byte. The UI-plus-API topology is applied to the same
+  one-file CLI, so on a real run its UI and API lenses find no surface: it exercises the
+  topology, not those lenses. A fixture with a real UI and API is Phase 15's.
+- **My call; flagged.** Each entry's reason is a YAML comment above it. QT4 refuses a reason on
+  any mode but `n/a`, and the reasons are for the human reading the file, not for a script.
+
+**Item 7b (run 2026-11-04, recorded in 18.14.0).** Item 7's last sentence, and both topologies
+on the real fixture. Four `claude` runs of `benchmark/harness.py` (`task` → `verify` →
+`close`, the example config's brief), one at a time, under subscription auth. The only stored
+baseline, `hello-world-9.3.1`, predates Scout, and the skill says no 10.x run compares with it,
+so the default topology was run on `main` as well: `13550ab` (18.13.0), taken with
+`git archive`, with the same fixture, harness, settings and config. Each `compare.py` line is
+against that `main` run, with `--quality-gate`.
+
+| Run | Plugin | Topology | Cost | Turns | Wall-clock | Dispatches | Quality gate | `compare.py` |
+|-----|--------|----------|------|-------|------------|------------|--------------|--------------|
+| `p87-main-default` | 18.13.0 (`13550ab`) | none (default) | $7.63 | 144 | 26m 53s | 11 | passed | the comparison point |
+| `p87-branch-default` | 18.14.0 (`5a1aaa7`) | none (default) | $4.23 | 92 | 12m 17s | 5 | passed | `cheaper`: cost −44.6%, turns −36.1%, $/turn −13.4% |
+| `p87-small-cli` | 18.14.0 | `small-cli.quality.md` | $4.68 | 102 | 13m 10s | 6 | passed | not like for like: cost −38.6% |
+| `p87-ui-api` | 18.14.0 | `ui-api.quality.md` | $4.49 | 89 | 12m 11s | 6 | passed | not like for like: cost −41.1% |
+
+Wall-clock is the first command's start to the last one's end in the harness log. Every gate
+passed on its own SUT: the tests exit 0, and production and test lines both grew (7/85,
+4/59, 7/61, 4/53).
+
+- **No cost regression, N=1 per side.** The skill measured ±25–35% single-run variance, and
+  `compare.py` repeats the warning. The −44.6% is not a saving to claim: `main`'s run had its
+  adversarial verifier return `DEFECT_FOUND`, and the fix loop after it ran the TDD, standards
+  and adversarial agents three times each, where the branch's ran each once. What the pair
+  shows is the item's claim, that the default topology costs no more. The plan kept a fifth
+  run for a delta over +15% or a failed run; neither happened, so it was not used.
+- **Both topologies plan.** Scout's graph check passed on each (`VERDICT: PASS`,
+  `approval  silent  one task, every quality step kept`), so G16 lets a valid topology
+  through.
+- **`off` reads "not covered".** On `small-cli` the evidence line is
+  `platform-support | off | none | - | - | not covered — off in quality.md`, and the trust
+  package lists it under Not covered. On `ui-api`, `ux-consistency` and `api-compatibility`
+  read the same in both places. The `n/a` entries print their reasons (`skipped — the tool
+  makes no model calls`). The default run names none and counts the rest: "36 other
+  dimensions — off by default, not named in quality.md".
+
+Found on the runs, not fixed here:
+
+- **The standards agent mostly does not read its lenses.** Every dispatch ran
+  `quality-lenses.sh` and copied its `Lenses:` list, but only 1 of the 8 standards dispatches
+  across the four runs opened the lens files it listed as `load` (the first one on `ui-api`).
+  The branch default's report says "I did not open the individual lens files"; Step 0.5 of
+  `agents/build-standards-agent.md` says to read every one. The evidence lines still name the
+  lens as checker and print `pass`. `main` behaves the same with 6a's four lenses, so this is
+  not a regression from 6b or 6c, but 6c brought the list to twelve. The close session noticed
+  it once and put it under Not covered ("The standards agent's per-lens results were not read
+  from the lens files"). It is recorded on Phase 56, whose fix is to push the lenses into the
+  prompt rather than ask the agent to read them.
+- **An enforced dimension can go unmeasured.** On `ui-api`, `accessibility` is `enforce` and
+  reads `not covered — no per-phase reading is recorded for it yet`: the fixture has no UI, so
+  verify ran the command and no browser walk. QT8 passes because the dimension has a checker.
+  This is the fixture, not the rule; a real UI is Phase 15's.
+- **G10 at close.** On `ui-api` the close session re-ran `scout-graph-check.sh` on the finished
+  graph, and G10 failed (`dependents is 6, but scout-measure.sh reports 8`), because the task
+  had grown the files Scout measured. The plan-time check had passed and the close finished.
+  Noted only.

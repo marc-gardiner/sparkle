@@ -1828,6 +1828,12 @@ task."* So `build-code-reviewer-agent.md` today has the sub-agent decide:
   from the task description"*;
 - whether a `creative/<slug>-*-user-journey.md` doc exists and should gate the review.
 
+**Seen on the fixture (2026-11-04, Phase 87 Wave 2 item 7b).** The lens loader moved the choice
+of checklist to a script, but the agent still has to open what it lists, and mostly does not:
+of 8 standards dispatches across four Hello World runs, 1 read the lens files listed as `load`,
+and the evidence lines named each lens as checker anyway (`docs/quality-programme-design.md`
+§ 16, Item 7b). Pushing the lenses into the dispatch prompt closes that.
+
 The signals under those calls are **already structured**: the task file carries a
 `REST API: Yes` line, the plan frontmatter records task type, a user-journey doc either
 exists at a known path or does not. The decision is delegated to the agent for prefix
@@ -3393,38 +3399,22 @@ Done in 18.3.0: the tool table covers eleven languages, `standards-template.md` 
 
 ### Wave 2 — The registry (in order, one PR each)
 
-Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Items 1 to 5 are done; item 2 is
+Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Items 1 to 7 are done; item 2 is
 `context/quality-registry.yaml`, checked by `scripts/quality-registry-check.sh` (18.7.0),
 item 3 is a project's `.sparkle/quality.md`, checked by `scripts/quality-topology-check.sh`
 (18.9.0), and item 4 is one evidence line per dimension per phase, written by
 `scripts/quality-evidence.sh` (18.11.0; its decisions are `docs/quality-programme-design.md`
 § 14), and item 5 makes a raised dimension need a criterion in every spec, checked by
 `scripts/taxonomy-lint.sh` T-005 (18.12.0; § 15). Item 6a, the lens loader and the four lenses
-for dimensions enforced by default, is in 18.13.0 (§ 16). Every
+for dimensions enforced by default, is in 18.13.0, and item 6's rest in 18.14.0: 6b, the API
+and LLM lenses with `api-security` and `llm-security` enforced by default, and 6c, the eight
+code-quality lenses, six enforced and two advised by default (all § 16). Item 7, two
+fixture topologies, G16 at plan time and the fixture runs with no cost regression for the
+default topology, is in 18.14.0 too (§ 16). Every
 later item keeps `tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
 pins the gates an unmodified project runs today, listed in `tests/quality/default-gates.tsv` by
 dimension. An item that moves a gate changes that row's site in the same PR; it never deletes a
 row.
-
-- [ ] **6. Move the standards agent's remaining sections into lenses** (`context/lenses/`,
-      loaded by `scripts/quality-lenses.sh`; the mapping and the rules are
-      `docs/quality-programme-design.md` § 16). Acceptance for each: the agent file is shorter,
-      an unmodified project checks what it checked before, and
-      `tests/quality/default-gates.test.sh` is still green.
-  - [ ] **6b. The API and LLM checklists.** `api-security` (the REST and GraphQL OWASP lists)
-        and `llm-security` (`context/api-llm-requirements.md`) become lenses, both raised to
-        `enforce` by default. The loader gains the surface facts they need (the task file's API
-        flags, `scripts/llm-surface.sh`) in place of § 7's fail-closed rule, and settles the
-        registry's `fallback:` field.
-  - [ ] **6c. The remaining code-quality sections.** Complexity, error handling, the smells,
-        architecture, performance, 12-factor, API docs and journey compliance, each to its
-        § 16 dimension, whose default rises to `enforce` where its section can raise a Blocker
-        and to `advise` where it only raises Major. Each gains an evidence line in
-        `scripts/quality-evidence.sh`.
-- [ ] **7. Prove it on the fixture.** Give Hello World two topologies, a small CLI and a UI plus
-      an API. An `enforce` dimension with no checker fails at plan time; an `off` dimension shows
-      as "not covered". `skills/benchmark-compare` shows no cost regression for the default
-      topology.
 
 **Checkpoint: run Phase 15 here.** After Wave 2 the core of all six old phases exists. A real
 project run shows which Wave 3 checkers matter, and gives Wave 1b's exit check the API and UI work

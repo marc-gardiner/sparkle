@@ -1,0 +1,20 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 6b: each break switches off one thing the API fact, the loader's surface checks, the two new evidence rows or the raised defaults do, and the named tests must go red.
+flag-ignored	scripts/api-surface.sh	low ~ (B re E) {	low ~ "^never$" {	tests/scripts/api-surface
+schema-ignored	scripts/api-surface.sh	awk -v re="$API_SCHEMA_ERE" '$0 ~ re { found = 1 }	awk -v re="$API_SCHEMA_ERE" 'false { found = 1 }	tests/scripts/api-surface
+unreadable-says-no	scripts/api-surface.sh	    hits+=("  $TASK  uncertain  task file not found or unreadable, so the declared surface is unknown")	    :	tests/scripts/api-surface
+ledger-read	scripts/api-surface.sh	  low ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }	  0 { exit }	tests/scripts/api-surface
+flag-says-no-too	scripts/lib/api-patterns.sh	API_FLAG_ERE='(rest|graphql) api[* ]*:[* ]*yes'	API_FLAG_ERE='(rest|graphql) api[* ]*:[* ]*(yes|no)'	tests/scripts/api-surface
+bare-api-fires	scripts/lib/api-patterns.sh	API_FLAG_ERE='(rest|graphql) api[* ]*:[* ]*yes'	API_FLAG_ERE='api'	tests/scripts/api-surface
+adversarial-unshared	scripts/adversarial-techniques.sh	. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/api-patterns.sh"	:	tests/scripts/adversarial-techniques
+api-not-asked	scripts/quality-lenses.sh	    api) script=api-surface.sh ;;	    api) SURF_RC=3; SURF_LINE=""; return ;;	tests/scripts/quality-lenses
+llm-not-asked	scripts/quality-lenses.sh	    llm) script=llm-surface.sh ;;	    llm) SURF_RC=3; SURF_LINE=""; return ;;	tests/scripts/quality-lenses
+yes-ignored	scripts/quality-lenses.sh	        0) yes="$s: $SURF_LINE"; break ;;	        0) no="$s: $SURF_LINE" ;;	tests/scripts/quality-lenses
+no-loads	scripts/quality-lenses.sh	printf 'skip\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "$no"	printf 'load\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "$no"	tests/scripts/quality-lenses
+unanswered-is-no	scripts/quality-lenses.sh	  case "$SURF_RC" in 0|1) ;; *) SURF_RC=2 ;; esac	  case "$SURF_RC" in 0|1) ;; *) SURF_RC=1 ;; esac	tests/scripts/quality-lenses
+task-not-passed	scripts/quality-lenses.sh	out=$(bash "$SCRIPT_DIR/$script" ${TASK:+--task "$TASK"} "${FILES[@]}"	out=$(bash "$SCRIPT_DIR/$script" "${FILES[@]}"	tests/scripts/quality-lenses
+api-field-unread	scripts/quality-evidence.sh	  put("standards.api_security", kv($0, "api_security"))	<EMPTY>	tests/scripts/quality-evidence
+llm-na-refused	scripts/quality-evidence.sh	            llm-security) R="skipped — $(skip_reason "$v" "scripts/llm-surface.sh found no LLM or agent surface")"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence
+api-row-dropped	scripts/quality-evidence.sh	    api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;	<EMPTY>	tests/scripts/quality-evidence
+propose-enforced	scripts/quality-topology-check.sh	    [ "${REG_MODE[$id]}" = enforce ] && continue	    :	tests/scripts/quality-topology-check
+llm-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/llm-security.md, context/api-llm-requirements.md, scripts/llm-surface.sh]	    checker: [context/api-llm-requirements.md, scripts/llm-surface.sh]	tests/quality/default-gates
+agent-no-loader	agents/build-standards-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --task	the lens list --task	tests/quality/default-gates
