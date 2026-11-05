@@ -101,7 +101,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
-## [19.1.1] - 2026-11-05
+## [19.5.1] - 2026-11-05
 
 On macOS's stock bash 3.2, the commit guard's lens check (C7) used to pass a phase whose
 standards agent was handed no lens at all. It now fails there, and says to put bash 4 or later
@@ -129,8 +129,8 @@ first on PATH. Nothing changes under bash 4 or later.
   stands in a `bash` on PATH whose loader exits 2. Two more cases run a real old bash when
   `SPARKLE_OLD_BASH` names one, and print `skip` otherwise. Mutant rows:
   `tests/mutants/old-bash.tsv`. `tests/README.md` § Platforms says how to run them.
-- **`docs/quality-programme-design.md`'s "At a glance" table reaches § 22.** It stopped at
-  § 15; rows for § 16-22 are added in the same format, one line each.
+- **`docs/quality-programme-design.md`'s "At a glance" table reaches § 26.** It stopped at
+  § 15; rows for § 16-26 are added in the same format, one line each.
 - **The attestation record is parked in Phase 87 Wave 4** (ROADMAP.md, moved from Wave 3c). All
   10 human-attested dimensions have no checker and default `off`, QT8 bars `enforce` on them, and
   the profile does not count `advise`, so a record could only show a name. The item now names when
@@ -139,6 +139,127 @@ first on PATH. Nothing changes under bash 4 or later.
 - **Two contradictions in `docs/quality-programme-design.md` are fixed.** The "At a glance" row for
   § 6 now matches § 6 (anyone may set `n/a`; a project's own author may attest), and § 9's
   "twice the cadence" points to § 22 D2, which makes it concrete.
+
+## [19.5.0] - 2026-11-05
+
+A brownfield `/sparkle:ignite` now notices the quality tools a project already has (a coverage
+config, a Dependabot or Renovate file, a linter's config, an OpenAPI document), and stops
+offering to cover those dimensions as if nothing did. At the end of its quality step it shows
+the project's first sparkle profile, with the list of those files beside it, and copies the
+list into `quality.md`'s notes only if you say yes. A config file is never treated as a
+reading: it never marks a target as met and never changes a mode.
+
+### Added
+
+- **The probe's `=== QUALITY ===` section** (`templates/sparkle-probe.sh`; ROADMAP.md Phase 87,
+  Wave 3c, the baseline; `docs/quality-programme-design.md` § 26). One `covered: <dimension-id>
+  <path>` line per config found: coverage.py, jest, vitest, nyc, c8 and Codecov configs →
+  `diff-coverage` (the JavaScript ones only when they set a threshold); `.github/dependabot.yml`
+  and Renovate's config files → `supply-chain`; ESLint, Ruff, flake8, Pylint, golangci-lint and
+  RuboCop configs → `readability-complexity` and `code-smells`; an OpenAPI or Swagger document,
+  found by its required root field → `api-compatibility`, with a `surface: api <path>` line.
+  `covered: (none)` when there is nothing. Still read-only, stdout only.
+- **`quality-topology-check.sh --covered <probe-output-file | id=path,...>`.** A covered
+  dimension is never proposed, as an entry or as "nothing checks it yet"; it is listed as
+  `covered outside Sparkle by <path>`, and no entry or mode comes from it. Works with or without
+  `--propose`; an unknown id exits 2.
+- **Ignite's topology step § 5** (`context/ignite/quality-topology.md`): runs
+  `scripts/quality-profile.sh --ref <metadata_branch>`, shows the covered list beside the table,
+  and asks once before copying it into `quality.md`'s `## Notes` (one `### <dimension-id>` per
+  dimension, nothing under `dimensions:`).
+- Tests: 26 probe cases over throwaway repos (each config kind, and none), 15 `--covered` cases,
+  and `tests/context/ignite-baseline.test.sh` for the prose. `tests/mutants/quality-baseline.tsv`
+  holds 50 breaks.
+
+### Changed
+
+- **Ignite's § 1 and § 2** read the probe's `QUALITY ===` section and pass its `covered:` lines
+  to `--propose` with `--covered`; `ignite-flow.md` lists the new section and the picture.
+
+## [19.4.0] - 2026-11-05
+
+Sparkle can now answer one yes-or-no question a CI job can act on: does this project meet its
+target on every quality dimension it enforces, with a reading that is still fresh?
+`scripts/quality-profile.sh --verdict` exits 0 when it does and 1 when it does not, and names each
+dimension that falls short: below its target, or with no fresh reading. Dimensions that only
+advise are never counted, and nothing adds the dimensions up into a score. The profile's table
+and rows still exit 0 whatever they show.
+
+### Added
+
+- **`quality-profile.sh --verdict`** (ROADMAP.md Phase 87, Wave 3c item 2a;
+  `docs/quality-programme-design.md` § 25). Counts each `enforce` dimension that has not been
+  only skipped lately. Exit 0 prints one `sparkles` line; exit 1 prints one tab-separated line
+  per counted dimension that is below or hollow (`FAIL`, family, id, state, distance, note), then
+  a `does not sparkle` line. A dimension hollow by design (human-attested, or a scheduled cadence
+  with no readings file yet) fails, with its reason. Malformed evidence lines or a failing
+  topology are exit 1 too, with their FAIL lines; asking for `--rows` as well is a usage error
+  (exit 2). No override flag. § 25 shows the step a CI job runs; adding it to the generated
+  workflow is a new ROADMAP.md item. `tests/scripts/quality-profile.test.sh` V1-V13,
+  `tests/mutants/quality-verdict.tsv`.
+
+### Changed
+
+- **The `quality-profile.sh` header and usage line** describe `--verdict`, and say why the default
+  exit stays 0 on a project that does not sparkle (the trust package and `/sparkle:go` read exit
+  1 as bad evidence).
+
+## [19.3.0] - 2026-11-05
+
+The sparkle profile now has pictures. `scripts/quality-profile-svg.sh` takes the rows
+`scripts/quality-profile.sh --rows` prints and draws a radar (one spoke per family, a ring for
+the targets, the project's shape over it) and a drill-down for each family, with one bar per
+dimension. It draws only what the rows say. Hollow, advise, not applied, none chosen and a
+loosened target each have their own look, and the same rows always give the same files. No
+command shows the pictures yet, and no picture adds anything up into a score.
+
+### Added
+
+- **`scripts/quality-profile-svg.sh`, the sparkle profile's pictures** (ROADMAP.md Phase 87,
+  Wave 3c item 1b; `docs/quality-programme-design.md` § 24). It reads the rows from a file or
+  stdin and writes `radar.svg` and `family-<family>.svg` for each of the nine families into
+  `--out`, by default `.sparkle/.local/profile/`. A point's place on its spoke is the row's
+  distance and a bar's length is the row's distance: nothing is worked out again. Each state
+  has its own dash pattern (hollow dashed, with an open point; advise-only dotted; not-applied
+  dash-dot; none-chosen sparse). An advise bar is pale, and an overridden target gets an amber
+  diamond on the radar and a dashed tick in the drill-down. Rows that break the format (a field
+  count, a state, mode or distance the format does not have, a row under the wrong family, a
+  family name that is not a slug, not nine families) fail with exit 1 and nothing is written.
+  The drawing is `scripts/lib/profile-svg.awk`, for Phase 71 to share if it ever draws a
+  radar. `tests/scripts/quality-profile-svg.test.sh` checks the bytes are identical, each look,
+  where points and bars land, the XML is well formed, and the real `quality-profile.sh` rows;
+  `tests/mutants/quality-profile-svg.tsv` breaks each of those.
+
+### Changed
+
+- **ROADMAP.md Phase 87, Wave 3c:** item 1b is done and removed.
+
+## [19.2.0] - 2026-11-05
+
+The sparkle profile now shows up where people look. When `/sparkle:close` opens a pull request,
+the trust package carries the profile's table, folded under its own heading, with the task being
+closed counted as the newest reading; `/sparkle:go status` shows the same table for the whole
+project. Both paste what `scripts/quality-profile.sh` prints, word for word. If the script fails,
+its failure is shown in the table's place, never hidden and never written by hand.
+
+### Added
+
+- **The sparkle profile in the trust package and in `/sparkle:go status`** (ROADMAP.md Phase 87,
+  Wave 3c item 1c; `docs/quality-programme-design.md` § 23). `context/close/trust-package.md`
+  saves the task file as `<slug>.md` (any other name would count the task twice), runs
+  `quality-profile.sh --ref <metadata_branch> --task` on it, and pastes the table in a folded
+  `### Sparkle profile` subsection after `### Not covered`, outside the one-screen bound; on exit
+  1 or 2 it pastes the script's output instead and adds a `### Not covered` line. `commands/go.md`
+  runs it with no `--task` in the explicit `status` subcommand only (it reads every task file, so
+  bare `/sparkle:go` skips it), and pastes the FAIL lines or the one error line the same way.
+  `tests/context/quality-profile-wiring.test.sh` reads both files and runs the real script and
+  `pr-body-guard.sh` B4 against throwaway repos; `tests/mutants/quality-profile-wiring.tsv`.
+
+### Changed
+
+- **The trust package names its task file.** The `--render` block now sets
+  `TASK_FILE="${TMPDIR:-/tmp}/<slug>.md"` before fetching it, so the one file serves both
+  scripts. The `/sparkle:go status` usage line says it shows the profile.
 
 ## [19.1.0] - 2026-11-05
 

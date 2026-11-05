@@ -25,6 +25,13 @@
 #       `enforce` with its registry standard. Those that apply but have no checker
 #       yet are listed as comments, staying off. The output is ready to paste under
 #       `dimensions:`. It proposes; a human says yes before anything is written.
+#   quality-topology-check.sh [--propose <surface>[,...]] --covered <probe-output-file | id=path[,id=path...]>
+#       What the project already covers outside Sparkle: templates/sparkle-probe.sh's
+#       `covered: <id> <path>` lines, read from a file that may hold the whole probe output, or
+#       given as id=path pairs. A covered dimension is never proposed, as an entry or as
+#       staying off; it is listed, in registry order, as `covered outside Sparkle by <path>`.
+#       A config file is not a reading: it adds no entry and changes no mode
+#       (docs/quality-programme-design.md § 26). With no --propose, only that list is printed.
 #   quality-topology-check.sh --effective [quality.md]
 #       The same check; on a pass, instead of the summary, one tab-separated row per registry
 #       dimension, in registry order: id, effective mode (n/a with its reason), `named` when the
@@ -66,20 +73,24 @@ REGISTRY="$ROOT/context/quality-registry.yaml"
 TAXONOMY="$ROOT/context/canonical-taxonomy.md"
 PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
 
-FILE="" NAMED=0 PROPOSE="" PROPOSING=0 EFFECTIVE=0
+FILE="" NAMED=0 PROPOSE="" PROPOSING=0 EFFECTIVE=0 COVERED="" COVERING=0
+COVERED_USAGE="--covered takes the probe's output file or <id>=<path>[,<id>=<path>...]"
 while [ $# -gt 0 ]; do
   case "$1" in
     --effective) EFFECTIVE=1; shift ;;
+    --covered)
+      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || die "$COVERED_USAGE"
+      COVERED="$2"; COVERING=1; PROPOSING=1; shift 2 ;;
     --propose)
       [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] \
         || die "--propose takes a comma-separated list of surfaces, e.g. --propose ui,api"
       PROPOSE="$2"; PROPOSING=1; shift 2 ;;
-    -*) die "unknown flag '$1' — this check takes a quality.md path, --propose or --effective, and has no override flags" ;;
+    -*) die "unknown flag '$1' — this check takes a quality.md path, --propose, --covered or --effective, and has no override flags" ;;
     *) [ -z "$FILE" ] || die "one file only (got '$FILE' and '$1')"; FILE="$1"; NAMED=1; shift ;;
   esac
 done
-[ "$PROPOSING" = 0 ] || [ -z "$FILE" ] || die "--propose reads no quality.md (got '$FILE')"
-[ "$PROPOSING" = 0 ] || [ "$EFFECTIVE" = 0 ] || die "--propose and --effective are two different questions; ask one"
+[ "$PROPOSING" = 0 ] || [ -z "$FILE" ] || die "--propose and --covered read no quality.md (got '$FILE')"
+[ "$PROPOSING" = 0 ] || [ "$EFFECTIVE" = 0 ] || die "--propose (or --covered) and --effective are two different questions; ask one"
 [ -f "$REGISTRY" ] || die "registry not found: $REGISTRY"
 
 # shellcheck source=lib/taxonomy-sets.sh
@@ -116,22 +127,53 @@ has_checker() { local c="${REG_CHECKER[$1]:-[]}"; c="${c//[[:space:]]/}"; [ "$c"
 # --- --propose: entries for the detected surfaces ------------------------------
 
 if [ "$PROPOSING" = 1 ]; then
-  IFS=',' read -ra SURF <<< "$PROPOSE"
-  for s in "${SURF[@]}"; do
+  SURF=()
+  [ -z "$PROPOSE" ] || IFS=',' read -ra SURF <<< "$PROPOSE"
+  for s in ${SURF[@]+"${SURF[@]}"}; do
     if [ "$s" = always ] || ! taxonomy_in_list "$s" QUALITY_SURFACES; then
       die "unknown surface '$s' — expected one or more of: $(printf '%s\n' "${QUALITY_SURFACES[@]}" | grep -vx always | paste -sd, - | sed 's/,/, /g')"
     fi
   done
-  printf '  # Proposed for the detected surfaces: %s\n' "${SURF[*]}"
+  # What the probe found the project already covers: id -> its paths, comma-separated (§ 26).
+  declare -A COV_BY
+  add_covered() {
+    taxonomy_in_list "$1" QUALITY_IDS \
+      || die "--covered: unknown dimension '$1' — the ids are taxonomy://QUALITY_DIMENSIONS"
+    [ -n "$2" ] || die "--covered: $1 names no path"
+    COV_BY[$1]="${COV_BY[$1]:+${COV_BY[$1]}, }$2"
+  }
+  if [ "$COVERING" = 1 ]; then
+    if [ -f "$COVERED" ]; then
+      while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        [[ "$line" == "covered: "* ]] || continue
+        line="${line#covered: }"
+        [ "$line" = "(none)" ] && continue
+        path=""; [[ "$line" == *" "* ]] && path="${line#* }"
+        add_covered "${line%% *}" "$path"
+      done < "$COVERED"
+    elif [[ "$COVERED" == *=* ]]; then
+      IFS=',' read -ra PAIRS <<< "$COVERED"
+      for pr in "${PAIRS[@]}"; do
+        [[ "$pr" == *=* ]] || die "$COVERED_USAGE (got '$pr')"
+        add_covered "${pr%%=*}" "${pr#*=}"
+      done
+    else
+      die "$COVERED_USAGE — '$COVERED' is neither"
+    fi
+  fi
+  [ "${#SURF[@]}" -eq 0 ] || printf '  # Proposed for the detected surfaces: %s\n' "${SURF[*]}"
   LATER=()
   # A dimension enforced by default is never proposed: every project already gets it. That is
   # every `always` one (a surface is never `always`), and api-security and llm-security
   # (Wave 2 item 6b).
   for id in "${REG_ORDER[@]}"; do
     [ "${REG_MODE[$id]}" = enforce ] && continue
+    # Covered outside Sparkle: never proposed; listed at the end instead (§ 26).
+    [ -n "${COV_BY[$id]+x}" ] && continue
     match=0 applies="${REG_APPLIES[$id]}"
     applies="${applies//[[:space:]]/}"; applies="${applies#[}"; applies="${applies%]}"
-    for s in "${SURF[@]}"; do
+    for s in ${SURF[@]+"${SURF[@]}"}; do
       [[ ",$applies," == *",$s,"* ]] && match=1
     done
     [ "$match" = 1 ] || continue
@@ -144,6 +186,12 @@ if [ "$PROPOSING" = 1 ]; then
   if [ "${#LATER[@]}" -gt 0 ]; then
     printf '  # These apply to the same surfaces, but nothing checks them yet, so they stay off:\n'
     for id in "${LATER[@]}"; do printf '  #   %s\n' "$id"; done
+  fi
+  if [ "${#COV_BY[@]}" -gt 0 ]; then
+    printf '  # Covered outside Sparkle, so not proposed. A config file is not a reading: it meets no target and changes no mode:\n'
+    for id in "${REG_ORDER[@]}"; do
+      [ -n "${COV_BY[$id]+x}" ] && printf '  #   %s — covered outside Sparkle by %s\n' "$id" "${COV_BY[$id]}"
+    done
   fi
   exit 0
 fi

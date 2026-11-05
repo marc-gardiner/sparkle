@@ -3498,22 +3498,20 @@ The renderer is split in three (`docs/quality-programme-design.md` § 22, which 
 decisions and the row format). 1a is done (19.1.0): `scripts/quality-profile.sh` reads the latest
 reading per chosen dimension from the metadata branch's task files and prints its rows (`--rows`)
 or a text table: distance from today's target, met / below / hollow / not applied, overridden
-and advise marks, nine family rows (each its weakest counted dimension), and the `n/a` list.
+and advise marks, nine family rows (each its weakest counted dimension), and the `n/a` list. 1c
+is done (19.2.0, § 23): the trust package pastes that table, with the task being closed laid over
+the branch, and `/sparkle:go status` pastes it for the whole project. 1b is done (19.3.0, § 24):
+`scripts/quality-profile-svg.sh` draws the radar and a drill-down per family from those rows, into
+`.sparkle/.local/profile/` by default; no command shows them yet.
+2a is done (19.4.0, § 25): `--verdict` exits 0 when every enforced dimension that applies is
+met and fresh, and 1 otherwise, with one `FAIL` line per dimension that is not.
+2b is done (19.5.0, § 26): the probe lists what the project already covers outside Sparkle, and a
+brownfield ignite never proposes those dimensions and ends by showing the first profile.
 
-- [ ] **1b. The pictures.** A deterministic radar SVG (nine spokes, one per family, a ring for the
-      targets, the project's shape over it) and a drill-down SVG per family, drawn only from 1a's
-      `--rows` output, never recomputed. Written to a folder argument, by default
-      `.sparkle/.local/profile/`. Hollow spokes, overridden targets, advise, not-applied and
-      "none chosen" each look different, and the same rows give byte-identical SVGs. If Phase 71
-      ever builds a radar renderer, share one (§ 22).
-- [ ] **1c. The wiring.** Paste 1a's text table into `context/close/trust-package.md` (run with
-      `--task` on the task being closed) and into `commands/go.md`'s status, verbatim, as the
-      trust package already does for `quality-evidence.sh --render` (§ 22 D8).
-- [ ] **The verdict and the baseline.** An exit code: `0` when every chosen dimension is at
-      target and fresh, `1` otherwise, listing the spokes that fail. No override flag; usable as a
-      CI step. Extend `templates/sparkle-probe.sh` to record what the project already covers (a
-      coverage config, a `dependabot.yml`, a lint config, an OpenAPI file), so a brownfield ignite
-      draws the first picture and never proposes a dimension the project already covers.
+- [ ] **The verdict in the generated CI.** Add 2a's `quality-profile.sh --verdict` step to the
+      workflow `scripts/quality-ci.sh` writes: the PR's task file as `--task`, a full fetch with
+      the metadata branch, and a `--check` rule for the step. Decide first what a project with no
+      measured task yet sees, since the verdict fails every PR until one is (§ 25 D4).
 
 ### Wave 4 — What is left
 
