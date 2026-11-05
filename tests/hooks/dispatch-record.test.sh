@@ -214,7 +214,7 @@ t "a payload jq cannot parse is allowed"
   fire "$repo" 'not json'
   expect_exit 0
 
-# --- the lens blocks a standards dispatch carried (docs/quality-programme-design.md § 18) ----
+# --- the lens blocks a standards dispatch carried (docs/quality-programme-design.md § 20) ----
 #
 # The session pastes `scripts/quality-lenses.sh --inject` into the standards dispatch. The hook
 # sees the prompt that was actually sent, re-hashes each pasted lens and records

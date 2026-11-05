@@ -1834,7 +1834,7 @@ of 8 standards dispatches across four Hello World runs, 2 read every lens file l
 in full (both re-runs the session ordered with a rewritten prompt), 1 read nearly all and 1 read
 part (both on `main`), and the evidence lines named each lens as checker anyway (`docs/quality-programme-design.md`
 § 16, Item 7b). The lenses are now pasted into the
-standards dispatch and the paste is proven (§ 18, CHANGELOG 18.16.0). What stays open here is
+standards dispatch and the paste is proven (§ 20, CHANGELOG 18.18.0). What stays open here is
 the rest of this phase: the other conditional docs below are still the agent's to load.
 
 The signals under those calls are **already structured**: the task file carries a
@@ -3435,7 +3435,7 @@ Precondition: Wave 2.
       a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
       Both sit beside `build-verifier-agent` or in a script gate, not in the adversarial agent.
 - [ ] **naming-glossary from the script, not the agent's count** (found 2026-11-05,
-      `docs/quality-programme-design.md` § 19). The naming lens tells the standards agent to run
+      `docs/quality-programme-design.md` § 21). The naming lens tells the standards agent to run
       `scripts/glossary-lint.sh`, and the agent's `Naming findings:` count is what the evidence
       line records; on the Item 7b branch-default run the agent never ran the script and the
       line read `0 | pass`. The checker column now names the lens, which is honest about where
@@ -3445,7 +3445,7 @@ Precondition: Wave 2.
       reading, and names the script as checker again; a glossary that is not built, or
       enforcement `off`, becomes a script's `skipped` too. Needs the metadata-branch read and a
       decision on how the agent's own prose findings (Step 2 of the lens) are counted.
-- [ ] **A standards report agrees with itself** (found 2026-11-05, § 19). On the Item 7b
+- [ ] **A standards report agrees with itself** (found 2026-11-05, § 21). On the Item 7b
       small-cli run the agent filed a Major under documentation-accuracy and still wrote
       `documentation_accuracy: pass` on its `Lens results:` line, and nothing compared the two.
       A check that does: the report's findings, each tagged with its lens, against that lens's
@@ -3462,7 +3462,11 @@ Precondition: Wave 2.
 Precondition: Wave 2. Item 1 is split in three (`docs/quality-programme-design.md` § 17). 1a is
 done (18.15.0): `scripts/quality-ci.sh` writes `.github/workflows/sparkle-quality-per-pr.yml`,
 whose one job runs Step 7's commands, lists each dimension set to run in CI as "not covered",
-and carries the topology hash; `--check` is its validator (QC1-QC7).
+and carries the topology hash; `--check` is its validator (QC1-QC7). 1c is done (18.16.0):
+`/sparkle:ignite` runs the script, with Step 7's commands, every time its topology step runs,
+and writes the workflow only after a human says yes (§ 18). Drift and parity are done
+(18.17.0, § 19): `/sparkle:doctor` C18 runs `--check`, and the verifier lists the workflow
+`run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only).
 
 - [ ] **1b. A job per dimension, a file per cadence.** One job per `enforce` or `advise`
       dimension at a CI cadence, each calling the same script or project command the build
@@ -3475,14 +3479,6 @@ and carries the topology hash; `--check` is its validator (QC1-QC7).
       which runs on the default branch only and is turned off after 60 days without activity in
       a public repo, so a nightly job on a quiet repo has to allow for that. A failed scheduled
       run reports where Wave 0 decided (§ 8: a GitHub issue per failing dimension).
-- [ ] **1c. `/sparkle:ignite` runs the generator** (§ 8), at setup and whenever it changes the
-      topology, with the commands Step 7 uses, and only after a human says yes.
-- [ ] **Drift and parity.** `/sparkle:doctor` reports drift between the topology and the
-      workflows, as it already does for `sparkle-metadata-sync.yml`. CI parity: build Step 7
-      finds checks by config file and never reads `.github/workflows/`, so a project can be green
-      locally and red on the PR. The verifier lists the `run:` commands in the project's
-      workflows that Step 7 did not run, report-only. Phase 93 handles a failure after the fact;
-      this prevents the most common cause.
 
 ### Wave 3c — The sparkle profile (was Phase 92)
 

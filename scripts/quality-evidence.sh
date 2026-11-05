@@ -13,11 +13,11 @@
 #   result is pass or fail (measured against threshold), pending (process-integrity, until
 #   Step 12 fills it), `skipped — <reason>` (n/a, or a step Scout dropped), or
 #   `not covered — <reason>` (off, no reading recorded, or no checker that reports per phase).
-#   A lens's `pass` also needs the lens to have reached the agent (§ 18): when the last standards
+#   A lens's `pass` also needs the lens to have reached the agent (§ 20): when the last standards
 #   dispatch the hook logged since HEAD (the phase's base commit; this runs before the phase is
 #   committed) did not carry the lens at its file's hash, the line reads
 #   `not covered — lens not delivered to the agent`. A fail is kept: it is a finding either way.
-#   Whether a lens applies at all is scripts/quality-lenses.sh's answer, not the agent's (§ 19):
+#   Whether a lens applies at all is scripts/quality-lenses.sh's answer, not the agent's (§ 21):
 #   it is run once, on the task file and the files changed since HEAD (tracked and untracked),
 #   and a lens it lists as `skip` reads `skipped — <its reason>` when the ledger has no result
 #   for it, or `n/a`, or a pass. A finding the agent raised under it is still a fail; a value
@@ -213,7 +213,7 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
   esac
   if [ -n "${DROP[$step]+x}" ]; then R="skipped — $step dropped: ${DROP[$step]}"; return 0; fi
   if [ -z "${F[$field]+x}" ]; then
-    # The agent leaves out the result of a lens it was not handed (§ 19).
+    # The agent leaves out the result of a lens it was not handed (§ 21).
     if [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi
     R="not covered — no $field recorded for this $UNIT"; return 0
   fi
@@ -236,7 +236,7 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
           case "$id" in
             observability) R="skipped — $(skip_reason "$v" "the change touches no service code")"; return 0 ;;
             api-security|llm-security|documentation-accuracy|functional-completeness)
-              # Whether these apply is the loader's answer, never the agent's (§ 19).
+              # Whether these apply is the loader's answer, never the agent's (§ 21).
               if loader_skips "$C"; then R="skipped — $LENS_WHY"
               else R="not covered — the agent answered n/a for a lens that applies (scripts/quality-lenses.sh: $LENS_WHY)"; fi
               return 0 ;;
@@ -275,7 +275,7 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
 }
 
 # lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
-# logged for this task since HEAD carried that lens at its file's hash (§ 18). The record is
+# logged for this task since HEAD carried that lens at its file's hash (§ 20). The record is
 # read once: the log is <git common dir>/sparkle-dispatches.log of the task file's repo, the
 # slug is the task file's name.
 LENS_REC="" LENS_REC_READ=0
@@ -298,7 +298,7 @@ lens_given() {
 }
 
 # loader_skips <lens path> -- 0 when scripts/quality-lenses.sh lists the lens as `skip` for this
-# task (§ 19); LENS_WHY is then its reason, and otherwise the reason it loads. The loader runs
+# task (§ 21); LENS_WHY is then its reason, and otherwise the reason it loads. The loader runs
 # once, from the current directory like the topology check above, with the same --quality, the
 # task file, and every file changed since HEAD in the task file's repo, tracked or untracked,
 # as the phase commit scripts/commit-guard.sh C7 checks will hold them.

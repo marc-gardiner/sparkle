@@ -1,0 +1,27 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b, "Drift and parity": each break switches off one rule scripts/ci-parity.sh applies (what it reads, how it splits a run: value, matching, its report-only exits) or one piece of its wiring (the verifier, build Step 7, doctor C18 running quality-ci.sh --check); the named test must go red.
+ran-ignored	scripts/ci-parity.sh	  grep -qxF -- "$cmd" "$ran" && continue	<EMPTY>	tests/scripts/ci-parity
+metadata-sync-read	scripts/ci-parity.sh	  [ "$(basename "$f")" = sparkle-metadata-sync.yml ] && continue	<EMPTY>	tests/scripts/ci-parity
+generated-ci-skipped	scripts/ci-parity.sh	  [ "$(basename "$f")" = sparkle-metadata-sync.yml ] && continue	  case "$(basename "$f")" in sparkle-*) continue ;; esac	tests/scripts/ci-parity
+yaml-not-read	scripts/ci-parity.sh	for f in "$WF"/*.yml "$WF"/*.yaml; do	for f in "$WF"/*.yml; do	tests/scripts/ci-parity
+missing-dir-errors	scripts/ci-parity.sh	  printf 'ci: n/a — no %s directory\n' "$WF"	  die "no $WF"	tests/scripts/ci-parity
+exit-on-gap	scripts/ci-parity.sh	printf 'ci: %s of %s workflow command(s) not run by Step 7\n' "$missing" "$total"	printf 'ci: %s of %s workflow command(s) not run by Step 7\n' "$missing" "$total"; exit $((missing > 0))	tests/scripts/ci-parity
+empty-ran-allowed	scripts/ci-parity.sh	[ $# -ge 2 ] && [ -n "$2" ] || die "--ran takes	[ $# -ge 2 ] || die "--ran takes	tests/scripts/ci-parity
+ran-not-parsed	scripts/ci-parity.sh	{ printf 'run: |\n'; printf '%s\n' "$c" | sed 's/^/  /'; } | awk -v MODE=ran "$PARSE_AWK"	printf '%s\n' "$c"	tests/scripts/ci-parity
+not-normalized	scripts/ci-parity.sh	function norm(s) { gsub(/[ \t]+/, " ", s);	function norm(s) {	tests/scripts/ci-parity
+block-not-split	scripts/ci-parity.sh	st = (substr(val, 1, 1) == "|") ? "lit" : "fold"	st = "fold"	tests/scripts/ci-parity
+fold-split	scripts/ci-parity.sh	st = (substr(val, 1, 1) == "|") ? "lit" : "fold"	st = "lit"	tests/scripts/ci-parity
+comment-kept	scripts/ci-parity.sh	      if (text ~ /^[ \t]*#/) return	<EMPTY>	tests/scripts/ci-parity
+backslash-not-joined	scripts/ci-parity.sh	if (substr(text, length(text)) == "\\")	if (0)	tests/scripts/ci-parity
+mapping-read	scripts/ci-parity.sh	    if (text ~ /^[A-Za-z0-9_-]+:([ \t]|$)/) { st = "map"; return }	<EMPTY>	tests/scripts/ci-parity
+value-below-dropped	scripts/ci-parity.sh	if (val == "" || val ~ /^#/) { st = "pending"; next }	if (val == "" || val ~ /^#/) { next }	tests/scripts/ci-parity
+quotes-kept	scripts/ci-parity.sh	      val = substr(val, 2, length(val) - 2)	<EMPTY>	tests/scripts/ci-parity
+plain-comment-kept	scripts/ci-parity.sh	sub(/[ \t]+#.*$/, "", val)	val = val	tests/scripts/ci-parity
+crlf-kept	scripts/ci-parity.sh	  sub(/\r$/, "")	<EMPTY>	tests/scripts/ci-parity	only:linux
+dedent-ignored	scripts/ci-parity.sh	if (blank || ind > kc) { content(line, ind, blank); next }	if (1) { content(line, ind, blank); next }	tests/scripts/ci-parity
+no-flush-per-file	scripts/ci-parity.sh	FNR == 1 { finish(); fname = FILENAME }	FNR == 1 { fname = FILENAME }	tests/scripts/ci-parity
+no-flush-at-end	scripts/ci-parity.sh	END { finish() }	<EMPTY>	tests/scripts/ci-parity
+verifier-no-parity	agents/build-verifier-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh	the parity script	tests/scripts/ci-parity
+verifier-ci-gates	agents/build-verifier-agent.md	`ci` never changes `verdict`	ci may change verdict	tests/scripts/ci-parity
+step7-ci-gates	context/build-steps/step7-integration-verification.md	**`ci:` is report-only.**	**`ci:` gates the phase.**	tests/scripts/ci-parity
+doctor-no-check	commands/doctor.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check	the CI validator	tests/scripts/ci-parity
+doctor-no-c18-line	commands/doctor.md	  C18 generated CI ...	  C18 ...	tests/scripts/ci-parity

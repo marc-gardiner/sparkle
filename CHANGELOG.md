@@ -81,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
-## [18.16.0] - 2026-11-05
+## [18.18.0] - 2026-11-05
 
 The standards agent is now handed its lenses instead of being told to read them, and the
 commit guard proves it got them. On the Hello World runs, none of the six standards dispatches
@@ -99,7 +99,7 @@ no API records `skipped`, with the fact that ruled the lens out, where it used t
   text between `=== LENS <id> sha256:<hash> ===` and `=== END LENS <id> ===`, for the session
   to paste. The format, the canonical text and the hash live in the new
   `scripts/lib/lens-block.sh`, shared by the loader, the hook, the guard and the evidence
-  script. `docs/quality-programme-design.md` § 18.
+  script. `docs/quality-programme-design.md` § 20.
 - **The dispatch record says which lenses were sent.** `hooks/dispatch-record.sh` re-hashes
   each lens block in a dispatch prompt and adds a fifth field, `lenses=<id>:<hash>:ok` (or
   `:altered` when the text no longer matches its header). A dispatch with no blocks keeps the
@@ -131,7 +131,7 @@ no API records `skipped`, with the fact that ruled the lens out, where it used t
   always" for both and left the call to the agent, which got both wrong on a benchmark run.
   With no task file, the two skip (they are not security dimensions, so they fail open). Both
   lenses now say so, and the agent is told never to answer `n/a` for a lens it was handed.
-  `docs/quality-programme-design.md` § 19.
+  `docs/quality-programme-design.md` § 21.
 - **The evidence line takes the loader's answer for every conditional lens.**
   `scripts/quality-evidence.sh` runs the loader on the task file and the files changed since
   HEAD. A lens it skipped reads `skipped — <its reason>` instead of the agent's `pass`, `n/a`
@@ -155,6 +155,64 @@ no API records `skipped`, with the fact that ruled the lens out, where it used t
   partial read on `main`.
 - **`tests/mutants/fold3-orchestrator.tsv`** says its `orchestrate-back` row needs
   `--base cd01385^1`.
+
+## [18.17.0] - 2026-11-05
+
+After each phase, the build now tells you which commands your GitHub workflows run that its own
+checks did not, so a phase that is green in the session is less likely to go red on the pull
+request. `/sparkle:doctor` also reports when the generated CI file has fallen behind the quality
+topology or been edited by hand. Both are reports: neither stops a build. ROADMAP.md Phase 87,
+Wave 3b, "Drift and parity"; `docs/quality-programme-design.md` § 19.
+
+### Added
+
+- **`scripts/ci-parity.sh`, the CI parity report.** It reads every `.yml` and `.yaml` file in
+  `.github/workflows/`, pulls out each `run:` command (a `|` block gives one per line, joining
+  `\` continuations and dropping comments; a `>` block, a quoted or a plain value gives one; a
+  `run:` holding a mapping is skipped), and prints the ones not among the `--ran` commands it is
+  given, each with its file and line, then a `ci: <N> of <M>` line. Matching is exact after
+  collapsing spaces. `sparkle-metadata-sync.yml` is skipped; the generated
+  `sparkle-quality-*.yml` files are read, so their stale commands show. Exit 0 whatever it
+  finds, 2 on bad input. `tests/scripts/ci-parity.test.sh`, `tests/mutants/drift-parity.tsv`.
+- **`/sparkle:doctor` C18, generated CI drift.** When a `sparkle-quality-*.yml` file exists, it
+  runs `scripts/quality-ci.sh --check` and reports each QC failure as YELLOW, with the command
+  that regenerates the file. No file reads ℹ INFO: nothing writes one until `/sparkle:ignite`
+  runs the generator (item 1c).
+
+### Changed
+
+- **The verifier returns a `ci:` line and a `ci_not_run:` list** (build Step 7.4a), from
+  `scripts/ci-parity.sh` run over the worktree with the commands it ran. They never change its
+  `verdict`, start no fix loop, and go to the human at build Step 12 (on the no-spec path,
+  before `Next likely`).
+
+## [18.16.0] - 2026-11-05
+
+`/sparkle:ignite` now offers to write the project's CI workflow. It shows the file that would
+run the project's test, build and lint commands (the ones `/sparkle:build` Step 7 runs) on every
+pull request, and writes it only when you say yes. On a later run it checks the workflow and asks
+again only when the topology or the commands have moved. ROADMAP.md Phase 87, Wave 3b item 1c;
+`docs/quality-programme-design.md` § 18.
+
+### Added
+
+- **Ignite offers the CI workflow** (`context/ignite/quality-topology.md` § 4). Every time the
+  topology step runs, whatever the human answered there, it gathers the commands from where Step
+  7 takes them (`standards.md` § Test Execution Strategy, `technology.md` § Development Commands)
+  plus an install command for a fresh runner, has `scripts/quality-ci.sh` write a preview into a
+  temporary folder, and shows it. A yes writes `.github/workflows/sparkle-quality-per-pr.yml` and
+  runs `--check`; a no writes nothing and says to run `/sparkle:ignite` again; `edit` changes the
+  commands. An existing workflow is checked with `--check` and compared with the preview first, and
+  a current one asks nothing. With no test, build or lint command, ignite says what to record and
+  setup goes on. `tests/context/ignite-ci.test.sh`, `tests/mutants/ignite-ci.tsv`.
+
+### Changed
+
+- **Where the workflow is committed** (`context/ignite/ignite-flow.md` § Commit Init Writes). It is
+  project code, so it joins the init commit only when `pr_target` is `metadata_branch`, or on the
+  unprotected path's direct commit. Otherwise it is left uncommitted and the summary says to commit
+  it in a pull request to `pr_target`. The final summary gains a line for it.
+- **ROADMAP.md Phase 87, Wave 3b item 1c is done.**
 
 ## [18.15.0] - 2026-11-05
 

@@ -947,7 +947,7 @@ t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouch
   run_guard "$F14"
   expect_exit 0
 
-# --- C7 lenses-delivered (docs/quality-programme-design.md § 18) ---------------------------
+# --- C7 lenses-delivered (docs/quality-programme-design.md § 20) ---------------------------
 #
 # The standards agent used to be told to read its lens files; on the stock prompt, none of six
 # dispatches read every one, and its report still said `pass` for each. Now the session pastes
@@ -1058,7 +1058,7 @@ t "C7: the phase's own files reach the loader -- an API schema demands the API l
   expect_exit 0
 
 t "C7: a lens the loader rules out (no journey design, no API) is not owed -- and is once its condition holds"
-  # docs/quality-programme-design.md § 19: the loader, not the agent, decides that these two
+  # docs/quality-programme-design.md § 21: the loader, not the agent, decides that these two
   # lenses do not apply, and C7 owes only what it loads.
   L8c=$(mk_build task/demo)
   log_others "$L8c" demo

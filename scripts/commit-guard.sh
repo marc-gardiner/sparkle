@@ -47,7 +47,7 @@
 #                       scripts/quality-lenses.sh lists as `load` for this commit's files, at
 #                       the hash of the lens file on disk -- as hooks/dispatch-record.sh
 #                       re-hashed it from the prompt that was sent (docs/quality-programme-design.md
-#                       § 18). With no standards dispatch at all, C6 already refuses.
+#                       § 20). With no standards dispatch at all, C6 already refuses.
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -247,7 +247,7 @@ c6_demanded_workers() {
 
 # C7 lenses-delivered. The standards agent used to be told to read its lens files, and on the
 # stock prompt none of six dispatches read all of them while every report said `pass` (the
-# 2026-11-05 investigation, docs/quality-programme-design.md § 18). Now the session pastes the
+# 2026-11-05 investigation, docs/quality-programme-design.md § 20). Now the session pastes the
 # loader's --inject output into the dispatch, and the hook records <id>:<hash>:<ok|altered> for
 # each block it found. The loader runs here on the commit's own files and task file, so which
 # lenses are owed is decided now, by the script, not copied from anything the model wrote. The
