@@ -89,8 +89,10 @@ No arguments needed for the default branch. It will:
 3. Set up git integration (detect provider, CLI tools, branching model, rolling admin branch)
 4. Configure session logging hooks (if not already set up)
 5. **Install or merge CLAUDE.md** (critical for workflow operation)
-6. Commit via `chore/sparkle-init` + PR on protected-branch projects
-7. Display summary and next steps
+6. Propose `.sparkle/quality.md`, the project's quality topology, and write it only on yes
+7. Offer the CI workflow that topology asks for (`.github/workflows/sparkle-quality-per-pr.yml`, running the test, build and lint commands `/sparkle:build` runs), and write it only on yes
+8. Commit via `chore/sparkle-init` + PR on protected-branch projects
+9. Display summary and next steps
 
 ---
 

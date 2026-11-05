@@ -339,6 +339,9 @@ Follow `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`.
   wiring instructions and leave the file untouched. Never silently edit an unrecognized
   deploy file; report what was patched vs. left for manual wiring.
 
+- **The sync workflow and a patched deploy file are `.github/` writes:**
+  `§ Commit Init Writes (Branch Routing)` says where they are committed.
+
 - **Provision labels** (repo-API, direct — same pattern as other label provisioning):
   ```bash
   gh label create "sparkle:sync" --color 0e8a16 --description "Sparkle: metadata sync" 2>/dev/null || true
@@ -885,6 +888,28 @@ it completes.
 
 ---
 
+### CODEOWNERS Offer (optional)
+
+If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `.sparkle/` paths (Grep), offer:
+
+```
+Sparkle routes every change to its files through PRs. A CODEOWNERS entry
+auto-requests review from your team on every sparkle PR.
+
+Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
+```
+
+- If **Y**: prompt for the reviewer handle or team (e.g., `@your-team/sparkle-reviewers`), then create/append `.github/CODEOWNERS`:
+  ```
+  # Sparkle — review all Sparkle changes
+  .sparkle/ <handle>
+  ```
+  It is a `.github/` write: `§ Commit Init Writes (Branch Routing)`, next, says where it is
+  committed.
+- If **N**: skip — `/sparkle:doctor` will surface a YELLOW reminder on multi-contributor repos.
+
+---
+
 ### Commit Init Writes (Branch Routing)
 
 Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:ignite` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>`.
@@ -892,14 +917,14 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 **Decide the path:**
 
 - **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `chore/sparkle-init`.
-- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, the CI workflow included when `§ Quality Topology` wrote it, commit with `chore: initialize sparkle (v2)`, and continue to `§ CODEOWNERS Offer (optional)`.
+- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, ignite's `.github/` writes included, commit with `chore: initialize sparkle (v2)`, and continue to `§ Final Summary and Next Steps`.
 
-**The CI workflow is project code, not Sparkle metadata.** `.github/workflows/sparkle-quality-*.yml` has to reach `pr_target`, where pull requests run. On the protected-branch path it joins the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When they differ (a `dev` line, or the dedicated `sparkle-metadata` lane, whose `Guard` job reverts anything outside `.sparkle/`), leave the workflow out of the commit, uncommitted in the working tree, and add to the final summary: `Commit .github/workflows/sparkle-quality-per-pr.yml in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where it would not run.`
+**Ignite's `.github/` writes are project code, not Sparkle metadata.** They are the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`), the sync workflow (`.github/workflows/sparkle-metadata-sync.yml`) and any deploy workflow the circuit breaker patched (`§ Scaffold the Dedicated sparkle-metadata Branch`), and `.github/CODEOWNERS` (`§ CODEOWNERS Offer (optional)`). They belong on `pr_target`: the CI workflow runs on pull requests into it, GitHub asks code owners for review from a pull request's base branch ([docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#codeowners-file-location)), and `sparkle-metadata` may differ from `pr_target` only under `.sparkle/` (`context/metadata-branch-sync.md § The Sparkle-only invariant`). On the protected-branch path they join the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When they differ (the dedicated `sparkle-metadata` lane, whose `Guard` job reverts anything outside `.sparkle/`), leave them out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <each .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where they would not take effect.` The unprotected path's direct commit takes them all.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not), and the CI workflow when it was written and `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not), and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -917,28 +942,6 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 **If the PR CLI is missing or unauthenticated**: halt before PR creation, leave the branch pushed, and print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
 
 **Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the Sparkle files on the metadata branch. Tell the user to merge the `[sparkle:ignite]` PR before starting their first task.
-
----
-
-### CODEOWNERS Offer (optional)
-
-If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `.sparkle/` paths (Grep), offer:
-
-```
-Sparkle routes every change to its files through PRs. A CODEOWNERS entry
-auto-requests review from your team on every sparkle PR.
-
-Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
-```
-
-- If **Y**: prompt for the reviewer handle or team (e.g., `@your-team/sparkle-reviewers`), then create/append `.github/CODEOWNERS`:
-  ```
-  # Sparkle — review all Sparkle changes
-  .sparkle/ <handle>
-  ```
-  Include the file in the `§ Commit Init Writes (Branch Routing)` commit (or commit it the same
-  way if that step already ran).
-- If **N**: skip — `/sparkle:doctor` will surface a YELLOW reminder on multi-contributor repos.
 
 ---
 
