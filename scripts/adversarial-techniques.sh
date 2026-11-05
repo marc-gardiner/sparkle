@@ -56,6 +56,10 @@ set -uo pipefail
 
 die() { printf 'adversarial-techniques: %s\n' "$1" >&2; exit 2; }
 
+# The API flag and the interface-schema names, shared with scripts/api-surface.sh.
+# shellcheck source=lib/api-patterns.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/api-patterns.sh"
+
 case "${1:-}" in
   -*) die "unknown flag '$1' — this script has no flags" ;;
 esac
@@ -135,12 +139,11 @@ FIRED=$(printf '%s\n' "$PROD" | awk -F '\t' '
 
 # Contract, from the task file: its first line that names a service boundary.
 # `REST API: Yes` / `GraphQL API: Yes` is the flag the spec stage writes
-# (context/stages/spec.md § 6); `No` does not fire, and neither does a bare "API",
-# which a library task uses for its own functions.
-TASK_HIT=$(awk '
+# (context/stages/spec.md § 6), API_FLAG_ERE in scripts/lib/api-patterns.sh.
+TASK_HIT=$(awk -v flag="$API_FLAG_ERE" '
   BEGIN {
     B = "(^|[^a-z0-9_])"; E = "([^a-z0-9_]|$)"
-    YES = B "(rest|graphql) api[* ]*:[* ]*yes" E
+    YES = B flag E
     NAMED = B "(openapi|swagger|asyncapi|grpc|protobuf|webhooks?)" E
     OUTSIDE = B "(external|third[- ]party) (apis?|services?|systems?)" E
   }
@@ -157,11 +160,11 @@ TASK_HIT=$(awk '
 # Contract, from the diff: each changed production file that is a client, adapter
 # or gateway module, or an interface schema. Matched on the lowercased path.
 CONTRACT=$( { [ -z "$TASK_HIT" ] || printf '%s\n' "$TASK_HIT"
-  printf '%s\n' "$PROD" | cut -f1 | awk '
+  printf '%s\n' "$PROD" | cut -f1 | awk -v schema="$API_SCHEMA_ERE" '
     $0 == "" || seen[$0]++ { next }
     {
       p = tolower($0); b = p; sub(/.*\//, "", b)
-      if (b ~ /^(openapi|swagger|asyncapi)[^\/]*\.(ya?ml|json)$/ || b ~ /\.(proto|graphqls?|gql)$/) {
+      if (b ~ schema) {
         print $0 " (interface schema)"
       } else if (match(b, /client|adapter|gateway/)) {
         print $0 " (" substr(b, RSTART, RLENGTH) " module)"

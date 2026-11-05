@@ -68,24 +68,13 @@ You will be provided with:
 7. **System Patterns** - Established patterns and Guiding Principles (from .sparkle/standards.md, loaded in Step 0)
 8. **Naming Conventions block** (optional, may be absent when c4-glossary.md is not built) — a `NAMING CONVENTIONS:` block with canonical surface forms from the system-wide Ubiquitous Language Glossary, for the subtler drift `scripts/glossary-lint.sh` cannot reliably tokenize (comment phrasing, doc terminology). The naming-glossary lens says how to use it.
 
-## API Context Loading (MANDATORY for API work)
+## API Context Loading (for § 13, API documentation and tests)
 
-**BEFORE reviewing**, check `.sparkle/tasks/<slug>.md` for API requirements:
-
-```
-IF tasks/<slug>.md contains "REST API: Yes" or mentions REST endpoints:
-    → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md
-    → Apply REST API review checklist
-
-IF tasks/<slug>.md contains "GraphQL API: Yes" or mentions GraphQL:
-    → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md
-    → Apply GraphQL API review checklist
-
-ALWAYS run (a fact about the diff, not your call — never skip or override it):
-    bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task .sparkle/tasks/<slug>.md <changed-file-1> [...]
-    exit 0 or 2 → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md; apply its OWASP LLM checklist
-    exit 1 → do not load it.  Either way, copy its first line into the report's Summary.
-```
+**BEFORE reviewing**, read `${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md` when
+`.sparkle/tasks/<slug>.md` says `REST API: Yes` or mentions REST endpoints, and
+`${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md` when it says `GraphQL API: Yes` or
+mentions GraphQL. Their OWASP tables, and the LLM checklist, belong to the api-security and
+llm-security lenses, which Step 0.5's loader decides.
 
 ## Standards Philosophy
 
@@ -127,10 +116,11 @@ Run the loader from the project root, then read **every** file it lists as `load
 batch, and apply each as part of Step 2:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --task .sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...]
 ```
 
-Each line is `load|skip <TAB> <lens> <TAB> <dimension> <TAB> <mode> <TAB> <why>`. Read nothing
+Pass the Files Changed list as given: the surface checks (`scripts/api-surface.sh`,
+`scripts/llm-surface.sh`) read it and the task file. Each line is `load|skip <TAB> <lens> <TAB> <dimension> <TAB> <mode> <TAB> <why>`. Read nothing
 it marks `skip`, and add nothing it does not list. A lens whose mode is `advise` reports: its
 findings are Major at most, never Blocker (Wave 0 § 5). Exit 1 means the project's
 `quality.md` fails its own check: stop and report that as a Blocker, since nothing can say which
@@ -259,10 +249,9 @@ Review each criterion systematically. **For every issue found, note the file pat
 
 #### 13. API Documentation & Testing (if applicable)
 
-The checklists live in the files loaded by § API Context Loading above, not here: apply each file's
-§ Verification Checklist and its OWASP table (API Security Top 10 for REST and GraphQL, LLM
-Top 10 for `api-llm-requirements.md`). Every OWASP finding cites its ID (`API1:2023`,
-`LLM06:2025`), with severity from that table's "Blocker when" column.
+The checklists live in the files loaded by § API Context Loading above, not here: apply each
+file's § Verification Checklist (documentation and testing). Its OWASP table belongs to the
+api-security lens.
 
 **API Issues are Blocker severity if:**
 - No OpenAPI spec for REST endpoints
@@ -372,7 +361,7 @@ Summary:
 - Blocker Issues: [N]
 - Major Changes: [N]
 - Minor Suggestions: [N]
-- LLM surface: [llm-surface.sh's first line, verbatim]
+- LLM surface: [the llm-security line's reason from Lenses:, verbatim; `n/a` when the topology turns it off]
 - Lenses: [every line quality-lenses.sh printed, verbatim]
 
 Blocker ISSUES (must fix):
@@ -457,16 +446,16 @@ Fix: Use environment variables with config objects
 
 ## Report sections from lenses
 
-Each loaded lens says what its section of the report looks like. The code-security lens's
-**Security Review** section is required whenever that lens is loaded; the observability lens's
-section only when the change touches service code. Omit a conditional section **entirely**
+Each loaded lens says what its section of the report looks like. The code-security,
+api-security and llm-security lenses' sections are required whenever that lens is loaded; the
+observability lens's section only when the change touches service code. Omit a conditional section **entirely**
 when it does not apply — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` rule 2,
 a section's absence is the signal; printing it with every field `N/A` costs the same tokens
 as the real content. The API section below is also conditional:
 
 ```
 ## API Documentation & Testing Review — OMIT THIS ENTIRE SECTION when this phase has no API work
-- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md / api-llm-requirements.md]
+- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md]
 - API Type: [REST / GraphQL / Both]
 
 ### REST API Review — omit this subsection if the API is not REST
@@ -542,6 +531,8 @@ Standards Summary:
 - Major: [N] items noted
 - Minor: [N] suggestions
 - Naming findings: <N> (informational; non-blocking) — omit when the naming-glossary lens did not run
+- API security: [pass | blocking-<N> | n/a when the api-security lens was not loaded]
+- LLM security: [pass | blocking-<N> | n/a when the llm-security lens was not loaded]
 
 Security Summary — omit when the code-security lens was not loaded:
 - Code Security: PASS
@@ -577,6 +568,8 @@ Standards Summary:
 - Security Issues: [N] (if any)
 - API Issues: [N] (if any - missing docs, missing integration tests, etc.)
 - Naming findings: <N> (informational; non-blocking) — omit when the naming-glossary lens did not run
+- API security: [pass | blocking-<N> | n/a when the api-security lens was not loaded]
+- LLM security: [pass | blocking-<N> | n/a when the llm-security lens was not loaded]
 
 Returning to TDD Agent for fixes.
 Iteration: [X] of 2

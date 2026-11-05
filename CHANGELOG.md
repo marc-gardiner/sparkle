@@ -74,6 +74,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.14.0] - 2026-11-04
+
+The OWASP API and LLM security checks are now lenses, enforced by default, and a script, not
+the standards agent, decides whether a change is API or LLM work. A project can turn either
+off or down to advise in `quality.md`, and every phase's Trust Ledger now records both
+results, so the trust package shows them like the other security reading. A project with no
+`quality.md` gets the same checks as before, on the same kinds of change. ROADMAP.md Phase 87,
+Wave 2 item 6b; `docs/quality-programme-design.md` § 16.
+
+### Added
+
+- **`scripts/api-surface.sh`**: does the change touch an API? Yes when the task file flags
+  `REST API: Yes` or `GraphQL API: Yes`, or a changed file is an interface schema (OpenAPI,
+  Swagger, AsyncAPI, protobuf, GraphQL); yes, marked `uncertain`, when the task file cannot be
+  read. `llm-surface.sh`'s shape: exit 0, 1 or 2, and every answer prints why. No override
+  flags. `tests/scripts/api-surface.test.sh`.
+- **`scripts/lib/api-patterns.sh`**, the flag and schema patterns `api-surface.sh` and
+  `scripts/adversarial-techniques.sh` now share. The techniques' output is unchanged.
+- **Two lenses**: `context/lenses/api-security.md` (the OWASP API Security Top 10 tables in
+  `api-rest-requirements.md` and `api-graphql-requirements.md`) and
+  `context/lenses/llm-security.md` (the OWASP LLM Top 10 table in `api-llm-requirements.md`).
+- **Trust Ledger fields** `api_security` and `llm_security` (`pass`, `blocking-<N>` or `n/a`),
+  and an evidence line for each in `scripts/quality-evidence.sh`.
+
+### Changed
+
+- **`api-security` and `llm-security` default to `enforce`** in `context/quality-registry.yaml`,
+  so the default topology is nine dimensions. Each lens loads only when its surface check says
+  yes. `quality-topology-check.sh --propose` no longer proposes either.
+- **`scripts/quality-lenses.sh`** takes `--task <task-file>` and the changed files and asks
+  `api-surface.sh` and `llm-surface.sh`. A lens loads when any of its surfaces says yes and is
+  skipped when all say no; a surface with no check yet still follows Wave 0 § 7.
+- **`agents/build-standards-agent.md`** passes the task file and changed files to the loader,
+  no longer runs `llm-surface.sh` itself, and reports `API security:` and `LLM security:`
+  lines. Its § 13 keeps the API documentation and test checks. 575 lines, from 582.
+- **`llm_surface`** may be `n/a`, when the project turns `llm-security` off.
+- **`tests/quality/default-gates.tsv`** pins the two dimensions' gates.
+
 ## [18.13.0] - 2026-11-04
 
 The standards agent no longer decides what to check. Its observability, naming, security and

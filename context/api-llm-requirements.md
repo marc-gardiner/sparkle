@@ -6,22 +6,25 @@ adds or changes such code.
 
 ## When to Load This File
 
-Not by judgment. Run the check and follow its exit code:
+Not by judgment. The standards agent reads it through the llm-security lens
+(`${CLAUDE_PLUGIN_ROOT}/context/lenses/llm-security.md`), which `scripts/quality-lenses.sh`
+loads when this check says yes:
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task .sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...]
 ```
 
-- **Exit 0** (`llm-surface: yes`) — load this file and check the phase against it.
-- **Exit 1** (`llm-surface: no`) — do not load it.
-- **Exit 2** (the call was wrong) — load it anyway, and say so in the review.
+- **Exit 0** (`llm-surface: yes`) — the lens loads, and this file with it.
+- **Exit 1** (`llm-surface: no`) — it does not.
+- **Exit 2** (the call was wrong) — it loads anyway.
 
 LLM security is a security dimension, and security dimensions fail closed: when the surface is
 uncertain, the check runs (`docs/quality-programme-design.md` § 7). That is why exit 2 loads the
-file, and why the script says yes, marked `uncertain`, when it cannot read the task file.
+lens, and why the script says yes, marked `uncertain`, when it cannot read the task file.
 
-Copy the script's first line into the review, and its yes or no into the phase's Trust Ledger
-`standards:` line (`llm_surface: yes|no`), so every decision is on record.
+The loader quotes the script's first line in its `Lenses:` line; the review copies it, and its
+yes or no goes into the phase's Trust Ledger `standards:` line (`llm_surface: yes|no`, `n/a`
+when the project turns llm-security off), so every decision is on record.
 
 The script says yes when any changed code file:
 
@@ -98,7 +101,7 @@ the property under test is the code around the model, not the model.
 - [ ] Every tool offered to the model is listed with what it can do and who authorizes it
 
 ### Standards Check Checklist (for the Standards Agent, build Step 8a)
-- [ ] `scripts/llm-surface.sh`'s first line is copied into the review
+- [ ] `scripts/llm-surface.sh`'s first line, as the loader quoted it, is copied into the review
 - [ ] Every OWASP LLM Top 10 (2025) row checked or marked `n/a`; each finding cites its ID
 - [ ] No control lives only in a prompt
 - [ ] Each Blocker row has a test that mocks the model and tries the attack

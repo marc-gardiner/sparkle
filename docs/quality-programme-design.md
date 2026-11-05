@@ -92,7 +92,9 @@ visible taxonomy change, not a quiet edit.
 `functional-correctness`, `regression-safety`, `observability` (only when the diff touches
 service code), `code-security`, `naming-glossary`, `test-effectiveness`, `process-integrity`.
 The registry's default entries add Phase 64's five, each naming its standard: `accessibility`,
-`api-security`, `llm-security`, `latency`, `availability-slo`.
+`api-security`, `llm-security`, `latency`, `availability-slo`. Since Wave 2 item 6b (§ 16),
+`api-security` and `llm-security` are enforced by default too, each only when the change has
+that surface, so the default topology is nine.
 
 ## 3. The registry entry
 
@@ -273,7 +275,7 @@ Built in 18.11.0 as `scripts/quality-evidence.sh`.
   guard's exit code (`--guard-exit`) in Step 12's existing second commit, the one that records
   the phase gate.
 - **Which dimensions are listed.** Every one `quality.md` names (any mode), plus every one whose
-  registry default is not `off` (today's seven), in registry order. The rest are one count,
+  registry default is not `off` (today's seven; nine since § 16), in registry order. The rest are one count,
   `quality_off_by_default: <N>`, which the trust package prints as "N other dimensions — off
   by default, not named in quality.md". This keeps the package to one screen.
 - **No-spec tasks get the same lines.** The same script writes them into the `## Quality Steps`
@@ -358,9 +360,34 @@ decisions; Marc took the recommendation on each.
 `advise` lens's findings are Major at most (§ 5). For a dimension whose `applies_when` is not
 `always`, the loader follows § 7 until 6b wires in the surface facts: a security dimension loads
 (fails closed), any other skips with the reason logged. A `quality.md` that fails its own check
-exits 1 and lists nothing. The registry's `fallback:` field is still unset: it decides which
-entry a changed file belongs to, and 6a matches no files. 6b, which does, settles it.
+exits 1 and lists nothing. The registry's `fallback:` field is still unset (6b, below, keeps it
+so).
 
 **The test.** `tests/quality/default-gates.tsv` gains the `loaded` check: the site runs the
 loader, and the loader, on a project with no `quality.md`, lists the lens. The observability
 checklist's and the glossary lint's rows moved their site to the lens that now carries them.
+
+**6b (decided 2026-11-04, built in 18.14.0).** Three more decisions; Marc took the
+recommendation on each.
+
+- **The API fact is a script.** `scripts/api-surface.sh` says yes when the task file flags
+  `REST API: Yes` or `GraphQL API: Yes`, or a changed file is an interface schema (OpenAPI,
+  Swagger, AsyncAPI, protobuf, GraphQL), and fails closed when the task file cannot be read. It
+  is `scripts/llm-surface.sh`'s shape: exit 0, 1 or 2, and every answer prints why. Both
+  patterns live in `scripts/lib/api-patterns.sh`, which `scripts/adversarial-techniques.sh`'s
+  contract trigger reads too, so "API-shaped" means one thing in both. Known miss: a
+  route-handler change with no schema and no flag.
+- **The ledger records both results.** `standards:` gains `api_security` and `llm_security`
+  (`pass`, `blocking-<N>`, or `n/a` when that lens did not load), and `quality-evidence.sh`
+  reads them, as it reads `observability`. `llm_surface` may now be `n/a`, when the project
+  turns `llm-security` off and the check is never asked.
+- **The `fallback:` field stays unset.** The loader decides a surface with a fact script, not
+  by which registry entry owns a file's path, so nothing reads a fallback yet. The first item
+  that routes files by path ownership settles it (likely Wave 3b's generated CI); until then
+  Q8 still allows at most one.
+
+The loader now takes `--task <task-file>` and the changed files, and hands both to the surface
+scripts. A lens loads when any of its dimension's surfaces says yes, and is skipped when every
+one says no. A surface with no fact script yet (`ui`, `data-store`), or a script that could not
+answer, still follows § 7. With `api-security` and `llm-security` enforced by default, the
+default topology is nine, and `quality-topology-check.sh --propose` no longer proposes either.

@@ -375,7 +375,7 @@ fi
 # (accessibility, say). That declaration bites here: the spec must carry, for each raised
 # dimension, an AC block naming it (`**Dimension**: <id>`) and what checks it
 # (`**Verified by**: <checker or command>`, or `n/a — <reason>` when the task does not touch
-# it). The seven dimensions enforced by default need none: the build checks them every phase
+# it). The nine dimensions enforced by default need none: the build checks them every phase
 # and records an evidence line for each. A criterion never restates its threshold (§ 1); the
 # checker reads it from the topology.
 #

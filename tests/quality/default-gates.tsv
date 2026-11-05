@@ -2,12 +2,12 @@
 # ROADMAP.md Phase 87, Wave 2 item 1. Read by tests/quality/default-gates.test.sh.
 #
 # "Unmodified" means a project with no .sparkle/quality.md and no opt-ins (no universe_path).
-# The dimension ids are the default topology in docs/quality-programme-design.md § 2: today's
-# seven enforced dimensions. Each gate belongs to ONE dimension, the rule Wave 2 item 2's
+# The dimension ids are the default topology in docs/quality-programme-design.md § 2: the nine
+# enforced dimensions (today's seven, plus api-security and llm-security since Wave 2 item 6b). Each gate belongs to ONE dimension, the rule Wave 2 item 2's
 # registry validator applies to a checker.
 #
 # Columns, TAB-separated:
-#   dimension  one of the seven default ids
+#   dimension  one of the nine default ids
 #   gate       the file that does the checking, relative to the repo root; it must exist
 #   how        what the test checks at the site:
 #                dispatched  the site has `subagent_type: "sparkle:<agent>"`
@@ -46,6 +46,13 @@ code-security	agents/build-standards-agent.md	dispatched	context/build-steps/ste
 code-security	agents/build-standards-agent.md	demanded	spec	build Step 11: the phase commit needs this dispatch
 code-security	agents/build-standards-agent.md	demanded	no-spec	no-spec path: the task commit needs this dispatch
 code-security	context/lenses/code-security.md	loaded	agents/build-standards-agent.md	build Step 8a: the ASVS checklist and the dependency audit
+api-security	context/lenses/api-security.md	loaded	agents/build-standards-agent.md	build Step 8a, when scripts/api-surface.sh says API work
+api-security	context/api-rest-requirements.md	referenced	context/lenses/api-security.md	the REST OWASP API Top 10 table
+api-security	context/api-graphql-requirements.md	referenced	context/lenses/api-security.md	the GraphQL OWASP API Top 10 table
+api-security	scripts/api-surface.sh	referenced	scripts/quality-lenses.sh	the API fact the loader asks
+llm-security	context/lenses/llm-security.md	loaded	agents/build-standards-agent.md	build Step 8a, when scripts/llm-surface.sh says LLM work
+llm-security	context/api-llm-requirements.md	referenced	context/lenses/llm-security.md	the OWASP LLM Top 10 table
+llm-security	scripts/llm-surface.sh	referenced	scripts/quality-lenses.sh	the LLM fact the loader asks
 code-security	hooks/secrets-scan-guard.sh	registered	PreToolUse:Bash	every Bash call: blocks a commit or push carrying a credential
 naming-glossary	context/lenses/naming-glossary.md	loaded	agents/build-standards-agent.md	build Step 8a: the standards agent reads the naming lens
 naming-glossary	scripts/glossary-lint.sh	invoked	context/lenses/naming-glossary.md	build Step 8a (the naming lens's Step 1), when c4-glossary.md exists

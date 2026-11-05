@@ -21,9 +21,10 @@ PARSE_AWK="$REPO_ROOT/scripts/lib/quality-registry-parse.awk"
 REGISTRY="$REPO_ROOT/context/quality-registry.yaml"
 GATES_TSV="$REPO_ROOT/tests/quality/default-gates.tsv"
 
-# The default topology, docs/quality-programme-design.md § 2: today's seven enforced
-# dimensions. Pinned here as a literal on purpose: the registry is what is under test.
-DEFAULT_SEVEN="code-security functional-correctness naming-glossary observability process-integrity regression-safety test-effectiveness"
+# The default topology, docs/quality-programme-design.md § 2: the nine enforced dimensions
+# (today's seven, plus api-security and llm-security since Wave 2 item 6b, § 16). Pinned here as
+# a literal on purpose: the registry is what is under test.
+DEFAULT_NINE="api-security code-security functional-correctness llm-security naming-glossary observability process-integrity regression-safety test-effectiveness"
 # Phase 64's five, which the registry adds as default entries, each naming its standard.
 PHASE64_FIVE="accessibility api-security availability-slo latency llm-security"
 
@@ -374,10 +375,10 @@ t "real repo: the registry passes its validator"
   expect_out "53 dimension(s)"
   expect_out "VERDICT: PASS"
 
-t "real repo: the default enforce set is exactly today's seven"
+t "real repo: the default enforce set is exactly the nine"
   got=$(for id in "${!MODE_OF[@]}"; do [ "${MODE_OF[$id]}" = enforce ] && echo "$id"; done | sort | tr '\n' ' ')
-  if [ "${got% }" = "$DEFAULT_SEVEN" ]; then _ok
-  else _no "default_mode: enforce on [${got% }], the default topology is [$DEFAULT_SEVEN]"; fi
+  if [ "${got% }" = "$DEFAULT_NINE" ]; then _ok
+  else _no "default_mode: enforce on [${got% }], the default topology is [$DEFAULT_NINE]"; fi
 
 t "real repo: no default mode is advise (an unmodified project sees no new report)"
   got=""
