@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. reference-guard R3 reads backtick spans in pairs (2026-11-05): a § in prose between two spans is not a citation, and text after a backtick nothing closes is not a span.
+r3-grep-back	scripts/reference-guard.sh	awk -F'`' '{ for (i = 2; i < NF; i += 2) if (index($i, "§")) print $i }' "$f" | sort -u	grep -oh '`[^`]*§[^`]*`' "$f" | tr -d '`' | sort -u	tests/scripts/reference-guard
+r3-unclosed-span-read	scripts/reference-guard.sh	for (i = 2; i < NF; i += 2)	for (i = 2; i <= NF; i += 2)	tests/scripts/reference-guard
+r3-every-piece-read	scripts/reference-guard.sh	i < NF; i += 2)	i < NF; i++)	tests/scripts/reference-guard

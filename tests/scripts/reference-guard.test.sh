@@ -188,6 +188,41 @@ Body.'
   run_ref "$root"
   expect_exit 0
 
+# A `§` in plain prose that happens to sit between two backtick spans on one line
+# is not a citation. The old pattern, grep -o '`[^`]*§[^`]*`', started a match at
+# the CLOSING backtick of the first span and ran to the OPENING backtick of the
+# second, so it read the prose between them as a citation and failed it: commands/
+# doctor.md had two lines reworded on 2026-11-05 to get round exactly this. The same
+# misreading used up the second span's opening backtick, so a real citation later on
+# that line was never checked at all — the second case below.
+t "R3: a § in prose between two backtick spans is not a citation"
+  root=$(mk_root); mkdir -p "$root/context/ignite"
+  md "$root" context/ignite/ignite-flow.md 'Run `--dry-run` per the design doc § 16, then `git status`.'
+  run_ref "$root"
+  expect_exit 0
+  expect_no_out "R3"
+
+t "R3: a real citation after a § in prose between spans is still checked"
+  root=$(mk_root); mkdir -p "$root/context/ignite"
+  md "$root" context/ignite/ignite-flow.md 'Run `--dry-run` per the design doc § 16, then `§ Ghost Section`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "no heading in context/ignite/ignite-flow.md contains \"Ghost Section\""
+
+t "R3: text after a backtick that nothing closes is not a span"
+  root=$(mk_root); mkdir -p "$root/context/ignite"
+  md "$root" context/ignite/ignite-flow.md 'One stray `tick, then the design doc § 16 in plain prose.'
+  run_ref "$root"
+  expect_exit 0
+  expect_no_out "R3"
+
+t "R3 control: a real citation beside other backtick spans on one line is still caught"
+  root=$(mk_root); mkdir -p "$root/context/ignite"
+  md "$root" context/ignite/ignite-flow.md 'Run `--dry-run`, then see `context/ignite/ignite-flow.md § Ghost Section` and `git status`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "no heading in context/ignite/ignite-flow.md contains \"Ghost Section\""
+
 t "R3: a section citation outside R3_SCOPE is not checked"
   root=$(mk_root)
   md "$root" agents/build-tdd-agent.md 'See `product.md § Key Personas` for context.'
