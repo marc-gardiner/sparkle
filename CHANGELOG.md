@@ -101,6 +101,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.5.0] - 2026-11-05
+
+A brownfield `/sparkle:ignite` now notices the quality tools a project already has (a coverage
+config, a Dependabot or Renovate file, a linter's config, an OpenAPI document), and stops
+offering to cover those dimensions as if nothing did. At the end of its quality step it shows
+the project's first sparkle profile, with the list of those files beside it, and copies the
+list into `quality.md`'s notes only if you say yes. A config file is never treated as a
+reading: it never marks a target as met and never changes a mode.
+
+### Added
+
+- **The probe's `=== QUALITY ===` section** (`templates/sparkle-probe.sh`; ROADMAP.md Phase 87,
+  Wave 3c, the baseline; `docs/quality-programme-design.md` § 26). One `covered: <dimension-id>
+  <path>` line per config found: coverage.py, jest, vitest, nyc, c8 and Codecov configs →
+  `diff-coverage` (the JavaScript ones only when they set a threshold); `.github/dependabot.yml`
+  and Renovate's config files → `supply-chain`; ESLint, Ruff, flake8, Pylint, golangci-lint and
+  RuboCop configs → `readability-complexity` and `code-smells`; an OpenAPI or Swagger document,
+  found by its required root field → `api-compatibility`, with a `surface: api <path>` line.
+  `covered: (none)` when there is nothing. Still read-only, stdout only.
+- **`quality-topology-check.sh --covered <probe-output-file | id=path,...>`.** A covered
+  dimension is never proposed, as an entry or as "nothing checks it yet"; it is listed as
+  `covered outside Sparkle by <path>`, and no entry or mode comes from it. Works with or without
+  `--propose`; an unknown id exits 2.
+- **Ignite's topology step § 5** (`context/ignite/quality-topology.md`): runs
+  `scripts/quality-profile.sh --ref <metadata_branch>`, shows the covered list beside the table,
+  and asks once before copying it into `quality.md`'s `## Notes` (one `### <dimension-id>` per
+  dimension, nothing under `dimensions:`).
+- Tests: 26 probe cases over throwaway repos (each config kind, and none), 15 `--covered` cases,
+  and `tests/context/ignite-baseline.test.sh` for the prose. `tests/mutants/quality-baseline.tsv`
+  holds 50 breaks.
+
+### Changed
+
+- **Ignite's § 1 and § 2** read the probe's `QUALITY ===` section and pass its `covered:` lines
+  to `--propose` with `--covered`; `ignite-flow.md` lists the new section and the picture.
+
 ## [19.1.0] - 2026-11-05
 
 Sparkle can now say where a project stands against the quality targets it chose, across all its
