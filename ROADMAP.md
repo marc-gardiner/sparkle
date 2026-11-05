@@ -1829,10 +1829,12 @@ task."* So `build-code-reviewer-agent.md` today has the sub-agent decide:
 - whether a `creative/<slug>-*-user-journey.md` doc exists and should gate the review.
 
 **Seen on the fixture (2026-11-04, Phase 87 Wave 2 item 7b).** The lens loader moved the choice
-of checklist to a script, but the agent still has to open what it lists, and mostly does not:
+of checklist to a script, but the agent still had to open what it listed, and mostly did not:
 of 8 standards dispatches across four Hello World runs, 1 read the lens files listed as `load`,
 and the evidence lines named each lens as checker anyway (`docs/quality-programme-design.md`
-§ 16, Item 7b). Pushing the lenses into the dispatch prompt closes that.
+§ 16, Item 7b). The lenses are now pasted into the
+standards dispatch and the paste is proven (§ 17, CHANGELOG 18.15.0). What stays open here is
+the rest of this phase: the other conditional docs below are still the agent's to load.
 
 The signals under those calls are **already structured**: the task file carries a
 `REST API: Yes` line, the plan frontmatter records task type, a user-journey doc either

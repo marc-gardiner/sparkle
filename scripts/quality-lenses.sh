@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Which quality lenses the standards agent reads for this project (ROADMAP.md Phase 87, Wave 2
-# item 6; docs/quality-programme-design.md § 16). The stopgap loader, until Phase 56 has the
-# build session inject them.
+# Which quality lenses the standards agent is given for this project (ROADMAP.md Phase 87, Wave 2
+# item 6; docs/quality-programme-design.md § 16 and § 17). The stopgap loader, until Phase 56.
 #
 # A lens is one dimension's checklist, cut out of agents/build-standards-agent.md into
 # context/lenses/<dimension>.md and named as a checker of that dimension in
 # context/quality-registry.yaml. This script decides which of them apply, so the agent no
-# longer decides what to check: it runs this first, reads exactly the files it lists, and
-# copies the list into its report, where a missing lens is visible.
+# longer decides what to check. With --inject it also prints each `load` lens's text, which the
+# session pastes into the standards dispatch (§ 17): the agent is handed its lenses instead of
+# being told to read them, and hooks/dispatch-record.sh re-hashes what was pasted.
 #
 # A lens loads when its dimension's effective mode is enforce or advise (the defaults merged
 # with the project's .sparkle/quality.md, read through `scripts/quality-topology-check.sh
@@ -22,7 +22,7 @@
 # fails closed and loads, every other one fails open and is skipped. Either way the line says so.
 #
 # Usage:
-#   quality-lenses.sh [--quality <quality.md>] [--task <task-file>] [<changed-file>...]
+#   quality-lenses.sh [--inject] [--quality <quality.md>] [--task <task-file>] [<changed-file>...]
 #       --quality is the project's quality.md; left out, the topology check's own default,
 #       .sparkle/quality.md in the current directory, or the registry's defaults when there
 #       is none. A named file that is missing exits 2. --task and the changed files go to the
@@ -32,6 +32,11 @@
 #   load <TAB> <lens path> <TAB> <dimension> <TAB> <mode> <TAB> <why>
 #   skip <TAB> <lens path> <TAB> <dimension> <TAB> <mode> <TAB> <why>
 # An advise lens's findings report and never block (Wave 0 § 5); the agent reads the mode here.
+#
+# --inject: after those lines, one block per `load` lens (each lens file once), in the same order:
+#   === LENS <id> sha256:<hash> ===  /  the lens text  /  === END LENS <id> ===
+# The format and the hash are scripts/lib/lens-block.sh's. scripts/commit-guard.sh C7 refuses a
+# phase commit whose last standards dispatch did not carry every `load` lens at its file's hash.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = listed, 1 = the project's quality.md fails its check (nothing listed), 2 = usage/error.
@@ -46,7 +51,10 @@ TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 REGISTRY="$ROOT/context/quality-registry.yaml"
 PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
 LENS_DIR="context/lenses/"
+# shellcheck source=lib/lens-block.sh
+. "$SCRIPT_DIR/lib/lens-block.sh"
 
+INJECT=0
 QUALITY=""
 TASK=""
 FILES=()
@@ -58,8 +66,9 @@ while [ $# -gt 0 ]; do
     --task)
       [ $# -ge 2 ] && [ -n "$2" ] || die "--task takes the path to the task file"
       TASK="$2"; shift 2 ;;
+    --inject) INJECT=1; shift ;;
     --) shift; FILES+=("$@"); break ;;
-    -*) die "unknown argument '$1' — this loader takes --quality <file>, --task <file> and changed files, and has no override flags" ;;
+    -*) die "unknown argument '$1' — this loader takes --inject, --quality <file>, --task <file> and changed files, and has no override flags" ;;
     *) FILES+=("$1"); shift ;;
   esac
 done
@@ -100,7 +109,7 @@ surface() {
   case "$SURF_RC" in 0|1) ;; *) SURF_RC=2 ;; esac
 }
 
-while IFS=$'\t' read -r id mode _ _ chk _; do
+LISTED=$(while IFS=$'\t' read -r id mode _ _ chk _; do
   [ -n "$id" ] || continue
   for path in ${chk//,/ }; do
     [[ "$path" == "$LENS_DIR"* ]] || continue
@@ -133,5 +142,18 @@ while IFS=$'\t' read -r id mode _ _ chk _; do
       printf 'skip\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "applies to ${applies}; surface uncertain for ${open}, and a non-security dimension fails open"
     fi
   done
-done <<< "$eff"
+done <<< "$eff")
+[ -z "$LISTED" ] || printf '%s\n' "$LISTED"
+[ "$INJECT" = 1 ] || exit 0
+
+# The blocks. Each lens file once, though two dimensions could name the same one.
+declare -A SEEN
+while IFS=$'\t' read -r kind path _; do
+  [ "$kind" = load ] && [ -z "${SEEN[$path]+x}" ] || continue
+  SEEN[$path]=1
+  [ -f "$ROOT/$path" ] || die "lens file not found: $path"
+  lid="${path##*/}"; lid="${lid%.md}"
+  printf '\n'
+  lens_print_block "$lid" "$ROOT/$path"
+done <<< "$LISTED"
 exit 0

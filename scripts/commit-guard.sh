@@ -42,6 +42,12 @@
 #                       task (a task/* branch whose task file has no Implementation Roadmap)
 #                       the same agents are required for each quality step the task keeps; a
 #                       step it dropped WITH A REASON is not demanded (ROADMAP.md Phase 100).
+#   C7 lenses-delivered  wherever C6 demands the standards agent and a standards dispatch is
+#                       recorded in this phase, the LAST one carried every lens
+#                       scripts/quality-lenses.sh lists as `load` for this commit's files, at
+#                       the hash of the lens file on disk -- as hooks/dispatch-record.sh
+#                       re-hashed it from the prompt that was sent (docs/quality-programme-design.md
+#                       § 17). With no standards dispatch at all, C6 already refuses.
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -239,6 +245,41 @@ c6_demanded_workers() {
   case "$excused" in *" adversarial "*) ;; *) echo build-adversarial-verifier-agent ;; esac
 }
 
+# C7 lenses-delivered. The standards agent used to be told to read its lens files, and on the
+# stock prompt none of six dispatches read all of them while every report said `pass` (the
+# 2026-11-05 investigation, docs/quality-programme-design.md § 17). Now the session pastes the
+# loader's --inject output into the dispatch, and the hook records <id>:<hash>:<ok|altered> for
+# each block it found. The loader runs here on the commit's own files and task file, so which
+# lenses are owed is decided now, by the script, not copied from anything the model wrote. The
+# LAST standards dispatch of the phase is the one whose verdict stands, so it is the one judged.
+PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib/lens-block.sh
+. "$PLUGIN_ROOT/scripts/lib/lens-block.sh"
+
+c7_check_lenses() {
+  local slug="$1" common="$2" last listed rc kind path id disk got
+  local -a files=()
+  last=$(lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE") || return 0
+  while IFS= read -r -d '' path; do files+=("$path"); done < "$CHANGED_FILE"
+  listed=$(cd "$WT" && bash "$PLUGIN_ROOT/scripts/quality-lenses.sh" --task ".sparkle/tasks/$slug.md" "${files[@]}" 2>&1 < /dev/null); rc=$?
+  if [ "$rc" -ne 0 ]; then
+    add_fail "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit $rc: $(printf '%s\n' "$listed" | tr -d '\r' | tail -n 1 | cut -c1-160)) -- fix .sparkle/quality.md until scripts/quality-topology-check.sh passes, then dispatch the standards agent again"
+    return 0
+  fi
+  while IFS=$'\t' read -r kind path _; do
+    [ "$kind" = load ] || continue
+    id="${path##*/}"; id="${id%.md}"
+    disk=$(lens_hash_file "$PLUGIN_ROOT/$path")
+    case ",$last," in
+      *",$id:$disk:"*) ;;
+      *",$id:"*)
+        got=$(printf ',%s,' "$last" | sed -n "s/.*,$id:\([0-9a-f]*\):.*/\1/p" | head -n 1)
+        add_fail "C7 lenses-delivered: lens $id reached the last standards dispatch for $slug with different text (sha256 ${got:0:12}, $path is ${disk:0:12}) -- paste scripts/quality-lenses.sh --inject's output unedited and dispatch the standards agent again" ;;
+      *) add_fail "C7 lenses-delivered: lens $id ($path) was not in the last standards dispatch recorded for $slug in this phase -- paste the output of scripts/quality-lenses.sh --inject into the standards prompt (context/build-steps/step8a-standards-check.md) and dispatch it again" ;;
+    esac
+  done <<< "$(printf '%s\n' "$listed" | tr -d '\r')"
+}
+
 c6_branch=$(git -C "$WT" branch --show-current 2>/dev/null)
 case "$c6_branch" in
   feature/*|task/*)
@@ -249,9 +290,13 @@ case "$c6_branch" in
     case "$c6_common" in /*|[A-Za-z]:*) ;; *) c6_common="$WT/$c6_common" ;; esac
     if [ -f "$c6_task" ] && grep -q '^## Implementation Roadmap[[:space:]]*$' "$c6_task"; then
       c6_check_workers "$c6_slug" "$c6_common" $WORKERS
+      c7_check_lenses "$c6_slug" "$c6_common"
     elif [ "${c6_branch#task/}" != "$c6_branch" ] && git -C "$WT" cat-file -e "$REF:.sparkle/tasks/$c6_slug.md" 2>/dev/null; then
       # shellcheck disable=SC2046  # one worker name per word is the point
       c6_check_workers "$c6_slug" "$c6_common" $(c6_demanded_workers "$c6_slug")
+      case " $(c6_demanded_workers "$c6_slug" | tr '\n' ' ') " in
+        *" build-standards-agent "*) c7_check_lenses "$c6_slug" "$c6_common" ;;
+      esac
     fi
     ;;
 esac

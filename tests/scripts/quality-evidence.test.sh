@@ -56,12 +56,39 @@ mk_task() {
     printf '# Task: t\n\n## Implementation Roadmap\n\n### Phases\n- [x] Phase 1: one\n- [x] Phase 2: two\n\n'
     printf '## Trust Ledger\n\n```yaml\n%s\n```\n\n## Guard & Recovery Log\n' "$1"
   } > "$T"
+  [ "${NODELIVER:-0}" = 1 ] || deliver "$T" "$(lens_field_except)"
 }
 
 # mk_nospec <lines> -- a no-spec task file with a ## Quality Steps block. Sets T.
 mk_nospec() {
   T="$TEST_TMP/nospec-$RANDOM$RANDOM.md"
   printf -- '---\nslug: t\n---\n# Task: t\n\n## Quality Steps\n\n%s\n\n## Notes\n\nafter\n' "$1" > "$T"
+  [ "${NODELIVER:-0}" = 1 ] || deliver "$T" "$(lens_field_except)"
+}
+
+# The phase's base commit and the hook's log (docs/quality-programme-design.md § 17). TEST_TMP
+# is a repo whose HEAD was made at 1700000000, and mk_task and mk_nospec log a standards
+# dispatch for their task that carried every lens unedited, as a normal run's hook does.
+# NODELIVER=1 leaves that record out.
+git -C "$TEST_TMP" init -q
+GIT_COMMITTER_DATE="@1700000000 +0000" git -C "$TEST_TMP" -c user.name=t -c user.email=t@example.com \
+  commit -q --allow-empty -m base
+# shellcheck source=../../scripts/lib/lens-block.sh
+. "$REPO_ROOT/scripts/lib/lens-block.sh"
+# lens_field_except <id>... -- the lenses= field for every lens file pasted unedited, but those.
+lens_field_except() {
+  local f id out="" skip=" $* "
+  for f in "$REPO_ROOT"/context/lenses/*.md; do
+    id="${f##*/}"; id="${id%.md}"
+    case "$skip" in *" $id "*) continue ;; esac
+    out="${out:+$out,}$id:$(lens_hash_file "$f"):ok"
+  done
+  printf 'lenses=%s' "$out"
+}
+# deliver <task-file> <fifth field> [epoch] -- a standards dispatch line for the task's slug.
+deliver() {
+  printf '%s\tbuild-standards-agent\t%s\t\t%s\n' "${3:-$(date +%s)}" "$(basename "$1" .md)" "$2" \
+    >> "$TEST_TMP/.git/sparkle-dispatches.log"
 }
 
 # mk_topology <entries> -- a quality.md. Sets Q.
@@ -700,3 +727,66 @@ t "readers: phase-approval-check still passes"
   run_cmd bash "$PHASE_APPROVAL_CHECK" "$T"
   expect_exit 0
   expect_out "PASS"
+
+# ---------------------------------------------------------------------------
+# A lens not delivered to the agent (docs/quality-programme-design.md § 17)
+# ---------------------------------------------------------------------------
+# A lens's `pass` is the standards agent's verdict on a lens it was GIVEN. When the hook's
+# record of the last standards dispatch since the phase's base commit does not carry the lens
+# at its file's hash, the agent's `pass` is not evidence, and the line says not covered.
+
+t "delivery: an undelivered lens reads not covered, never pass"
+  reset_fields
+  NODELIVER=1 mk_task "$(blk 1)"
+  run_qe "$T" 1
+  expect_exit 0
+  OUTPUT=$(cat "$T")
+  expect_out "    - operability | enforce | context/lenses/operability.md | - | 0 | not covered — lens not delivered to the agent"
+  expect_out "    - code-smells | advise | context/lenses/code-smells.md | - | 0 | not covered — lens not delivered to the agent"
+  expect_no_out "context/lenses/operability.md | 0 | 0 | pass"
+  # functional-correctness has no lens: the verifier's reading still passes
+  expect_out "$L_FC"
+
+t "delivery: a lens pasted with other text is not delivered"
+  reset_fields
+  NODELIVER=1 mk_task "$(blk 1)"
+  deliver "$T" "$(lens_field_except operability),operability:$(printf 'edited\n' | lens_canon | _lens_sha256):altered"
+  run_qe "$T" 1
+  OUTPUT=$(cat "$T")
+  expect_out "    - operability | enforce | context/lenses/operability.md | - | 0 | not covered — lens not delivered to the agent"
+  expect_out "$L_RU"
+
+t "delivery: only the LAST standards dispatch counts"
+  reset_fields
+  mk_task "$(blk 1)"
+  deliver "$T" ""
+  run_qe "$T" 1
+  OUTPUT=$(cat "$T")
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md | - | 0 | not covered — lens not delivered to the agent"
+
+t "delivery: a dispatch logged before the phase's base commit does not count"
+  reset_fields
+  NODELIVER=1 mk_task "$(blk 1)"
+  deliver "$T" "$(lens_field_except)" 1600000000
+  run_qe "$T" 1
+  OUTPUT=$(cat "$T")
+  expect_out "    - structure-drift | enforce | context/lenses/structure-drift.md | - | 0 | not covered — lens not delivered to the agent"
+
+t "delivery: a lens's fail stands even when it was not delivered -- only pass needs the proof"
+  reset_fields
+  CQ_STD 'functional_completeness: n/a, resource_use: blocking-2, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a'
+  NODELIVER=1 mk_task "$(blk 1)"
+  run_qe "$T" 1
+  OUTPUT=$(cat "$T")
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md | 2 | 0 | fail"
+
+t "delivery: the no-spec path judges its lenses the same way, and --render accepts the line"
+  reset_fields
+  NODELIVER=1 mk_nospec "- standards: no Blockers $STD"
+  run_qe "$T" --no-spec
+  expect_exit 0
+  OUTPUT=$(cat "$T")
+  expect_out "  - operability | enforce | context/lenses/operability.md | - | 0 | not covered — lens not delivered to the agent"
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "lens not delivered to the agent"

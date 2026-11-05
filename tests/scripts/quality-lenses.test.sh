@@ -224,3 +224,52 @@ t "surface: a fact that says yes loads a non-security lens too, whatever its oth
   mk_task_file 'GraphQL API: Yes'
   in_empty_project "$R/scripts/quality-lenses.sh" --quality "$QF" --task "$TF" src/app.py
   expect_out "load${TAB}context/lenses/latency.md${TAB}latency${TAB}advise${TAB}api: api-surface: yes"
+
+# --- --inject: the lens text, for the dispatch prompt (docs/quality-programme-design.md § 17) ---
+#
+# The standards agent used to be told to read its lens files, and on the stock prompt none of six
+# dispatches read every one (.untracked investigation, 2026-11-05). Now the session pastes this
+# output into the dispatch, and hooks/dispatch-record.sh re-hashes each block it finds there.
+
+# block_ids -- the lens ids OUTPUT carries a block for, space-separated, in order.
+block_ids() { printf '%s\n' "$OUTPUT" | sed -n 's/^=== LENS \([a-z0-9-]*\) sha256:[0-9a-f]* ===$/\1/p' | tr '\n' ' ' | sed 's/ $//'; }
+# block_body <id> -- the text between that lens's two marker lines.
+block_body() { printf '%s\n' "$OUTPUT" | awk -v h="=== LENS $1 " -v e="=== END LENS $1 ===" 'index($0, h) == 1 { inb = 1; next } $0 == e { inb = 0 } inb'; }
+# sha <stdin> -- hex SHA-256, independent of the script's own helper.
+sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi; }
+
+t "inject: every load lens gets one block, in the loader's order, after the usual list"
+  in_empty_project "$LOADER" --inject
+  expect_exit 0
+  want=$(printf '%s\n' $DEFAULT_LENSES | sed 's#context/lenses/##; s#\.md$##' | tr '\n' ' ' | sed 's/ $//')
+  [ "$(block_ids)" = "$want" ] && _ok || _no "blocks [$(block_ids)], expected [$want]" "$OUTPUT"
+  expect_out "load${TAB}context/lenses/code-security.md${TAB}code-security${TAB}enforce${TAB}applies always"
+  expect_out "=== END LENS code-security ==="
+
+t "inject: a block's header hash is the SHA-256 of its body, and the body is the lens file's text"
+  in_empty_project "$LOADER" --inject
+  hdr=$(printf '%s\n' "$OUTPUT" | sed -n 's/^=== LENS operability sha256:\([0-9a-f]*\) ===$/\1/p')
+  got=$(block_body operability | sha)
+  [ -n "$hdr" ] && [ "$hdr" = "$got" ] && _ok || _no "header [$hdr], body hashes to [$got]" "$OUTPUT"
+  file_text=$(tr -d '\r' < "$REPO_ROOT/context/lenses/operability.md" | sed 's/[[:blank:]]*$//')
+  [ "$(block_body operability)" = "$file_text" ] && _ok || _no "the operability block is not the lens file's text"
+
+t "inject: a skipped lens gets no block"
+  mk_quality '  - id: observability
+    mode: off'
+  in_empty_project "$LOADER" --inject --quality "$QF"
+  expect_exit 0
+  expect_out "skip${TAB}context/lenses/observability.md"
+  expect_no_out "=== LENS observability "
+  expect_out "=== LENS operability sha256:"
+
+t "inject: without the flag, no block is printed (the list stays as it was)"
+  in_empty_project "$LOADER"
+  expect_no_out "=== LENS "
+
+t "inject: a quality.md that fails its own check still exits 1 and prints no block"
+  mk_quality '  - id: speed
+    mode: enforce'
+  in_empty_project "$LOADER" --inject --quality "$QF"
+  expect_exit 1
+  expect_no_out "=== LENS "

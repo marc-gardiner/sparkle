@@ -519,3 +519,38 @@ Found on the runs, not fixed here:
   graph, and G10 failed (`dependents is 6, but scout-measure.sh reports 8`), because the task
   had grown the files Scout measured. The plan-time check had passed and the close finished.
   Noted only.
+
+## 17. The lenses are pasted, and the paste is proven (decided 2026-11-05)
+
+§ 16's loader chose the lenses but left the reading to the agent, and the agent mostly skipped
+it: of the six standards dispatches sent with the stock Step 8a prompt across the Item 7b runs,
+none read every lens it listed, and their reports still printed `pass` for each lens. An
+instruction to read cannot be checked, so the read is gone. This is the proof half of Phase
+56's push; Phase 56's general loader stays open.
+
+- **The session pastes the lenses.** `scripts/quality-lenses.sh --inject` prints the usual list,
+  then each `load` lens's text between `=== LENS <id> sha256:<hash> ===` and
+  `=== END LENS <id> ===`. The hash is SHA-256 of the canonical text (CRs and trailing blanks
+  removed, outer blank lines dropped), so a copy that only changes line endings still matches
+  (`scripts/lib/lens-block.sh`). Step 8a, and the no-spec path through it, pastes the whole
+  output into the dispatch; the agent's Step 0.5 now applies what its prompt carries and reads
+  nothing from disk.
+- **The hook records what was sent.** `hooks/dispatch-record.sh` already sees the prompt of
+  every dispatch that ran. It re-hashes each block and adds a fifth field,
+  `lenses=<id>:<hash>:ok`, or `:altered` when the text no longer matches its header.
+- **C7 lenses-delivered.** Where C6 demands the standards agent, `scripts/commit-guard.sh` runs
+  the loader itself on the commit's files and task file, and refuses the commit unless the
+  last standards dispatch of the phase carried every `load` lens at the hash of the lens file
+  on disk. The last one, because its verdict is the one that stands. With no standards
+  dispatch at all C7 adds nothing: C6 already refuses.
+- **An undelivered lens is not a pass.** `scripts/quality-evidence.sh` turns a lens dimension's
+  `pass` into `not covered — lens not delivered to the agent` (measured `-`) when that record
+  does not carry the lens at its file's hash. This is § 14's existing `not covered — <reason>`
+  form, so `--render` and QE4 need no change. A `fail` is kept: a finding the agent raised
+  stands whether or not it had the lens text. `skipped` is kept too; when the lenses decide
+  their own `n/a` (part L2) that will be a script's answer, not the agent's.
+
+What this proves: the exact current text of each lens was in the agent's context, as a hook
+saw it. What it cannot prove: that the agent applied it. That stays the agent's verdict, shown
+at the phase gate. Cost: about 29 KB of lens text in each standards prompt, the same as an agent
+that read them, and one new refusal for every project that keeps the standards step.

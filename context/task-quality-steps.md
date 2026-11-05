@@ -48,6 +48,10 @@ Substitutions in every prompt template on those pages:
 - **Acceptance criteria**: the graph entry's goal. Scout writes none for a no-spec task.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `task/<slug>`.
+- **The standards prompt's Lenses block**: run `quality-lenses.sh --inject` as
+  `build-steps/step8a-standards-check.md` § The Lenses block says, from the repo root, with the
+  same files as the diff above, and paste its whole output. `scripts/commit-guard.sh` C7 checks
+  the task commit for it, as it checks a build phase.
 - **Where the Trust Ledger note goes**: the `## Quality Steps` block below. A no-spec task has no ledger.
 
 **The task's model and effort.** Before the first dispatch, run
