@@ -277,13 +277,13 @@ expect_no_out "slug=c"
 
 t "R8: a close-out on the metadata branch only is read, from any branch, with no working copy"
 r=$(mk_repo)
-git -C "$r" checkout -qb sparkle-metadata
+git -C "$r" checkout -qb dev
 graph "$r" feat t1; closeout "$r" t1 300000 100000; save "$r"
 git -C "$r" checkout -q -
 [ ! -e "$r/.sparkle/completed/t1-closeout.md" ] || _no "fixture: the file should not be on this branch"
 run_guard --root "$r"
 expect_empty
-run_guard --root "$r" --ref sparkle-metadata
+run_guard --root "$r" --ref dev
 expect_out "slug=t1 miss=under-estimate"
 
 t "R9: the working tree is not read"
