@@ -519,3 +519,52 @@ Found on the runs, not fixed here:
   graph, and G10 failed (`dependents is 6, but scout-measure.sh reports 8`), because the task
   had grown the files Scout measured. The plan-time check had passed and the close finished.
   Noted only.
+
+## 17. The generated CI, first part (decided 2026-11-05, Wave 3b item 1a)
+
+Wave 3b item 1 ("a generator, not a template") was more than one session, so it is split.
+**1a** (this one, 18.15.0) is the generator and its validator, `scripts/quality-ci.sh`, writing
+one file, `.github/workflows/sparkle-quality-per-pr.yml`. **1b** gives each dimension at a CI
+cadence its own job, in one file per cadence, with the scheduled runs' trigger and the GitHub
+issue § 8 decided. **1c** has `/sparkle:ignite` run the generator, as § 8 decided. The reason for
+the split is 1b's question, which nothing on record settles: how a checker runs in CI. Every
+script checker takes arguments from a task or a phase (`scripts/glossary-lint.sh` takes the
+glossary and the changed files, `scripts/commit-guard.sh` a worktree), and an agent or a lens
+needs a model. The registry does not say how to call a checker from a pull request.
+
+What an unmodified project gets: one `per-pr` file with one job, `project-checks`, on
+[`pull_request`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) (opened, synchronize and reopened, the default activity types). It
+runs what `/sparkle:build` Step 7 runs: the project's setup, test, build and lint commands. No
+default dimension is at a CI cadence (all seventeen are `per-phase`), so the file lists none as
+not covered. Nothing writes the file yet (1c), so no project's checks change.
+
+- **My call; flagged.** "Today's checks" are Step 7's commands, not Sparkle's Tier 0 gates.
+  The gates read a task's records (the Trust Ledger, the dispatch log, a fix loop's logs) inside
+  a session; a pull request's runner has none of them.
+- **My call; flagged.** The commands come in as arguments (`--setup`, `--test`, `--build`,
+  `--lint`). The script does not parse `standards.md` or `technology.md`; whoever runs it reads
+  them, as the verifier does. With none of test, build or lint the script refuses, because the
+  job would check nothing. A category with no command reads `n/a`, as the verifier marks it.
+- **My call; flagged.** A dimension set to `enforce` or `advise` at a CI cadence is listed in
+  the file as "not covered", with every checker the registry names for it, until 1b. It is not
+  refused: refusing would block a project that raised `accessibility`, which is `per-pr` by
+  default. It is not run either, because a check that cannot run would be a fake one.
+- **My call; flagged.** `topology-sha256` hashes the effective topology
+  (`quality-topology-check.sh --effective`), not `quality.md`'s bytes. A Sparkle upgrade that
+  changes a registry default then marks the file stale too, which is when it should be
+  regenerated.
+- **My call; flagged.** A second hash, `body-sha256`, covers every line below the header. The
+  validator can then tell a hand edit (QC3) from a topology that moved (QC4). Carriage returns
+  are taken off before hashing, so a Windows checkout with `core.autocrlf` still passes.
+- **My call; flagged.** `--effective` gains a seventh column, the effective cadence, so a
+  `quality.md` cadence override is merged in one script, as the modes and thresholds are.
+  `scripts/taxonomy-lint.sh`'s read of the row takes the extra field.
+- **My call; flagged.** The file sets [`permissions: contents: read`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) at the top, so
+  every permission it does not name is `none`, and uses `actions/checkout@v4`, as this repo's
+  own workflows do.
+
+The validator, `quality-ci.sh --check`, fails on: a missing per-pr file, or another
+`sparkle-quality-*.yml` (QC1); no generated header (QC2); a hand edit (QC3); a stale topology
+(QC4); a checker the registry does not list (QC5); a CI dimension, or one of its checkers,
+missing from the file (QC6); and a `project-checks` job that is missing or runs nothing (QC7).
+`/sparkle:doctor` reporting it is Wave 3b item 2.

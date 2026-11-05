@@ -231,7 +231,8 @@ sparkle/
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
-│   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite; --effective for quality-evidence.sh and taxonomy-lint.sh; doctor C17
+│   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; doctor C17
+│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered); --check is QC1…QC7
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent reads, from the effective topology and the surface checks; it copies the list into its report
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); --render for the trust package (QE1…QE5)
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
