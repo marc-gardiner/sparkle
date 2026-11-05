@@ -85,6 +85,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   inside the command substitution; with a stub hook that exits 3, the file goes from 1 failure
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
+- **`scripts/reference-guard.sh` R3 read prose between two backtick spans as a citation.** Its
+  pattern could start a match at the closing backtick of one span, so on a line like
+  ``Run `x` per the doc § 16, then `y` `` it failed " per the doc § 16, then " as a citation to a
+  file that does not exist, and the same match used up the next span's opening backtick, so a real
+  citation after it went unchecked. R3 now splits each line on its backticks and reads only the
+  pieces a pair of backticks closes. Four cases in `tests/scripts/reference-guard.test.sh`;
+  `tests/mutants/test-tooling-hygiene.tsv`.
+- **`tests/.shellcheckrc` checked out with CRLF on Windows**, and shellcheck failed every run under
+  `tests/` on it (SC1017) unless given `--norc`. `.gitattributes` now pins `.shellcheckrc` to LF.
+- **Ten mutant rows' `<old>` text occurred more than once in its file.** Each hit the place its
+  id names, because the tool replaces the first occurrence, but a copy added above it later would
+  have moved the break. Four rows now carry enough of the line to occur once, and each makes the
+  same edit as before. Three cannot, because two lines read the same, and each now says why in a
+  comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
+  occurrences. `tests/README.md` says how to write `<old>`.
 
 ## [18.18.1] - 2026-11-05
 

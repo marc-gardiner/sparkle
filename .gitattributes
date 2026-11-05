@@ -6,3 +6,6 @@
 *.awk text eol=lf
 # Mutation tables (tests/mutants/) are read line by line by bash.
 *.tsv text eol=lf
+# shellcheck reads its rc file as shell, so a CR at each line end is an error
+# (SC1017) on every line, and every shellcheck run under tests/ stops there.
+.shellcheckrc text eol=lf

@@ -277,6 +277,13 @@ for fi in "${!SCAN[@]}"; do
   # the grep below is single-line, same as R1/R2, so it would silently miss half
   # a broken citation rather than flag it; keep every citation on one line).
   # Scoped to R3_SCOPE (see above) — not every file with a `§` is in scope yet.
+  #
+  # Spans are read by splitting each line on its backticks: the 2nd, 4th, 6th…
+  # pieces are inside a span, and the last piece only counts if a backtick closes
+  # it. The old `grep -o '`[^`]*§[^`]*`'` could start a match at the CLOSING
+  # backtick of one span, so a `§` in plain prose between two spans on one line
+  # was read as a citation and failed — and that match used up the next span's
+  # opening backtick, so a real citation after it was never checked.
   in_r3_scope "$rel" && while IFS= read -r ref; do
     [ -z "$ref" ] && continue
     checked=$((checked + 1))
@@ -295,7 +302,7 @@ for fi in "${!SCAN[@]}"; do
     if ! grep -h '^#\{1,6\} ' "$ROOT/$target_file" 2>/dev/null | tr -d '`' | grep -qF -- "$needle"; then
       report "R3 $rel: \`$ref\` — no heading in $target_file contains \"$needle\""
     fi
-  done < <(grep -oh '`[^`]*§[^`]*`' "$f" | tr -d '`' | sort -u)
+  done < <(awk -F'`' '{ for (i = 2; i < NF; i += 2) if (index($i, "§")) print $i }' "$f" | sort -u)
 done
 
 # A declared-missing entry is a claim about the repo, so it is checked like any other.
