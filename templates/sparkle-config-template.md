@@ -20,30 +20,14 @@ Read by every sparkle command for branch routing and protected-branch enforcemen
 metadata_branch: main            # canonical branch for project state
 protected_branches: [main]       # sparkle never commits to these — all writes go via PR
 pr_target: main                  # sparkle PRs target this (normally = metadata_branch)
-sync_automation: none            # status record for /sparkle:doctor (NOT a mode switch):
-                                 # none | github-actions
 close_strategy: push-and-pr
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
 
-Defaults shown are for single-branch (solo) projects — **classic mode**, where
-`metadata_branch` is a protected branch and bookkeeping reaches it via PR (unchanged from
-v2.0). For teams, `/sparkle:ignite` proposes the **dedicated `sparkle-metadata` branch** (see
-`context/metadata-branch-sync.md`): a fixed-name, **unprotected** Sparkle branch that
-CI auto-syncs to a protected `pr_target`. Mode is **derived** from config —
-`dedicated-lane ⇔ metadata_branch ∉ protected_branches` — never a flag. The dedicated-lane
-shape is:
-
-```yaml
-metadata_branch: sparkle-metadata    # truth lives here; sparkle reads + writes bookkeeping here
-protected_branches: [dev, main]  # sparkle-metadata is deliberately NOT protected
-pr_target: dev                   # code close-outs target dev; bookkeeping pushed directly to sparkle-metadata
-sync_automation: github-actions  # what was scaffolded; doctor verifies it
-```
-
-`sync_automation` only records what init/upgrade scaffolded so `/sparkle:doctor` can verify
-automation health; it does not change routing. The dev → main promotion is your team's
-release process; sparkle does not manage it.
+Defaults shown are for single-branch (solo) projects: `metadata_branch` is a protected branch
+and bookkeeping reaches it via PR. A team that promotes through a `dev` branch sets
+`metadata_branch: dev`, `protected_branches: [dev, main]` and `pr_target: dev`. The dev → main
+promotion is your team's release process; sparkle does not manage it.
 
 ## Team
 

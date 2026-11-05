@@ -166,7 +166,8 @@ seen and fixed.
 
 - **When it runs.** `/sparkle:ignite` runs the generator at setup and whenever it changes the
   topology. `/sparkle:doctor` reports drift between `quality.md` and the workflows, with a
-  one-line fix, as it already does for `sparkle-metadata-sync.yml`. No new command.
+  one-line fix, as it already did for `sparkle-metadata-sync.yml` (removed in 19.0.0). No new
+  command.
 - **Who changes a cadence.** Anyone, by editing `quality.md`. Its git history is the log, so
   there is no separate log file.
 - **Where a failed scheduled run reports.** A GitHub issue, one per failing dimension. A repeat
@@ -622,11 +623,12 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
   init commit only when `pr_target` is `metadata_branch` (the default, single-branch case), or on
   the unprotected path's direct commit. When they differ it is left uncommitted, and the summary
   tells the human to commit it in a pull request to `pr_target`: the init PR goes to
-  `metadata_branch`, and in the dedicated `sparkle-metadata` lane the `Guard` job would revert it.
+  `metadata_branch`, and in the dedicated `sparkle-metadata` lane (removed in 19.0.0) the `Guard`
+  job would revert it.
   Ignite has no path that opens a code PR, and adding a branch for one file was more surface than
   the case needs. As of 18.18.1 this is not the CI workflow's own rule: `context/ignite/ignite-flow.md`
   § Commit Init Writes (Branch Routing) states it once for every file ignite writes under
-  `.github/` (the sync workflow, a patched deploy workflow and `CODEOWNERS` too), and § 4 points
+  `.github/` (`CODEOWNERS` too; the lane's sync and deploy workflows until 19.0.0), and § 4 points
   there.
 
 ## 19. Drift and CI parity (decided 2026-11-05, Wave 3b)
@@ -634,7 +636,7 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
 Two gaps between what a phase checks and what a pull request checks. **Drift:** the generated
 CI file (§ 17) can fall behind the topology, or be edited by hand, and nothing said so.
 `/sparkle:doctor` C18 now runs `scripts/quality-ci.sh --check` and reports each QC failure
-with a one-line fix, as C11 does for `sparkle-metadata-sync.yml`. **Parity:** build Step 7
+with a one-line fix, as C11 did for `sparkle-metadata-sync.yml` (removed in 19.0.0). **Parity:** build Step 7
 takes its commands from `standards.md`, `technology.md` and config files and never reads
 `.github/workflows/`, so a phase can pass in the session and fail on the pull request.
 `scripts/ci-parity.sh` lists the `run:` commands in the project's workflows that Step 7 did
@@ -670,8 +672,8 @@ request is open; this names the most common cause before it is.
   false line costs a glance. Install lines (`npm ci`, `pip install -r ...`) are listed too
   unless the verifier ran them as setup; the reader can tell them apart, and a skip list of
   installers would drift.
-- **My call; flagged.** `sparkle-metadata-sync.yml` is skipped: it is Sparkle's own
-  bookkeeping, git and gh plumbing, never a project check. The generated
+- **My call; flagged.** `sparkle-metadata-sync.yml` is skipped (removed in 19.0.0, with the file):
+  it is Sparkle's own bookkeeping, git and gh plumbing, never a project check. The generated
   `sparkle-quality-*.yml` files are read. They are meant to run Step 7's commands exactly, so a
   line there that Step 7 did not run means the file's commands went stale, which `--check`
   cannot see: it hashes the body against itself, not against `standards.md`.

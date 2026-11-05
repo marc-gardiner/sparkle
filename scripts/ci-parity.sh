@@ -21,10 +21,9 @@
 # would cost a red pull request.
 #
 # Which files: every .yml and .yaml directly under the workflows directory (GitHub reads only
-# those), except sparkle-metadata-sync.yml, which Sparkle scaffolds for its own bookkeeping and
-# which runs git and gh plumbing, never a project check. The generated sparkle-quality-*.yml
-# files ARE read: they are meant to run exactly Step 7's commands, so a line there that Step 7
-# did not run means their commands went stale, which their own --check cannot see.
+# those). The generated sparkle-quality-*.yml files ARE read: they are meant to run exactly
+# Step 7's commands, so a line there that Step 7 did not run means their commands went stale,
+# which their own --check cannot see.
 # A `uses:` step (an action) is not a `run:` command and is not listed.
 #
 # Usage:
@@ -147,7 +146,6 @@ fi
 FILES=()
 for f in "$WF"/*.yml "$WF"/*.yaml; do
   [ -f "$f" ] || continue
-  [ "$(basename "$f")" = sparkle-metadata-sync.yml ] && continue
   [ -r "$f" ] || die "cannot read $f"
   FILES+=("$f")
 done
