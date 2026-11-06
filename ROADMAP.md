@@ -3528,9 +3528,9 @@ brownfield ignite never proposes those dimensions and ends by showing the first 
       workflow `scripts/quality-ci.sh` writes: the PR's task file as `--task`, a full fetch with
       the metadata branch, and a `--check` rule for the step. What a project with nothing
       measured sees is settled and built (19.8.0, § 30 D1: the verdict is not applied).
-      **First settle where Sparkle's scripts come from on the runner** (§ 30, options A-D,
-      recommendation A, a pinned checkout): the generated workflow names no Sparkle file, and
-      the plugin's repository is private and has no tags. Wave 3b item 1b needs the same answer.
+      Sparkle reaches the runner by a second `actions/checkout` of its repository at a release
+      tag, with a token secret (§ 30, Marc chose option A on 2026-11-06); every release gets a
+      tag, and `--check` flags a stale pin. Wave 3b item 1b uses the same answer.
 
 ### Wave 4 — What is left
 
