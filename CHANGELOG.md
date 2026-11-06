@@ -130,6 +130,10 @@ and blocks nothing; set the mode to `enforce` to make it block.
   T-005 wants a spec criterion for it, as for any raised dimension.
   `docs/quality-programme-design.md` § 37, with a dated note on § 27. ROADMAP.md Phase 87 Wave
   3a's "One setting for naming, not two" is done.
+- **The standards report check (SR9) no longer reads the old key.** Until now a
+  `glossary_enforcement: off` let a naming `n/a` stand over a glossary; an `off` mode now never
+  loads the lens, and a key left in an old config is not read (`tests/scripts/standards-report-check.test.sh`,
+  `tests/mutants/standards-report-check.tsv` row `sr9-old-key-read`).
 - **The naming lens reads its mode.** `context/lenses/naming-glossary.md` no longer reads
   `sparkle-config.md`: a RENAME is a Blocker when the mode on its `load` line is `enforce`, and
   Minor under `advise`. Its findings use the report's own severities and tag (`Minor`, never
