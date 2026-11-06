@@ -31,6 +31,6 @@ prompt does not count.
 
 The completion signal's `Lens results:` line gives `llm_security: pass` or `blocking-<N>` (its
 Blockers) under `enforce`, and `llm_security: <N>`, the number of findings tagged
-`llm-security`, under `advise`; the build session copies it into the Trust Ledger as
-`standards.llm_security` (`n/a` there when this lens was not loaded), and `llm-surface.sh`'s yes
-or no, from the `LLM surface:` line, as `standards.llm_surface`.
+`llm-security`, under `advise`; `scripts/quality-evidence.sh` reads it from the report the hook
+keeps. The build session copies `llm-surface.sh`'s yes or no, from the `LLM surface:` line,
+into the Trust Ledger as `standards.llm_surface`.

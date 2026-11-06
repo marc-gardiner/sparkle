@@ -2,11 +2,12 @@
 # One evidence line per quality dimension per phase (ROADMAP.md Phase 87, Wave 2 item 4;
 # docs/quality-programme-design.md § 14).
 #
-# A phase's Trust Ledger block already holds what its checkers returned: the verifier's test
-# count, the standards agent's security, observability, API and LLM results and its
-# other lenses' results, the adversarial guard's result (naming-glossary and readability-complexity it measures itself, below). This script turns them into one line per dimension the project chose, so the
-# trust package and, later, the sparkle profile (Wave 3c) can read each dimension's reading
-# without a model restating it:
+# A phase's Trust Ledger block holds what the verifier and the adversarial guard returned (its
+# test count, the guard's result). The standards agent's lens results are read from its report,
+# kept on disk by hooks/dispatch-record.sh (below, § 41), and naming-glossary,
+# readability-complexity, licence-compliance, latency and diff-coverage are scripts this one runs
+# or reads. It turns them into one line per dimension the project chose, so the trust package and
+# the sparkle profile (Wave 3c) can read each dimension's reading without a model restating it:
 #
 #   dimension | mode | checker | measured | threshold | result
 #
@@ -19,12 +20,23 @@
 #   `not covered — lens not delivered to the agent`. A fail is kept: it is a finding either way.
 #   Whether a lens applies at all is scripts/quality-lenses.sh's answer, not the agent's (§ 21):
 #   it is run once, on the task file and the files changed since HEAD (tracked and untracked),
-#   and a lens it lists as `skip` reads `skipped — <its reason>` when the ledger has no result
-#   for it, or `n/a`, or a pass. A finding the agent raised under it is still a fail; a value
-#   that is not a reading is still refused. A lens it lists as `load` that the agent answered
-#   n/a reads `not covered — the agent answered n/a for a lens that applies (<its reason>)`.
+#   and a lens it lists as `skip` reads `skipped — <its reason>` when the report has no value
+#   for it, or a pass, or no report could be read. A finding the agent raised under it is still
+#   a fail.
 #   A pass-or-blocking lens whose dimension is advise reads a whole number, its count of findings,
-#   against the threshold like any count, and `pass` or `blocking-<N>` there is refused (§ 28).
+#   against the threshold like any count; `pass` or `blocking-<N>` there is not a reading (§ 28).
+#   The lens dimensions are read from the standards report, not the ledger (§ 41): the report
+#   hooks/dispatch-record.sh kept for the LAST build-standards-agent dispatch logged for the
+#   task's slug since HEAD, found as scripts/commit-guard.sh C8 finds it (lens_last_standards and
+#   lens_last_report over the dispatch log, then <git common dir>/sparkle-reports/<slug>/<id>.md),
+#   and read only once scripts/standards-report-check.sh passes it, run as build Step 8a runs it.
+#   A dimension's value is its key on the report's `Lens results:` line (its id, `-` as `_`).
+#   No dispatch, no kept report, a report the check fails or a check that cannot run reads
+#   `not covered — <why>` (a lens the loader skips still reads `skipped — <its reason>`). A key
+#   the report does not give reads `not covered`: `lens not delivered to the agent` when the
+#   dispatch did not carry the lens. A value that is not a reading here is `not covered` too,
+#   never a refusal: no field is left for a model to fix. A ledger that still carries the
+#   copied fields is not refused; they are not read.
 #   naming-glossary is read here, not from the ledger (§ 27): this script runs
 #   scripts/glossary-lint.sh itself over the same changed files (less .sparkle/ and deleted
 #   ones), with the glossary read from the metadata branch (`metadata_branch:` in origin/HEAD's
@@ -59,7 +71,7 @@
 # is not off (fourteen enforced and three advised by default), in registry order, read from
 # `scripts/quality-topology-check.sh --effective`. The rest are counted on one line,
 # `quality_off_by_default: <N>`. The measured value comes from THE TABLE below, a fixed map
-# from dimension to the block field its checker's return was copied into. A dimension with a
+# from dimension to the block field, report key or script that holds its reading. A dimension with a
 # checker but no row reads "not covered — no per-phase reading is recorded for it yet" (Wave 2
 # item 6 added a row for each standards-agent section it made a lens).
 #
@@ -179,19 +191,7 @@ want != "nospec" && inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
   next
 }
 /verifier:/ { put("verifier.tests", kv($0, "tests")); put("verifier.preexisting_failures", kv($0, "preexisting_failures")) }
-/standards:/ {
-  put("standards.security", kv($0, "security"))
-  put("standards.observability", kv($0, "observability"))
-  put("standards.api_security", kv($0, "api_security"))
-  put("standards.llm_security", kv($0, "llm_security"))
-  put("standards.functional_completeness", kv($0, "functional_completeness"))
-  put("standards.resource_use", kv($0, "resource_use"))
-  put("standards.fault_tolerance", kv($0, "fault_tolerance"))
-  put("standards.operability", kv($0, "operability"))
-  put("standards.structure_drift", kv($0, "structure_drift"))
-  put("standards.code_smells", kv($0, "code_smells"))
-  put("standards.documentation_accuracy", kv($0, "documentation_accuracy"))
-}
+# The lens fields on the standards line are not read: the lens values come from the kept report (section 41).
 /[{ ,]guard:/ { put("adversarial.guard", kv($0, "guard")) }
 END { close_block(NR) }
 '
@@ -228,13 +228,12 @@ skip_reason() { # <value> <default reason>
   if [[ "$v" == "n/a — "* ]]; then printf '%s' "${v#n/a — }"; else printf '%s' "$2"; fi
 }
 measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <id>
-  local id="$1" thr="$2" mode="${3:-enforce}" step field v fails
+  local id="$1" thr="$2" mode="${3:-enforce}" step field v fails key want
   C="" M="-" R=""
   case "$id" in
     functional-correctness) C=agents/build-tdd-agent.md; step=verifier; field=verifier.tests ;;
     regression-safety) C=agents/build-verifier-agent.md; step=verifier; field=verifier.tests ;;
-    observability) C=context/lenses/observability.md; step=standards; field=standards.observability ;;
-    code-security) C=context/lenses/code-security.md; step=standards; field=standards.security ;;
+    observability|code-security) C="context/lenses/$id.md"; step=standards ;;
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
@@ -244,21 +243,35 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
       if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped: ${DROP[verifier]}"; return 0; fi
       if [ "$id" = latency ]; then latency_reading; else coverage_reading; fi
       [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
-    api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
-    llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
-    functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)
-      C="context/lenses/$id.md"; step=standards; field="standards.${id//-/_}" ;;
+    api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)
+      C="context/lenses/$id.md"; step=standards ;;
     test-effectiveness) C=scripts/adversarial-guard.sh; step=adversarial; field=adversarial.guard ;;
     process-integrity) C=scripts/commit-guard.sh; R=pending; return 0 ;;
     *) return 1 ;;
   esac
   if [ -n "${DROP[$step]+x}" ]; then R="skipped — $step dropped: ${DROP[$step]}"; return 0; fi
-  if [ -z "${F[$field]+x}" ]; then
-    # The agent leaves out the result of a lens it was not handed (§ 21).
-    if [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi
-    R="not covered — no $field recorded for this $UNIT"; return 0
+  if [ "$step" = standards ]; then
+    # From the kept standards report, never the ledger (§ 41). A lens the loader skips was owed
+    # nothing, so it reads skipped whatever became of the report.
+    key="${id//-/_}"
+    report_values
+    if [ -n "$RPT_WHY" ]; then
+      if loader_skips "$C"; then R="skipped — $LENS_WHY"; else R="not covered — $RPT_WHY"; fi
+      return 0
+    fi
+    if [ -z "${RPT[$key]+x}" ]; then
+      # The agent leaves out the result of a lens it was not handed (§ 21). A lens it was handed
+      # has a key, or the check fails the report (SR5), so the last reason is a backstop.
+      if loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi
+      if ! lens_given "$C"; then R="not covered — lens not delivered to the agent"
+      else R="not covered — the standards report gives no $key"; fi
+      return 0
+    fi
+    v="${RPT[$key]}"
+  else
+    if [ -z "${F[$field]+x}" ]; then R="not covered — no $field recorded for this $UNIT"; return 0; fi
+    v="${F[$field]}"
   fi
-  v="${F[$field]}"
   case "$id" in
     functional-correctness|regression-safety)
       local pre="${F[verifier.preexisting_failures]:-0}"
@@ -270,36 +283,22 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
         if [ "$fails" -eq 0 ]; then M=yes; else M=no; fi
       else M="$fails"; fi ;;
     observability|code-security|api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|documentation-accuracy)
-      # Under advise a lens raises no Blocker, so it reports how many findings it raised, and
-      # `pass` would hide them (docs/quality-programme-design.md § 28). n/a reads as below.
+      # The report passed scripts/standards-report-check.sh, which judged each value by its
+      # lens's mode (§ 32): an enforce lens gives pass or blocking-<N>, an advise lens the number
+      # of findings it raised (`pass` would hide them, § 28), and only observability may give
+      # n/a. A value that is not a reading here was judged by another mode than this one, from
+      # another quality.md than --quality's: not covered, never a refusal, since no field is
+      # left for a model to fix (§ 41).
+      if [ "$id" = observability ] && [ "$v" = n/a ]; then R="skipped — the change touches no service code"; return 0; fi
       if [ "$mode" = advise ] && [[ "$v" =~ ^[0-9]+$ ]]; then M="$v"
-      elif [ "$mode" = advise ] && [[ "$v" == pass || "$v" == blocking-* ]]; then
-        ERRS+=("$field is '$v' — $id is advise here: its lens reports the number of findings it raised, a whole number, not pass or blocking-<N>"); return 0
+      elif [ "$mode" != advise ] && [ "$v" = pass ]; then M=0
+      elif [ "$mode" != advise ] && [[ "$v" =~ ^blocking-([0-9]+)$ ]]; then M="${BASH_REMATCH[1]}"
       else
-      case "$v" in
-        pass) M=0 ;;
-        blocking-*) M="${v#blocking-}"; [[ "$M" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected pass or blocking-<N>"); return 0; } ;;
-        n/a|"n/a — "*)
-          case "$id" in
-            observability) R="skipped — $(skip_reason "$v" "the change touches no service code")"; return 0 ;;
-            api-security|llm-security|documentation-accuracy|functional-completeness)
-              # Whether these apply is the loader's answer, never the agent's (§ 21).
-              if loader_skips "$C"; then R="skipped — $LENS_WHY"
-              else R="not covered — the agent answered n/a for a lens that applies (scripts/quality-lenses.sh: $LENS_WHY)"; fi
-              return 0 ;;
-            code-security) ERRS+=("$field is '$v' — the security review always runs: expected pass or blocking-<N>"); return 0 ;;
-          esac
-          ERRS+=("$field is '$v' — its lens applies to every change: expected pass or blocking-<N>"); return 0 ;;
-        *)
-          case "$id" in
-            code-security|resource-use|fault-tolerance|operability|structure-drift) ERRS+=("$field is '$v' — expected pass or blocking-<N>") ;;
-            *) ERRS+=("$field is '$v' — expected pass, blocking-<N> or n/a") ;;
-          esac
-          return 0 ;;
-      esac
+        if [ "$mode" = advise ]; then want="the number of findings it raised"; else want="pass or blocking-<N>"; fi
+        R="not covered — the standards report gives $key: $v, but $id is $mode here, where its lens reports $want"; return 0
       fi ;;
     code-smells)
-      [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of findings its lens raised"); return 0; }
+      [[ "$v" =~ ^[0-9]+$ ]] || { R="not covered — the standards report gives $key: $v, not the number of findings its lens raised"; return 0; }
       M="$v" ;;
     test-effectiveness)
       case "$v" in
@@ -493,22 +492,85 @@ phase_files() {
              git -C "$PHASE_ROOT" ls-files -z --others --exclude-standard 2>/dev/null; } | sort -zu)
 }
 
+# dispatch_log -- LOG_COMMON (the task file's repo's git common dir, empty outside a repo),
+# LOG_SINCE (HEAD's committer time: the phase began there) and LOG_SLUG (the task file's name).
+# What lens_given and report_values read the hook's dispatch log with, as C7 and C8 read it.
+LOG_COMMON="" LOG_SINCE=0 LOG_SLUG="" LOG_READ=0
+dispatch_log() {
+  local dir
+  [ "$LOG_READ" = 0 ] || return 0
+  LOG_READ=1
+  dir=$(cd "$(dirname "$TASK")" && pwd)
+  LOG_SLUG=$(basename "$TASK" .md)
+  LOG_COMMON=$(git -C "$dir" rev-parse --git-common-dir 2>/dev/null) || { LOG_COMMON=""; return 0; }
+  case "$LOG_COMMON" in /*|[A-Za-z]:*) ;; *) LOG_COMMON="$dir/$LOG_COMMON" ;; esac
+  LOG_SINCE=$(git -C "$dir" log -1 --format=%ct HEAD 2>/dev/null) || LOG_SINCE=0
+  [ -n "$LOG_SINCE" ] || LOG_SINCE=0
+}
+
+# report_values -- RPT[<key>]=<value> from the `Lens results:` line of the standards report the
+# hook kept for the LAST build-standards-agent dispatch logged for this task since HEAD (§ 41),
+# found as commit-guard C8 finds it: lens_last_standards, lens_last_report, then
+# <git common dir>/sparkle-reports/<slug>/<id>.md. Read only after
+# scripts/standards-report-check.sh <repo> <slug> passes it, as build Step 8a runs it, so the
+# line agrees with the report's findings (§ 32). Otherwise RPT_WHY says why nothing was read.
+# Read once.
+declare -A RPT=()
+RPT_READ=0 RPT_WHY=""
+report_values() {
+  local log id file out rc rules line body e k v
+  [ "$RPT_READ" = 0 ] || return 0
+  RPT_READ=1
+  dispatch_log; phase_files
+  if [ -z "$LOG_COMMON" ] || [ -z "$PHASE_ROOT" ]; then
+    RPT_WHY="no standards report: the task file is in no git repository"; return 0
+  fi
+  log="$LOG_COMMON/sparkle-dispatches.log"
+  if ! lens_last_standards "$log" "$LOG_SLUG" "$LOG_SINCE" >/dev/null; then
+    RPT_WHY="no standards report: no build-standards-agent dispatch is logged for this $UNIT since HEAD"; return 0
+  fi
+  id=$(lens_last_report "$log" "$LOG_SLUG" "$LOG_SINCE")
+  if [ -z "$id" ]; then
+    RPT_WHY="no standards report: the last standards dispatch kept none (hooks/dispatch-record.sh keeps a foreground dispatch's report)"; return 0
+  fi
+  file="$LOG_COMMON/sparkle-reports/$LOG_SLUG/$id.md"
+  case "$id" in *[!A-Za-z0-9_-]*) file="" ;; esac
+  if [ -z "$file" ] || [ ! -s "$file" ]; then
+    RPT_WHY="no standards report: the one kept for the last standards dispatch is missing or empty"; return 0
+  fi
+  out=$(bash "$SCRIPT_DIR/standards-report-check.sh" "$PHASE_ROOT" "$LOG_SLUG" 2>&1 < /dev/null); rc=$?
+  out=$(printf '%s\n' "$out" | tr -d '\r')
+  case "$rc" in
+    0) ;;
+    1) rules=$(printf '%s\n' "$out" | sed -n 's/^  - \(SR[0-9][0-9]* [a-z]*\):.*$/\1/p' | awk '!seen[$0]++ { printf "%s%s", (n++ ? ", " : ""), $0 }')
+       RPT_WHY="the standards report fails scripts/standards-report-check.sh (${rules:-no rule named})"; return 0 ;;
+    *) RPT_WHY="scripts/standards-report-check.sh could not run (exit $rc): $(printf '%s\n' "$out" | grep . | tail -n 1 | cut -c1-160)"; return 0 ;;
+  esac
+  # The check passed, so there is one such line, shaped {key: value, ...} (SR2).
+  line=$(tr -d '\r' < "$file" | grep -E '^[[:space:]]*([-*][[:space:]]*)?(\*\*)?Lens results:' | head -n 1)
+  body=$(printf '%s' "$line" | sed -e 's/^.*Lens results:\(\*\*\)\{0,1\}[[:space:]]*{//' -e 's/}[[:space:]]*$//')
+  while IFS= read -r e; do
+    e="${e#"${e%%[![:space:]]*}"}"; e="${e%"${e##*[![:space:]]}"}"
+    [ -n "$e" ] || continue
+    k="${e%%:*}"; v="${e#*:}"; v="${v#"${v%%[![:space:]]*}"}"
+    RPT[$k]="$v"
+  done < <(printf '%s\n' "$body" | tr ',' '\n')
+}
+
 # lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
 # logged for this task since HEAD carried that lens at its file's hash (§ 20). The record is
 # read once: the log is <git common dir>/sparkle-dispatches.log of the task file's repo, the
 # slug is the task file's name.
 LENS_REC="" LENS_REC_READ=0
 lens_given() {
-  local p lens="" dir common since id
+  local p lens="" id
   for p in ${1//,/ }; do [[ "$p" == context/lenses/* ]] && { lens="$p"; break; }; done
   [ -n "$lens" ] || return 0
   if [ "$LENS_REC_READ" = 0 ]; then
     LENS_REC_READ=1
-    dir=$(cd "$(dirname "$TASK")" && pwd)
-    if common=$(git -C "$dir" rev-parse --git-common-dir 2>/dev/null); then
-      case "$common" in /*|[A-Za-z]:*) ;; *) common="$dir/$common" ;; esac
-      since=$(git -C "$dir" log -1 --format=%ct HEAD 2>/dev/null) || since=0
-      LENS_REC=$(lens_last_standards "$common/sparkle-dispatches.log" "$(basename "$TASK" .md)" "${since:-0}") || LENS_REC=""
+    dispatch_log
+    if [ -n "$LOG_COMMON" ]; then
+      LENS_REC=$(lens_last_standards "$LOG_COMMON/sparkle-dispatches.log" "$LOG_SLUG" "$LOG_SINCE") || LENS_REC=""
     fi
   fi
   id="${lens##*/}"; id="${id%.md}"

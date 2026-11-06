@@ -28,5 +28,5 @@ finding, not this one's.
 
 The completion signal's `Lens results:` line gives `fault_tolerance: pass` or `blocking-<N>`
 (its Blockers) under `enforce`, and `fault_tolerance: <N>`, the number of findings tagged
-`fault-tolerance`, under `advise`; the build session copies it into the Trust Ledger as
-`standards.fault_tolerance`.
+`fault-tolerance`, under `advise`; `scripts/quality-evidence.sh` reads it from the report the hook
+keeps.

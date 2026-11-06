@@ -1,18 +1,18 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 6c: each break switches off one thing the eight code-quality lenses' evidence rows, ledger fields or registry entries do, and the named tests must go red. A default_mode line repeats across the registry, so the defaults are broken through their checker lines. Since v19.8.0 readability-complexity is read from scripts/structure-scan.sh, not the ledger (tests/mutants/structure-readings.tsv), so its field row (rc-field-unread) is gone and the two rows naming it no longer do.
-sd-field-unread	scripts/quality-evidence.sh	  put("standards.structure_drift", kv($0, "structure_drift"))	<EMPTY>	tests/scripts/quality-evidence
-cq-rows-dropped	scripts/quality-evidence.sh	    functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)	    no-such-dimension)	tests/scripts/quality-evidence
-always-na-accepted	scripts/quality-evidence.sh	          ERRS+=("$field is '$v' — its lens applies to every change: expected pass or blocking-<N>"); return 0 ;;	          R="skipped — n/a"; return 0 ;;	tests/scripts/quality-evidence
-da-na-refused	scripts/quality-evidence.sh	            api-security|llm-security|documentation-accuracy|functional-completeness)	            api-security|llm-security|functional-completeness)	tests/scripts/quality-evidence
-fco-na-refused	scripts/quality-evidence.sh	            api-security|llm-security|documentation-accuracy|functional-completeness)	            api-security|llm-security|documentation-accuracy)	tests/scripts/quality-evidence
-count-takes-words	scripts/quality-evidence.sh	      [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of findings its lens raised"); return 0; }	      :	tests/scripts/quality-evidence
+sd-field-unread	scripts/quality-evidence.sh	    RPT[$k]="$v"	    [ "$k" = structure_drift ] || RPT[$k]="$v"	tests/scripts/quality-evidence.test
+cq-rows-dropped	scripts/quality-evidence.sh	    api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)	    api-security|llm-security)	tests/scripts/quality-evidence.test
+always-na-accepted	scripts/standards-report-check.sh	  if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	  if (v == "n/a" && (id == "observability" || id == "naming-glossary" || id == "fault-tolerance")) {	tests/scripts/quality-evidence.test
+da-na-refused	scripts/standards-report-check.sh	  if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	  if (v == "n/a" && (id == "observability" || id == "naming-glossary" || id == "documentation-accuracy")) {	tests/scripts/quality-evidence.test
+fco-na-refused	scripts/standards-report-check.sh	  if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	  if (v == "n/a" && (id == "observability" || id == "naming-glossary" || id == "functional-completeness")) {	tests/scripts/quality-evidence.test
+count-takes-words	scripts/standards-report-check.sh	    if (!isnum(v)) fail("SR8 count: "	    if (0) fail("SR8 count: "	tests/scripts/quality-evidence.test
 count-not-measured	scripts/quality-evidence.sh	    code-smells)	    no-such-dimension)	tests/scripts/quality-evidence
 sd-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/structure-drift.md]	    checker: []	tests/quality/default-gates
 da-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/documentation-accuracy.md]	    checker: []	tests/quality/default-gates
 smells-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/code-smells.md]	    checker: []	tests/scripts/quality-lenses
 ft-lens-swapped	context/quality-registry.yaml	    checker: [context/lenses/fault-tolerance.md]	    checker: [context/environment-management.md]	tests/scripts/quality-registry-check
-fco-field-unread	scripts/quality-evidence.sh	  put("standards.functional_completeness", kv($0, "functional_completeness"))	<EMPTY>	tests/scripts/quality-evidence
-ru-field-unread	scripts/quality-evidence.sh	  put("standards.resource_use", kv($0, "resource_use"))	<EMPTY>	tests/scripts/quality-evidence
-ft-field-unread	scripts/quality-evidence.sh	  put("standards.fault_tolerance", kv($0, "fault_tolerance"))	<EMPTY>	tests/scripts/quality-evidence
-op-field-unread	scripts/quality-evidence.sh	  put("standards.operability", kv($0, "operability"))	<EMPTY>	tests/scripts/quality-evidence
-cs-field-unread	scripts/quality-evidence.sh	  put("standards.code_smells", kv($0, "code_smells"))	<EMPTY>	tests/scripts/quality-evidence
-da-field-unread	scripts/quality-evidence.sh	  put("standards.documentation_accuracy", kv($0, "documentation_accuracy"))	<EMPTY>	tests/scripts/quality-evidence
+fco-field-unread	scripts/quality-evidence.sh	    RPT[$k]="$v"	    [ "$k" = functional_completeness ] || RPT[$k]="$v"	tests/scripts/quality-evidence.test
+ru-field-unread	scripts/quality-evidence.sh	    RPT[$k]="$v"	    [ "$k" = resource_use ] || RPT[$k]="$v"	tests/scripts/quality-evidence.test
+ft-field-unread	scripts/quality-evidence.sh	    RPT[$k]="$v"	    [ "$k" = fault_tolerance ] || RPT[$k]="$v"	tests/scripts/quality-evidence.test
+op-field-unread	scripts/quality-evidence.sh	    RPT[$k]="$v"	    [ "$k" = operability ] || RPT[$k]="$v"	tests/scripts/quality-evidence.test
+cs-field-unread	scripts/quality-evidence.sh	    RPT[$k]="$v"	    [ "$k" = code_smells ] || RPT[$k]="$v"	tests/scripts/quality-evidence.test
+da-field-unread	scripts/quality-evidence.sh	    RPT[$k]="$v"	    [ "$k" = documentation_accuracy ] || RPT[$k]="$v"	tests/scripts/quality-evidence.test

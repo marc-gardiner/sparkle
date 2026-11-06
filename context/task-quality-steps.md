@@ -94,7 +94,7 @@ reading aid for the human, for `/sparkle:verify`'s capture and for the trust pac
 
 - tests-first: ran
 - verifier: PASS {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {security: pass, observability: n/a, llm_surface: no, api_security: n/a, llm_security: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, structure_drift: pass, code_smells: 0}
+- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
 - adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged) {guard: pass}
   techniques: mutation, edge-case: always; fault-injection: not run — no changed production line handles an error; contract: src/rates_client.py (client module); characterization: not run — Technology work-item type does not exist yet (Phase 60)
 ```
@@ -104,9 +104,11 @@ The `techniques:` line is the resolver's `why:` lines, joined, so the decision i
 A skipped step reads `- adversarial: skipped — a rename, nothing to mutate`.
 
 The `{...}` fields are the same ones build Steps 7, 8a and 8b record in a Trust Ledger
-(`build-steps/step10-memory.md` § The Trust Ledger block), copied from the same returns. Then
-add the evidence lines with the script, never by hand. It appends them to this block, one per
-quality dimension, and reads every measured value from those fields:
+(`build-steps/step10-memory.md` § The Trust Ledger block), copied from the same returns. No lens
+value is copied: the script reads each lens dimension's value from the standards report the hook
+kept, once `scripts/standards-report-check.sh` passes it (`docs/quality-programme-design.md` § 41).
+Then add the evidence lines with the script, never by hand. It appends them to this block, one
+per quality dimension, and reads every other measured value from those fields:
 
 ```bash
 Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
