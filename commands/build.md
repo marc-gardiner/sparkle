@@ -180,7 +180,10 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>" "<worktree_root>
 ```
 
 The branch already exists (Step 0.5a stopped otherwise), so the call takes no fourth
-argument; the script finds the branch locally or on `origin`.
+argument; the script finds the branch locally or on `origin`. `<worktree_root>` may be the
+config value as written, `~/sparkle-wt/<repo-slug>/` included: inside double quotes the shell
+leaves `~` alone, so the script expands a leading `~` itself and resolves a relative root
+against the directory it runs from.
 
 No fetch first: discovery already ran `git fetch origin --prune`. Act on the exit code;
 there is no retry and no override:

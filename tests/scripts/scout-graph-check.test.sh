@@ -583,3 +583,117 @@ t "W3: close's roadmap-status step says not to run the gate, nor rewrite the num
 OUTPUT=$(section "$ROOT_DIR/commands/close.md" "Update the Roadmap Feature's Status" '^#### ')
 expect_out "Do not run \`scripts/scout-graph-check.sh\`"
 expect_out "leave the measured numbers as Scout wrote them"
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+
+# bh_project -- a repo with a source file (about 1000 bytes), a caller and a test.
+bh_project() {
+  local r i
+  r=$(mk_repo scout)
+  mkdir -p "$r/src/auth" "$r/tests" "$r/.sparkle/roadmap"
+  for i in $(seq 1 50); do printf 'export const x%s = 1;\n' "$i"; done > "$r/src/auth/login.ts"
+  printf '%s\n' "import { x1 } from './auth/login'" > "$r/src/app.ts"
+  printf '%s\n' "import { x1 } from '../src/auth/login'" > "$r/tests/login.test.ts"
+  git -C "$r" add -A && git -C "$r" commit -qm "project"
+  printf '%s' "$r"
+}
+
+# bh_graph <repo> <files-value> <tokens> <deps> <tests> [model] [est] [blocked_by] [steps] -- a
+# one-task graph keeping every step, its measured fields as given.
+bh_graph() {
+  local f="$1/.sparkle/roadmap/feat.md"
+  {
+    printf -- '---\nversion: next\ntasks:\n'
+    printf '  - slug: login\n    goal: g\n    blocked_by: %s\n' "${8:-[]}"
+    printf '    steps: %s\n' "${9:-[$ALL_STEPS]}"
+    printf '    dropped: []\n    model: %s\n    effort: medium\n    est_context_tokens: %s\n' "${6:-sonnet}" "${7:-50000}"
+    printf '    files: %s\n    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n' "$2" "$3" "$4" "$5"
+    printf '    design_questions: 0\n---\n'
+  } > "$f"
+  printf '%s' "$f"
+}
+
+# BUG-201: list items were not unquoted, so `files: ["src/auth/login.ts"]` reached
+# scout-measure.sh with its quotes, measured as a new 0-token file, and a graph recording
+# measured_tokens 0 for a real file passed G10 (approval silent).
+r201=$(bh_project)
+read -r t201 d201 c201 < <(measured "$r201" src/auth/login.ts)
+
+t "BUG-201: quoted file paths cannot pass G10 with measured_tokens 0"
+  f=$(bh_graph "$r201" '["src/auth/login.ts"]' 0 "$d201" "$c201")
+  run_guard --root "$r201" "$f"
+  expect_exit 1
+  expect_out "G10 measured"
+  expect_no_out "VERDICT: PASS"
+
+t "BUG-201: quoted file paths with the real measurements pass, as unquoted ones do"
+  f=$(bh_graph "$r201" "['src/auth/login.ts']" "$t201" "$d201" "$c201")
+  run_guard --root "$r201" "$f"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "BUG-201: quoted steps are read as the steps they name"
+  f=$(bh_graph "$r201" '[src/auth/login.ts]' "$t201" "$d201" "$c201" sonnet 50000 '[]' \
+    '["spec", "design", "build", "tests-first", "verifier", "standards", "adversarial", "verify", "close"]')
+  run_guard --root "$r201" "$f"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "BUG-201 control: the same graph unquoted, with the real measurements, passes"
+  f=$(bh_graph "$r201" '[src/auth/login.ts]' "$t201" "$d201" "$c201")
+  run_guard --root "$r201" "$f"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "BUG-201 control: unquoted paths with measured_tokens 0 fail G10"
+  f=$(bh_graph "$r201" '[src/auth/login.ts]' 0 "$d201" "$c201")
+  run_guard --root "$r201" "$f"
+  expect_exit 1
+  expect_out "G10 measured"
+
+# BUG-200, the gate's side: scout-measure.sh refuses a directory, and G10 says it could not
+# measure rather than comparing against nothing.
+t "BUG-200: a directory in files fails G10 as a measurement that could not be made"
+  f=$(bh_graph "$r201" '[src/auth]' 0 0 0)
+  run_guard --root "$r201" "$f"
+  expect_exit 1
+  expect_out "G10 measured  login: scout-measure.sh could not measure its files"
+  expect_no_out "VERDICT: PASS"
+
+# BUG-202: config_budget kept the value only when it was all digits and otherwise fell back
+# to the 400000 default without a word, so `200,000` or a quoted "200000" let a 300000-token
+# sonnet task through a gate set to 200000. A set budget is now read (quotes, comment and
+# digit separators allowed) or refused with exit 2.
+r202=$(bh_project)
+read -r t202 d202 c202 < <(measured "$r202" src/auth/login.ts)
+g202=$(bh_graph "$r202" '[src/auth/login.ts]' "$t202" "$d202" "$c202" sonnet 300000)
+
+t "BUG-202: a budget written 200,000 is read, and the 300000 task fails G8"
+  printf -- '## Scout\n\n- **context_budget_sonnet**: 200,000\n' > "$TEST_TMP/cfg-comma.md"
+  run_guard --root "$r202" --config "$TEST_TMP/cfg-comma.md" "$g202"
+  expect_exit 1
+  expect_out "G8 budget     login: est_context_tokens 300000 is over the sonnet budget of 200000"
+
+t "BUG-202: a quoted budget \"200000\" with a comment is read, and the task fails G8"
+  printf -- '## Scout\n\n- **context_budget_sonnet**: "200000"   # lowered\n' > "$TEST_TMP/cfg-quoted.md"
+  run_guard --root "$r202" --config "$TEST_TMP/cfg-quoted.md" "$g202"
+  expect_exit 1
+  expect_out "over the sonnet budget of 200000"
+
+t "BUG-202: a budget that is set but not a whole number is refused, not the default"
+  printf -- '## Scout\n\n- **context_budget_sonnet**: lots\n' > "$TEST_TMP/cfg-bad.md"
+  run_guard --root "$r202" --config "$TEST_TMP/cfg-bad.md" "$g202"
+  expect_exit 2
+  expect_out "context_budget_sonnet in $TEST_TMP/cfg-bad.md is set but is not a whole number"
+  expect_no_out "VERDICT: PASS"
+
+t "BUG-202 control: a plain 200000 budget fails the 300000 task at G8"
+  printf -- '## Scout\n\n- **context_budget_sonnet**: 200000\n' > "$TEST_TMP/cfg-plain.md"
+  run_guard --root "$r202" --config "$TEST_TMP/cfg-plain.md" "$g202"
+  expect_exit 1
+  expect_out "G8 budget"
+
+t "BUG-202 control: no budget line means the 400000 default, and the task passes"
+  printf -- '## Scout\n\nnothing set\n' > "$TEST_TMP/cfg-none.md"
+  run_guard --root "$r202" --config "$TEST_TMP/cfg-none.md" "$g202"
+  expect_exit 0

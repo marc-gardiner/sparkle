@@ -16,6 +16,6 @@ chk-again	scripts/quality-evidence.sh	elif [ "$R" = pass ] && ! lens_given "$C";
 dropped-skips-naming	scripts/quality-evidence.sh	C=scripts/glossary-lint.sh; naming_reading;	C=scripts/glossary-lint.sh; if [ -n "${DROP[standards]+x}" ]; then R="skipped — standards dropped: ${DROP[standards]}"; return 0; fi; naming_reading;	tests/scripts/quality-evidence-naming
 lint-crash-read	scripts/quality-evidence.sh	if [ "$rc" -gt 1 ] || [ -z "$n" ]; then	if false; then	tests/scripts/quality-evidence-naming
 mismatch-trusted	scripts/quality-evidence.sh	if { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then	if false; then	tests/scripts/quality-evidence-naming
-mb-name-unread	scripts/lib/metadata-branch.sh	awk '/^metadata_branch:/ { v = $2;	awk '/^no_such_key:/ { v = $2;	tests/scripts/step-dropped
+mb-name-unread	scripts/lib/metadata-branch.sh	| mb_config_key metadata_branch)	| mb_config_key no_such_key)	tests/scripts/step-dropped
 config-key-bold-unread	scripts/lib/metadata-branch.sh	(-[[:space:]]*)?(\*\*)?$1(\*\*)?[[:space:]]*:	$1[[:space:]]*:	tests/scripts/quality-evidence-naming
 slashed-by-name	scripts/lib/metadata-branch.sh	printf '%s\n' "$id"; return 0	printf '%s\n' "$r"; return 0	tests/scripts/quality-evidence-naming	only:windows

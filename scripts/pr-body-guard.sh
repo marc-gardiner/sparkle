@@ -175,7 +175,9 @@ if [ "$REQUIRE_TRUST_PACKAGE" -eq 1 ]; then
   elif [ -z "$tp_stripped" ]; then
     fail B4 "'## Trust package' is empty apart from subheadings"
   else
-    # "### Not covered", to the next "### " or "## ".
+    # "### Not covered", to the next "### " or "## ", inside the trust package
+    # only: one under any other heading used to satisfy B4 (bug hunt 2026-11-06,
+    # BUG-114).
     nc=""; inside_nc=0
     while IFS= read -r line; do
       case "$line" in
@@ -184,7 +186,7 @@ if [ "$REQUIRE_TRUST_PACKAGE" -eq 1 ]; then
         ""|"<!--"*|"-->"*) continue ;;
       esac
       [ "$inside_nc" -eq 1 ] && nc+="${line//[[:space:]]/}"
-    done <<< "$VISIBLE"
+    done <<< "$tp"
     if [ -z "$nc" ]; then
       fail B4 "'## Trust package' has no non-empty '### Not covered' subsection — a package that lists only green is an advert"
     else
@@ -205,7 +207,9 @@ else
 fi
 
 # --- B3 a breaking claim carries a version bump ------------------------------
-# Matches the bolded callout § 1.2 specifies ("**Breaking**: ..."), not any
+# Matches the bolded callout § 1.2 specifies ("**Breaking**: ..."), and the other
+# bold spellings of it ("**Breaking:** ...", "**Breaking change**: ..."), which
+# used to pass with no bump (bug hunt 2026-11-06, BUG-110) -- not any
 # incidental use of the word in prose — a Story beat describing risk/breaking
 # status as "a pure function of the diff" must not itself trip this check.
 #
@@ -214,8 +218,12 @@ fi
 # every touched *.json for any added "version" substring let an unrelated
 # bump (a package-lock.json dependency, a fixture) satisfy this check without
 # the plugin's real version stamp ever moving (bug hunt 2026-09-26, BUG-56).
-if [[ $TEXT == *'**breaking**'* ]]; then
-  if git diff "$BASE"...HEAD -- '.claude-plugin/plugin.json' 2>/dev/null | grep -qE '^\+.*"version"'; then
+#
+# --no-color --no-ext-diff: with a repo's `color.ui = always` every added line
+# started with a colour code, so a real bump failed this gate (BUG-118).
+B3_RE='\*\*[[:space:]]*breaking([[:space:]]+changes?)?[[:space:]]*[:.!]?[[:space:]]*\*\*'
+if [[ $TEXT =~ $B3_RE ]]; then
+  if git diff --no-color --no-ext-diff "$BASE"...HEAD -- '.claude-plugin/plugin.json' 2>/dev/null | grep -qE '^\+.*"version"'; then
     pass B3 "breaking change carries a version bump"
   else
     fail B3 "body claims a breaking change but no \"version\" bump appears in .claude-plugin/plugin.json's diff"

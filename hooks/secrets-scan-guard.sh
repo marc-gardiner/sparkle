@@ -23,12 +23,21 @@
 #              `-a` and a commit that names paths also take working-tree
 #              content, so for those the unstaged diff is scanned too.
 #   push    -- scans the commits about to leave the machine for the first
-#              time: `git log -p --cc <upstream>..HEAD`, upstream resolved via
-#              @{u}. No resolvable upstream (e.g. first `git push -u`) or an
+#              time: `git log -p --cc <pushed refs> --not --remotes <HEAD's
+#              upstream>`, where the pushed refs come from the command itself
+#              (its refspecs, `--all`, `--tags`; none means the current
+#              branch). A branch's first `git push -u` is scanned too: no
+#              remote-tracking ref has its commits yet, which is exactly what
+#              the range says (bug hunt 2026-11-06, BUG-106 and BUG-119). An
 #              unreasonably large outgoing range (>200 commits -- cost must
 #              stay bounded, same principle as the characterization check in
 #              ROADMAP.md Phase 2): skip with a graceful allow rather than
-#              hang the hook or scan main's entire history by accident.
+#              hang the hook or scan a whole history by accident.
+#
+# Every diff is read with --no-color --no-ext-diff --no-textconv: a repo's
+# `color.ui = always`, an external diff driver or a textconv filter changes what
+# the parser below sees, and `color.ui = always` once hid every added line from
+# it (BUG-107).
 #
 # Patterns are well-known credential SHAPES (cloud/VCS/SaaS token formats,
 # private-key blocks, generic secret-looking assignments) -- not a general
@@ -56,7 +65,7 @@ COMMAND="$HOOK_COMMAND"
 # Fast path: not a `git commit`/`git push` invocation. No I/O below this
 # line for the overwhelming majority of Bash calls.
 VERBS_RE='commit|push'
-printf '%s' "$COMMAND" | grep -qE "(^|[;&|]|[[:space:]])${HOOK_GIT_TOKENS}(${VERBS_RE})([[:space:]]|\$)" || exit 0
+hook_mentions_git "$VERBS_RE" || exit 0
 
 # Every git invocation in the command is scanned on its own (hook_each_git_segment
 # in lib/hook-common.sh), in the directory it actually runs in. The old shape
@@ -128,7 +137,7 @@ commits_paths() {
 # (AKIA is always uppercase, ghp_ is always lowercase).
 CASE_SENSITIVE_PATTERNS='
 AWS Access Key ID	AKIA[0-9A-Z]{16}
-Private key block	-----BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----
+Private key block	-----BEGIN ((RSA|EC|DSA|OPENSSH|ENCRYPTED) )?PRIVATE KEY-----|-----BEGIN PGP PRIVATE KEY BLOCK-----
 GitHub token	gh[pousr]_[A-Za-z0-9]{36}
 GitHub fine-grained PAT	github_pat_[A-Za-z0-9_]{22,}
 Slack token	xox[baprs]-[0-9A-Za-z-]{10,}
@@ -160,23 +169,60 @@ match_label() {
   return 0
 }
 
+# push_revs <dir> — what the `git push` hook_git_parse just read (HG_ARGS)
+# sends, one rev-list argument per line: each refspec's source (the part before
+# `:`, a leading `+` dropped) that resolves to a commit, `--branches` for
+# `--all`/`--mirror`, `--tags` for `--tags`/`--mirror`, and `HEAD` when it names
+# no refspec. The old scan read HEAD's `@{u}..HEAD` whatever the push named, so
+# `git push origin other-branch` from an up-to-date branch scanned nothing
+# (BUG-106). The first word after the options is the remote, never a refspec.
+push_revs() {
+  local a take="" k=0 src refspecs=0
+  for a in "${HG_ARGS[@]}"; do
+    if [ -n "$take" ]; then take=""; continue; fi
+    case $a in
+      --repo|-o|--push-option|--receive-pack|--exec) take=yes ;;
+      --all|--branches) printf '%s
+' --branches ;;
+      --tags) printf '%s
+' --tags ;;
+      --mirror) printf '%s
+' --branches --tags ;;
+      -*) ;;
+      *) k=$((k + 1)); [ "$k" -eq 1 ] && continue
+         refspecs=$((refspecs + 1))
+         src=${a#+}; src=${src%%:*}
+         [ -n "$src" ] || continue
+         git -C "$1" rev-parse --verify --quiet "$src^{commit}" >/dev/null 2>&1 && printf '%s
+' "$src" ;;
+    esac
+  done
+  [ "$refspecs" -eq 0 ] && printf '%s
+' HEAD
+  return 0
+}
+
 scan() {  # <verb> <dir> <segment>
   local verb="$1" dir="$2" seg="$3" added upstream count label
+  local -a revs=()
   # Not a git repo at all: nothing this hook can enforce -- allow.
   git -C "$dir" rev-parse --show-toplevel >/dev/null 2>&1 || return 0
 
   if [ "$verb" = "commit" ]; then
-    added=$(git -C "$dir" diff --cached -U0 2>/dev/null | added_lines)
+    added=$(git -C "$dir" diff --cached --no-color --no-ext-diff --no-textconv -U0 2>/dev/null | added_lines)
     if commits_all "$seg" || commits_paths "$seg"; then
       added="$added
-$(git -C "$dir" diff -U0 2>/dev/null | added_lines)"
+$(git -C "$dir" diff --no-color --no-ext-diff --no-textconv -U0 2>/dev/null | added_lines)"
     fi
   else
-    upstream=$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)
-    # No upstream to diff against (e.g. the first `git push -u`): nothing safe
-    # to bound the scan by -- allow rather than guess a range.
-    [ -z "$upstream" ] && return 0
-    count=$(git -C "$dir" rev-list --count "$upstream..HEAD" 2>/dev/null)
+    while IFS= read -r label; do revs+=("$label"); done < <(push_revs "$dir")
+    [ "${#revs[@]}" -gt 0 ] || return 0
+    # Commits no remote-tracking ref has: the ones leaving the machine for the
+    # first time. HEAD's upstream is excluded too, for an upstream that is not a
+    # remote-tracking ref (`branch.<name>.remote = .`).
+    upstream=$(git -C "$dir" rev-parse --verify --quiet '@{u}' 2>/dev/null)
+    revs+=(--not --remotes ${upstream:+"$upstream"})
+    count=$(git -C "$dir" rev-list --count "${revs[@]}" 2>/dev/null)
     [ -z "$count" ] && return 0
     [ "$count" -eq 0 ] && return 0
     [ "$count" -gt "$MAX_PUSH_COMMITS" ] && return 0
@@ -184,7 +230,7 @@ $(git -C "$dir" diff -U0 2>/dev/null | added_lines)"
     # typed while resolving a conflict was never read. The combined diff shows
     # only the hunks where the result matches NEITHER parent — the hand-resolved
     # content — so it adds little beyond what the merge itself introduced.
-    added=$(git -C "$dir" log -p --cc "$upstream..HEAD" 2>/dev/null | added_lines)
+    added=$(git -C "$dir" log -p --cc --no-color --no-ext-diff --no-textconv "${revs[@]}" 2>/dev/null | added_lines)
   fi
 
   [ -z "${added//[[:space:]]/}" ] && return 0
@@ -203,9 +249,10 @@ judged=0
 judge() { judged=$((judged + 1)); scan "$@"; }
 hook_each_git_segment "$VERBS_RE" judge
 
-# The whole command matched a verb but no single segment did (a quoting shape the
-# splitter cut through): fail closed the way the old whole-command reading did,
-# scanning the staged diff in the payload's directory.
-[ "$judged" -eq 0 ] && scan commit "${HOOK_CWD:-.}" "$COMMAND"
+# The whole command could run a verb but no segment ran git at all (a shape the
+# splitter cannot read): fail closed the way the old whole-command reading did,
+# scanning the staged diff in the payload's directory. A segment that ran git
+# with another subcommand is a reading, not a miss (BUG-100).
+[ "$judged" -eq 0 ] && [ "${HOOK_GIT_SEEN:-0}" -eq 0 ] && scan commit "${HOOK_CWD:-.}" "$COMMAND"
 
 exit 0

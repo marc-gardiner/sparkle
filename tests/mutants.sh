@@ -69,9 +69,11 @@ die() { echo "mutants: $1" >&2; exit 2; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --jobs)    JOBS="${2:-}"; shift 2 ;;
-    --base)    BASE_ARG="${2:-}"; shift 2 ;;
-    --timeout) TIMEOUT="${2:-}"; shift 2 ;;
+    # A flag with no value is a usage error: `shift 2` with one argument left shifts nothing,
+    # so the loop saw the same flag forever (bug hunt 2026-11-06, BUG-210).
+    --jobs)    [ $# -ge 2 ] || die "--jobs needs a value"; JOBS="$2"; shift 2 ;;
+    --base)    [ $# -ge 2 ] || die "--base needs a value"; BASE_ARG="$2"; shift 2 ;;
+    --timeout) [ $# -ge 2 ] || die "--timeout needs a value"; TIMEOUT="$2"; shift 2 ;;
     -h|--help) sed -n '2,/^set -uo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
     -*)        die "unknown option $1" ;;
     *)         if [ -z "$TABLE" ]; then TABLE="$1"; elif [ -z "$ONLY" ]; then ONLY="$1"; else die "too many arguments"; fi; shift ;;

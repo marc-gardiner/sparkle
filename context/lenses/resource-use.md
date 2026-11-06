@@ -23,5 +23,7 @@ path, a leak in long-running code, or a loop over unbounded input.
 
 ## Result
 
-The completion signal's `Lens results:` line gives `resource_use: pass` or `blocking-<N>`;
-the build session copies it into the Trust Ledger as `standards.resource_use`.
+The completion signal's `Lens results:` line gives `resource_use: pass` or `blocking-<N>` (its
+Blockers) under `enforce`, and `resource_use: <N>`, the number of findings tagged
+`resource-use`, under `advise`; the build session copies it into the Trust Ledger as
+`standards.resource_use`.

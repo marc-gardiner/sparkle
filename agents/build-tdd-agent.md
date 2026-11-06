@@ -110,7 +110,8 @@ or refactor it even if it's adjacent and convenient while you're in the file.
 For any user-facing feature (a task that keeps spec) you MUST load and test the acceptance criteria.
 
 ```
-IF user journey document path provided (.sparkle/design/<slug>-*-user-journey.md):
+IF user journey document path provided (.sparkle/design/<slug>-*-user-journey.md; a match that
+   belongs to a longer task slug is not this task's: ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md § Journey and design files):
     → Read the entire user journey document
     → Find the "Acceptance Criteria" section
     → Create E2E tests for EVERY criterion marked "MUST"

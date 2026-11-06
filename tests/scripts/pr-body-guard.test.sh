@@ -542,3 +542,122 @@ t "BUG-56 control: a breaking change with NO version bump anywhere is still caug
   run_pr_guard "$repo" "$body" main~2
   expect_exit 1
   expect_out "B3"
+
+# --- bug hunt 2026-11-06 (area A: hooks and commit gates) ---------------------
+#
+# Each case below was red against the gate as it stood (a gated repro, run with
+# SPARKLE_BUGHUNT=1), and turned green with its fix. Each header says what was
+# wrong; each keeps a control beside it.
+
+PRG="$PR_GUARD"
+
+# ---------------------------------------------------------------------------
+# BUG-110  scripts/pr-body-guard.sh:217
+#
+# B3 fires only on the literal `**breaking**` (case-insensitive). The
+# convention asks for "one bolded sentence" saying the change is breaking
+# (context/pr-conventions.md § 1.2), and the common bold spellings
+# `**Breaking:** ...` (colon inside the bold) and `**Breaking change**: ...`
+# do not contain `**breaking**`, so a breaking claim with no version bump PASSES.
+# ---------------------------------------------------------------------------
+
+# pr_repo -- a repo on a branch off the baseline, with one unrelated commit; prints the repo.
+pr_repo() {
+  local d
+  d=$(mk_repo)
+  git -C "$d" branch base
+  git -C "$d" checkout -qb feature/x
+  printf 'x\n' > "$d/x.txt"; git -C "$d" add -A; git -C "$d" commit -qm x
+  printf '%s' "$d"
+}
+
+# pr_body <repo> <intent-line> -- writes body.md (outside the repo) and runs the guard against base.
+pr_body() {
+  local body="$TEST_TMP/body.$RANDOM.md"
+  printf '## Intent\n\n%s\n\n## Story\n\nA beat.\n\n## Verification\n\nRan it.\n' "$2" > "$body"
+  OUTPUT=$(cd "$1" && bash "$PRG" "$body" base 2>&1)
+  STATUS=$?
+}
+
+t "BUG-110: '**Breaking:** ...' with no version bump fails B3"
+  R=$(pr_repo)
+  pr_body "$R" "**Breaking:** existing installs must re-run ignite after this merges."
+  expect_exit 1
+  expect_out "FAIL  B3"
+
+t "BUG-110: '**Breaking change**: ...' with no version bump fails B3"
+  R=$(pr_repo)
+  pr_body "$R" "**Breaking change**: existing installs must re-run ignite after this merges."
+  expect_exit 1
+  expect_out "FAIL  B3"
+
+t "BUG-110 control: '**Breaking**: ...' with no version bump fails B3"
+  R=$(pr_repo)
+  pr_body "$R" "**Breaking**: existing installs must re-run ignite after this merges."
+  expect_exit 1
+  expect_out "FAIL  B3"
+
+t "BUG-110 control: prose that says a change is not breaking passes"
+  R=$(pr_repo)
+  pr_body "$R" "Nothing here is a breaking change for existing installs."
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-114  scripts/pr-body-guard.sh:179-187 (B4)
+#
+# B4 must find a non-empty `### Not covered` IN the `## Trust package` section
+# (its own message: "'## Trust package' has no non-empty '### Not covered'
+# subsection"). The loop walks the whole of VISIBLE instead of $tp, so a
+# `### Not covered` under any other `## ` heading satisfies it, and a trust
+# package that lists only green passes.
+# ---------------------------------------------------------------------------
+
+t "BUG-114: a '### Not covered' outside the trust package does not satisfy B4"
+  R=$(pr_repo)
+  body="$TEST_TMP/b4.md"
+  printf '## Intent\n\nI.\n\n## Story\n\nS.\n\n## Trust package\n\n- tests: 12/12 pass\n\n## Verification\n\nRan it.\n\n### Not covered\n\n- nothing about performance\n' > "$body"
+  OUTPUT=$(cd "$R" && bash "$PRG" --require-trust-package "$body" base 2>&1); STATUS=$?
+  expect_exit 1
+  expect_out "FAIL  B4"
+
+t "BUG-114 control: a '### Not covered' inside the trust package satisfies B4"
+  R=$(pr_repo)
+  body="$TEST_TMP/b4ok.md"
+  printf '## Intent\n\nI.\n\n## Story\n\nS.\n\n## Trust package\n\n- tests: 12/12 pass\n\n### Not covered\n\n- performance\n\n## Verification\n\nRan it.\n' > "$body"
+  OUTPUT=$(cd "$R" && bash "$PRG" --require-trust-package "$body" base 2>&1); STATUS=$?
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-118  scripts/pr-body-guard.sh:218 (B3)
+#
+# The same porcelain-diff trap as BUG-107, on the blocking side: B3 reads
+# `git diff <base>...HEAD -- .claude-plugin/plugin.json | grep '^\+.*"version"'`.
+# With `color.ui = always` every added line starts with an ANSI escape, the
+# grep never matches, and a breaking PR that DID bump the version fails B3 --
+# on a gate with no override. `--no-color` makes the read independent of config.
+# ---------------------------------------------------------------------------
+
+# bump_repo -- pr_repo plus a committed version bump in .claude-plugin/plugin.json.
+bump_repo() {
+  local d
+  d=$(mk_repo)
+  mkdir -p "$d/.claude-plugin"
+  printf '{\n  "name": "x",\n  "version": "1.0.0"\n}\n' > "$d/.claude-plugin/plugin.json"
+  git -C "$d" add -A; git -C "$d" commit -qm "plugin"
+  git -C "$d" branch base
+  git -C "$d" checkout -qb feature/x
+  printf '{\n  "name": "x",\n  "version": "2.0.0"\n}\n' > "$d/.claude-plugin/plugin.json"
+  git -C "$d" add -A; git -C "$d" commit -qm "bump"
+  printf '%s' "$d"
+}
+
+t "BUG-118: a breaking PR with a real version bump passes B3 when the repo sets color.ui=always"
+  R=$(bump_repo)
+  git -C "$R" config color.ui always
+  pr_body "$R" "**Breaking**: existing installs must re-run ignite after this merges."
+  expect_exit 0
+
+t "BUG-118 control: the same PR passes B3 with default colour settings"
+  R=$(bump_repo)
+  pr_body "$R" "**Breaking**: existing installs must re-run ignite after this merges."
+  expect_exit 0

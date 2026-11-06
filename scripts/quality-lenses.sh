@@ -24,7 +24,8 @@
 # A lens that checks only part of its dimension has a condition of its own (§ 21), decided here
 # by a fact, never by the agent: functional-completeness needs a journey design for the task (a
 # <slug>-*-user-journey.md in the design folder beside the task file's folder, so
-# .sparkle/design/ for .sparkle/tasks/<slug>.md), and documentation-accuracy needs
+# .sparkle/design/ for .sparkle/tasks/<slug>.md, and not owned by a longer task slug: see
+# context/slug-rules.md § Journey and design files), and documentation-accuracy needs
 # scripts/api-surface.sh to say yes. A lens that would load is skipped when its condition says
 # no, with the fact as the reason. A condition that cannot be answered (no --task to take the
 # slug from) follows § 7, as a surface does. scripts/commit-guard.sh C7 and
@@ -132,6 +133,20 @@ lens_condition() {
   esac
 }
 
+# journey_owned_by_longer <design file name> -- 0 when a longer task slug that extends $slug also
+# prefixes the name. A journey design belongs to the LONGEST task slug that prefixes its name
+# (context/slug-rules.md § Journey and design files): auth-api-checkout-user-journey.md is task
+# auth-api's, not task auth's, when .sparkle/tasks/auth-api.md exists (BUG-154).
+journey_owned_by_longer() {
+  local t other
+  for t in "$(dirname "$TASK")/$slug"-*.md; do
+    [ -f "$t" ] || continue
+    other="${t##*/}"; other="${other%.md}"
+    case "$1" in "$other"-*-user-journey.md) return 0 ;; esac
+  done
+  return 1
+}
+
 # condition <name> -- sets SURF_RC and SURF_LINE, as surface does. `journey` is a file lookup:
 # the task's journey design, in the design folder beside the task file's folder.
 condition() {
@@ -142,6 +157,7 @@ condition() {
   fi
   slug="${TASK##*/}"; slug="${slug%.md}"
   for f in "$(dirname "$TASK")/../design/$slug"-*-user-journey.md; do
+    journey_owned_by_longer "${f##*/}" && continue
     if [ -f "$f" ]; then SURF_RC=0; SURF_LINE="journey design found: .sparkle/design/${f##*/}"; return; fi
   done
   SURF_RC=1; SURF_LINE="no journey design: no .sparkle/design/$slug-*-user-journey.md"

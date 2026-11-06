@@ -7,7 +7,10 @@
 #
 # The caller sets two variables first:
 #   WT   a worktree (or any checkout) of the repository
-#   REF  the commit whose tree to read first (default HEAD)
+#   REF  the commit under check: its sparkle-config.md names the metadata branch, and its
+#        task file names the feature. Scout's graph is not read from it, unless:
+#   AG_REF_IS_METADATA=1  REF is the metadata branch itself (scripts/scout-misses.sh, whose
+#        callers pass that branch), so its tree IS the approved graph's home and is read first.
 #
 # The metadata branch's name comes from scripts/lib/metadata-branch.sh, sourced below.
 
@@ -71,16 +74,19 @@ ag_graph_field() {
 # ag_approved_field <slug> <feature> <field>... -- those fields from Scout's graph, wherever the
 # graph is. Prints them tab-separated and exits 0, or exits 1 when no graph has an entry for <slug>
 # with all of them. All the values come from one graph, so two fields can never mix two graphs.
-# Looked up in the same places the other readers look (commands/task.md Step 1, context/scout.md S6):
-#   1. the checked commit's own tree
-#   2. the metadata branch (its name is `metadata_branch:` in the tree's sparkle-config.md)
-#   3. the chore/sparkle-admin tip, where a graph waits until its admin PR merges
-# For 2 and 3 the remote-tracking ref is tried first because it is the fresher one.
+# Looked up in:
+#   1. the metadata branch (its name is `metadata_branch:` in the tree's sparkle-config.md)
+#   2. the chore/sparkle-admin tip, where a graph waits until its admin PR merges
+# The remote-tracking ref is tried first because it is the fresher one.
+# Never in the checked commit's own tree: a task branch does not write the graph (it goes
+# through the admin PR, context/scout.md), so a copy there is one the commit under check
+# wrote itself. Read first, it let one phase commit rewrite its own entry to drop `build`
+# (C6 then demanded no worker) or `verify` (bug hunt 2026-11-06, BUG-104).
 ag_approved_field() {
   local slug="$1" feature="$2" mb ref gf out
   shift 2
   mb=$(mb_name "$WT" "$REF") || mb=""
-  for ref in "$REF" ${mb:+"origin/$mb" "$mb"} origin/chore/sparkle-admin chore/sparkle-admin; do
+  for ref in ${AG_REF_IS_METADATA:+"$REF"} ${mb:+"origin/$mb" "$mb"} origin/chore/sparkle-admin chore/sparkle-admin; do
     # Resolve the name to a commit id first. Under Git Bash on Windows, an argument like
     # `chore/sparkle-admin:.sparkle/roadmap/x.md` (a slash before the colon) is rewritten as a
     # path list before git sees it, so `git show` of a slashed branch name fails there. A

@@ -421,8 +421,8 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
-| `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit/merge into a protected branch |
-| `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit that would introduce a credential |
+| `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am` or merge-creating pull on a protected branch, a rewrite of the rolling branch, and any PR merge |
+| `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential |
 | `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens block in its prompt; the evidence `commit-guard.sh` C6 and C7 check. Never blocks |
 
 The same line governs work that *builds* something rather than checking it.

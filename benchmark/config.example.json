@@ -19,5 +19,8 @@
     ["verify", "{slug}"],
     ["close", "{slug}"]
   ],
-  "resolutions": {}
+  "_resolutions_comment": "Answers for an expected DECISION_NEEDED, keyed by the command it comes up in. This list REPLACES harness.py's default, so keep the task answer: Scout asks for approval whenever its graph drops a quality step, and without an answer the run fails closed.",
+  "resolutions": {
+    "task": "Approve the Scout graph as shown, then continue."
+  }
 }

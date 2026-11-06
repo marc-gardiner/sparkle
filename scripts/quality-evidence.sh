@@ -23,6 +23,8 @@
 #   for it, or `n/a`, or a pass. A finding the agent raised under it is still a fail; a value
 #   that is not a reading is still refused. A lens it lists as `load` that the agent answered
 #   n/a reads `not covered — the agent answered n/a for a lens that applies (<its reason>)`.
+#   A pass-or-blocking lens whose dimension is advise reads a whole number, its count of findings,
+#   against the threshold like any count, and `pass` or `blocking-<N>` there is refused (§ 28).
 #   naming-glossary is read here, not from the ledger (§ 27): this script runs
 #   scripts/glossary-lint.sh itself over the same changed files (less .sparkle/ and deleted
 #   ones), with the glossary and the glossary_enforcement key read from the metadata branch
@@ -118,7 +120,9 @@ LOCATE_AWK='
 function kv(line, key,   s) {
   if (!match(line, "[{ ,]" key ":[[:space:]]*[^,}]*")) return "\001"
   s = substr(line, RSTART + 1, RLENGTH - 1)
-  sub("^" key ":[[:space:]]*", "", s); sub(/[[:space:]]+$/, "", s)
+  sub("^" key ":[[:space:]]*", "", s)
+  sub(/[[:space:]]+#.*$/, "", s)   # a trailing YAML comment, as step10-memory.md draws one (BUG-150)
+  sub(/[[:space:]]+$/, "", s)
   return s
 }
 function put(field, v) { if (v != "\001") print "F\t" field "\t" v }
@@ -202,8 +206,8 @@ skip_reason() { # <value> <default reason>
   local v="$1"
   if [[ "$v" == "n/a — "* ]]; then printf '%s' "${v#n/a — }"; else printf '%s' "$2"; fi
 }
-measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
-  local id="$1" thr="$2" step field v fails
+measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <id>
+  local id="$1" thr="$2" mode="${3:-enforce}" step field v fails
   C="" M="-" R=""
   case "$id" in
     functional-correctness) C=agents/build-tdd-agent.md; step=verifier; field=verifier.tests ;;
@@ -237,6 +241,12 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
         if [ "$fails" -eq 0 ]; then M=yes; else M=no; fi
       else M="$fails"; fi ;;
     observability|code-security|api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|documentation-accuracy)
+      # Under advise a lens raises no Blocker, so it reports how many findings it raised, and
+      # `pass` would hide them (docs/quality-programme-design.md § 28). n/a reads as below.
+      if [ "$mode" = advise ] && [[ "$v" =~ ^[0-9]+$ ]]; then M="$v"
+      elif [ "$mode" = advise ] && [[ "$v" == pass || "$v" == blocking-* ]]; then
+        ERRS+=("$field is '$v' — $id is advise here: its lens reports the number of findings it raised, a whole number, not pass or blocking-<N>"); return 0
+      else
       case "$v" in
         pass) M=0 ;;
         blocking-*) M="${v#blocking-}"; [[ "$M" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected pass or blocking-<N>"); return 0; } ;;
@@ -257,7 +267,8 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
             *) ERRS+=("$field is '$v' — expected pass, blocking-<N> or n/a") ;;
           esac
           return 0 ;;
-      esac ;;
+      esac
+      fi ;;
     readability-complexity|code-smells)
       [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of findings its lens raised"); return 0; }
       M="$v" ;;
@@ -340,10 +351,12 @@ phase_files() {
   PHASE_READ=1
   dir=$(cd "$(dirname "$TASK")" && pwd)
   PHASE_ROOT=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { PHASE_ROOT=""; return 0; }
-  while IFS= read -r f; do
+  # NUL-separated, as commit-guard C7 reads them: with git's default core.quotePath a
+  # non-ASCII name comes back quoted and octal-escaped, and names no file (BUG-153).
+  while IFS= read -r -d '' f; do
     [ -n "$f" ] && PHASE_REL+=("$f")
-  done < <({ git -C "$PHASE_ROOT" diff --name-only HEAD 2>/dev/null
-             git -C "$PHASE_ROOT" ls-files --others --exclude-standard 2>/dev/null; } | tr -d '\r' | sort -u)
+  done < <({ git -C "$PHASE_ROOT" diff -z --name-only HEAD 2>/dev/null
+             git -C "$PHASE_ROOT" ls-files -z --others --exclude-standard 2>/dev/null; } | sort -zu)
 }
 
 # lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
@@ -447,7 +460,7 @@ write)
       off) LINES+=("$id | off | $first | - | $thr | not covered — off in quality.md") ;;
       n/a) LINES+=("$id | n/a | $first | - | - | skipped — $reason") ;;
       *)
-        if ! measure "$id" "$thr"; then
+        if ! measure "$id" "$thr" "$base"; then
           C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
         fi
         if [ "$R" = pass ] && [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then M=- R="skipped — $LENS_WHY"
@@ -578,19 +591,28 @@ fi
 np="${#PHASES[@]}"
 if [ "$np" -eq 1 ] && [ "${PHASES[0]}" = - ]; then scope="no-spec task"; else scope="$np phase(s)"; fi
 printf -- '- **Quality** — %s dimension(s), %s, from each phase'"'"'s evidence lines (`scripts/quality-evidence.sh`):\n' "${#IDS[@]}" "$scope"
+MISSING=()
 for id in "${IDS[@]}"; do
   case "${MODE_L[$id]}" in advise) label="advise, does not block" ;; *) label="${MODE_L[$id]}" ;; esac
   IFS=$'\x1e' read -ra parts <<< "${STR[$id]}"
-  first="" same=1 joined=""
+  first="" same=1 joined="" nparts=0
   for p in "${parts[@]}"; do
     [ -n "$p" ] || continue
+    nparts=$((nparts + 1))
     pph="${p%%$'\x1f'*}" ps="${p#*$'\x1f'}"
     if [ -z "$first" ]; then first="$ps"; elif [ "$ps" != "$first" ]; then same=0; fi
     joined+="${joined:+; }$(where_of "$pph"): $ps"
   done
-  if [ "$same" = 1 ]; then
-    out="$first"; [ "${#parts[@]}" -gt 1 ] && out+=", every phase"
+  # "every phase" only when the dimension has a line in every phase of the task, not just in
+  # every phase it appears in; a phase with lines but none for it is Not covered (BUG-159).
+  if [ "$same" = 1 ] && [ "$nparts" -eq "$np" ]; then
+    out="$first"; [ "$np" -gt 1 ] && out+=", every phase"
   else out="$joined"; fi
+  miss=""
+  for ph in "${PHASES[@]}"; do
+    [ -n "${SEEN[$ph:$id]+x}" ] || miss+="${miss:+, }$(where_of "$ph")"
+  done
+  [ -z "$miss" ] || MISSING+=("- \`$id\` — no evidence line in $miss.")
   printf '  - `%s` (%s) — %s — %s\n' "$id" "$label" "${CHK_L[$id]}" "$out"
 done
 
@@ -602,6 +624,7 @@ for k in "${NCKEYS[@]+"${NCKEYS[@]}"}"; do
   if [ -n "${NC_PH[$k]}" ]; then printf -- '- `%s` — %s (%s).\n' "$id" "$reason" "${NC_PH[$k]}"
   else printf -- '- `%s` — %s.\n' "$id" "$reason"; fi
 done
+for m in "${MISSING[@]+"${MISSING[@]}"}"; do printf '%s\n' "$m"; done
 if [[ "$OFFN" =~ ^[0-9]+$ ]] && [ "$OFFN" -gt 0 ]; then
   printf -- '- %s other dimensions — off by default, not named in quality.md.\n' "$OFFN"
 fi

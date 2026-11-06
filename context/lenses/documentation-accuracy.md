@@ -75,6 +75,7 @@ API Review Summary:
 ## Result
 
 The completion signal's `Lens results:` line gives `documentation_accuracy: pass` or
-`blocking-<N>`; the build session copies it into the Trust Ledger as
-`standards.documentation_accuracy`. Never `n/a`: the script already found API work. When it
-found none, this lens was not handed to you, and you leave the field out.
+`blocking-<N>` (its Blockers) under `enforce`, and `documentation_accuracy: <N>`, the number of
+findings tagged `documentation-accuracy`, under `advise`; the build session copies it into the
+Trust Ledger as `standards.documentation_accuracy`. Never `n/a`: the script already found API
+work. When it found none, this lens was not handed to you, and you leave the field out.

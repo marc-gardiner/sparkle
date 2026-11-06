@@ -3336,8 +3336,9 @@ Wave 4  mutation sweep, AI-specific family, documentation accuracy, release roll
 ### Rules that hold across every wave
 
 - **Replace surface, don't add it.** Sparkle's adoption problem is the reason. The default
-  topology equals today's seven enforced dimensions, so an unmodified project sees no change until
-  it opts in. `agents/build-standards-agent.md` (841 lines on 2026-11-03) must end shorter. The
+  topology is what the build already checked: 15 dimensions enforced and 2 advised
+  (`docs/quality-programme-design.md` § 16), so an unmodified project sees no change until it
+  opts in. `agents/build-standards-agent.md` (841 lines on 2026-11-03) must end shorter. The
   generated CI holds no check logic of its own. No new command.
 - **No composite score anywhere.** No health score, grade, overall "done" score, ranking or
   comparison between projects. A verdict is per dimension; one that fails is not hidden by others
@@ -3440,20 +3441,37 @@ Precondition: Wave 2.
       advise, block to enforce): `scripts/quality-evidence.sh` and the naming lens read the mode,
       the key leaves the config template, and under the default (`warn` today) a RENAME stops
       failing an enforced dimension. No backwards compatibility needed.
-- [ ] **A standards report agrees with itself** (found 2026-11-05, § 21). On the Item 7b
-      small-cli run the agent filed a Major under documentation-accuracy and still wrote
-      `documentation_accuracy: pass` on its `Lens results:` line, and nothing compared the two.
-      A check that does: the report's findings, each tagged with its lens, against that lens's
-      result (a Blocker under a lens whose result is `pass` fails; an advise lens's count must
-      equal its findings). The report is not on disk today, only in the dispatch's tool result,
-      so this needs `hooks/dispatch-record.sh` to keep the result (PostToolUse sees it) or the
-      session to write it, plus a fixed finding format with a lens tag, before a script can read it.
-      It would also close § 27's gap: under `glossary_enforcement: block`, whether a RENAME blocks
+- [ ] **A standards report agrees with itself: the check** (found 2026-11-05, § 21; first part
+      done in 19.7.0, § 28). The report is now kept at `<git common dir>/sparkle-reports/<slug>/<agentId>.md`,
+      each finding's heading carries its lens, `Lens results:` covers every lens, and an advise
+      lens reports a count. Left: a script holding § 28's rules (an enforce lens's `blocking-<N>`
+      equals its Blockers and `pass` means none; an advise lens has no Blocker and its count
+      equals its findings; no finding under a lens that was not loaded; a key for every loaded
+      lens and none other; no report, or one that does not parse, fails closed), run by
+      `scripts/commit-guard.sh` as C8 on the phase's last standards report and by the session
+      when the agent returns (Step 8a, one re-dispatch, then escalate), on the no-spec path too
+      wherever C6 owes the standards agent. **Precondition:** one live auto-mode standards
+      dispatch shows the hand-back's report, not its note, in the stored file (the
+      `agent_id`/`agentId` pairing, § 28 "What is not proven").
+      It also closes § 27's gap: under `glossary_enforcement: block`, whether a RENAME blocks
       the phase still relies on the agent running the lint (the evidence line reads `fail` either
       way).
+- [ ] **Evidence lines read the lens values from the stored report.** `scripts/quality-evidence.sh`
+      takes each lens dimension's reading from the Trust Ledger, which the session copies by hand
+      from the agent's `Lens results:` line (Step 8a). Since 19.7.0 the report itself is on disk
+      (§ 28), so the script could read the last standards report of the phase directly and drop
+      the model's copy. Wants the report check above first, so the line it reads is known to
+      agree with the findings.
 - [ ] **Readings that change without a commit, `nightly`.** A dependency audit as a reading, not
       an agent's note (known vulnerabilities by severity, and how many versions behind latest).
       A tech-debt reading as a trend (the TODO/FIXME count, files over the size limit).
+- [ ] **The metadata branch's name is still read from the commit under check** (found 2026-11-06
+      by the bug-hunt fix for BUG-104, left open). `scripts/lib/metadata-branch.sh`'s `mb_name`
+      reads `metadata_branch:` from the checked commit's `.sparkle/sparkle-config.md`, so a task
+      commit could point it at its own branch, and commit-guard C6, `step-dropped.sh` and
+      `task-model.sh` would then read Scout's approved graph from a branch that commit wrote.
+      BUG-104 stopped the graph being read from the commit's own tree; the name it is read under
+      needs the same treatment.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 

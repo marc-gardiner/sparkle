@@ -110,6 +110,221 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.7.0] - 2026-11-06
+
+The standards agent's report is now kept on disk, and every finding in it names the lens that
+raised it. Its `Lens results:` line now covers every lens it was given, and a lens the project
+set to `advise` reports how many findings it raised instead of `pass`. That is the first half of
+"a standards report agrees with itself": a later release adds the check that compares a
+report's findings with its own results line. Nothing in the report work blocks yet.
+The release also carries an overnight bug hunt (2026-11-06) that proved 64 bugs in the
+hooks, the commit checks, the quality and Scout scripts, the templates, the benchmark and the
+tools. Each is fixed, with a regression test and a row in
+`tests/mutants/bughunt-2026-11-06-{a,b,c,d}.tsv` that breaks the fix to show the test goes red.
+
+### Added
+
+- **The hook keeps the standards report.** `hooks/dispatch-record.sh` saves
+  `build-standards-agent`'s report to `<git common dir>/sparkle-reports/<slug>/<agentId>.md` and
+  adds `report=<agentId>` to the dispatch's log line. The report comes from the Agent call's
+  `tool_response.content`, or, in auto mode, where that holds only a note, from the agent's
+  `SubagentHandback` message. The hook now also runs on `SubagentHandback`, parks that message
+  under `sparkle-reports/.pending/`, and the Agent call with the same id moves it into place
+  (https://code.claude.com/docs/en/hooks#posttooluse-input). Other agents' output is not kept.
+  `docs/quality-programme-design.md` § 28.
+- **Each finding carries its lens.** A finding now opens with one line,
+  `### <Severity> · <tag> · <location> — <title>`. The tag is a lens the agent was handed, or
+  `agent-rules`, or `other`.
+- **Tests.** `tests/hooks/dispatch-record.test.sh` covers both ways a report arrives (in
+  `content`, and through a hand-back), the pairing by id, the refusals (another agent, an unsafe
+  id, no slug, a background launch) and `lens_last_standards` reading `lenses=` by key.
+  `tests/scripts/quality-evidence.test.sh` covers advise counts. `tests/mutants/standards-report.tsv`
+  breaks each rule.
+
+### Changed
+
+- **`Lens results:` covers every lens.** One entry per lens block the agent was handed, none for
+  a skipped lens, keyed by the lens id with `-` as `_`. The `API security:`, `LLM security:`,
+  `Naming findings:` and `Lenses applied:` lines are gone; nothing read them. Each lens file's
+  `## Result` says its value, and Step 8a copies every lens field of the Trust Ledger from this
+  line.
+- **An advise lens reports a count.** Under `advise` a lens never blocks, so `pass` could not
+  show what it found. That is how the Item 7b small-cli run recorded `pass` over a Major. An
+  `enforce` lens still gives `pass` or `blocking-<N>`. An `advise` lens gives the number of
+  findings tagged with it. `scripts/quality-evidence.sh` reads that number against the threshold
+  (a lens that found something reads `fail`, which advise never blocks on), and refuses `pass` or
+  `blocking-<N>` for an advise lens.
+- **`lens_last_standards` finds `lenses=` by key.** `scripts/lib/lens-block.sh` read it as the log
+  line's fifth field; a `report=` field can now sit beside it.
+
+### Fixed
+
+**Hooks and commit checks**
+
+- **BUG-100:** a commit whose message mentions "push" or "rebase" is still checked as a commit, so
+  it can no longer land on a protected branch or skip the secrets scan, and `git log --grep merge`
+  on a protected branch is no longer refused. The hooks now find the git subcommand by reading the
+  words after `git`, not with a pattern.
+- **BUG-101:** `git checkout main && git commit` (or `&& git merge`) from another branch is judged
+  on `main`, the branch the commit lands on; `git checkout -b task/x && git commit` from `main` is
+  allowed.
+- **BUG-102:** `git commit -C HEAD`, or a message containing ` -C `, is no longer mistaken for "run
+  git in another folder", so the protected-branch check and the secrets scan run in the right
+  repository.
+- **BUG-103:** a commit inside a subshell, `(git commit ...)`, `(cd <repo> && git commit ...)` or
+  `bash -c 'git commit ...'`, is checked by both hooks.
+- **BUG-104:** commit-guard C6, `step-dropped.sh` and `task-model.sh` read Scout's approved plan
+  only from the metadata branch (then the `chore/sparkle-admin` tip), never from the commit being
+  checked, so a task commit can no longer rewrite its own plan entry to drop `build` or `verify`.
+- **BUG-105:** `git rebase <upstream> chore/sparkle-admin` from another branch is blocked: it
+  rewrites the shared rolling branch.
+- **BUG-106:** a push is scanned for secrets in the commits it actually sends (`git push origin
+  other-branch`, `--all`, `--tags`), not in the current branch's outgoing commits.
+- **BUG-107:** a repo with `color.ui = always` (or an external diff tool) no longer hides staged or
+  outgoing secrets from the secrets scan.
+- **BUG-108:** `git revert`, `git cherry-pick`, `git am` and a `git pull` that would create a merge
+  commit are blocked on a protected branch; a fast-forward or `--rebase` pull is still allowed.
+- **BUG-109:** `worktree-setup.sh` expands a leading `~` and resolves a relative worktree root, so
+  the worktree is created where the printed `WORKTREE_PATH` says.
+- **BUG-110:** the PR body guard treats `**Breaking:** ...` and `**Breaking change**: ...` as a
+  breaking-change claim that needs a version bump.
+- **BUG-111:** the adversarial guard no longer accepts `NO CANDIDATES: n/a` (or `TBD`) as a reason
+  for skipping every candidate.
+- **BUG-112:** the secrets scan catches armored PGP private keys and PKCS#8 encrypted private keys.
+- **BUG-113:** a block-style `protected_branches:` list (`- main` on its own line) protects its
+  branches; a key that is neither form blocks with a message instead of protecting nothing.
+- **BUG-114:** the PR body guard's trust-package check requires `### Not covered` inside the `##
+  Trust package` section, not anywhere in the body.
+- **BUG-115:** the investigation guard rejects `Root Cause: N/A.` and `TBD.` the same as `N/A` and
+  `TBD`.
+- **BUG-116:** merging a PR through `gh api ... /pulls/<n>/merge` (or a GraphQL `mergePullRequest`)
+  is blocked, like the CLI's own merge command.
+- **BUG-117:** a command that only mentions the PR-merge command (a commit message, a grep, a
+  heredoc) is no longer refused; only a command that runs `gh` to merge is.
+- **BUG-118:** a breaking PR that did bump the version no longer fails the PR body guard in a repo
+  with `color.ui = always`.
+- **BUG-119:** a branch's first push (no upstream yet) is scanned for secrets too.
+
+**Quality scripts**
+
+- **BUG-150:** Step 10 accepts the Trust Ledger block as the docs draw it. `quality-evidence.sh`
+  read the `guard:` line's trailing comment as part of its value and refused the whole block; it now
+  drops a trailing comment.
+- **BUG-151:** the contract attack runs when a repo changes git's diff prefixes. With
+  `diff.noprefix` or `diff.srcPrefix`/`diff.dstPrefix` set, `adversarial-techniques.sh` read
+  `clients/stripe.py` as `ients/stripe.py` and skipped the contract technique; it now pins the `a/`
+  and `b/` prefixes.
+- **BUG-152:** the sparkle profile refuses a shallow clone. There every task file looked equally
+  new, so the file name decided which reading counted, and `--verdict` could pass a project whose
+  newest task had failed. `quality-profile.sh` now exits 2 and says to fetch the metadata branch's
+  full history (`git fetch --unshallow`; `fetch-depth: 0` in CI).
+- **BUG-153:** a non-ASCII file name no longer hides an LLM or API change from the evidence lines.
+  Git quoted the name, the lens loader got a path that did not exist, and the llm-security line read
+  `skipped`. The changed-file listing is now NUL-separated, as commit-guard C7 reads it.
+- **BUG-154:** a journey design belongs to the longest task slug that prefixes its name. For task
+  `auth` the lookup also matched task `auth-api`'s journey, so the functional-completeness lens
+  loaded for the wrong task and commit-guard C7 demanded it. The rule is stated once in
+  `context/slug-rules.md` § Journey and design files; verify, the E2E gate, build Steps 3 and 7 and
+  the TDD agent point at it.
+- **BUG-155:** T-005 refuses `N/A`, `TBD` and other placeholders as a Verified by. Only a lowercase
+  bare `n/a` used to fail; `N/A — <reason>` still passes.
+- **BUG-156:** `dimensions: []` and a commented `dimensions:` line are an empty topology. Both used
+  to fail QT1, and with it every script that runs the topology check first.
+- **BUG-157:** the spec gate reads `**universe_path:** <path>`. The closing `**` was read as part of
+  the path, and the build was refused for a universe that existed.
+- **BUG-158:** CI parity reads a quoted `run:` value followed by a comment. `- run: "npm test" #
+  unit tests` was reported as a command Step 7 had not run.
+- **BUG-159:** the trust package no longer says "every phase" for a dimension one phase never
+  recorded. Such a dimension is listed phase by phase, and Not covered names the phase with no
+  evidence line.
+- **BUG-160:** `quality-topology-check.sh --propose` prints only the proposal. Without `--covered`
+  it hit an unbound variable, then appended a topology check, a `VERDICT` line and the current
+  folder's `quality.md` result to the paste-ready proposal.
+
+**Scout and other gates**
+
+- **BUG-200:** `scout-measure.sh` refuses a directory in a task's `files:` (exit 2). It used to call
+  an existing directory a new, empty file, and the gate copied that 0. `scout-graph-check.sh` G10
+  now says when it could not measure a task's files.
+- **BUG-201:** `scout-graph-check.sh` takes one pair of quotes off each list item, so `files:
+  ["src/a.ts"]` is measured like `[src/a.ts]` and cannot pass G10 with 0 tokens. `scout-ready.sh`
+  reads a quoted `blocked_by` the same way.
+- **BUG-202:** a context budget written `200,000`, `200_000` or `"200000"` is read. A budget set to
+  anything else is refused (`scout-graph-check.sh` exits 2; `scout-misses.sh` says it did not check
+  it) instead of silently becoming 400000. Both scripts now use one reader, `mb_config_count` in
+  `scripts/lib/metadata-branch.sh`.
+- **BUG-203:** in the plan view, a design file belongs to the longest task slug that prefixes its
+  name, so `login-form`'s design no longer moves `login` past its own open design. The rule is in
+  `context/slug-rules.md` § Journey and design files.
+- **BUG-204:** `closeout-usage.sh` uses the first `python3`/`python` that actually runs as Python 3,
+  so the Windows Store alias no longer leaves a close-out with no usage lines.
+- **BUG-205:** a quoted `metadata_branch: "dev"` in `sparkle-config.md` is read as `dev`, so the
+  plan lookups no longer skip the metadata branch.
+- **BUG-206:** `rules-safety-guard.sh` joins each paragraph into one line before matching, so a
+  hard-wrapped injection phrase ("ignore all" / "previous instructions") is rejected.
+- **BUG-207:** `rules-index.sh` strips a trailing ` # comment` from a list and splits an inline list
+  only on commas outside quotes and braces. The rule format its own docs show now indexes clean
+  tokens, and `"**/*.{ts,tsx}"` stays one glob.
+- **BUG-208:** `rules-index.sh` strips a trailing comment from a single value too. `priority:
+  critical  # ...` is critical, and an empty `superseded_by:` with a comment no longer retires the
+  rule.
+- **BUG-209:** `structure-scan.sh` percent-encodes a path in `HOTSPOTS`/`LARGE_LIST`
+  (`src/my%20file.py`), and `futures-ledger.sh` T5 reads it whole and prints the real name. A
+  hotspot path with a space now shows as `%20` in new ledger rows.
+- **BUG-210:** `tests/mutants.sh --jobs|--base|--timeout` with no value is a usage error instead of
+  an endless loop (developer tooling).
+- **BUG-211:** `glossary-hash.sh` strips CR before it matches a heading, so on Linux a CRLF c4 doc
+  counts toward `terms_input_hash`. A stored hash computed on Linux over a CRLF doc will show stale
+  once, which is correct.
+- **BUG-212:** `hello-world-check.sh` uses the same Python 3 lookup as BUG-204 (developer tooling).
+
+**Templates, benchmark and tools**
+
+- **BUG-250:** the benchmark procedure in `benchmark/README.md` and the benchmark-compare skill run
+  `harness.py --keep`, so a successful run leaves its log and SUT for `metrics.py` and `compare.py`
+  to read.
+- **BUG-251:** `metrics.py` exits 2 and writes nothing when it measured nothing (no harness log, no
+  session in it, or no transcript found), instead of writing a zero-cost summary that compared as
+  "cheaper".
+- **BUG-252:** the benchmark harness and the c4 agent eval refuse a run label that is not one plain
+  name inside the scratch folder, so `--label .` or `..` can no longer delete other runs or
+  `benchmark/` itself.
+- **BUG-253:** the harness recognises Claude Code's "You've hit your 5-hour limit" message as a rate
+  limit.
+- **BUG-254:** `benchmark/config.example.json` carries the default answer to Scout's approval
+  question, so a run from a copied config no longer stops where a `--label` run goes on.
+- **BUG-255:** `/sparkle:ignite`'s probe no longer reports a `package.json` that depends on the
+  `swagger` package, or a YAML `swagger:` settings block, as an OpenAPI document: the root field
+  must carry its version.
+- **BUG-256:** the session-end hook picks the first `python3`/`python` that actually runs Python 3,
+  so the Windows Store alias no longer silently turns session logging off.
+- **BUG-257:** a session log is indexed under the task named in a slash command's arguments
+  (`/sparkle:verify <slug>`, `/sparkle:task ... --slug <slug>`), for any Sparkle command.
+  `agents/reflection-agent.md` now names the log header the script writes (`**Task Slugs**`) and the
+  by-task entry forms.
+- **BUG-258:** session logs are no longer filed under example slugs from Sparkle's own command files
+  or under English words like "for"; only slugs the project has a task for are kept.
+- **BUG-259:** on Windows without Developer Mode the `by-task/` log index is written (a hard link,
+  or a pointer file), instead of failing with a privilege error.
+- **BUG-260:** session logs count non-conversation events by type, one line each, instead of dumping
+  them as JSON (74% of a real log).
+- **BUG-261:** one odd line in a transcript (`[]`, `null`, a null message) no longer loses the whole
+  session log.
+- **BUG-262:** `metrics.py` skips a transcript line that is not a JSON object instead of crashing.
+- **BUG-263:** on Windows a second session end in the same minute replaces the log instead of losing
+  it and leaving a `.tmp` file.
+- **BUG-264:** a tool result that contains its own code fence stays inside its block in the session
+  log.
+- **BUG-265:** `compare.py`'s coverage check counts a production file with a non-ASCII name.
+- **BUG-266:** the context status line's fallback estimate no longer drops back to about 0% two
+  hours into a session.
+- **BUG-267:** the benchmark-compare skill no longer promises an API-key opt-in that does not exist,
+  and names the mechanical check's real pass condition (smoke.py's E0-E5).
+- **BUG-268:** the c4 agent eval's `claude` child no longer inherits the host session's `CLAUDE_*`
+  variables.
+- **BUG-269:** the c4 agent eval's idempotency check fails when the re-run errored, instead of
+  passing on a run that never happened.
+
 ## [19.6.0] - 2026-11-05
 
 The naming-glossary evidence line is now a number a script produced. The evidence script runs
@@ -140,7 +355,7 @@ a setup it cannot read reads as not covered.
   is `skipped`. No `metadata_branch` key, a branch that does not resolve, an unknown enforcement
   value, or a lint that exits 2 or contradicts its own count is `not covered`. A missing key
   means `warn`. It runs even when Scout dropped the standards step.
-  `docs/quality-programme-design.md` § 27 (provisional).
+  `docs/quality-programme-design.md` § 27.
 - **The agent's naming count is gone.** `agents/build-standards-agent.md` no longer prints
   `Naming findings:`, and the ledger's `naming:` field is gone from build Step 8a, Step 10's
   block, the no-spec block (`context/task-quality-steps.md`) and `templates/task-template.md`.

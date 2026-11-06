@@ -1541,7 +1541,7 @@ A **gate script** answers a question with an exit code, never an LLM's opinion. 
 
 | Event | Hook | Does |
 |---|---|---|
-| Before a shell command | `protected-branch-guard.sh` | Blocks a commit on a protected branch |
+| Before a shell command | `protected-branch-guard.sh` | Blocks a commit on a protected branch, and anything else that lands one there (merge, revert, cherry-pick, `am`, a pull that would merge) |
 | Before a shell command | `secrets-scan-guard.sh` | Blocks a commit or push whose added lines look like a credential |
 | After a subagent runs | `dispatch-record.sh` | Records the dispatch, and which lenses it carried, so `commit-guard.sh` can show each kept quality step's agent ran and the standards agent got every lens. Never blocks |
 | Permission request (reads) | `auto-approve-plugin-reads.sh` | Skips permission prompts for the plugin's own files |

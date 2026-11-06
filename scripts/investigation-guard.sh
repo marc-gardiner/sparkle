@@ -155,10 +155,16 @@ parse_log() {
 # is a real root cause that happens to start with the word; rejecting it would
 # teach the agent to pad the field rather than fill it.
 EVASIVE_RE='^(n/?a|none|unknown|tbd|todo|see above|see log|-+|\.+|\?+)$'
+# The value is tested whole, after surrounding `*`, backticks and quotes and a
+# trailing `.`, `!` or `,` are dropped: `Root Cause: N/A.` and `TBD.` used to pass
+# (bug hunt 2026-11-06, BUG-115). A real cause that ends in a full stop is still
+# a real cause, so only the whole value counts.
 is_evasive() {
-  local rc=1
+  local rc=1 v="$1"
+  v=$(printf '%s' "$v" | sed -E 's/^[*`"'"'"'[:space:]]+//; s/[*`"'"'"'[:space:]]+$//; s/[.!,]+$//; s/[*`"'"'"'[:space:]]+$//')
+  [ -n "$v" ] || v="$1"
   shopt -s nocasematch
-  [[ $1 =~ $EVASIVE_RE ]] && rc=0
+  [[ $v =~ $EVASIVE_RE ]] && rc=0
   shopt -u nocasematch
   return "$rc"
 }

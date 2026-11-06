@@ -8,6 +8,7 @@ import json
 from pathlib import PurePosixPath, PureWindowsPath
 
 import metrics as bm
+import sys
 
 
 def write_jsonl(path, records):
@@ -357,3 +358,119 @@ class TestPerDispatch:
     def test_schema_version_marks_the_new_shape(self, tmp_path):
         run_dir, cwd, root = self._stage(tmp_path)
         assert bm.summarize_run(run_dir, "c", cwd, transcript_root=root)["metrics_schema"] == 2
+
+
+# ===========================================================================
+# Bug-hunt regression cases (bug hunt 2026-11-06, area D)
+#
+# Each case asserted the CORRECT behaviour of a defect that was still there,
+# so it was red until its fix landed; each keeps its BUG id, the comment on
+# what was wrong, and a control (tests/README.md, "Bug-hunt cases").
+# ===========================================================================
+
+def _exit_code(fn):
+    """main()'s status, whether it returns it or raises SystemExit."""
+    try:
+        rc = fn()
+    except SystemExit as e:
+        rc = e.code
+    return 0 if rc is None else rc
+
+
+# ---------------------------------------------------------------------------
+# BUG-251  benchmark/metrics.py summarize_run() lines 279-296, main() 386-406.
+#
+# A missing <label>.harness.log reads as `log_records = []`; a session id whose
+# transcript find_transcript() cannot locate is skipped. Either way no event is
+# read, and main() still writes a complete-looking summary -- turns 0,
+# cost_usd 0.0 -- prints "wrote ..." and exits 0. compare.py then reports the
+# candidate as "cheaper" than any baseline. Measured nothing must not read as a
+# free run: compare.py's own quality_gate fails closed on exactly that ("makes
+# 'measured nothing' the one outcome it must never render as a pass"). Correct:
+# exit non-zero (or refuse to write) when no harness log, or no transcript for
+# any of its sessions, was found.
+
+def _metrics_main(monkeypatch, run_dir, label, cwd, out, root):
+    monkeypatch.setattr(sys, "argv", [
+        "metrics.py", "--run-dir", str(run_dir), "--label", label, "--cwd", str(cwd),
+        "--out", str(out), "--transcript-root", str(root)])
+    return _exit_code(bm.main)
+
+
+def test_metrics_refuses_a_run_dir_with_no_harness_log(tmp_path, monkeypatch):
+    run_dir = tmp_path / "runs" / "gone"
+    run_dir.mkdir(parents=True)
+    root = tmp_path / "projects"
+    root.mkdir()
+    rc = _metrics_main(monkeypatch, run_dir, "gone", run_dir / "sut", tmp_path / "m.json", root)
+    assert rc != 0, (
+        "no gone.harness.log in the run dir, yet metrics.py exited 0 with a zero-cost summary "
+        "-- compare.py would call this run 'cheaper' than any baseline")
+
+
+def test_metrics_refuses_when_no_session_transcript_is_found(tmp_path, monkeypatch):
+    run_dir = tmp_path / "runs" / "r"
+    run_dir.mkdir(parents=True)
+    (run_dir / "r.harness.log").write_text(json.dumps(
+        {"event": "phase_start", "phase": "task", "timestamp": "t", "session_id": "abc"}) + "\n",
+        encoding="utf-8")
+    root = tmp_path / "projects"
+    root.mkdir()
+    rc = _metrics_main(monkeypatch, run_dir, "r", run_dir / "sut", tmp_path / "m.json", root)
+    assert rc != 0, "session abc has no transcript anywhere, yet metrics.py exited 0 with 0 turns"
+
+
+def test_bug251_control_a_found_transcript_is_summarised(tmp_path, monkeypatch):
+    run_dir = tmp_path / "runs" / "r"
+    run_dir.mkdir(parents=True)
+    (run_dir / "r.harness.log").write_text(json.dumps(
+        {"event": "phase_start", "phase": "task", "timestamp": "t", "session_id": "abc"}) + "\n",
+        encoding="utf-8")
+    root = tmp_path / "projects"
+    (root / "somewhere").mkdir(parents=True)
+    (root / "somewhere" / "abc.jsonl").write_text(json.dumps({"type": "assistant", "message": {
+        "id": "m1", "model": "claude-sonnet-5-5", "usage": {"input_tokens": 10, "output_tokens": 5}}}) + "\n",
+        encoding="utf-8")
+    out = tmp_path / "m.json"
+    assert _metrics_main(monkeypatch, run_dir, "r", run_dir / "sut", out, root) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["totals"]["turns"] == 1
+
+
+# ---------------------------------------------------------------------------
+# BUG-262  benchmark/metrics.py parse_transcript() lines 243-254, summarize_run()
+# lines 296 and 312.
+#
+# The sibling of BUG-41 (fixed in templates/claude_telemetry.py read_events()):
+# parse_transcript appends whatever json.loads returns. A line that is valid JSON
+# but not an object (`null`, `[]`, a number) reaches `ev.get("message", {})` and
+# raises AttributeError (or `{**ev, ...}` raises TypeError for a subagent file),
+# so the whole metrics run dies with a traceback. Correct: skip non-object lines,
+# as read_events() does, and count the rest.
+
+def test_a_non_object_transcript_line_is_skipped_not_fatal(tmp_path):
+    run_dir = tmp_path / "runs" / "r"
+    run_dir.mkdir(parents=True)
+    (run_dir / "r.harness.log").write_text(json.dumps(
+        {"event": "phase_start", "phase": "task", "timestamp": "t", "session_id": "abc"}) + "\n",
+        encoding="utf-8")
+    root = tmp_path / "projects"
+    (root / "p").mkdir(parents=True)
+    (root / "p" / "abc.jsonl").write_text("null\n" + json.dumps({"type": "assistant", "message": {
+        "id": "m1", "model": "claude-sonnet-5-5", "usage": {"input_tokens": 10, "output_tokens": 5}}}) + "\n",
+        encoding="utf-8")
+    summary = bm.summarize_run(run_dir, "r", tmp_path / "sut", root)
+    assert summary["totals"]["turns"] == 1
+
+
+def test_metrics_refuses_a_harness_log_that_names_no_session(tmp_path, monkeypatch):
+    # BUG-251's third way to measure nothing: the log is there but holds no
+    # session_id (a run that died before its first turn).
+    run_dir = tmp_path / "runs" / "r"
+    run_dir.mkdir(parents=True)
+    (run_dir / "r.harness.log").write_text(json.dumps(
+        {"event": "stage", "timestamp": "t"}) + "\n", encoding="utf-8")
+    root = tmp_path / "projects"
+    root.mkdir()
+    out = tmp_path / "m.json"
+    rc = _metrics_main(monkeypatch, run_dir, "r", run_dir / "sut", out, root)
+    assert rc != 0 and not out.exists()

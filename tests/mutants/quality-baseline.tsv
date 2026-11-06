@@ -22,9 +22,10 @@ golangci-missed	templates/sparkle-probe.sh	.golangci.yml .golangci.yaml	.golangc
 rubocop-missed	templates/sparkle-probe.sh	.golangci.json .rubocop.yml; do	.golangci.json; do	tests/templates/sparkle-probe
 oas-no-surface	templates/sparkle-probe.sh	echo "surface: api $f"	<EMPTY>	tests/templates/sparkle-probe
 oas-not-covered	templates/sparkle-probe.sh	    covered api-compatibility "$f"	    :	tests/templates/sparkle-probe
-oas-json-missed	templates/sparkle-probe.sh	"(openapi|swagger)"[[:space:]]*:	"(openapix)"[[:space:]]*:	tests/templates/sparkle-probe
-oas-swagger-yaml-missed	templates/sparkle-probe.sh	'^(openapi|swagger):|	'^(openapi):|	tests/templates/sparkle-probe
-oas-unanchored	templates/sparkle-probe.sh	grep -qE '^(openapi|swagger):|	grep -qE '(openapi|swagger)|	tests/templates/sparkle-probe
+oas-json-missed	templates/sparkle-probe.sh	\"(openapi\"[[:space:]]*:	\"(openapix\"[[:space:]]*:	tests/templates/sparkle-probe
+oas-swagger-yaml-missed	templates/sparkle-probe.sh	|swagger:[[:space:]]*['\"]?2\.0)"	|swaggerx:[[:space:]]*['\"]?2\.0)"	tests/templates/sparkle-probe
+oas-unanchored	templates/sparkle-probe.sh	oas_re="^(openapi:	oas_re="(openapi:	tests/templates/sparkle-probe
+oas-json-unanchored	templates/sparkle-probe.sh	oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"	oas_re="$oas_re|(\{[[:space:]]*|[[:space:]]*)\"	tests/templates/sparkle-probe
 oas-searches-node-modules	templates/sparkle-probe.sh	-name .git -o -name node_modules -o	-name .git -o	tests/templates/sparkle-probe
 covered-still-proposed	scripts/quality-topology-check.sh	[ -n "${COV_BY[$id]+x}" ] && continue	<EMPTY>	tests/scripts/quality-topology-check
 covered-says-nothing-checks	scripts/quality-topology-check.sh	covered outside Sparkle by %s	nothing checks it yet %s	tests/scripts/quality-topology-check

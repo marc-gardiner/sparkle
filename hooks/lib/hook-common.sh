@@ -30,7 +30,12 @@
 
 # hook_read_input — reads a PreToolUse or PostToolUse payload from stdin, once, and sets
 # HOOK_INPUT, HOOK_TOOL, HOOK_COMMAND, HOOK_FILE_PATH, HOOK_SUBAGENT, HOOK_PROMPT, HOOK_CWD,
-# HOOK_SESSION.
+# HOOK_SESSION, and for dispatch-record.sh's standards report (docs/quality-programme-design.md
+# § 28): HOOK_MESSAGE (a SubagentHandback call's tool_input.message), HOOK_AGENT_ID and
+# HOOK_AGENT_TYPE (the subagent a hook fired inside), HOOK_RESP_AGENT_ID and HOOK_RESP_TEXT (an
+# Agent call's tool_response.agentId, and its content's text blocks joined by newlines). A
+# tool_response that is not an object gives both of those empty, never a jq error: an error
+# here would empty every field, and the guards would allow on a payload they could have read.
 # One jq process for all of them: @sh emits each value as a single-quoted shell
 # word, so eval assigns it verbatim whatever it contains. Without jq, or on a
 # payload jq cannot parse, every field is empty — the hooks then allow, as they
@@ -39,6 +44,7 @@
 hook_read_input() {
   HOOK_INPUT=$(cat)
   HOOK_TOOL=""; HOOK_COMMAND=""; HOOK_FILE_PATH=""; HOOK_SUBAGENT=""; HOOK_PROMPT=""; HOOK_CWD=""; HOOK_SESSION=""
+  HOOK_MESSAGE=""; HOOK_AGENT_ID=""; HOOK_AGENT_TYPE=""; HOOK_RESP_AGENT_ID=""; HOOK_RESP_TEXT=""
   local assign
   assign=$(printf '%s' "$HOOK_INPUT" | jq -r '
     @sh "HOOK_TOOL=\(.tool_name // "" | tostring)",
@@ -47,7 +53,14 @@ hook_read_input() {
     @sh "HOOK_SUBAGENT=\(.tool_input.subagent_type // "" | tostring)",
     @sh "HOOK_PROMPT=\(.tool_input.prompt // "" | tostring)",
     @sh "HOOK_CWD=\(.cwd // "" | tostring)",
-    @sh "HOOK_SESSION=\(.session_id // "" | tostring)"' 2>/dev/null) || assign=""
+    @sh "HOOK_SESSION=\(.session_id // "" | tostring)",
+    @sh "HOOK_MESSAGE=\(.tool_input.message // "" | tostring)",
+    @sh "HOOK_AGENT_ID=\(.agent_id // "" | tostring)",
+    @sh "HOOK_AGENT_TYPE=\(.agent_type // "" | tostring)",
+    @sh "HOOK_RESP_AGENT_ID=\(.tool_response | if type == "object" then (.agentId // "" | tostring) else "" end)",
+    @sh "HOOK_RESP_TEXT=\(.tool_response | if type == "object" and (.content | type) == "array"
+      then [.content[] | select(type == "object" and .type == "text") | .text | tostring] | join("\n")
+      else "" end)"' 2>/dev/null) || assign=""
   [ -n "$assign" ] && eval "$assign"
   # Claude Code on Windows reports a file path with backslashes
   # (C:\Users\x\.sparkle\tasks\y.md). Every path match in the hooks is written
@@ -58,43 +71,134 @@ hook_read_input() {
 }
 
 # hook_segments <command> — the command's simple commands, one per line: split
-# on `&&`, `||`, `;`, `|` and newlines. Empty segments are dropped.
+# on `&&`, `||`, `;`, `|`, backticks, newlines and a `{` or `}` standing alone as
+# a word. A subshell's `(` (or a `$(`) and its `)` come out as lines of their
+# own, so hook_each_git_segment can undo a `cd` made inside one. Empty segments
+# are dropped.
+#
+# A `bash -c '<script>'` (or sh, zsh, dash, ksh, with any `-<flags>c`) is opened
+# up into `( <script> )`, and an `eval '<script>'` into `<script>`, first: the git
+# command inside is then a segment like any other. Both guards used to see only
+# `bash` and let `bash -c 'git commit -m x'` through, and a subshell's
+# `(git commit -m x)` too, because `git` had to follow a space (bug hunt
+# 2026-11-06, BUG-103).
+_HOOK_SHELL_C='(^|[[:space:];&|(])(bash|sh|zsh|dash|ksh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c[[:space:]]+'
+_HOOK_EVAL='(^|[[:space:];&|(])eval[[:space:]]+'
 hook_segments() {
-  printf '%s\n' "$1" | sed -E 's/(&&|\|\||;|\|)/\
-/g' | grep -v '^[[:space:]]*$'
+  printf '%s\n' "$1" | sed -E \
+      -e "s/${_HOOK_SHELL_C}'([^']*)'/\\1 ( \\4 ) /g" \
+      -e "s/${_HOOK_SHELL_C}\"([^\"]*)\"/\\1 ( \\4 ) /g" \
+      -e "s/${_HOOK_EVAL}'([^']*)'/\\1 \\2 /g" \
+      -e "s/${_HOOK_EVAL}\"([^\"]*)\"/\\1 \\2 /g" \
+    | sed -E 's/(&&|\|\||;|\|)/\
+/g' | sed -E \
+      -e 's/`/\
+/g' \
+      -e 's/\$?\(/\
+(\
+/g' \
+      -e 's/\)/\
+)\
+/g' \
+      -e 's/(^|[[:space:]])[{}]([[:space:]]|$)/\1\
+\2/g' \
+    | grep -v '^[[:space:]]*$'
 }
 
 # The token group tolerates ANY global git flag between `git` and the
 # subcommand — `-C <path>` (quoted or not), `-c key=val`, `--git-dir=`,
-# `--no-pager` (bug hunt 2026-09-26, BUG-31).
+# `--no-pager` (bug hunt 2026-09-26, BUG-31). Used only by hook_mentions_git,
+# the cheap first look: which word is the subcommand is hook_git_parse's job.
 HOOK_GIT_TOKENS='git([[:space:]]+("[^"]*"|'"'"'[^'"'"']*'"'"'|[^[:space:]]+))*[[:space:]]+'
+
+# hook_mentions_git <verb-alternation> — true when HOOK_COMMAND could run one of
+# the verbs at all. The guards' fast path: no I/O and no word walk below it for
+# the overwhelming majority of Bash calls. A superset, never the verdict:
+# `git` may follow a space, the start, a `;`, `&`, `|`, `(`, `{`, a backtick or
+# a `/`, or the quote that opens a `bash -c`/`eval` script (BUG-103).
+hook_mentions_git() {
+  printf '%s' "$HOOK_COMMAND" | grep -qE \
+    "(^|[;&|({\`/]|[[:space:]]|-[a-zA-Z]*c[[:space:]]+[\"']|eval[[:space:]]+[\"'])${HOOK_GIT_TOKENS}($1)([[:space:];&|)\`'\"]|\$)"
+}
+
+# hook_words <segment> — the segment's shell words, quotes removed, into the
+# array HOOK_WORDS. A quoted span is part of the word it touches
+# (`--message="a b"` is one word), and an unmatched quote is a word of its own.
+# Pure bash: it runs on every segment of every git command, and a fork per
+# word costs real time on Windows.
+hook_words() {
+  local s="$1" w out
+  local re='^[[:space:]]*(([^[:space:]"'"'"']|"[^"]*"|'"'"'[^'"'"']*'"'"')+|["'"'"'])'
+  local qre='^([^"'"'"']*)("([^"]*)"|'"'"'([^'"'"']*)'"'"')(.*)$'
+  HOOK_WORDS=()
+  while [[ $s =~ $re ]]; do
+    w=${BASH_REMATCH[1]}
+    s=${s:${#BASH_REMATCH[0]}}
+    out=""
+    while [[ $w =~ $qre ]]; do
+      out+="${BASH_REMATCH[1]}${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
+      w=${BASH_REMATCH[5]}
+    done
+    HOOK_WORDS+=("$out$w")
+  done
+}
+
+# hook_git_parse <segment> — reads the segment's git invocation the way git reads
+# its own command line, and sets:
+#   HG_VERB   the subcommand: the first word after `git` that is not one of git's
+#             global options or the value of one (https://git-scm.com/docs/git#_options).
+#             Never a later word.
+#   HG_DASHC  the directory the global `-C` options name, each relative to the one
+#             before, as git joins them; empty when there is none
+#   HG_ARGS   the words after the subcommand
+# Returns 1 when no word of the segment is `git`.
+#
+# It used to be a regex, `git (<any token>)* <verb>`, taking the verb as the last
+# word of grep's leftmost-LONGEST match. Every word of a quoted message is a token
+# too, so `git commit -m "fix the push step"` was typed as a push, and the
+# protected-branch check and the staged-content secret scan never ran; and the
+# first `-C` anywhere in the segment was taken as the directory, so
+# `git commit -C HEAD` (reuse a message) was judged in `<cwd>/HEAD`, not a repo,
+# and allowed (bug hunt 2026-11-06, BUG-100 and BUG-102).
+hook_git_parse() {
+  local i=0 n w v
+  HG_VERB=""; HG_DASHC=""; HG_ARGS=()
+  hook_words "$1"
+  n=${#HOOK_WORDS[@]}
+  while [ "$i" -lt "$n" ]; do
+    case ${HOOK_WORDS[$i]} in git|*/git|git.exe|*/git.exe) break ;; esac
+    i=$((i + 1))
+  done
+  [ "$i" -lt "$n" ] || return 1
+  i=$((i + 1))
+  while [ "$i" -lt "$n" ]; do
+    w=${HOOK_WORDS[$i]}
+    case $w in
+      -C)
+        i=$((i + 1)); v=${HOOK_WORDS[$i]-}
+        # shellcheck disable=SC2088  # matching a literal "~" word, to expand it
+        case $v in "~") v=$HOME ;; "~/"*) v="$HOME/${v#\~/}" ;; esac
+        case $v in
+          "") ;;
+          /*|[A-Za-z]:[\\/]*) HG_DASHC=$v ;;
+          *) HG_DASHC=${HG_DASHC:+${HG_DASHC%/}/}$v ;;
+        esac ;;
+      -c|--git-dir|--work-tree|--namespace|--super-prefix|--config-env|--attr-source) i=$((i + 1)) ;;
+      -*) ;;
+      *) HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}"); return 0 ;;
+    esac
+    i=$((i + 1))
+  done
+  return 0
+}
 
 # hook_git_verb <segment> <verb-alternation> — the git subcommand this segment
 # runs, if it is one of the given verbs (e.g. "commit|push"); empty otherwise.
-# The verb is the LAST word of the match, never any verb-shaped word elsewhere
-# in it: a `-C` path such as .sparkle/worktrees/task-add-push-notifications must
-# not type a commit as a push (bug hunt 2026-08-28, BUG-01/BUG-02).
 hook_git_verb() {
-  local m
-  m=$(printf '%s' "$1" | grep -oE "(^|[[:space:]])${HOOK_GIT_TOKENS}($2)([[:space:]]|\$)" | head -1)
-  [ -n "$m" ] || return 0
-  printf '%s' "$m" | grep -oE "($2)[[:space:]]?\$" | tr -d '[:space:]'
-}
-
-# _hook_unquote <word> — strips one layer of matching quotes and expands a
-# leading `~`.
-_hook_unquote() {
-  local w="$1"
-  case "$w" in
-    \"*\") w=${w#\"}; w=${w%\"} ;;
-    \'*\') w=${w#\'}; w=${w%\'} ;;
-  esac
-  # shellcheck disable=SC2088  # matching a literal "~" token, to expand it
-  case "$w" in
-    "~") w="$HOME" ;;
-    "~/"*) w="$HOME/${w#\~/}" ;;
-  esac
-  printf '%s' "$w"
+  local re="^($2)\$"
+  hook_git_parse "$1" || return 0
+  [[ $HG_VERB =~ $re ]] && printf '%s' "$HG_VERB"
+  return 0
 }
 
 # _hook_join <base> <path> — <path> resolved against <base>.
@@ -108,17 +212,23 @@ _hook_join() {
 # hook_cd_target <segment> — the directory a bare `cd <dir>` segment moves to,
 # or nothing when the segment is not a cd.
 hook_cd_target() {
-  local w
-  w=$(printf '%s' "$1" | sed -nE 's/^[[:space:]]*(builtin[[:space:]]+)?(cd|pushd)[[:space:]]+("[^"]*"|'"'"'[^'"'"']*'"'"'|[^[:space:]]+)[[:space:]]*$/\3/p')
-  [ -n "$w" ] && _hook_unquote "$w"
+  local n i=0 w
+  hook_words "$1"
+  n=${#HOOK_WORDS[@]}
+  [ "$n" -gt 0 ] && [ "${HOOK_WORDS[0]}" = builtin ] && i=1
+  [ $((n - i)) -eq 2 ] || return 0
+  case ${HOOK_WORDS[$i]} in cd|pushd) ;; *) return 0 ;; esac
+  w=${HOOK_WORDS[$((i + 1))]}
+  # shellcheck disable=SC2088  # matching a literal "~" word, to expand it
+  case $w in "~") w=$HOME ;; "~/"*) w="$HOME/${w#\~/}" ;; esac
+  printf '%s' "$w"
 }
 
-# hook_dash_c <segment> — the path of the segment's `git -C <path>`, if any.
+# hook_dash_c <segment> — the directory the segment's global `git -C` options
+# name, if any (hook_git_parse).
 hook_dash_c() {
-  local w
-  w=$(printf '%s' "$1" | grep -oE -- '(^|[[:space:]])-C[[:space:]]+("[^"]+"|'"'"'[^'"'"']+'"'"'|[^[:space:]]+)' | head -1 \
-      | sed -E 's/^[[:space:]]*-C[[:space:]]+//')
-  [ -n "$w" ] && _hook_unquote "$w"
+  hook_git_parse "$1" && printf '%s' "$HG_DASHC"
+  return 0
 }
 
 # hook_unquoted <segment> — the segment with every quoted span removed, so a
@@ -128,24 +238,87 @@ hook_unquoted() {
   printf '%s' "$1" | sed -E 's/"[^"]*"//g; s/'"'"'[^'"'"']*'"'"'//g'
 }
 
+# _hook_switch_target <dir> — after hook_git_parse read a `git checkout` or
+# `git switch` (HG_ARGS), the branch it leaves HEAD on in <dir>: the new branch of
+# `-b`/`-B`/`-c`/`-C`/`--orphan`, else the first plain word when it names a local
+# branch, or a remote one that checkout/switch would create it from. Nothing when
+# HEAD does not move to a branch it can name: `checkout <ref> -- <paths>`,
+# `--detach`, a commit, a path, a word in a variable.
+_hook_switch_target() {
+  local a take="" new="" first="" detach=""
+  for a in "${HG_ARGS[@]}"; do
+    if [ -n "$take" ]; then new=$a; take=""; continue; fi
+    case $a in
+      -b|-B|-c|-C|--orphan|--create|--force-create) take=yes ;;
+      --) [ -n "$new" ] || return 0; break ;;
+      -d|--detach) detach=yes ;;
+      -*) ;;
+      *) [ -n "$first" ] || first=$a ;;
+    esac
+  done
+  if [ -n "$new" ]; then printf '%s' "$new"; return 0; fi
+  [ -z "$detach" ] && [ -n "$first" ] || return 0
+  if git -C "$1" rev-parse --verify --quiet "refs/heads/$first" >/dev/null 2>&1 \
+     || git -C "$1" for-each-ref --format='%(refname)' refs/remotes/ 2>/dev/null \
+        | awk -v c="$first" '{ sub(/^refs\/remotes\/[^\/]+\//, "") } $0 == c { f = 1 } END { exit !f }'; then
+    printf '%s' "$first"
+  fi
+}
+
 # hook_each_git_segment <verb-alternation> <callback> — calls
 # `<callback> <verb> <dir> <segment>` for every segment of HOOK_COMMAND that runs
 # one of the given git verbs, where <dir> is the repository it acts on: its own
-# `-C`, resolved against whatever directory the preceding `cd` segments moved
-# to, starting from the payload's cwd (else the hook's own). Stops early, with
-# the callback's status, if a callback returns non-zero.
+# global `-C`, resolved against whatever directory the preceding `cd` segments
+# moved to, starting from the payload's cwd (else the hook's own). A `( ... )`
+# subshell's cd ends with it. While the callback runs:
+#   HG_ARGS      the words after the subcommand (hook_git_parse)
+#   HOOK_BRANCH  the branch an earlier `git checkout`/`git switch` in the same
+#                command left that repository on, or empty: read HEAD. A
+#                PreToolUse hook runs BEFORE the command, so HEAD names the branch
+#                the command STARTS on, and `git checkout main && git commit`
+#                from a feature branch was judged on the feature branch
+#                (bug hunt 2026-11-06, BUG-101).
+# Sets HOOK_GIT_SEEN to the number of segments that ran git at all, whatever the
+# subcommand. Stops early, with the callback's status, if a callback returns
+# non-zero.
 hook_each_git_segment() {
-  local verbs="$1" cb="$2" base seg verb dir c rc
+  local verbs="$1" cb="$2" base seg dir c rc k re btop="" br=""
+  local -a s_base=() s_btop=() s_br=()
+  re="^($verbs)\$"
   base="${HOOK_CWD:-.}"
+  HOOK_GIT_SEEN=0
   while IFS= read -r seg; do
-    c=$(hook_cd_target "$seg")
+    case $seg in
+      "(") s_base+=("$base"); s_btop+=("$btop"); s_br+=("$br"); continue ;;
+      ")") k=${#s_base[@]}
+           if [ "$k" -gt 0 ]; then
+             k=$((k - 1)); base=${s_base[$k]}; btop=${s_btop[$k]}; br=${s_br[$k]}
+             unset "s_base[$k]" "s_btop[$k]" "s_br[$k]"
+           fi
+           continue ;;
+    esac
+    c=""
+    case $seg in *cd*|*pushd*) c=$(hook_cd_target "$seg") ;; esac
     if [ -n "$c" ]; then base=$(_hook_join "$base" "$c"); continue; fi
-    verb=$(hook_git_verb "$seg" "$verbs")
-    [ -n "$verb" ] || continue
+    case $seg in *git*) ;; *) continue ;; esac
+    hook_git_parse "$seg" || continue
+    HOOK_GIT_SEEN=$((HOOK_GIT_SEEN + 1))
     dir="$base"
-    c=$(hook_dash_c "$seg")
-    [ -n "$c" ] && dir=$(_hook_join "$base" "$c")
-    "$cb" "$verb" "$dir" "$seg"; rc=$?
+    [ -n "$HG_DASHC" ] && dir=$(_hook_join "$base" "$HG_DASHC")
+    case $HG_VERB in
+      checkout|switch)
+        c=$(_hook_switch_target "$dir")
+        if [ -n "$c" ]; then
+          k=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)
+          [ -n "$k" ] && { btop=$k; br=$c; }
+        fi ;;
+    esac
+    [[ $HG_VERB =~ $re ]] || continue
+    HOOK_BRANCH=""
+    if [ -n "$br" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$btop" ]; then
+      HOOK_BRANCH=$br
+    fi
+    "$cb" "$HG_VERB" "$dir" "$seg"; rc=$?
     [ "$rc" -eq 0 ] || return "$rc"
   done < <(hook_segments "$HOOK_COMMAND")
   return 0

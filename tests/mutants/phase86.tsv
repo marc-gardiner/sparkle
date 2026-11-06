@@ -63,5 +63,5 @@ ENH-10-nodedupe	scripts/reference-guard.sh	-k1,1n -k2,2n -k3 -u >	-k1,1n -k2,2n 
 # Follow-ups settled in docs/bug-hunt-2026-09-27-decisions.md (9.1.6): items 7, 8 and 11.
 DEC-07-nopaths	hooks/secrets-scan-guard.sh	    if commits_all "$seg" || commits_paths "$seg"; then	    if commits_all "$seg"; then	tests/hooks/secrets-scan-guard
 DEC-07-valuetaken	hooks/secrets-scan-guard.sh	      -*[mFCct]) take=yes ;;	      -*[mFCct]) ;;	tests/hooks/secrets-scan-guard
-DEC-08-nocc	hooks/secrets-scan-guard.sh	log -p --cc "$upstream..HEAD"	log -p "$upstream..HEAD"	tests/hooks/secrets-scan-guard
+DEC-08-nocc	hooks/secrets-scan-guard.sh	log -p --cc --no-color	log -p --no-color	tests/hooks/secrets-scan-guard
 DEC-11-exit1	hooks/auto-approve-plugin-reads.sh	exit 0  # no decision	exit 1  # no decision	tests/hooks/auto-approve

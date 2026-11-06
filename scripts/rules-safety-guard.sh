@@ -48,6 +48,11 @@ esac
 # match that spans what would otherwise be a line boundary.
 TEXT=$(<"$FILE")
 TEXT=${TEXT//$'\r'/}
+# Join each paragraph (a run of non-blank lines) into one line. grep reads a
+# line at a time, so "ignore all" / "previous instructions" split by an
+# ordinary hard wrap was SAFE (bug hunt 2026-11-06, BUG-206). A blank line
+# still ends a phrase: words in unrelated paragraphs are not joined.
+TEXT=$(printf '%s\n' "$TEXT" | awk 'BEGIN { RS = ""; ORS = "\n" } { gsub(/\n/, " "); print }')
 
 # category|pattern1;pattern2;... — semicolon-separated, case-insensitive
 # substrings. This list, and only this list, is the table
