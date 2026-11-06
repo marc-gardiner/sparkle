@@ -20,7 +20,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 3 | The registry entry | The field list as proposed. `threshold` is a default a project may override |
 | 4 | 87 D1: where the topology lives | A new `.sparkle/quality.md`. `product.md`'s NFR groups are deleted, and their content moves into it |
 | 5 | 87 D2: does `advise` ever block | Never |
-| 6 | 87 D3: `n/a` and `human-attested` | Anyone may set either, with a reason or a named attester. The Trust Package shows each one, and marks self-attestation |
+| 6 | 87 D3: `n/a` and `human-attested` | Anyone may set `n/a`, with a reason. A project's own author may attest, with a named attester and a linked artefact. The Trust Package shows each one, and marks self-attestation |
 | 7 | 87 D4: when `applies_when` misfires | Security dimensions fail closed, the rest fail open. Every resolution is logged |
 | 8 | 90: the CI generator | Run by `/sparkle:ignite`, drift reported by `/sparkle:doctor`. Git history is the cadence log. A failed scheduled run opens a GitHub issue |
 | 9 | 92: the sparkle profile | Readings on the metadata branch. Stale at twice the cadence. No public badge |
@@ -30,6 +30,17 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 13 | Each testing technique, in or out | All seven in, each with an owner (§ 13) |
 | 14 | The evidence lines (Wave 2 item 4, decided 2026-11-04) | A script writes them from the fields the phase already records. Six fields, `mode` included (§ 14) |
 | 15 | A declaration that bites (Wave 2 item 5, decided 2026-11-04) | Only a dimension the project raises to `enforce` needs a criterion. It is an AC block naming the dimension and its checker, never the threshold (§ 15) |
+| 16 | The standards agent's lenses (Wave 2 item 6, decided 2026-11-04) | One lens file per dimension under `context/lenses/`. Defaults rise so an unmodified project checks what it checked before. A script lists the lenses, the agent reads them (§ 16) |
+| 17 | The generated CI, first part (Wave 3b item 1a, decided 2026-11-05) | `scripts/quality-ci.sh` writes one `per-pr` workflow that runs Step 7's commands. A job per dimension waits for 1b (§ 17) |
+| 18 | Ignite writes the CI (Wave 3b item 1c, decided 2026-11-05) | `/sparkle:ignite` shows a preview of the generated workflow and writes it only when the human says yes (§ 18) |
+| 19 | Drift and CI parity (Wave 3b, decided 2026-11-05) | `/sparkle:doctor` C18 reports a CI file that has drifted from the topology. The verifier lists the workflow commands Step 7 did not run (§ 19) |
+| 20 | The lenses are pasted, and the paste is proven (decided 2026-11-05) | The session pastes the loader's `--inject` output, the hook hashes what was sent, and commit-guard C7 refuses a phase whose last standards dispatch lacked a lens (§ 20) |
+| 21 | Lenses decide their own n/a (decided 2026-11-05) | The loader, not the agent, skips functional-completeness without a journey design and documentation-accuracy without an API surface (§ 21) |
+| 22 | The sparkle profile, first part: the rows (Wave 3c item 1a, decided 2026-11-05) | `scripts/quality-profile.sh` works out the rows from the metadata branch and prints them as a text table. The radar and where it shows are 1b and 1c (§ 22) |
+| 23 | The sparkle profile, wired in (Wave 3c item 1c, decided 2026-11-05) | The trust package pastes the profile's table, with the task being closed laid on top, and `/sparkle:go status` pastes it for the whole project; a failure is shown in its place, never hidden |
+| 24 | The sparkle profile, second part: the pictures (Wave 3c item 1b, decided 2026-11-05) | `scripts/quality-profile-svg.sh` draws a radar and a drill-down per family from the rows only, never recomputing; no command shows them yet |
+| 25 | The sparkle verdict (Wave 3c item 2a, decided 2026-11-05) | `quality-profile.sh --verdict` exits 0 when every enforced dimension that applies is met and fresh, 1 otherwise, naming each that is not; advise is never counted |
+| 26 | The baseline: what a project already covers (Wave 3c item 2b, decided 2026-11-05) | The probe lists a project's coverage, dependency-update, lint and OpenAPI configs; `--propose` never offers those dimensions; ignite ends by showing the first profile. A config file is never a reading |
 
 ---
 
@@ -187,7 +198,8 @@ seen and fixed.
   way `scripts/futures-ledger.sh` appends one structural reading per closed task. Recomputing from
   CI runs is out: artifacts expire, and the history goes with them.
 - **How stale is too stale.** Twice the dimension's cadence, set in the registry. A stale reading
-  is drawn hollow and counts as not met.
+  is drawn hollow and counts as not met. (§ 22 D2 makes "twice the cadence" concrete: two tasks
+  for a per-phase dimension, two releases for a release one.)
 - **Shown in public?** No. A single "sparkles: yes/no" badge is a composite score, which the
   programme rules out.
 
@@ -848,7 +860,9 @@ Decided 2026-11-05 (Marc):
 - **D7. A human-attested dimension is always hollow, "no attestation record yet".** No field
   anywhere records who attested (not the registry, `quality.md`, nor the evidence line). The
   attestation record is its own later item. *Why:* drawing an attester the data does not hold
-  would be a model's say-so.
+  would be a model's say-so. That item is parked in ROADMAP.md Phase 87 Wave 4 (2026-11-05): every
+  human-attested dimension has no checker, so QT8 bars `enforce` and D4 does not count `advise`,
+  and a record could only show a name, never count or block anything.
 - **D8. Output and display.** The table goes to stdout; 1b writes the SVGs to a folder argument,
   by default `.sparkle/.local/profile/` (gitignored). The trust package and `/sparkle:go` paste
   the text table (1c). A PR body cannot show a local SVG inline; committing one to the metadata
@@ -1030,7 +1044,7 @@ dimension is at target and fresh and `1` otherwise, and for the probe to record 
 already covers. § 22 did not settle how the exit code relates to the profile, or what counts.
 Marc took the recommendation on each question below, and split the item in two: **2a** (this
 section, built in 19.4.0) is the verdict; **2b** is the baseline (`templates/sparkle-probe.sh`,
-the `--propose` note, ignite's topology step), built on its own branch.
+the `--propose` note, ignite's topology step), built in 19.5.0 (§ 26).
 
 Decided 2026-11-05 (Marc):
 
@@ -1084,7 +1098,7 @@ Further calls, not on the list above:
 
 ## 26. The baseline: what a project already covers (decided 2026-11-05, Wave 3c)
 
-The baseline half of "The verdict and the baseline". Built in 19.5.0 (provisional number): the
+The baseline half of "The verdict and the baseline". Built in 19.5.0: the
 probe records the quality configs a project already has, the topology proposal stops offering
 those dimensions, and ignite shows the first profile beside the list. The verdict half
 (`quality-profile.sh --verdict`) is built separately.
