@@ -8,8 +8,8 @@ off-passes	scripts/taxonomy-lint.sh	elif [ "$mode" = off ] || [[ "$mode" == n/a*
 na-mode-passes	scripts/taxonomy-lint.sh	 || [[ "$mode" == n/a* ]]; then	; then	tests/scripts/taxonomy-lint-dimensions
 no-vb-passes	scripts/taxonomy-lint.sh	if [ "$vbl" -eq 0 ] || [ -z "$vb" ]; then	if false; then	tests/scripts/taxonomy-lint-dimensions
 empty-vb-passes	scripts/taxonomy-lint.sh	if [ "$vbl" -eq 0 ] || [ -z "$vb" ]; then	if [ "$vbl" -eq 0 ]; then	tests/scripts/taxonomy-lint-dimensions
-bare-na-passes	scripts/taxonomy-lint.sh	elif [[ "$vb" =~ ^n/a	elif false && [[ "$vb" =~ ^n/a	tests/scripts/taxonomy-lint-dimensions
-na-dash-passes	scripts/taxonomy-lint.sh	(—|-|:)?[[:space:]]*$ ]]; then	(-|:)?[[:space:]]*$ ]]; then	tests/scripts/taxonomy-lint-dimensions
+bare-na-passes	scripts/taxonomy-lint.sh	elif vb_is_placeholder "$vb"; then	elif false && vb_is_placeholder "$vb"; then	tests/scripts/taxonomy-lint-dimensions
+na-dash-passes	scripts/taxonomy-lint.sh	(—|-|:)?[[:space:]]*|tbd	(-|:)?[[:space:]]*|tbd	tests/scripts/taxonomy-lint-dimensions
 empty-dim-passes	scripts/taxonomy-lint.sh	      if [ -z "$d" ]; then	      if false; then	tests/scripts/taxonomy-lint-dimensions
 topology-fail-passes	scripts/taxonomy-lint.sh	  if [ "$rc" -ne 0 ]; then	  if false; then	tests/scripts/taxonomy-lint-dimensions
 missing-quality-exit1	scripts/taxonomy-lint.sh	  if [ "$rc" -eq 2 ]; then	  if false; then	tests/scripts/taxonomy-lint-dimensions
