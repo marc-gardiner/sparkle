@@ -467,6 +467,7 @@ flowchart LR
     Eff --> Lens["quality-lenses.sh --inject<br/>which context/lenses/ the standards agent gets"]
     Eff --> Ev["quality-evidence.sh<br/>one evidence line per dimension per phase"]
     Eff --> CI["quality-ci.sh<br/>.github/workflows/sparkle-quality-per-pr.yml"]
+    CI --> CIV["sparkle-verdict job<br/>Sparkle at its release tag runs --verdict"]
 
     Lens --> C7["commit-guard.sh C7<br/>every lens was sent"]
     Lens --> C8["commit-guard.sh C8<br/>the report agrees with itself"]
@@ -506,8 +507,11 @@ what ignite proposes. Ignite's last step shows the first profile with that list 
 config file is never a reading, so it marks nothing as met. `quality-profile.sh --verdict` is the one
 yes-or-no answer: exit 0 when every counted `enforce` dimension meets its target with a fresh
 reading, exit 1 naming each one that does not. A project with no evidence line yet gets exit 0,
-"nothing measured yet — verdict not applied". It can be run as a CI step; the generated workflow
-does not run it yet (how Sparkle's scripts reach a runner is open, `docs/quality-programme-design.md` § 30).
+"nothing measured yet — verdict not applied". The generated workflow runs it on
+every pull request: its `sparkle-verdict` job checks Sparkle out a second time, pinned at the
+release tag of the version that wrote the file (`v<version>`, tagged on each release's merge to
+main), with the project's `SPARKLE_TOKEN` secret, and `scripts/quality-ci-verdict.sh` lays the pull
+request's task file over the metadata branch (`docs/quality-programme-design.md` § 34).
 
 ---
 

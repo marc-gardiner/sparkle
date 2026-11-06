@@ -23,7 +23,9 @@
 # Which files: every .yml and .yaml directly under the workflows directory (GitHub reads only
 # those). The generated sparkle-quality-*.yml files ARE read: they are meant to run exactly
 # Step 7's commands, so a line there that Step 7 did not run means their commands went stale,
-# which their own --check cannot see.
+# which their own --check cannot see. Their sparkle-verdict job is skipped: it runs Sparkle's
+# own verdict from a pinned Sparkle checkout (docs/quality-programme-design.md § 34), never a
+# project check Step 7 could run, so listing it would add the same lines to every phase.
 # A `uses:` step (an action) is not a `run:` command and is not listed.
 #
 # Usage:
@@ -86,7 +88,7 @@ function content(line, ind, blank,   text) {
   if (buf == "") { buf = text; bufln = FNR } else buf = buf " " text
 }
 BEGIN { ci = -1 }
-FNR == 1 { finish(); fname = FILENAME }
+FNR == 1 { finish(); fname = FILENAME; gen = (FILENAME ~ /(^|\/)sparkle-quality-[^\/]*$/); skipjob = 0 }
 {
   sub(/\r$/, "")
   line = $0
@@ -96,6 +98,9 @@ FNR == 1 { finish(); fname = FILENAME }
     if (blank || ind > kc) { content(line, ind, blank); next }
     finish()
   }
+  # A generated file's sparkle-verdict job is Sparkle's own step, not a project check (§ 34).
+  if (gen && line ~ /^  [A-Za-z0-9_-]+:[ \t]*$/) { k = line; gsub(/[ :\t]/, "", k); skipjob = (k == "sparkle-verdict") }
+  if (skipjob) next
   if (!match(line, /^ *(- +)?run:([ \t]|$)/)) next
   pre = substr(line, 1, RLENGTH)
   kc = index(pre, "run:") - 1

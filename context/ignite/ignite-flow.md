@@ -909,7 +909,7 @@ Files created/updated:
     - agent-rules/ + _learned/ - Rule files (empty) + continuous-learning dir
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
-    - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]
+    - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
     - sparkle:* PR labels    - Provisioned (6) [or: skipped — no PR CLI]
     - Init PR: [URL]         - [sparkle:ignite] → <metadata_branch>

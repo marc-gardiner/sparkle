@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-33 and 35-37; § 28 keeps the report and § 32 checks it). What
+the At a glance table below (§§ 14-37; § 28 keeps the report and § 32 checks it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -50,6 +50,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 31 | Licence compliance, read from the SBOM (Wave 3a, decided 2026-11-06) | `scripts/licence-scan.sh` counts dependencies whose CycloneDX licence the `quality.md` allow-list does not allow, per phase when a dependency file changed; the verifier builds the SBOM. Ignite now recommends every off-by-default dimension that has a checker, a target and a per-phase reading, and fits (§ 31) |
 | 32 | The standards report check (Wave 3a, decided 2026-11-06) | `scripts/standards-report-check.sh` holds § 28's rules over the kept report; Step 8a runs it when the agent returns (one re-dispatch, then the human), and commit-guard C8 on the phase's last standards report. It also runs `glossary-lint.sh`, closing § 27's gap (§ 32) |
 | 33 | Structure readings per phase (Wave 3a, decided 2026-11-06) | `quality-evidence.sh` runs `structure-scan.sh --per-file` itself and records how many changed source files the phase took over the line or import limit, or grew while over; the agent's readability count is no longer a reading (§ 33) |
+| 34 | Sparkle on the CI runner, and the verdict step (Wave 3c, decided 2026-11-06) | The generated workflow's `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` secret, and runs `--verdict` with the pull request's task file; every release is tagged on its merge to main, and `--check` gains QC8 (the job) and QC9 (a stale pin) (§ 34) |
 | 35 | Latency, read from a declared command (Wave 3a, decided 2026-11-06) | The verifier runs `scripts/latency-apdex.sh` at Step 7 on an API phase: the command `technology.md` declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and Step 10 recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ 35) |
 | 36 | Diff coverage per phase (Wave 3a, decided 2026-11-06) | With `diff-coverage` on, Step 7's test command is the project's coverage command, run through `scripts/diff-coverage.sh`, which reads its LCOV or Cobertura report against the phase's changed lines and keeps the reading; the evidence line reads it from there. A ratio, default 0.8, off by default (§ 36) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
@@ -1820,6 +1821,173 @@ Further calls, not on the list above:
   with the findings. `agents/build-standards-agent.md` does not change.
 - **Tested** in real repos: `tests/scripts/structure-scan.test.sh` (the `--per-file` cases) and
   `tests/scripts/quality-evidence-structure.test.sh`. `tests/mutants/structure-readings.tsv`
+
+## 34. Sparkle on the CI runner, and the verdict step (decided 2026-11-06, Wave 3c)
+
+The roadmap item asked for § 25 D4's step in the workflow `scripts/quality-ci.sh` writes: the
+pull request's task file as `--task`, a full fetch with the metadata branch, and a `--check`
+rule for the step. The first attempt (§ 30) found what stopped it: nothing puts Sparkle's scripts
+on a runner. The plugin's repository is private and had no tags, the installed copy is a folder
+named by version rather than a git checkout, and `quality-profile.sh` needs several sibling
+files. § 30 laid out four ways to get them there. **Built (19.15.0):** the step, the way to reach
+Sparkle, the release tags, and two `--check` rules.
+
+Decided 2026-11-06 (Marc):
+
+- **D1. A pinned second checkout and a token** (§ 30's option A). The generated workflow checks
+  `marc-gardiner/sparkle` out a second time with `actions/checkout`'s `repository`, `ref` and
+  `path` inputs, `ref` being the release tag of the Sparkle that generated the file. The default
+  token "is scoped to the current repository, so if you want to checkout a different repository
+  that is private" the step needs a personal access token as `token`
+  ([actions/checkout](https://github.com/actions/checkout)); GitHub's own page says the same of
+  `GITHUB_TOKEN`: "The token's permissions are limited to the repository that contains your
+  workflow" ([GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token)).
+  So the token comes from a repository secret. *Why:* one copy of Sparkle's code, at a version a
+  reader can name, and the same answer Wave 3b item 1b needs (D3).
+- **D2. Every release gets a git tag, and a stale pin fails `--check`.** A file generated by
+  Sparkle 19.8.0 pins `v19.8.0`; once the project runs a later Sparkle, `--check` says so (QC9),
+  and `/sparkle:doctor` C18 with it.
+- **D3. This is also Wave 3b item 1b's answer** to "Sparkle at the pinned version on the
+  runner". 1b stays deferred (§ 17); when it reopens, its jobs check Sparkle out the same way.
+
+The job the file gains, beside `project-checks` (from a project whose metadata branch is `main`):
+
+```yaml
+  sparkle-verdict:
+    name: Sparkle verdict (does the project sparkle?)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the SPARKLE_TOKEN secret
+        env:
+          SPARKLE_TOKEN: ${{ secrets.SPARKLE_TOKEN }}
+        run: |
+          if [ -z "$SPARKLE_TOKEN" ]; then
+            echo "The SPARKLE_TOKEN repository secret is not set, ..." >&2
+            exit 1
+          fi
+      - name: Sparkle at v19.8.0
+        uses: actions/checkout@v4
+        with:
+          repository: marc-gardiner/sparkle
+          ref: v19.8.0
+          path: .sparkle-plugin
+          token: ${{ secrets.SPARKLE_TOKEN }}
+          persist-credentials: false
+      - name: verdict
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash .sparkle-plugin/scripts/quality-ci-verdict.sh --ref main --base "$BASE_REF"
+```
+
+`--check` gains two rules. **QC8 verdict:** the job is there, its project checkout has
+`fetch-depth: 0`, it checks the secret before using it, it checks Sparkle out from
+`marc-gardiner/sparkle` with the secret as its token, and it runs the verdict on the metadata
+branch `.sparkle/sparkle-config.md` names today. **QC9 pin:** its `ref:` is `v<this Sparkle's
+version>`. QC3 already fails a hand edit; these two catch what keeps a valid body hash: a file
+an older Sparkle wrote (no job, or an older pin), and a metadata branch renamed since.
+
+Further calls:
+
+- **My call; flagged.** The tag is `v<plugin.json version>`, and nobody makes it by hand:
+  `.github/workflows/release-tag.yml` runs `.github/scripts/release-tag.sh` on every push to
+  main, which pushes `v<version>` at HEAD when origin has no such tag. A version already tagged
+  is left alone, so the tag marks the first commit on main that carried the version, and a later
+  docs change that does not bump it moves nothing. A tag is never moved or deleted. Pushing a tag
+  writes the repository's contents, whose permission row reads "Work with the contents of the
+  repository … `contents: write` allows the action to create a release"
+  ([workflow syntax, `permissions`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions)),
+  so that workflow alone asks for `contents: write`. The tag starts no other workflow, because
+  "events triggered by the `GITHUB_TOKEN` will not create a new workflow run"
+  ([GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token)), and none
+  listens for tags anyway. The tag is lightweight: an annotated one needs a tagger identity on the
+  runner and tells a pinning project nothing more.
+- **My call; flagged.** The secret is `SPARKLE_TOKEN`: a fine-grained personal access token,
+  repository access "Only select repositories" with `marc-gardiner/sparkle`, and the `contents`
+  repository permission at `read`
+  ([managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)).
+  It is stored with `gh secret set SPARKLE_TOKEN`
+  ([using secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)).
+  The same page lists, among fine-grained tokens' limitations, "Using fine-grained personal access
+  token to contribute to repositories where the user is an outside or repository collaborator": a
+  project owned by someone who only collaborates on `marc-gardiner/sparkle` needs a classic token
+  with the `repo` scope, which reaches every repository that person can. Marc owns the
+  repository, so it does not arise yet; making the repository public (§ 30's option C) is what
+  removes the secret altogether.
+- **My call; flagged.** A missing secret fails the job, by name. "If a secret has not been set,
+  the return value of an expression referencing the secret" is an empty string
+  ([using secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)),
+  so a step before Sparkle's checkout tests it and exits 1 with a message naming `SPARKLE_TOKEN`,
+  the token it needs and `gh secret set`. A verdict that cannot run is not a pass. The test sits in
+  its own `run:` step because "Secrets cannot be directly referenced in `if:` conditionals" (same
+  page). A pull request from a fork fails the same way: "With the exception of `GITHUB_TOKEN`,
+  secrets are not passed to the runner" for a fork's workflow (same page), and the message says so.
+- **My call; flagged.** The secret is checked out with `persist-credentials: false`. By default
+  the action configures "the token or SSH key with the local git config"
+  ([actions/checkout](https://github.com/actions/checkout)); the verdict only reads files, so the
+  token does not need to outlive the checkout. Its folder, `.sparkle-plugin`, sits inside the
+  project's checkout, because `path` is a "Relative path under $GITHUB_WORKSPACE" (same page). It
+  is untracked there, and the verdict reads only git refs and `--task`.
+- **My call; flagged.** Finding the task file is a script, `scripts/quality-ci-verdict.sh`, not
+  shell written into the YAML. The runner has Sparkle checked out anyway, and a script can be
+  tested in a real repository (`tests/scripts/quality-ci-verdict.test.sh`). It runs `git diff
+  --name-only --no-renames --diff-filter=AM <base>...HEAD -- '.sparkle/tasks/*.md'`: the task files
+  the pull request adds or changes against its base, never one the base gained since. One file is
+  `--task`. None, or more than one, gives no `--task`, the verdict reads the metadata branch alone,
+  and the names are printed. A renamed file counts as added (`--no-renames`); a deleted one does
+  not count. The base is `github.base_ref`, "The `base_ref` or target branch of the pull request"
+  ([contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)),
+  passed in an environment variable rather than written into the script text, since "Certain
+  contexts should be treated as untrusted input" (same page). It is there because `fetch-depth:
+  0` fetches "all history for all branches and tags"
+  ([actions/checkout](https://github.com/actions/checkout)), which `quality-profile.sh` needs
+  anyway (it refuses a shallow clone).
+- **My call; flagged.** The metadata branch is read when the file is generated, from
+  `.sparkle/sparkle-config.md` in the working tree, by `lib/metadata-branch.sh`'s
+  `mb_config_key`, inside one function, `metadata_branch` in `scripts/quality-ci.sh`. The working
+  tree, not HEAD: `/sparkle:ignite` generates the file before its init commit, and the generator
+  reads `quality.md` from the working tree too. With no plain branch name there, both modes exit 2
+  (doctor C18 reads that as "could not run", never a pass). It is written into the step as
+  `--ref <branch>`, and QC8 compares it with the config each time.
+- **My call; flagged.** On the runner both branches are resolved to commit ids with
+  `mb_commit` (`origin/<branch>` first) before the profile runs. A `pull_request` run "checks out
+  in detached HEAD mode" ([actions/checkout](https://github.com/actions/checkout)) with no local
+  branch, so `--ref main` alone would not resolve. Nothing the step runs calls `mb_name`
+  (`quality-profile.sh` does not, and `quality-evidence.sh --render` does not), so it never needs
+  `origin/HEAD`, which the action's README does not say it sets; the step adds no `git remote
+  set-head`.
+- **My call; flagged.** The verdict is a second job, not more steps in `project-checks`. A pull
+  request then shows "the project's checks" and "the sparkle verdict" as two results, a missing
+  secret never hides a failing test, and QC7 reads `project-checks` as before.
+- **My call; flagged.** `scripts/ci-parity.sh` skips the generated file's `sparkle-verdict` job. It
+  is Sparkle's own step, which Step 7 never runs, so listing it would put the same five lines in
+  front of the human at every phase gate. A job of that name in a workflow the project wrote is
+  still listed.
+- **My call; flagged.** The job uses `actions/checkout@v4`, as § 17 decided for `project-checks`.
+  The action's README now shows a later major version in its examples; moving both jobs is one
+  edit to the generator, left to its own change.
+- **Lens 3, declared.** The generated file was GitHub Actions only already (§ 17); this adds a
+  GitHub-hosted private repository and a GitHub personal access token. That is a deliberate trade:
+  the alternative, copying Sparkle's scripts into every project (§ 30's option B), is a
+  distribution mechanism of its own. The seam is `scripts/quality-ci.sh`'s `SPARKLE_REPO`, `SECRET`
+  and `PLUGIN_DIR` and its `verdict_job`; `scripts/quality-ci-verdict.sh` is plain git and runs on
+  any CI that has both checkouts.
+- **Order.** Without § 30's rule (nothing measured yet, the verdict is not applied), the job
+  would fail every pull request of a project that has not yet closed a measured task, as § 25 D4
+  warned. That rule shipped first, in 19.8.0, so such a project's job passes with the line
+  `nothing measured yet — verdict not applied`.
+- **Tested in a real repo**: `tests/scripts/quality-ci.test.sh` (the job, QC8 and QC9),
+  `tests/scripts/quality-ci-verdict.test.sh` (a detached clone with no local branch, as a
+  `pull_request` run has it), `tests/github/release-tag.test.sh` (a bare origin),
+  `tests/scripts/ci-parity.test.sh` and `tests/context/ignite-ci.test.sh`.
+  `tests/mutants/ci-verdict-step.tsv` breaks each rule.
+
+**By hand, once (Marc).** Create the token and set the secret in each project that runs the
+generated workflow. The release tags need nothing: the first push to main after this lands tags
+its version. If that run fails or Actions is off, tag the release commit yourself:
+`git push origin <commit>:refs/tags/v<version>`.
 
 ## 35. Latency, read from a declared command (decided 2026-11-06, Wave 3a)
 

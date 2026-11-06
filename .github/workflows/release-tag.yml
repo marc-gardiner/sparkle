@@ -1,0 +1,22 @@
+name: release-tag
+
+# Every Sparkle release gets a git tag, v<.claude-plugin/plugin.json version>, so a project's
+# generated CI (scripts/quality-ci.sh) can check Sparkle out at the version that generated it
+# (docs/quality-programme-design.md § 34). On each push to main, .github/scripts/release-tag.sh
+# pushes that tag at HEAD when origin has none yet; a version already tagged is left alone.
+# Pushing a tag writes the repository's contents, so this workflow alone asks for
+# contents: write.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/scripts/release-tag.sh
