@@ -432,3 +432,18 @@ $id	$p
     done < <(list_items "${CHECKER_OF[$id]}")
   done
   if [ -z "$bad" ]; then _ok; else _no "registry and default-gates.tsv disagree" "$bad"; fi
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# --- BUG-156 (the registry side) -------------------------------------------------------
+# The shared parser now reads `dimensions: []` as a present, empty list (BUG-156, tested in
+# quality-topology-check.test.sh). The registry must still have entries: Q1 fails an empty one.
+
+t "BUG-156 control: a registry whose list is 'dimensions: []' still fails Q1"
+  R=$(mk_root)
+  printf 'dimensions: []\n' > "$R/context/quality-registry.yaml"
+  run_check "$R"
+  expect_exit 1
+  expect_out "Q1 shape"

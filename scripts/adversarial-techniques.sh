@@ -72,8 +72,10 @@ git -C "$REPO" rev-parse --verify --quiet "$BASE^{commit}" >/dev/null || die "ba
 [ -f "$TASK" ] || die "task file not found: $TASK"
 
 # Read at the top level, so a failed git call stops the script rather than looking
-# like a diff with nothing in it.
-DIFF=$(git -C "$REPO" -c core.quotePath=false diff --no-color --no-ext-diff --no-renames -U0 "$BASE" --) \
+# like a diff with nothing in it. The a/ and b/ prefixes are pinned, like the colour and the
+# external diff: the walker below drops two characters from each path, and a repo setting
+# diff.noprefix or diff.srcPrefix/dstPrefix would otherwise turn clients/x.py into ients/x.py (BUG-151).
+DIFF=$(git -C "$REPO" -c core.quotePath=false diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --no-renames -U0 "$BASE" --) \
   || die "git diff failed against $BASE"
 UNTRACKED=$(git -C "$REPO" -c core.quotePath=false ls-files --others --exclude-standard) \
   || die "git ls-files failed"

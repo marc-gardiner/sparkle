@@ -927,3 +927,131 @@ t "delivery: the no-spec path judges its lenses the same way, and --render accep
   run_qe --render "$T"
   expect_exit 0
   expect_out "lens not delivered to the agent"
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# The phase block exactly as context/build-steps/step10-memory.md § The Trust Ledger block
+# draws it, comments included. $1 is the adversarial guard line's tail after `guard: `, $2 the
+# standards line's llm_security value.
+bh_ledger_block() {
+  printf '# demo\n\n## Trust Ledger\n\n```yaml\n'
+  printf -- '- phase: 1\n'
+  printf '  verifier: {tests: 4/4, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}\n'
+  printf '  standards: {rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0, api_security: n/a, llm_security: %s, functional_completeness: pass, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: pass}   # a lens the loader skipped: its field left out\n' "$2"
+  printf '  adversarial:\n'
+  printf '    mutation: "3/3 killed on phase diff"   # or "n/a — <reason>"\n'
+  printf '    guard: %s\n' "$1"
+  printf '  deliberately_not_tested: []\n'
+  printf '  phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers\n'
+  printf '```\n'
+}
+
+# bh_task_repo <guard-tail> <llm_security> -- a repo whose baseline commit holds the task file.
+bh_task_repo() {
+  local d
+  d=$(mk_repo qe-bh)
+  mkdir -p "$d/.sparkle/tasks"
+  bh_ledger_block "$1" "$2" > "$d/.sparkle/tasks/demo.md"
+  { git -C "$d" add -A; git -C "$d" commit -qm "task file"; } >/dev/null 2>&1
+  printf '%s' "$d"
+}
+
+# bh_run_qe <repo> <args>... -- runs the script from the repo root, as build Step 10 does.
+bh_run_qe() {
+  local d="$1"; shift
+  OUTPUT=$(cd "$d" && bash "$QE" "$@" 2>&1)
+  STATUS=$?
+}
+
+# --- BUG-150 ---------------------------------------------------------------------------
+# step10-memory.md's block shows `guard: pass   # scripts/adversarial-guard.sh's result ...`.
+# The awk kv() read a value up to the next `,` or `}`, so the YAML comment became part of the
+# value; test-effectiveness then refused 'pass   # scripts/...' as "not a reading" and the
+# whole script exited 1, writing nothing. kv() now drops a trailing comment.
+
+t "BUG-150: a guard line carrying the documented trailing comment is read as its value"
+  repo=$(bh_task_repo "pass                   # scripts/adversarial-guard.sh's result at Step 8b (n/a — <reason> if 8b did not run)" "n/a")
+  bh_run_qe "$repo" .sparkle/tasks/demo.md 1
+  expect_exit 0
+  OUTPUT=$(cat "$repo/.sparkle/tasks/demo.md")
+  expect_out "test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass"
+
+t "BUG-150 control: a guard line with no comment is read as its value"
+  repo=$(bh_task_repo "pass" "n/a")
+  bh_run_qe "$repo" .sparkle/tasks/demo.md 1
+  expect_exit 0
+  OUTPUT=$(cat "$repo/.sparkle/tasks/demo.md")
+  expect_out "test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass"
+
+# --- BUG-153 ---------------------------------------------------------------------------
+# phase_files listed the phase's files with `git diff --name-only HEAD` and `git ls-files
+# --others`, under git's default core.quotePath=true. A non-ASCII name came back quoted and
+# octal-escaped ("src/caf\303\251.py"), so scripts/llm-surface.sh was handed a path that does
+# not exist and said no: the llm-security line read `skipped` although the change imports an
+# LLM SDK. Both listings are now NUL-separated (-z), as commit-guard C7 reads them.
+
+t "BUG-153: an untracked non-ASCII file importing an LLM SDK makes llm-security apply"
+  repo=$(bh_task_repo "pass" "n/a")
+  mkdir -p "$repo/src"
+  printf 'import anthropic\n' > "$repo/src/caf"$'\xc3\xa9'".py"
+  bh_run_qe "$repo" .sparkle/tasks/demo.md 1
+  expect_exit 0
+  OUTPUT=$(grep 'llm-security |' "$repo/.sparkle/tasks/demo.md")
+  expect_out "llm-security | enforce | context/lenses/llm-security.md | - | 0 | not covered — the agent answered n/a for a lens that applies"
+
+t "BUG-153: a tracked non-ASCII file changed to import an LLM SDK makes llm-security apply"
+  repo=$(bh_task_repo "pass" "n/a")
+  mkdir -p "$repo/src"
+  printf 'x = 1\n' > "$repo/src/caf"$'\xc3\xa9'".py"
+  { git -C "$repo" add -A; git -C "$repo" commit -qm "plain module"; } >/dev/null 2>&1
+  printf 'import anthropic\n' > "$repo/src/caf"$'\xc3\xa9'".py"
+  bh_run_qe "$repo" .sparkle/tasks/demo.md 1
+  expect_exit 0
+  OUTPUT=$(grep 'llm-security |' "$repo/.sparkle/tasks/demo.md")
+  expect_out "llm-security | enforce | context/lenses/llm-security.md | - | 0 | not covered — the agent answered n/a for a lens that applies"
+
+t "BUG-153 control: the same file under an ASCII name makes llm-security apply"
+  repo=$(bh_task_repo "pass" "n/a")
+  mkdir -p "$repo/src"
+  printf 'import anthropic\n' > "$repo/src/plain.py"
+  bh_run_qe "$repo" .sparkle/tasks/demo.md 1
+  expect_exit 0
+  OUTPUT=$(grep 'llm-security |' "$repo/.sparkle/tasks/demo.md")
+  expect_out "llm-security | enforce | context/lenses/llm-security.md | - | 0 | not covered — the agent answered n/a for a lens that applies"
+
+# --- BUG-159 ---------------------------------------------------------------------------
+# --render printed a dimension's string once with ", every phase" when all its strings were
+# alike, counting the phases the DIMENSION appears in rather than the task's phases. A
+# dimension recorded in phases 1 and 2 but absent from phase 3 (the topology changed between
+# phases) was printed "pass, every phase" under "3 phase(s)", and NOT COVERED said nothing
+# about phase 3. It is now listed phase by phase, with a Not covered line for phase 3.
+
+bh_render_fixture() {
+  local p
+  printf '# t\n\n## Trust Ledger\n\n'
+  for p in 1 2 3; do
+    printf -- '- phase: %s\n  quality:   # dimension | mode | checker | measured | threshold | result\n' "$p"
+    printf '    - regression-safety | enforce | agents/build-verifier-agent.md | 0 | 0 | pass\n'
+    [ "$p" -lt 3 ] && printf '    - accessibility | enforce | agents/e2e-walker-agent.md | 0 | 0 | pass\n'
+    printf '  quality_off_by_default: 36\n  phase_gate: {verdict: approved}\n'
+  done
+}
+
+t "BUG-159: a dimension missing from one phase is not reported as passing every phase"
+  f="$TEST_TMP/render-159.md"
+  bh_render_fixture > "$f"
+  run_cmd bash "$QE" --render "$f"
+  expect_exit 0
+  expect_no_out "agents/e2e-walker-agent.md — 0 vs 0: pass, every phase"
+  expect_out '  - `accessibility` (enforce) — agents/e2e-walker-agent.md — phase 1: 0 vs 0: pass; phase 2: 0 vs 0: pass'
+  expect_out '- `accessibility` — no evidence line in phase 3.'
+
+t "BUG-159 control: a dimension in every phase is still grouped as every phase"
+  f="$TEST_TMP/render-159c.md"
+  bh_render_fixture > "$f"
+  run_cmd bash "$QE" --render "$f"
+  expect_exit 0
+  expect_out "agents/build-verifier-agent.md — 0 vs 0: pass, every phase"
+  expect_no_out '- `regression-safety` — no evidence line'

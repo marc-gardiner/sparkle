@@ -109,7 +109,8 @@ fi
 
 # --- 1. Opt-in: read universe_path -------------------------------------------------
 #
-# Accepts the template's `- **universe_path**: <path>` and plain `universe_path: <path>`.
+# Accepts the template's `- **universe_path**: <path>`, `- **universe_path:** <path>` and plain
+# `universe_path: <path>`.
 # A trailing `# comment` and surrounding quotes are stripped; the first match wins.
 UNIVERSE=""
 if [ -f "$CONFIG" ]; then
@@ -119,7 +120,8 @@ if [ -f "$CONFIG" ]; then
   if [ -n "$line" ]; then
     val=${line#*:}
     val=${val%%#*}
-    val=$(printf '%s' "$val" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+    # `**universe_path:** <path>` (the colon inside the bold) leaves the closing ** (BUG-157).
+    val=$(printf '%s' "$val" | sed -E 's/^[[:space:]]*\*\*//; s/^[[:space:]]+//; s/[[:space:]]+$//')
     case "$val" in
       \"*\") val=${val#\"}; val=${val%\"} ;;
       \'*\') val=${val#\'}; val=${val%\'} ;;

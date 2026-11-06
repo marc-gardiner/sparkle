@@ -135,7 +135,7 @@ if [ "$PROPOSING" = 1 ]; then
     fi
   done
   # What the probe found the project already covers: id -> its paths, comma-separated (§ 26).
-  declare -A COV_BY
+  declare -A COV_BY=()   # assigned, so ${#COV_BY[@]} is 0 under set -u, not unbound (BUG-160)
   add_covered() {
     taxonomy_in_list "$1" QUALITY_IDS \
       || die "--covered: unknown dimension '$1' — the ids are taxonomy://QUALITY_DIMENSIONS"

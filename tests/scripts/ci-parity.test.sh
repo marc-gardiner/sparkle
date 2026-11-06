@@ -264,3 +264,34 @@ t "wiring: build Step 7 says the ci: line is report-only"
 t "wiring: doctor runs quality-ci.sh --check (C18)"
   grep -qF 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check' "$DOCTOR" && _ok || _no "commands/doctor.md does not run the validator"
   grep -qF 'C18 generated CI' "$DOCTOR" && _ok || _no "C18 missing from doctor's output format"
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# --- BUG-158 ---------------------------------------------------------------------------
+# A quoted `run:` value followed by a YAML comment, `- run: "npm test" # unit tests`, means
+# `npm test`. The parser saw a quote at the start but not at the end of the line, took the value
+# for a quoted scalar running onto later lines, and kept `npm test" # unit tests` as the
+# command: ci-parity then reported a command Step 7 did run as "not run".
+
+t "BUG-158: a double-quoted run value with a trailing comment matches the command Step 7 ran"
+  w=$(mktemp -d "$TEST_TMP/wf158.XXXXXX")
+  printf 'jobs:\n  t:\n    steps:\n      - run: "npm test" # unit tests\n      - run: npm run lint\n' > "$w/ci.yml"
+  run_cmd bash "$PARITY" --workflows "$w" --ran "npm test" --ran "npm run lint"
+  expect_exit 0
+  expect_out "ci: 0 of 2 workflow command(s) not run by Step 7"
+
+t "BUG-158: a single-quoted one does too, and a # inside the quotes stays in the command"
+  w=$(mktemp -d "$TEST_TMP/wf158.XXXXXX")
+  printf "jobs:\n  t:\n    steps:\n      - run: 'echo a # b' # say it\n" > "$w/ci.yml"
+  run_cmd bash "$PARITY" --workflows "$w" --ran "echo a # b"
+  expect_exit 0
+  expect_out "ci: 0 of 1 workflow command(s) not run by Step 7"
+
+t "BUG-158 control: a quoted run value with no comment matches"
+  w=$(mktemp -d "$TEST_TMP/wf158.XXXXXX")
+  printf 'jobs:\n  t:\n    steps:\n      - run: "npm test"\n      - run: npm run lint # lint\n' > "$w/ci.yml"
+  run_cmd bash "$PARITY" --workflows "$w" --ran "npm test" --ran "npm run lint"
+  expect_exit 0
+  expect_out "ci: 0 of 2 workflow command(s) not run by Step 7"

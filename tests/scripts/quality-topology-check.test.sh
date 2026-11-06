@@ -579,3 +579,66 @@ t "usage: --covered with a quality.md is refused"
     mode: off"
   run_check "$Q" --covered diff-coverage=.coveragerc
   expect_exit 2
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# --- BUG-156 ---------------------------------------------------------------------------
+# QT1 promises "the file has a `dimensions:` list (it may be empty)", but the shared parser
+# (scripts/lib/quality-registry-parse.awk) only opened the list on a line that was exactly
+# `dimensions:` plus spaces. `dimensions: []` (YAML's own empty list) and `dimensions:   # none
+# yet` read as no list at all, so QT1 failed, and with it every reader that runs the check.
+
+t "BUG-156: 'dimensions: []' is an empty topology and passes"
+  q="$TEST_TMP/q156a.md"; printf 'dimensions: []\n' > "$q"
+  run_check "$q"
+  expect_exit 0
+
+t "BUG-156: 'dimensions:' followed by a comment is an empty topology and passes"
+  q="$TEST_TMP/q156b.md"; printf 'dimensions:   # none yet\n' > "$q"
+  run_check "$q"
+  expect_exit 0
+
+t "BUG-156: entries under a commented 'dimensions:' are still read and checked"
+  q="$TEST_TMP/q156d.md"; printf 'dimensions:   # chosen 2026-11\n  - id: nope\n    mode: enforce\n' > "$q"
+  run_check "$q"
+  expect_exit 1
+  expect_out "QT3 id"
+
+t "BUG-156 control: a bare 'dimensions:' passes"
+  q="$TEST_TMP/q156c.md"; printf 'dimensions:\n' > "$q"
+  run_check "$q"
+  expect_exit 0
+
+t "BUG-156 control: a file with no dimensions: key still fails QT1"
+  q="$TEST_TMP/q156e.md"; printf '# nothing here\n' > "$q"
+  run_check "$q"
+  expect_exit 1
+  expect_out "QT1 shape"
+
+# --- BUG-160 ---------------------------------------------------------------------------
+# `--propose <surfaces>` with no `--covered` (the call context/ignite/quality-topology.md makes
+# whenever the probe printed `covered: (none)`) read `${#COV_BY[@]}` on an associative array
+# declared but never assigned. Under `set -u` that is an unbound variable: bash abandoned the
+# --propose block before its `exit 0` and ran the file check, so the paste-ready proposal was
+# followed by a VERDICT line, and the exit code was the cwd's quality.md's.
+
+t "BUG-160: --propose with no --covered prints only the proposal and ignores the cwd's quality.md"
+  d=$(mktemp -d "$TEST_TMP/prop.XXXXXX")
+  mkdir -p "$d/.sparkle"
+  printf 'dimensions:\n  - id: nope\n    mode: enforce\n' > "$d/.sparkle/quality.md"
+  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose ui 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "  - id: accessibility"
+  expect_no_out "VERDICT"
+  expect_no_out "unbound variable"
+
+t "BUG-160 control: with --covered the same call prints only the proposal"
+  d=$(mktemp -d "$TEST_TMP/prop.XXXXXX")
+  mkdir -p "$d/.sparkle"
+  printf 'dimensions:\n  - id: nope\n    mode: enforce\n' > "$d/.sparkle/quality.md"
+  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose ui --covered diff-coverage=.coveragerc 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "  - id: accessibility"
+  expect_no_out "VERDICT"

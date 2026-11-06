@@ -400,3 +400,51 @@ t "V13: --verdict and --rows are two different questions: usage error (exit 2)"
 run_qp "$r4" --ref dev --verdict --rows
 expect_exit 2
 expect_out "--verdict"
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# --- BUG-152 ---------------------------------------------------------------------------
+# The profile orders the metadata branch's task files by the newest commit that touched each,
+# and used to give any file the log did not show the NEWEST rank. In a shallow clone
+# (actions/checkout's default fetch-depth is 1) the log has one grafted root commit listing
+# every file, so every task tied and the path decided: the alphabetically last task became
+# "the newest reading". Here the really-newest task, a-new, failed regression-safety and the
+# older z-old passed it: a full clone says below, a shallow one said met, and --verdict would
+# have said the project sparkles. The script now refuses a shallow history (exit 2) and says
+# how to fetch it in full.
+
+mk_shallow_src() {
+  local d s m r spec
+  d=$(mk_repo profile-shallow)
+  git -C "$d" branch -M meta
+  mkdir -p "$d/.sparkle/tasks"
+  for spec in "z-old 0 pass" "a-new 3 fail"; do
+    read -r s m r <<< "$spec"
+    printf '# %s\n\n## Trust Ledger\n\n- phase: 1\n  quality:   # dimension | mode | checker | measured | threshold | result\n    - regression-safety | enforce | agents/build-verifier-agent.md | %s | 0 | %s\n  quality_off_by_default: 36\n  phase_gate: {verdict: approved}\n' \
+      "$s" "$m" "$r" > "$d/.sparkle/tasks/$s.md"
+    { git -C "$d" add -A; git -C "$d" commit -qm "close $s"; } >/dev/null 2>&1
+  done
+  printf '%s' "$d"
+}
+
+t "BUG-152: a shallow clone is refused (exit 2), saying the metadata branch's full history is needed"
+  src=$(mk_shallow_src)
+  shallow=$(mktemp -d "$TEST_TMP/shallow.XXXXXX")
+  git -C "$shallow" init -q
+  git -C "$shallow" fetch -q --depth 1 "$src" meta:meta 2>/dev/null
+  if [ "$(git -C "$shallow" rev-parse --is-shallow-repository)" != true ]; then
+    STATUS=1 OUTPUT="fixture: the fetch did not make a shallow repository"; expect_exit 0
+  fi
+  run_qp "$shallow" --ref meta --rows
+  expect_exit 2
+  expect_out "full history of the metadata branch"
+  expect_out "git fetch --unshallow"
+  expect_no_out "z-old:phase-1"
+
+t "BUG-152 control: with the full history the newest task's reading counts"
+  src=$(mk_shallow_src)
+  run_qp "$src" --ref meta --rows
+  expect_exit 0
+  expect_out "regression-safety${TAB}enforce${TAB}below${TAB}0.00${TAB}3${TAB}0${TAB}-${TAB}a-new:phase-1"
