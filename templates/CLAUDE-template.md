@@ -25,7 +25,7 @@ when read.
 - **`.sparkle/reflection/<slug>-capture.md`** - Short capture of how the task went, written by `/sparkle:verify`; `/sparkle:close` needs it
 - **`.sparkle/reflection/<slug>-reflection.md`** - Optional deeper review, written by `/sparkle:reflect`
 - **`.sparkle/completed/`** - Completed task close-out docs (`<slug>-*.md`)
-- **`.sparkle/futures-ledger.md`** - One structural reading per closed task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:close`; a threshold crossing opens a roadmap item, never a task
+- **`.sparkle/futures-ledger.md`** - One structural reading per closed task (each component number in its own column, nothing that sums them, and the files that task touched). Append-only. Written by `/sparkle:close`; a threshold crossing opens a roadmap item, never a task
 - **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:close` extracts
 - **`.sparkle/agent-rules-index.md`** - Generated index of `agent-rules/`, written by `/sparkle:rules-index`. Regenerate it rather than hand-editing
 - **`.sparkle/.local/`** - Gitignored advisory cache; never a truth source, safe to delete at any time
