@@ -16,15 +16,18 @@ run_script() {
     "$@"
 }
 
-# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x, and
-# whose sparkle-config.md names the repo's first branch as the metadata branch.
+# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x. The
+# repo's first branch is origin/HEAD (set_origin_head), and its sparkle-config.md names itself
+# as the metadata branch: the name is read there, never from the task branch (§ 29).
 mk_task() {
   local repo base
   repo=$(mk_repo)
   base=$(git -C "$repo" symbolic-ref --short HEAD)
-  git -C "$repo" checkout -qb "task/$1"
   mkdir -p "$repo/.sparkle/tasks"
   printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm config
+  set_origin_head "$repo" "$base"
+  git -C "$repo" checkout -qb "task/$1"
   { printf -- '---\nslug: %s\nfeature: feat-x\n' "$1"
     [ -z "${2:-}" ] || printf '%s\n' "$2"
     printf -- '---\n\n# t\n'; } > "$repo/.sparkle/tasks/$1.md"
@@ -39,6 +42,18 @@ graph_in_tree() {
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: other\n    model: sonnet\n    effort: low\n  - slug: %s\n    model: %s\n    effort: %s\n---\n\n# Feature\n' \
     "$2" "$3" "$4" > "$1/.sparkle/roadmap/feat-x.md"
   git -C "$1" add -A; git -C "$1" commit -qm graph
+}
+
+# default_config <repo> <text> -- commits <text> as the sparkle-config.md on origin/HEAD's
+# branch (where the metadata branch's name is read), then returns to the branch it was on.
+default_config() {
+  local cur def
+  cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
+  def=$(git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD)
+  git -C "$1" checkout -q "$def"
+  printf '%s\n' "$2" > "$1/.sparkle/sparkle-config.md"
+  git -C "$1" add -A; git -C "$1" commit -qm "default config"
+  git -C "$1" checkout -q "$cur"
 }
 
 # graph_on_meta <repo> <slug> <model> <effort> -- the same graph committed on the metadata branch
@@ -133,8 +148,7 @@ t "a graph only on the admin tip is read"
 
 t "a graph only on the metadata branch is read, ahead of the admin tip"
   R=$(mk_task demo)
-  printf 'metadata_branch: dev\n' > "$R/.sparkle/sparkle-config.md"
-  git -C "$R" add -A; git -C "$R" commit -qm config
+  default_config "$R" 'metadata_branch: dev'
   graph_on_branch "$R" dev demo sonnet high
   git -C "$R" checkout -q task/demo
   graph_on_branch "$R" chore/sparkle-admin demo opus high
@@ -163,8 +177,7 @@ t "a CRLF graph gives clean values"
 
 t "an entry with only one of the two fields does not take the other from another graph"
   R=$(mk_task demo)
-  printf 'metadata_branch: dev\n' > "$R/.sparkle/sparkle-config.md"
-  git -C "$R" add -A; git -C "$R" commit -qm config
+  default_config "$R" 'metadata_branch: dev'
   git -C "$R" checkout -qb dev HEAD~1
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\ntasks:\n  - slug: demo\n    model: sonnet\n---\n' > "$R/.sparkle/roadmap/feat-x.md"
@@ -268,3 +281,27 @@ t "BUG-104 control: the same graph on the metadata branch is read"
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "model: opus"
+
+# --- § 29: the metadata branch's name comes from origin/HEAD ------------------------------
+#
+# The name used to come from the checked commit's own sparkle-config.md, so a task commit could
+# point it at a branch holding a graph it made (docs/quality-programme-design.md § 29).
+
+t "§ 29: a task commit that points metadata_branch at a branch it made is not read"
+  R=$(mk_task demo)
+  graph_on_branch "$R" evil demo opus high
+  printf 'metadata_branch: evil\n' > "$R/.sparkle/sparkle-config.md"
+  git -C "$R" add -A; git -C "$R" commit -qm repoint
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+  expect_no_out "model: opus"
+
+t "§ 29: no origin/HEAD fails closed -- exit 1 with a warning that gives the fix"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo opus high
+  git -C "$R" symbolic-ref --delete refs/remotes/origin/HEAD
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+  expect_no_out "model: opus"
+  expect_out "warning: Scout's graph was not read for demo"
+  expect_out "git remote set-head origin --auto"

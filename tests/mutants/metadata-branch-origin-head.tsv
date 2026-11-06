@@ -1,0 +1,15 @@
+# id	file	old	new	filter  -  see tests/mutants.sh. v19.7.1, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 29): the metadata branch's name is read from origin/HEAD's sparkle-config.md, never the commit under check's, and every reader fails closed without it. Each break undoes one rule; the named test must go red.
+name-from-commit-stepdropped	scripts/lib/metadata-branch.sh	"refs/remotes/origin/HEAD^{commit}"	"${REF:-HEAD}^{commit}"	tests/scripts/step-dropped
+name-from-commit-taskmodel	scripts/lib/metadata-branch.sh	"refs/remotes/origin/HEAD^{commit}"	"${REF:-HEAD}^{commit}"	tests/scripts/task-model
+name-from-commit-commitguard	scripts/lib/metadata-branch.sh	"refs/remotes/origin/HEAD^{commit}"	"${REF:-HEAD}^{commit}"	tests/scripts/commit-guard
+name-from-commit-naming	scripts/lib/metadata-branch.sh	"refs/remotes/origin/HEAD^{commit}"	"${REF:-HEAD}^{commit}"	tests/scripts/quality-evidence-naming
+name-from-commit-lib	scripts/lib/metadata-branch.sh	"refs/remotes/origin/HEAD^{commit}"	"${REF:-HEAD}^{commit}"	tests/scripts/lib/metadata-branch
+why-has-no-fix	scripts/lib/metadata-branch.sh	fix="run: git remote set-head origin --auto"	fix=""	tests/scripts/lib/metadata-branch
+bad-name-accepted	scripts/lib/metadata-branch.sh	*[!A-Za-z0-9._/-]*) MB_NAME=""; MB_WHY=	*[!A-Za-z0-9._/-]*) return 0; MB_WHY=	tests/scripts/lib/metadata-branch
+no-name-reads-on-stepdropped	scripts/lib/approved-graph.sh	    [ -n "${AG_REF_IS_METADATA:-}" ] || return 2	    [ -n "${AG_REF_IS_METADATA:-}" ] || true	tests/scripts/step-dropped
+no-name-reads-on-taskmodel	scripts/lib/approved-graph.sh	    [ -n "${AG_REF_IS_METADATA:-}" ] || return 2	    [ -n "${AG_REF_IS_METADATA:-}" ] || true	tests/scripts/task-model
+scout-misses-admin-lost	scripts/lib/approved-graph.sh	    [ -n "${AG_REF_IS_METADATA:-}" ] || return 2	    return 2	tests/scripts/scout-misses
+c6-unread-reads-task-file	scripts/commit-guard.sh	  [ -n "$dropped" ] || [ "$rc" -eq 2 ] || dropped=	  [ -n "$dropped" ] || dropped=	tests/scripts/commit-guard
+c6-unread-silent	scripts/commit-guard.sh	[ -z "$c6_why" ] || add_fail	[ -n "$c6_why" ] || add_fail	tests/scripts/commit-guard
+stepdropped-silent	scripts/step-dropped.sh	  echo "step-dropped: Scout's graph was not read	  : "step-dropped: Scout's graph was not read	tests/scripts/step-dropped
+taskmodel-silent	scripts/task-model.sh	  echo "warning: Scout's graph was not read	  : "warning: Scout's graph was not read	tests/scripts/task-model

@@ -9,8 +9,8 @@ BUG-103-fastpath-paren	hooks/lib/hook-common.sh	"(^|[;&|({\`/]|	"(^|[;&|\`/]|	te
 BUG-103-no-paren-split	hooks/lib/hook-common.sh	      -e 's/\$?\(/\	      -e 's/\$?\(Z/\	tests/hooks/protected-branch-guard
 BUG-103-no-bash-c	hooks/lib/hook-common.sh	      -e "s/${_HOOK_SHELL_C}'([^']*)'/\\1 ( \\4 ) /g" \	      -e "s/^//" \	tests/hooks/hook-common
 BUG-103-no-subshell-pop	hooks/lib/hook-common.sh	      ")") k=${#s_base[@]}	      ")") continue; k=${#s_base[@]}	tests/hooks/protected-branch-guard
-BUG-104-stepdropped	scripts/lib/approved-graph.sh	  for ref in ${AG_REF_IS_METADATA:+"$REF"} ${mb:+	  for ref in "$REF" ${mb:+	tests/scripts/step-dropped
-BUG-104-commitguard	scripts/lib/approved-graph.sh	  for ref in ${AG_REF_IS_METADATA:+"$REF"} ${mb:+	  for ref in "$REF" ${mb:+	tests/scripts/commit-guard
+BUG-104-stepdropped	scripts/lib/approved-graph.sh	    refs=(${AG_REF_IS_METADATA:+"$REF"} "origin/$mb" "$mb")	    refs=("$REF" "origin/$mb" "$mb")	tests/scripts/step-dropped
+BUG-104-commitguard	scripts/lib/approved-graph.sh	    refs=(${AG_REF_IS_METADATA:+"$REF"} "origin/$mb" "$mb")	    refs=("$REF" "origin/$mb" "$mb")	tests/scripts/commit-guard
 BUG-105-current-only	hooks/protected-branch-guard.sh	    b=$(rebase_branch_arg)	    b=""	tests/hooks/protected-branch-guard
 BUG-106-head-only	hooks/secrets-scan-guard.sh	done < <(push_revs "$dir")	done < <(echo HEAD)	tests/hooks/secrets-scan-guard
 BUG-119-needs-upstream	hooks/secrets-scan-guard.sh	    upstream=$(git -C "$dir" rev-parse --verify --quiet '@{u}' 2>/dev/null)	    upstream=$(git -C "$dir" rev-parse --verify --quiet '@{u}' 2>/dev/null) || return 0	tests/hooks/secrets-scan-guard

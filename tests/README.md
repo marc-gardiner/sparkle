@@ -128,6 +128,7 @@ rest still run.
 | `mk_repo_spacey` | same, at a path containing a space |
 | `commit_files <repo> <path>...` | writes and commits the paths together |
 | `write_file <repo> <path> [content]` | writes **without** committing |
+| `set_origin_head <repo> <branch>` | points `origin/HEAD` at the local `<branch>`, where the scripts read the metadata branch's name |
 | `run_guard <args>...` | runs the guard, sets `$STATUS` and `$OUTPUT` |
 | `run_cmd <cmd> <args>...` | same, for any command |
 | `expect_exit` / `expect_out` / `expect_no_out` | `expect_out` is substring, not regex |
