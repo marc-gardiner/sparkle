@@ -3490,7 +3490,9 @@ and writes the workflow only after a human says yes (§ 18). Drift and parity ar
       (`docs/quality-programme-design.md` § 17). The plan, when it reopens: one job per
       `enforce` or `advise` dimension at a CI cadence, each calling the same script or project
       command the build already runs; the "not covered" lines go. First settle how a checker
-      runs from CI: Sparkle at the pinned version on the runner, each script's arguments from
+      runs from CI: Sparkle at the pinned version on the runner (settled 2026-11-06: a second
+      `actions/checkout` at the release tag, with the `SPARKLE_TOKEN` secret, as the verdict job
+      does, `docs/quality-programme-design.md` § 34), each script's arguments from
       the pull request or the schedule, an agent or lens through a model. One file per cadence
       (`sparkle-quality-<cadence>.yml`), with its trigger; an `advise` job never fails the run.
       QC1 and QC6 then expect jobs. Scheduled runs use the
@@ -3521,13 +3523,9 @@ met and fresh, and 1 otherwise, with one `FAIL` line per dimension that is not.
 2b is done (19.5.0, § 26): the probe lists what the project already covers outside Sparkle, and a
 brownfield ignite never proposes those dimensions and ends by showing the first profile.
 
-- [ ] **The verdict in the generated CI.** Add 2a's `quality-profile.sh --verdict` step to the
-      workflow `scripts/quality-ci.sh` writes: the PR's task file as `--task`, a full fetch with
-      the metadata branch, and a `--check` rule for the step. What a project with nothing
-      measured sees is settled and built (19.8.0, § 30 D1: the verdict is not applied).
-      Sparkle reaches the runner by a second `actions/checkout` of its repository at a release
-      tag, with a token secret (§ 30, Marc chose option A on 2026-11-06); every release gets a
-      tag, and `--check` flags a stale pin. Wave 3b item 1b uses the same answer.
+The verdict in the generated CI is done (19.15.0, § 34): its `sparkle-verdict` job checks Sparkle
+out at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` secret, and runs
+`--verdict` with the pull request's task file; `--check` gains QC8 and QC9.
 
 ### Wave 4 — What is left
 

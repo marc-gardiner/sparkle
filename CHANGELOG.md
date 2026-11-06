@@ -110,6 +110,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.15.0] - 2026-11-06
+
+The CI workflow Sparkle generates for a project now asks, on every pull request, whether the
+project sparkles: every dimension it enforces at target and fresh. A second job checks Sparkle out
+at the release tag of the version that wrote the file, using a token the project stores as the
+`SPARKLE_TOKEN` secret, and runs the verdict with the pull request's own task file laid over the
+metadata branch. Every Sparkle release is now tagged automatically, and `--check` says when a
+project's file pins an older Sparkle. `docs/quality-programme-design.md` § 34.
+
+**By hand, once.** In each project that runs the generated workflow, create a fine-grained
+personal access token with read-only Contents access to `marc-gardiner/sparkle` and store it with
+`gh secret set SPARKLE_TOKEN`. The release tag for this version is pushed by the new workflow when
+this release merges to main; if that run fails, push it yourself:
+`git push origin <merge commit>:refs/tags/v19.15.0`.
+
+### Added
+
+- **The verdict job.** `scripts/quality-ci.sh` writes a second job, `sparkle-verdict`, into
+  `.github/workflows/sparkle-quality-per-pr.yml`: the project checked out with `fetch-depth: 0`,
+  a step that fails by name when `SPARKLE_TOKEN` is not set (a fork's pull request included),
+  `marc-gardiner/sparkle` checked out at `v<version>` into `.sparkle-plugin` with that secret as
+  its token and `persist-credentials: false`, and the verdict step. The metadata branch comes from
+  `.sparkle/sparkle-config.md` in the working tree, read when the file is generated.
+- **`scripts/quality-ci-verdict.sh`**, the step the job runs from the pinned checkout. It finds
+  the task file the pull request adds or changes against its base (one becomes `--task`; none, or
+  several, give none, and their names are printed), resolves the metadata branch to a commit (a
+  pull request's runner has no local branch), and exits with `quality-profile.sh --verdict`'s
+  code. `tests/scripts/quality-ci-verdict.test.sh`.
+- **QC8 and QC9 in `quality-ci.sh --check`.** QC8 fails a file with no verdict job, or one whose
+  job lacks the full fetch, the secret check, Sparkle's checkout with the secret, or the verdict on
+  today's metadata branch. QC9 fails a pin that is not this Sparkle's version, as after an
+  upgrade. `/sparkle:doctor` C18 names both.
+- **Release tags.** `.github/workflows/release-tag.yml` runs `.github/scripts/release-tag.sh` on
+  every push to main, which pushes `v<plugin.json version>` at HEAD when origin has no such tag. A
+  tag is never moved. `tests/github/release-tag.test.sh`.
+- `tests/mutants/ci-verdict-step.tsv` breaks each rule above.
+
+### Changed
+
+- **`/sparkle:ignite` shows the secret before it asks.** `context/ignite/quality-topology.md` § 4
+  tells the human, before the write question, that the verdict job needs the `SPARKLE_TOKEN`
+  secret, what token to make and the `gh secret set` command, and the final summary repeats it.
+- **`scripts/quality-ci.sh` needs the metadata branch.** With no plain `metadata_branch` in
+  `.sparkle/sparkle-config.md`, both generating and `--check` exit 2.
+- **`scripts/ci-parity.sh` skips the generated file's `sparkle-verdict` job**: it is Sparkle's own
+  step, not a project check Step 7 could run, so it would add the same lines to every phase gate.
+- ROADMAP.md Wave 3b item 1b records that "Sparkle at the pinned version on the runner" is
+  settled the same way. CLAUDE.md and `docs/technical-guide.md` no longer say the generated
+  workflow does not run the verdict.
+
+### Removed
+
+- ROADMAP.md Phase 87 Wave 3c's "The verdict in the generated CI" item, now built.
+
 ## [19.14.0] - 2026-11-06
 
 A project can now see how much of what each phase wrote its tests actually ran. Turn on the

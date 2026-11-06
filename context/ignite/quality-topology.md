@@ -154,7 +154,8 @@ This runs every time this file runs, whatever § 3's answer was: at setup, and r
 changes `quality.md`. `scripts/quality-ci.sh` writes the GitHub Actions workflow the topology
 asks for into `.github/workflows/` (today one file, `sparkle-quality-per-pr.yml`), starting with
 the commands `/sparkle:build` Step 7 runs, so a pull request is held to the checks each phase
-passed. Like § 3, it only proposes: **nothing is written until the human says yes.**
+passed, and adding the sparkle verdict (`scripts/quality-profile.sh --verdict`) on the metadata
+branch named in `.sparkle/sparkle-config.md`. Like § 3, it only proposes: **nothing is written until the human says yes.**
 
 **a. The commands.** Take each one from where Step 7 takes it
 (`context/build-steps/step7-integration-verification.md`): the recorded command when there is
@@ -201,7 +202,22 @@ final summary says `current`. Otherwise show the check's `FAIL` lines and the di
 ask in e. A `QC3 edited` line means someone changed the file by hand; say that a yes replaces
 their edit.
 
-**e. Ask.** With no workflow yet, show every file in the preview in full. Then ask once:
+**e. Ask.** With no workflow yet, show every file in the preview in full. Then, every time
+before the question, show what its `sparkle-verdict` job needs, because the job fails every pull
+request until the human does it (design record § 34):
+
+```
+The sparkle-verdict job checks Sparkle out from its private repository, pinned at
+v<this Sparkle's version>, so it needs a repository secret named SPARKLE_TOKEN. Create a
+fine-grained personal access token with read-only Contents access to marc-gardiner/sparkle,
+then, from this project:
+  gh secret set SPARKLE_TOKEN
+Without it the job fails with a message naming the secret.
+```
+
+The token needs read-only **Contents** access to `marc-gardiner/sparkle` and nothing else. A
+collaborator on that repository who does not own it cannot scope a fine-grained token to it, and
+needs a classic token instead (design record § 34). Then ask once:
 
 ```
 Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
@@ -214,7 +230,8 @@ Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
 - **y** →
   1. Run the same command without `--out`, so it writes into `.github/workflows/`, then
      `quality-ci.sh --check`. It must pass; on exit 1 show the `FAIL` lines and stop.
-  2. Add the workflow to the final summary. It is a `.github/` write:
+  2. Add the workflow to the final summary, with `set the SPARKLE_TOKEN repository secret
+     before the first pull request` unless the human said it is already set. It is a `.github/` write:
      `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` says where it is
      committed.
 
