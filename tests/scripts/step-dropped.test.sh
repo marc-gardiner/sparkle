@@ -12,15 +12,18 @@
 
 GUARD="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/step-dropped.sh"
 
-# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x, and
-# whose sparkle-config.md names the repo's first branch as the metadata branch.
+# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x. The
+# repo's first branch is origin/HEAD (set_origin_head), and its sparkle-config.md names itself
+# as the metadata branch: the name is read there, never from the task branch (§ 29).
 mk_task() {
   local repo base
   repo=$(mk_repo)
   base=$(git -C "$repo" symbolic-ref --short HEAD)
-  git -C "$repo" checkout -qb "task/$1"
   mkdir -p "$repo/.sparkle/tasks"
   printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm config
+  set_origin_head "$repo" "$base"
+  git -C "$repo" checkout -qb "task/$1"
   { printf -- '---\nslug: %s\nfeature: feat-x\nstatus: INITIALIZED\n' "$1"
     [ -z "${2:-}" ] || printf '%s\n' "$2"
     printf -- '---\n\n# t\n'; } > "$repo/.sparkle/tasks/$1.md"
@@ -35,6 +38,18 @@ graph_in_tree() {
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: other\n    dropped: [verify: not this one]\n  - slug: %s\n    dropped: %s\n---\n\n# Feature\n' \
     "$2" "$3" > "$1/.sparkle/roadmap/feat-x.md"
   git -C "$1" add -A; git -C "$1" commit -qm graph
+}
+
+# default_config <repo> <text> -- commits <text> as the sparkle-config.md on origin/HEAD's
+# branch (where the metadata branch's name is read), then returns to the branch it was on.
+default_config() {
+  local cur def
+  cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
+  def=$(git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD)
+  git -C "$1" checkout -q "$def"
+  printf '%s\n' "$2" > "$1/.sparkle/sparkle-config.md"
+  git -C "$1" add -A; git -C "$1" commit -qm "default config"
+  git -C "$1" checkout -q "$cur"
 }
 
 # graph_on_meta <repo> <slug> <dropped> -- the same graph committed on the metadata branch that
@@ -176,18 +191,16 @@ t "the remote-tracking admin ref is read too"
   run_guard "$R" demo verify
   expect_exit 0
 
-t "a graph only on the metadata branch (named in sparkle-config.md) is read"
+t "a graph only on the metadata branch (named in origin/HEAD's sparkle-config.md) is read"
   R=$(mk_task demo)
-  printf 'metadata_branch: dev    # truth lives here\n' > "$R/.sparkle/sparkle-config.md"
-  git -C "$R" add -A; git -C "$R" commit -qm config
+  default_config "$R" 'metadata_branch: dev    # truth lives here'
   graph_on_branch "$R" dev demo "[verify: docs only]"
   run_guard "$R" demo verify
   expect_exit 0
 
 t "the metadata branch is read before the admin tip"
   R=$(mk_task demo)
-  printf 'metadata_branch: dev\n' > "$R/.sparkle/sparkle-config.md"
-  git -C "$R" add -A; git -C "$R" commit -qm config
+  default_config "$R" 'metadata_branch: dev'
   graph_on_branch "$R" dev demo "[]"
   git -C "$R" checkout -q task/demo
   graph_on_branch "$R" chore/sparkle-admin demo "[verify: docs only]"
@@ -242,3 +255,61 @@ t "BUG-104 control: the same drop on the metadata branch does drop verify"
   run_guard "$R" demo verify
   expect_exit 0
   expect_out "nothing to run"
+
+# --- § 29: the metadata branch's name comes from origin/HEAD ------------------------------
+#
+# BUG-104 stopped the graph being read from the checked commit's own tree, but the NAME of the
+# branch it is read from still came from that commit's sparkle-config.md. A task commit could
+# point metadata_branch at its own branch (or one it made), whose graph drops verify. The name
+# is now read from origin/HEAD's config, which only a merged PR changes
+# (docs/quality-programme-design.md § 29).
+
+t "§ 29: a task commit that points metadata_branch at its own branch does not drop verify"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[]"
+  printf 'metadata_branch: task/demo\n' > "$R/.sparkle/sparkle-config.md"
+  graph_in_tree "$R" demo "[verify: nothing to run]"
+  run_guard "$R" demo verify
+  expect_exit 1
+
+t "§ 29: a task commit that points metadata_branch at a branch it made does not drop verify"
+  R=$(mk_task demo)
+  graph_on_branch "$R" evil demo "[verify: nothing to run]"
+  printf 'metadata_branch: evil\n' > "$R/.sparkle/sparkle-config.md"
+  git -C "$R" add -A; git -C "$R" commit -qm "repoint"
+  run_guard "$R" demo verify
+  expect_exit 1
+
+t "§ 29 control: the same name merged into origin/HEAD's branch is read"
+  R=$(mk_task demo)
+  graph_on_branch "$R" evil demo "[verify: nothing to run]"
+  default_config "$R" 'metadata_branch: evil'
+  run_guard "$R" demo verify
+  expect_exit 0
+  expect_out "nothing to run"
+
+t "§ 29: no origin/HEAD fails closed -- verify is owed, and the fix is printed"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[verify: docs only]"
+  git -C "$R" symbolic-ref --delete refs/remotes/origin/HEAD
+  run_guard "$R" demo verify
+  expect_exit 1
+  expect_out "origin/HEAD is not set"
+  expect_out "git remote set-head origin --auto"
+  expect_no_out "docs only"
+
+t "§ 29: no origin/HEAD does not fall back to the admin tip either"
+  R=$(mk_task demo)
+  graph_on_branch "$R" chore/sparkle-admin demo "[verify: docs only]"
+  git -C "$R" symbolic-ref --delete refs/remotes/origin/HEAD
+  run_guard "$R" demo verify
+  expect_exit 1
+  expect_out "git remote set-head origin --auto"
+
+t "§ 29: origin/HEAD's config with no metadata_branch key fails closed, though the task branch names one"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[verify: docs only]"
+  default_config "$R" 'pr_target: main'
+  run_guard "$R" demo verify
+  expect_exit 1
+  expect_out "has no metadata_branch key"

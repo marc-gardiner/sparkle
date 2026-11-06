@@ -110,6 +110,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.8.1] - 2026-11-06
+
+A task commit can no longer choose which branch Scout's approved plan, or the naming glossary,
+is read from. The metadata branch's name now comes from the remote's default branch
+(`origin/HEAD`), which only a merged PR changes. A clone with no `origin/HEAD` gets a one-line
+fix, `git remote set-head origin --auto`, and until then every check that needs the plan treats
+it as unread: no step is excused.
+
+### Changed
+
+- **The metadata branch's name is read from `origin/HEAD`.** `scripts/lib/metadata-branch.sh`'s
+  `mb_name` reads `metadata_branch:` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, not
+  from the commit under check, and takes no ref. A new `mb_why` says why there is no name, with
+  the fix. `docs/quality-programme-design.md` § 29.
+
+### Fixed
+
+- **A task commit could point `metadata_branch` at a branch it wrote** (found by the BUG-104 fix,
+  left open). Commit-guard C6, `scripts/step-dropped.sh` and `scripts/task-model.sh` then read
+  Scout's approved graph from that branch, so one commit could drop its own `build` or `verify`;
+  `scripts/quality-evidence.sh` could likewise be steered to another glossary. With no name, each
+  fails closed: C6 excuses no step (not even through the task file's own `dropped:` copy) and
+  says why when a worker is missing, `step-dropped.sh` says the step is owed, `task-model.sh`
+  warns and leaves the agents at their frontmatter, and naming-glossary reads `not covered`.
+  `scripts/lib/approved-graph.sh`'s `ag_approved_field` exits 2 for that case and no longer
+  reads the admin tip on its own, except under `scout-misses.sh`, whose `--ref` is the metadata
+  branch. Tests in `tests/scripts/{step-dropped,task-model,commit-guard,quality-evidence-naming}.test.sh`
+  and `tests/scripts/lib/metadata-branch.test.sh`; breaks in
+  `tests/mutants/metadata-branch-origin-head.tsv`. ROADMAP.md Phase 87, Wave 3a.
+- **`context/phase-gates.md` close check 2 named the branch tip** as a place `step-dropped.sh`
+  reads the graph from; it has not read it since BUG-104.
+- **A stray Windows-1252 byte in `tests/scripts/commit-guard.test.sh`** (an em dash in a comment)
+  is now UTF-8.
+
 ## [19.8.0] - 2026-11-06
 
 A project that has not measured anything yet no longer fails the sparkle verdict. Until now,

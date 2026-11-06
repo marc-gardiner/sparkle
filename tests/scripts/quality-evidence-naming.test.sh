@@ -4,9 +4,9 @@
 # § 27). It used to copy the standards agent's `Naming findings:` count, and on the Item 7b
 # branch-default run the agent never ran the script and the line still read `0 | pass`.
 #
-# Each case is a fresh repo G, laid out as a real project: HEAD's .sparkle/sparkle-config.md
-# names the metadata branch (`meta`), and that branch holds the glossary and the
-# glossary_enforcement key. HEAD itself has no glossary, so a reading only appears when the
+# Each case is a fresh repo G, laid out as a real project: origin/HEAD is G's first branch, whose
+# .sparkle/sparkle-config.md names the metadata branch (`meta`), and that branch holds the
+# glossary and the glossary_enforcement key (§ 29: the name is read from origin/HEAD). HEAD itself has no glossary, so a reading only appears when the
 # script read the branch. The task is a no-spec task in G/.sparkle/tasks/, and G has no dispatch
 # log at all: the reading needs no lens delivery.
 
@@ -42,7 +42,8 @@ gc() { git -C "$1" -c user.name=t -c user.email=t@example.com "${@:2}"; }
 #   the argument  the line meta's sparkle-config.md carries (default
 #                 `- **glossary_enforcement**: warn`; give '' for none)
 #   MB=<name>     the metadata branch's name (default meta)
-#   NOMB=1        HEAD's sparkle-config.md names no metadata_branch
+#   NOMB=1        origin/HEAD's sparkle-config.md names no metadata_branch
+#   NOORIGIN=1    origin/HEAD is not set
 #   NOGLOSS=1     meta holds no c4-glossary.md
 #   STEPS=<text>  the no-spec task's standards line (default a clean one)
 mk_grepo() {
@@ -57,6 +58,7 @@ mk_grepo() {
   fi
   printf 'print("hello")\n' > "$G/tracked.py"
   gc "$G" add -A && gc "$G" commit -qm base
+  [ "${NOORIGIN:-0}" = 1 ] || set_origin_head "$G" "$(gc "$G" symbolic-ref --short HEAD)"
   gc "$G" checkout -qb "$mb"
   printf '# Config\n\n## Glossary\n\n%s\n' "$line" > "$G/.sparkle/sparkle-config.md"
   if [ "${NOGLOSS:-0}" != 1 ]; then mkdir -p "$G/.sparkle/c4"; printf '%s' "$GLOSS" > "$G/.sparkle/c4/c4-glossary.md"; fi
@@ -179,12 +181,32 @@ t "no glossary on the metadata branch is skipped"
   run_g
   expect_ng '  - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | skipped — no glossary built: meta has no .sparkle/c4/c4-glossary.md'
 
-t "no metadata_branch in HEAD's config is not covered"
+t "no metadata_branch in origin/HEAD's config is not covered"
   NOMB=1 mk_grepo
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_exit 0
-  expect_ng '  - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | not covered — no metadata_branch in HEAD:.sparkle/sparkle-config.md, so no glossary was read'
+  expect_ng "  - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD's .sparkle/sparkle-config.md has no metadata_branch key, so the metadata branch cannot be named -- run: git remote set-head origin --auto, or merge a config that names it"
+
+t "§ 29: no origin/HEAD is not covered, and the line gives the fix"
+  NOORIGIN=1 mk_grepo
+  printf 'p = Patron()\n' > "$G/app.py"
+  run_g
+  expect_exit 0
+  expect_ng '  - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
+
+t "§ 29: a phase commit that points metadata_branch at a branch it made does not steer the glossary"
+  mk_grepo
+  base=$(gc "$G" symbolic-ref --short HEAD)
+  gc "$G" checkout -q -b evil
+  printf '# Config\n\n## Glossary\n\n- **glossary_enforcement**: off\n' > "$G/.sparkle/sparkle-config.md"
+  gc "$G" commit -qam evil
+  gc "$G" checkout -q -b task/g "$base"
+  printf '# Config\n\n```yaml\nmetadata_branch: evil\n```\n' > "$G/.sparkle/sparkle-config.md"
+  gc "$G" commit -qam repoint
+  printf 'p = Patron()\n' > "$G/app.py"
+  run_g
+  expect_ng "$NG_FAIL1"
 
 t "a metadata branch that does not exist is not covered"
   mk_grepo

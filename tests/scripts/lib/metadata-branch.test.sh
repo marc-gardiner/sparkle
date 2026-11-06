@@ -9,15 +9,25 @@
 
 LIB="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/lib/metadata-branch.sh"
 
-# name_of <config-line> -- commits a sparkle-config.md holding the line; runs mb_name on HEAD.
+# name_of <config-line> -- commits a sparkle-config.md holding the line on the repo's first
+# branch, makes that branch origin/HEAD, and runs mb_name.
 name_of() {
   local r
   r=$(mk_repo mb)
   mkdir -p "$r/.sparkle"
   printf '%s\n' "$1" > "$r/.sparkle/sparkle-config.md"
   git -C "$r" add -A && git -C "$r" commit -qm cfg
+  set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
   # shellcheck source=/dev/null
-  OUTPUT=$(. "$LIB"; mb_name "$r" HEAD 2>&1)
+  OUTPUT=$(. "$LIB"; mb_name "$r" 2>&1)
+  STATUS=$?
+  NR="$r"
+}
+
+# why_of <repo> -- runs mb_why.
+why_of() {
+  # shellcheck source=/dev/null
+  OUTPUT=$(. "$LIB"; mb_why "$1" 2>&1)
   STATUS=$?
 }
 
@@ -89,3 +99,65 @@ t "BUG-202 control: no budget line, or an empty one, is the default"
   count_of 'context_budget_sonnet:    # not set'
   expect_exit 0
   expect_out "400000"
+
+# --- § 29: the name comes from origin/HEAD ------------------------------------------------
+# mb_name read `metadata_branch:` from the commit under check, so a task commit could point it
+# at a branch it wrote. It now reads origin/HEAD's config, and fails closed without one
+# (docs/quality-programme-design.md § 29).
+
+t "§ 29: the checked-out branch's own config does not name the metadata branch"
+  name_of 'metadata_branch: main'
+  git -C "$NR" checkout -qb task/x
+  printf 'metadata_branch: task/x\n' > "$NR/.sparkle/sparkle-config.md"
+  git -C "$NR" commit -qam repoint
+  # shellcheck source=/dev/null
+  OUTPUT=$(. "$LIB"; mb_name "$NR" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "main"
+  expect_no_out "task/x"
+
+t "§ 29: no origin/HEAD is no name, and mb_why gives the fix"
+  name_of 'metadata_branch: main'
+  git -C "$NR" symbolic-ref --delete refs/remotes/origin/HEAD
+  # shellcheck source=/dev/null
+  OUTPUT=$(. "$LIB"; mb_name "$NR" 2>&1); STATUS=$?
+  expect_exit 1
+  if [ -z "$OUTPUT" ]; then _ok; else _no "mb_name printed something with no origin/HEAD" "$OUTPUT"; fi
+  why_of "$NR"
+  expect_out "origin/HEAD is not set"
+  expect_out "git remote set-head origin --auto"
+
+t "§ 29: origin/HEAD with no sparkle-config.md is no name"
+  r=$(mk_repo mb)
+  set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
+  # shellcheck source=/dev/null
+  OUTPUT=$(. "$LIB"; mb_name "$r" 2>&1); STATUS=$?
+  expect_exit 1
+  why_of "$r"
+  expect_out "has no .sparkle/sparkle-config.md"
+  expect_out "git remote set-head origin --auto"
+
+t "§ 29: no metadata_branch key on origin/HEAD is explained"
+  name_of 'pr_target: main'
+  why_of "$NR"
+  expect_out "has no metadata_branch key"
+
+t "§ 29 control: mb_why prints nothing when the name is found"
+  name_of 'metadata_branch: main'
+  why_of "$NR"
+  if [ -z "$OUTPUT" ]; then _ok; else _no "mb_why printed something for a named branch" "$OUTPUT"; fi
+
+t "§ 29: a remote-tracking origin/HEAD (a real clone's) is read the same way"
+  r=$(mk_repo mb)
+  mkdir -p "$r/.sparkle"
+  printf 'metadata_branch: dev\n' > "$r/.sparkle/sparkle-config.md"
+  git -C "$r" add -A && git -C "$r" commit -qm cfg
+  git -C "$r" update-ref refs/remotes/origin/main HEAD
+  git -C "$r" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+  printf 'metadata_branch: other\n' > "$r/.sparkle/sparkle-config.md"
+  git -C "$r" commit -qam local
+  # shellcheck source=/dev/null
+  OUTPUT=$(. "$LIB"; mb_name "$r" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "dev"
+  expect_no_out "other"

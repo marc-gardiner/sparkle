@@ -28,9 +28,11 @@
 #   naming-glossary is read here, not from the ledger (§ 27): this script runs
 #   scripts/glossary-lint.sh itself over the same changed files (less .sparkle/ and deleted
 #   ones), with the glossary and the glossary_enforcement key read from the metadata branch
-#   (`metadata_branch:` in HEAD's .sparkle/sparkle-config.md; origin/<it> first). The reading is
-#   the RENAME count; AMBIGUOUS never counts. No glossary on the branch, enforcement off, or no
-#   file to check is `skipped — <why>`; no metadata branch, an unknown enforcement value, or a
+#   (`metadata_branch:` in origin/HEAD's .sparkle/sparkle-config.md, never the phase commit's
+#   own, which could steer the lint to a glossary it wrote -- § 29; origin/<it> first). The
+#   reading is the RENAME count; AMBIGUOUS never counts. No glossary on the branch, enforcement
+#   off, or no file to check is `skipped — <why>`; no metadata branch (origin/HEAD not set or
+#   naming none, with the fix in the line), an unknown enforcement value, or a
 #   lint that could not run or contradicts itself is `not covered — <why>`. Never a refusal.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
@@ -302,8 +304,8 @@ naming_reading() {
   local dir mb id enf glos out rc n f last
   local -a lint=()
   dir=$(cd "$(dirname "$TASK")" && pwd)
-  if ! mb=$(mb_name "$dir" HEAD); then
-    R="not covered — no metadata_branch in HEAD:.sparkle/sparkle-config.md, so no glossary was read"; return 0
+  if ! mb=$(mb_name "$dir"); then
+    R="not covered — no glossary was read: $(mb_why "$dir")"; return 0
   fi
   if ! id=$(mb_commit "$dir" "$mb"); then
     R="not covered — metadata branch '$mb' not found, so no glossary was read"; return 0

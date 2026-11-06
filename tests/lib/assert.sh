@@ -112,6 +112,15 @@ mk_repo() {
   printf '%s' "$d"
 }
 
+# set_origin_head <repo> <branch> -- points refs/remotes/origin/HEAD at the LOCAL <branch>, so
+# it follows every commit a case makes there. The scripts read the metadata branch's name from
+# the sparkle-config.md on origin/HEAD (docs/quality-programme-design.md § 29). A real clone's
+# origin/HEAD points at refs/remotes/origin/<branch> instead; the scripts resolve both the same
+# way, to a commit id. No remote and no fetch, so it costs one git call.
+set_origin_head() {
+  git -C "$1" symbolic-ref refs/remotes/origin/HEAD "refs/heads/$2"
+}
+
 # A repo with NO commits at all, for the root-commit cases.
 mk_empty_repo() {
   local d
