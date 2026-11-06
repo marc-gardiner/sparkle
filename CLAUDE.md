@@ -64,7 +64,7 @@ sparkle/
 │   ├── brainstorm.md      # Conversational front-end (roadmap+spec+design)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
-│   ├── close.md           # Close out the finished task + open the pull request (last stage; was ship)
+│   ├── close.md           # Close out the finished task + open the pull request (last stage)
 │   ├── design.md          # Design decisions (design tasks)
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
@@ -78,9 +78,9 @@ sparkle/
 │   └── verify.md          # Run the finished work the way a user would (the one verify job)
 ├── agents/                 # Subagent methodologies
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN); Iron Law on fix-loop re-entry
-│   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
-│   ├── build-standards-agent.md            # Step 8a: rules / security / architecture conformance (conformance half of the old code reviewer)
-│   ├── build-adversarial-verifier-agent.md # Step 8b: attacks the code — mutation + edge-case tests; evidence, not opinion (Phase 61; the per-phase mutation check lives here)
+│   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint), plus the CI parity report
+│   ├── build-standards-agent.md            # Step 8a: the diff against agent-rules/ and the lenses pasted into its prompt (one per quality dimension)
+│   ├── build-adversarial-verifier-agent.md # Step 8b: attacks the code — mutation and edge-case tests, plus fault-injection, contract and characterization tests when the diff calls for them; evidence, not opinion
 │   ├── build-documentation-agent.md
 │   ├── c4-annotator-agent.md
 │   ├── c4-backlink-agent.md
@@ -198,7 +198,7 @@ sparkle/
 │   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
 │   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
 │   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts); --usage for the close-out
-│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery)
+│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery); its QUALITY section lists config files that already cover a dimension
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
@@ -215,7 +215,7 @@ sparkle/
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
-│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path
+│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
 │   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
 │   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The loader loads the llm-security lens on yes
@@ -230,7 +230,7 @@ sparkle/
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
-│   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; doctor C17
+│   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite, --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; doctor C17
 │   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered); --check is QC1…QC7, run by doctor C18
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
@@ -242,6 +242,7 @@ sparkle/
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
+│   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7 and quality-evidence.sh
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
@@ -249,7 +250,7 @@ sparkle/
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
-│   ├── dispatch-record.sh            # logs each subagent dispatch that ran; commit-guard C6 reads it
+│   ├── dispatch-record.sh            # logs each subagent dispatch that ran, and the lenses it carried; commit-guard C6 and C7 read it
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
 ├── tools/                  # Opt-in developer tooling (context-status-line)
@@ -331,9 +332,9 @@ The plugin spawns specialized subagents for complex work:
 ### Build Agents
 The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
-- **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
-- **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/` and the lenses `scripts/quality-lenses.sh` lists: the security checklist, the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope
-- **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
+- **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict, and a `ci:` line from `scripts/ci-parity.sh` naming CI commands it did not run (a report, never a gate)
+- **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/` and the lenses `scripts/quality-lenses.sh --inject` pastes into its prompt: the security checklists (code, API, LLM), the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope. It reads no lens file itself; commit-guard C7 refuses the commit if a lens was not sent
+- **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant, and adds fault-injection, contract or characterization tests when `scripts/adversarial-techniques.sh` says the diff calls for them; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
 - **Documentation** - Sparkle file updates
 
 ### Design Agents
@@ -405,7 +406,32 @@ Commands load only the context files needed for the current task, minimizing tok
 Tests are written before implementation. The build workflow enforces:
 1. TDD Agent writes tests first and confirms they fail (RED), then implements to pass them (GREEN) — RED gates GREEN inside the agent
 2. One run of the affected tests; a failure goes back to the TDD Agent's fix loop, inside Step 7's ceiling
-3. Standards Agent (Step 8a) checks conformance and security; Adversarial Verifier (Step 8b) attacks the tests — mutation + edge cases — before commit
+3. Standards Agent (Step 8a) checks conformance and security; Adversarial Verifier (Step 8b) attacks the tests — mutation, edge cases, and the other techniques the diff calls for — before commit
+
+### Quality Dimensions You Choose
+`context/quality-registry.yaml` lists 53 quality dimensions in nine families, each with what it
+asks, the files that check it, its pinned standard and its default mode
+(`scripts/quality-registry-check.sh`, Q1…Q9, holds it to the repo). A project picks its own in an
+optional `.sparkle/quality.md`: per dimension `enforce`, `advise`, `off` or `n/a — <reason>`. With
+no file, the registry's defaults apply (15 enforced, 2 advised). `scripts/quality-topology-check.sh`
+checks the file and merges it with the defaults (`--effective`), and every reader goes through it:
+
+```
+registry + quality.md ─► quality-topology-check.sh --effective
+  ├─ plan    taxonomy-lint.sh T-005 (a spec AC per raised dimension), scout-graph-check.sh G16
+  ├─ build   quality-lenses.sh --inject ─► the standards agent's prompt (Step 8a); commit-guard C7
+  ├─ record  quality-evidence.sh ─► one evidence line per dimension per phase (Step 10)
+  ├─ CI      quality-ci.sh ─► .github/workflows/sparkle-quality-per-pr.yml (ignite offers it; doctor C18)
+  └─ report  quality-profile.sh ─► the sparkle profile in the trust package and /sparkle:go status
+             (quality-profile-svg.sh draws it; no command shows the pictures yet);
+             --verdict exits 1 if an enforced dimension is below target or has no fresh reading
+```
+
+`advise` never blocks, and `--verdict` counts only `enforce` dimensions; it can be run as a CI step
+(the generated workflow does not run it yet). `/sparkle:ignite` proposes `quality.md` from what the
+project is and writes it only on yes, skipping dimensions a config file it found already covers (a
+coverage config, Dependabot, a linter, an OpenAPI document), then shows the first profile with
+that covered list beside it. A config file is never a reading: it marks nothing as met. Design record: `docs/quality-programme-design.md`.
 
 ### Story Complete Spec Gate (opt-in)
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the build session decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
@@ -444,7 +470,7 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
 - **`${CLAUDE_PLUGIN_ROOT}`** — a path Claude Code sets to the installed plugin's
   directory ([docs](https://code.claude.com/docs/en/plugins/loading#find-plugins-on-disk)).
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
-  `context/` (466 references across 79 files, per a 2026-11-03 grep); there is no
+  `context/` (490 references across 93 files, per a 2026-11-05 grep); there is no
   documented fallback or equivalent for a host without that loader convention.
 - **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
   `SessionEnd` events are Claude Code's own hook system
@@ -524,7 +550,7 @@ command → agent → worktree → commit → PR-gate chain end to end.
 ### Adding Context
 1. Add to appropriate subdirectory in `context/`
 2. Update commands that should load the context
-3. Document in templates/CLAUDE-template.md
+3. Add it to the Plugin Structure tree above; add it to `templates/CLAUDE-template.md`'s table only if a project's own sessions need to find it
 
 ### Adding Agents
 1. Create methodology file in `agents/`

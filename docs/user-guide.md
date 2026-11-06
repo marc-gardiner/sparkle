@@ -123,6 +123,11 @@ This is a one-time setup step per project. It will:
 - Figure out whether your project is brand new or already has code in it
 - If it's existing code, send out AI helpers to read through it and understand the tech stack, structure, and patterns already in use
 - Create the `.sparkle/` folder with everything Sparkle needs to track work going forward
+- Suggest which kinds of quality the project should be held to, and offer a GitHub workflow that runs your tests on every Pull Request. It writes each one only if you say yes (see below)
+
+**What "quality" means for your project.** Passing tests is one kind of quality. Sparkle knows 53 kinds, called *quality dimensions*: security, accessibility, how errors are handled, how fast a page loads, and so on. `/sparkle:ignite` looks at what your project is (does it have a web page? an API? does it call an AI model?) and suggests a short list in `.sparkle/quality.md`, each one marked `enforce` (must pass), `advise` (reported, never blocks), `off`, or `n/a` with a reason. You read it and say yes or no. If you never make the file, Sparkle uses its defaults, which are the checks it has always run.
+
+If your project already has tools of its own (a test-coverage setting, Dependabot, a code linter), ignite notices them and does not suggest those again. Its last step shows your first **sparkle profile** (see [§5](#5-the-only-command-you-need-to-memorize)), with that list of tools beside it. On a new setup every row says no reading yet, because no task has been checked. That is expected.
 
 For a large existing codebase, `/sparkle:ignite` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system — this makes later planning much more accurate, at the cost of some upfront time.
 
@@ -148,10 +153,12 @@ It also has a few subcommands:
 
 ```
 /sparkle:go continue      # pick back up your own most recent in-progress work
-/sparkle:go status        # show what everyone on the team is working on
+/sparkle:go status        # show what everyone on the team is working on, and the sparkle profile
 /sparkle:go cd my-task    # print the folder path for a specific task, so you can jump to it
 /sparkle:go cleanup       # tidy up leftover folders/branches from finished work
 ```
+
+The **sparkle profile** in `/sparkle:go status` is a table of the quality dimensions your project chose: for each one, how close the latest check came to its target, and whether that reading is recent. If you want one yes-or-no answer (does every `enforce` dimension meet its target, with a recent reading?), `scripts/quality-profile.sh --verdict` gives it, and can be run as a step in your GitHub workflow.
 
 **Rule of thumb:** if you're not sure what to type next, type `/sparkle:go`.
 
@@ -258,9 +265,7 @@ Each call to `/sparkle:build` completes exactly **one phase** — writes tests f
 /sparkle:build reset-request-form
 ```
 
-...and keep going until, after the last phase, it points you to `/sparkle:verify`.
-
-> **One phase at a time is the only mode.** There used to be an `/sparkle:auto-build` that ran every remaining phase back-to-back without stopping; it was removed because it never got the two things an unattended run needs — a way to stop itself mid-run when a phase's blast radius looks wrong, and any measurement of whether it did better work than the phase-by-phase path. Repeat `/sparkle:build` and look at each phase's real code.
+...and keep going until, after the last phase, it points you to `/sparkle:verify`. One phase at a time is the only mode.
 
 **5. Test it like a real user (required).**
 
@@ -376,7 +381,7 @@ Roughly, the helpers group into:
 
 | Group | What they do |
 |---|---|
-| **Build team** | Writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Sparkle files with what changed. |
+| **Build team** | Writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, checks the code against your rules and the quality dimensions your project chose, tries to break the tests to prove they catch mistakes, and updates Sparkle files with what changed. |
 | **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:design`, and drafts specifications during `/sparkle:spec`. |
 | **Research team** | Used by `/sparkle:research` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
 | **Testing team** | Drives the browser during `/sparkle:verify`, checks for accessibility problems, and (on success) writes a test spec you can turn into an automated regression test. |
@@ -417,7 +422,7 @@ If something feels off — commands behaving strangely, a task stuck, Pull Reque
 /sparkle:doctor
 ```
 
-It checks your project's Git and GitHub setup end-to-end and reports each check as green (fine), yellow (a minor problem, with a one-line fix), or red (something that will actively cause problems — fix before continuing). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
+It checks your project's Git and GitHub setup end-to-end, plus your Sparkle files (including `.sparkle/quality.md` and the GitHub workflow made from it, if you have them), and reports each check as green (fine), yellow (a minor problem, with a one-line fix), or red (something that will actively cause problems — fix before continuing). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
 
 If it finds structural drift (files in the wrong place, duplicate/misnamed Sparkle files), you can have it fix that automatically:
 
@@ -435,7 +440,7 @@ This writes its fixes through the normal Pull Request process — it never silen
 Sparkle refuses to run when there are unsaved changes sitting in the `.sparkle/` folder — this is a deliberate safety rule, not a bug. Save (commit) or discard those changes first, then re-run the command. If you're not sure how, ask Claude directly: "I got an 'uncommitted Sparkle changes' error, can you help me commit or stash this?"
 
 **A command stopped with `SPARKLE VERSION MISMATCH` ("This project's Sparkle files predate the current major release").**
-Sparkle was updated to a new major version (say 16.x to 17.x), and your project's `.sparkle/` files still carry the old version stamp. Run `/sparkle:ignite` once in the project to bring them up to date, then re-run your command. Minor and patch updates never stop a command. If the message is `SPARKLE VERSION UNKNOWN` instead, the project has no version stamp yet; `/sparkle:ignite` fixes that too.
+Sparkle was updated to a new major version (say 18.x to 19.x), and your project's `.sparkle/` files still carry the old version stamp. Run `/sparkle:ignite` once in the project to bring them up to date, then re-run your command. Minor and patch updates never stop a command. If the message is `SPARKLE VERSION UNKNOWN` instead, the project has no version stamp yet; `/sparkle:ignite` fixes that too.
 
 **A task turned out bigger than Scout said.**
 It happens — a file nobody expected, a decision nobody named. Sparkle stops and says so rather than quietly growing the task. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`; tasks already finished stay as they are, and you approve the new list.
@@ -450,7 +455,7 @@ Yes. Every task lives on its own branch, so multiple tasks (yours, or a teammate
 Nothing that was committed is lost. Sparkle keeps no record of where a run stopped, so run the command again. `/sparkle:build` builds the first phase not yet ticked, and `/sparkle:go` shows which tasks are done, in progress, ready or blocked, read from git. Claude Code's own `/resume` also picks the session back up.
 
 **Where do I see what Sparkle verified?**
-At the end of every phase, `/sparkle:build` shows that phase's evidence before asking you to approve it. When the work is finished, the Pull Request that `/sparkle:close` opens collects it all in a trust package, including a list of what was not covered. The diff is there too if you want it; the link is printed for you.
+At the end of every phase, `/sparkle:build` shows that phase's evidence before asking you to approve it. That evidence includes one line for each quality dimension your project chose: what checked it, what it measured, and the result. When the work is finished, the Pull Request that `/sparkle:close` opens collects it all in a trust package, including a list of what was not covered and the sparkle profile. The diff is there too if you want it; the link is printed for you.
 
 **My project describes what it should do as a Story Complete universe. Can Sparkle check the work against it?**
 Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/sparkle-config.md`, under `## Story Complete`, as `universe_path` (for example `universe/my-product`). From then on `/sparkle:build` won't start until that folder exists and Story Complete's `nsm-validate` tool is installed, and every build phase runs `nsm-validate` before it commits. `/sparkle:task` quick fixes are asked to run it too, but that isn't enforced yet. If the universe itself has a problem, Sparkle stops and says so. If the check couldn't run at all (the tool isn't installed, or the folder is empty or wrong), it stops with a different message that tells you what to fix or install. What it does not check yet is whether your tests actually cover the universe's scenes; that comes later.
@@ -473,9 +478,12 @@ Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/spa
 | **`.sparkle/` folder** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
 | **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. |
+| **Quality dimension** | One kind of quality Sparkle can check, such as security or accessibility. Your project picks which ones it is held to in `.sparkle/quality.md`. |
 | **Roadmap** | The running list of planned features, grouped into versions/releases. |
 | **Close** | The final step for a task (`/sparkle:close`): write a summary, mark it complete, and open the Pull Request. With the default settings it never merges. |
 | **Slug** | A short, readable, URL-safe identifier for a task or feature, e.g. `fix-login-button`. |
+| **Sparkle profile** | A table of your chosen quality dimensions showing how close each one is to its target. Shown by `/sparkle:go status` and in every Pull Request's trust package. |
+| **Trust package** | The section of a Pull Request that `/sparkle:close` fills with the evidence each phase recorded, and a list of what was not checked. |
 | **TDD (Test-Driven Development)** | Writing a test that defines "working" before writing the code that makes it pass. |
 | **E2E (End-to-End Testing)** | Testing a feature the way a real person would use it — in this case, an AI helper actually driving a browser. |
 | **Worktree** | A separate folder on disk holding one branch's files, so several tasks can be worked on at once without their files colliding. |

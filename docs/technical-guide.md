@@ -153,19 +153,19 @@ flowchart TD
     subgraph IntLoop["Step 7: affected tests, then full suite + build + lint (+ spec, opt-in), one ceiling of 2"]
         Aff["7.0: affected tests<br/>one run, no agent"] --> AG{"pass?"}
         AG -->|"fail"| IF["TDD Agent: investigate, then fix"] --> Aff
-        AG -->|"pass"| Int["Verifier Agent"] --> IG{"pass?"}
+        AG -->|"pass"| Int["Verifier Agent<br/>+ CI parity report, never a gate"] --> IG{"pass?"}
         IG -->|"fail"| IF
     end
 
     IG -->|"pass"| Standards
     subgraph ReviewLoop["Step 8a: standards, 8b: adversarial"]
-        Standards["Standards Agent"] -->|"findings"| RF["fix"] --> Standards
-        Standards -->|"clean"| Adv["Adversarial Verifier<br/>mutation + edge-case tests"]
+        Standards["Standards Agent<br/>lenses pasted into its prompt"] -->|"findings"| RF["fix"] --> Standards
+        Standards -->|"clean"| Adv["Adversarial Verifier<br/>mutation, edge cases, and the<br/>techniques the diff calls for"]
         Adv -->|"real defect"| RF
     end
 
-    Adv -->|"survivor logged / clean"| Docs["Steps 9-10: docs, tick the phase, Trust Ledger"]
-    Docs --> Commit["Step 11: commit, then commit-guard"]
+    Adv -->|"survivor logged / clean"| Docs["Steps 9-10: docs, tick the phase,<br/>Trust Ledger + quality evidence lines"]
+    Docs --> Commit["Step 11: commit, then commit-guard<br/>(C6 the agents ran, C7 the lenses were sent)"]
     Commit --> Approval(["phase approval — human reviews before the next phase"])
 ```
 
@@ -193,8 +193,8 @@ flowchart TD
 
     BO --> W1["TDD Agent<br/>Sonnet — RED then GREEN"]
     BO --> W3["Verifier<br/>Haiku — run and report"]
-    BO --> W4["Standards Agent<br/>Sonnet — rules, security, architecture"]
-    BO --> W6["Adversarial Verifier<br/>Opus — mutation + edge-case tests, evidence not opinion"]
+    BO --> W4["Standards Agent<br/>Sonnet — rules + the lenses it is handed"]
+    BO --> W6["Adversarial Verifier<br/>Opus — mutation, edge cases and more, evidence not opinion"]
     BO --> W5["Documentation Agent<br/>Haiku — Sparkle file updates"]
 
     BO --> Done(["Step 12: the human approves the phase, then runs the next"])
@@ -417,13 +417,13 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/phase-approval-check.sh` | `/sparkle:build` Step 0.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
 | `scripts/adversarial-techniques.sh` | Build Step 8b, before dispatch | Not a gate: decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
-| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps) |
+| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps); the last standards dispatch carried every lens the loader lists, unedited (C7) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit/merge into a protected branch |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit that would introduce a credential |
-| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran; the evidence `commit-guard.sh` C6 checks. Never blocks |
+| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens block in its prompt; the evidence `commit-guard.sh` C6 and C7 check. Never blocks |
 
 The same line governs work that *builds* something rather than checking it.
 `/sparkle:rules-index` used to walk a series of prose steps — scan, parse frontmatter, count
@@ -447,7 +447,65 @@ Adversarial Verifier's, which returns evidence (a survived mutant) rather than a
 
 ---
 
-## 7. Where to go deeper
+## 7. Quality dimensions — from the project's choice to the PR
+
+Tests passing is one quality dimension. The registry,
+[`context/quality-registry.yaml`](../context/quality-registry.yaml), lists 53 in nine families:
+for each, what it asks, the files that check it, its pinned standard, its default mode and how
+often it is read. A project overrides any of them in an optional `.sparkle/quality.md`
+(`templates/quality-template.md`). Every reader takes the merged view from one script, so the
+merge is written once. Canonical source: [`docs/quality-programme-design.md`](quality-programme-design.md).
+
+```mermaid
+flowchart LR
+    Reg["context/quality-registry.yaml<br/>53 dimensions, defaults"] --> Eff
+    Q[".sparkle/quality.md<br/>enforce / advise / off / n/a"] --> Eff["quality-topology-check.sh<br/>--effective"]
+    Probe["sparkle-probe.sh<br/>=== QUALITY === covered: lines"] -.->|"ignite: --propose --covered"| Q
+
+    Eff --> Lint["taxonomy-lint.sh T-005<br/>a spec AC per raised dimension"]
+    Eff --> G16["scout-graph-check.sh G16<br/>quality.md passes its own check"]
+    Eff --> Lens["quality-lenses.sh --inject<br/>which context/lenses/ the standards agent gets"]
+    Eff --> Ev["quality-evidence.sh<br/>one evidence line per dimension per phase"]
+    Eff --> CI["quality-ci.sh<br/>.github/workflows/sparkle-quality-per-pr.yml"]
+
+    Lens --> C7["commit-guard.sh C7<br/>every lens was sent"]
+    Ev --> TP["trust package<br/>Quality bullet + Not covered"]
+    Ev --> Prof["quality-profile.sh<br/>the sparkle profile"]
+    Prof --> TP
+    Prof --> Go["/sparkle:go status"]
+    Prof --> Svg["quality-profile-svg.sh<br/>radar + per-family pictures"]
+    Prof --> Verd["--verdict<br/>exit 0 sparkles / exit 1 names what falls short"]
+    Prof --> Base["ignite's last step<br/>the first profile, covered list beside it"]
+```
+
+| Mode | Effect | Counted by `--verdict` |
+|---|---|---|
+| `enforce` | Its checker runs and a failure blocks | Yes: fails if below target or hollow (no fresh reading) |
+| `advise` | Its checker runs and reports; it never blocks | No |
+| `off` | Not checked; its evidence line reads "not covered" | No |
+| `n/a — <reason>` | Does not apply to this project; the reason is recorded | No |
+
+With no `quality.md`, the registry's defaults apply: 15 dimensions enforced and 2 advised, the
+checks the build ran before the registry existed. `/sparkle:ignite` proposes a `quality.md` from
+the surfaces it finds and writes it only on yes, then offers the CI workflow (`quality-ci.sh`),
+which runs the same test, build and lint commands as build Step 7. `/sparkle:doctor` C17 checks
+`quality.md`, and C18 checks the generated workflow has not drifted. Separately, the verifier
+runs `scripts/ci-parity.sh` in Step 7 (7.4a) and reports any command in the project's workflows it
+did not run; that is a report, never a gate. `quality-profile-svg.sh` writes its pictures to
+`.sparkle/.local/profile/`; no command shows them yet.
+
+On an existing codebase the probe's
+`=== QUALITY ===` section lists config files that already cover a dimension (a coverage config,
+Dependabot or Renovate, a linter, an OpenAPI document); `--propose --covered` leaves those out of
+what ignite proposes. Ignite's last step shows the first profile with that list beside it. A
+config file is never a reading, so it marks nothing as met. `quality-profile.sh --verdict` is the one
+yes-or-no answer: exit 0 when every counted `enforce` dimension meets its target with a fresh
+reading, exit 1 naming each one that does not. It can be run as a CI step; the generated workflow
+does not run it yet.
+
+---
+
+## 8. Where to go deeper
 
 This guide only orients. Each of these is the actual source of truth for its topic:
 
@@ -456,6 +514,7 @@ This guide only orients. Each of these is the actual source of truth for its top
 | Using Sparkle day to day, no engineering background assumed | [`docs/user-guide.md`](user-guide.md) |
 | How Scout splits a request and how the plan view reads git | [`context/scout.md`](../context/scout.md) |
 | Branch/PR routing, protected-branch hygiene, the metadata branch | [`context/branch-routing.md`](../context/branch-routing.md) |
+| The quality dimensions, their checkers and defaults, and the decisions behind them | [`context/quality-registry.yaml`](../context/quality-registry.yaml), [`docs/quality-programme-design.md`](quality-programme-design.md) |
 | Which model tier an agent should run at, and why | [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) |
 | Why subagents are dispatched the way they are (no polling, no background) | [`context/subagent-dispatch.md`](../context/subagent-dispatch.md) |
 | The prompt-caching trade behind dispatch-prompt layout | [`context/cacheable-prompt-layout.md`](../context/cacheable-prompt-layout.md) |
