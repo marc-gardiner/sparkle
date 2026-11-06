@@ -1963,6 +1963,9 @@ Decided 2026-11-06 (Marc):
   would read `not covered` on every phase and fail the verdict. `context/ignite/quality-topology.md`
   asks the human for both with the yes and leaves diff-coverage out without them, as § 35 does
   for latency's command.
+- **My call; flagged (same rebase).** § 35's latency reading and this one each brought its own
+  higher-is-better comparison and its own dropped-verifier check, the same lines twice. They are
+  one case in `quality-evidence.sh` now, `latency|diff-coverage`, sharing `ratio_compare`.
 
 Further calls, not on the list above:
 
