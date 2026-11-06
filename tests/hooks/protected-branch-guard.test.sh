@@ -164,7 +164,7 @@ t "gh pr merge with no flags is still blocked"
   run_hook "gh pr merge" "$BARE2"
   expect_exit 2
 
-t "a command that merely mentions 'gh pr merge' text inside an unrelated string is still matched (documented limitation: substring match)"
+t "gh pr merge with a PR number is blocked"
   run_hook "gh pr merge 1" "$BARE2"
   expect_exit 2
 
@@ -451,3 +451,400 @@ t "BUG-32 control: '--force' (unambiguous long flag) to the same branch IS block
   run_hook "git -C $repo push --force origin chore/sparkle-admin" "$repo"
   expect_exit 2
   expect_out "force-push"
+
+# --- bug hunt 2026-11-06 (area A: hooks and commit gates) ---------------------
+#
+# Each case below was red against the hook as it stood (a gated repro, run with
+# SPARKLE_BUGHUNT=1), and turned green with its fix. Each header says what was
+# wrong; each keeps a control beside it asserting the neighbouring correct
+# behaviour, so a fix that turns a control red is too broad.
+
+# The words of invariant 2, assembled so this file's own text never trips the
+# installed hook when a command line quotes it (which is BUG-117 itself).
+GPM="gh pr ""merge"
+
+# ---------------------------------------------------------------------------
+# BUG-100  hooks/lib/hook-common.sh:70-82 (HOOK_GIT_TOKENS, hook_git_verb)
+#
+# The verb is "the LAST word of the match", and the match is
+# `git (<any token>)* <verb>` run through `grep -oE`, which returns the
+# leftmost-LONGEST match. Every word of a commit message is a token too (a
+# quoted span is also matched word by word by the `[^[:space:]]+` alternative),
+# so the longest match ends at the last verb-shaped word ANYWHERE in the
+# segment. `git commit -m "fix the push step"` is typed as a PUSH: the
+# protected-branch guard only checks a push for force flags, and the secrets
+# guard scans the outgoing range instead of the staged diff. A commit whose
+# message mentions "push" or "rebase" lands on a protected branch, and its
+# staged secret is never read. The same shape types `git log --grep merge` as a
+# merge and blocks a read-only command.
+# ---------------------------------------------------------------------------
+
+t "BUG-100: a commit whose message mentions 'push' is still blocked on a protected branch"
+  R=$(protected_repo)
+  run_hook 'git commit -m "fix the push step"' "$R"
+  expect_exit 2
+  expect_out "blocked a commit"
+
+t "BUG-100: a commit whose message mentions 'rebase' is still blocked on a protected branch"
+  R=$(protected_repo)
+  run_hook "git commit -m 'stop the rebase loop'" "$R"
+  expect_exit 2
+  expect_out "blocked a commit"
+
+t "BUG-100 control: the same commit with a plain message is blocked"
+  R=$(protected_repo)
+  run_hook 'git commit -m "fix the step"' "$R"
+  expect_exit 2
+
+t "BUG-100: 'git log --grep merge' on a protected branch is not blocked (it is a read)"
+  R=$(protected_repo)
+  run_hook 'git log --grep merge' "$R"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-101  hooks/lib/hook-common.sh:137-152 (hook_each_git_segment) and
+#          hooks/protected-branch-guard.sh:114,140 (HEAD read at hook time)
+#
+# A PreToolUse hook runs BEFORE the command, so `git symbolic-ref HEAD` gives
+# the branch the command STARTS on. hook_each_git_segment tracks a `cd` from
+# segment to segment (the BUG-66 fix) but not a `git checkout`/`git switch`.
+# `git checkout main && git merge feature/x` from a feature branch is judged on
+# the feature branch and allowed: a local merge into a protected branch, the
+# exact thing invariant 1 names. The mirror image is a false block:
+# `git checkout -b task/x && git commit -m x` from main is judged on main and
+# refused, though the commit lands on the new branch -- the branch-off shape
+# the guard's own message tells the agent to use.
+# ---------------------------------------------------------------------------
+
+t "BUG-101: switching to a protected branch and committing in one command is blocked"
+  R=$(protected_repo)
+  B=$(git -C "$R" symbolic-ref --short HEAD)
+  git -C "$R" checkout -qb feature/x
+  run_hook "git checkout $B && git commit -m x" "$R"
+  expect_exit 2
+
+t "BUG-101: switching to a protected branch and merging into it in one command is blocked"
+  R=$(protected_repo)
+  B=$(git -C "$R" symbolic-ref --short HEAD)
+  git -C "$R" checkout -qb feature/x
+  run_hook "git switch $B && git merge feature/x" "$R"
+  expect_exit 2
+
+t "BUG-101: switching to the rolling branch and rebasing it in one command is blocked"
+  R=$(mk_repo)
+  git -C "$R" branch chore/sparkle-admin
+  run_hook "git switch chore/sparkle-admin && git rebase origin/main" "$R"
+  expect_exit 2
+  expect_out "rolling branch"
+
+t "BUG-101: branching off a protected branch and committing on the new branch is allowed"
+  R=$(protected_repo)
+  run_hook "git checkout -b task/x && git commit -m x" "$R"
+  expect_exit 0
+
+t "BUG-101 control: a commit on a feature branch is allowed"
+  R=$(protected_repo)
+  git -C "$R" checkout -qb feature/x
+  run_hook "git commit -m x" "$R"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-102  hooks/lib/hook-common.sh:116-122 (hook_dash_c)
+#
+# hook_dash_c takes the first `-C <word>` ANYWHERE in the segment, not only a
+# global option between `git` and the subcommand. `git commit -C HEAD`
+# (--reuse-message) and a message that merely contains " -C " both set the
+# directory to "<cwd>/HEAD" or "<cwd>/dir\"", which is not a repository, so
+# check_protected and scan() return 0: the commit lands on a protected branch
+# and its staged secret is never read.
+# ---------------------------------------------------------------------------
+
+t "BUG-102: 'git commit -C HEAD' (reuse the message) on a protected branch is blocked"
+  R=$(protected_repo)
+  run_hook "git commit -C HEAD" "$R"
+  expect_exit 2
+
+t "BUG-102: a commit whose message contains ' -C ' on a protected branch is blocked"
+  R=$(protected_repo)
+  run_hook 'git commit -m "honour git -C paths"' "$R"
+  expect_exit 2
+
+t "BUG-102 control: a real 'git -C <repo> commit' from elsewhere is judged in <repo>"
+  R=$(protected_repo)
+  OTHER=$(mktemp -d "$TEST_TMP/elsewhere.XXXXXX")
+  run_hook "git -C $R commit -m x" "$OTHER"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-103  hooks/protected-branch-guard.sh:74, hooks/secrets-scan-guard.sh:59
+#          (fast path) and hooks/lib/hook-common.sh:79,112 (word boundary)
+#
+# Every git match requires `git` to follow start-of-string, whitespace or
+# [;&|]. A subshell `(git commit -m x)` puts `(` before it, and
+# `bash -c 'git commit -m x'` puts a quote before it, so the fast path exits 0
+# before any check. Inside a subshell a leading `(cd <dir>` is not seen as a
+# cd either, so `(cd <protected checkout> && git commit -m x)` is judged in the
+# session's directory -- the BUG-66 shape again, one parenthesis away.
+# ---------------------------------------------------------------------------
+
+t "BUG-103: '(git commit -m x)' on a protected branch is blocked"
+  R=$(protected_repo)
+  run_hook "(git commit -m x)" "$R"
+  expect_exit 2
+
+t "BUG-103: '(cd <protected> && git commit -m x)' from another directory is blocked"
+  R=$(protected_repo)
+  OTHER=$(mk_repo other)
+  run_hook "(cd $R && git commit -m x)" "$OTHER"
+  expect_exit 2
+
+t "BUG-103: \"bash -c 'git commit -m x'\" on a protected branch is blocked"
+  R=$(protected_repo)
+  run_hook "bash -c 'git commit -m x'" "$R"
+  expect_exit 2
+
+t "BUG-103 control: 'cd <protected> && git commit -m x' from another directory is blocked"
+  R=$(protected_repo)
+  OTHER=$(mk_repo other)
+  run_hook "cd $R && git commit -m x" "$OTHER"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-105  hooks/protected-branch-guard.sh:98-119 (check_rolling)
+#
+# A rebase is judged only against the branch checked out NOW. `git rebase
+# <upstream> <branch>` checks <branch> out first and rewrites it
+# (https://git-scm.com/docs/git-rebase: "If <branch> is specified, git rebase
+# will perform an automatic git switch <branch> before doing anything else").
+# From any other branch, `git rebase origin/main chore/sparkle-admin` rewrites
+# the shared rolling branch and the guard allows it.
+# ---------------------------------------------------------------------------
+
+t "BUG-105: 'git rebase <upstream> chore/sparkle-admin' from another branch is blocked"
+  R=$(mk_repo)
+  git -C "$R" branch chore/sparkle-admin
+  run_hook "git rebase main chore/sparkle-admin" "$R"
+  expect_exit 2
+  expect_out "rolling branch"
+
+t "BUG-105: 'git rebase --onto main x chore/sparkle-admin' from another branch is blocked"
+  R=$(mk_repo)
+  git -C "$R" branch chore/sparkle-admin
+  run_hook "git rebase --onto main x chore/sparkle-admin" "$R"
+  expect_exit 2
+
+t "BUG-105 control: 'git rebase main' while ON chore/sparkle-admin is blocked"
+  R=$(mk_repo)
+  git -C "$R" checkout -qb chore/sparkle-admin
+  run_hook "git rebase main" "$R"
+  expect_exit 2
+
+t "BUG-105 control: 'git rebase main feature/x' from another branch is allowed"
+  R=$(mk_repo)
+  git -C "$R" branch feature/x
+  run_hook "git rebase main feature/x" "$R"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-108  hooks/protected-branch-guard.sh:73,168-177 (VERBS_RE, judge)
+#
+# Invariant 1 is "never commit OR merge locally into a protected branch", and
+# the header explains why `merge` was added beside `commit`: "a merge commit
+# lands without ever invoking `git commit`". `git revert` and `git cherry-pick`
+# (and `git am`, and a non-fast-forward `git pull`) land a commit the same way,
+# and are not watched. Marc ruled they are blocked, and a pull that can create a merge commit too.
+# ---------------------------------------------------------------------------
+
+t "BUG-108: 'git revert --no-edit HEAD' on a protected branch is blocked"
+  R=$(protected_repo)
+  run_hook "git revert --no-edit HEAD" "$R"
+  expect_exit 2
+
+t "BUG-108: 'git cherry-pick <commit>' on a protected branch is blocked"
+  R=$(protected_repo)
+  run_hook "git cherry-pick abc1234" "$R"
+  expect_exit 2
+
+t "BUG-108 control: 'git cherry-pick <commit>' on a feature branch is allowed"
+  R=$(protected_repo)
+  git -C "$R" checkout -qb feature/x
+  run_hook "git cherry-pick abc1234" "$R"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-113  hooks/protected-branch-guard.sh:142-143
+#
+# protected_branches is read with one grep for the flow form `[a, b]`. The same
+# YAML list in block form
+#   protected_branches:
+#     - main
+# matches nothing, raw is empty, and check_protected returns 0: every branch is
+# unprotected. The quoted-entry fix (bug hunt 2026-09-27) made the same call:
+# another spelling of the same YAML list must not fail open.
+# ---------------------------------------------------------------------------
+
+t "BUG-113: a block-style protected_branches list still protects its branch"
+  R=$(mk_repo)
+  B=$(git -C "$R" symbolic-ref --short HEAD)
+  mkdir -p "$R/.sparkle"
+  printf 'metadata_branch: %s\nprotected_branches:\n  - %s\n  - dev\npr_target: %s\n' "$B" "$B" "$B" > "$R/.sparkle/sparkle-config.md"
+  run_hook "git commit -m x" "$R"
+  expect_exit 2
+
+t "BUG-113 control: a block-style list does not protect a branch it does not name"
+  R=$(mk_repo)
+  B=$(git -C "$R" symbolic-ref --short HEAD)
+  mkdir -p "$R/.sparkle"
+  printf 'protected_branches:\n  - %s\n' "$B" > "$R/.sparkle/sparkle-config.md"
+  git -C "$R" checkout -qb feature/x
+  run_hook "git commit -m x" "$R"
+  expect_exit 0
+
+t "BUG-113 control: the flow-style list protects its branch"
+  R=$(protected_repo)
+  run_hook "git commit -m x" "$R"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-116  hooks/protected-branch-guard.sh:61-69 (invariant 2)
+#
+# "Never `gh pr merge` -- unconditional": the check is one regex for those
+# three words. The same merge through the REST endpoint the gh CLI wraps,
+# `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge`
+# (https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request), is not
+# matched, falls through the git fast path and exits 0. An agent refused on
+# the first spelling is one retry away from the same auto-merge.
+# ---------------------------------------------------------------------------
+
+t "BUG-116: merging a PR through 'gh api ... /pulls/<n>/merge' is blocked"
+  R=$(mk_repo)
+  run_hook "gh api -X PUT repos/acme/app/pulls/7/merge -f merge_method=squash" "$R"
+  expect_exit 2
+
+t "BUG-116 control: the CLI's own PR merge command is blocked"
+  R=$(mk_repo)
+  run_hook "$GPM 7 --squash" "$R"
+  expect_exit 2
+
+t "BUG-116 control: reading a PR through 'gh api' is allowed"
+  R=$(mk_repo)
+  run_hook "gh api repos/acme/app/pulls/7" "$R"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-117  hooks/protected-branch-guard.sh:62
+#
+# The PR-merge regex runs over the whole command text, quoted spans and heredoc
+# bodies included, so a command that only MENTIONS the three words is refused
+# with "Sparkle never auto-merges a PR": a commit message explaining the rule,
+# a grep for it, or a heredoc that writes a test about it. (Found live: the
+# installed hook refused this hunt's own `cat >> file <<'EOF'` that appended
+# these cases.) Every other check in the file reads hook_unquoted text or a
+# parsed segment for exactly this reason (the BUG-59 `--abort` fix).
+# ---------------------------------------------------------------------------
+
+t "BUG-117: a commit whose message mentions the PR-merge command is not refused"
+  R=$(mk_repo)
+  git -C "$R" checkout -qb feature/x
+  run_hook "git commit -m \"docs: explain why $GPM is blocked\"" "$R"
+  expect_exit 0
+
+t "BUG-117: grepping for the PR-merge command is not refused"
+  R=$(mk_repo)
+  run_hook "grep -rn \"never $GPM is\" commands/" "$R"
+  expect_exit 0
+
+t "BUG-100: every verb word inside a commit message still leaves it a commit"
+  R=$(protected_repo)
+  for v in commit merge revert cherry-pick am pull rebase push; do
+    run_hook "git commit -m \"the $v step\"" "$R"
+    expect_exit 2
+    expect_out "blocked a commit"
+  done
+
+t "BUG-101: 'git checkout <branch> -- <path>' does not move HEAD, so the commit is judged where it started"
+  R=$(protected_repo)
+  B=$(git -C "$R" symbolic-ref --short HEAD)
+  git -C "$R" checkout -qb feature/x
+  run_hook "git checkout $B -- file.txt && git commit -m x" "$R"
+  expect_exit 0
+
+t "BUG-103: a cd inside a subshell ends with it"
+  R=$(protected_repo)
+  F=$(mk_repo feature)
+  run_hook "(cd $R && git status) && git commit -m x" "$F"
+  expect_exit 0
+
+t "BUG-105 control: rebasing onto chore/sparkle-admin (as <upstream>) is allowed"
+  R=$(mk_repo)
+  git -C "$R" branch chore/sparkle-admin
+  git -C "$R" checkout -qb feature/x
+  run_hook "git rebase chore/sparkle-admin" "$R"
+  expect_exit 0
+
+t "BUG-108: 'git am' on a protected branch is blocked"
+  R=$(protected_repo)
+  run_hook "git am 0001-fix.patch" "$R"
+  expect_exit 2
+  expect_out "blocked a am"
+
+t "BUG-108 control: 'git revert --abort' on a protected branch is allowed (it lands nothing)"
+  R=$(protected_repo)
+  run_hook "git revert --abort" "$R"
+  expect_exit 0
+
+# pull_repo -- a protected repo whose branch tracks a local upstream (remote `.`),
+# so @{u} resolves with no network. Prints the repo.
+pull_repo() {
+  local r b
+  r=$(protected_repo)
+  b=$(git -C "$r" symbolic-ref --short HEAD)
+  git -C "$r" branch upstream-sim
+  git -C "$r" config "branch.$b.remote" .
+  git -C "$r" config "branch.$b.merge" refs/heads/upstream-sim
+  printf '%s' "$r"
+}
+
+t "BUG-108: 'git pull' on a protected branch with a local commit (it would merge) is blocked"
+  R=$(pull_repo)
+  commit_files "$R" local.txt
+  run_hook "git pull" "$R"
+  expect_exit 2
+  expect_out "can create a merge commit"
+
+t "BUG-108 control: 'git pull' that can only fast-forward is allowed"
+  R=$(pull_repo)
+  run_hook "git pull" "$R"
+  expect_exit 0
+
+t "BUG-108 control: 'git pull --ff-only' and 'git pull --rebase' are allowed even with a local commit"
+  R=$(pull_repo)
+  commit_files "$R" local.txt
+  run_hook "git pull --ff-only" "$R"
+  expect_exit 0
+  run_hook "git pull --rebase" "$R"
+  expect_exit 0
+
+t "BUG-108: 'git pull --no-ff' on a protected branch is blocked"
+  R=$(pull_repo)
+  run_hook "git pull --no-ff" "$R"
+  expect_exit 2
+
+t "BUG-113: a protected_branches key that is neither list form fails closed"
+  R=$(mk_repo)
+  mkdir -p "$R/.sparkle"
+  printf 'protected_branches:\npr_target: main\n' > "$R/.sparkle/sparkle-config.md"
+  git -C "$R" checkout -qb feature/x
+  run_hook "git commit -m x" "$R"
+  expect_exit 2
+  expect_out "cannot be read"
+
+t "BUG-116: merging a PR through a GraphQL mergePullRequest mutation is blocked"
+  R=$(mk_repo)
+  run_hook "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'" "$R"
+  expect_exit 2
+
+t "BUG-116 control: 'gh api' GET on the merge endpoint (is it merged?) is allowed"
+  R=$(mk_repo)
+  run_hook "gh api repos/acme/app/pulls/7/merge" "$R"
+  expect_exit 0
