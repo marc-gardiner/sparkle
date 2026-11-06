@@ -3434,17 +3434,12 @@ Precondition: Wave 2.
       wrote, the same scoping `context/affected-test-selection.md` applies to choosing tests, not
       a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
       Both sit beside `build-verifier-agent` or in a script gate, not in the adversarial agent.
-- [ ] **naming-glossary from the script, not the agent's count** (found 2026-11-05,
-      `docs/quality-programme-design.md` § 21). The naming lens tells the standards agent to run
-      `scripts/glossary-lint.sh`, and the agent's `Naming findings:` count is what the evidence
-      line records; on the Item 7b branch-default run the agent never ran the script and the
-      line read `0 | pass`. The checker column now names the lens, which is honest about where
-      the number came from. The fix: `scripts/quality-evidence.sh` runs `glossary-lint.sh`
-      itself over the phase's files (the glossary from `<metadata_branch>`, the
-      `glossary_enforcement` key from `sparkle-config.md`), records its RENAME count as the
-      reading, and names the script as checker again; a glossary that is not built, or
-      enforcement `off`, becomes a script's `skipped` too. Needs the metadata-branch read and a
-      decision on how the agent's own prose findings (Step 2 of the lens) are counted.
+- [ ] **One setting for naming, not two** (found 2026-11-05, `docs/quality-programme-design.md`
+      § 27). naming-glossary has two policy knobs: quality.md's mode and `glossary_enforcement`
+      in `sparkle-config.md` (off, warn, block). Fold the key into the mode (off to off, warn to
+      advise, block to enforce): `scripts/quality-evidence.sh` and the naming lens read the mode,
+      the key leaves the config template, and under the default (`warn` today) a RENAME stops
+      failing an enforced dimension. No backwards compatibility needed.
 - [ ] **A standards report agrees with itself: the check** (found 2026-11-05, § 21; first part
       done in 19.7.0, § 28). The report is now kept at `<git common dir>/sparkle-reports/<slug>/<agentId>.md`,
       each finding's heading carries its lens, `Lens results:` covers every lens, and an advise
@@ -3457,6 +3452,9 @@ Precondition: Wave 2.
       wherever C6 owes the standards agent. **Precondition:** one live auto-mode standards
       dispatch shows the hand-back's report, not its note, in the stored file (the
       `agent_id`/`agentId` pairing, § 28 "What is not proven").
+      It also closes § 27's gap: under `glossary_enforcement: block`, whether a RENAME blocks
+      the phase still relies on the agent running the lint (the evidence line reads `fail` either
+      way).
 - [ ] **Evidence lines read the lens values from the stored report.** `scripts/quality-evidence.sh`
       takes each lens dimension's reading from the Trust Ledger, which the session copies by hand
       from the agent's `Lens results:` line (Step 8a). Since 19.7.0 the report itself is on disk

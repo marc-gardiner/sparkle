@@ -88,7 +88,7 @@ mk_nospec() {
   printf -- '---\nslug: hello-world-greeting-arg\n---\n# Task: hello-world-greeting-arg\n\n## Quality Steps\n\n' > "$T"
   printf -- '- tests-first: ran\n' >> "$T"
   printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
-  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
+  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
   printf -- '- adversarial: CLEAN (mutation 4/4 killed) {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
 }
 
