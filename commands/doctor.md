@@ -260,7 +260,7 @@ quality registry. Script-backed — run it from the project root and report its 
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh
 ```
 
-- No `quality.md` → **ℹ INFO**, `no quality.md — the registry's defaults apply: 15 enforced, 2 advised`. That is
+- No `quality.md` → **ℹ INFO**, `no quality.md — the registry's defaults apply: 14 enforced, 3 advised`. That is
   the normal state for a project that never chose otherwise, not a defect.
 - Exit 0 → **GREEN**, with the script's `enforce` line.
 - Exit 1 → **RED**: a later step reads this file, and a wrong entry turns into a wrong verdict
@@ -311,7 +311,7 @@ SPARKLE DOCTOR
   C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
   C15 pre-rename E2E paths ........... GREEN
   C16 mutation config ................ ℹ INFO  (no mutation baseline established)
-  C17 quality topology ............... ℹ INFO  (no quality.md — the registry's defaults apply: 15 enforced, 2 advised)
+  C17 quality topology ............... ℹ INFO  (no quality.md — the registry's defaults apply: 14 enforced, 3 advised)
   C18 generated CI ................... ℹ INFO  (no generated CI yet — /sparkle:ignite offers it)
 
 DOCTOR: 6 green, 2 yellow, 1 red

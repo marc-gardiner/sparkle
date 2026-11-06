@@ -178,7 +178,7 @@ Must be fixed before proceeding:
 - Security vulnerabilities
 - Obvious bugs that tests don't catch
 - Hardcoded secrets or credentials
-- Whatever an `enforce` lens marks Blocker (a `naming` RENAME only under `glossary_enforcement: block`)
+- Whatever an `enforce` lens marks Blocker (a naming-glossary RENAME only when that lens's mode is `enforce`)
 
 #### Major
 Should be fixed but won't block:
@@ -310,7 +310,7 @@ The value follows the lens's mode, from its `load` line:
   none). An advise lens raises no Blocker, so `pass` would hide what it found.
 - **Always a count, in either mode**: `readability_complexity`, `code_smells` and
   `process_integrity` (their findings are never Blocker), and `naming_glossary` (its naming
-  findings, or `n/a` when no glossary is built or `glossary_enforcement: off`).
+  findings, or `n/a` when no glossary is built).
 - **observability**: `n/a` when the change touches no service code, its lens's own rule;
   otherwise by mode.
 

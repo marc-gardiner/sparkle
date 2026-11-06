@@ -417,7 +417,7 @@ Tests are written before implementation. The build workflow enforces:
 asks, the files that check it, its pinned standard and its default mode
 (`scripts/quality-registry-check.sh`, Q1…Q9, holds it to the repo). A project picks its own in an
 optional `.sparkle/quality.md`: per dimension `enforce`, `advise`, `off` or `n/a — <reason>`. With
-no file, the registry's defaults apply (15 enforced, 2 advised). `scripts/quality-topology-check.sh`
+no file, the registry's defaults apply (14 enforced, 3 advised). `scripts/quality-topology-check.sh`
 checks the file and merges it with the defaults (`--effective`), and every reader goes through it:
 
 ```

@@ -486,7 +486,7 @@ flowchart LR
 | `off` | Not checked; its evidence line reads "not covered" | No |
 | `n/a — <reason>` | Does not apply to this project; the reason is recorded | No |
 
-With no `quality.md`, the registry's defaults apply: 15 dimensions enforced and 2 advised, the
+With no `quality.md`, the registry's defaults apply: 14 dimensions enforced and 3 advised, the
 checks the build ran before the registry existed. `/sparkle:ignite` proposes a `quality.md`,
 recommending every off-by-default dimension that has a checker, a target and a per-phase reading, and fits (it applies to every
 project, or to a surface it finds), and writes it only on yes, then offers the CI workflow (`quality-ci.sh`),

@@ -6,7 +6,7 @@
 # enforced, only reported, off, or does not apply, and may name a standard, a threshold and a
 # cadence. A dimension the file does not list keeps the registry's default_mode
 # (context/quality-registry.yaml), so a project with no quality.md gets what the build
-# already checks (fifteen dimensions enforced, two advised), and nothing else. Later items read the file (the evidence
+# already checks (fourteen dimensions enforced, three advised), and nothing else. Later items read the file (the evidence
 # lines, the spec writer's criteria, the generated CI), so a typo'd id or a mode with no
 # reason would quietly turn into a wrong verdict there. This is what stops that.
 #

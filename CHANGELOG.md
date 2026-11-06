@@ -110,6 +110,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.11.0] - 2026-11-06
+
+Naming has one setting now: naming-glossary's mode in `.sparkle/quality.md`, like every other
+quality dimension. The `glossary_enforcement` key in `sparkle-config.md` is gone. The two used to
+disagree out of the box: the dimension was enforced, but the key's default made a rename only
+info, so with no `quality.md` a rename was reported as harmless by the agent and as a failure on
+an enforced dimension by the evidence line. The default is now `advise`, so a rename is reported
+and blocks nothing; set the mode to `enforce` to make it block.
+
+### Changed
+
+- **naming-glossary is advised by default.** `context/quality-registry.yaml` sets its
+  `default_mode` to `advise`, as the old key's default (`warn`) was. The default topology is 14
+  dimensions enforced and 3 advised (was 15 and 2); every place that states the count says so.
+  `tests/quality/default-gates.tsv` keeps naming-glossary's two rows, because an unmodified
+  project still loads the lens and runs the lint, and `default-gates.test.sh` now accepts a row
+  for an advised dimension. A project that sets naming-glossary to `enforce` has raised it, so
+  T-005 wants a spec criterion for it, as for any raised dimension.
+  `docs/quality-programme-design.md` § 37, with a dated note on § 27. ROADMAP.md Phase 87 Wave
+  3a's "One setting for naming, not two" is done.
+- **The standards report check (SR9) no longer reads the old key.** Until now a
+  `glossary_enforcement: off` let a naming `n/a` stand over a glossary; an `off` mode now never
+  loads the lens, and a key left in an old config is not read (`tests/scripts/standards-report-check.test.sh`,
+  `tests/mutants/standards-report-check.tsv` row `sr9-old-key-read`).
+- **The naming lens reads its mode.** `context/lenses/naming-glossary.md` no longer reads
+  `sparkle-config.md`: a RENAME is a Blocker when the mode on its `load` line is `enforce`, and
+  Minor under `advise`. Its findings use the report's own severities and tag (`Minor`, never
+  `info`; `naming-glossary`, never `naming`), which the standards report check counts. `agents/build-standards-agent.md` says the same.
+- **The evidence line reads nothing but the mode.** `scripts/quality-evidence.sh` drops its
+  reading of the key, and with it the lines `skipped — glossary_enforcement: off` and
+  `not covered — glossary_enforcement is '<value>'`. `off` and `n/a` in `quality.md` already kept
+  the lint from running.
+- **Tests.** `tests/scripts/quality-evidence-naming.test.sh` covers each mode, a key left in a
+  config being ignored, and that no shipped plugin file names the key. The registry, topology,
+  lens and default-gates tests pin the new default sets. `tests/mutants/naming-one-setting.tsv`
+  (run with `--base a54277a`) breaks each part; three rows of `naming-from-script.tsv` went with
+  the code they broke.
+
+### Removed
+
+- **`glossary_enforcement`.** The `## Glossary` section leaves
+  `templates/sparkle-config-template.md`, the configuration reference in
+  `docs/sparkle-and-story-complete-guide.md` and `context/sparkle-manifest.md`. Nothing reads the
+  key; one left in a project's config is ignored. Map it by hand: `off` to `off`, `warn` to
+  `advise`, `block` to `enforce`, under `naming-glossary` in `.sparkle/quality.md`.
+
 ## [19.10.0] - 2026-11-06
 
 A standards report that contradicts itself no longer gets through. When the standards agent

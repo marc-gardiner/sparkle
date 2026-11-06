@@ -41,7 +41,7 @@
 #                  tag, of any severity.
 #   SR8 count      readability-complexity, code-smells, process-integrity and naming-glossary
 #                  give that number in either mode. observability may be `n/a` (no service code)
-#                  and naming-glossary `n/a` (no glossary built, or glossary_enforcement: off),
+#                  and naming-glossary `n/a` (no glossary built; an off mode never loads its lens),
 #                  only with no finding carrying the tag.
 #   SR9 naming     where the metadata branch has a glossary and the naming lens was carried, this
 #                  script runs scripts/glossary-lint.sh over the phase's files (less .sparkle/ and
@@ -147,9 +147,8 @@ awk -F'\t' '
 RENAMES=-1 NAMING_WHY=""
 if grep -q '^naming-glossary	' "$TMPD/lenses"; then
   if mb=$(mb_name "$WT") && mbid=$(mb_commit "$WT" "$mb"); then
-    enf=$(git -C "$WT" show "$mbid:.sparkle/sparkle-config.md" 2>/dev/null | mb_config_key glossary_enforcement)
-    # `off` is the pre-quality.md form of turning the lens off (§ 32): the agent answers n/a.
-    if [ "$enf" != off ] && git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then
+    # The lens's one setting is its mode (§ 37): off never loads it, so SR9 never sees it.
+    if git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then
       lint=()
       while IFS= read -r -d '' f; do
         case "$f" in .sparkle/*|"") continue ;; esac

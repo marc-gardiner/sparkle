@@ -4,8 +4,9 @@
 #
 # quality.md says, per dimension, whether the project enforces it, only reports it, turns it
 # off, or says it does not apply. A dimension it leaves out keeps the registry's default, so a
-# project with no quality.md must get exactly what it got before the file existed: the fifteen
-# dimensions the build already enforces and the two it only reports on (§ 16). The last block
+# project with no quality.md must get exactly what it got before the file existed: the fourteen
+# dimensions the build already enforces and the three it only reports on (§ 16; naming-glossary
+# since § 37, whose RENAME only ever blocked under an opt-in setting). The last block
 # pins that against the real registry.
 #
 # Every case writes a small quality.md and runs the check against the REAL registry and
@@ -21,8 +22,8 @@ TEMPLATE="$REPO_ROOT/templates/quality-template.md"
 
 # The default topology, docs/quality-programme-design.md § 2, in registry order. A literal on
 # purpose: it is what a project with no quality.md must still get.
-DEFAULT_ENFORCE="functional-correctness functional-completeness regression-safety resource-use fault-tolerance observability operability code-security api-security llm-security structure-drift documentation-accuracy naming-glossary test-effectiveness process-integrity"
-DEFAULT_ADVISE="readability-complexity code-smells"
+DEFAULT_ENFORCE="functional-correctness functional-completeness regression-safety resource-use fault-tolerance observability operability code-security api-security llm-security structure-drift documentation-accuracy test-effectiveness process-integrity"
+DEFAULT_ADVISE="readability-complexity code-smells naming-glossary"
 
 run_check() { run_cmd bash "$CHECK_SH" "$@"; }
 
@@ -75,7 +76,7 @@ t "usage: --propose always is refused: always is not a surface (the always dimen
 # No quality.md, and the shipped template: the registry's defaults
 # ---------------------------------------------------------------------------
 
-t "no file: with no .sparkle/quality.md the project gets the registry's fifteen, and its two advised"
+t "no file: with no .sparkle/quality.md the project gets the registry's fourteen, and its three advised"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$CHECK_SH" 2>&1); STATUS=$?
   expect_exit 0
@@ -84,14 +85,14 @@ t "no file: with no .sparkle/quality.md the project gets the registry's fifteen,
   expect_out "advise   $DEFAULT_ADVISE"
   expect_out "VERDICT: PASS"
 
-t "no file: an empty dimensions list is the same fifteen"
+t "no file: an empty dimensions list is the same fourteen"
   mk_topology "  # nothing yet"
   run_check "$Q"
   expect_exit 0
   expect_out "0 entries"
   expect_out "enforce  $DEFAULT_ENFORCE"
 
-t "template: the shipped template passes, and gives the fifteen"
+t "template: the shipped template passes, and gives the fourteen"
   run_check "$TEMPLATE"
   expect_exit 0
   expect_out "enforce  $DEFAULT_ENFORCE"
@@ -140,7 +141,7 @@ t "effective: an entry changes only its own dimension"
 # cadence, which scripts/quality-ci.sh (Wave 3b) reads.
 TAB=$(printf '\t')
 
-t "effective: with no file, one row per registry dimension, the fifteen enforce by default"
+t "effective: with no file, one row per registry dimension, the fourteen enforce by default"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$CHECK_SH" --effective 2>&1); STATUS=$?
   expect_exit 0
@@ -150,6 +151,7 @@ t "effective: with no file, one row per registry dimension, the fifteen enforce 
   expect_out "solves-real-problem${TAB}off${TAB}default${TAB}-${TAB}-"
   expect_out "structure-drift${TAB}enforce${TAB}default${TAB}0${TAB}context/lenses/structure-drift.md"
   expect_out "code-smells${TAB}advise${TAB}default${TAB}0${TAB}context/lenses/code-smells.md"
+  expect_out "naming-glossary${TAB}advise${TAB}default${TAB}0${TAB}context/lenses/naming-glossary.md,scripts/glossary-lint.sh${TAB}advise"
   expect_no_out "VERDICT"
 
 t "effective: a file's entries are named, with the override threshold and the full n/a reason"
@@ -185,7 +187,7 @@ t "effective: the last field is the cadence, the file's when it sets one, else t
     cadence: nightly'
   run_check --effective "$Q"
   expect_exit 0
-  expect_out "naming-glossary${TAB}enforce${TAB}named${TAB}0${TAB}context/lenses/naming-glossary.md,scripts/glossary-lint.sh${TAB}enforce${TAB}nightly"
+  expect_out "naming-glossary${TAB}enforce${TAB}named${TAB}0${TAB}context/lenses/naming-glossary.md,scripts/glossary-lint.sh${TAB}advise${TAB}nightly"
   expect_out "accessibility${TAB}off${TAB}default${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off${TAB}per-pr"
   expect_out "code-security${TAB}enforce${TAB}default${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce${TAB}per-phase"
 

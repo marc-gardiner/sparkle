@@ -147,7 +147,7 @@ says which ones it holds itself to in `.sparkle/quality.md`: `enforce`, `advise`
 blocks), `off`, or `n/a` with a reason. `/sparkle:ignite` proposes the file from what the project is
 (a UI, an API, a model call, package dependencies), recommending every dimension it can check that
 fits, and writes it only if you say yes. With no file, you get the defaults:
-15 dimensions enforced and 2 advised, the checks the build has always run.
+14 dimensions enforced and 3 advised, the checks the build has always run.
 
 ```
 .sparkle/quality.md ──► spec: an acceptance criterion for each dimension you raised

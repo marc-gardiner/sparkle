@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # Reads a project's metadata branch. Sourced, not run.
 # Shared by scripts/lib/approved-graph.sh (where Scout's graph is) and
-# scripts/quality-evidence.sh (the glossary and glossary_enforcement behind naming-glossary's
-# reading, docs/quality-programme-design.md § 27), so they cannot disagree about which branch it
+# scripts/quality-evidence.sh (the glossary behind naming-glossary's reading,
+# docs/quality-programme-design.md § 27), so they cannot disagree about which branch it
 # is or how a file is read from it. scripts/scout-graph-check.sh and scripts/scout-misses.sh
 # read their context budgets with mb_config_count, the one sparkle-config.md key reader.
 
