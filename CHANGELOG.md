@@ -47,6 +47,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The user-facing docs describe Sparkle as it is at 19.5.1.** The last review pass (#227) was at
+  17.0.0; 32 releases have shipped since. README.md, `docs/user-guide.md`, `docs/technical-guide.md`
+  (a new diagram-first § 7 on the quality programme; the old § 7 is § 8), `CLAUDE.md` (tree notes,
+  Subagents, a "Quality Dimensions You Choose" section), the project template, the Story Complete
+  guide and the field guide now explain the quality programme: `quality.md`, the registry, lenses,
+  evidence lines, the generated CI, ci-parity, and the sparkle profile, its pictures, its verdict and
+  ignite's baseline. False claims are gone (a failing test "escalates to Opus", hard failures "route
+  to a stronger model", a `cc` alias), as are history notes. Docs only; no version bump.
+
 - **Phase 87 Wave 3b item 1b is deferred** (Marc, 2026-11-05). 28 dimensions have a CI cadence,
   all default to `off`, and only `accessibility` has a checker, which is an agent, not a script;
   a job per dimension would have nothing to run. The generated CI file keeps its "not covered"
