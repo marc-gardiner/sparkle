@@ -15,7 +15,7 @@ each command loads only the gate its invocation runs.
 
 1. **Journey file exists**
    - If `--journey <id>` passed: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
-   - If a task slug passed: per `/sparkle:verify` Step 0 resolution order — check `design/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
+   - If a task slug passed: per `/sparkle:verify` Step 0 resolution order — check `design/<slug>-*-user-journey.md` (a match that belongs to a longer task slug is not this task's: `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey designs), then `e2e-journeys/<feat-slug>.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: No journey file found for [<slug> | journey-id].

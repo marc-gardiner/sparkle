@@ -45,6 +45,14 @@ If two parallel chore PRs created the same slug, the second PR's merge errors on
 
 ---
 
+## Journey designs
+
+A journey design is named `.sparkle/design/<slug>-<feature>-user-journey.md`. Slugs can extend one another (Scout splits `auth` and `auth-api`), so the name alone is ambiguous: `auth-api-checkout-user-journey.md` could be task `auth`'s `api-checkout` journey or task `auth-api`'s `checkout` journey.
+
+**A journey design belongs to the longest task slug that prefixes its name.** To find task `<slug>`'s journey, glob `.sparkle/design/<slug>-*-user-journey.md`, then drop every match that also starts with `<longer>-`, where `<longer>` is another task's slug that starts with `<slug>-` (a file `.sparkle/tasks/<longer>.md`). With `.sparkle/tasks/auth-api.md` present, `auth-api-checkout-user-journey.md` is task `auth-api`'s, and the lookup for `auth` skips it. `scripts/quality-lenses.sh` applies the same rule when it decides whether the functional-completeness lens loads.
+
+---
+
 ## Immutability
 
 Slugs are immutable once set. Renaming would have to propagate through every cross-reference (branches, PR titles, design/reflection/completed filenames, `slug:` and `blocked_by` entries in a feature's Scout graph) — not supported; revisit if demand emerges.
