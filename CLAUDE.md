@@ -234,7 +234,8 @@ sparkle/
 │   ├── quality-topology-check.sh # QT1…QT10 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
 │   ├── licence-scan.sh          # licence-compliance's reading: dependencies whose CycloneDX SBOM licence the quality.md allow-list does not allow, when a dependency file changed; --needs-sbom for the verifier (Step 7.4b); quality-evidence.sh runs it
 │   ├── latency-apdex.sh         # latency's reading: runs the command technology.md § Latency declares (300s timeout) on an API phase and scores its response times by Apdex 1.1; the verifier runs it at Step 7, quality-evidence.sh reads its record with --read
-│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered); --check is QC1…QC7, run by doctor C18
+│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag); --check is QC1…QC9, run by doctor C18
+│   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); naming-glossary from its own glossary-lint.sh run, readability-complexity from its own structure-scan.sh --per-file run, latency from latency-apdex.sh --read, diff-coverage from diff-coverage.sh --kept; --render for the trust package (QE1…QE5)
@@ -428,16 +429,18 @@ registry + quality.md ─► quality-topology-check.sh --effective
   ├─ plan    taxonomy-lint.sh T-005 (a spec AC per raised dimension), scout-graph-check.sh G16
   ├─ build   quality-lenses.sh --inject ─► the standards agent's prompt (Step 8a); commit-guard C7, and C8 on its report
   ├─ record  quality-evidence.sh ─► one evidence line per dimension per phase (Step 10)
-  ├─ CI      quality-ci.sh ─► .github/workflows/sparkle-quality-per-pr.yml (ignite offers it; doctor C18)
+  ├─ CI      quality-ci.sh ─► .github/workflows/sparkle-quality-per-pr.yml (ignite offers it; doctor C18):
+  │          Step 7's commands, and the verdict (quality-ci-verdict.sh, Sparkle pinned at its tag)
   └─ report  quality-profile.sh ─► the sparkle profile in the trust package and /sparkle:go status
              (quality-profile-svg.sh draws it; no command shows the pictures yet);
              --verdict exits 1 if an enforced dimension is below target or has no fresh reading
 ```
 
 `advise` never blocks, and `--verdict` counts only `enforce` dimensions; until the project has a
-single evidence line it exits 0, "nothing measured yet — verdict not applied". It can be run as a CI
-step (the generated workflow does not run it yet: how Sparkle's scripts reach a runner is open,
-`docs/quality-programme-design.md` § 30). `/sparkle:ignite` proposes `quality.md` from what the
+single evidence line it exits 0, "nothing measured yet — verdict not applied". The generated workflow
+runs it on every pull request, from a second checkout of Sparkle pinned at the release tag of the
+version that wrote the file, which needs the project's `SPARKLE_TOKEN` secret (design record § 34).
+Every release is tagged `v<version>` on its merge to main (`.github/workflows/release-tag.yml`). `/sparkle:ignite` proposes `quality.md` from what the
 project is and writes it only on yes: it recommends every dimension that is off by default, has a
 checker, a target and a per-phase reading, and fits the project (it applies to every project, or to a surface ignite found: a UI, an
 API, a model call, a data store, package dependencies), skipping dimensions a config file it found

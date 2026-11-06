@@ -14,6 +14,13 @@
 # usability (per-pr, no checker) and naming-glossary (per-phase, two checkers) are facts about
 # the shipped registry.
 
+# The file's second job, sparkle-verdict, runs scripts/quality-profile.sh --verdict on the pull
+# request (docs/quality-programme-design.md § 34): the project checked out with full history, a
+# step that fails by name when the SPARKLE_TOKEN secret is missing, Sparkle checked out at the
+# tag of the version that generated the file, and scripts/quality-ci-verdict.sh run from it with
+# the metadata branch read from .sparkle/sparkle-config.md. --check's QC8 and QC9 hold the job
+# and its pin.
+
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
 
@@ -28,8 +35,25 @@ else
   sha() { shasum -a 256 | cut -d' ' -f1; }
 fi
 
-# new_proj -- a fresh project directory; sets P.
-new_proj() { P=$(mktemp -d "$TEST_TMP/proj.XXXXXX"); }
+# The version this Sparkle is, read from plugin.json: the tag the generator pins is v<it>.
+VERSION=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$REPO_ROOT/.claude-plugin/plugin.json" | head -1)
+
+# new_proj -- a fresh project directory whose sparkle-config.md names main as the metadata
+# branch; sets P.
+new_proj() {
+  P=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
+  mk_config main
+}
+
+# mk_config <metadata_branch> -- writes $P/.sparkle/sparkle-config.md as the template lays it out.
+mk_config() {
+  mkdir -p "$P/.sparkle"
+  printf '# Sparkle config\n\n```yaml\nmetadata_branch: %s            # canonical branch for project state\npr_target: main\n```\n' "$1" \
+    > "$P/.sparkle/sparkle-config.md"
+}
+
+# job_text <job> -- the generated file's lines for job <job>, up to the next job.
+job_text() { awk -v j="  $1:" '$0 == j { on = 1; print; next } on && /^  [^ ]/ { exit } on' "$P/$WF"; }
 
 # in_proj <args>... -- run the script from inside $P, the way a project runs it.
 in_proj() { OUTPUT=$(cd "$P" && bash "$CI_SH" "$@" 2>&1); STATUS=$?; }
@@ -90,6 +114,26 @@ t "usage: a quality.md named but missing exits 2"
   expect_exit 2
   expect_out "not found"
 
+t "usage: with no metadata_branch in .sparkle/sparkle-config.md nothing is written"
+  new_proj; rm "$P/.sparkle/sparkle-config.md"
+  in_proj --test "npm test"
+  expect_exit 2
+  expect_out "no metadata_branch in .sparkle/sparkle-config.md"
+  [ ! -e "$P/$WF" ] && _ok || _no "no file may be written"
+
+t "usage: a metadata_branch that is not a plain branch name is refused"
+  new_proj; mk_config 'main; curl evil'
+  in_proj --test "npm test"
+  expect_exit 2
+  expect_out "no metadata_branch in .sparkle/sparkle-config.md"
+
+t "usage: --check with no metadata_branch cannot run, rather than pass"
+  new_proj; in_proj --test "npm test"
+  rm "$P/.sparkle/sparkle-config.md"
+  in_proj --check
+  expect_exit 2
+  expect_out "no metadata_branch"
+
 # ---------------------------------------------------------------------------
 # Generating, with no quality.md: one per-pr job running today's checks
 # ---------------------------------------------------------------------------
@@ -116,8 +160,8 @@ t "generate: no quality.md writes one per-pr file with one job, project-checks"
   expect_out "      - name: lint
         run: |
           npm run lint"
-  jobs=$(printf '%s\n' "$OUTPUT" | awk '/^jobs:/{j=1; next} j && /^  [a-z0-9-]+:$/' | grep -c .)
-  [ "$jobs" = 1 ] && _ok || _no "expected exactly one job, got $jobs" "$OUTPUT"
+  jobs=$(printf '%s\n' "$OUTPUT" | awk '/^jobs:/{j=1; next} j && /^  [a-z0-9-]+:$/' | tr -d ' :' | tr '\n' ' ')
+  [ "$jobs" = "project-checks sparkle-verdict " ] && _ok || _no "expected two jobs, project-checks then sparkle-verdict, got '$jobs'" "$OUTPUT"
   others=$(find "$P/.github/workflows" -type f | grep -vc 'sparkle-quality-per-pr.yml$')
   [ "$others" = 0 ] && _ok || _no "expected no other workflow file"
 
@@ -169,6 +213,59 @@ t "generate: --out writes somewhere else"
   new_proj; in_proj --out "ci" --test "npm test"
   expect_exit 0
   [ -f "$P/ci/sparkle-quality-per-pr.yml" ] && _ok || _no "expected ci/sparkle-quality-per-pr.yml"
+
+# ---------------------------------------------------------------------------
+# Generating the verdict job (§ 34)
+# ---------------------------------------------------------------------------
+
+t "verdict job: the project is checked out with full history, so the metadata branch is there"
+  new_proj; in_proj --test "npm test"
+  OUTPUT=$(job_text sparkle-verdict)
+  expect_out "  sparkle-verdict:"
+  expect_out "      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0"
+
+t "verdict job: Sparkle is checked out at the tag of the version that wrote the file, with the secret"
+  new_proj; in_proj --test "npm test"
+  [ -n "$VERSION" ] && _ok || _no "could not read the version from plugin.json"
+  OUTPUT=$(job_text sparkle-verdict)
+  expect_out "      - name: Sparkle at v$VERSION
+        uses: actions/checkout@v4
+        with:
+          repository: marc-gardiner/sparkle
+          ref: v$VERSION
+          path: .sparkle-plugin
+          token: \${{ secrets.SPARKLE_TOKEN }}
+          persist-credentials: false"
+
+t "verdict job: a missing secret fails the job by name, before Sparkle's checkout"
+  new_proj; in_proj --test "npm test"
+  OUTPUT=$(job_text sparkle-verdict)
+  expect_out "          SPARKLE_TOKEN: \${{ secrets.SPARKLE_TOKEN }}"
+  expect_out '          if [ -z "$SPARKLE_TOKEN" ]; then'
+  expect_out "The SPARKLE_TOKEN repository secret is not set"
+  expect_out "            exit 1"
+  tok=$(printf '%s\n' "$OUTPUT" | grep -n 'if \[ -z "\$SPARKLE_TOKEN" \]' | cut -d: -f1)
+  co=$(printf '%s\n' "$OUTPUT" | grep -n 'repository: marc-gardiner/sparkle' | cut -d: -f1)
+  [ -n "$tok" ] && [ -n "$co" ] && [ "$tok" -lt "$co" ] && _ok || _no "the token check must come before the checkout ($tok, $co)"
+
+t "verdict job: the verdict runs from the pinned checkout, with the metadata branch and the PR's base"
+  new_proj; in_proj --test "npm test"
+  OUTPUT=$(job_text sparkle-verdict)
+  expect_out "          BASE_REF: \${{ github.base_ref }}"
+  expect_out '        run: bash .sparkle-plugin/scripts/quality-ci-verdict.sh --ref main --base "$BASE_REF"'
+
+t "verdict job: the metadata branch is read from sparkle-config.md"
+  new_proj; mk_config dev
+  in_proj --test "npm test"
+  OUTPUT=$(job_text sparkle-verdict)
+  expect_out "quality-ci-verdict.sh --ref dev --base"
+
+t "verdict job: the generator's last line names the pin and the secret it needs"
+  new_proj; in_proj --test "npm test"
+  expect_out "Sparkle v$VERSION"
+  expect_out "SPARKLE_TOKEN"
 
 # ---------------------------------------------------------------------------
 # Generating with a topology that asks for CI
@@ -350,3 +447,85 @@ t "check: a failing quality.md fails the check too"
   in_proj --check
   expect_exit 1
   expect_out "QT3"
+
+t "check QC8: a file with no sparkle-verdict job fails (one written before § 34)"
+  new_proj; in_proj --test "npm test"
+  sed -i '/^  sparkle-verdict:$/,$d' "$P/$WF"
+  rehash
+  in_proj --check
+  expect_exit 1
+  expect_out "QC8"
+  expect_out "no sparkle-verdict job"
+
+t "check QC8: a verdict job whose checkout is not full history fails"
+  new_proj; in_proj --test "npm test"
+  sed -i '/^          fetch-depth: 0$/d' "$P/$WF"
+  rehash
+  in_proj --check
+  expect_exit 1
+  expect_out "QC8"
+  expect_out "fetch-depth: 0"
+
+t "check QC8: a verdict job that does not check the secret is set fails"
+  new_proj; in_proj --test "npm test"
+  sed -i '/^          SPARKLE_TOKEN: \${{ secrets.SPARKLE_TOKEN }}$/d' "$P/$WF"
+  rehash
+  in_proj --check
+  expect_exit 1
+  expect_out "QC8"
+  expect_out "does not check that the SPARKLE_TOKEN secret is set"
+
+t "check QC8: a verdict job that does not check Sparkle out with the secret fails"
+  new_proj; in_proj --test "npm test"
+  sed -i '/^          token: \${{ secrets.SPARKLE_TOKEN }}$/d' "$P/$WF"
+  rehash
+  in_proj --check
+  expect_exit 1
+  expect_out "QC8"
+  expect_out "token: \${{ secrets.SPARKLE_TOKEN }}"
+
+t "check QC8: a verdict job that checks out some other repository fails"
+  new_proj; in_proj --test "npm test"
+  sed -i 's|repository: marc-gardiner/sparkle|repository: someone/sparkle|' "$P/$WF"
+  rehash
+  in_proj --check
+  expect_exit 1
+  expect_out "QC8"
+  expect_out "repository: marc-gardiner/sparkle"
+
+t "check QC8: a verdict job that does not run the verdict fails"
+  new_proj; in_proj --test "npm test"
+  sed -i 's|quality-ci-verdict.sh --ref main|true --ref main|' "$P/$WF"
+  rehash
+  in_proj --check
+  expect_exit 1
+  expect_out "QC8"
+  expect_out "quality-ci-verdict.sh --ref main"
+
+t "check QC8: a metadata branch changed since the file was written fails"
+  new_proj; in_proj --test "npm test"
+  mk_config dev
+  in_proj --check
+  expect_exit 1
+  expect_out "QC8"
+  expect_out "--ref dev"
+  expect_no_out "QC3"
+
+t "check QC9: a pin that is not this Sparkle's version fails, naming both"
+  new_proj; in_proj --test "npm test"
+  sed -i "s|ref: v$VERSION|ref: v0.0.1|" "$P/$WF"
+  rehash
+  in_proj --check
+  expect_exit 1
+  expect_out "QC9"
+  expect_out "v0.0.1"
+  expect_out "v$VERSION"
+  expect_no_out "QC8"
+
+t "check QC9: a verdict job with no pin at all fails"
+  new_proj; in_proj --test "npm test"
+  sed -i "/^          ref: v$VERSION\$/d" "$P/$WF"
+  rehash
+  in_proj --check
+  expect_exit 1
+  expect_out "QC9"

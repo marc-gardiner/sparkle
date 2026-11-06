@@ -236,6 +236,32 @@ t "report: a generated sparkle-quality-*.yml IS read, so its stale commands show
   in_proj --ran "pytest"
   expect_out "not run: .github/workflows/sparkle-quality-per-pr.yml:6  pytest -q"
 
+VERDICT_JOB='
+  sparkle-verdict:
+    steps:
+      - name: verdict
+        run: bash .sparkle-plugin/scripts/quality-ci-verdict.sh --ref main --base "$BASE_REF"
+  after:
+    steps:
+      - run: make after'
+
+t "report: a generated file's sparkle-verdict job is Sparkle's own step, and is not listed (§ 34)"
+  new_proj; wf sparkle-quality-per-pr.yml "jobs:
+  project-checks:
+    steps:
+      - name: tests
+        run: |
+          pytest -q$VERDICT_JOB"
+  in_proj --ran "pytest -q"
+  expect_no_out "quality-ci-verdict.sh"
+  expect_out "not run: .github/workflows/sparkle-quality-per-pr.yml:13  make after"
+  expect_out "ci: 1 of 2"
+
+t "report: a job named sparkle-verdict in a project's own workflow is listed"
+  new_proj; wf ci.yml "jobs:$VERDICT_JOB"
+  in_proj --ran "make after"
+  expect_out "not run: .github/workflows/ci.yml:5  bash .sparkle-plugin/scripts/quality-ci-verdict.sh"
+
 t "report: a file ending inside a block still reports its last command"
   new_proj; printf 'jobs:\n  a:\n    steps:\n      - run: |\n          ./a.sh \\' > "$W/ci.yml"
   wf z.yml "$STEPS"

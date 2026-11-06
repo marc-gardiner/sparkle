@@ -17,7 +17,7 @@ quotes-kept	scripts/ci-parity.sh	      val = substr(val, 2, length(val) - 2)	<EM
 plain-comment-kept	scripts/ci-parity.sh	sub(/[ \t]+#.*$/, "", val)	val = val	tests/scripts/ci-parity
 crlf-kept	scripts/ci-parity.sh	  sub(/\r$/, "")	<EMPTY>	tests/scripts/ci-parity	only:linux
 dedent-ignored	scripts/ci-parity.sh	if (blank || ind > kc) { content(line, ind, blank); next }	if (1) { content(line, ind, blank); next }	tests/scripts/ci-parity
-no-flush-per-file	scripts/ci-parity.sh	FNR == 1 { finish(); fname = FILENAME }	FNR == 1 { fname = FILENAME }	tests/scripts/ci-parity
+no-flush-per-file	scripts/ci-parity.sh	FNR == 1 { finish(); fname = FILENAME;	FNR == 1 { fname = FILENAME;	tests/scripts/ci-parity
 no-flush-at-end	scripts/ci-parity.sh	END { finish() }	<EMPTY>	tests/scripts/ci-parity
 verifier-no-parity	agents/build-verifier-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh	the parity script	tests/scripts/ci-parity
 verifier-ci-gates	agents/build-verifier-agent.md	`ci` never changes `verdict`	ci may change verdict	tests/scripts/ci-parity
