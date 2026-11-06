@@ -61,21 +61,6 @@ Project-wide defaults for `/sparkle:verify`. Edit freely — these are read at t
 - **artifact_git_policy**: ignore             # ignore | commit — controls whether run-scoped artifacts
                                               # (screenshots, GIFs) are committed alongside the markdown report
 
-## Glossary
-
-Naming-drift enforcement policy for the standards-check naming step
-(`agents/build-standards-agent.md`, backed by `scripts/glossary-lint.sh`).
-Read once `.sparkle/c4/c4-glossary.md` exists — absent glossary always skips
-regardless of this key (nothing to check against yet).
-
-- **glossary_enforcement**: warn    # off | warn | block
-                                     #   off   - naming findings are never surfaced, even informationally
-                                     #   warn  - default on adoption. RENAME findings surface as `naming`,
-                                     #           severity info — never blocks
-                                     #   block - RENAME findings are `naming`, severity Blocker.
-                                     #           AMBIGUOUS findings (unratified clusters) are always info,
-                                     #           in every mode — there is no canonical decision yet to enforce
-
 ## Story Complete
 
 Opt-in spec gate (ROADMAP.md Phase 18a). Set this when the project keeps its

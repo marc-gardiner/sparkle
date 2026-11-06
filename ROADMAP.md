@@ -2488,7 +2488,7 @@ Added 2026-09-17, same source lesson. Its QA agent fixes trivial mechanical find
 loop short." `build-standards-agent.md:6` is `verify`-shaped (`Read, Glob, Grep, Bash`, no
 `Write`) by the same Phase 3/61 discipline that keeps conformance-checking separate from
 mutation — correctly, for anything requiring judgment. But it means a purely mechanical Blocker
-(a `naming`/RENAME finding under `glossary_enforcement: block`, §15, or a magic-number
+(a `naming`/RENAME finding when naming-glossary is `enforce`, §15, or a magic-number
 extraction) pays for a full Step 8a → TDD Agent redispatch identically to a real defect, even
 though `scripts/glossary-lint.sh` already computed the exact fix deterministically.
 
@@ -3358,8 +3358,8 @@ Wave 4  mutation sweep, AI-specific family, documentation accuracy, release roll
 ### Rules that hold across every wave
 
 - **Replace surface, don't add it.** Sparkle's adoption problem is the reason. The default
-  topology is what the build already checked: 15 dimensions enforced and 2 advised
-  (`docs/quality-programme-design.md` § 16), so an unmodified project sees no change until it
+  topology is what the build already checked: 14 dimensions enforced and 3 advised
+  (`docs/quality-programme-design.md` § 16; naming-glossary advised since § 37), so an unmodified project sees no change until it
   opts in. `agents/build-standards-agent.md` (841 lines on 2026-11-03) must end shorter. The
   generated CI holds no check logic of its own. No new command.
 - **No composite score anywhere.** No health score, grade, overall "done" score, ranking or
@@ -3458,12 +3458,6 @@ Precondition: Wave 2.
       wrote, the same scoping `context/affected-test-selection.md` applies to choosing tests, not
       a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
       Both sit beside `build-verifier-agent` or in a script gate, not in the adversarial agent.
-- [ ] **One setting for naming, not two** (found 2026-11-05, `docs/quality-programme-design.md`
-      § 27). naming-glossary has two policy knobs: quality.md's mode and `glossary_enforcement`
-      in `sparkle-config.md` (off, warn, block). Fold the key into the mode (off to off, warn to
-      advise, block to enforce): `scripts/quality-evidence.sh` and the naming lens read the mode,
-      the key leaves the config template, and under the default (`warn` today) a RENAME stops
-      failing an enforced dimension. No backwards compatibility needed.
 - [ ] **Scout's context budget is still read from the commit under check.**
       `scripts/scout-graph-check.sh` G8 reads the budget from the working tree's
       `.sparkle/sparkle-config.md`, so a task branch could raise its own budget. Same hole as

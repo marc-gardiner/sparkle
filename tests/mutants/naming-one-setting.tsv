@@ -1,0 +1,10 @@
+# id	file	old	new	filter  -  see tests/mutants.sh. v19.8.0, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 37): naming-glossary has one setting, quality.md's mode, advise by default; the glossary_enforcement key in sparkle-config.md is gone and read by nothing. Run with --base a54277a (the commit before the change): each <REVERT> row puts one file back as it was then, and the named test must go red.
+# default-enforce-again: the registry back to default_mode: enforce for naming-glossary. A one-line break cannot pick that line out (fourteen others read the same), so the whole file is reverted.
+default-enforce-again	context/quality-registry.yaml	-	<REVERT>	tests/scripts/quality-evidence-naming
+key-read-again	scripts/quality-evidence.sh	-	<REVERT>	tests/scripts/quality-evidence-naming
+lens-names-key	context/lenses/naming-glossary.md	-	<REVERT>	tests/scripts/quality-evidence-naming
+template-keeps-key	templates/sparkle-config-template.md	-	<REVERT>	tests/scripts/quality-evidence-naming
+agent-names-key	agents/build-standards-agent.md	-	<REVERT>	tests/scripts/quality-evidence-naming
+lint-names-key	scripts/glossary-lint.sh	-	<REVERT>	tests/scripts/quality-evidence-naming
+# advised-set-reads-nothing: default-gates.tsv keeps naming-glossary's rows now that it is advised by default; with the advised set unread they are refused as not a default dimension.
+advised-set-reads-nothing	tests/quality/default-gates.test.sh	$5 == "advise" {	$5 == "advised" {	tests/quality/default-gates

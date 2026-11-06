@@ -49,6 +49,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 30 | The verdict in the generated CI (Wave 3c, decided 2026-11-06) | With no evidence line on the metadata branch or in `--task`, `--verdict` exits 0, "nothing measured yet — verdict not applied". The CI step itself waits on how Sparkle's scripts reach a runner (§ 30) |
 | 31 | Licence compliance, read from the SBOM (Wave 3a, decided 2026-11-06) | `scripts/licence-scan.sh` counts dependencies whose CycloneDX licence the `quality.md` allow-list does not allow, per phase when a dependency file changed; the verifier builds the SBOM. Ignite now recommends every off-by-default dimension that has a checker, a target and a per-phase reading, and fits (§ 31) |
 | 32 | The standards report check (Wave 3a, decided 2026-11-06) | `scripts/standards-report-check.sh` holds § 28's rules over the kept report; Step 8a runs it when the agent returns (one re-dispatch, then the human), and commit-guard C8 on the phase's last standards report. It also runs `glossary-lint.sh`, closing § 27's gap (§ 32) |
+| 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 
 ---
 
@@ -1189,6 +1190,12 @@ Decisions the record did not settle:
 
 ## 27. naming-glossary is read from the script (decided 2026-11-05, Wave 3a)
 
+> **Note, 2026-11-06 (§ 37).** The `glossary_enforcement` key below is gone. Where this section
+> reads it (D2's lookup and its missing cases: enforcement `off`, an unknown value, a missing key
+> meaning `warn`) or relies on `block` (D3, D4, the known gap), read naming-glossary's mode in
+> `quality.md` instead: `enforce` where it says `block`, `advise` where it says `warn`. The rest
+> stands.
+
 § 21 found the naming line copying the standards agent's `Naming findings:` count. The naming
 lens tells the agent to run `scripts/glossary-lint.sh`; on the Item 7b branch-default run it
 never did, and the line still read `0 | pass`. § 21 changed the checker column to the lens,
@@ -1224,7 +1231,7 @@ Decided 2026-11-05 (Marc):
   `naming-glossary | enforce | scripts/glossary-lint.sh | 1 | 0 | fail`. QE1-QE5 already accept
   every form. `warn` and `block` give the same reading: the key sets a finding's severity in the
   agent's review, not the count. Folding `glossary_enforcement` into quality.md's mode is a
-  separate ROADMAP item. The lint runs even when Scout dropped the standards step: nothing in it
+  separate ROADMAP item (done 2026-11-06, § 37). The lint runs even when Scout dropped the standards step: nothing in it
   depends on the agent.
 - **D4. The lens keeps Step 1.** The agent still runs the lint, because under `block` its RENAME
   findings are the Blockers that start the fix loop. The lens now says the evidence reading is
@@ -1706,23 +1713,22 @@ Calls, not settled by § 28:
   SR2 names the value as given.
 - **My call; flagged.** A count lens under `enforce` may carry Blockers (only advise forbids
   them, SR7). The lens files say readability-complexity, code-smells and process-integrity never
-  raise one, but § 28 does not make that a rule, and naming-glossary's RENAMEs are Blockers under
-  `glossary_enforcement: block`.
+  raise one, but § 28 does not make that a rule, and naming-glossary's RENAMEs are Blockers when
+  its mode is `enforce` (§ 37).
 - **My call; flagged.** A severity word is detected case-insensitively, after any leading `*` or
   `_`, so `### **Minor** · …` and `### major · …` fail SR3 rather than vanish from the count. A
   `### ` heading whose first word is not a severity word (`### Security Review`) is not a
   finding. Code fences are not skipped: the report format has none around a finding heading.
-- **§ 27's known gap, closed (SR9).** Under `block`, whether a RENAME blocks relied on the agent
+- **§ 27's known gap, closed (SR9).** Under `enforce`, whether a RENAME blocks relied on the agent
   running the naming lens's Step 1. Now the check runs `glossary-lint.sh` itself, the way
   `quality-evidence.sh` does (the glossary from the metadata branch named in `origin/HEAD`'s
   `sparkle-config.md`, § 29, the phase's files less `.sparkle/` and files that are gone), and fails a
   report with fewer naming-glossary findings than RENAMEs, or with `n/a` where a glossary exists.
   An agent that skipped Step 1 is sent back, then escalated. **My call; flagged.** SR9 checks
   that the RENAMEs are filed, not their severity. Their severity follows the lens's own rule,
-  which is about to change form (`glossary_enforcement` folding into quality.md's mode, a
-  parallel item), so the check does not read it. The one setting it reads is
-  `glossary_enforcement: off`, which lets `n/a` stand, the lens's own rule. Once the fold lands,
-  `off` means the loader skips the lens, the key is gone, and that branch never fires.
+  its mode (§ 37), so the check does not read it. An `off` mode never loads the lens, so SR9
+  never sees it; a `glossary_enforcement` key left in an old config is not read (it was, until
+  § 37 landed).
 - **My call; flagged.** With no name for the metadata branch (no `origin/HEAD`, or no
   `metadata_branch` there, § 29), or one that does not resolve, SR9 does not run and `n/a` stands: no glossary can be read, which is the lens's own reason for `n/a`. A lint
   that cannot count (exit 2, or an exit code that contradicts its count) fails closed (SR1).
@@ -1739,3 +1745,38 @@ Calls, not settled by § 28:
 `tests/mutants/standards-report-check.tsv` breaks each rule and C8's wiring;
 `tests/scripts/standards-report-check.test.sh` and `tests/scripts/commit-guard.test.sh` are the
 tests that must go red.
+
+## 37. One setting for naming (Wave 3a, 2026-11-06)
+
+naming-glossary had two policy settings: its mode in `quality.md`, and `glossary_enforcement` in
+`sparkle-config.md` (`off`, `warn`, `block`). They disagreed by default: the registry enforced
+the dimension, while the key's default, `warn`, made a RENAME only info. So with no `quality.md`
+the agent raised the RENAME as info, and the evidence line read `fail` on an enforced dimension.
+
+The ROADMAP item settled the mapping: `off` is `off`, `warn` is `advise`, `block` is `enforce`.
+The key is gone, with no backwards compatibility (Marc is the only user): nothing reads it, and
+nothing warns about one left in a config.
+
+- **The default is `advise`.** The registry's `default_mode` for naming-glossary is now `advise`,
+  as `warn` was the key's default. The default topology is fourteen enforced and three advised.
+  An unmodified project's RENAME is reported, reads `fail` on an advised line, and blocks
+  nothing; `quality-profile.sh --verdict` does not count it.
+- **The lens reads the mode from its `load` line.** Step 1 no longer reads `sparkle-config.md`. A
+  RENAME is a Blocker under `enforce` and info under `advise`. Under `off` or `n/a` the loader
+  does not hand the lens over at all.
+- **The evidence script reads nothing new.** The mode already decided `off` and `n/a` before
+  `naming_reading` runs. The key's own cases (`skipped — glossary_enforcement: off`, an unknown
+  value) are removed.
+
+Further calls, not settled by the item:
+
+- **My call; flagged.** `tests/quality/default-gates.tsv` keeps naming-glossary's two rows. Its
+  rule is that a gate leaves only when an unmodified project stops running it, and one still
+  does: the lens loads (as advise) and the lint runs. The test now accepts a row for an advised
+  dimension; only the enforced ones must each have a gate.
+- **My call; flagged.** A project that sets naming-glossary to `enforce` has raised it above its
+  default, so T-005 (§ 15) now wants a spec criterion naming it. That is the rule for any raised
+  dimension, so it is kept, not special-cased.
+- **My call; flagged.** The `<REVERT>` rows in `tests/mutants/naming-one-setting.tsv` need
+  `--base a54277a`. The registry's default line reads the same as fourteen others, so one line
+  cannot be broken by itself; putting the whole file back is the break.

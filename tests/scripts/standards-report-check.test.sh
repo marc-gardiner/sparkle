@@ -442,7 +442,7 @@ mk_gsr() {
   git -C "$R" add -A; git -C "$R" commit -qm config
   set_origin_head "$R" "$b"   # the name is read from origin/HEAD's config (§ 29)
   git -C "$R" checkout -qb meta
-  printf '# Config\n\n## Glossary\n\n%s\n' "${1:-- **glossary_enforcement**: warn}" > "$R/.sparkle/sparkle-config.md"
+  printf '# Config\n\n## Glossary\n\n%s\n' "${1:-- **pr_target**: main}" > "$R/.sparkle/sparkle-config.md"
   if [ "${NOGLOSS:-0}" != 1 ]; then mkdir -p "$R/.sparkle/c4"; printf '%s' "$GLOSS" > "$R/.sparkle/c4/c4-glossary.md"; fi
   git -C "$R" add -A; git -C "$R" commit -qm meta
   git -C "$R" checkout -q "$b"
@@ -481,16 +481,20 @@ t "SR9 control: .sparkle/ files are not linted (the glossary lists every variant
   run_sr "$R" demo
   expect_exit 0
 
-t "SR9 control: no glossary on the branch, or glossary_enforcement off, lets n/a stand"
+t "SR9 control: no glossary on the branch lets n/a stand"
   NOGLOSS=1 mk_gsr
   report "" "$(lens_results naming_glossary=n/a)"
   put_report "$R" "$TEST_TMP/r.md"
   run_sr "$R" demo
   expect_exit 0
+
+t "SR9: a glossary_enforcement: off left in the config is not read -- n/a over a glossary still fails (§ 37)"
   mk_gsr "- **glossary_enforcement**: off"
+  report "" "$(lens_results naming_glossary=n/a)"
   put_report "$R" "$TEST_TMP/r.md"
   run_sr "$R" demo
-  expect_exit 0
+  expect_exit 1
+  expect_out "SR9 naming: naming_glossary is n/a, but meta has a glossary"
 
 # ---------------------------------------------------------------------------
 # Usage (exit 2) -- and no override

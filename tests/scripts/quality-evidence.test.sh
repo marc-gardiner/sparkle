@@ -10,7 +10,7 @@
 #
 # Every case runs against the REAL registry and taxonomy, through the real
 # scripts/quality-topology-check.sh, so the seventeen default dimensions, their checkers and
-# thresholds here are facts about the shipped registry (53 ids, 15 enforced and 2 advised by
+# thresholds here are facts about the shipped registry (53 ids, 14 enforced and 3 advised by
 # default).
 
 # shellcheck source=../lib/assert.sh
@@ -130,7 +130,7 @@ L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
 L_DA='    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | - | 0 | skipped — api: api-surface: no — N changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
 # naming-glossary is scripts/glossary-lint.sh's own run (§ 27; tests/scripts/quality-evidence-naming.test.sh).
 # TEST_TMP has no origin/HEAD, so the metadata branch cannot be named and no glossary is read (§ 29 D2).
-L_NG='    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
+L_NG='    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
 L_TE='    - test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass'
 L_PI='    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending'
 

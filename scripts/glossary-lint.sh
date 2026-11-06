@@ -42,9 +42,9 @@
 #      1 = at least one RENAME finding.
 #      2 = usage/error.
 #
-# Severity policy (off/warn/block) is NOT decided here — that is a project
-# setting (`glossary_enforcement` in sparkle-config.md) read by the CALLER
-# (agents/build-standards-agent.md), same separation
+# Severity policy is NOT decided here — that is the project's mode for the
+# naming-glossary dimension (.sparkle/quality.md; advise unless set), read by the
+# CALLER (context/lenses/naming-glossary.md), same separation
 # scripts/investigation-guard.sh uses: this script states a fact (a RENAME
 # finding exists or it doesn't); the caller decides whether that fact blocks.
 # No override flag, per scripts/commit-guard.sh — a gate the caller can
@@ -404,7 +404,7 @@ printf '  AMBIGUOUS (unratified cluster):        %d\n' "$ambiguous_count"
 echo
 
 if [ "$rename_count" -gt 0 ]; then
-  echo "RESULT: FAIL — known non-canonical variants found. Severity (block/warn/off) is the caller's decision (sparkle-config.md glossary_enforcement)."
+  echo "RESULT: FAIL — known non-canonical variants found. Severity is the caller's decision (naming-glossary's mode in .sparkle/quality.md)."
   exit 1
 fi
 echo "RESULT: PASS — no known non-canonical variants (AMBIGUOUS findings, if any, never fail this check)."
