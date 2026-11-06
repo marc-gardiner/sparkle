@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-32; § 28 keeps the report and § 32 checks it). What
+the At a glance table below (§§ 14-33 and 37; § 28 keeps the report and § 32 checks it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -49,6 +49,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 30 | The verdict in the generated CI (Wave 3c, decided 2026-11-06) | With no evidence line on the metadata branch or in `--task`, `--verdict` exits 0, "nothing measured yet — verdict not applied". The CI step itself waits on how Sparkle's scripts reach a runner (§ 30) |
 | 31 | Licence compliance, read from the SBOM (Wave 3a, decided 2026-11-06) | `scripts/licence-scan.sh` counts dependencies whose CycloneDX licence the `quality.md` allow-list does not allow, per phase when a dependency file changed; the verifier builds the SBOM. Ignite now recommends every off-by-default dimension that has a checker, a target and a per-phase reading, and fits (§ 31) |
 | 32 | The standards report check (Wave 3a, decided 2026-11-06) | `scripts/standards-report-check.sh` holds § 28's rules over the kept report; Step 8a runs it when the agent returns (one re-dispatch, then the human), and commit-guard C8 on the phase's last standards report. It also runs `glossary-lint.sh`, closing § 27's gap (§ 32) |
+| 33 | Structure readings per phase (Wave 3a, decided 2026-11-06) | `quality-evidence.sh` runs `structure-scan.sh --per-file` itself and records how many changed source files the phase took over the line or import limit, or grew while over; the agent's readability count is no longer a reading (§ 33) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 
 ---
@@ -1745,6 +1746,79 @@ Calls, not settled by § 28:
 `tests/mutants/standards-report-check.tsv` breaks each rule and C8's wiring;
 `tests/scripts/standards-report-check.test.sh` and `tests/scripts/commit-guard.test.sh` are the
 tests that must go red.
+
+## 33. Structure readings per phase (decided 2026-11-06, Wave 3a)
+
+ROADMAP.md Phase 87 Wave 3a's "Readings per phase" asked for complexity and file size per phase
+from `scripts/structure-scan.sh`, which only measured the whole repo, for the futures ledger, and
+never per phase. Meanwhile readability-complexity's evidence line copied the standards agent's
+own count of its findings, a number a model wrote: the problem § 27 fixed for naming-glossary.
+This section does the same for readability-complexity, with the scanner as the script.
+
+Decided 2026-11-06 (Marc):
+
+- **D1. It feeds readability-complexity, by script.** `scripts/quality-evidence.sh` runs
+  `structure-scan.sh --per-file HEAD` itself over the phase's changed files and records its
+  `COUNTED_FILES`. The agent's `readability_complexity` count is no longer the reading: the copy
+  is gone from build Step 8a's ledger note, Step 10's block, the no-spec block and the task
+  template, and the evidence script no longer reads the field (an old ledger that still has it is
+  not refused). The lens still reviews, and its findings stay in the agent's report for the
+  human. The registry lists the script beside the lens. *Why:* § 27's rule, the evidence line
+  holds a number no model wrote; and the scanner already measured these two things.
+- **D2. What counts.** Among the phase's changed files, a file counts when the phase took it over
+  the line limit, or it was already over and the phase made it longer, comparing its line count
+  at HEAD with the working tree. The same rule, on its own, for import fan-out against its limit.
+  Touching an old big file without growing it does not count. *Why:* the reading is what this
+  phase did to the structure, not what it inherited; the repo-wide trend stays the futures
+  ledger's job.
+- **D3. Lines and imports only.** What `structure-scan.sh` already measures: a file's length, and
+  its import lines by its `IMPORT_RE`. No new tool, and no function-level complexity. The limits
+  come from one place, the scanner: `--source-line-limit` (default 500) and `IMPORT_LIMIT`.
+  The evidence script passes neither, so its reading uses the defaults. The per-file measuring is
+  the scanner's own awk pass (`measure_files`), shared by both modes, not a copy. *Why:* Lens 1,
+  one canonical source; and the scanner's definitions are already pinned by its tests.
+- **D4. The scanner's `HEALTH` and `PENALTIES` lines are untouched.** Removing that composite is a
+  separate, later PR.
+- **D5. readability-complexity stays `advise` by default.** An advise line never blocks, so
+  `tests/quality/default-gates.tsv` has no row for it and does not change.
+
+The missing cases follow § 27 D2. `skipped — no changed source file to measure (tests, docs and
+.sparkle/ files are not measured)` when the scanner measured nothing. `not covered — <why>` when
+it could not run (exit 2, or no count in its output) or its exit code disagrees with its count.
+None of them refuses the write. Scout dropping the standards step does not skip it. The line:
+`readability-complexity | advise | scripts/structure-scan.sh | 1 | 0 | fail`.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** The import limit is 15, now a constant, `IMPORT_LIMIT`, at the top of
+  `structure-scan.sh`. It is the number the health score already used as the point where its
+  import penalty starts, and that penalty now reads the constant, so `HEALTH` and `PENALTIES`
+  print exactly what they printed before. There is no flag to change it, because nothing would
+  pass one: the evidence script passes no `--source-line-limit` either.
+- **My call; flagged.** The reading counts files, not findings: a file over both limits counts
+  once. Marc's words were "a file counts when"; and adding a line count to an import count would
+  be a small composite. The scanner's `FILE=` line says which limit, or both, made it count.
+- **My call; flagged.** Over means above the limit, as `LARGE_FILES` and the import penalty
+  already count it: 500 lines is not over, 501 is. A file new since HEAD is measured as 0 lines and
+  0 imports there, so a new file over a limit counts.
+- **My call; flagged.** Only what the scanner calls source and not a test is measured, its
+  existing `is_source` and `is_test`: the rule its repo-wide size and import numbers already use.
+  A long test file or a long doc does not count.
+- **My call; flagged.** The files are § 27's: changed since HEAD, tracked or untracked, less
+  `.sparkle/` and files deleted since HEAD. That list is now one function, `phase_kept`, which the
+  naming and structure readings both use. The scanner also skips a path that is not on disk.
+- **My call; flagged.** `--per-file` exits 1 when a file counts, which the repo-wide mode never
+  does, so the evidence script can check the exit code against `COUNTED_FILES`, as § 27 checks
+  the lint's. It is a reading, not a gate, and nothing else runs it. It refuses `--touched`
+  beside it, and a path without `--per-file` is still an unexpected argument.
+- **My call; flagged.** The registry entry's `evidence` moves from `agent-lens` to `tier0`, as
+  naming-glossary's is, because the reading is now the script's.
+- **My call; flagged.** The agent's `Lens results:` line still gives `readability_complexity:
+  <N>`. § 28 wants one key per lens the prompt carried, and the second part's check compares it
+  with the findings. `agents/build-standards-agent.md` does not change.
+- **Tested** in real repos: `tests/scripts/structure-scan.test.sh` (the `--per-file` cases) and
+  `tests/scripts/quality-evidence-structure.test.sh`. `tests/mutants/structure-readings.tsv`
+  breaks each rule above.
 
 ## 37. One setting for naming (Wave 3a, 2026-11-06)
 

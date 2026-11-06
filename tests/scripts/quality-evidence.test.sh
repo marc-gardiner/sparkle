@@ -124,7 +124,9 @@ L_OP='    - operability | enforce | context/lenses/operability.md | 0 | 0 | pass
 L_CS='    - code-security | enforce | context/lenses/code-security.md | 0 | 0 | pass'
 L_AS='    - api-security | enforce | context/lenses/api-security.md | - | 0 | skipped — api: api-surface: no — N changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
 L_LS='    - llm-security | enforce | context/lenses/llm-security.md | - | 0 | skipped — llm: llm-surface: no — N files checked, N skipped as docs, N not found; no LLM or agent SDK import, LLM endpoint or tool-calling loop; the task file does not declare LLM Integration: Yes'
-L_RC='    - readability-complexity | advise | context/lenses/readability-complexity.md | 0 | 0 | pass'
+# readability-complexity is scripts/structure-scan.sh's own run (§ 33; tests/scripts/quality-evidence-structure.test.sh).
+# TEST_TMP holds no source file, only task files and quality.md files, so there is nothing to measure.
+L_RC='    - readability-complexity | advise | scripts/structure-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
 L_SD='    - structure-drift | enforce | context/lenses/structure-drift.md | 0 | 0 | pass'
 L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
 L_DA='    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | - | 0 | skipped — api: api-surface: no — N changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
@@ -313,7 +315,7 @@ CQ_STD() { # <the eight code-quality fields>
   STD="{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a, llm_security: n/a, $1}"
 }
 
-t "write: the code-quality lenses' results pass, block and count"
+t "write: the code-quality lenses' results pass, block and count; readability's count is not read (§ 33)"
   reset_fields
   CQ_STD 'functional_completeness: blocking-1, resource_use: pass, fault_tolerance: blocking-3, operability: pass, readability_complexity: 2, structure_drift: blocking-2, code_smells: 0, documentation_accuracy: pass'
   JOURNEY=1 FLAGS='**REST API**: Yes' mk_task "$(blk 1)"
@@ -324,7 +326,7 @@ t "write: the code-quality lenses' results pass, block and count"
   expect_out "    - resource-use | enforce | context/lenses/resource-use.md | 0 | 0 | pass"
   expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md | 3 | 0 | fail"
   expect_out "    - operability | enforce | context/lenses/operability.md | 0 | 0 | pass"
-  expect_out "    - readability-complexity | advise | context/lenses/readability-complexity.md | 2 | 0 | fail"
+  expect_out "$L_RC"
   expect_out "    - structure-drift | enforce | context/lenses/structure-drift.md | 2 | 0 | fail"
   expect_out "    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass"
   expect_out "    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | 0 | 0 | pass"
@@ -468,7 +470,7 @@ t "write: a count lens's result must be a number"
   mk_task "$(blk 1)"
   run_qe "$T" 1
   expect_exit 1
-  expect_out "standards.readability_complexity is 'n/a' — expected the number of findings its lens raised"
+  expect_no_out "standards.readability_complexity"
   expect_out "standards.code_smells is 'few' — expected the number of findings its lens raised"
 
 t "write: security n/a still fails with its own reason"
@@ -710,11 +712,11 @@ t "render: a pending line is not covered, naming the phase"
 
 t "render: an advise lens that found something says it does not block"
   reset_fields
-  CQ_STD 'functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 3, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a'
+  CQ_STD 'functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 3, documentation_accuracy: n/a'
   mk_task "$(blk 1)"; run_qe "$T" 1
   run_qe --render "$T"
   expect_exit 0
-  expect_out '  - `readability-complexity` (advise, does not block) — context/lenses/readability-complexity.md — 3 vs 0: fail'
+  expect_out '  - `code-smells` (advise, does not block) — context/lenses/code-smells.md — 3 vs 0: fail'
   expect_out '  - `structure-drift` (enforce) — context/lenses/structure-drift.md — 0 vs 0: pass'
 
 t "render: advise says it does not block; off and n/a show their reasons"

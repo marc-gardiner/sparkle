@@ -1,0 +1,28 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.8.0, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 33): readability-complexity's evidence line is scripts/structure-scan.sh --per-file's COUNTED_FILES, from scripts/quality-evidence.sh's own run over the phase's changed files. A file counts when it is over the line or import limit now and bigger than at HEAD. Each break undoes one rule; the named test must go red. The files the reading is handed (less .sparkle/ and deleted files) are naming-from-script.tsv's sparkle-dir-linted and deleted-file-passed, since both readings share phase_kept; .sparkle/ is broken here too, through the structure test.
+pf-lines-limit-ignored	scripts/structure-scan.sh	if [ "$n_now" -gt "$LIMIT" ] && [ "$n_now" -gt "$n_was" ]; then why="lines"; fi	if [ "$n_now" -gt 0 ] && [ "$n_now" -gt "$n_was" ]; then why="lines"; fi	tests/scripts/structure-scan
+pf-lines-growth-ignored	scripts/structure-scan.sh	if [ "$n_now" -gt "$LIMIT" ] && [ "$n_now" -gt "$n_was" ]; then why="lines"; fi	if [ "$n_now" -gt "$LIMIT" ]; then why="lines"; fi	tests/scripts/structure-scan
+pf-imports-limit-ignored	scripts/structure-scan.sh	if [ "$i_now" -gt "$IMPORT_LIMIT" ] && [ "$i_now" -gt "$i_was" ]; then	if [ "$i_now" -gt 0 ] && [ "$i_now" -gt "$i_was" ]; then	tests/scripts/structure-scan
+pf-imports-growth-ignored	scripts/structure-scan.sh	if [ "$i_now" -gt "$IMPORT_LIMIT" ] && [ "$i_now" -gt "$i_was" ]; then	if [ "$i_now" -gt "$IMPORT_LIMIT" ]; then	tests/scripts/structure-scan
+pf-imports-never-counted	scripts/structure-scan.sh	then why="${why:+$why,}imports"; fi	then :; fi	tests/scripts/structure-scan
+pf-import-limit-moved	scripts/structure-scan.sh	IMPORT_LIMIT=15	IMPORT_LIMIT=25	tests/scripts/structure-scan
+pf-file-counted-twice	scripts/structure-scan.sh	then why="${why:+$why,}imports"; fi	then why="${why:+$why,}imports"; counted=$((counted + 1)); fi	tests/scripts/structure-scan
+pf-test-measured	scripts/structure-scan.sh	is_test "$f" && continue          # size and imports are production-code questions	<EMPTY>	tests/scripts/structure-scan
+pf-deleted-measured	scripts/structure-scan.sh	[ -f "$REPO/$f" ] || continue          # deleted since <ref>: nothing to measure	<EMPTY>	tests/scripts/structure-scan
+pf-new-file-refused	scripts/structure-scan.sh	: > "$SCAN_TMP/before.$i"	echo "structure-scan: $f is new" >&2; exit 2	tests/scripts/structure-scan
+pf-before-is-now	scripts/structure-scan.sh	git -C "$REPO" cat-file blob "$base:$f" > "$SCAN_TMP/before.$i"	cat "$REPO/$f" > "$SCAN_TMP/before.$i"	tests/scripts/structure-scan
+pf-exit-always-zero	scripts/structure-scan.sh	[ "$counted" -eq 0 ] || exit 1	<EMPTY>	tests/scripts/structure-scan
+pf-path-not-encoded	scripts/structure-scan.sh	file_lines="${file_lines}FILE=$(enc "$f") 	file_lines="${file_lines}FILE=$f 	tests/scripts/structure-scan
+pf-paths-taken-anyway	scripts/structure-scan.sh	if [ -z "$PER_FILE" ] && [ "${#PATHS[@]}" -gt 0 ]; then	if false; then	tests/scripts/structure-scan
+qe-checker-lens-again	scripts/quality-evidence.sh	readability-complexity) C=scripts/structure-scan.sh;	readability-complexity) C=context/lenses/readability-complexity.md;	tests/scripts/quality-evidence-structure
+qe-reading-not-from-scan	scripts/quality-evidence.sh	C=scripts/structure-scan.sh; structure_reading;	C=scripts/structure-scan.sh; M=0;	tests/scripts/quality-evidence-structure
+qe-dropped-skips-it	scripts/quality-evidence.sh	C=scripts/structure-scan.sh; structure_reading;	C=scripts/structure-scan.sh; if [ -n "${DROP[standards]+x}" ]; then R="skipped — standards dropped: ${DROP[standards]}"; return 0; fi; structure_reading;	tests/scripts/quality-evidence-structure
+qe-files-not-handed	scripts/quality-evidence.sh	--per-file HEAD -- "${PHASE_KEPT[@]+"${PHASE_KEPT[@]}"}"	--per-file HEAD --	tests/scripts/quality-evidence-structure
+qe-sparkle-measured	scripts/quality-evidence.sh	case "$f" in .sparkle/*) continue ;; esac	case "$f" in .sparkle/no-such/*) continue ;; esac	tests/scripts/quality-evidence-structure
+qe-crash-read	scripts/quality-evidence.sh	if [ "$src" -gt 1 ] || [ -z "$cnt" ] || [ -z "$nf" ]; then	if false; then	tests/scripts/quality-evidence-structure
+qe-mismatch-trusted	scripts/quality-evidence.sh	if { [ "$src" -eq 0 ] && [ "$cnt" -ne 0 ]; } || { [ "$src" -eq 1 ] && [ "$cnt" -eq 0 ]; }; then	if false; then	tests/scripts/quality-evidence-structure
+qe-nothing-measured-passes	scripts/quality-evidence.sh	if [ "$nf" -eq 0 ]; then	if false; then	tests/scripts/quality-evidence-structure
+qe-agent-count-read	scripts/quality-evidence.sh	    readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence-structure
+qe-agent-count-read	scripts/quality-evidence.sh	    functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)	    functional-completeness|resource-use|fault-tolerance|operability|readability-complexity|structure-drift|code-smells|documentation-accuracy)	tests/scripts/quality-evidence-structure
+qe-agent-count-read	scripts/quality-evidence.sh	    code-smells)	    readability-complexity|code-smells)	tests/scripts/quality-evidence-structure
+qe-agent-count-read	scripts/quality-evidence.sh	  put("standards.code_smells", kv($0, "code_smells"))	  put("standards.code_smells", kv($0, "code_smells")); put("standards.readability_complexity", kv($0, "readability_complexity"))	tests/scripts/quality-evidence-structure
+reg-script-unlisted	context/quality-registry.yaml	    checker: [context/lenses/readability-complexity.md, scripts/structure-scan.sh]	    checker: [context/lenses/readability-complexity.md]	tests/scripts/quality-evidence.test
