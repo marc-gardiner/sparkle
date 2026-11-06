@@ -399,3 +399,35 @@ t "BUG-30 control: at the default limit a 1000-line file does fire T2"
   bash "$SCAN_SH" "$repo" > "$scan" 2>&1
   run_cmd bash "$LEDGER_SH" "$TEST_TMP/ledger2.md" check "$scan"
   expect_out "T2-file-at-leverage-size"
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+# BUG-209: structure-scan.sh joined HOTSPOTS with spaces and T5 split the cell on spaces
+# (`for f in $l_hotspots`), so `src/my file.py` became two "files": T5 reported `src/my was
+# touched` with the slug refactor-src-my. structure-scan now percent-encodes a path in the
+# list (`src/my%20file.py`) and T5 reads the cell with read -a and prints the decoded name.
+
+# streak <infix> <path> -- three commits each touching <path>, each scanned and appended;
+# prints the third append's output.
+streak() {
+  local r i
+  r=$(mk_repo "$1")
+  mkdir -p "$r/$(dirname "$2")"
+  for i in 1 2 3; do
+    printf 'x = %s\n' "$i" > "$r/$2"
+    git -C "$r" add -A && git -C "$r" commit -qm "touch $i"
+    bash "$SCAN_SH" "$r" --touched HEAD~1..HEAD > "$TEST_TMP/$1-scan-$i.txt"
+    bash "$LEDGER_SH" "$TEST_TMP/$1-ledger.md" append "task-$i" "$TEST_TMP/$1-scan-$i.txt" > "$TEST_TMP/$1-out-$i.txt"
+  done
+  cat "$TEST_TMP/$1-out-3.txt"
+}
+
+t "BUG-209: a recurring hotspot whose path has a space is named whole"
+  OUTPUT=$(streak b209 "src/my file.py"); STATUS=0
+  expect_out "T5-recurring-hotspot"
+  expect_out "src/my file.py was touched in 3 consecutive close-outs"
+  expect_out "refactor-src-my-file-py"
+  expect_no_out "src/my was touched"
+
+t "BUG-209 control: a recurring hotspot with a plain path fires T5 with its name"
+  OUTPUT=$(streak b209c src/core.py); STATUS=0
+  expect_out "src/core.py was touched in 3 consecutive close-outs"

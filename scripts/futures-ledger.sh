@@ -202,7 +202,12 @@ fi
 # only reading that can notice.
 if [ "$count" -ge "$HOTSPOT_STREAK" ] && [ -n "$l_hotspots" ]; then
   recent=$(printf '%s\n' "$rows" | sed '/^$/d' | tail -n "$HOTSPOT_STREAK")
-  for f in $l_hotspots; do
+  # The cell is split with read -a, not `for f in $l_hotspots`, which also glob-expanded a
+  # name. Each name is percent-encoded by structure-scan.sh (BUG-209), so a space inside a
+  # path never splits it; name is the decoded path the message shows.
+  read -r -a hot <<< "$l_hotspots"
+  for f in "${hot[@]}"; do
+    name=$f; name=${name//%20/ }; name=${name//%7C/|}; name=${name//%09/$'\t'}; name=${name//%0A/$'\n'}; name=${name//%25/%}
     hits=0
     while IFS= read -r r; do
       case " $(field "$r" 9) " in *" $f "*) hits=$((hits + 1)) ;; esac
@@ -210,8 +215,8 @@ if [ "$count" -ge "$HOTSPOT_STREAK" ] && [ -n "$l_hotspots" ]; then
 $recent
 EOF
     if [ "$hits" -ge "$HOTSPOT_STREAK" ]; then
-      fire T5-recurring-hotspot "refactor-$(printf '%s' "$f" | tr '/.' '--' | tr -cd 'A-Za-z0-9-' | cut -c1-40)" \
-        "$f was touched in ${hits} consecutive close-outs — repeated edits to one file are the shape of a missing seam"
+      fire T5-recurring-hotspot "refactor-$(printf '%s' "$name" | tr '/.' '--' | tr -cd 'A-Za-z0-9-' | cut -c1-40)" \
+        "$name was touched in ${hits} consecutive close-outs — repeated edits to one file are the shape of a missing seam"
     fi
   done
 fi

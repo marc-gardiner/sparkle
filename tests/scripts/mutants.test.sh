@@ -275,3 +275,20 @@ t "no new break starts while free memory is under the floor; it waits and says s
 
 t "the lowest free memory seen is reported"
   expect_out "lowest free memory 10 MB"
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+# BUG-210: --jobs, --base and --timeout were read with `VAR="${2:-}"; shift 2`. With the flag
+# last, `shift 2` shifts nothing (bash leaves the parameters alone when n > $#), so the loop saw
+# the same flag forever. The table here does not exist, so the fixed tool stops with exit 2
+# before it copies anything.
+for flag in --jobs --base --timeout; do
+  t "BUG-210: 'mutants.sh <table> $flag' with no value is a usage error, not a hang"
+    run_cmd timeout 20 bash "$TOOL" "$TEST_TMP/no-such-table.tsv" "$flag"
+    expect_exit 2
+    expect_out "$flag needs a value"
+done
+
+t "BUG-210 control: a missing table with no trailing flag is a usage error"
+  run_cmd timeout 20 bash "$TOOL" "$TEST_TMP/no-such-table.tsv"
+  expect_exit 2
+  expect_out "no table at"
