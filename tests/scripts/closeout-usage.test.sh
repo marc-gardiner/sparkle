@@ -69,3 +69,45 @@ expect_out "- Tokens used: 30 ("
 t "U6: a missing argument is a usage error"
 run_guard --root "$r" login
 expect_exit 2
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+# BUG-204: the script picked `python3` whenever `command -v python3` found one. On Windows that
+# is often the Microsoft Store alias, which prints "Python was not found" and exits 9009, so
+# none of the usage lines was written. Now the first interpreter that runs as Python 3 is used.
+
+# A working interpreter, found before PATH is changed, for the stub `python` to hand over to.
+REAL_PY=""
+for c in python3 python; do
+  "$c" -c 'import sys; assert sys.version_info[0] == 3' >/dev/null 2>&1 && { REAL_PY=$(command -v "$c"); break; }
+done
+
+# stub_bin <dir> <name> <body> -- an executable shell script <dir>/<name>.
+stub_bin() {
+  mkdir -p "$1"
+  printf '#!/usr/bin/env bash\n%s\n' "$3" > "$1/$2"
+  chmod +x "$1/$2"
+}
+
+STORE_ALIAS='echo "Python was not found; run without arguments to install from the Microsoft Store" >&2; exit 9009'
+
+t "BUG-204: a python3 that is the Store alias still yields the usage lines, through python"
+  sb="$TEST_TMP/storealias"
+  stub_bin "$sb" python3 "$STORE_ALIAS"
+  stub_bin "$sb" python "exec \"$REAL_PY\" \"\$@\""
+  OUTPUT=$(cd "$r" && PATH="$sb:$PATH" CLAUDE_CONFIG_DIR="$CFG" CLAUDE_CODE_SESSION_ID="" bash "$GUARD" --root "$r" login "$F" 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_no_out "Python was not found"
+  expect_out "- Tokens used: 2000"
+  expect_out "- Scout estimate: 10000"
+
+t "BUG-204 control: with no interpreter that runs, the lines say unknown"
+  sb="$TEST_TMP/nopython"
+  stub_bin "$sb" python3 "$STORE_ALIAS"
+  stub_bin "$sb" python "$STORE_ALIAS"
+  OUTPUT=$(cd "$r" && PATH="$sb:$PATH" bash "$GUARD" --root "$r" login "$F" 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_out "- Tokens used: unknown"
+  expect_out "Python 3 was not found"
+  expect_out "- Scout estimate: 10000"
