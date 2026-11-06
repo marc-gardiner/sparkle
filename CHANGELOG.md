@@ -47,6 +47,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every text file is stored and checked out with LF.** `.gitattributes` gains
+  `* text=auto eol=lf`; before, only `*.sh`, `*.py`, `*.awk`, `*.tsv` and `.shellcheckrc` were
+  pinned, so Git for Windows' system-wide `core.autocrlf=true` checked Markdown out with CRLF.
+  Rebases then conflicted on whole files, and a CRLF `CLAUDE.md` was once committed. Every
+  file in the index was already LF: `git add --renormalize .` changes nothing else.
 - **The user-facing docs describe Sparkle as it is at 19.5.1.** The last review pass (#227) was at
   17.0.0; 32 releases have shipped since. README.md, `docs/user-guide.md`, `docs/technical-guide.md`
   (a new diagram-first § 7 on the quality programme; the old § 7 is § 8), `CLAUDE.md` (tree notes,

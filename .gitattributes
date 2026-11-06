@@ -1,3 +1,9 @@
+# Every text file is stored, and checked out, with LF. Git for Windows ships
+# core.autocrlf=true system-wide, which otherwise checks Markdown out with CRLF:
+# rebases then conflict on whole files, and a CRLF copy can be committed back.
+# text=auto leaves files git detects as binary alone.
+* text=auto eol=lf
+
 # Shell and Python are executed, not just read. A Windows clone with
 # core.autocrlf=true would otherwise check them out with CRLF, and bash fails
 # on the trailing \r in a shebang or a here-doc terminator.
