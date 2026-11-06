@@ -60,7 +60,7 @@ set -o pipefail
 
 REPO=""; TOUCHED=""; LIMIT=500; PER_FILE=""; PATHS=()
 # The import fan-out limit: a file importing more than this is over. The one place it is set;
-# the per-file mode counts against it and the health score's import penalty starts above it.
+# the per-file mode counts against it.
 IMPORT_LIMIT=15
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -301,8 +301,7 @@ for idx in "${!SRC[@]}"; do
     # correctly at the default 500 (900 lines) but is nonsense anywhere else, and
     # at the documented `--source-line-limit 50` the threshold went to 0 — so
     # every source file counted as huge, including files not even over the
-    # `large` limit, which is a contradiction in terms, and the health score
-    # dropped purely from the flag (BUG-28, ROADMAP.md Phase 54).
+    # `large` limit, which is a contradiction in terms (BUG-28, ROADMAP.md Phase 54).
     #
     # 1.8x reproduces the default's 900 exactly, so the softening is preserved
     # rather than deleted. Rounded UP so that at LIMIT=1 the threshold does not
@@ -324,29 +323,9 @@ else
   test_ratio_pct=0
 fi
 
-# --- health score -------------------------------------------------------------------
-#
-# A headline over the components, NOT a replacement for them: a composite that only
-# ever moves down cannot tell you WHICH dimension is drifting, and knowing which lever
-# to pull is the whole value. Every term is printed as its own key above, and the
-# formula is stated here so a score is reproducible from the components alone.
-#
-#   100
-#   − 2 per file over the line limit                    (capped at 20)
-#   − 3 per file at roughly twice the limit             (capped at 15)
-#   − 1 per import above IMPORT_LIMIT (15) on the worst file (capped at 15)
-#   − 1 per 2 percentage points of test:source below 50 (capped at 20)
-#   − 1 per 10 TODO/FIXME/HACK/XXX markers              (capped at 10)
-cap() { [ "$1" -gt "$2" ] && echo "$2" || echo "$1"; }
-p_large=$(cap $((large_files * 2)) 20)
-p_huge=$(cap $((huge_files * 3)) 15)
-p_imports=0
-[ "$max_imports" -gt "$IMPORT_LIMIT" ] && p_imports=$(cap $((max_imports - IMPORT_LIMIT)) 15)
-p_tests=0
-[ "$test_ratio_pct" -lt 50 ] && p_tests=$(cap $(( (50 - test_ratio_pct) / 2 )) 20)
-p_todo=$(cap $((todo_count / 10)) 10)
-health=$((100 - p_large - p_huge - p_imports - p_tests - p_todo))
-[ "$health" -lt 0 ] && health=0
+# There is no composite. A health score summed these components until 19.16.0; ROADMAP.md
+# Phase 87 rules out any health score, grade or ranking, and a sum cannot say which
+# dimension moved (docs/quality-programme-design.md § 33 D4). Each component prints alone.
 
 # --- hotspots: the files THIS task touched -------------------------------------------
 # Recorded so a later reading can ask "has the same file shown up in K consecutive
@@ -383,8 +362,6 @@ echo "MAX_LINES_FILE=$max_lines_file"
 echo "MAX_IMPORTS=$max_imports"
 echo "MAX_IMPORTS_FILE=$max_imports_file"
 echo "TODO_MARKERS=$todo_count"
-echo "HEALTH=$health"
-echo "PENALTIES=large:$p_large huge:$p_huge imports:$p_imports tests:$p_tests todo:$p_todo"
 echo "LARGE_LIST=${large_list# }"
 echo "HOTSPOTS=${hotspots# }"
 exit 0
