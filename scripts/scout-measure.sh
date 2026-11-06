@@ -11,6 +11,7 @@
 #                   the current directory)
 #     <file>        a path relative to the root. A file that does not exist yet
 #                   (the task will create it) measures 0 tokens and state "new".
+#                   An existing directory is refused (exit 2): list its files.
 #
 # Output, tab-separated, one line per file then one total line:
 #   file   tokens   dependents   tests   state
@@ -108,6 +109,9 @@ printf 'file\ttokens\tdependents\ttests\tstate\n'
 
 for f in "${FILES[@]}"; do
   f="${f#./}"
+  # An existing directory is not a file the task creates: `[ -f ]` alone called it
+  # "new" and 0 tokens, and the gate copied that 0 (bug hunt 2026-11-06, BUG-200).
+  [ -d "$ROOT/$f" ] && die "$f is a directory — list the files the task touches"
   if [ -f "$ROOT/$f" ]; then
     state="exists"
     bytes=$(wc -c < "$ROOT/$f" | tr -d '[:space:]')
