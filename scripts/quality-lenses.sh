@@ -25,7 +25,7 @@
 # by a fact, never by the agent: functional-completeness needs a journey design for the task (a
 # <slug>-*-user-journey.md in the design folder beside the task file's folder, so
 # .sparkle/design/ for .sparkle/tasks/<slug>.md, and not owned by a longer task slug: see
-# context/slug-rules.md § Journey designs), and documentation-accuracy needs
+# context/slug-rules.md § Journey and design files), and documentation-accuracy needs
 # scripts/api-surface.sh to say yes. A lens that would load is skipped when its condition says
 # no, with the fact as the reason. A condition that cannot be answered (no --task to take the
 # slug from) follows § 7, as a surface does. scripts/commit-guard.sh C7 and
@@ -135,7 +135,7 @@ lens_condition() {
 
 # journey_owned_by_longer <design file name> -- 0 when a longer task slug that extends $slug also
 # prefixes the name. A journey design belongs to the LONGEST task slug that prefixes its name
-# (context/slug-rules.md § Journey designs): auth-api-checkout-user-journey.md is task
+# (context/slug-rules.md § Journey and design files): auth-api-checkout-user-journey.md is task
 # auth-api's, not task auth's, when .sparkle/tasks/auth-api.md exists (BUG-154).
 journey_owned_by_longer() {
   local t other

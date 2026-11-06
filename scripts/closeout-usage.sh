@@ -78,7 +78,7 @@ case "$common" in /*|[A-Za-z]:*) ;; *) common="$ROOT/$common" ;; esac
 # (bug hunt 2026-11-06, BUG-204). tests/mutants.sh chooses its interpreter the same way.
 PY=""
 for c in python3 python; do
-  "$c" -c 'import sys; assert sys.version_info[0] == 3' >/dev/null 2>&1 && { PY=$c; break; }
+  "$c" -c 'import sys; assert sys.version_info[0] == 3' </dev/null >/dev/null 2>&1 && { PY=$c; break; }
 done
 if [ -z "$PY" ]; then
   printf -- '- Models: unknown\n- Tokens used: unknown\n- Peak context: unknown\n'

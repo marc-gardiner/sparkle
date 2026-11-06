@@ -404,7 +404,7 @@ t "bash version: under a real bash older than 4 (SPARKLE_OLD_BASH) it exits 2, l
 # so for task `auth` the glob also matched `auth-api-checkout-user-journey.md`, task auth-api's
 # journey: the lens loaded for `auth`, and commit-guard C7 then demanded it. A journey design
 # now belongs to the longest task slug that prefixes its name (context/slug-rules.md
-# § Journey designs).
+# § Journey and design files).
 
 mk_journey_dir() {
   local d
