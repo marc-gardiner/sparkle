@@ -163,3 +163,72 @@ t "BUG-06: two distinct branches get two distinct worktree paths"
   run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feature-add-auth"
   expect_exit 0
   expect_no_out "already exists"
+
+# --- bug hunt 2026-11-06 (area A: hooks and commit gates) ---------------------
+#
+# Each case below was red against the gate as it stood (a gated repro, run with
+# SPARKLE_BUGHUNT=1), and turned green with its fix. Each header says what was
+# wrong; each keeps a control beside it.
+
+WS="$WORKTREE_SETUP"
+
+# ---------------------------------------------------------------------------
+# BUG-109  scripts/worktree-setup.sh:88-109
+#
+# The worktree root is used two ways: `[ -e ]` and `mkdir -p` resolve it
+# against the CALLER's directory, while `git -C <repo> worktree add` resolves
+# it against <repo>. A root that is not absolute -- including a literal `~/...`,
+# which is what commands/build.md Step 0.5b's `"<worktree_root>"` produces when
+# the config default `~/sparkle-wt/<repo-slug>/` is pasted inside double quotes --
+# creates the worktree under <repo>/~/..., an empty directory under the
+# caller's cwd, and prints a WORKTREE_PATH that names neither. Either expanding
+# `~` and absolutising the root, or refusing a non-absolute root (exit 2), is a
+# correct fix; what is wrong is exit 0 with a path that is not the worktree.
+# ---------------------------------------------------------------------------
+
+# ws_from <cwd> <args>... -- runs worktree-setup.sh from <cwd> with HOME pointed
+# into the scratch dir, so a fix that expands `~` never writes into the real HOME.
+ws_from() {
+  local cwd="$1"; shift
+  OUTPUT=$(cd "$cwd" && HOME="$TEST_TMP/home" bash "$WS" "$@" 2>&1)
+  STATUS=$?
+}
+
+# expect_usable_worktree <branch> -- exit 2 (refused) passes; exit 0 must print a
+# WORKTREE_PATH that, read from the caller's directory, is a checkout of <branch>.
+expect_usable_worktree() {
+  local wp got
+  if [ "$STATUS" -eq 2 ]; then expect_exit 2; return; fi
+  expect_exit 0
+  wp=$(printf '%s\n' "$OUTPUT" | sed -n 's/^WORKTREE_PATH=//p')
+  got=$(cd "$CALLER" && git -C "$wp" branch --show-current 2>/dev/null)
+  STATUS=0 OUTPUT="WORKTREE_PATH=$wp is on branch '${got:-<not a worktree>}'"
+  expect_out "is on branch '$1'"
+}
+
+t "BUG-109: a literal '~/' worktree root yields a WORKTREE_PATH that is the worktree (or is refused)"
+  R=$(mk_repo); git -C "$R" branch feature/x
+  CALLER=$(mktemp -d "$TEST_TMP/caller.XXXXXX"); mkdir -p "$TEST_TMP/home"
+  # shellcheck disable=SC2088  # the literal tilde IS the input under test
+  ws_from "$CALLER" "$R" '~/sparkle-wt/demo' feature/x
+  expect_usable_worktree feature/x
+
+t "BUG-109: a relative worktree root yields a WORKTREE_PATH that is the worktree (or is refused)"
+  R=$(mk_repo); git -C "$R" branch feature/x
+  CALLER=$(mktemp -d "$TEST_TMP/caller.XXXXXX"); mkdir -p "$TEST_TMP/home"
+  ws_from "$CALLER" "$R" wt feature/x
+  expect_usable_worktree feature/x
+
+t "BUG-109 control: an absolute worktree root yields the worktree"
+  R=$(mk_repo); git -C "$R" branch feature/x
+  CALLER=$(mktemp -d "$TEST_TMP/caller.XXXXXX"); mkdir -p "$TEST_TMP/home"
+  ws_from "$CALLER" "$R" "$TEST_TMP/wt-abs" feature/x
+  expect_usable_worktree feature/x
+
+t "BUG-109: a literal '~/' worktree root is expanded to \$HOME, not resolved against the caller"
+  R=$(mk_repo); git -C "$R" branch feature/x
+  CALLER=$(mktemp -d "$TEST_TMP/caller.XXXXXX"); mkdir -p "$TEST_TMP/home"
+  # shellcheck disable=SC2088  # the literal tilde IS the input under test
+  ws_from "$CALLER" "$R" '~/sparkle-wt/tilde' feature/x
+  expect_exit 0
+  expect_out "WORKTREE_PATH=$TEST_TMP/home/sparkle-wt/tilde/feature-x"
