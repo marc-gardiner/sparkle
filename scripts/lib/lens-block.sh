@@ -35,14 +35,15 @@ lens_print_block() {
   printf '=== END LENS %s ===\n' "$1"
 }
 
-# lens_last_standards <log> <slug> <since> -- the lens list (`lenses=` taken off) of the LAST
+# lens_last_standards <log> <slug> <since> -- the lens list (its `lenses=` field, found by that key
+# and taken off; a report= field can sit beside it) of the LAST
 # build-standards-agent dispatch the hook logged for <slug> at or after epoch <since>: the one
 # whose verdict stands. Exit 1 when there is no such dispatch.
 lens_last_standards() {
   local out
   [ -f "$1" ] || return 1
   out=$(awk -F'\t' -v s="$2" -v t="$3" \
-    '$2 == "build-standards-agent" && $3 == s && $1+0 >= t+0 { seen = 1; l = $5 } END { if (seen) print "x" l }' "$1")
+    '$2 == "build-standards-agent" && $3 == s && $1+0 >= t+0 { seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i } END { if (seen) print "x" l }' "$1")
   [ -n "$out" ] || return 1
   out="${out#x}"
   printf '%s' "${out#lenses=}"

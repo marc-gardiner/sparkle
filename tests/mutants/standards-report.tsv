@@ -1,0 +1,16 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.7.0 (docs/quality-programme-design.md § 28, provisional): the hook keeps the standards agent's report, from its Agent result or its SubagentHandback message, paired by agentId; lens_last_standards reads lenses= by key; quality-evidence reads an advise lens's count. Each break switches off one of those.
+handback-not-wired	hooks/hooks.json	"matcher": "Task|Agent|SubagentHandback",	"matcher": "Task|Agent",	tests/hooks/dispatch-record
+handback-not-parked	hooks/dispatch-record.sh	    printf '%s\n' "$HOOK_MESSAGE" > "$REPORTS/.pending/$HOOK_AGENT_ID.md" 2>/dev/null	    true	tests/hooks/dispatch-record
+handback-any-agent	hooks/dispatch-record.sh	  [ "${HOOK_AGENT_TYPE#sparkle:}" = "$REPORTED_AGENT" ] || exit 0	<EMPTY>	tests/hooks/dispatch-record
+handback-never-taken	hooks/dispatch-record.sh	  if [ -f "$pend" ]; then	  if false; then	tests/hooks/dispatch-record
+handback-any-id	hooks/dispatch-record.sh	  pend="$REPORTS/.pending/$rid.md" dest="$REPORTS/$slug/$rid.md"	  pend=$(ls "$REPORTS"/.pending/*.md 2>/dev/null | head -n 1) dest="$REPORTS/$slug/$rid.md"	tests/hooks/dispatch-record
+content-not-kept	hooks/dispatch-record.sh	  elif [ -n "$HOOK_RESP_TEXT" ]; then	  elif false; then	tests/hooks/dispatch-record
+report-any-agent	hooks/dispatch-record.sh	  [ "$AGENT" = "$REPORTED_AGENT" ] && [ -n "$slug" ] && safe_id "$rid" || return 0	  [ -n "$slug" ] && safe_id "$rid" || return 0	tests/hooks/dispatch-record
+report-without-slug	hooks/dispatch-record.sh	  [ "$AGENT" = "$REPORTED_AGENT" ] && [ -n "$slug" ] && safe_id "$rid" || return 0	  [ "$AGENT" = "$REPORTED_AGENT" ] && safe_id "$rid" || return 0	tests/hooks/dispatch-record
+unsafe-id-allowed	hooks/dispatch-record.sh	safe_id() { case "$1" in ""|*[!A-Za-z0-9_-]*) return 1 ;; esac; return 0; }	safe_id() { [ -n "$1" ]; }	tests/hooks/dispatch-record
+no-report-field	hooks/dispatch-record.sh	  [ -z "$report" ] || printf '\treport=%s' "$report"	<EMPTY>	tests/hooks/dispatch-record
+text-blocks-run-together	hooks/lib/hook-common.sh	| .text | tostring] | join("\n")	| .text | tostring] | join("")	tests/hooks/dispatch-record
+lenses-by-position	scripts/lib/lens-block.sh	{ seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	{ seen = 1; l = $5 }	tests/hooks/dispatch-record
+advise-count-refused	scripts/quality-evidence.sh	      if [ "$mode" = advise ] && [[ "$v" =~ ^[0-9]+$ ]]; then M="$v"	      if false; then M="$v"	tests/scripts/quality-evidence
+advise-pass-accepted	scripts/quality-evidence.sh	      elif [ "$mode" = advise ] && [[ "$v" == pass || "$v" == blocking-* ]]; then	      elif false; then	tests/scripts/quality-evidence
+mode-not-passed	scripts/quality-evidence.sh	        if ! measure "$id" "$thr" "$base"; then	        if ! measure "$id" "$thr"; then	tests/scripts/quality-evidence

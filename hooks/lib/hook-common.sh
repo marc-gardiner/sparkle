@@ -30,7 +30,12 @@
 
 # hook_read_input — reads a PreToolUse or PostToolUse payload from stdin, once, and sets
 # HOOK_INPUT, HOOK_TOOL, HOOK_COMMAND, HOOK_FILE_PATH, HOOK_SUBAGENT, HOOK_PROMPT, HOOK_CWD,
-# HOOK_SESSION.
+# HOOK_SESSION, and for dispatch-record.sh's standards report (docs/quality-programme-design.md
+# § 28): HOOK_MESSAGE (a SubagentHandback call's tool_input.message), HOOK_AGENT_ID and
+# HOOK_AGENT_TYPE (the subagent a hook fired inside), HOOK_RESP_AGENT_ID and HOOK_RESP_TEXT (an
+# Agent call's tool_response.agentId, and its content's text blocks joined by newlines). A
+# tool_response that is not an object gives both of those empty, never a jq error: an error
+# here would empty every field, and the guards would allow on a payload they could have read.
 # One jq process for all of them: @sh emits each value as a single-quoted shell
 # word, so eval assigns it verbatim whatever it contains. Without jq, or on a
 # payload jq cannot parse, every field is empty — the hooks then allow, as they
@@ -39,6 +44,7 @@
 hook_read_input() {
   HOOK_INPUT=$(cat)
   HOOK_TOOL=""; HOOK_COMMAND=""; HOOK_FILE_PATH=""; HOOK_SUBAGENT=""; HOOK_PROMPT=""; HOOK_CWD=""; HOOK_SESSION=""
+  HOOK_MESSAGE=""; HOOK_AGENT_ID=""; HOOK_AGENT_TYPE=""; HOOK_RESP_AGENT_ID=""; HOOK_RESP_TEXT=""
   local assign
   assign=$(printf '%s' "$HOOK_INPUT" | jq -r '
     @sh "HOOK_TOOL=\(.tool_name // "" | tostring)",
@@ -47,7 +53,14 @@ hook_read_input() {
     @sh "HOOK_SUBAGENT=\(.tool_input.subagent_type // "" | tostring)",
     @sh "HOOK_PROMPT=\(.tool_input.prompt // "" | tostring)",
     @sh "HOOK_CWD=\(.cwd // "" | tostring)",
-    @sh "HOOK_SESSION=\(.session_id // "" | tostring)"' 2>/dev/null) || assign=""
+    @sh "HOOK_SESSION=\(.session_id // "" | tostring)",
+    @sh "HOOK_MESSAGE=\(.tool_input.message // "" | tostring)",
+    @sh "HOOK_AGENT_ID=\(.agent_id // "" | tostring)",
+    @sh "HOOK_AGENT_TYPE=\(.agent_type // "" | tostring)",
+    @sh "HOOK_RESP_AGENT_ID=\(.tool_response | if type == "object" then (.agentId // "" | tostring) else "" end)",
+    @sh "HOOK_RESP_TEXT=\(.tool_response | if type == "object" and (.content | type) == "array"
+      then [.content[] | select(type == "object" and .type == "text") | .text | tostring] | join("\n")
+      else "" end)"' 2>/dev/null) || assign=""
   [ -n "$assign" ] && eval "$assign"
   # Claude Code on Windows reports a file path with backslashes
   # (C:\Users\x\.sparkle\tasks\y.md). Every path match in the hooks is written
