@@ -399,3 +399,79 @@ F="$r/.sparkle/roadmap/feat.md"
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task '- [x] Phase 1: parse' "$(block 1 approved)")"
 run_guard --root "$r" "$F"
 expect_out "	close"
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+# BUG-203: the design rule asked whether .sparkle/design/ held a file whose name STARTS with
+# "<slug>-", so task `login`'s open design was closed by task `login-form`'s design document
+# once it was merged into login's branch. Ruling (shared with area B's BUG-154): the longest
+# task slug that prefixes a design file's name owns it.
+
+mk_design_repo() {
+  local r
+  r=$(mk_repo design)
+  mkdir -p "$r/.sparkle/roadmap"
+  {
+    printf -- '---\nversion: next\ntasks:\n'
+    printf '  - slug: login\n    goal: g\n    blocked_by: []\n    dropped: []\n'
+    printf '  - slug: login-form\n    goal: g\n    blocked_by: []\n    dropped: []\n'
+    printf -- '---\n'
+  } > "$r/.sparkle/roadmap/feat.md"
+  git -C "$r" add -A && git -C "$r" commit -qm "graph"
+  git -C "$r" checkout -q -b feature/login
+  mkdir -p "$r/.sparkle/tasks" "$r/.sparkle/design"
+  printf '# login\n\n## Implementation Roadmap\n\n### Phases\n- [ ] Phase 1: parse\n- [ ] Phase 2: render\n\n## Design Decisions\n\n- [ ] Architecture design → pending\n\n## Trust Ledger\n\n' \
+    > "$r/.sparkle/tasks/login.md"
+  git -C "$r" add -A && git -C "$r" commit -qm "login task"
+  git -C "$r" checkout -q -
+  printf '%s' "$r"
+}
+
+# design_doc <repo> <file-name> -- commits .sparkle/design/<file-name> on feature/login.
+design_doc() {
+  git -C "$1" checkout -q feature/login
+  printf '# design\n' > "$1/.sparkle/design/$2"
+  git -C "$1" add -A && git -C "$1" commit -qm "design $2"
+  git -C "$1" checkout -q -
+}
+
+t "BUG-203: another task's design document (login-form-*) does not close login's design"
+  r=$(mk_design_repo)
+  design_doc "$r" login-form-sso-architecture.md
+  run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
+  expect_exit 0
+  expect_out "login	in-progress	spec	-	feature/login	"
+  expect_out "	design	"
+
+t "BUG-203 control: login's own design document moves it to its first phase"
+  r=$(mk_design_repo)
+  design_doc "$r" login-sso-architecture.md
+  run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
+  expect_exit 0
+  expect_out "	build phase 1/2	"
+
+t "BUG-203 control: a name that only looks like the longer slug (login-forms-*) is login's"
+  r=$(mk_design_repo)
+  design_doc "$r" login-forms-architecture.md
+  run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
+  expect_out "	build phase 1/2	"
+
+t "BUG-203 control: with no design document, login is at design"
+  r=$(mk_design_repo)
+  run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
+  expect_out "	design	"
+
+# BUG-201, the plan view's side: scout-graph-check.sh unquotes list items, so a quoted
+# blocked_by entry passes its G6; the plan view must read it as the same slug.
+t "BUG-201: a quoted blocked_by entry names the task it quotes"
+  r=$(mk_repo)
+  mkdir -p "$r/.sparkle/roadmap" "$r/.sparkle/completed"
+  { printf -- '---\nversion: next\ntasks:\n'
+    entry a-task '[]' task
+    entry b-task '["a-task"]' spec
+    printf -- '---\n'; } > "$r/.sparkle/roadmap/feat.md"
+  git -C "$r" add -A && git -C "$r" commit -qm "graph"
+  run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
+  expect_out "b-task	blocked	spec	a-task	"
+  close_out "$r" a-task
+  run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
+  expect_out "b-task	ready	"

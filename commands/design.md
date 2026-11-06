@@ -44,6 +44,9 @@ to every subagent in its dispatch prompt.
         └── Writes: .sparkle/design/<slug>-*-algorithm.md
 ```
 
+Which task a design file belongs to when one slug prefixes another (`login`, `login-form`):
+`${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Design Files.
+
 ## Prerequisites
 
 - `/sparkle:spec <slug>` completed — the `feature/<slug>` branch exists and carries the plan

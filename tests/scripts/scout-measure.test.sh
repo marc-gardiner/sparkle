@@ -91,3 +91,31 @@ expect_exit 2
 t "M9: an unknown flag is a usage error"
 run_guard --root "$r" --estimate src/invoice.ts
 expect_exit 2
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+# BUG-200: each path was tested with `[ -f ]`, so an existing directory measured as state
+# "new" with 0 tokens, the gate copied the 0 into measured_tokens, and G9's floor was 0. A
+# directory is now refused (exit 2): `files:` lists the files a task touches.
+
+r200=$(mk_repo scout200)
+mkdir -p "$r200/src/auth"
+for i in $(seq 1 50); do printf 'export const x%s = 1;\n' "$i"; done > "$r200/src/auth/login.ts"
+git -C "$r200" add -A && git -C "$r200" commit -qm "project"
+
+t "BUG-200: an existing directory is refused, not measured as a new, empty file"
+  run_guard --root "$r200" src/auth
+  expect_exit 2
+  expect_out "src/auth is a directory"
+  expect_no_out "	new"
+
+t "BUG-200 control: a file inside the directory measures its size"
+  run_guard --root "$r200" src/auth/login.ts
+  expect_exit 0
+  expect_out "src/auth/login.ts	"
+  expect_out "	exists"
+
+t "BUG-200 control: a path that does not exist yet is new and 0"
+  run_guard --root "$r200" src/auth/logout.ts
+  expect_exit 0
+  expect_out "src/auth/logout.ts	0	"
+  expect_out "	new"

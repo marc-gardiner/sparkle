@@ -88,14 +88,11 @@ show_at() {
 
 CONFIG_TEXT=$(show_at .sparkle/sparkle-config.md)
 
-# budget_of <model> — scripts/scout-graph-check.sh's config_budget, reading the config at REF.
-# A copy, so the G8 gate stays untouched; tests/scripts/scout-misses.test.sh pins the two together.
+# budget_of <model> — the config at REF, read by lib/metadata-branch.sh's mb_config_count: the
+# reader scripts/scout-graph-check.sh's G8 uses. tests/scripts/scout-misses.test.sh pins the two
+# together. Exits 1 when the budget is set but is not a whole number (BUG-202).
 budget_of() {
-  local v
-  v=$(printf '%s\n' "$CONFIG_TEXT" \
-    | grep -E "^[[:space:]]*(-[[:space:]]*)?(\*\*)?context_budget_$1(\*\*)?[[:space:]]*:" \
-    | head -n 1 | sed -E 's/^[^:]*:[[:space:]]*//; s/[[:space:]#].*$//')
-  case "$v" in ""|*[!0-9]*) printf '%s' "$DEFAULT_BUDGET" ;; *) printf '%s' "$((10#$v))" ;; esac
+  printf '%s\n' "$CONFIG_TEXT" | mb_config_count "context_budget_$1" "$DEFAULT_BUDGET"
 }
 
 # read_metadata — stdin: a close-out. Prints, tab-separated: feature, peak, estimate, measured,
@@ -154,12 +151,13 @@ ratio() {
 }
 
 # budget_for <slug> <feature> — sets MODEL and BUDGET from the task's graph entry, or returns 1.
+# A budget that is set but is not a whole number leaves BUDGET at - and sets BUDGET_BAD=1.
 budget_for() {
-  MODEL=""; BUDGET="-"
+  MODEL=""; BUDGET="-"; BUDGET_BAD=0
   [ "$2" != "-" ] || return 1
   MODEL=$(ag_approved_field "$1" "$2" model 2>/dev/null) || { MODEL=""; return 1; }
   case "$MODEL" in ""|*[!a-z0-9-]*) MODEL=""; return 1 ;; esac
-  BUDGET=$(budget_of "$MODEL")
+  BUDGET=$(budget_of "$MODEL") || { BUDGET="-"; BUDGET_BAD=1; }
 }
 
 LIMITS="Limits: peak context counts this clone's sessions only, and a session shared with another task counts in full for both."
@@ -194,7 +192,11 @@ if [ -n "$CLOSEOUT" ]; then
     printf 'Overrun check: %s used less than Scout estimated: peak context %s is %sx the estimate of %s, so a split may have been wasted.\n' \
       "$slug" "$peak" "$(ratio "$peak" "$est")" "$est" ;;
   esac
-  [ "$BUDGET" != "-" ] || printf 'Overrun check: %s budget not checked: no graph lists this task under the feature its close-out names.\n' "$slug"
+  if [ "$BUDGET_BAD" = 1 ]; then
+    printf 'Overrun check: %s budget not checked: context_budget_%s in sparkle-config.md is set but is not a whole number.\n' "$slug" "$MODEL"
+  elif [ "$BUDGET" = "-" ]; then
+    printf 'Overrun check: %s budget not checked: no graph lists this task under the feature its close-out names.\n' "$slug"
+  fi
   [ "$UNJUDGED" = 0 ] || printf 'Overrun check: %s over-estimate not judged: peak context %s is low against the estimate of %s, but a session was not found, so the peak may be too low.\n' "$slug" "$peak" "$est"
 
   if [ -n "$MISS" ]; then
