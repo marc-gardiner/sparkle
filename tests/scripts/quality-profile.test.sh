@@ -401,6 +401,52 @@ run_qp "$r4" --ref dev --verdict --rows
 expect_exit 2
 expect_out "--verdict"
 
+# --- nothing measured yet (docs/quality-programme-design.md § 30) ---------------------------
+# When neither the metadata branch nor the --task file holds an evidence line, of any result,
+# the verdict is not applied: exit 0, no FAIL line, and its own closing line. That is not
+# V11's "nothing was counted", which is a project that has lines but no enforced dimension
+# that applies.
+
+t "V14: a branch with no task files and no --task: nothing measured yet, exit 0, no FAIL line"
+r5=$(mk_repo empty-verdict)
+git -C "$r5" branch -q dev
+run_qp "$r5" --ref dev --verdict
+expect_exit 0
+expect_out "quality-profile: nothing measured yet — verdict not applied"
+expect_no_out "FAIL"
+expect_no_out "sparkles"
+
+t "V15: task files on the branch that hold no evidence line are still nothing measured, even with an enforced dimension hollow by design"
+git -C "$r5" checkout -q dev
+mkdir -p "$r5/.sparkle/tasks"
+printf '# Task\n\n## Specification\n\nx\n' > "$r5/.sparkle/tasks/task-x.md"
+git -C "$r5" add -A && git -C "$r5" commit -qm "task-x"
+git -C "$r5" checkout -q -
+# .sparkle/ exists only on dev; without this the write below fails and the default topology runs.
+mkdir -p "$r5/.sparkle"
+only_fc_quality "$r5/.sparkle/quality.md" enforce "    cadence: nightly"
+if [ -s "$r5/.sparkle/quality.md" ]; then _ok; else _no "quality.md was not written"; fi
+run_qp "$r5" --ref dev --verdict
+expect_exit 0
+expect_out "nothing measured yet — verdict not applied"
+expect_no_out "FAIL"
+rm -f "$r5/.sparkle/quality.md"
+
+t "V16: a --task file's line is a measurement: the verdict applies (exit 1, FAIL lines)"
+nospec_task "$r5/pr-task.md" "$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass')"
+run_qp "$r5" --ref dev --task pr-task.md --verdict
+expect_exit 1
+expect_out "does not sparkle"
+expect_row "FAIL${TAB}behaves-correctly${TAB}regression-safety${TAB}hollow"
+expect_no_out "nothing measured"
+
+t "V17: a skipped line is an evidence line too: the verdict applies"
+nospec_task "$r5/pr-task.md" "$(L 'llm-security | enforce | context/lenses/llm-security.md | - | 0 | skipped — llm-surface: no')"
+run_qp "$r5" --ref dev --task pr-task.md --verdict
+expect_exit 1
+expect_out "does not sparkle"
+expect_no_out "nothing measured"
+
 # === Bug-hunt regression cases ============================================
 # Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
 # each case keeps the control beside it.

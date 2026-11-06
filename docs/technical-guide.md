@@ -500,8 +500,9 @@ Dependabot or Renovate, a linter, an OpenAPI document); `--propose --covered` le
 what ignite proposes. Ignite's last step shows the first profile with that list beside it. A
 config file is never a reading, so it marks nothing as met. `quality-profile.sh --verdict` is the one
 yes-or-no answer: exit 0 when every counted `enforce` dimension meets its target with a fresh
-reading, exit 1 naming each one that does not. It can be run as a CI step; the generated workflow
-does not run it yet.
+reading, exit 1 naming each one that does not. A project with no evidence line yet gets exit 0,
+"nothing measured yet — verdict not applied". It can be run as a CI step; the generated workflow
+does not run it yet (how Sparkle's scripts reach a runner is open, `docs/quality-programme-design.md` § 30).
 
 ---
 
