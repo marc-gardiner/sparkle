@@ -1670,7 +1670,7 @@ Project-wide defaults for the browser walk in `/sparkle:verify`. All optional.
 
 | Key | Effect |
 |---|---|
-| `context_budget_sonnet`, `context_budget_opus` | The most context, in tokens, one task may need. Absent means 400000 (40% of a 1M-token window). `scout-graph-check.sh` fails a task whose estimate is over it, and Scout splits it |
+| `context_budget_sonnet`, `context_budget_opus` | The most context, in tokens, one task may need. Absent means 400000 (40% of a 1M-token window). `scout-graph-check.sh` fails a task whose estimate is over it, and Scout splits it. Read from the copy on your default branch (`origin/HEAD`), never your working tree's, so a change counts once it is merged; with an `origin` remote but no `origin/HEAD`, the gate stops and tells you to run `git remote set-head origin --auto` |
 
 ### Environment settings
 

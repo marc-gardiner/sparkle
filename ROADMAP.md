@@ -3455,11 +3455,6 @@ Precondition: Wave 2.
       other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). **Waits for
       Wave 3b item 1b** (order agreed 2026-11-06: the dependency audit first, then 1b, then flake
       detection).
-- [ ] **Scout's context budget is still read from the commit under check.**
-      `scripts/scout-graph-check.sh` G8 reads the budget from the working tree's
-      `.sparkle/sparkle-config.md`, so a task branch could raise its own budget. Same hole as
-      the metadata branch's name, another key (§ 29 "Not fixed here"); read it from `origin/HEAD`
-      the same way.
 - [ ] **Evidence lines read the lens values from the stored report.** `scripts/quality-evidence.sh`
       takes each lens dimension's reading from the Trust Ledger, which the session copies by hand
       from the agent's `Lens results:` line (Step 8a). Since 19.7.0 the report itself is on disk
@@ -3472,6 +3467,11 @@ Precondition: Wave 2.
       (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
       dimension's checker today; the trend adds its own. It waits for Wave 3b item 1b, which
       gives a nightly reading a home.
+- [ ] **Scout's G16 still reads `quality.md` from the working tree.** `scripts/scout-graph-check.sh`
+      G16 checks `<root>/.sparkle/quality.md`, so a task branch that switches a dimension off in
+      its own copy is checked against that copy. Same hole as the budget, another file
+      (`docs/quality-programme-design.md` § 39 "Not fixed here"); read it from `origin/HEAD` the
+      same way (Marc, 2026-11-07).
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 
