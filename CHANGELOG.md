@@ -101,6 +101,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.5.1] - 2026-11-05
+
+On macOS's stock bash 3.2, the commit guard's lens check (C7) used to pass a phase whose
+standards agent was handed no lens at all. It now fails there, and says to put bash 4 or later
+first on PATH. Nothing changes under bash 4 or later.
+
+### Fixed
+
+- **C7 lenses-delivered no longer passes silently under bash 3.2.** `scripts/commit-guard.sh` is
+  written for macOS's bash 3.2, but C7 runs `scripts/quality-lenses.sh`, whose associative
+  arrays need bash 4. Under 3.2 `declare -A` failed, the loader printed nothing and exited 0, so
+  C7 owed no lens: a phase whose last standards dispatch carried no lens text got `VERDICT:
+  PASS` (reproduced in docker's `bash:3.2` image). The loader now checks `BASH_VERSINFO` before
+  its first associative array and exits 2 with `needs bash 4 or later`, so C7 fails, and
+  `--inject` stops instead of handing the standards agent an empty list. The rest of the guard
+  is unchanged under 3.2: run by bash 3.2, the commit-guard suite's only failures are the cases
+  C7 now refuses.
+
+### Changed
+
+- **C7's advice follows the loader's exit code.** Exit 1 (a `quality.md` that fails its check)
+  still says to fix `quality.md`; any other exit, such as a bash too old, now says to fix what
+  the loader reports and run the guard again.
+- **Tests.** `tests/scripts/quality-lenses.test.sh` runs the loader's version line under a stand-in
+  version and checks it comes before the first `declare -A`; `tests/scripts/commit-guard.test.sh`
+  stands in a `bash` on PATH whose loader exits 2. Two more cases run a real old bash when
+  `SPARKLE_OLD_BASH` names one, and print `skip` otherwise. Mutant rows:
+  `tests/mutants/old-bash.tsv`. `tests/README.md` § Platforms says how to run them.
+- **`docs/quality-programme-design.md`'s "At a glance" table reaches § 26.** It stopped at
+  § 15; rows for § 16-26 are added in the same format, one line each.
+- **The attestation record is parked in Phase 87 Wave 4** (ROADMAP.md, moved from Wave 3c). All
+  10 human-attested dimensions have no checker and default `off`, QT8 bars `enforce` on them, and
+  the profile does not count `advise`, so a record could only show a name. The item now names when
+  to reopen it, the open questions to settle first, and the shape recommended for it.
+  `docs/quality-programme-design.md` § 22 D7 says so.
+- **Two contradictions in `docs/quality-programme-design.md` are fixed.** The "At a glance" row for
+  § 6 now matches § 6 (anyone may set `n/a`; a project's own author may attest), and § 9's
+  "twice the cadence" points to § 22 D2, which makes it concrete.
+
 ## [19.5.0] - 2026-11-05
 
 A brownfield `/sparkle:ignite` now notices the quality tools a project already has (a coverage

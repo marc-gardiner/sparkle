@@ -72,6 +72,14 @@ Two things that already work and should stay that way: `mk_repo_spacey`
 sets `core.autocrlf false` so fixture output is not drowned in line-ending
 warnings.
 
+**macOS's bash 3.2 is not in CI either.** Some scripts are written for it (`scripts/commit-guard.sh`,
+`scripts/reference-guard.sh`, `scripts/structure-scan.sh`, the hooks) and many use bash 4's
+`declare -A`. `scripts/quality-lenses.sh` refuses below bash 4 (exit 2), so commit-guard's C7
+fails there instead of passing. Set `SPARKLE_OLD_BASH` to a bash older than 4 and the cases in
+`tests/scripts/quality-lenses.test.sh` and `tests/scripts/commit-guard.test.sh` that need one run
+it; unset, they print `skip`. Docker's `bash:3.2` image carries one at `/usr/local/bin/bash` (add
+bash 5, git and jq with `apk add`, and run the suite with bash 5).
+
 **Editing a `.sh` file from Python rewrites its line endings.** `Path.write_text`
 translates `\n` to `os.linesep`, so a read/modify/write round trip turns a
 shell script CRLF in the working tree. `.gitattributes` (`*.sh text eol=lf`)
