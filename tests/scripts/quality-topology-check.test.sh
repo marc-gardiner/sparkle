@@ -436,12 +436,18 @@ t "every problem is reported in one run, not the first only"
 # --propose: what /sparkle:ignite offers for the surfaces it detected
 # ---------------------------------------------------------------------------
 
-t "propose: a UI proposes accessibility, enforced, with its pinned standard"
+t "propose: a package manifest proposes licence-compliance, enforced, with its default standard"
+  run_check --propose dependencies
+  expect_exit 0
+  expect_out "  - id: licence-compliance"
+  expect_out "    mode: enforce"
+  expect_out 'standard: "allow-list:"'
+
+t "propose: a UI does not propose accessibility: it is read only in CI, so nothing records it per phase"
   run_check --propose ui
   expect_exit 0
-  expect_out "  - id: accessibility"
-  expect_out "    mode: enforce"
-  expect_out 'standard: "WCAG 2.2 AA'
+  expect_no_out "  - id: accessibility"
+  expect_out "#   accessibility"
 
 t "propose: a dimension on the surface with no checker is listed as not yet checkable, not proposed"
   run_check --propose ui
@@ -628,9 +634,9 @@ t "BUG-160: --propose with no --covered prints only the proposal and ignores the
   d=$(mktemp -d "$TEST_TMP/prop.XXXXXX")
   mkdir -p "$d/.sparkle"
   printf 'dimensions:\n  - id: nope\n    mode: enforce\n' > "$d/.sparkle/quality.md"
-  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose ui 2>&1); STATUS=$?
+  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose dependencies 2>&1); STATUS=$?
   expect_exit 0
-  expect_out "  - id: accessibility"
+  expect_out "  - id: licence-compliance"
   expect_no_out "VERDICT"
   expect_no_out "unbound variable"
 
@@ -638,7 +644,7 @@ t "BUG-160 control: with --covered the same call prints only the proposal"
   d=$(mktemp -d "$TEST_TMP/prop.XXXXXX")
   mkdir -p "$d/.sparkle"
   printf 'dimensions:\n  - id: nope\n    mode: enforce\n' > "$d/.sparkle/quality.md"
-  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose ui --covered diff-coverage=.coveragerc 2>&1); STATUS=$?
+  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose dependencies --covered diff-coverage=.coveragerc 2>&1); STATUS=$?
   expect_exit 0
-  expect_out "  - id: accessibility"
+  expect_out "  - id: licence-compliance"
   expect_no_out "VERDICT"
