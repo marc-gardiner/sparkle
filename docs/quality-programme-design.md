@@ -1434,6 +1434,16 @@ Further calls, not on the list above:
   `<name>`. A local branch with the metadata branch's name is not something a task commit
   writes, so it is left as it is.
 
+Not fixed here:
+
+- **The same hole, another key.** `scripts/scout-graph-check.sh` G8 reads the context budget
+  from the working tree's `sparkle-config.md`, so a task branch could raise its own budget the
+  same way. It is a different key and a different reader, so it is a ROADMAP.md item of its own.
+- **CI.** `actions/checkout` may not set `origin/HEAD` on a runner. None of these scripts runs in
+  CI today; if one does, it fails closed as above until the job runs
+  `git remote set-head origin --auto`. The verdict step in the generated CI (§ 30) does not need
+  it: `quality-profile.sh` is handed the metadata branch's name and never calls `mb_name`.
+
 ## 30. The verdict in the generated CI (decided 2026-11-06, Wave 3c)
 
 The roadmap item asked for § 25 D4's step in the workflow `scripts/quality-ci.sh` writes: the
