@@ -8,13 +8,15 @@
 # project's own choices, .sparkle/quality.md, against it and proposes entries for /sparkle:ignite.
 #
 # What an unmodified project gets is default_mode: what the build already checks, so nothing
-# changes until a project opts in. It is `enforce` on exactly fifteen dimensions (§ 2's default
-# topology): the seven Sparkle has always enforced; api-security and llm-security, which the
-# standards agent applied on API and LLM work before they became lenses; and the six whose
+# changes until a project opts in. It is `enforce` on exactly fourteen dimensions (§ 2's default
+# topology): six of the seven Sparkle has always enforced; api-security and llm-security, which
+# the standards agent applied on API and LLM work before they became lenses; and the six whose
 # standards-agent section could raise a Blocker before it became a lens (functional-completeness,
 # resource-use, fault-tolerance, operability, structure-drift, documentation-accuracy; § 16).
 # Each lists as `checker` the gates pinned for it in tests/quality/default-gates.tsv. It is
-# `advise` on two, readability-complexity and code-smells, whose section only ever raised Major.
+# `advise` on three: readability-complexity and code-smells, whose section only ever raised
+# Major, and naming-glossary, whose RENAME was only info under the default of the naming setting
+# sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
 # `off`; two (technique-breadth, licence-compliance) name a checker, the rest have none yet.
@@ -586,7 +588,7 @@ dimensions:
     evidence: tier0
     checker: [context/lenses/naming-glossary.md, scripts/glossary-lint.sh]
     default_standard: "none — the project's own c4-glossary.md"
-    default_mode: enforce
+    default_mode: advise
     cadence: per-phase
     unit: count
     threshold: "0"

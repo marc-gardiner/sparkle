@@ -27,20 +27,21 @@
 #   against the threshold like any count, and `pass` or `blocking-<N>` there is refused (§ 28).
 #   naming-glossary is read here, not from the ledger (§ 27): this script runs
 #   scripts/glossary-lint.sh itself over the same changed files (less .sparkle/ and deleted
-#   ones), with the glossary and the glossary_enforcement key read from the metadata branch
-#   (`metadata_branch:` in origin/HEAD's .sparkle/sparkle-config.md, never the phase commit's
-#   own, which could steer the lint to a glossary it wrote -- § 29; origin/<it> first). The
-#   reading is the RENAME count; AMBIGUOUS never counts. No glossary on the branch, enforcement
-#   off, or no file to check is `skipped — <why>`; no metadata branch (origin/HEAD not set or
-#   naming none, with the fix in the line), an unknown enforcement value, or a
-#   lint that could not run or contradicts itself is `not covered — <why>`. Never a refusal.
+#   ones), with the glossary read from the metadata branch (`metadata_branch:` in origin/HEAD's
+#   .sparkle/sparkle-config.md, never the phase commit's own, which could steer the lint to a
+#   glossary it wrote -- § 29; origin/<it> first). The reading is the RENAME count; AMBIGUOUS
+#   never counts. Its one setting is its mode in the topology, like every dimension's (§ 37): off
+#   or n/a never runs the lint. No glossary on the branch, or no file to check, is
+#   `skipped — <why>`; no metadata branch (origin/HEAD not set or naming none, with the fix in
+#   the line), or a lint that could not run or contradicts itself, is `not covered — <why>`.
+#   Never a refusal.
 #   licence-compliance is read the same way (§ 31): this script runs scripts/licence-scan.sh
 #   over the task file's repo, and the reading is its violation count. Its `skipped — <why>`
 #   (no dependency change) and `not covered — <why>` (no fresh SBOM, no usable allow-list, ...)
 #   are copied as they are; an exit code that disagrees with its last line is `not covered`.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
-# is not off (fifteen enforced and two advised by default), in registry order, read from
+# is not off (fourteen enforced and three advised by default), in registry order, read from
 # `scripts/quality-topology-check.sh --effective`. The rest are counted on one line,
 # `quality_off_by_default: <N>`. The measured value comes from THE TABLE below, a fixed map
 # from dimension to the block field its checker's return was copied into. A dimension with a
@@ -306,7 +307,7 @@ compare() {
 # The agent's own naming findings are never counted: its prose judgment stays in its report.
 # Scout dropping the standards step does not skip it: nothing here depends on the agent.
 naming_reading() {
-  local dir mb id enf glos out rc n f last
+  local dir mb id glos out rc n f last
   local -a lint=()
   dir=$(cd "$(dirname "$TASK")" && pwd)
   if ! mb=$(mb_name "$dir"); then
@@ -315,13 +316,6 @@ naming_reading() {
   if ! id=$(mb_commit "$dir" "$mb"); then
     R="not covered — metadata branch '$mb' not found, so no glossary was read"; return 0
   fi
-  enf=$(git -C "$dir" show "$id:.sparkle/sparkle-config.md" 2>/dev/null | mb_config_key glossary_enforcement)
-  [ -n "$enf" ] || enf=warn
-  case "$enf" in
-    off) R="skipped — glossary_enforcement: off on $mb"; return 0 ;;
-    warn|block) ;;
-    *) R="not covered — glossary_enforcement is '$enf' on $mb: expected off, warn or block"; return 0 ;;
-  esac
   glos=$(mktemp "${TMPDIR:-/tmp}/qe-glossary.XXXXXX") || die "cannot make a temp file"
   if ! git -C "$dir" show "$id:.sparkle/c4/c4-glossary.md" > "$glos" 2>/dev/null; then
     rm -f "$glos"; R="skipped — no glossary built: $mb has no .sparkle/c4/c4-glossary.md"; return 0

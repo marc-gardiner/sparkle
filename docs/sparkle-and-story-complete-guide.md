@@ -1660,12 +1660,6 @@ Project-wide defaults for the browser walk in `/sparkle:verify`. All optional.
 | `default_environment` | a name from `e2e-config.md` | Which environment to use |
 | `artifact_git_policy` | `ignore` / `commit` | Whether screenshots and GIFs are committed |
 
-### `## Glossary`
-
-| Key | Values | Effect |
-|---|---|---|
-| `glossary_enforcement` | `off` / `warn` / `block` | `off`: naming findings never shown. `warn` (default): rename findings are info. `block`: rename findings are Blockers. Ambiguous clusters are always info. Needs `.sparkle/c4/c4-glossary.md` to exist |
-
 ### `## Story Complete`
 
 | Key | Effect |
@@ -1940,7 +1934,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | Warn handling in the gate | The gate is binary. A spec WARN passes as "PASS with warnings". A distinct WARN state is on the roadmap |
 | Platform | Claude Code only for Sparkle. CI tests POSIX only |
 | Model judgment | The gates that run code rest on something that ran. Sizing a task and judging a spec still lean on the model |
-| Quality dimensions | A registry of 53 dimensions; a project picks its own in `.sparkle/quality.md` (15 enforced and 2 advised by default). Many dimensions have no checker yet, so they cannot be set to `enforce`. The 2026-09-30 assessment that started this is `docs/quality-dimensions-coverage.md` |
+| Quality dimensions | A registry of 53 dimensions; a project picks its own in `.sparkle/quality.md` (14 enforced and 3 advised by default). Many dimensions have no checker yet, so they cannot be set to `enforce`. The 2026-09-30 assessment that started this is `docs/quality-dimensions-coverage.md` |
 
 ### Planned (not built)
 

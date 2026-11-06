@@ -21,12 +21,13 @@ PARSE_AWK="$REPO_ROOT/scripts/lib/quality-registry-parse.awk"
 REGISTRY="$REPO_ROOT/context/quality-registry.yaml"
 GATES_TSV="$REPO_ROOT/tests/quality/default-gates.tsv"
 
-# The default topology, docs/quality-programme-design.md § 2: the fifteen enforced dimensions
-# (today's seven; api-security and llm-security since Wave 2 item 6b; the six code-quality
-# lenses whose section could block, since 6c, § 16) and the two advised ones (the sections that
-# only raised Major). Pinned here as literals on purpose: the registry is what is under test.
-DEFAULT_ENFORCE="api-security code-security documentation-accuracy fault-tolerance functional-completeness functional-correctness llm-security naming-glossary observability operability process-integrity regression-safety resource-use structure-drift test-effectiveness"
-DEFAULT_ADVISE="code-smells readability-complexity"
+# The default topology, docs/quality-programme-design.md § 2: the fourteen enforced dimensions
+# (six of the original seven; api-security and llm-security since Wave 2 item 6b; the six
+# code-quality lenses whose section could block, since 6c, § 16) and the three advised ones (the
+# two sections that only raised Major, and naming-glossary since § 37). Pinned here as literals
+# on purpose: the registry is what is under test.
+DEFAULT_ENFORCE="api-security code-security documentation-accuracy fault-tolerance functional-completeness functional-correctness llm-security observability operability process-integrity regression-safety resource-use structure-drift test-effectiveness"
+DEFAULT_ADVISE="code-smells naming-glossary readability-complexity"
 # Phase 64's five, which the registry adds as default entries, each naming its standard.
 PHASE64_FIVE="accessibility api-security availability-slo latency llm-security"
 
@@ -377,12 +378,12 @@ t "real repo: the registry passes its validator"
   expect_out "53 dimension(s)"
   expect_out "VERDICT: PASS"
 
-t "real repo: the default enforce set is exactly the fifteen"
+t "real repo: the default enforce set is exactly the fourteen"
   got=$(for id in "${!MODE_OF[@]}"; do [ "${MODE_OF[$id]}" = enforce ] && echo "$id"; done | sort | tr '\n' ' ')
   if [ "${got% }" = "$DEFAULT_ENFORCE" ]; then _ok
   else _no "default_mode: enforce on [${got% }], the default topology is [$DEFAULT_ENFORCE]"; fi
 
-t "real repo: the default advise set is exactly the two whose section only raised Major (§ 16)"
+t "real repo: the default advise set is exactly the two whose section only raised Major (§ 16) and naming-glossary (§ 37)"
   got=$(for id in "${!MODE_OF[@]}"; do [ "${MODE_OF[$id]}" = advise ] && echo "$id"; done | sort | tr '\n' ' ')
   if [ "${got% }" = "$DEFAULT_ADVISE" ]; then _ok
   else _no "default_mode: advise on [${got% }], expected [$DEFAULT_ADVISE]"; fi

@@ -23,8 +23,9 @@ ALL_LENSES="context/lenses/functional-completeness.md context/lenses/resource-us
 # What it loads with no task and no files: the two security lenses fail closed and load, the two
 # lenses with a condition of their own fail open and are skipped (§ 7, § 21).
 DEFAULT_LENSES=$(printf '%s' "$ALL_LENSES" | sed 's|context/lenses/functional-completeness.md ||; s| context/lenses/documentation-accuracy.md||')
-# Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, § 16).
-ADVISE_LENSES="context/lenses/readability-complexity.md context/lenses/code-smells.md"
+# Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, § 16),
+# and naming-glossary, advised by default since § 37.
+ADVISE_LENSES="context/lenses/readability-complexity.md context/lenses/code-smells.md context/lenses/naming-glossary.md"
 
 # in_empty_project <loader> [args] -- run a loader from a directory with no .sparkle/quality.md.
 in_empty_project() {
@@ -72,7 +73,7 @@ t "default: with no task, the two lenses with a condition of their own are skipp
   expect_out "skip${TAB}context/lenses/functional-completeness.md${TAB}functional-completeness${TAB}enforce${TAB}the lens needs journey, uncertain (no --task given, so no slug to look a journey design up by), and a non-security dimension fails open"
   expect_out "skip${TAB}context/lenses/documentation-accuracy.md${TAB}documentation-accuracy${TAB}enforce${TAB}the lens needs api, uncertain (api-surface: usage:"
 
-t "default: the two lenses that only ever raised Major load as advise, every other as enforce"
+t "default: the two lenses that only ever raised Major and the naming lens load as advise, every other as enforce"
   in_empty_project "$LOADER"
   got=$(printf '%s\n' "$OUTPUT" | awk -F'\t' '$1 == "load" && $4 == "advise" { printf "%s%s", s, $2; s = " " }')
   [ "$got" = "$ADVISE_LENSES" ] && _ok || _no "advise lenses [$got], expected [$ADVISE_LENSES]" "$OUTPUT"
@@ -113,11 +114,18 @@ t "topology: n/a is skipped, its reason kept"
   expect_out "skip${TAB}context/lenses/observability.md${TAB}observability${TAB}n/a${TAB}the topology sets it n/a — a CLI with no service code"
 
 t "topology: advise still loads, and the line says advise so the agent never blocks on it"
-  mk_quality '  - id: naming-glossary
+  mk_quality '  - id: structure-drift
     mode: advise'
   run_cmd bash "$LOADER" --quality "$QF"
   expect_exit 0
-  expect_out "load${TAB}context/lenses/naming-glossary.md${TAB}naming-glossary${TAB}advise${TAB}"
+  expect_out "load${TAB}context/lenses/structure-drift.md${TAB}structure-drift${TAB}advise${TAB}"
+
+t "topology: enforce on naming-glossary loads its lens as enforce, its one setting (§ 37)"
+  mk_quality '  - id: naming-glossary
+    mode: enforce'
+  run_cmd bash "$LOADER" --quality "$QF"
+  expect_exit 0
+  expect_out "load${TAB}context/lenses/naming-glossary.md${TAB}naming-glossary${TAB}enforce${TAB}applies always"
 
 t "topology: a quality.md that fails its own check exits 1 and lists nothing"
   mk_quality '  - id: speed

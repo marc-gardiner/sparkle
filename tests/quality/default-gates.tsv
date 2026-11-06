@@ -3,14 +3,16 @@
 #
 # "Unmodified" means a project with no .sparkle/quality.md and no opt-ins (no universe_path).
 # The dimension ids are the default topology in docs/quality-programme-design.md § 2: the
-# fifteen enforced dimensions (today's seven; api-security and llm-security since Wave 2 item
-# 6b; six code-quality lenses since 6c). Each gate belongs to ONE dimension, the rule Wave 2
-# item 2's registry validator applies to a checker. The two dimensions advised by default
-# (readability-complexity, code-smells) never block, so they are not pinned here;
-# tests/scripts/quality-lenses.test.sh pins that their lenses load.
+# fourteen enforced dimensions (six of the original seven; api-security and llm-security since
+# Wave 2 item 6b; six code-quality lenses since 6c). Each gate belongs to ONE dimension, the rule
+# Wave 2 item 2's registry validator applies to a checker. Two of the three dimensions advised by
+# default (readability-complexity, code-smells) never block, so they are not pinned here;
+# tests/scripts/quality-lenses.test.sh pins that their lenses load. The third, naming-glossary,
+# keeps its rows: it was one of the seven until § 37 made it advised by default, and an
+# unmodified project still runs both its gates (the lens loads, the lint runs).
 #
 # Columns, TAB-separated:
-#   dimension  one of the fifteen default ids
+#   dimension  one of the default ids, enforced or advised
 #   gate       the file that does the checking, relative to the repo root; it must exist
 #   how        what the test checks at the site:
 #                dispatched  the site has `subagent_type: "sparkle:<agent>"`
