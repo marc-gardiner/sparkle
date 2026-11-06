@@ -7,7 +7,7 @@ no-glossary-passes	scripts/quality-evidence.sh	rm -f "$glos"; R="skipped — no 
 no-key-skipped	scripts/quality-evidence.sh	R="not covered — no glossary was read: $(mb_why	R="skipped — no glossary was read: $(mb_why	tests/scripts/quality-evidence-naming
 branch-missing-skipped	scripts/quality-evidence.sh	R="not covered — metadata branch '$mb' not found	R="skipped — metadata branch '$mb' not found	tests/scripts/quality-evidence-naming
 sparkle-dir-linted	scripts/quality-evidence.sh	case "$f" in .sparkle/*) continue ;; esac	case "$f" in .sparkle/no-such/*) continue ;; esac	tests/scripts/quality-evidence-naming
-deleted-file-passed	scripts/quality-evidence.sh	[ -f "$PHASE_ROOT/$f" ] && lint+=("$PHASE_ROOT/$f")	lint+=("$PHASE_ROOT/$f")	tests/scripts/quality-evidence-naming
+deleted-file-passed	scripts/quality-evidence.sh	[ -f "$PHASE_ROOT/$f" ] && PHASE_KEPT+=("$f")	PHASE_KEPT+=("$f")	tests/scripts/quality-evidence-naming
 ambiguous-counted	scripts/quality-evidence.sh	sed -n 's/^  RENAME (known non-canonical variant): *	sed -n 's/^  AMBIGUOUS (unratified cluster): *	tests/scripts/quality-evidence-naming
 chk-again	scripts/quality-evidence.sh	elif [ "$R" = pass ] && ! lens_given "$C"; then	elif [ "$R" = pass ] && ! lens_given "$chk"; then	tests/scripts/quality-evidence-naming
 dropped-skips-naming	scripts/quality-evidence.sh	C=scripts/glossary-lint.sh; naming_reading;	C=scripts/glossary-lint.sh; if [ -n "${DROP[standards]+x}" ]; then R="skipped — standards dropped: ${DROP[standards]}"; return 0; fi; naming_reading;	tests/scripts/quality-evidence-naming

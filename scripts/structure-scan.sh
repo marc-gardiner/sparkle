@@ -23,6 +23,7 @@
 #
 # Usage:
 #   structure-scan.sh <repo> [--touched <ref-range>] [--source-line-limit N]
+#   structure-scan.sh <repo> --per-file <ref> [--source-line-limit N] [--] <path>...
 #     <repo>                 repo to measure (must be a git worktree)
 #     --touched <range>      git range (e.g. origin/main..HEAD) whose changed files
 #                            are reported as HOTSPOTS. Omit for a snapshot only.
@@ -30,6 +31,9 @@
 # LARGE_LIST and HOTSPOTS are space-separated, so a path in them is percent-encoded
 # (`src/my file.py` is `src/my%20file.py`; see enc below).
 #     --source-line-limit N  the "large file" line threshold (default 500)
+#     --per-file <ref>       measure only the <path>s given (relative to <repo>), each at
+#                            <ref> and in the working tree, and count the ones the change
+#                            made worse: see PER-FILE MODE below
 #
 # Only tracked files are measured (`git ls-files`), so vendored trees, build output
 # and anything gitignored are excluded by construction rather than by a pattern list
@@ -37,10 +41,27 @@
 #
 # Output is KEY=VALUE lines on stdout, one per line, stable key order. Exit 0 = a
 # measurement was produced, 2 = usage/error. There is no exit 1: nothing here fails.
+#
+# PER-FILE MODE (docs/quality-programme-design.md § 33). scripts/quality-evidence.sh runs it on
+# a phase's changed files, with <ref> = HEAD, for readability-complexity's evidence line. A
+# source file that is not a test (the same is_source and is_test as below) and still exists is
+# measured twice, at <ref> (0 lines and 0 imports when it is new) and on disk. It COUNTS when
+# the change pushed it over a limit, or it was already over and the change made it bigger:
+# lines against --source-line-limit, imports against IMPORT_LIMIT, each on its own; a file
+# counts once even when both say so. A file it does not measure (deleted, a test, not source)
+# counts toward nothing. Output, in this order:
+#   SOURCE_LINE_LIMIT=<n>  IMPORT_LIMIT=<n>  FILES_MEASURED=<n>  COUNTED_FILES=<n>
+#   FILE=<enc path> lines:<at ref>-><now> imports:<at ref>-><now> counts:<lines|imports|lines,imports|->
+# one FILE line per measured file, in the order given. Exit 0 = nothing counts, 1 = at least one
+# file counts (a reading, not a gate: the caller checks this against COUNTED_FILES), 2 =
+# usage/error, including a <ref> that does not resolve or a file that cannot be read.
 
 set -o pipefail
 
-REPO=""; TOUCHED=""; LIMIT=500
+REPO=""; TOUCHED=""; LIMIT=500; PER_FILE=""; PATHS=()
+# The import fan-out limit: a file importing more than this is over. The one place it is set;
+# the per-file mode counts against it and the health score's import penalty starts above it.
+IMPORT_LIMIT=15
 while [ $# -gt 0 ]; do
   case "$1" in
     --touched)
@@ -48,6 +69,16 @@ while [ $# -gt 0 ]; do
         ""|-*) echo "structure-scan: --touched requires a git range" >&2; exit 2 ;;
       esac
       TOUCHED="$2"; shift ;;
+    --per-file)
+      case "${2:-}" in
+        ""|-*) echo "structure-scan: --per-file requires a git ref" >&2; exit 2 ;;
+      esac
+      PER_FILE="$2"; shift ;;
+    --)
+      shift
+      if [ -z "$REPO" ] && [ $# -gt 0 ]; then REPO="$1"; shift; fi
+      while [ $# -gt 0 ]; do PATHS+=("$1"); shift; done
+      break ;;
     --source-line-limit)
       case "${2:-}" in
         ''|*[!0-9]*) echo "structure-scan: --source-line-limit requires a number" >&2; exit 2 ;;
@@ -61,12 +92,17 @@ while [ $# -gt 0 ]; do
       # normalized to decimal here rather than rejected there.
       LIMIT=$((10#$2)); shift ;;
     -*) echo "structure-scan: unknown flag $1" >&2; exit 2 ;;
-    *) if [ -z "$REPO" ]; then REPO="$1"
-       else echo "structure-scan: unexpected extra argument: $1" >&2; exit 2; fi ;;
+    *) if [ -z "$REPO" ]; then REPO="$1"; else PATHS+=("$1"); fi ;;
   esac
   shift
 done
-[ -z "$REPO" ] && { echo "structure-scan: usage: structure-scan.sh <repo> [--touched <range>] [--source-line-limit N]" >&2; exit 2; }
+[ -z "$REPO" ] && { echo "structure-scan: usage: structure-scan.sh <repo> [--touched <range>] [--source-line-limit N] | <repo> --per-file <ref> [--source-line-limit N] [--] <path>..." >&2; exit 2; }
+if [ -z "$PER_FILE" ] && [ "${#PATHS[@]}" -gt 0 ]; then
+  echo "structure-scan: unexpected extra argument: ${PATHS[0]} (only --per-file takes paths)" >&2; exit 2
+fi
+if [ -n "$PER_FILE" ] && [ -n "$TOUCHED" ]; then
+  echo "structure-scan: --per-file and --touched are two different readings; give one" >&2; exit 2
+fi
 git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || { echo "structure-scan: not a git worktree: $REPO" >&2; exit 2; }
 
 # --- what counts as source, and what counts as a test ------------------------------
@@ -102,27 +138,8 @@ is_test() {
 # reaching into more than it used to".
 IMPORT_RE='^[[:space:]]*(import[[:space:]]|from[[:space:]].*[[:space:]]import[[:space:]]|#include[[:space:]]|use[[:space:]]|using[[:space:]]|require[[:space:]]*\(|const[[:space:]].*=[[:space:]]*require[[:space:]]*\()'
 
-# `-z`, and a temp file rather than a variable. git C-QUOTES any path carrying a non-ASCII
-# byte — café.py comes back as the literal string "caf\303\251.py", the surrounding double
-# quotes included. That string then failed `[ -f "$REPO/$f" ]` and was skipped, so the file
-# counted toward NOTHING: not SOURCE_FILES, not SOURCE_LINES, not LARGE_FILES, not
-# MAX_LINES, not TODO_MARKERS. A ledger whose numbers are quietly wrong is worse than no
-# ledger, because the whole value is that the series is comparable. `-z` emits raw
-# NUL-terminated names, which also survives a path containing a newline (legal on POSIX);
-# `core.quotepath=false` alone fixes the first and not the second, so it is belt-and-braces
-# here, not the fix. The lists go to files because bash's $(...) discards NUL bytes
-# outright, and the loops below must run in THIS shell to keep their counters.
 SCAN_TMP=$(mktemp -d "${TMPDIR:-/tmp}/structure-scan.XXXXXX") || { echo "structure-scan: cannot create a temp dir" >&2; exit 2; }
 trap 'rm -rf "$SCAN_TMP"' EXIT
-git -C "$REPO" -c core.quotepath=false ls-files -z > "$SCAN_TMP/files" || { echo "structure-scan: cannot list files in $REPO" >&2; exit 2; }
-
-source_files=0; source_lines=0
-test_files=0; test_lines=0
-large_files=0; huge_files=0
-max_lines=0; max_lines_file=""
-max_imports=0; max_imports_file=""
-large_list=""
-todo_count=0
 
 # enc <path> — the path as one space-free token for the space-joined LARGE_LIST and HOTSPOTS:
 # `%` `space` `|` TAB and newline written %25 %20 %7C %09 %0A. Joined as-is, `src/my file.py`
@@ -144,14 +161,6 @@ enc() {
 # matched with the same EREs the greps used (passed through ENVIRON, so awk
 # applies no escape processing to them). Results come back one line per file in
 # argument order, so no filename is ever parsed out of the output.
-SRC=()
-while IFS= read -r -d '' f; do
-  [ -z "$f" ] && continue
-  is_source "$f" || continue
-  [ -f "$REPO/$f" ] || continue          # a tracked-but-deleted path in a dirty tree
-  SRC+=("$f")
-done < "$SCAN_TMP/files"
-
 MEASURE='
   BEGIN {
     RS = "\001"
@@ -180,11 +189,95 @@ MEASURE='
     }
     exit
   }'
+# measure_files <path>... — one `lines imports todos` line per path, in order, `-` for a file
+# it could not read. A relative path is read from <repo>. Both modes measure through it.
+measure_files() {
+  (cd "$REPO" && printf '%s\0' "$@" | IMPORT_RE="$IMPORT_RE" LC_ALL=C xargs -0 awk "$MEASURE" 2>/dev/null)
+}
+
+# --- per-file mode: only the paths given, at <ref> and now ----------------------------
+if [ -n "$PER_FILE" ]; then
+  # A commit id, not the name: Git Bash rewrites `<name>:<path>` when the name holds a slash.
+  base=$(git -C "$REPO" rev-parse -q --verify "$PER_FILE^{commit}" 2>/dev/null) || {
+    echo "structure-scan: cannot resolve $PER_FILE in $REPO" >&2; exit 2; }
+  PF=(); BEFORE=(); i=0
+  for f in ${PATHS[@]+"${PATHS[@]}"}; do
+    [ -n "$f" ] || continue
+    is_source "$f" || continue
+    is_test "$f" && continue          # size and imports are production-code questions
+    [ -f "$REPO/$f" ] || continue          # deleted since <ref>: nothing to measure
+    i=$((i + 1))
+    # New since <ref>: an empty file, so it measures 0 lines and 0 imports there.
+    if git -C "$REPO" cat-file -e "$base:$f" 2>/dev/null; then
+      git -C "$REPO" cat-file blob "$base:$f" > "$SCAN_TMP/before.$i" 2>/dev/null || {
+        echo "structure-scan: cannot read $f at $PER_FILE" >&2; exit 2; }
+    else
+      : > "$SCAN_TMP/before.$i"
+    fi
+    PF+=("$f"); BEFORE+=("$SCAN_TMP/before.$i")
+  done
+  NOW=(); WAS=()
+  if [ "${#PF[@]}" -gt 0 ]; then
+    while IFS= read -r mline; do NOW+=("$mline"); done < <(measure_files "${PF[@]}")
+    while IFS= read -r mline; do WAS+=("$mline"); done < <(measure_files "${BEFORE[@]}")
+  fi
+  counted=0; file_lines=""
+  for idx in "${!PF[@]}"; do
+    f="${PF[idx]}"
+    now="${NOW[idx]:--}" was="${WAS[idx]:--}"
+    if [ "$now" = "-" ] || [ "$was" = "-" ]; then echo "structure-scan: cannot read $f" >&2; exit 2; fi
+    read -r n_now i_now _ <<< "$now"
+    read -r n_was i_was _ <<< "$was"
+    why=""
+    # Over is above the limit, as LARGE_FILES counts it. A file counts when the change took it
+    # over, or it was over already and the change made it bigger; touched and not grown does not.
+    # Taking it over always makes it bigger, so both cases are: over now, and bigger than before.
+    if [ "$n_now" -gt "$LIMIT" ] && [ "$n_now" -gt "$n_was" ]; then why="lines"; fi
+    if [ "$i_now" -gt "$IMPORT_LIMIT" ] && [ "$i_now" -gt "$i_was" ]; then why="${why:+$why,}imports"; fi
+    [ -n "$why" ] && counted=$((counted + 1))
+    file_lines="${file_lines}FILE=$(enc "$f") lines:$n_was->$n_now imports:$i_was->$i_now counts:${why:--}"$'\n'
+  done
+  echo "SOURCE_LINE_LIMIT=$LIMIT"
+  echo "IMPORT_LIMIT=$IMPORT_LIMIT"
+  echo "FILES_MEASURED=${#PF[@]}"
+  echo "COUNTED_FILES=$counted"
+  printf '%s' "$file_lines"
+  [ "$counted" -eq 0 ] || exit 1
+  exit 0
+fi
+
+# `-z`, and a temp file rather than a variable. git C-QUOTES any path carrying a non-ASCII
+# byte — café.py comes back as the literal string "caf\303\251.py", the surrounding double
+# quotes included. That string then failed `[ -f "$REPO/$f" ]` and was skipped, so the file
+# counted toward NOTHING: not SOURCE_FILES, not SOURCE_LINES, not LARGE_FILES, not
+# MAX_LINES, not TODO_MARKERS. A ledger whose numbers are quietly wrong is worse than no
+# ledger, because the whole value is that the series is comparable. `-z` emits raw
+# NUL-terminated names, which also survives a path containing a newline (legal on POSIX);
+# `core.quotepath=false` alone fixes the first and not the second, so it is belt-and-braces
+# here, not the fix. The lists go to files because bash's $(...) discards NUL bytes
+# outright, and the loops below must run in THIS shell to keep their counters.
+git -C "$REPO" -c core.quotepath=false ls-files -z > "$SCAN_TMP/files" || { echo "structure-scan: cannot list files in $REPO" >&2; exit 2; }
+
+source_files=0; source_lines=0
+test_files=0; test_lines=0
+large_files=0; huge_files=0
+max_lines=0; max_lines_file=""
+max_imports=0; max_imports_file=""
+large_list=""
+todo_count=0
+
+SRC=()
+while IFS= read -r -d '' f; do
+  [ -z "$f" ] && continue
+  is_source "$f" || continue
+  [ -f "$REPO/$f" ] || continue          # a tracked-but-deleted path in a dirty tree
+  SRC+=("$f")
+done < "$SCAN_TMP/files"
+
 MEASURED=()
 if [ "${#SRC[@]}" -gt 0 ]; then
   # A read loop, not mapfile: this script runs under macOS's bash 3.2.
-  while IFS= read -r mline; do MEASURED+=("$mline"); done < <(cd "$REPO" && printf '%s\0' "${SRC[@]}" \
-    | IMPORT_RE="$IMPORT_RE" LC_ALL=C xargs -0 awk "$MEASURE" 2>/dev/null)
+  while IFS= read -r mline; do MEASURED+=("$mline"); done < <(measure_files "${SRC[@]}")
 fi
 
 for idx in "${!SRC[@]}"; do
@@ -241,14 +334,14 @@ fi
 #   100
 #   − 2 per file over the line limit                    (capped at 20)
 #   − 3 per file at roughly twice the limit             (capped at 15)
-#   − 1 per import above 15 on the worst file           (capped at 15)
+#   − 1 per import above IMPORT_LIMIT (15) on the worst file (capped at 15)
 #   − 1 per 2 percentage points of test:source below 50 (capped at 20)
 #   − 1 per 10 TODO/FIXME/HACK/XXX markers              (capped at 10)
 cap() { [ "$1" -gt "$2" ] && echo "$2" || echo "$1"; }
 p_large=$(cap $((large_files * 2)) 20)
 p_huge=$(cap $((huge_files * 3)) 15)
 p_imports=0
-[ "$max_imports" -gt 15 ] && p_imports=$(cap $((max_imports - 15)) 15)
+[ "$max_imports" -gt "$IMPORT_LIMIT" ] && p_imports=$(cap $((max_imports - IMPORT_LIMIT)) 15)
 p_tests=0
 [ "$test_ratio_pct" -lt 50 ] && p_tests=$(cap $(( (50 - test_ratio_pct) / 2 )) 20)
 p_todo=$(cap $((todo_count / 10)) 10)

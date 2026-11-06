@@ -119,7 +119,7 @@ Family names follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html
 
 | Dimension | Today | Evidence | Roadmap |
 |---|---|---|---|
-| Readability and complexity | ◐ | Guidelines judged by the agent (“>50 lines”). Nothing measured per phase | — |
+| Readability and complexity | ◐ | Guidelines judged by the agent (“>50 lines”). Since 19.8.0 the per-phase reading is `structure-scan.sh --per-file`: changed files the phase took over the line or import limit (`docs/quality-programme-design.md` § 33) | — |
 | Structure and drift | ◐ | Architecture-compliance check, plus `structure-scan.sh` (advisory, no gate) | — |
 | Code smells | ◐ | Dead code and magic numbers, “Major” not “Blocker” | — |
 | Testability | ◐ | TDD forces it. Nothing measures it | — |

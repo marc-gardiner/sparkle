@@ -4,7 +4,7 @@
 #
 # A phase's Trust Ledger block already holds what its checkers returned: the verifier's test
 # count, the standards agent's security, observability, API and LLM results and its
-# other lenses' results, the adversarial guard's result (naming-glossary it measures itself, below). This script turns them into one line per dimension the project chose, so the
+# other lenses' results, the adversarial guard's result (naming-glossary and readability-complexity it measures itself, below). This script turns them into one line per dimension the project chose, so the
 # trust package and, later, the sparkle profile (Wave 3c) can read each dimension's reading
 # without a model restating it:
 #
@@ -39,6 +39,11 @@
 #   over the task file's repo, and the reading is its violation count. Its `skipped — <why>`
 #   (no dependency change) and `not covered — <why>` (no fresh SBOM, no usable allow-list, ...)
 #   are copied as they are; an exit code that disagrees with its last line is `not covered`.
+#   readability-complexity is read here too, not from the ledger (§ 33): this script runs
+#   scripts/structure-scan.sh --per-file HEAD itself over the same files. The reading is its
+#   COUNTED_FILES: the changed source files the phase took over the line or import limit, or
+#   grew while already over. No changed source file is `skipped — <why>`; a scan that could not
+#   run or whose exit code disagrees with its count is `not covered — <why>`. Never a refusal.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fourteen enforced and three advised by default), in registry order, read from
@@ -173,7 +178,6 @@ want != "nospec" && inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
   put("standards.resource_use", kv($0, "resource_use"))
   put("standards.fault_tolerance", kv($0, "fault_tolerance"))
   put("standards.operability", kv($0, "operability"))
-  put("standards.readability_complexity", kv($0, "readability_complexity"))
   put("standards.structure_drift", kv($0, "structure_drift"))
   put("standards.code_smells", kv($0, "code_smells"))
   put("standards.documentation_accuracy", kv($0, "documentation_accuracy"))
@@ -223,9 +227,10 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     code-security) C=context/lenses/code-security.md; step=standards; field=standards.security ;;
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
+    readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
     llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
-    functional-completeness|resource-use|fault-tolerance|operability|readability-complexity|structure-drift|code-smells|documentation-accuracy)
+    functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)
       C="context/lenses/$id.md"; step=standards; field="standards.${id//-/_}" ;;
     test-effectiveness) C=scripts/adversarial-guard.sh; step=adversarial; field=adversarial.guard ;;
     process-integrity) C=scripts/commit-guard.sh; R=pending; return 0 ;;
@@ -277,7 +282,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
           return 0 ;;
       esac
       fi ;;
-    readability-complexity|code-smells)
+    code-smells)
       [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of findings its lens raised"); return 0; }
       M="$v" ;;
     test-effectiveness)
@@ -320,11 +325,8 @@ naming_reading() {
   if ! git -C "$dir" show "$id:.sparkle/c4/c4-glossary.md" > "$glos" 2>/dev/null; then
     rm -f "$glos"; R="skipped — no glossary built: $mb has no .sparkle/c4/c4-glossary.md"; return 0
   fi
-  phase_files
-  for f in "${PHASE_REL[@]+"${PHASE_REL[@]}"}"; do
-    case "$f" in .sparkle/*) continue ;; esac
-    [ -f "$PHASE_ROOT/$f" ] && lint+=("$PHASE_ROOT/$f")
-  done
+  phase_kept
+  for f in "${PHASE_KEPT[@]+"${PHASE_KEPT[@]}"}"; do lint+=("$PHASE_ROOT/$f"); done
   if [ "${#lint[@]}" -eq 0 ]; then
     rm -f "$glos"; R="skipped — no changed file to check (.sparkle/ files are not linted)"; return 0
   fi
@@ -361,6 +363,46 @@ licence_reading() {
     R="not covered — scripts/licence-scan.sh could not run (exit $rc): ${last:-no output}"; return 0
   fi
   M="$n"
+}
+
+# structure_reading -- readability-complexity's reading, from scripts/structure-scan.sh run here
+# (§ 33). Sets M to its COUNTED_FILES over the phase's files (phase_kept), measured at HEAD and
+# on disk, and leaves R empty, or sets R to `skipped — …` / `not covered — …`. The standards
+# agent's own readability count is never read: its findings stay in its report. Like the naming
+# reading, Scout dropping the standards step does not skip it.
+structure_reading() {
+  local out src cnt nf last
+  phase_kept
+  out=$(bash "$SCRIPT_DIR/structure-scan.sh" "$PHASE_ROOT" --per-file HEAD -- "${PHASE_KEPT[@]+"${PHASE_KEPT[@]}"}" 2>&1 < /dev/null); src=$?
+  out=$(printf '%s\n' "$out" | tr -d '\r')
+  cnt=$(printf '%s\n' "$out" | sed -n 's/^COUNTED_FILES=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  nf=$(printf '%s\n' "$out" | sed -n 's/^FILES_MEASURED=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  if [ "$src" -gt 1 ] || [ -z "$cnt" ] || [ -z "$nf" ]; then
+    last=$(printf '%s\n' "$out" | grep . | tail -n 1)
+    R="not covered — scripts/structure-scan.sh could not run (exit $src): ${last:-no output}"; return 0
+  fi
+  if { [ "$src" -eq 0 ] && [ "$cnt" -ne 0 ]; } || { [ "$src" -eq 1 ] && [ "$cnt" -eq 0 ]; }; then
+    R="not covered — scripts/structure-scan.sh exit $src disagrees with its count $cnt"; return 0
+  fi
+  if [ "$nf" -eq 0 ]; then
+    R="skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)"; return 0
+  fi
+  M="$cnt"
+}
+
+# phase_kept -- PHASE_KEPT: phase_files less .sparkle/ and files deleted since HEAD, relative to
+# PHASE_ROOT. What the naming and structure readings measure (§ 27, § 33). `.sparkle/` holds the
+# task file and, after a /sparkle:c4 rerun, the glossary, which lists every variant by design.
+PHASE_KEPT=() PHASE_KEPT_READ=0
+phase_kept() {
+  local f
+  [ "$PHASE_KEPT_READ" = 0 ] || return 0
+  PHASE_KEPT_READ=1
+  phase_files
+  for f in "${PHASE_REL[@]+"${PHASE_REL[@]}"}"; do
+    case "$f" in .sparkle/*) continue ;; esac
+    [ -f "$PHASE_ROOT/$f" ] && PHASE_KEPT+=("$f")
+  done
 }
 
 # phase_files -- PHASE_ROOT (the task file's repo) and PHASE_REL (every file changed since HEAD

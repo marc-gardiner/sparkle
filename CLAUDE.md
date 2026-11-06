@@ -236,10 +236,10 @@ sparkle/
 │   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered); --check is QC1…QC7, run by doctor C18
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
-│   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); naming-glossary from its own glossary-lint.sh run; --render for the trust package (QE1…QE5)
+│   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); naming-glossary from its own glossary-lint.sh run, readability-complexity from its own structure-scan.sh --per-file run; --render for the trust package (QE1…QE5)
 │   ├── quality-profile.sh       # the sparkle profile: per family and chosen dimension, the latest reading's distance from target, fresh or hollow, from the metadata branch's task files; --rows for the radar; --verdict exits 1, naming each enforced dimension below target or hollow (Wave 3c)
 │   ├── quality-profile-svg.sh   # the profile's pictures: a radar of the nine families and a drill-down per family, drawn only from quality-profile.sh --rows, into .sparkle/.local/profile/ (Wave 3c)
-│   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
+│   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger; --per-file: the phase's files it took over the line or import limit
 │   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets

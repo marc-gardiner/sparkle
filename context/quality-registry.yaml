@@ -502,13 +502,15 @@ dimensions:
   # below, and of functional-completeness, resource-use, fault-tolerance and operability above,
   # are the standards agent's code-quality sections, cut out in Wave 2 item 6c (18.14.0). Each
   # default is what its section could raise: enforce where it could block, advise where it only
-  # raised Major (docs/quality-programme-design.md § 16).
+  # raised Major (docs/quality-programme-design.md § 16). readability-complexity's reading is
+  # scripts/structure-scan.sh's own count, run by scripts/quality-evidence.sh (§ 33); its lens
+  # still reviews, and its count is no longer the reading.
   - id: readability-complexity
     family: easy-to-change
     asks: "Is the code simple enough to read and change?"
     applies_when: [always]
-    evidence: agent-lens
-    checker: [context/lenses/readability-complexity.md]
+    evidence: tier0
+    checker: [context/lenses/readability-complexity.md, scripts/structure-scan.sh]
     default_standard: "none — Sparkle's own checklist, in its lens"
     default_mode: advise
     cadence: per-phase
