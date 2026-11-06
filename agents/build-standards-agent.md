@@ -315,8 +315,8 @@ The value follows the lens's mode, from its `load` line:
   otherwise by mode.
 
 A count is of the findings whose heading line carries the lens's tag, so the line and the
-findings must agree. The report is kept on disk so a script can compare them
-(`docs/quality-programme-design.md` § 28).
+findings must agree: `scripts/standards-report-check.sh` compares them when you return, and a
+report that disagrees is sent back to you (`docs/quality-programme-design.md` § 32).
 
 ## Loop Termination Criteria
 

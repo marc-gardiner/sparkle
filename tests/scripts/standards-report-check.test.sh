@@ -1,0 +1,506 @@
+#!/usr/bin/env bash
+# Tests for scripts/standards-report-check.sh: does the standards agent's kept report agree with
+# itself (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 28 and § 32)?
+#
+# Each case is a repo laid out as hooks/dispatch-record.sh leaves it: a dispatch line in
+# .git/sparkle-dispatches.log carrying `lenses=` (the lens blocks the prompt carried, at their
+# files' hashes) and `report=<id>`, and the report at .git/sparkle-reports/<slug>/<id>.md. The
+# modes come from the real loader, run in the repo, so a case changes a mode with a quality.md.
+# One case is the report a live auto-mode standards dispatch returned on plugin 19.7.0
+# (tests/fixtures/standards-report/step0-live-2026-11-06.md).
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+SRC="${SRC:-$REPO_ROOT/scripts/standards-report-check.sh}"
+LIVE="$REPO_ROOT/tests/fixtures/standards-report/step0-live-2026-11-06.md"
+# shellcheck source=../../scripts/lib/lens-block.sh
+. "$REPO_ROOT/scripts/lib/lens-block.sh"
+
+# The twelve lenses the live run's loader loaded: all but functional-completeness (no journey
+# design) and documentation-accuracy (no API surface).
+LENS12="resource-use fault-tolerance observability operability code-security api-security llm-security readability-complexity structure-drift code-smells naming-glossary process-integrity"
+
+# lens_field <id>... -- the lenses= field the hook writes when those lens files were pasted unedited.
+lens_field() {
+  local id out=""
+  for id in "$@"; do out="${out:+$out,}$id:$(lens_hash_file "$REPO_ROOT/context/lenses/$id.md"):ok"; done
+  printf 'lenses=%s' "$out"
+}
+
+# lens_results [<key>=<value>|<key>=-]... -- the `Lens results:` line for LENS12 with nothing
+# found (pass, or 0 for a lens that counts), each named key set to <value>, or dropped for `-`.
+# A key not among LENS12 is appended.
+lens_results() {
+  local id k v out="" kv
+  for id in $LENS12; do
+    k="${id//-/_}"
+    case "$id" in readability-complexity|code-smells|process-integrity|naming-glossary) v=0 ;; *) v=pass ;; esac
+    for kv in "$@"; do case "$kv" in "$k="*) v="${kv#*=}" ;; esac; done
+    [ "$v" = - ] || out="${out:+$out, }$k: $v"
+  done
+  for kv in "$@"; do
+    k="${kv%%=*}"
+    case " ${LENS12//-/_} " in *" $k "*) ;; *) out="${out:+$out, }$k: ${kv#*=}" ;; esac
+  done
+  printf -- '- Lens results: {%s}\n' "$out"
+}
+
+# mk_sr -- a repo whose phase (uncommitted, since HEAD) added hello.py. Sets R.
+mk_sr() {
+  R=$(mk_repo)
+  printf 'def greet():\n    return "hi"\n' > "$R/hello.py"
+}
+
+# put_report <repo> <body-file> [<epoch>] [<lenses field>] [<id>] -- keep the report as the hook
+# does and log its dispatch for slug demo.
+put_report() {
+  local id="${5:-agent1}"
+  mkdir -p "$1/.git/sparkle-reports/demo"
+  cp "$2" "$1/.git/sparkle-reports/demo/$id.md"
+  # shellcheck disable=SC2046,SC2086  # one lens id per word
+  printf '%s\tbuild-standards-agent\tdemo\tsess\t%s\treport=%s\n' "${3:-$(date +%s)}" "${4:-$(lens_field $LENS12)}" "$id" \
+    >> "$1/.git/sparkle-dispatches.log"
+}
+
+# report <findings> <lens results line> -- a report body in the agent's shape, into $TEST_TMP/r.md.
+report() {
+  { printf 'STANDARDS CHECK: PASS\n\nSummary:\n- Files Reviewed: 1\n\n%s\n\nSTANDARDS AGENT COMPLETE: PASS\n\nStandards Summary:\n%s\n' "$1" "$2"; } > "$TEST_TMP/r.md"
+}
+
+run_sr() { run_cmd bash "$SRC" "$@"; }
+
+# quality <repo> <id> <mode> -- a quality.md setting one dimension's mode.
+quality() {
+  mkdir -p "$1/.sparkle"
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: %s\n    mode: %s\n```\n' "$2" "$3" > "$1/.sparkle/quality.md"
+}
+
+# ---------------------------------------------------------------------------
+# The live report (live auto-mode probe, 2026-11-06, plugin 19.7.0)
+# ---------------------------------------------------------------------------
+
+t "the live 19.7.0 report fails on structure_drift's value, and on nothing else"
+  mk_sr
+  put_report "$R" "$LIVE"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR2 parse: structure_drift is \`blocking-0 -> pass (1 Major finding)\`, not pass, blocking-<N>, a count or n/a"
+  expect_no_out "SR3"
+  expect_no_out "SR4"
+  expect_no_out "SR5"
+  expect_no_out "SR8"
+  expect_no_out "Major Changes"
+
+t "the live report with structure_drift written as pass passes -- the free-text summary is not read"
+  mk_sr
+  sed 's/structure_drift: blocking-0 -> pass (1 Major finding)/structure_drift: pass/' "$LIVE" > "$TEST_TMP/live-fixed.md"
+  grep -q 'Major Changes: 1' "$TEST_TMP/live-fixed.md" && grep -c '^### Major' "$TEST_TMP/live-fixed.md" | grep -qx 2 && _ok || _no "fixture" "the live summary says 1 Major and there are 2 Major headings"
+  put_report "$R" "$TEST_TMP/live-fixed.md"
+  run_sr "$R" demo
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+# ---------------------------------------------------------------------------
+# A clean report, and the enforce rule (SR6)
+# ---------------------------------------------------------------------------
+
+t "a report with no findings and a value for every lens passes"
+  mk_sr
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+  expect_out "standards-report-check: demo report agent1"
+
+t "SR6: an enforce lens reading pass with a Blocker under it fails"
+  mk_sr
+  report '### Blocker · code-security · hello.py:2 — eval on input' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR6 enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag"
+
+t "SR6 control: the same Blocker read as blocking-1 passes"
+  mk_sr
+  report '### Blocker · code-security · hello.py:2 — eval on input' "$(lens_results code_security=blocking-1)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR6: blocking-<N> must equal the lens's Blockers"
+  mk_sr
+  report '### Blocker · code-security · hello.py:2 — eval on input' "$(lens_results code_security=blocking-2)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR6 enforce: code_security is blocking-2, and 1 Blocker(s) carry the code-security tag"
+
+t "SR6: a Major under an enforce lens leaves it pass"
+  mk_sr
+  report '### Major · fault-tolerance · hello.py:1-2 — no error path' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR6: an enforce lens may not answer with a count, or n/a"
+  mk_sr
+  report "" "$(lens_results operability=0 code_security=n/a)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR6 enforce: operability is \`0\`; an enforce lens gives pass or blocking-<N>, here pass"
+  expect_out "SR6 enforce: code_security is \`n/a\`"
+
+# ---------------------------------------------------------------------------
+# The advise rule (SR7) -- the small-cli case
+# ---------------------------------------------------------------------------
+
+t "SR7: the small-cli case -- an advise lens reading pass over a Major fails"
+  mk_sr
+  quality "$R" structure-drift advise
+  report '### Major · structure-drift · hello.py:1 — placed after the main block' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR7 advise: structure_drift is \`pass\`; an advise lens gives the number of findings carrying its tag, here 1"
+
+t "SR7: an advise lens's count must equal its findings, of any severity"
+  mk_sr
+  quality "$R" structure-drift advise
+  report '### Major · structure-drift · hello.py:1 — a
+### Minor · structure-drift · hello.py:2 — b' "$(lens_results structure_drift=1)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR7 advise: structure_drift is 1, and 2 finding(s) carry the structure-drift tag"
+
+t "SR7 control: the right count passes"
+  mk_sr
+  quality "$R" structure-drift advise
+  report '### Major · structure-drift · hello.py:1 — a
+### Minor · structure-drift · hello.py:2 — b' "$(lens_results structure_drift=2)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR7: an advise lens has no Blocker"
+  mk_sr
+  quality "$R" structure-drift advise
+  report '### Blocker · structure-drift · hello.py:1 — a' "$(lens_results structure_drift=1)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR7 advise: lens structure-drift is advise, and 1 Blocker(s) carry its tag"
+
+# ---------------------------------------------------------------------------
+# The lenses that count in either mode, and the two n/a's (SR8)
+# ---------------------------------------------------------------------------
+
+t "SR8: a counting lens's number must equal its findings"
+  mk_sr
+  report '### Minor · code-smells · hello.py:1 — a
+### Minor · code-smells · hello.py:2 — b' "$(lens_results code_smells=1)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR8 count: code_smells is 1, and 2 finding(s) carry the code-smells tag"
+
+t "SR8: process-integrity counts even under enforce -- pass is refused"
+  mk_sr
+  report "" "$(lens_results process_integrity=pass)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR8 count: process_integrity is \`pass\`; process-integrity gives the number of findings carrying its tag in either mode, here 0"
+
+t "SR8: observability may be n/a, but not over a finding of its own"
+  mk_sr
+  report "" "$(lens_results observability=n/a)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+  mk_sr
+  report '### Major · observability · hello.py:1 — no logger' "$(lens_results observability=n/a)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR8 count: observability is n/a, but 1 finding(s) carry the observability tag"
+
+# ---------------------------------------------------------------------------
+# Tags (SR4) and keys (SR5)
+# ---------------------------------------------------------------------------
+
+t "SR4: a finding under a lens the dispatch did not carry fails"
+  mk_sr
+  report '### Major · documentation-accuracy · hello.py:1 — undocumented' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR4 tag: line 6 files a Major under documentation-accuracy, a lens the dispatch did not carry"
+
+t "SR4 control: agent-rules and other are tags too"
+  mk_sr
+  report '### Major · agent-rules · hello.py:1 — breaks R-12
+### Blocker · other · hello.py:2 — off by one' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR5: a carried lens with no key fails"
+  mk_sr
+  report "" "$(lens_results operability=-)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR5 keys: lens operability was carried, and \`Lens results:\` gives no operability"
+
+t "SR5: a key for a lens the dispatch did not carry fails"
+  mk_sr
+  report "" "$(lens_results functional_completeness=pass)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR5 keys: \`Lens results:\` gives functional_completeness, which names no lens the dispatch carried"
+
+# ---------------------------------------------------------------------------
+# Parsing (SR2) and headings (SR3)
+# ---------------------------------------------------------------------------
+
+t "SR2: no Lens results line fails closed"
+  mk_sr
+  report "" "- Blocker Issues: 0"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR2 parse: the report has no \`Lens results:\` line"
+
+t "SR2: two Lens results lines fail"
+  mk_sr
+  report "$(lens_results)" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR2 parse: the report has 2 \`Lens results:\` lines"
+
+t "SR2: a key given twice, a line with no braces, and blocking-0 each fail"
+  mk_sr
+  report "" "- Lens results: {code_security: pass, code_security: pass}"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR2 parse: \`Lens results:\` gives code_security twice"
+  mk_sr
+  report "" "- Lens results: code_security: pass"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR2 parse: the \`Lens results:\` line is not {key: value, ...}"
+  mk_sr
+  report "" "$(lens_results code_security=blocking-0)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR2 parse: code_security is \`blocking-0\`"
+
+t "SR3: a finding heading off the strict shape fails"
+  mk_sr
+  report '### Major: code-smells hello.py:1 - long function' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading: line 6 starts like a finding but is not"
+  mk_sr
+  report '### **Minor** · code-smells · hello.py:1 — bold' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading: line 6"
+  mk_sr
+  report '### Major · code-smells · hello.py line 1 — space in the location' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading"
+
+t "SR3 control: a ### heading that does not start with a severity word is not a finding"
+  mk_sr
+  report '### Majority of the change
+### Security Review' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# Readable, or it fails closed (SR1)
+# ---------------------------------------------------------------------------
+
+t "SR1: no standards dispatch in the phase fails closed"
+  mk_sr
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR1 readable: no build-standards-agent dispatch is logged for demo in this phase"
+
+t "SR1: a dispatch logged before the phase began does not count"
+  mk_sr
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md" 1
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR1 readable: no build-standards-agent dispatch is logged for demo in this phase"
+
+t "SR1: a dispatch that kept no report fails closed"
+  mk_sr
+  # shellcheck disable=SC2086  # one lens id per word
+  printf '%s\tbuild-standards-agent\tdemo\tsess\t%s\n' "$(date +%s)" "$(lens_field $LENS12)" >> "$R/.git/sparkle-dispatches.log"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR1 readable: the last standards dispatch for demo kept no report"
+
+t "SR1: a report that is gone, or empty, fails closed"
+  mk_sr
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  : > "$R/.git/sparkle-reports/demo/agent1.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR1 readable: the report the hook kept for the last standards dispatch is missing or empty"
+
+t "SR1: a carried lens the topology now turns off has no mode, and fails closed"
+  mk_sr
+  quality "$R" operability off
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR1 readable: lens operability was carried, but scripts/quality-lenses.sh gives it mode \`off\`"
+
+t "the last standards dispatch is the one judged"
+  mk_sr
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md" "" "" good
+  report "" "$(lens_results operability=-)"
+  put_report "$R" "$TEST_TMP/r.md" "" "" bad
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "standards-report-check: demo report bad"
+  mk_sr
+  report "" "$(lens_results operability=-)"
+  put_report "$R" "$TEST_TMP/r.md" "" "" bad
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md" "" "" good
+  run_sr "$R" demo
+  expect_exit 0
+
+t "with a ref, the phase is that commit: a dispatch after its parent counts"
+  R=$(mk_repo)
+  printf 'x = 1\n' > "$R/hello.py"; git -C "$R" add -A; git -C "$R" commit -qm phase
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo HEAD
+  expect_exit 0
+  # and one before the parent does not
+  R2=$(mk_repo)
+  printf 'x = 1\n' > "$R2/hello.py"; git -C "$R2" add -A; git -C "$R2" commit -qm phase
+  put_report "$R2" "$TEST_TMP/r.md" 1
+  run_sr "$R2" demo HEAD
+  expect_exit 1
+  expect_out "SR1 readable: no build-standards-agent dispatch"
+  # and the phase starts at the parent, not at the commit itself: a dispatch made before the
+  # commit was made (here, a commit stamped 100s from now) still counts
+  R3=$(mk_repo)
+  printf 'x = 1\n' > "$R3/hello.py"; git -C "$R3" add -A
+  GIT_COMMITTER_DATE="@$(( $(date +%s) + 100 )) +0000" git -C "$R3" commit -qm phase
+  put_report "$R3" "$TEST_TMP/r.md"
+  run_sr "$R3" demo HEAD
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# naming-glossary against the lint (SR9, § 27's known gap)
+# ---------------------------------------------------------------------------
+
+GLOSS='# C4 — Ubiquitous Language Glossary
+
+## Canonical Terms
+
+### Entities
+
+| Canonical | Variants (component coverage) | Frequency | Definition source |
+|---|---|---:|---|
+| `Customer` | `Customer` (billing), `Patron` (support) | 9 | [x](x) |
+'
+
+# mk_gsr [<config line on meta>] -- mk_sr with a metadata branch `meta` holding the glossary;
+# the phase adds shop.py, which uses the known variant Patron (one RENAME). NOGLOSS=1: no glossary.
+mk_gsr() {
+  local b
+  R=$(mk_repo)
+  b=$(git -C "$R" symbolic-ref --short HEAD)
+  mkdir -p "$R/.sparkle"
+  printf '# Config\n\n```yaml\nmetadata_branch: meta\n```\n' > "$R/.sparkle/sparkle-config.md"
+  git -C "$R" add -A; git -C "$R" commit -qm config
+  set_origin_head "$R" "$b"   # the name is read from origin/HEAD's config (§ 29)
+  git -C "$R" checkout -qb meta
+  printf '# Config\n\n## Glossary\n\n%s\n' "${1:-- **glossary_enforcement**: warn}" > "$R/.sparkle/sparkle-config.md"
+  if [ "${NOGLOSS:-0}" != 1 ]; then mkdir -p "$R/.sparkle/c4"; printf '%s' "$GLOSS" > "$R/.sparkle/c4/c4-glossary.md"; fi
+  git -C "$R" add -A; git -C "$R" commit -qm meta
+  git -C "$R" checkout -q "$b"
+  printf 'p = Patron()\n' > "$R/shop.py"
+}
+
+t "SR9: a RENAME the lint finds and the report does not carry fails -- the agent skipped Step 1"
+  mk_gsr
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR9 naming: scripts/glossary-lint.sh finds 1 RENAME(s) in this phase's files, and 0 finding(s) carry the naming-glossary tag"
+
+t "SR9: naming_glossary n/a is refused when the metadata branch has a glossary"
+  mk_gsr
+  report "" "$(lens_results naming_glossary=n/a)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR9 naming: naming_glossary is n/a, but meta has a glossary"
+
+t "SR9 control: the RENAME filed under naming-glossary and counted passes"
+  mk_gsr
+  report '### Minor · naming-glossary · shop.py:1 — rename Patron to Customer' "$(lens_results naming_glossary=1)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR9 control: .sparkle/ files are not linted (the glossary lists every variant)"
+  mk_gsr
+  printf 'c = Customer()\n' > "$R/shop.py"
+  printf 'Patron is the old word.\n' > "$R/.sparkle/notes.md"
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR9 control: no glossary on the branch, or glossary_enforcement off, lets n/a stand"
+  NOGLOSS=1 mk_gsr
+  report "" "$(lens_results naming_glossary=n/a)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+  mk_gsr "- **glossary_enforcement**: off"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# Usage (exit 2) -- and no override
+# ---------------------------------------------------------------------------
+
+t "usage: too few arguments, a flag, or a bad slug exit 2"
+  mk_sr
+  run_sr "$R"
+  expect_exit 2
+  run_sr "$R" demo --skip
+  expect_exit 2
+  run_sr "$R" 'Demo Slug'
+  expect_exit 2

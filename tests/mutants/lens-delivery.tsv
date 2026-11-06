@@ -6,10 +6,10 @@ hook-trusts-header	scripts/lib/lens-block.sh	      if [ "$actual" = "$declared" 
 hook-records-declared-hash	scripts/lib/lens-block.sh	      else out="${out:+$out,}$id:$actual:altered"; fi	      else out="${out:+$out,}$id:$declared:altered"; fi	tests/hooks/dispatch-record
 canon-keeps-cr	scripts/lib/lens-block.sh	  tr -d '\r' | sed 's/[[:blank:]]*$//' |	  sed 's/[[:blank:]]*$//' |	tests/hooks/dispatch-record
 c7-spec-not-run	scripts/commit-guard.sh	      c7_check_lenses "$c6_slug" "$c6_common"	<EMPTY>	tests/scripts/commit-guard
-c7-nospec-not-run	scripts/commit-guard.sh	        *" build-standards-agent "*) c7_check_lenses "$c6_slug" "$c6_common" ;;	<EMPTY>	tests/scripts/commit-guard
+c7-nospec-not-run	scripts/commit-guard.sh	        *" build-standards-agent "*) c7_check_lenses "$c6_slug" "$c6_common"; c8_check_report	        *" build-standards-agent "*) c8_check_report	tests/scripts/commit-guard
 c7-any-hash-passes	scripts/commit-guard.sh	      *",$id:$disk:"*) ;;	      *",$id:"*) ;;	tests/scripts/commit-guard
 c7-first-dispatch-counts	scripts/lib/lens-block.sh	{ seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	{ if (seen) next; seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	tests/scripts/commit-guard
-c7-boundary-ignored	scripts/lib/lens-block.sh	$3 == s && $1+0 >= t+0 { seen	$3 == s && $1+0 >= 0 { seen	tests/scripts/commit-guard
+c7-boundary-ignored	scripts/lib/lens-block.sh	$3 == s && $1+0 >= t+0 { seen = 1; l	$3 == s && $1+0 >= 0 { seen = 1; l	tests/scripts/commit-guard
 c7-loader-not-given-files	scripts/commit-guard.sh	"${files[@]}" 2>&1 < /dev/null); rc=$?	2>&1 < /dev/null); rc=$?	tests/scripts/commit-guard
 c7-loader-failure-ignored	scripts/commit-guard.sh	    add_fail "C7 lenses-delivered: scripts/quality-lenses.sh could not list	    : "C7 lenses-delivered: scripts/quality-lenses.sh could not list	tests/scripts/commit-guard
 evidence-pass-trusted	scripts/quality-evidence.sh	        elif [ "$R" = pass ] && ! lens_given "$C"; then M=- R="not covered — lens not delivered to the agent"; fi	        fi	tests/scripts/quality-evidence

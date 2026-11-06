@@ -110,6 +110,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.10.0] - 2026-11-06
+
+A standards report that contradicts itself no longer gets through. When the standards agent
+says `pass` for a lens it raised a Blocker under, files a finding under a lens it was not given,
+leaves a lens out of its results, or skips the glossary check, a script now catches it: the
+session sends the report back to the agent once and then stops for the human, and the phase
+commit is refused until the last report agrees with itself. This is the second half of "a
+standards report agrees with itself" (19.7.0 kept the report).
+
+### Added
+
+- **`scripts/standards-report-check.sh`.** Reads the last standards dispatch of the phase from
+  the dispatch log, and the report the hook kept for it, and holds the rules SR1-SR9: each
+  lens's `Lens results:` value against the findings tagged with it, by the lens's mode (an
+  enforce lens's `blocking-<N>` is its Blockers and `pass` means none; an advise lens has no
+  Blocker and gives its number of findings; four lenses count in either mode); no finding under
+  a lens the dispatch did not carry; a key for every carried lens and none other; strict finding
+  headings; and `scripts/glossary-lint.sh` run on the phase's files, so a report with fewer
+  naming-glossary findings than RENAMEs, or `n/a` where a glossary exists, fails. No report, or
+  one that does not parse, fails closed. The modes come from `scripts/quality-lenses.sh`, as C7
+  runs it. `docs/quality-programme-design.md` § 32.
+- **commit-guard C8 report-agrees.** Wherever C7 runs, on a build phase and on the no-spec path,
+  `scripts/commit-guard.sh` runs the check on the phase's last standards report and refuses the
+  commit on any failure, one `C8 report-agrees:` line each.
+- **Build Step 8a runs the check when the agent returns**, before the verdict is read: exit 1
+  gets one re-dispatch of the standards agent with the failure lines, and a second exit 1 stops
+  for the human. The no-spec path does the same (`context/task-quality-steps.md`).
+- **`lens_last_report`** in `scripts/lib/lens-block.sh`: the `report=` field of the dispatch
+  `lens_last_standards` reads.
+- **Tests.** `tests/scripts/standards-report-check.test.sh`, one case per rule and a control
+  beside it, plus the report from the live auto-mode probe (2026-11-06, plugin 19.7.0), kept at
+  `tests/fixtures/standards-report/step0-live-2026-11-06.md`: the check fails it on its
+  `structure_drift: blocking-0 -> pass (1 Major finding)` value and on nothing else. C8's wiring
+  is in `tests/scripts/commit-guard.test.sh`, whose standards dispatches now keep a clean report
+  as the hook does. `tests/quality/default-gates.tsv` pins the check as a process-integrity gate.
+  `tests/mutants/standards-report-check.tsv` breaks each rule and the wiring.
+
+### Changed
+
+- **The standards agent is told the check exists**, in the sentence that said the report was
+  kept for a script (no new lines). `docs/technical-guide.md` and `CLAUDE.md` name C8.
+- **`docs/quality-programme-design.md` § 28** records that the live auto-mode probe proved the
+  hand-back pairing (the stored file was the full report, and the hand-back's `agent_id` was the
+  Agent result's `agentId`), and § 27's known gap (a RENAME under `block` relied on the agent
+  running the lint) is closed by § 32.
+
 ## [19.9.0] - 2026-11-06
 
 A project can now hold its dependencies to a licence allow-list. Turn `licence-compliance` on in

@@ -53,6 +53,10 @@ Substitutions in every prompt template on those pages:
   `build-steps/step8a-standards-check.md` § The Lenses block says, from the repo root, with the
   same files as the diff above, and paste its whole output. `scripts/commit-guard.sh` C7 checks
   the task commit for it, as it checks a build phase.
+- **The standards report check**: when the agent returns, run
+  `bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh "$(git rev-parse --show-toplevel)" <slug>`
+  as `build-steps/step8a-standards-check.md` § The report check says: one re-dispatch on exit 1,
+  then stop and show the human. C8 checks the task commit's last standards report the same way.
 - **Where the Trust Ledger note goes**: the `## Quality Steps` block below. A no-spec task has no ledger.
 
 **The task's model and effort.** Before the first dispatch, run
@@ -130,5 +134,6 @@ git add .sparkle/tasks/<slug>.md && git commit -m "task(<slug>): record the comm
 Exit 1: the guard names each step with no recorded dispatch. The
 commit does not count. Do not push it and do not print `Next likely`. Run each named step
 (a dropped step with no reason in `dropped` is demanded, so either run it or have the human
-approve the drop by editing the graph), amend the commit, and run the guard again. Exit 2: fix
+approve the drop by editing the graph), amend the commit, and run the guard again. A C7 or C8
+line names the standards dispatch instead: dispatch the standards agent again, as its line says. Exit 2: fix
 the invocation. There is no override.
