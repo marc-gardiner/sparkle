@@ -2,7 +2,8 @@
 # Phase 87, Wave 2 item 2). Shared by scripts/quality-registry-check.sh and the tests, so the
 # gate and every later reader see one file the same way. No yq: awk reads the subset below.
 #
-# The list sits under a column-0 `dimensions:` key. An entry starts at `  - key: value`; its
+# The list sits under a column-0 `dimensions:` key (a trailing `# comment` is allowed, and
+# `dimensions: []` is a present, empty list). An entry starts at `  - key: value`; its
 # other fields are `    key: value`. Blank lines and `#` comment lines are skipped anywhere.
 # A value may be wrapped in "double" or 'single' quotes, which are taken off.
 #
@@ -16,7 +17,9 @@ function unquote(v) {
 }
 { sub(/\r$/, "") }
 /^[[:space:]]*$/ || /^[[:space:]]*#/ { next }
-/^dimensions:[[:space:]]*$/ { in_list = 1; seen = 1; next }
+# `dimensions: []` is YAML's empty list, and a trailing comment is not a value (BUG-156).
+/^dimensions:[[:space:]]*\[[[:space:]]*\][[:space:]]*(#.*)?$/ { in_list = 0; seen = 1; next }
+/^dimensions:[[:space:]]*(#.*)?$/ { in_list = 1; seen = 1; next }
 !in_list { next }
 /^[^[:space:]]/ { in_list = 0; next }            # the next top-level key
 match($0, /^  - [a-z_]+:/) {
