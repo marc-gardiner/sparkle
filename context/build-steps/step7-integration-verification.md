@@ -231,6 +231,20 @@ lines to the human with the phase's evidence (`commands/build.md` Step 12), so a
 this step does not can be added to `standards.md` or `technology.md`. A failure on the pull
 request itself is ROADMAP.md Phase 93's.
 
+#### Step 7.4b: The SBOM (licence-compliance only, report-only)
+
+A project that turns licence-compliance on (enforce or advise in `quality.md`) has its
+dependencies' licences read against its allow-list at Step 10, from a CycloneDX SBOM this step
+builds (`docs/quality-programme-design.md` § 31). Materialize the topology beside the config —
+`git show <metadata_branch>:.sparkle/quality.md > "${TMPDIR:-/tmp}/<slug>.quality.md"`, or
+`none` when the branch has no `quality.md` — and pass that path to the verifier. It runs
+`scripts/licence-scan.sh --needs-sbom`, which says whether an SBOM is needed (the dimension is on
+and the phase changed a manifest or lockfile) and where it goes; only then does it build one,
+with the tool `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s table names. It returns an
+`sbom:` line. **It is report-only**: it never changes the verdict and starts no fix loop. When it
+reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass; show
+the human the why at Step 12.
+
 #### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
 
 **For user-facing features (a task that keeps spec)**, verify that acceptance criteria from the user journey document actually pass.
@@ -304,6 +318,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | Lint | PASS | ✅ Mandatory |
 | Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (Step 7.4) |
 | CI parity | any | Report-only (Step 7.4a) |
+| SBOM | any | Report-only (Step 7.4b); read at Step 10 |
 | Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 
 **If any verification fails after max iterations:**

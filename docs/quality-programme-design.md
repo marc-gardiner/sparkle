@@ -47,6 +47,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 28 | The standards report is kept, and its findings carry their lens (Wave 3a, decided 2026-11-05) | The hook keeps the standards agent's report, from its result or its SubagentHandback message; each finding is tagged with its lens; `Lens results:` covers every lens, and an advise lens reports a count. The check that compares them is the second part (§ 28) |
 | 29 | The metadata branch's name comes from origin/HEAD (Wave 3a, decided 2026-11-06) | `metadata_branch:` is read from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never from the commit under check; with no `origin/HEAD`, no config there or no key, every reader fails closed and prints `git remote set-head origin --auto` (§ 29) |
 | 30 | The verdict in the generated CI (Wave 3c, decided 2026-11-06) | With no evidence line on the metadata branch or in `--task`, `--verdict` exits 0, "nothing measured yet — verdict not applied". The CI step itself waits on how Sparkle's scripts reach a runner (§ 30) |
+| 31 | Licence compliance, read from the SBOM (Wave 3a, decided 2026-11-06) | `scripts/licence-scan.sh` counts dependencies whose CycloneDX licence the `quality.md` allow-list does not allow, per phase when a dependency file changed; the verifier builds the SBOM. Ignite now recommends every off-by-default dimension that has a checker, a target and a per-phase reading, and fits (§ 31) |
 
 ---
 
@@ -1514,3 +1515,132 @@ the generated file, `--check` (QC1-QC7) or `/sparkle:doctor` C18.
 
 Decided 2026-11-06 (Marc): **A**, a pinned second checkout with a token, which also answers
 Wave 3b item 1b. The step itself is a separate ROADMAP item.
+
+## 31. Licence compliance, read from the SBOM (decided 2026-11-06, Wave 3a)
+
+ROADMAP.md Phase 87 Wave 3a's item "Readings per phase" bundled three checkers. Marc split it
+into three PRs on 2026-11-06; this is the first, the licence allow-list scan for
+`licence-compliance` (family protects-people-and-data). Until now the registry gave it no
+checker, so a project could only leave it off.
+
+Decided 2026-11-06 (Marc):
+
+- **D1. A Tier 0 script reads licence ids from a CycloneDX JSON SBOM.** `scripts/licence-scan.sh`
+  reads every entry of `components`, nested ones included, and not `metadata.component`, the
+  project itself. A component's `licenses` is either "a list of SPDX licenses and/or named
+  licenses" or "a tuple of exactly one SPDX License Expression"
+  ([CycloneDX 1.6 JSON](https://cyclonedx.org/docs/1.6/json/), `components[].licenses`), and
+  nested components are those "included in the parent component" (the same page). The SBOM is
+  built by `build-verifier-agent` at build Step 7 (new Step 7.4b) with the tool
+  `context/ignite/sbom-init.md`'s table already names per ecosystem, and written to
+  `.sparkle/.local/licence/sbom.cdx.json`, gitignored. The table is not copied: the verifier is
+  pointed at it, and the script reads its first two columns. *Why:* one canonical source
+  (`docs/guiding-principles.md` Lens 1), and the reading is a number no model wrote.
+- **D2. The allow-list is licence-compliance's `standard:` in `quality.md`.**
+  `standard: "allow-list: MIT, Apache-2.0"`. `scripts/quality-topology-check.sh` checks it (new
+  QT9) when the dimension is enforce or advise: each entry has SPDX's idstring shape (letters,
+  digits, `-` and `.`, SPDX 2.3.1 Annex D.1,
+  [spec](https://spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions/)), and the list names
+  at least one. The scan reads it through the check's new `--standard <id>`, so the file's
+  value and the registry's default are merged in one place, as `--effective` merges modes.
+- **D3. Per phase, only when a dependency file changed.** The registry's cadence becomes
+  `per-phase`. The scan runs when the phase changed (since HEAD, tracked or untracked) a
+  manifest or lockfile named in sbom-init.md's table; otherwise the line reads
+  `skipped — no dependency change`.
+- **D4. No licence data is a violation.** Family 4 fails closed (§ 7). A per-package exception
+  clears it.
+- **D5. The reading is a count of violations against 0** (`unit: count`, `threshold: "0"`,
+  `direction: lower`). `scripts/quality-evidence.sh` runs the scan itself and records its count,
+  as it runs `glossary-lint.sh` for naming-glossary (§ 27). No SBOM, an SBOM older than a changed
+  dependency file, no jq, or no usable allow-list reads `not covered — <why>`, never a pass. The
+  registry lists the script as the checker, so QT8 now allows `enforce`. The default mode stays
+  `off`: an unmodified project gets no new line and no SBOM step.
+- **D6. Mutants.** `tests/mutants/licence-scan.tsv` breaks each rule; the test that must go red
+  is `tests/scripts/licence-scan.test.sh`.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** Exceptions live in the same standard field, after the ids, one clause
+  each: `allow-list: MIT, Apache-2.0; except left-pad@1.3.0 — vendored, MIT text in the repo`.
+  `<package>` is matched exactly against the component's `name`, `group/name`, `name@version` or
+  `group/name@version`, so `@acme/kit` covers every version and `@acme/kit@3.1.0` one. The reason
+  is required. QT9 refuses a clause that is not this shape.
+- **My call; flagged.** SPDX expressions: `A OR B` passes when either side does, `A AND B` only
+  when both do, AND binds tighter than OR and parentheses group (Annex D.4.5). `A WITH E` passes
+  when the allow-list holds `A WITH E` or `A`, since an exception only adds permissions. Ids
+  match case-insensitively (D.2); operators are upper case only, as D.2 says they "should be
+  matched in a case-sensitive manner", so `MIT or X` does not parse and is a violation. `+` is
+  part of the id: `GPL-2.0+` is allowed only when listed.
+- **My call; flagged.** Several entries in one component's list must all be allowed: CycloneDX
+  does not say whether two entries mean "both" or "either", and `AND` is the reading that fails
+  closed. A licence given only by `name` passes when the name is itself an allowed id (`MIT`), and
+  is a violation otherwise. An entry with no id, name or expression is no licence data.
+- **My call; flagged.** `NOASSERTION` and `NONE` are refused in the allow-list. Allowing them
+  would turn D4's fail-closed rule off for every package at once; an exception per package is
+  the way to accept an unknown licence.
+- **My call; flagged.** The dependency files are the table's Manifest column plus a new
+  Lockfiles column (`package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
+  `poetry.lock`, `uv.lock`, `pdm.lock`, `go.sum`, `Cargo.lock`, `gradle.lockfile`,
+  `Gemfile.lock`, `composer.lock`), matched by file name anywhere in the repo, so a manifest in
+  a subfolder counts. The table is the one list; `scripts/lib/licence.sh` reads it, and refuses a
+  table whose `| Manifest | Lockfiles |` header is gone rather than reading an empty list.
+- **My call; flagged.** Freshness is file times: an SBOM older than any changed dependency file
+  reads `not covered`. The verifier does not delete an old SBOM when its tool fails; the time
+  check catches it. An SBOM that lists no components also reads `not covered`, since an empty
+  list after a dependency change is more likely a tool that read nothing than a project with no
+  dependencies.
+- **My call; flagged.** Scout dropping the verifier does not skip the line. With no SBOM it reads
+  `not covered`, which is true and fails closed; a dropped step is already shown to the human.
+- **My call; flagged.** The verifier asks the script whether an SBOM is needed
+  (`licence-scan.sh --needs-sbom`) instead of deciding from the topology itself, so a project
+  with licence-compliance off never runs an SBOM tool. It is given the materialized `quality.md`
+  as it is given the spec config.
+- **My call; flagged.** jq parses the SBOM. The hooks already depend on it; JSON in awk would be
+  a parser of our own to get wrong.
+
+### Ignite recommends what can be checked (decided 2026-11-06)
+
+Before this, `--propose` offered only a dimension that applied to a surface ignite detected, so
+a dimension that applies to every project and is off by default was never offered, even with a
+checker. Decided 2026-11-06 (Marc), in the same PR:
+
+- **R1. The rule.** `--propose` recommends every dimension that is off by default, has a
+  checker, a target (a `unit`) and a `per-phase` cadence, and fits the project: its `applies_when`
+  is `always`, or names a detected surface.
+  Each is proposed as `enforce`, under a one-line comment saying why it fits. One that fits with
+  no checker, no target or a CI cadence is listed as "not yet checkable". A covered dimension stays out (§ 26). A dimension
+  on by default, enforce or advise, is not proposed again. Nothing is written without the human's
+  yes (`context/ignite/quality-topology.md`). Today that is licence-compliance (with
+  `dependencies`).
+- **R2. licence-compliance's proposal carries an empty allow-list to fill**, and QT9 refuses
+  the empty list under enforce or advise, so a yes that leaves it blank is caught.
+
+Further calls:
+
+- **My call; flagged.** The precondition is a new surface value, `dependencies` ("the project
+  declares third-party dependencies in a manifest sbom-init.md's table names"), and
+  licence-compliance's `applies_when` becomes `[dependencies]`. Ignite detects it from the
+  probe's `manifest:` lines, as it detects the other surfaces. Of the three shapes, a registry
+  field would have needed a new field and its own vocabulary, a per-id rule in the script would
+  be a special case the next checker repeats, and a `--manifests` flag would serve one dimension.
+  A surface is one closed-set value, and a dependency audit (supply-chain) can name the same
+  surface when it gets a checker.
+- **My call; flagged.** The empty allow-list is the registry's `default_standard`,
+  `"allow-list:"`, so `--propose` prints it like any other default standard, and an entry that
+  names no standard falls back to it and fails QT9 the same way. The only line specific to it
+  is the comment asking the human to fill it in.
+- **My call; flagged.** `--propose ""` (no surface) is now legal and still recommends the
+  `always` dimensions; ignite calls it that way when it detects no surface. `--covered` alone,
+  with no `--propose`, still prints only the covered list.
+- **My call; flagged (coordinator, 2026-11-06).** "Can be checked" needs a target too, not only
+  a checker. technique-breadth has a checker but no unit, so the evidence script has no per-phase
+  reading for it (§ 14): enforced, its line would read `not covered`, the profile would count it
+  hollow, and `--verdict` would fail every project that said yes to the recommendation. It is
+  listed as not yet checkable instead, and joins the recommendations when it gets a unit. The not yet
+  checkable list is long (every `always` dimension with no checker), which is the true state.
+- **My call; flagged (coordinator, 2026-11-06).** It needs a `per-phase` cadence too. Only a
+  per-phase dimension gets a reading today: `quality-evidence.sh` writes one line per phase, and
+  a CI-cadence reading waits for Wave 3b item 1b. accessibility (`per-pr`, the e2e walker) has
+  a checker and a target but no row in the evidence script, so its line always reads `not
+  covered`, and enforced it would fail the verdict the same way. It is listed as not yet
+  checkable, and joins the recommendations when 1b records CI readings.

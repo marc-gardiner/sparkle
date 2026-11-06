@@ -336,7 +336,8 @@ shown to the human, and the phase stops there.
 
 Step 7.1–7.3 (full suite, build ∥ lint) is heavy mechanical I/O, so do not run it on this
 loop. Dispatch **`sparkle:build-verifier-agent`** with the project's verify commands (from
-`standards.md` / `technology.md`), the worktree path and the spec config path, and act on
+`standards.md` / `technology.md`), the worktree path, the spec config path and the quality path
+(Step 7.4b), and act on
 its structured verdict exactly as `step7-integration-verification.md` says (block on FAIL; on
 a regression, route the failures back to the TDD agent's fix loop). The agent only runs and
 reports; the decision is yours.
@@ -345,7 +346,7 @@ reports; the decision is yours.
 - subagent_type: "sparkle:build-verifier-agent"
 - run_in_background: false
 - description: "Integration verify <slug> phase [N]"
-- prompt: [verify commands + `WORKTREE (…)` + `slug: <slug>` + spec config path + what Step 7 requires]
+- prompt: [verify commands + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + what Step 7 requires]
 ```
 
 **The spec gate is yours, not the verifier's** (ROADMAP.md Phase 18a). Before dispatching,

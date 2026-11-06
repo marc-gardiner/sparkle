@@ -20,16 +20,21 @@
 #       argument and no file, the project has no topology of its own: it passes, and the
 #       defaults are printed. A file named on the command line must exist.
 #   quality-topology-check.sh --propose <surface>[,<surface>...]
-#       Print the entries /sparkle:ignite proposes for the surfaces it detected (ui, api, llm,
-#       data-store): every dimension that applies to one of them and has a checker, as
-#       `enforce` with its registry standard. Those that apply but have no checker
-#       yet are listed as comments, staying off. The output is ready to paste under
-#       `dimensions:`. It proposes; a human says yes before anything is written.
+#       Print the entries /sparkle:ignite recommends (docs/quality-programme-design.md § 31):
+#       every dimension that is off by default, has a checker, and fits the project, as
+#       `enforce` with its registry standard, under a comment saying why it fits. It fits
+#       when its applies_when is `always`, or names a surface ignite detected (ui, api, llm,
+#       data-store, dependencies). The list may be empty (`--propose ""`): the `always`
+#       dimensions are still recommended. One that fits and has no checker is listed as a
+#       comment, not yet checkable, staying off. A dimension on by default (enforce or advise)
+#       is never proposed. The output is ready to paste under `dimensions:`. It proposes; a
+#       human says yes before anything is written. A proposed standard that is still a blank
+#       to fill (licence-compliance's empty allow-list) fails QT9 until the human fills it.
 #   quality-topology-check.sh [--propose <surface>[,...]] --covered <probe-output-file | id=path[,id=path...]>
 #       What the project already covers outside Sparkle: templates/sparkle-probe.sh's
 #       `covered: <id> <path>` lines, read from a file that may hold the whole probe output, or
 #       given as id=path pairs. A covered dimension is never proposed, as an entry or as
-#       staying off; it is listed, in registry order, as `covered outside Sparkle by <path>`.
+#       not yet checkable; it is listed, in registry order, as `covered outside Sparkle by <path>`.
 #       A config file is not a reading: it adds no entry and changes no mode
 #       (docs/quality-programme-design.md § 26). With no --propose, only that list is printed.
 #   quality-topology-check.sh --effective [quality.md]
@@ -43,6 +48,10 @@
 #       defaults and the file's overrides are merged here and nowhere else. A row whose mode is
 #       enforce and whose default_mode is not is a dimension the project raised; T-005 wants a
 #       criterion naming it in every spec.
+#   quality-topology-check.sh --standard <id> [quality.md]
+#       The same check; on a pass, one line: <id>'s effective standard, the file's when it
+#       names one, else the registry's default_standard. scripts/licence-scan.sh reads
+#       licence-compliance's allow-list through it.
 #
 # ERROR checks on a file (any one fails it; all are reported in one run):
 #   QT1 shape     the file has a `dimensions:` list (it may be empty), and every line in it is
@@ -56,6 +65,9 @@
 #                 fits it: a whole number for count and ms, a ratio from 0 to 1, or yes/no
 #   QT7 cadence   a cadence, when given, is in CADENCE VALUES
 #   QT8 enforce   an enforced dimension has a checker in the registry
+#   QT9 allow-list licence-compliance, when enforce or advise, has an effective standard that
+#                 is an allow-list naming at least one SPDX licence id, with well-formed
+#                 exceptions (scripts/lib/licence.sh; docs/quality-programme-design.md § 31)
 #
 # On a pass it prints the effective topology: the enforce, advise and n/a dimensions, in
 # registry order, after the file's entries are applied to the defaults.
@@ -73,7 +85,7 @@ REGISTRY="$ROOT/context/quality-registry.yaml"
 TAXONOMY="$ROOT/context/canonical-taxonomy.md"
 PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
 
-FILE="" NAMED=0 PROPOSE="" PROPOSING=0 EFFECTIVE=0 COVERED="" COVERING=0
+FILE="" NAMED=0 PROPOSE="" PROPOSING=0 PROPOSED=0 EFFECTIVE=0 COVERED="" COVERING=0 STD_ID=""
 COVERED_USAGE="--covered takes the probe's output file or <id>=<path>[,<id>=<path>...]"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -82,20 +94,29 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || die "$COVERED_USAGE"
       COVERED="$2"; COVERING=1; PROPOSING=1; shift 2 ;;
     --propose)
-      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] \
-        || die "--propose takes a comma-separated list of surfaces, e.g. --propose ui,api"
-      PROPOSE="$2"; PROPOSING=1; shift 2 ;;
-    -*) die "unknown flag '$1' — this check takes a quality.md path, --propose, --covered or --effective, and has no override flags" ;;
+      [ $# -ge 2 ] && [[ "$2" != -* ]] \
+        || die "--propose takes a comma-separated list of surfaces, e.g. --propose ui,api, or \"\" for none"
+      PROPOSE="$2"; PROPOSING=1; PROPOSED=1; shift 2 ;;
+    --standard)
+      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || die "--standard takes a dimension id"
+      STD_ID="$2"; shift 2 ;;
+    -*) die "unknown flag '$1' — this check takes a quality.md path, --propose, --covered, --effective or --standard, and has no override flags" ;;
     *) [ -z "$FILE" ] || die "one file only (got '$FILE' and '$1')"; FILE="$1"; NAMED=1; shift ;;
   esac
 done
 [ "$PROPOSING" = 0 ] || [ -z "$FILE" ] || die "--propose and --covered read no quality.md (got '$FILE')"
 [ "$PROPOSING" = 0 ] || [ "$EFFECTIVE" = 0 ] || die "--propose (or --covered) and --effective are two different questions; ask one"
+[ -z "$STD_ID" ] || { [ "$PROPOSING" = 0 ] && [ "$EFFECTIVE" = 0 ]; } \
+  || die "--standard is a question of its own; ask it without --propose, --covered or --effective"
 [ -f "$REGISTRY" ] || die "registry not found: $REGISTRY"
 
 # shellcheck source=lib/taxonomy-sets.sh
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
 taxonomy_load_quality "$TAXONOMY" "quality-topology-check" || exit 2
+# shellcheck source=lib/licence.sh
+. "$SCRIPT_DIR/lib/licence.sh"
+[ -z "$STD_ID" ] || taxonomy_in_list "$STD_ID" QUALITY_IDS \
+  || die "--standard: unknown dimension '$STD_ID' — the ids are taxonomy://QUALITY_DIMENSIONS"
 
 # --- the registry: each id's defaults, in file order ---------------------------
 
@@ -164,27 +185,39 @@ if [ "$PROPOSING" = 1 ]; then
   fi
   [ "${#SURF[@]}" -eq 0 ] || printf '  # Proposed for the detected surfaces: %s\n' "${SURF[*]}"
   LATER=()
-  # A dimension enforced by default is never proposed: every project already gets it. That is
-  # every `always` one (a surface is never `always`), and api-security and llm-security
-  # (Wave 2 item 6b).
+  # Recommended: off by default, a checker, and it fits (§ 31). A dimension on by default
+  # (enforce or advise) is never proposed: every project already gets it. With no --propose
+  # (--covered alone) nothing is recommended, only the covered list below is printed.
   for id in "${REG_ORDER[@]}"; do
-    [ "${REG_MODE[$id]}" = enforce ] && continue
+    [ "$PROPOSED" = 1 ] || break
+    [ "${REG_MODE[$id]}" = off ] || continue
     # Covered outside Sparkle: never proposed; listed at the end instead (§ 26).
     [ -n "${COV_BY[$id]+x}" ] && continue
-    match=0 applies="${REG_APPLIES[$id]}"
+    fits="" applies="${REG_APPLIES[$id]}"
     applies="${applies//[[:space:]]/}"; applies="${applies#[}"; applies="${applies%]}"
-    for s in ${SURF[@]+"${SURF[@]}"}; do
-      [[ ",$applies," == *",$s,"* ]] && match=1
-    done
-    [ "$match" = 1 ] || continue
-    if has_checker "$id"; then
+    if [ "$applies" = always ]; then fits="it applies to every project"
+    else
+      for s in ${SURF[@]+"${SURF[@]}"}; do
+        [[ ",$applies," == *",$s,"* ]] && { fits="the $s surface was detected"; break; }
+      done
+    fi
+    [ -n "$fits" ] || continue
+    # Checkable means a checker, a target to meet (a unit) and a per-phase cadence, the only
+    # cadence anything records a reading for today. technique-breadth has a checker but no unit;
+    # accessibility is per-pr, and CI readings wait for Wave 3b item 1b. Either one, enforced,
+    # would stay hollow and fail the verdict for every project that said yes.
+    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then
+      printf '  # %s: recommended, because %s\n' "$id" "$fits"
       printf '  - id: %s\n    mode: enforce\n    standard: "%s"\n' "$id" "${REG_STANDARD[$id]}"
+      # A standard that is still a blank to fill: QT9 refuses it until the human does.
+      [[ "${REG_STANDARD[$id]}" != allow-list:* ]] \
+        || printf '  #   fill in the allow-list (the SPDX licence ids this project accepts) before saying yes; the check refuses an empty one\n'
     else
       LATER+=("$id")
     fi
   done
   if [ "${#LATER[@]}" -gt 0 ]; then
-    printf '  # These apply to the same surfaces, but nothing checks them yet, so they stay off:\n'
+    printf '  # Not yet checkable: these fit this project, but nothing measures them against a target yet, so they stay off:\n'
     for id in "${LATER[@]}"; do printf '  #   %s\n' "$id"; done
   fi
   if [ "${#COV_BY[@]}" -gt 0 ]; then
@@ -198,7 +231,7 @@ fi
 
 # --- the project's file --------------------------------------------------------
 
-declare -A MODE_OF THR_OF CAD_OF NAMED_ID
+declare -A MODE_OF THR_OF CAD_OF STD_OF NAMED_ID
 N=0
 FAILS=()
 fail() { FAILS+=("$1"); }
@@ -208,7 +241,7 @@ if [ -z "$FILE" ]; then
 fi
 if [ ! -f "$FILE" ]; then
   [ "$NAMED" = 1 ] && die "not found: $FILE"
-  [ "$EFFECTIVE" = 1 ] || printf 'ok    no .sparkle/quality.md — every dimension keeps its registry default\n'
+  [ "$EFFECTIVE" = 1 ] || [ -n "$STD_ID" ] || printf 'ok    no .sparkle/quality.md — every dimension keeps its registry default\n'
 else
   declare -A VAL LINE_OF KEYS ID_AT
   NOLIST=0
@@ -280,6 +313,7 @@ else
       elif [[ "$std" == none* ]] && ! [[ "$std" =~ ^none\ —\ .*[^[:space:]] ]]; then
         fail "QT5 standard  $who: standard '$std' — write it as 'none — <reason>'"
       fi
+      [ "$known" = 1 ] && STD_OF[$id]="$std"
     fi
 
     # QT6: threshold
@@ -305,6 +339,12 @@ else
     if [ "$known" = 1 ] && [ "$base" = enforce ] && ! has_checker "$id"; then
       fail "QT8 enforce   $id: mode is enforce, and nothing checks it yet (the registry lists no checker) — set it to advise or off until one lands"
     fi
+
+    # QT9: licence-compliance's allow-list, the file's standard or the registry's (§ 31)
+    if [ "$known" = 1 ] && [ "$id" = licence-compliance ] && { [ "$base" = enforce ] || [ "$base" = advise ]; } \
+       && ! licence_allow_parse "${STD_OF[$id]:-${REG_STANDARD[$id]}}"; then
+      for e in "${LA_ERRS[@]}"; do fail "QT9 allow-list $id: $e"; done
+    fi
   done
 fi
 
@@ -314,6 +354,11 @@ if [ "${#FAILS[@]}" -gt 0 ]; then
   for m in "${FAILS[@]}"; do printf 'FAIL  %s\n' "$m"; done
   printf '\nVERDICT: FAIL (%s problem(s))\n' "${#FAILS[@]}"
   exit 1
+fi
+
+if [ -n "$STD_ID" ]; then
+  printf '%s\n' "${STD_OF[$STD_ID]:-${REG_STANDARD[$STD_ID]:-}}"
+  exit 0
 fi
 
 if [ "$EFFECTIVE" = 1 ]; then

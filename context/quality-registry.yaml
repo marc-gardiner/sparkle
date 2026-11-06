@@ -17,7 +17,7 @@
 # `advise` on two, readability-complexity and code-smells, whose section only ever raised Major.
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; one (technique-breadth) names a checker that already exists, the rest have none yet.
+# `off`; two (technique-breadth, licence-compliance) name a checker, the rest have none yet.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
 # path still belongs to one dimension only: the validator fails a path two entries both list.
@@ -303,18 +303,20 @@ dimensions:
     threshold:
     direction:
 
+  # The standard is the project's allow-list (docs/quality-programme-design.md § 31); its
+  # default is the empty one /sparkle:ignite proposes, which QT9 refuses until it is filled.
   - id: licence-compliance
     family: protects-people-and-data
     asks: "Is every dependency's licence one the project allows?"
-    applies_when: [always]
+    applies_when: [dependencies]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/licence-scan.sh]
+    default_standard: "allow-list:"
     default_mode: off
-    cadence: nightly
-    unit:
-    threshold:
-    direction:
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: privacy
     family: protects-people-and-data
