@@ -362,11 +362,11 @@ t "Q2 fields: a field written twice fails"
 
 t "Q9 enforce: an enforced dimension with no checker fails"
   R=$(mk_root)
-  set_field "$R" latency default_mode enforce
+  set_field "$R" availability-slo default_mode enforce
   run_check "$R"
   expect_exit 1
   expect_out "Q9 enforce"
-  expect_out "latency"
+  expect_out "availability-slo"
 
 # ---------------------------------------------------------------------------
 # The real registry

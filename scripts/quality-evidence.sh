@@ -44,6 +44,11 @@
 #   COUNTED_FILES: the changed source files the phase took over the line or import limit, or
 #   grew while already over. No changed source file is `skipped — <why>`; a scan that could not
 #   run or whose exit code disagrees with its count is `not covered — <why>`. Never a refusal.
+#   latency is read the same way (§ 35): this script runs `scripts/latency-apdex.sh --read`,
+#   which recomputes the Apdex score from the samples its own Step 7 run kept for HEAD (the
+#   verifier ran it; no model copied the number). Its `skipped — <why>` and `not covered — <why>`
+#   are copied as they are; the score is compared higher-is-better (ratio_compare), and a
+#   dropped verifier step reads `skipped`, as for the other verifier readings.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fourteen enforced and three advised by default), in registry order, read from
@@ -228,6 +233,10 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
+    latency)
+      C=scripts/latency-apdex.sh
+      if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped: ${DROP[verifier]}"; return 0; fi
+      latency_reading; [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
     api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
     llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
     functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)
@@ -305,6 +314,33 @@ compare() {
     if [ "$M" -le "$thr" ]; then R=pass; else R=fail; fi
   elif [ "$M" = "$thr" ]; then R=pass
   else R=fail; fi
+}
+
+# ratio_compare <threshold> -- R from M for a higher-is-better ratio (latency's Apdex score):
+# pass when the score, as reported to two decimals, is at least the threshold.
+ratio_compare() {
+  if awk -v m="$M" -v t="$1" 'BEGIN { exit !(m + 0 >= t + 0) }'; then R=pass; else R=fail; fi
+}
+
+# latency_reading -- latency's reading, from scripts/latency-apdex.sh --read (§ 35), over the
+# task file's repo with the same --quality. Sets M to the Apdex score and leaves R empty, or sets
+# R to its `skipped — …` / `not covered — …`. An exit code that disagrees with its line is
+# `not covered`.
+latency_reading() {
+  local out rc last v
+  phase_files
+  if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
+  out=$(bash "$SCRIPT_DIR/latency-apdex.sh" --read ${QUALITY:+--quality "$QUALITY"} --task "$TASK" "$PHASE_ROOT" 2>&1 < /dev/null); rc=$?
+  last=$(printf '%s\n' "$out" | tr -d '\r' | grep . | tail -n 1)
+  case "$rc:$last" in
+    "0:latency: skipped — "?*) R="skipped — ${last#latency: skipped — }"; return 0 ;;
+    "1:latency: not covered — "?*) R="not covered — ${last#latency: not covered — }"; return 0 ;;
+  esac
+  v=$(printf '%s\n' "$last" | sed -n 's/^latency: \([01]\.[0-9][0-9]\) \[.*$/\1/p')
+  if [ "$rc" -ne 0 ] || [ -z "$v" ]; then
+    R="not covered — scripts/latency-apdex.sh could not run (exit $rc): ${last:-no output}"; return 0
+  fi
+  M="$v"
 }
 
 # naming_reading -- naming-glossary's reading, from scripts/glossary-lint.sh run here (§ 27).

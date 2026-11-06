@@ -245,6 +245,21 @@ with the tool `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s table names.
 reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass; show
 the human the why at Step 12.
 
+#### Step 7.4c: Latency (report-only)
+
+A project that turns `latency` on (enforce or advise in `quality.md`) has its backend Apdex
+read here (`docs/quality-programme-design.md` § 35). Materialize the topology beside the
+config — `git show <metadata_branch>:.sparkle/quality.md > "${TMPDIR:-/tmp}/<slug>.quality.md"`,
+or `none` when the branch has no `quality.md` — and pass that path and the task file's path to
+the verifier. After build and lint, it runs `scripts/latency-apdex.sh`, which decides
+everything: whether latency is on, whether the phase is API work (`scripts/api-surface.sh`),
+the command (`technology.md` § Development Commands § Latency), T (latency's `standard:`),
+the run itself with a 300-second timeout, and the Apdex score. It keeps the run, for HEAD, in
+`<git common dir>/sparkle-reports/<slug>/latency.txt`, and the verifier returns its `latency:`
+line. **It is report-only**: it never changes the verdict and starts no fix loop. Step 10's
+evidence line recomputes the score from that record (`scripts/quality-evidence.sh`); a
+`not covered — <why>` there is never a pass. Show the human the line at Step 12.
+
 #### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
 
 **For user-facing features (a task that keeps spec)**, verify that acceptance criteria from the user journey document actually pass.
@@ -319,6 +334,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (Step 7.4) |
 | CI parity | any | Report-only (Step 7.4a) |
 | SBOM | any | Report-only (Step 7.4b); read at Step 10 |
+| Latency | any | Report-only (Step 7.4c); read at Step 10 |
 | Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 
 **If any verification fails after max iterations:**
