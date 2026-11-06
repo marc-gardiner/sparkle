@@ -110,6 +110,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.7.0] - 2026-11-05
+
+The standards agent's report is now kept on disk, and every finding in it names the lens that
+raised it. Its `Lens results:` line now covers every lens it was given, and a lens the project
+set to `advise` reports how many findings it raised instead of `pass`. That is the first half of
+"a standards report agrees with itself": a later release adds the check that compares a
+report's findings with its own results line. Nothing new blocks in this one. (Provisional
+version: renumbered at merge.)
+
+### Added
+
+- **The hook keeps the standards report.** `hooks/dispatch-record.sh` saves
+  `build-standards-agent`'s report to `<git common dir>/sparkle-reports/<slug>/<agentId>.md` and
+  adds `report=<agentId>` to the dispatch's log line. The report comes from the Agent call's
+  `tool_response.content`, or, in auto mode, where that holds only a note, from the agent's
+  `SubagentHandback` message. The hook now also runs on `SubagentHandback`, parks that message
+  under `sparkle-reports/.pending/`, and the Agent call with the same id moves it into place
+  (https://code.claude.com/docs/en/hooks#posttooluse-input). Other agents' output is not kept.
+  `docs/quality-programme-design.md` § 28.
+- **Each finding carries its lens.** A finding now opens with one line,
+  `### <Severity> · <tag> · <location> — <title>`. The tag is a lens the agent was handed, or
+  `agent-rules`, or `other`.
+- **Tests.** `tests/hooks/dispatch-record.test.sh` covers both ways a report arrives (in
+  `content`, and through a hand-back), the pairing by id, the refusals (another agent, an unsafe
+  id, no slug, a background launch) and `lens_last_standards` reading `lenses=` by key.
+  `tests/scripts/quality-evidence.test.sh` covers advise counts. `tests/mutants/standards-report.tsv`
+  breaks each rule.
+
+### Changed
+
+- **`Lens results:` covers every lens.** One entry per lens block the agent was handed, none for
+  a skipped lens, keyed by the lens id with `-` as `_`. The `API security:`, `LLM security:`,
+  `Naming findings:` and `Lenses applied:` lines are gone; nothing read them. Each lens file's
+  `## Result` says its value, and Step 8a copies every lens field of the Trust Ledger from this
+  line.
+- **An advise lens reports a count.** Under `advise` a lens never blocks, so `pass` could not
+  show what it found. That is how the Item 7b small-cli run recorded `pass` over a Major. An
+  `enforce` lens still gives `pass` or `blocking-<N>`. An `advise` lens gives the number of
+  findings tagged with it. `scripts/quality-evidence.sh` reads that number against the threshold
+  (a lens that found something reads `fail`, which advise never blocks on), and refuses `pass` or
+  `blocking-<N>` for an advise lens.
+- **`lens_last_standards` finds `lenses=` by key.** `scripts/lib/lens-block.sh` read it as the log
+  line's fifth field; a `report=` field can now sit beside it.
+
 ## [19.5.1] - 2026-11-05
 
 On macOS's stock bash 3.2, the commit guard's lens check (C7) used to pass a phase whose

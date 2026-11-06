@@ -37,6 +37,9 @@ this lens: the documentation-accuracy lens applies it.
 [PASS / Blocker - list IDs]
 ```
 
-The completion signal's `API security:` line gives the verdict as `pass` or `blocking-<N>`
-(`n/a` when this lens was not loaded); the build session copies it into the Trust Ledger as
-`standards.api_security`.
+## Result
+
+The completion signal's `Lens results:` line gives `api_security: pass` or `blocking-<N>` (its
+Blockers) under `enforce`, and `api_security: <N>`, the number of findings tagged
+`api-security`, under `advise`; the build session copies it into the Trust Ledger as
+`standards.api_security` (`n/a` there when this lens was not loaded).

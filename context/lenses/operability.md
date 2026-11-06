@@ -35,5 +35,6 @@ Configuration Anti-Patterns sections), not this one's: report it once, there.
 
 ## Result
 
-The completion signal's `Lens results:` line gives `operability: pass` or `blocking-<N>`;
-the build session copies it into the Trust Ledger as `standards.operability`.
+The completion signal's `Lens results:` line gives `operability: pass` or `blocking-<N>` (its
+Blockers) under `enforce`, and `operability: <N>`, the number of findings tagged `operability`,
+under `advise`; the build session copies it into the Trust Ledger as `standards.operability`.

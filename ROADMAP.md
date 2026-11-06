@@ -3445,14 +3445,24 @@ Precondition: Wave 2.
       reading, and names the script as checker again; a glossary that is not built, or
       enforcement `off`, becomes a script's `skipped` too. Needs the metadata-branch read and a
       decision on how the agent's own prose findings (Step 2 of the lens) are counted.
-- [ ] **A standards report agrees with itself** (found 2026-11-05, § 21). On the Item 7b
-      small-cli run the agent filed a Major under documentation-accuracy and still wrote
-      `documentation_accuracy: pass` on its `Lens results:` line, and nothing compared the two.
-      A check that does: the report's findings, each tagged with its lens, against that lens's
-      result (a Blocker under a lens whose result is `pass` fails; an advise lens's count must
-      equal its findings). The report is not on disk today, only in the dispatch's tool result,
-      so this needs `hooks/dispatch-record.sh` to keep the result (PostToolUse sees it) or the
-      session to write it, plus a fixed finding format with a lens tag, before a script can read it.
+- [ ] **A standards report agrees with itself: the check** (found 2026-11-05, § 21; first part
+      done in 19.7.0, § 28). The report is now kept at `<git common dir>/sparkle-reports/<slug>/<agentId>.md`,
+      each finding's heading carries its lens, `Lens results:` covers every lens, and an advise
+      lens reports a count. Left: a script holding § 28's rules (an enforce lens's `blocking-<N>`
+      equals its Blockers and `pass` means none; an advise lens has no Blocker and its count
+      equals its findings; no finding under a lens that was not loaded; a key for every loaded
+      lens and none other; no report, or one that does not parse, fails closed), run by
+      `scripts/commit-guard.sh` as C8 on the phase's last standards report and by the session
+      when the agent returns (Step 8a, one re-dispatch, then escalate), on the no-spec path too
+      wherever C6 owes the standards agent. **Precondition:** one live auto-mode standards
+      dispatch shows the hand-back's report, not its note, in the stored file (the
+      `agent_id`/`agentId` pairing, § 28 "What is not proven").
+- [ ] **Evidence lines read the lens values from the stored report.** `scripts/quality-evidence.sh`
+      takes each lens dimension's reading from the Trust Ledger, which the session copies by hand
+      from the agent's `Lens results:` line (Step 8a). Since 19.7.0 the report itself is on disk
+      (§ 28), so the script could read the last standards report of the phase directly and drop
+      the model's copy. Wants the report check above first, so the line it reads is known to
+      agree with the findings.
 - [ ] **Readings that change without a commit, `nightly`.** A dependency audit as a reading, not
       an agent's note (known vulnerabilities by severity, and how many versions behind latest).
       A tech-debt reading as a trend (the TODO/FIXME count, files over the size limit).

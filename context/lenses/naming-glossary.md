@@ -54,5 +54,9 @@ the system canonical.
 **Recommended action for the user:** rename the identifier (RENAME), or ratify the new term
 into `c4-glossary.md` via `/sparkle:c4 --refresh-from glossary` (AMBIGUOUS).
 
-The completion signal's `Naming findings: <N>` line counts these; the build session copies it
-into the Trust Ledger as `standards.naming`.
+## Result
+
+The completion signal's `Lens results:` line gives `naming_glossary: <N>`, the number of
+findings tagged `naming-glossary`, in either mode, or `naming_glossary: n/a` when no glossary is
+built or `glossary_enforcement: off`; the build session copies it into the Trust Ledger as
+`standards.naming`.

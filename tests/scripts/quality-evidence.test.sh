@@ -331,6 +331,64 @@ t "write: the code-quality lenses' results pass, block and count"
   expect_out "    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass"
   expect_out "    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | 0 | 0 | pass"
 
+# An advise lens reports a count (docs/quality-programme-design.md § 28). Under advise a lens
+# raises no Blocker, so `pass` said nothing about what it found: on the Item 7b small-cli run
+# the agent filed a Major under advise documentation-accuracy and wrote `pass`.
+ADV_TOPO='  - id: fault-tolerance
+    mode: advise
+  - id: code-security
+    mode: advise
+  - id: observability
+    mode: advise'
+
+t "advise: a pass-or-blocking lens set to advise reads its count of findings against the threshold"
+  reset_fields
+  STD='{rule_violations_fixed: 0, security: 0, deferred_upgrades: 0, llm_surface: no, observability: 1, naming: 0, api_security: n/a, llm_security: n/a, resource_use: pass, fault_tolerance: 2, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0}'
+  mk_topology "$ADV_TOPO"
+  mk_task "$(blk 1)"
+  run_qe --quality "$Q" "$T" 1
+  expect_exit 0
+  OUTPUT=$(norm < "$T")
+  expect_out "    - fault-tolerance | advise | context/lenses/fault-tolerance.md | 2 | 0 | fail"
+  expect_out "    - code-security | advise | context/lenses/code-security.md | 0 | 0 | pass"
+  expect_out "    - observability | advise | context/lenses/observability.md | 1 | 0 | fail"
+
+t "advise: an advise lens's n/a still reads as before (observability with no service code)"
+  reset_fields
+  STD='{rule_violations_fixed: 0, security: 0, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, naming: 0, api_security: n/a, llm_security: n/a, resource_use: pass, fault_tolerance: 0, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0}'
+  mk_topology "$ADV_TOPO"
+  mk_task "$(blk 1)"
+  run_qe --quality "$Q" "$T" 1
+  expect_exit 0
+  OUTPUT=$(norm < "$T")
+  expect_out "    - observability | advise | context/lenses/observability.md | - | 0 | skipped — no service code"
+
+t "advise: pass under an advise lens is refused, since it would hide what the lens found"
+  reset_fields
+  STD='{rule_violations_fixed: 0, security: 0, deferred_upgrades: 0, llm_surface: no, observability: 0, naming: 0, api_security: n/a, llm_security: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0}'
+  mk_topology "$ADV_TOPO"
+  mk_task "$(blk 1)"
+  run_qe --quality "$Q" "$T" 1
+  expect_exit 1
+  expect_out "standards.fault_tolerance is 'pass' — fault-tolerance is advise here: its lens reports the number of findings it raised"
+
+t "advise: blocking-<N> under an advise lens is refused too"
+  reset_fields
+  STD='{rule_violations_fixed: 0, security: blocking-1, deferred_upgrades: 0, llm_surface: no, observability: 0, naming: 0, api_security: n/a, llm_security: n/a, resource_use: pass, fault_tolerance: 0, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0}'
+  mk_topology "$ADV_TOPO"
+  mk_task "$(blk 1)"
+  run_qe --quality "$Q" "$T" 1
+  expect_exit 1
+  expect_out "standards.security is 'blocking-1' — code-security is advise here"
+
+t "enforce: a bare count under an enforce lens is still refused"
+  reset_fields
+  CQ_STD 'functional_completeness: n/a, resource_use: pass, fault_tolerance: 2, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a'
+  mk_task "$(blk 1)"
+  run_qe "$T" 1
+  expect_exit 1
+  expect_out "standards.fault_tolerance is '2' — expected pass or blocking-<N>"
+
 # Whether functional-completeness and documentation-accuracy apply is scripts/quality-lenses.sh's
 # answer (docs/quality-programme-design.md § 21). The Item 7b branch-default run recorded `pass`
 # for both, on a task with no journey design and no API.

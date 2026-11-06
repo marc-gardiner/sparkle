@@ -23,6 +23,8 @@
 #   for it, or `n/a`, or a pass. A finding the agent raised under it is still a fail; a value
 #   that is not a reading is still refused. A lens it lists as `load` that the agent answered
 #   n/a reads `not covered — the agent answered n/a for a lens that applies (<its reason>)`.
+#   A pass-or-blocking lens whose dimension is advise reads a whole number, its count of findings,
+#   against the threshold like any count, and `pass` or `blocking-<N>` there is refused (§ 28).
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fifteen enforced and two advised by default), in registry order, read from
@@ -194,8 +196,8 @@ skip_reason() { # <value> <default reason>
   local v="$1"
   if [[ "$v" == "n/a — "* ]]; then printf '%s' "${v#n/a — }"; else printf '%s' "$2"; fi
 }
-measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
-  local id="$1" thr="$2" step field v fails
+measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <id>
+  local id="$1" thr="$2" mode="${3:-enforce}" step field v fails
   C="" M="-" R=""
   case "$id" in
     functional-correctness) C=agents/build-tdd-agent.md; step=verifier; field=verifier.tests ;;
@@ -229,6 +231,12 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
         if [ "$fails" -eq 0 ]; then M=yes; else M=no; fi
       else M="$fails"; fi ;;
     observability|code-security|api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|documentation-accuracy)
+      # Under advise a lens raises no Blocker, so it reports how many findings it raised, and
+      # `pass` would hide them (docs/quality-programme-design.md § 28). n/a reads as below.
+      if [ "$mode" = advise ] && [[ "$v" =~ ^[0-9]+$ ]]; then M="$v"
+      elif [ "$mode" = advise ] && [[ "$v" == pass || "$v" == blocking-* ]]; then
+        ERRS+=("$field is '$v' — $id is advise here: its lens reports the number of findings it raised, a whole number, not pass or blocking-<N>"); return 0
+      else
       case "$v" in
         pass) M=0 ;;
         blocking-*) M="${v#blocking-}"; [[ "$M" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected pass or blocking-<N>"); return 0; } ;;
@@ -249,7 +257,8 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
             *) ERRS+=("$field is '$v' — expected pass, blocking-<N> or n/a") ;;
           esac
           return 0 ;;
-      esac ;;
+      esac
+      fi ;;
     readability-complexity|code-smells)
       [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of findings its lens raised"); return 0; }
       M="$v" ;;
@@ -378,7 +387,7 @@ write)
       off) LINES+=("$id | off | $first | - | $thr | not covered — off in quality.md") ;;
       n/a) LINES+=("$id | n/a | $first | - | - | skipped — $reason") ;;
       *)
-        if ! measure "$id" "$thr"; then
+        if ! measure "$id" "$thr" "$base"; then
           C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
         fi
         if [ "$R" = pass ] && [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then M=- R="skipped — $LENS_WHY"

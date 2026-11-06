@@ -12,7 +12,7 @@ c6-nospec-drops-adversarial	scripts/commit-guard.sh	  case "$excused" in *" adve
 secrets-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/secrets-scan-guard.sh",	"command": "true",	tests/quality/default-gates
 protected-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/protected-branch-guard.sh",	"command": "true",	tests/quality/default-gates
 dispatch-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",	"command": "true",	tests/quality/default-gates
-dispatch-hook-misses-agent	hooks/hooks.json	"matcher": "Task|Agent",	"matcher": "Task",	tests/quality/default-gates
+dispatch-hook-misses-agent	hooks/hooks.json	"matcher": "Task|Agent|SubagentHandback",	"matcher": "Task|SubagentHandback",	tests/quality/default-gates
 commit-guard-not-run-step11	context/build-steps/step11-git-completion.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect <file>]	<EMPTY>	tests/quality/default-gates
 commit-guard-not-run-nospec	context/task-quality-steps.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh "$(git rev-parse --show-toplevel)" HEAD	<EMPTY>	tests/quality/default-gates
 adversarial-guard-not-run-8b	context/build-steps/step8b-adversarial-verification.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh \	<EMPTY>	tests/quality/default-gates

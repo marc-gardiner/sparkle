@@ -27,6 +27,10 @@ prompt does not count.
 [PASS / Blocker - list IDs]
 ```
 
-The completion signal's `LLM security:` line gives the verdict as `pass` or `blocking-<N>`
-(`n/a` when this lens was not loaded); the build session copies it into the Trust Ledger as
-`standards.llm_security`, and `llm-surface.sh`'s yes or no as `standards.llm_surface`.
+## Result
+
+The completion signal's `Lens results:` line gives `llm_security: pass` or `blocking-<N>` (its
+Blockers) under `enforce`, and `llm_security: <N>`, the number of findings tagged
+`llm-security`, under `advise`; the build session copies it into the Trust Ledger as
+`standards.llm_security` (`n/a` there when this lens was not loaded), and `llm-surface.sh`'s yes
+or no, from the `LLM surface:` line, as `standards.llm_surface`.
