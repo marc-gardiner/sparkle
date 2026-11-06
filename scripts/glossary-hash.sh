@@ -44,8 +44,12 @@ else
   exit 2
 fi
 
+# CR is stripped first: a CRLF doc's "## Terms\r" never equalled the heading on Linux, so it
+# added nothing to the digest and a stale glossary read fresh (bug hunt 2026-11-06, BUG-211;
+# glossary-lint.sh's pair, BUG-73). Git Bash's gawk strips CR as it reads, so Windows is unchanged.
 extract_section() {  # extract_section <file> <exact-heading-line>
   awk -v h="$2" '
+    { sub(/\r$/, "") }
     $0 == h { capture = 1; next }
     capture && /^## / { exit }
     capture { print }
