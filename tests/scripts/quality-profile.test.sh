@@ -422,7 +422,10 @@ mkdir -p "$r5/.sparkle/tasks"
 printf '# Task\n\n## Specification\n\nx\n' > "$r5/.sparkle/tasks/task-x.md"
 git -C "$r5" add -A && git -C "$r5" commit -qm "task-x"
 git -C "$r5" checkout -q -
+# .sparkle/ exists only on dev; without this the write below fails and the default topology runs.
+mkdir -p "$r5/.sparkle"
 only_fc_quality "$r5/.sparkle/quality.md" enforce "    cadence: nightly"
+if [ -s "$r5/.sparkle/quality.md" ]; then _ok; else _no "quality.md was not written"; fi
 run_qp "$r5" --ref dev --verdict
 expect_exit 0
 expect_out "nothing measured yet — verdict not applied"
