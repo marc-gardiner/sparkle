@@ -726,3 +726,22 @@ def test_a_failed_rerun_does_not_pass_the_idempotency_check(tmp_path, monkeypatc
 def test_bug269_control_a_clean_rerun_passes(tmp_path, monkeypatch):
     ev = _load_eval()
     assert _run_eval(ev, monkeypatch, tmp_path, {"is_error": False, "result": "no-op"}) == 0
+
+
+# BUG-252 in the agent eval: stage_fixture() deletes <SCRATCH_ROOT>/<label> too,
+# so it runs the same check, and main() keeps a free-text --model out of the path.
+
+def test_bug252_the_c4_eval_refuses_a_label_outside_its_scratch_root(tmp_path, monkeypatch):
+    ev = _load_eval()
+    monkeypatch.setattr(ev, "SCRATCH_ROOT", tmp_path / "runs")
+    precious = tmp_path / "precious.txt"
+    precious.write_text("keep\n", encoding="utf-8")
+    with pytest.raises(bh.HarnessHalt):
+        ev.stage_fixture("..")
+    assert precious.exists()
+
+
+def test_bug252_control_the_c4_eval_stages_a_plain_label(tmp_path, monkeypatch):
+    ev = _load_eval()
+    monkeypatch.setattr(ev, "SCRATCH_ROOT", tmp_path / "runs")
+    assert ev.stage_fixture("c4-backlink-opus-1m-").is_dir()
