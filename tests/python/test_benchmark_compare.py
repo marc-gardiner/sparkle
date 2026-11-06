@@ -151,3 +151,57 @@ class TestQualityGateMeasuresTheWholeRun:
         assert gate["production_loc_delta"] > 0
         assert gate["coverage_held"] is False
         assert gate["gate_passed"] is False
+
+
+# ===========================================================================
+# Bug-hunt regression cases (bug hunt 2026-11-06, area D)
+#
+# Each case asserted the CORRECT behaviour of a defect that was still there,
+# so it was red until its fix landed; each keeps its BUG id, the comment on
+# what was wrong, and a control (tests/README.md, "Bug-hunt cases").
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# BUG-265  benchmark/compare.py quality_gate() lines 178-201.
+#
+# `git diff --numstat` quotes a path with a non-ASCII byte under the default
+# core.quotePath=true: `5<TAB>0<TAB>"h\303\251llo.py"`. Path('"h\\303\\251llo.py"')
+# ends in `"`, so it matches neither `*.py` nor `test_*.py`, and the file drops
+# out of BOTH deltas. A run that adds 5 lines of untested production code in
+# héllo.py therefore reads production_loc_delta 0 and coverage_held True. The same
+# shape as area B's BUG-153. Correct: read paths with `-z` (or
+# `-c core.quotePath=false`) so the real name is matched.
+
+def _git265(cwd, *args):
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args],
+                   cwd=cwd, check=True, capture_output=True)
+
+
+def _sut_with(tmp_path, name):
+    sut = tmp_path / "sut"
+    sut.mkdir()
+    _git265(sut, "init", "-q")
+    (sut / "test_base.py").write_text("def test_x():\n    assert True\n", encoding="utf-8")
+    _git265(sut, "add", "-A")
+    _git265(sut, "commit", "-qm", "root")
+    (sut / name).write_text("a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n", encoding="utf-8")
+    _git265(sut, "add", "-A")
+    _git265(sut, "commit", "-qm", "untested production code")
+    return sut
+
+
+GLOBS = {"production": ["*.py"], "test": ["test_*.py"]}
+
+
+def test_a_non_ascii_production_file_counts_in_the_loc_delta(tmp_path):
+    sut = _sut_with(tmp_path, "héllo.py")
+    result = bc.quality_gate(sut, ["git", "--version"], GLOBS)
+    assert result["production_loc_delta"] == 5, result
+    assert result["coverage_held"] is False, "5 untested production lines in héllo.py held coverage"
+
+
+def test_bug265_control_an_ascii_production_file_counts(tmp_path):
+    sut = _sut_with(tmp_path, "hello.py")
+    result = bc.quality_gate(sut, ["git", "--version"], GLOBS)
+    assert result["production_loc_delta"] == 5
+    assert result["coverage_held"] is False

@@ -175,8 +175,13 @@ def quality_gate(sut_dir: Path, test_command: list, coverage_paths: dict) -> dic
             # grown file dropped out of both deltas (BUG-40, Phase 85). Without
             # rename detection it is a delete of the old path plus an add of the
             # new one; each lands in its own bucket and the net change is kept.
+            # -z and quotePath=false: under the default core.quotePath a path
+            # with a non-ASCII byte is printed quoted ("h\303\251llo.py"), ends
+            # in `"` and matched no glob, so its lines dropped out of both deltas
+            # (bug hunt 2026-11-06, BUG-265). With -z each record is
+            # `added<TAB>removed<TAB>path<NUL>`, the path written as it is.
             diff = subprocess.run(
-                ["git", "diff", "--numstat", "--no-renames", base],
+                ["git", "-c", "core.quotePath=false", "diff", "--numstat", "--no-renames", "-z", base],
                 cwd=sut_dir, capture_output=True, text=True, encoding="utf-8", errors="replace",
             )
             if diff.returncode != 0:
@@ -186,8 +191,8 @@ def quality_gate(sut_dir: Path, test_command: list, coverage_paths: dict) -> dic
                 )
             else:
                 coverage_measured = True
-                for line in diff.stdout.splitlines():
-                    parts = line.split("\t")
+                for record in diff.stdout.split("\0"):
+                    parts = record.split("\t", 2)
                     if len(parts) != 3:
                         continue
                     added, removed, path = parts

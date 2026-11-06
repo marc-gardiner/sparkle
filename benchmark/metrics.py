@@ -248,9 +248,15 @@ def parse_transcript(path: Path) -> list:
             if not line:
                 continue
             try:
-                events.append(json.loads(line))
+                ev = json.loads(line)
             except json.JSONDecodeError:
                 continue
+            # A line that is valid JSON but not an object (`null`, `[]`, a
+            # number) used to reach `ev.get` and kill the whole run with a
+            # traceback (bug hunt 2026-11-06, BUG-262; the sibling of BUG-41 in
+            # templates/claude_telemetry.py's read_events()).
+            if isinstance(ev, dict):
+                events.append(ev)
     return events
 
 
@@ -276,17 +282,34 @@ def phase_windows(log_records: list) -> list:
     return windows
 
 
-def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optional[Path] = None) -> dict:
+class NothingMeasured(ValueError):
+    """The run dir gave summarize_run nothing to read: no harness log, no
+    session id in it, or no transcript for any of its sessions."""
+
+
+def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optional[Path] = None,
+                  *, strict: bool = False) -> dict:
+    """Summarise one harness run. With strict=True (what main() uses), raise
+    NothingMeasured instead of returning an all-zero summary when nothing was
+    read: a missing log or an unfound transcript used to write `turns: 0,
+    cost_usd: 0.0` and exit 0, which compare.py then called "cheaper" than any
+    baseline (bug hunt 2026-11-06, BUG-251)."""
     log_path = run_dir / f"{label}.harness.log"
+    if strict and not log_path.exists():
+        raise NothingMeasured(f"no harness log at {log_path} — was the run deleted (harness.py without --keep)?")
     log_records = read_harness_log(log_path) if log_path.exists() else []
     windows = phase_windows(log_records)
 
     session_ids = sorted({r["session_id"] for r in log_records if "session_id" in r})
+    if strict and not session_ids:
+        raise NothingMeasured(f"{log_path} names no session_id — no session to measure")
     events: list = []
     sub_files: list = []  # (events, meta) per subagent that actually ran
+    transcripts_read = 0
     for sid in session_ids:
         transcript = find_transcript(sid, cwd, transcript_root)
         if transcript:
+            transcripts_read += 1
             events.extend(parse_transcript(transcript))
             # Every line of a subagent file is subagent work, whatever its
             # own isSidechain field says, so bucket it as such explicitly.
@@ -294,6 +317,10 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
                 sub_events = parse_transcript(sub)
                 sub_files.append((sub_events, read_subagent_meta(sub)))
                 events.extend({**ev, "isSidechain": True} for ev in sub_events)
+    if strict and not transcripts_read:
+        raise NothingMeasured(
+            f"no transcript found for any session in {log_path} ({', '.join(session_ids)}) "
+            "— check --cwd and --transcript-root")
 
     main_loop = empty_bucket()
     subagents = empty_bucket()
@@ -399,7 +426,11 @@ def main() -> int:
             file=sys.stderr,
         )
 
-    summary = summarize_run(args.run_dir, args.label, args.cwd, args.transcript_root)
+    try:
+        summary = summarize_run(args.run_dir, args.label, args.cwd, args.transcript_root, strict=True)
+    except NothingMeasured as e:
+        print(f"metrics.py: measured nothing, wrote nothing: {e}", file=sys.stderr)
+        return 2
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"wrote {args.out}", file=sys.stderr)

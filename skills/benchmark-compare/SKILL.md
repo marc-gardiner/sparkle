@@ -22,10 +22,12 @@ section before trusting a cost number).
   bash scripts/hello-world-check.sh
   ```
   Drives `/sparkle:task` → `/sparkle:verify` → `/sparkle:close`
-  against the Hello World fixture and asserts each reached its expected
-  terminal state (including the PR-creation gate halting as expected when
-  `gh` isn't authenticated locally — that halt with the branch pushed IS
-  the pass condition, per `docs/automation-notes.md` §3).
+  against the Hello World fixture, then checks what the run left in git
+  (`benchmark/smoke.py`'s `check_end_state()`, E0–E5): the task branch,
+  the task file on it, a commit that changes code outside `.sparkle/`, the
+  verify capture, and the close-out. `close` halting at the PR step is
+  expected (the fixture has no remote; `docs/automation-notes.md` §3), but
+  the halt is not the pass: a run passes only when all of E0–E5 hold.
 
 - **Cost comparison against a baseline** — see below.
 
@@ -44,9 +46,11 @@ section before trusting a cost number).
 
 ## Procedure
 
-1. `python benchmark/harness.py --config <candidate>.json` — stages a
+1. `python benchmark/harness.py --config <candidate>.json --keep` — stages a
    clean, disposable copy of the fixture, drives the command sequence via
    `claude -p`/`--resume`, writes `benchmark/.runs/<label>/<label>.harness.log`.
+   `--keep` matters: without it a run that succeeds deletes
+   `benchmark/.runs/<label>/`, and steps 2 and 3 have nothing to read.
 2. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out benchmark/.runs/<label>/<label>.metrics.json`
 3. `python benchmark/compare.py benchmark/baselines/<baseline>.json benchmark/.runs/<label>/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut --config <candidate>.json`
    Reports cost / turns / `$/turn` deltas, main-loop turn share, a
@@ -87,8 +91,8 @@ section before trusting a cost number).
 
 - **Runs against your Claude subscription, not a metered API key** — see
   `benchmark/README.md` § How it drives Claude Code. `harness.py` refuses to
-  run if `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` is set unless you opt in
-  explicitly. Repeat runs cost nothing in dollars but still consume your
+  run if `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` is set, always: there is
+  no flag to override it, so unset them. Repeat runs cost nothing in dollars but still consume your
   plan's usage/rate-limit window; a rate-limit hit halts with its own
   distinct message rather than a generic error.
 - **`benchmark/metrics.py`'s `RATES` were checked against published

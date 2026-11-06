@@ -152,11 +152,17 @@ has pyproject.toml '^\[tool\.(ruff|pylint)' && lint pyproject.toml
 for f in setup.cfg tox.ini; do has "$f" '^\[(flake8\]|pylint\.)' && lint "$f"; done
 
 # api-compatibility, and the api surface: an OpenAPI (or Swagger 2.0) document, found by the
-# root field the specification requires, in the first 4 KB of any JSON or YAML file.
+# root field the specification requires, in the first 4 KB of any JSON or YAML file. The field
+# must carry its version (openapi 3.x, swagger "2.0") and, in JSON, sit at the root's indent
+# (at most 4 columns, or just after the opening brace): a package.json depending on the npm
+# `swagger` package, or a YAML `swagger:` settings block, is not an API document (bug hunt
+# 2026-11-06, BUG-255).
+oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"
+oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"
 oas=$(q find . -maxdepth 4 \( -name .git -o -name node_modules -o -name .venv -o -name vendor \) -prune -o \
         -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' \) -print | sed 's#^\./##' | LC_ALL=C sort |
       while IFS= read -r f; do
-        head -c 4096 "$f" 2>/dev/null | grep -qE '^(openapi|swagger):|^[[:space:]]*\{?[[:space:]]*"(openapi|swagger)"[[:space:]]*:' && printf '%s\n' "$f"
+        head -c 4096 "$f" 2>/dev/null | grep -qE "$oas_re" && printf '%s\n' "$f"
       done)
 if [ -n "$oas" ]; then
   while IFS= read -r f; do
