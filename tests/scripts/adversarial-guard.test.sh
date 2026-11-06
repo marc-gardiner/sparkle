@@ -279,3 +279,36 @@ EOF
   run_cmd bash "$ADVERSARIAL_GUARD" "$TEST_TMP/av-named.log"
   expect_exit 1
   expect_out "AV3"
+
+# --- bug hunt 2026-11-06 (area A: hooks and commit gates) ---------------------
+#
+# Each case below was red against the gate as it stood (a gated repro, run with
+# SPARKLE_BUGHUNT=1), and turned green with its fix. Each header says what was
+# wrong; each keeps a control beside it.
+
+AVG="$AGUARD"
+
+# ---------------------------------------------------------------------------
+# BUG-111  scripts/adversarial-guard.sh:84-94 (AV1) vs :141-158 (AV6)
+#
+# AV6 refuses a placeholder in any field of a candidate block, but the one line
+# that lets the verifier skip every block -- `NO CANDIDATES: <reason>` -- is
+# only checked for a non-blank reason. `NO CANDIDATES: n/a` and
+# `NO CANDIDATES: TBD` PASS, so "attacked nothing, said nothing" passes the gate
+# whose header says it must not look like "attacked nothing for a reason".
+# ---------------------------------------------------------------------------
+
+t "BUG-111: 'NO CANDIDATES: n/a' fails"
+  f="$TEST_TMP/adv-na.log"; printf 'NO CANDIDATES: n/a\n' > "$f"
+  run_cmd bash "$AVG" "$f"
+  expect_exit 1
+
+t "BUG-111: 'NO CANDIDATES: TBD' fails"
+  f="$TEST_TMP/adv-tbd.log"; printf 'NO CANDIDATES: TBD\n' > "$f"
+  run_cmd bash "$AVG" "$f"
+  expect_exit 1
+
+t "BUG-111 control: 'NO CANDIDATES: <a real reason>' passes"
+  f="$TEST_TMP/adv-ok.log"; printf 'NO CANDIDATES: docs-only phase, no production code changed\n' > "$f"
+  run_cmd bash "$AVG" "$f"
+  expect_exit 0

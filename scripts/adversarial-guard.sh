@@ -84,6 +84,17 @@ declare -A tech_count
 cand_count=$(printf '%s\n' "$TEXT" | grep -c '^CANDIDATE:')
 if [ "$cand_count" -eq 0 ]; then
   if printf '%s\n' "$TEXT" | grep -Eq '^NO CANDIDATES:[[:space:]]*[^[:space:]]'; then
+    # The reason gets AV6's whole-value placeholder test: `NO CANDIDATES: n/a`
+    # skips every block while saying nothing, and used to pass (bug hunt
+    # 2026-11-06, BUG-111). Surrounding quotes, `*`, backticks and a trailing
+    # full stop are not part of the value.
+    if printf '%s\n' "$TEXT" | sed -nE 's/^NO CANDIDATES:[[:space:]]*//p' \
+         | sed -E 's/[[:space:]]+$//; s/^[*`"'"'"'(]+//; s/[*`"'"'"').!,]+$//' \
+         | grep -Eiqx "($PLACEHOLDER)|\.*"; then
+      fail AV6 "'NO CANDIDATES:' gives a placeholder (N/A / TBD / TODO / unknown / ...), not a reason"
+      printf '\nVERDICT: FAIL (%d blocking)\n' "$fails"
+      exit 1
+    fi
     pass AV1 "no candidates, reason recorded"
     printf '\nVERDICT: PASS (0 blocking)\n'
     exit 0
