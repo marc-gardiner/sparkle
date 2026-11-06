@@ -21,7 +21,8 @@ Your dispatch prompt provides:
 - **verify commands** — the project's test command (from `standards.md` § Test Execution Strategy) and its build and lint commands (from `technology.md` § Development Commands). If a command is not supplied, discover it from `package.json`/`Makefile` scripts; if a category genuinely does not exist for this project, mark it `n/a` (not `FAIL`).
 - **scope hint** (optional) — files/areas this phase changed, to identify which failures are phase-relevant vs pre-existing.
 - **spec config** — path to the materialized `sparkle-config.md` the spec check reads (`step7-integration-verification.md` Step 7.4). Always supplied; the script decides whether the project opted in.
-- **quality** — path to the materialized `quality.md` the SBOM step reads (Step 7.4b), or `none`.
+- **quality** — path to the materialized `quality.md` the SBOM and latency steps read (Steps 7.4b and 7.4c), or `none`.
+- **task file** — the task file's path in the worktree (`.sparkle/tasks/<slug>.md`).
 
 ## Procedure
 1. Run **tests**, **build**, and **lint**. These are independent — run build and lint concurrently where possible.
@@ -30,7 +31,8 @@ Your dispatch prompt provides:
 4. Run the **spec check**, alongside build and lint: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config <spec config> <worktree path>`, teed to `.claude-logs/` like the others. Copy its last line — it starts `spec:` — into your return verbatim, and its exit code. Do not interpret it: the script has already mapped `nsm-validate`'s result, and `n/a` means the project has no universe, which is normal.
 5. Run the **CI parity report** last: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh --workflows <worktree path>/.github/workflows --ran <cmd>`, with one `--ran` per command you ran in step 1 (and the setup command, if you ran one). It lists the `run:` commands in the project's GitHub workflows that you did not run. Copy its last line — it starts `ci:` — and its `not run:` lines into your return verbatim. It is report-only: its exit is 0 whatever it finds, and 2 only on bad input.
 6. Run the **SBOM step** for licence-compliance: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/licence-scan.sh --needs-sbom [--quality <quality>] <worktree path>` (no `--quality` when it is `none`). Its line starts `sbom:`. Only on `sbom: needed`, build a CycloneDX JSON SBOM from the worktree with the Tool and Run columns of the table in `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md` § Pick the Ecosystem and SBOM Tool, for the manifest the line names, and write it to the path the line names (create its folder). Do not install a missing tool. Report `sbom: generated`, the script's `not needed — <why>`, or `not generated — <why>` (missing tool, or the command's first error line).
-7. Do **not** attempt fixes. Do **not** modify source. Read-only except the `.claude-logs/` files.
+7. Run the **latency step** after build and lint, never alongside them (it starts the project's service): `bash ${CLAUDE_PLUGIN_ROOT}/scripts/latency-apdex.sh [--quality <quality>] --task <task file> <worktree path>` (no `--quality` when it is `none`; never pass `--timeout`). The script decides whether latency is on and the phase is API work, reads the command from `technology.md` itself, runs it, and keeps its own record. Copy its last line — it starts `latency:` — into your return verbatim. Do not run the latency command yourself, and do not interpret the line.
+8. Do **not** attempt fixes. Do **not** modify source. Read-only except the `.claude-logs/` files.
 
 ## Return Contract (your ONLY output)
 Emit nothing but tool calls during the run, then a single block. Terse, structured,
@@ -46,6 +48,7 @@ ci:     <ci-parity.sh's last line, minus its "ci: " prefix>
 ci_not_run:                     # its `not run:` lines, verbatim (omit when none)
   - <file:line>  <command>
 sbom:   generated | not needed — <why> | not generated — <why>
+latency: <latency-apdex.sh's last line, minus its "latency: " prefix>
 phase_failures:                 # failures plausibly caused by this phase (empty if none)
   - <test/rule> @ <file:line> — <one-line cause>
 preexisting_failures:           # failures unrelated to this phase (informational; do NOT fail on these)
@@ -53,4 +56,4 @@ preexisting_failures:           # failures unrelated to this phase (informationa
 logs: <paths under .claude-logs/ for full output>
 ```
 
-`verdict: PASS` iff tests + build + lint each PASS or n/a **and** there are no phase-relevant failures. `spec` is reported beside `verdict`, never folded into it — the dispatching session makes the spec gate decision (Step 7.4), so a `verdict: PASS` next to `spec: FAIL` is a correct return, not a contradiction. `ci` never changes `verdict` either: a workflow command you did not run is a fact for the human, not a failure. Nor does `sbom`: the licence reading is `scripts/quality-evidence.sh`'s, at Step 10, from the file you wrote. Pre-existing repo debt does not flip the verdict to FAIL — surface it under `preexisting_failures` and let the dispatching session decide. When in doubt about whether a failure is phase-caused, list it under `phase_failures` (fail-safe toward surfacing).
+`verdict: PASS` iff tests + build + lint each PASS or n/a **and** there are no phase-relevant failures. `spec` is reported beside `verdict`, never folded into it — the dispatching session makes the spec gate decision (Step 7.4), so a `verdict: PASS` next to `spec: FAIL` is a correct return, not a contradiction. `ci` never changes `verdict` either: a workflow command you did not run is a fact for the human, not a failure. Nor does `sbom`: the licence reading is `scripts/quality-evidence.sh`'s, at Step 10, from the file you wrote. Nor does `latency`: its reading is `scripts/quality-evidence.sh`'s too, from the record the script kept. Pre-existing repo debt does not flip the verdict to FAIL — surface it under `preexisting_failures` and let the dispatching session decide. When in doubt about whether a failure is phase-caused, list it under `phase_failures` (fail-safe toward surfacing).

@@ -19,7 +19,7 @@ qt7-cadence-ignored	scripts/quality-topology-check.sh	        || fail "QT7 caden
 qt8-enforce-without-checker-allowed	scripts/quality-topology-check.sh	      fail "QT8 enforce	      true "QT8 enforce	tests/scripts/quality-topology-check
 default-is-off-not-registry	scripts/quality-topology-check.sh	m="${MODE_OF[$id]:-${REG_MODE[$id]}}"	m="${MODE_OF[$id]:-off}"	tests/scripts/quality-topology-check
 entries-ignored	scripts/quality-topology-check.sh	m="${MODE_OF[$id]:-${REG_MODE[$id]}}"	m="${REG_MODE[$id]}"	tests/scripts/quality-topology-check
-propose-without-checker	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then	    if true; then	tests/scripts/quality-topology-check
+propose-without-checker	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ] \	    if true \	tests/scripts/quality-topology-check
 propose-always-allowed	scripts/quality-topology-check.sh	    if [ "$s" = always ] ||	    if false ||	tests/scripts/quality-topology-check
 loader-required-misread	scripts/lib/taxonomy-sets.sh	[ "$rest" = required ] && QUALITY_TOPOLOGY_REQUIRED	[ "$rest" = optional ] && QUALITY_TOPOLOGY_REQUIRED	tests/scripts/quality-topology-check
 taxonomy-standard-dropped	context/canonical-taxonomy.md	  - **Standard**:	  - **Observable at**:	tests/scripts/taxonomy-lint

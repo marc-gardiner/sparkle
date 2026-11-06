@@ -10,7 +10,7 @@
 # pins that against the real registry.
 #
 # Every case writes a small quality.md and runs the check against the REAL registry and
-# taxonomy, so the dimensions used here (latency has no checker, accessibility has one,
+# taxonomy, so the dimensions used here (availability-slo has no checker, accessibility has one,
 # solves-real-problem has no unit) are facts about the shipped registry.
 
 # shellcheck source=../lib/assert.sh
@@ -147,7 +147,7 @@ t "effective: with no file, one row per registry dimension, the fourteen enforce
   expect_exit 0
   [ "$(printf '%s\n' "$OUTPUT" | grep -c .)" = 53 ] && _ok || _no "expected 53 rows" "$OUTPUT"
   expect_out "regression-safety${TAB}enforce${TAB}default${TAB}0${TAB}agents/build-verifier-agent.md,context/affected-test-selection.md"
-  expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}-"
+  expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}scripts/latency-apdex.sh"
   expect_out "solves-real-problem${TAB}off${TAB}default${TAB}-${TAB}-"
   expect_out "structure-drift${TAB}enforce${TAB}default${TAB}0${TAB}context/lenses/structure-drift.md"
   expect_out "code-smells${TAB}advise${TAB}default${TAB}0${TAB}context/lenses/code-smells.md"
@@ -177,7 +177,7 @@ t "effective: the last field is the registry's default mode, so a raised dimensi
   expect_exit 0
   expect_out "accessibility${TAB}enforce${TAB}named${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off"
   expect_out "code-security${TAB}enforce${TAB}named${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce"
-  expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}-${TAB}off"
+  expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}scripts/latency-apdex.sh${TAB}off"
   bad=$(printf '%s\n' "$OUTPUT" | awk -F'\t' 'NF != 7' | head -1)
   [ -z "$bad" ] && _ok || _no "every row has seven fields" "$bad"
 
@@ -406,16 +406,16 @@ t "QT7 cadence: a cadence outside the closed set fails"
 # ---------------------------------------------------------------------------
 
 t "QT8 enforce: enforcing a dimension nothing checks fails"
-  mk_topology '  - id: latency
+  mk_topology '  - id: availability-slo
     mode: enforce'
   run_check "$Q"
   expect_exit 1
   expect_out "QT8 enforce"
-  expect_out "latency"
+  expect_out "availability-slo"
   expect_out "nothing checks it yet"
 
 t "QT8 enforce: control, advise on the same dimension passes (advise never blocks)"
-  mk_topology '  - id: latency
+  mk_topology '  - id: availability-slo
     mode: advise'
   run_check "$Q"
   expect_exit 0
@@ -423,7 +423,7 @@ t "QT8 enforce: control, advise on the same dimension passes (advise never block
 t "every problem is reported in one run, not the first only"
   mk_topology '  - id: speed
     mode: enforce
-  - id: latency
+  - id: availability-slo
     mode: enforce
   - id: accessibility
     mode: n/a'
@@ -453,8 +453,8 @@ t "propose: a UI does not propose accessibility: it is read only in CI, so nothi
 
 t "propose: a dimension on the surface with no checker is listed as not yet checkable, not proposed"
   run_check --propose ui
-  expect_out "#   latency"
-  expect_no_out "  - id: latency"
+  expect_out "#   ux-consistency"
+  expect_no_out "  - id: ux-consistency"
 
 t "propose: an API and a model call propose neither security dimension, both already enforced"
   run_check --propose api,llm

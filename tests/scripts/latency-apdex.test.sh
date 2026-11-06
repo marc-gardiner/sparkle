@@ -1,0 +1,366 @@
+#!/usr/bin/env bash
+# Tests for latency's reading (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
+# § 35): scripts/latency-apdex.sh runs the command a project declares in .sparkle/technology.md
+# and scores what it prints by the Apdex Technical Specification 1.1; QT10 in
+# scripts/quality-topology-check.sh refuses a standard with no readable T; and
+# scripts/quality-evidence.sh turns the run's record into latency's evidence line.
+#
+# Each case is a fresh repo L with a committed baseline. Its technology.md declares
+# `bash stub.sh`, a stub that prints whatever times.txt holds (never a real service). The task is
+# a no-spec task that flags `REST API: Yes`, so the phase is API work unless a case says not.
+# quality.md sits outside the repo and turns latency on, with T=100ms unless a case says not.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+LA="$REPO_ROOT/scripts/latency-apdex.sh"
+QE="$REPO_ROOT/scripts/quality-evidence.sh"
+TOPO="$REPO_ROOT/scripts/quality-topology-check.sh"
+
+gc() { git -C "$1" -c user.name=t -c user.email=t@example.com "${@:2}"; }
+
+# mk_q <entry lines> -- a quality.md outside the repo; sets Q.
+mk_q() {
+  Q=$(mktemp "$TEST_TMP/q.XXXXXX")
+  printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$Q"
+}
+Q_ON='  - id: latency
+    mode: enforce
+    standard: "Apdex T=100ms"'
+
+# mk_l [<times>] -- a fresh L whose stub prints <times> (one per line). Sets L, TK.
+#   CMD=<line>    the command technology.md declares (default `bash stub.sh`; '' for the placeholder)
+#   API=no        the task file does not flag a REST API
+mk_l() {
+  L=$(mktemp -d "$TEST_TMP/l.XXXXXX")
+  git -C "$L" init -q
+  git -C "$L" config core.autocrlf false
+  mkdir -p "$L/.sparkle/tasks"
+  printf 'cat times.txt\n' > "$L/stub.sh"
+  printf '%s' "${1-}" > "$L/times.txt"
+  {
+    printf '# Technology\n\n## Development Commands\n\n### Building\n```bash\n# Build all components\nmake\n```\n\n'
+    printf '### Latency\n```bash\n# Prints one response time in ms per line\n%s\n```\n\n## Notes\n' "${CMD-bash stub.sh}"
+  } > "$L/.sparkle/technology.md"
+  gc "$L" add -A && gc "$L" commit -qm base
+  TK="$L/.sparkle/tasks/lat.md"
+  printf -- '---\nslug: lat\n---\n# Task: lat\n\n' > "$TK"
+  [ "${API:-yes}" = no ] || printf -- '- **REST API**: Yes\n\n' >> "$TK"
+  printf -- '## Quality Steps\n\n' >> "$TK"
+  local vdef='- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
+  printf -- '%s\n' "${VLINE:-$vdef}" >> "$TK"
+  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: pass, llm_security: n/a}\n' >> "$TK"
+  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$TK"
+}
+
+run_la() { run_cmd bash "$LA" --quality "$Q" --task "$TK" "$@" "$L"; }
+run_read() { run_cmd bash "$LA" --read --quality "$Q" --task "$TK" "$L"; }
+# run_qe -- write L's evidence lines; LAT is the latency line.
+run_qe() {
+  OUTPUT=$(cd "$L" && bash "$QE" --quality "$Q" "$TK" --no-spec 2>&1); STATUS=$?
+  LAT=$(grep 'latency |' "$TK" | tr -d '\r')
+}
+expect_lat() {
+  [ "$LAT" = "$1" ] && _ok || _no "latency line" "want: $1
+got:  $LAT
+$OUTPUT"
+}
+
+times() { printf '%s\n' "$@"; }
+
+# ---------------------------------------------------------------------------
+# The Apdex arithmetic (Apdex 1.1 §§ 2.5, 4.1, 5.1, 5.2)
+# ---------------------------------------------------------------------------
+
+t "zones: t=T is satisfied, T<t<=4T tolerating (4T included), t>4T frustrated; (s + t/2) / n"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"
+  run_la
+  expect_exit 0
+  expect_out "latency: 0.60 [0.1]* Apdex, T=100ms, 5 sample(s): 2 satisfied, 2 tolerating, 1 frustrated"
+
+t "zones: decimals are read as milliseconds, 100.0 satisfied and 100.5 tolerating"
+  mk_q "$Q_ON"; mk_l "$(times 100.0 100.5)"
+  run_la
+  expect_out "latency: 0.75 [0.1]* Apdex, T=100ms, 2 sample(s): 1 satisfied, 1 tolerating, 0 frustrated"
+
+t "score: rounded half up to two decimals, 3/16 = 0.1875 reads 0.19"
+  mk_q "$Q_ON"; mk_l "$(times 1 200 999 999 999 999 999 999)"
+  run_la
+  expect_out "latency: 0.19 [0.1]* Apdex, T=100ms, 8 sample(s): 1 satisfied, 1 tolerating, 6 frustrated"
+
+t "score: 0.995 rounds to 1.00, and 100 samples or more carry no small-group asterisk"
+  mk_q "$Q_ON"; mk_l "$(for _ in $(seq 199); do echo 10; done; echo 900)"
+  run_la
+  expect_out "latency: 1.00 [0.1] Apdex, T=100ms, 200 sample(s): 199 satisfied, 0 tolerating, 1 frustrated"
+
+t "score: all frustrated is 0.00"
+  mk_q "$Q_ON"; mk_l "$(times 401 5000)"
+  run_la
+  expect_out "latency: 0.00 [0.1]* Apdex"
+
+# ---------------------------------------------------------------------------
+# What is never a score: not covered, exit 1
+# ---------------------------------------------------------------------------
+
+t "a line that is not a time is not covered, never a score"
+  mk_q "$Q_ON"; mk_l "$(times 10 fast 20)"
+  run_la
+  expect_exit 1
+  expect_out "latency: not covered — line 2 of the command's output is not a response time in milliseconds: 'fast'"
+
+t "a blank line is not a time either"
+  mk_q "$Q_ON"; mk_l "$(printf '10\n\n20')"
+  run_la
+  expect_exit 1
+  expect_out "line 2 of the command's output is not a response time"
+
+t "zero samples is not covered (Apdex 1.1 § 5.2: no samples, no value)"
+  mk_q "$Q_ON"; mk_l ""
+  run_la
+  expect_exit 1
+  expect_out "latency: not covered — the command printed no response times"
+
+t "a command that exits non-zero is not covered, with its last error line, even when it printed times"
+  CMD='bash stub.sh; echo "port 8080 in use" >&2; exit 3' mk_l "$(times 10 20)"
+  mk_q "$Q_ON"
+  run_la
+  expect_exit 1
+  expect_out "latency: not covered — the latency command exited 3: port 8080 in use"
+
+t "a command that outruns the timeout is stopped and not covered"
+  CMD='sleep 30; echo 10' mk_l ""
+  mk_q "$Q_ON"
+  start=$SECONDS
+  run_la --timeout 1
+  expect_exit 1
+  expect_out "latency: not covered — the latency command did not finish within 1s and was stopped"
+  t "the timeout returns promptly, not after the command's own 30s"
+  if [ $((SECONDS - start)) -lt 20 ]; then _ok; else _no "took $((SECONDS - start))s"; fi
+
+t "no command declared (the placeholder) is not covered"
+  CMD='[Your command, e.g., ./scripts/latency.sh]' mk_l ""
+  mk_q "$Q_ON"
+  run_la
+  expect_exit 1
+  expect_out "latency: not covered — no latency command in .sparkle/technology.md § Development Commands § Latency"
+
+t "two command lines are refused: the command is one line"
+  CMD=$'bash stub.sh\nbash stub.sh' mk_l "10"
+  mk_q "$Q_ON"
+  run_la
+  expect_exit 1
+  expect_out "declares 2 command lines"
+
+t "the stdout of the command is the samples; its stderr is not"
+  CMD='bash stub.sh; echo "server listening" >&2' mk_l "$(times 10 20)"
+  mk_q "$Q_ON"
+  run_la
+  expect_exit 0
+  expect_out "latency: 1.00 [0.1]* Apdex, T=100ms, 2 sample(s)"
+
+# ---------------------------------------------------------------------------
+# Whether the phase is latency work
+# ---------------------------------------------------------------------------
+
+t "latency off (the default) is skipped, and the command is not run"
+  mk_q '  - id: code-security
+    mode: enforce'
+  CMD='touch ran.flag; bash stub.sh' mk_l "10"
+  run_la
+  expect_exit 0
+  expect_out "latency: skipped — latency is off in quality.md"
+  [ ! -e "$L/ran.flag" ] && _ok || _no "the command ran"
+
+t "a UI-only phase is skipped: Core Web Vitals are measured in Wave 4"
+  mk_q "$Q_ON"; API=no mk_l "10"
+  printf 'export const A = 1\n' > "$L/page.tsx"
+  run_la
+  expect_exit 0
+  expect_out "latency: skipped — a UI file changed (page.tsx) and no API surface did: a UI's latency is Core Web Vitals, measured in Wave 4"
+
+t "a phase with no API surface and no UI file is skipped"
+  mk_q "$Q_ON"; API=no mk_l "10"
+  printf 'x = 1\n' > "$L/lib.py"
+  run_la
+  expect_exit 0
+  expect_out "latency: skipped — the phase touches no API surface and no UI file"
+
+t "an API schema change is API work, without the task flag"
+  mk_q "$Q_ON"; API=no mk_l "10"
+  printf 'openapi: 3.1.0\n' > "$L/openapi.yaml"
+  run_la
+  expect_exit 0
+  expect_out "latency: 1.00 [0.1]* Apdex"
+
+# ---------------------------------------------------------------------------
+# T, from the standard (scripts/lib/apdex.sh) and QT10
+# ---------------------------------------------------------------------------
+
+t "T comes from the standard: T=200ms makes 150 satisfied"
+  mk_q '  - id: latency
+    mode: advise
+    standard: "Apdex T=200ms"'
+  mk_l "$(times 150)"
+  run_la
+  expect_out "latency: 1.00 [0.2]* Apdex, T=200ms, 1 sample(s): 1 satisfied"
+
+t "with no standard in quality.md, the registry's default gives T=300ms"
+  mk_q '  - id: latency
+    mode: enforce'
+  mk_l "$(times 300 301)"
+  run_la
+  expect_out "latency: 0.75 [0.3]* Apdex, T=300ms"
+
+t "QT8: latency now has a checker, so enforce passes"
+  mk_q "$Q_ON"
+  run_cmd bash "$TOPO" "$Q"
+  expect_exit 0
+  expect_no_out "QT8"
+
+t "QT10: a standard with no T fails"
+  mk_q '  - id: latency
+    mode: enforce
+    standard: "Apdex Technical Specification 1.1"'
+  run_cmd bash "$TOPO" "$Q"
+  expect_exit 1
+  expect_out "QT10 apdex T  latency: the standard 'Apdex Technical Specification 1.1' names no Apdex target"
+
+t "QT10: T in seconds is not read"
+  mk_q '  - id: latency
+    mode: advise
+    standard: "Apdex T=0.3s"'
+  run_cmd bash "$TOPO" "$Q"
+  expect_exit 1
+  expect_out "QT10 apdex T"
+
+t "QT10: T named twice fails"
+  mk_q '  - id: latency
+    mode: enforce
+    standard: "Apdex T=100ms, T=200ms"'
+  run_cmd bash "$TOPO" "$Q"
+  expect_exit 1
+  expect_out "names T 2 times"
+
+t "QT10: T=0ms fails"
+  mk_q '  - id: latency
+    mode: enforce
+    standard: "Apdex T=0ms"'
+  run_cmd bash "$TOPO" "$Q"
+  expect_exit 1
+  expect_out "sets T=0ms"
+
+t "QT10: a T glued to a word is not read (XT=100ms)"
+  mk_q '  - id: latency
+    mode: enforce
+    standard: "Apdex XT=100ms"'
+  run_cmd bash "$TOPO" "$Q"
+  expect_exit 1
+  expect_out "names no Apdex target"
+
+t "QT10: control, latency off with a standard that has no T passes"
+  mk_q '  - id: latency
+    mode: off
+    standard: "Apdex Technical Specification 1.1"'
+  run_cmd bash "$TOPO" "$Q"
+  expect_exit 0
+
+t "--standard prints the file's standard, else the registry's"
+  mk_q "$Q_ON"
+  run_cmd bash "$TOPO" --standard latency "$Q"
+  expect_exit 0
+  expect_out "Apdex T=100ms"
+  run_cmd bash "$TOPO" --standard latency
+  expect_out "Apdex Technical Specification 1.1 (service, T=300ms)"
+
+t "propose: an API proposes latency; a UI alone lists it as staying off"
+  run_cmd bash "$TOPO" --propose api
+  expect_out "  - id: latency"
+  run_cmd bash "$TOPO" --propose ui
+  expect_no_out "  - id: latency"
+  expect_out "#   latency"
+
+# ---------------------------------------------------------------------------
+# --read: the record the Step 7 run kept
+# ---------------------------------------------------------------------------
+
+t "--read recomputes the score from the samples the run kept for HEAD"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"
+  run_la
+  printf '1\n' > "$L/times.txt"
+  run_read
+  expect_exit 0
+  expect_out "latency: 0.60 [0.1]* Apdex, T=100ms, 5 sample(s)"
+
+t "--read with no run on record is not covered"
+  mk_q "$Q_ON"; mk_l "10"
+  run_read
+  expect_exit 1
+  expect_out "latency: not covered — no latency run is recorded for this phase"
+
+t "--read of a run kept for another commit is not covered"
+  mk_q "$Q_ON"; mk_l "10"
+  run_la
+  gc "$L" commit -qm next --allow-empty
+  run_read
+  expect_exit 1
+  expect_out "not HEAD"
+
+t "--read copies a run that was not covered"
+  CMD='exit 4' mk_l ""
+  mk_q "$Q_ON"
+  run_la
+  run_read
+  expect_exit 1
+  expect_out "latency: not covered — the latency command exited 4"
+
+# ---------------------------------------------------------------------------
+# The evidence line (scripts/quality-evidence.sh)
+# ---------------------------------------------------------------------------
+
+t "evidence: a score under the threshold fails, named for the script"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"
+  run_la
+  run_qe
+  expect_exit 0
+  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"
+
+t "evidence: a score at the threshold passes (higher is better)"
+  mk_q "$Q_ON
+    threshold: \"0.6\""
+  mk_l "$(times 50 100 101 400 401)"
+  run_la
+  run_qe
+  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | 0.60 | 0.6 | pass"
+
+t "evidence: 1.00 passes 0.85"
+  mk_q "$Q_ON"; mk_l "$(times 10 20)"
+  run_la
+  run_qe
+  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | 1.00 | 0.85 | pass"
+
+t "evidence: no Step 7 run is not covered, never a pass"
+  mk_q "$Q_ON"; mk_l "$(times 10)"
+  run_qe
+  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
+
+t "evidence: a UI-only phase reads skipped, so it does not make the API reading stale"
+  mk_q "$Q_ON"; API=no mk_l "10"
+  printf '<p>hi</p>\n' > "$L/index.html"
+  run_qe
+  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — a UI file changed (index.html) and no API surface did: a UI's latency is Core Web Vitals, measured in Wave 4"
+
+t "evidence: a dropped verifier step reads skipped"
+  VLINE='- verifier: skipped — docs only' mk_l "10"
+  mk_q "$Q_ON"
+  run_qe
+  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — verifier dropped: docs only"
+
+t "evidence: advise reads the score the same way"
+  mk_q '  - id: latency
+    mode: advise
+    standard: "Apdex T=100ms"'
+  mk_l "$(times 50 100 101 400 401)"
+  run_la
+  run_qe
+  expect_lat "  - latency | advise | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"

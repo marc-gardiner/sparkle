@@ -3450,8 +3450,6 @@ it needs.
 
 Precondition: Wave 2.
 
-- [ ] **A budget command.** A bundle-size or latency budget command run by
-      `build-verifier-agent`, which is where backend Apdex is measured.
 - [ ] **Facts about the test run (was Phase 63).** Diff coverage: coverage of the lines this phase
       wrote, the same scoping `context/affected-test-selection.md` applies to choosing tests, not
       a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
