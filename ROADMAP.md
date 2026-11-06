@@ -3478,6 +3478,11 @@ Precondition: Wave 2.
       It also closes § 27's gap: under `glossary_enforcement: block`, whether a RENAME blocks
       the phase still relies on the agent running the lint (the evidence line reads `fail` either
       way).
+- [ ] **Scout's context budget is still read from the commit under check.**
+      `scripts/scout-graph-check.sh` G8 reads the budget from the working tree's
+      `.sparkle/sparkle-config.md`, so a task branch could raise its own budget. Same hole as
+      the metadata branch's name, another key (§ 29 "Not fixed here"); read it from `origin/HEAD`
+      the same way.
 - [ ] **Evidence lines read the lens values from the stored report.** `scripts/quality-evidence.sh`
       takes each lens dimension's reading from the Trust Ledger, which the session copies by hand
       from the agent's `Lens results:` line (Step 8a). Since 19.7.0 the report itself is on disk
@@ -3487,13 +3492,6 @@ Precondition: Wave 2.
 - [ ] **Readings that change without a commit, `nightly`.** A dependency audit as a reading, not
       an agent's note (known vulnerabilities by severity, and how many versions behind latest).
       A tech-debt reading as a trend (the TODO/FIXME count, files over the size limit).
-- [ ] **The metadata branch's name is still read from the commit under check** (found 2026-11-06
-      by the bug-hunt fix for BUG-104, left open). `scripts/lib/metadata-branch.sh`'s `mb_name`
-      reads `metadata_branch:` from the checked commit's `.sparkle/sparkle-config.md`, so a task
-      commit could point it at its own branch, and commit-guard C6, `step-dropped.sh` and
-      `task-model.sh` would then read Scout's approved graph from a branch that commit wrote.
-      BUG-104 stopped the graph being read from the commit's own tree; the name it is read under
-      needs the same treatment.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 

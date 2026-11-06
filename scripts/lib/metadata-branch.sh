@@ -6,15 +6,45 @@
 # is or how a file is read from it. scripts/scout-graph-check.sh and scripts/scout-misses.sh
 # read their context budgets with mb_config_count, the one sparkle-config.md key reader.
 
-# mb_name <checkout> <ref> -- the `metadata_branch:` value in <ref>'s .sparkle/sparkle-config.md
-# (its yaml block: `metadata_branch: main   # comment`), read by mb_config_key below, so a quoted
-# `"main"` is main (bug hunt 2026-11-06, BUG-205). Prints it and exits 0, or prints nothing and
-# exits 1 when there is no such key or the value is not a plain branch name.
+# mb_name <checkout> -- the `metadata_branch:` value in the .sparkle/sparkle-config.md on
+# origin/HEAD, the remote's default branch (docs/quality-programme-design.md § 29). Never the
+# commit under check's own copy: a task commit could point it at a branch the commit wrote
+# itself, and the approved graph and the glossary would then be read from there. Changing
+# origin/HEAD's copy takes a merged PR. The key is read by mb_config_key below, so a quoted
+# `"main"` is main (bug hunt 2026-11-06, BUG-205). Prints the name and exits 0, or prints
+# nothing and exits 1 when origin/HEAD is not set, has no config, has no such key, or the value
+# is not a plain branch name; mb_why says which, with the one-line fix. A caller that gets 1
+# fails closed: it never falls back to the commit's own tree.
 mb_name() {
-  local mb
-  mb=$(git -C "$1" show "$2:.sparkle/sparkle-config.md" 2>/dev/null | mb_config_key metadata_branch)
-  case "$mb" in ""|*[!A-Za-z0-9._/-]*) return 1 ;; esac
-  printf '%s\n' "$mb"
+  _mb_lookup "$1" || return 1
+  printf '%s\n' "$MB_NAME"
+}
+
+# mb_why <checkout> -- one line on why mb_name found no name, ending with the fix. Prints
+# nothing when it found one.
+mb_why() {
+  _mb_lookup "$1" && return 0
+  printf '%s\n' "$MB_WHY"
+}
+
+# _mb_lookup <checkout> -- sets MB_NAME (exit 0) or MB_WHY (exit 1). origin/HEAD is resolved to
+# a commit id first, for the Git Bash reason given at mb_commit below. It is the full ref name,
+# so a local branch called `origin/HEAD` cannot stand in for it.
+_mb_lookup() {
+  local id cfg fix="run: git remote set-head origin --auto"
+  MB_NAME=""; MB_WHY=""
+  if ! id=$(git -C "$1" rev-parse --verify --quiet "refs/remotes/origin/HEAD^{commit}" 2>/dev/null); then
+    MB_WHY="origin/HEAD is not set, so the metadata branch cannot be named -- $fix"; return 1
+  fi
+  if ! cfg=$(git -C "$1" show "$id:.sparkle/sparkle-config.md" 2>/dev/null); then
+    MB_WHY="origin/HEAD (${id:0:12}) has no .sparkle/sparkle-config.md, so the metadata branch cannot be named -- $fix, or merge the config into the default branch"; return 1
+  fi
+  MB_NAME=$(printf '%s\n' "$cfg" | mb_config_key metadata_branch)
+  case "$MB_NAME" in
+    "") MB_WHY="origin/HEAD's .sparkle/sparkle-config.md has no metadata_branch key, so the metadata branch cannot be named -- $fix, or merge a config that names it"; return 1 ;;
+    *[!A-Za-z0-9._/-]*) MB_NAME=""; MB_WHY="origin/HEAD's metadata_branch is not a plain branch name, so the metadata branch cannot be named -- fix it on the default branch"; return 1 ;;
+  esac
+  return 0
 }
 
 # mb_commit <checkout> <branch> -- the commit id to read <branch> from: origin/<branch> when it
