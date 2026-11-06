@@ -3478,6 +3478,11 @@ Precondition: Wave 2.
       It also closes § 27's gap: under `glossary_enforcement: block`, whether a RENAME blocks
       the phase still relies on the agent running the lint (the evidence line reads `fail` either
       way).
+- [ ] **Scout's context budget is still read from the commit under check.**
+      `scripts/scout-graph-check.sh` G8 reads the budget from the working tree's
+      `.sparkle/sparkle-config.md`, so a task branch could raise its own budget. Same hole as
+      the metadata branch's name, another key (§ 29 "Not fixed here"); read it from `origin/HEAD`
+      the same way.
 - [ ] **Evidence lines read the lens values from the stored report.** `scripts/quality-evidence.sh`
       takes each lens dimension's reading from the Trust Ledger, which the session copies by hand
       from the agent's `Lens results:` line (Step 8a). Since 19.7.0 the report itself is on disk
