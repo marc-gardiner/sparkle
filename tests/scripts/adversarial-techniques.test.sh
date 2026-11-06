@@ -478,3 +478,46 @@ t "all four extra-cost techniques fire together, characterization last"
   commit "$repo"
   run_tech "$repo" "$base" "$(task '**Work Item Type**: Technology\n')"
   expect_out "TECHNIQUES: mutation, edge-case, fault-injection, contract, characterization"$'\n'
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# --- BUG-151 ---------------------------------------------------------------------------
+# The changed-line walker takes a file's path from the diff's `+++ b/<path>` line and drops
+# the first two characters, assuming git's a/ and b/ prefixes. A repo with diff.noprefix (or
+# diff.srcPrefix / diff.dstPrefix) changed them, so clients/stripe.py
+# was read as ients/stripe.py: no clients/ folder, and the contract technique did not run.
+# The script now pins --src-prefix=a/ --dst-prefix=b/, as it pins --no-color.
+
+# mk_contract_repo -- a baseline, then a phase commit adding a root-level clients/ module.
+mk_contract_repo() {
+  local d
+  d=$(mk_repo tech-prefix)
+  put "$d" task.md '# total: add up a list\n\n## Task Description\n\nSum the numbers.\n'
+  commit "$d" task >/dev/null 2>&1
+  put "$d" clients/stripe.py 'def charge():\n    return 1\n'
+  commit "$d" >/dev/null 2>&1
+  printf '%s' "$d"
+}
+
+t "BUG-151: a clients/ module triggers the contract technique when the repo sets diff.noprefix"
+  repo=$(mk_contract_repo)
+  git -C "$repo" config diff.noprefix true
+  run_tech "$repo" "$(git -C "$repo" rev-parse HEAD~1)" "$repo/task.md"
+  expect_exit 0
+  expect_out "why: contract: clients/stripe.py"
+
+t "BUG-151: ... and when it sets its own diff.srcPrefix and diff.dstPrefix"
+  repo=$(mk_contract_repo)
+  git -C "$repo" config diff.srcPrefix "old/"
+  git -C "$repo" config diff.dstPrefix "new/"
+  run_tech "$repo" "$(git -C "$repo" rev-parse HEAD~1)" "$repo/task.md"
+  expect_exit 0
+  expect_out "why: contract: clients/stripe.py"
+
+t "BUG-151 control: the same module triggers the contract technique with git's default prefixes"
+  repo=$(mk_contract_repo)
+  run_tech "$repo" "$(git -C "$repo" rev-parse HEAD~1)" "$repo/task.md"
+  expect_exit 0
+  expect_out "why: contract: clients/stripe.py"
