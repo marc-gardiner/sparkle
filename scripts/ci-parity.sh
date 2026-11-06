@@ -106,6 +106,10 @@ FNR == 1 { finish(); fname = FILENAME }
   if (val == "" || val ~ /^#/) { st = "pending"; next }
   q = substr(val, 1, 1)
   if (q == "\"" || q == "'") {
+    # A closed quote followed by a comment (`"npm test" # unit`): drop the comment, so the
+    # value is read as one closed scalar, not one running onto the next lines (BUG-158).
+    if ((q == "\"" && match(val, /^"([^"\\]|\\.)*"/)) || (q == "'" && match(val, /^'([^']|'')*'/)))
+      if (substr(val, RLENGTH + 1) ~ /^[ \t]*#/) val = substr(val, 1, RLENGTH)
     if (length(val) > 1 && substr(val, length(val)) == q) {
       val = substr(val, 2, length(val) - 2)
       if (q == "'") gsub(/''/, "'", val); else gsub(/\\"/, "\"", val)
