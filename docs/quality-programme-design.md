@@ -1762,7 +1762,7 @@ nothing warns about one left in a config.
   An unmodified project's RENAME is reported, reads `fail` on an advised line, and blocks
   nothing; `quality-profile.sh --verdict` does not count it.
 - **The lens reads the mode from its `load` line.** Step 1 no longer reads `sparkle-config.md`. A
-  RENAME is a Blocker under `enforce` and info under `advise`. Under `off` or `n/a` the loader
+  RENAME is a Blocker under `enforce` and a Minor under `advise` (§ 28 has no info severity). Under `off` or `n/a` the loader
   does not hand the lens over at all.
 - **The evidence script reads nothing new.** The mode already decided `off` and `n/a` before
   `naming_reading` runs. The key's own cases (`skipped — glossary_enforcement: off`, an unknown
@@ -1778,5 +1778,5 @@ Further calls, not settled by the item:
   default, so T-005 (§ 15) now wants a spec criterion naming it. That is the rule for any raised
   dimension, so it is kept, not special-cased.
 - **My call; flagged.** The `<REVERT>` rows in `tests/mutants/naming-one-setting.tsv` need
-  `--base a54277a`. The registry's default line reads the same as fourteen others, so one line
+  `--base e8cf8f3` (main before this change). The registry's default line reads the same as fourteen others, so one line
   cannot be broken by itself; putting the whole file back is the break.
