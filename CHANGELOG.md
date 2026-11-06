@@ -115,6 +115,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.17.1] - 2026-11-07
+
+A task branch can no longer raise its own context budget. Scout's gate read each model's budget
+from the working tree's `sparkle-config.md`, so a branch that edited the file could pass a task
+the project's budget refuses. It now reads the copy on the default branch (`origin/HEAD`), as the
+metadata branch's name already is, and the close-out warning reads the same copy.
+`docs/quality-programme-design.md` § 39.
+
+### Added
+
+- **`mb_budget` and `mb_origin_head` in `scripts/lib/metadata-branch.sh`.** `mb_budget` reads
+  `context_budget_<model>` from origin/HEAD's `.sparkle/sparkle-config.md` and says where the
+  value came from; `mb_origin_head` resolves origin/HEAD to a commit id, now shared with
+  `mb_name`.
+- **A `budgets` line in `scripts/scout-graph-check.sh`'s output**, on a pass and a fail: read from
+  origin/HEAD, or the default and why.
+- **`tests/mutants/budget-origin-head.tsv`**, breaking each new rule.
+
+### Changed
+
+- **`context/scout.md` S4 says what the gate's exit 2 means**: a setup problem the graph cannot
+  fix, so print the line and stop; `git remote set-head origin --auto` is the human's to run.
+- **`templates/sparkle-config-template.md` and the user guide** say the budgets are read from the
+  default branch's copy, so a change counts once it is merged.
+
+### Fixed
+
+- **G8 read the budget from the commit under check.** It now reads origin/HEAD's config. No
+  config there, no key, or no `origin` remote at all is the default, 400000; an `origin` remote
+  with no `origin/HEAD` is exit 2 with the fix. `scripts/scout-misses.sh` reads the budget the
+  same way, not from its `--ref`, so the warning and the gate still agree (BUG-202); with no
+  `origin/HEAD` it says the budget was not checked, and why.
+
+### Removed
+
+- **`scout-graph-check.sh --config`.** Only tests passed it, and a caller handing it the working
+  tree's file would reopen the hole. It is now an unknown flag.
+
 ## [19.17.0] - 2026-11-06
 
 Two quality dimensions that change without a commit can now be read: whether a project's

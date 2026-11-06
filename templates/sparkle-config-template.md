@@ -83,6 +83,10 @@ Context budgets for Scout's graph (ROADMAP.md Phase 89). `scripts/scout-graph-ch
 fails any task whose `est_context_tokens` is over its model's budget, and Scout splits it.
 Absent means 400000: 40% of the 1M-token window every 5.5 model has
 ([models overview](https://platform.claude.com/docs/en/about-claude/models/overview)).
+The gate reads these from the copy of this file on the default branch (`origin/HEAD`), never
+from the working tree's, so a branch cannot raise its own budget: a change counts once it is
+merged. No `origin` remote at all means 400000 too; an `origin` remote with no `origin/HEAD`
+stops the gate until `git remote set-head origin --auto` is run.
 The budget is the session's whole context, start-up cost included. The gate checks Scout's
 estimate, which leaves start-up cost out, so a task's real `Peak context` can pass the budget
 while its estimate did not; `/sparkle:close` warns when it does.
