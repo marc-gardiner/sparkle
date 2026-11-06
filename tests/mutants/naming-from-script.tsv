@@ -1,0 +1,21 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.6.0, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 27): naming-glossary's evidence line is scripts/glossary-lint.sh's RENAME count, from scripts/quality-evidence.sh's own run over the phase's files, with the glossary and glossary_enforcement read from the metadata branch. Each break undoes one rule; the named test must go red. The last row is Windows only: Git Bash rewrites `team/meta:<path>`, so only there does reading by name instead of by commit id fail.
+checker-lens-again	scripts/quality-evidence.sh	naming-glossary) C=scripts/glossary-lint.sh;	naming-glossary) C=context/lenses/naming-glossary.md;	tests/scripts/quality-evidence-naming
+reading-not-from-lint	scripts/quality-evidence.sh	C=scripts/glossary-lint.sh; naming_reading;	C=scripts/glossary-lint.sh; M=0;	tests/scripts/quality-evidence-naming
+glossary-from-head	scripts/quality-evidence.sh	if ! id=$(mb_commit "$dir" "$mb"); then	if ! id=$(git -C "$dir" rev-parse HEAD); then	tests/scripts/quality-evidence-naming
+origin-not-first	scripts/lib/metadata-branch.sh	for r in "origin/$2" "$2"; do	for r in "$2" "origin/$2"; do	tests/scripts/quality-evidence-naming
+off-ignored	scripts/quality-evidence.sh	off) R="skipped — glossary_enforcement: off on $mb"; return 0 ;;	off) ;;	tests/scripts/quality-evidence-naming
+missing-key-off	scripts/quality-evidence.sh	[ -n "$enf" ] || enf=warn	[ -n "$enf" ] || enf=off	tests/scripts/quality-evidence-naming
+unknown-value-warn	scripts/quality-evidence.sh	    warn|block) ;;	    *) ;;	tests/scripts/quality-evidence-naming
+no-glossary-passes	scripts/quality-evidence.sh	rm -f "$glos"; R="skipped — no glossary built: $mb has no .sparkle/c4/c4-glossary.md"; return 0	rm -f "$glos"; M=0; return 0	tests/scripts/quality-evidence-naming
+no-key-skipped	scripts/quality-evidence.sh	R="not covered — no metadata_branch in HEAD	R="skipped — no metadata_branch in HEAD	tests/scripts/quality-evidence-naming
+branch-missing-skipped	scripts/quality-evidence.sh	R="not covered — metadata branch '$mb' not found	R="skipped — metadata branch '$mb' not found	tests/scripts/quality-evidence-naming
+sparkle-dir-linted	scripts/quality-evidence.sh	case "$f" in .sparkle/*) continue ;; esac	case "$f" in .sparkle/no-such/*) continue ;; esac	tests/scripts/quality-evidence-naming
+deleted-file-passed	scripts/quality-evidence.sh	[ -f "$PHASE_ROOT/$f" ] && lint+=("$PHASE_ROOT/$f")	lint+=("$PHASE_ROOT/$f")	tests/scripts/quality-evidence-naming
+ambiguous-counted	scripts/quality-evidence.sh	sed -n 's/^  RENAME (known non-canonical variant): *	sed -n 's/^  AMBIGUOUS (unratified cluster): *	tests/scripts/quality-evidence-naming
+chk-again	scripts/quality-evidence.sh	elif [ "$R" = pass ] && ! lens_given "$C"; then	elif [ "$R" = pass ] && ! lens_given "$chk"; then	tests/scripts/quality-evidence-naming
+dropped-skips-naming	scripts/quality-evidence.sh	C=scripts/glossary-lint.sh; naming_reading;	C=scripts/glossary-lint.sh; if [ -n "${DROP[standards]+x}" ]; then R="skipped — standards dropped: ${DROP[standards]}"; return 0; fi; naming_reading;	tests/scripts/quality-evidence-naming
+lint-crash-read	scripts/quality-evidence.sh	if [ "$rc" -gt 1 ] || [ -z "$n" ]; then	if false; then	tests/scripts/quality-evidence-naming
+mismatch-trusted	scripts/quality-evidence.sh	if { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then	if false; then	tests/scripts/quality-evidence-naming
+mb-name-unread	scripts/lib/metadata-branch.sh	awk '/^metadata_branch:/ { v = $2;	awk '/^no_such_key:/ { v = $2;	tests/scripts/step-dropped
+config-key-bold-unread	scripts/lib/metadata-branch.sh	(-[[:space:]]*)?(\*\*)?$1(\*\*)?[[:space:]]*:	$1[[:space:]]*:	tests/scripts/quality-evidence-naming
+slashed-by-name	scripts/lib/metadata-branch.sh	printf '%s\n' "$id"; return 0	printf '%s\n' "$r"; return 0	tests/scripts/quality-evidence-naming	only:windows
