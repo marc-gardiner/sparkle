@@ -115,6 +115,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.17.0] - 2026-11-06
+
+Two quality dimensions that change without a commit can now be read: whether a project's
+dependencies have known vulnerabilities (supply-chain), and whether they are a major version or
+more behind (tech-debt-freshness, its "are dependencies current" half). One OSV-Scanner run over
+the project's lockfiles gives both readings, as evidence lines a script wrote, never a model.
+Both are `nightly` and stay `off` by default, so an unmodified project sees no change; nothing
+runs them on a schedule or stores their readings yet (Wave 3b item 1b), so they are run by hand
+and can only be `advise`d. `docs/quality-programme-design.md` § 38.
+
+### Added
+
+- **`scripts/dependency-audit.sh`.** Runs `osv-scanner scan source --format json --all-packages
+  -r <repo>` once (OSV-Scanner 2, which reads bun.lock, package-lock.json, pnpm-lock.yaml,
+  yarn.lock, packages.lock.json, packages.config and deps.json itself) and prints, for each
+  dimension that is on, its detail lines, a summary, and its evidence line in § 14's six-field
+  shape. supply-chain counts the vulnerability groups whose `max_severity` is at or above the
+  standard's `min-severity=` (high, CVSS 7.0, by default); a group with no CVSS score counts.
+  A `.csproj` with no `packages.lock.json` or `packages.config`, or a `package.json` with no
+  lockfile in its folder or above, reads `not covered`, with the fix
+  (`RestorePackagesWithLockFile` for NuGet). Off or n/a runs nothing, so no package list leaves
+  the machine until a project turns a dimension on.
+- **`scripts/lib/deps-dev.sh`**, tech-debt-freshness's checker: asks deps.dev v3 GetPackage for
+  each npm and NuGet package's default version and counts the packages whose major version is
+  below it. Other ecosystems, versions that are not semver-shaped and packages deps.dev does not
+  know are named as `not counted`, never counted; deps.dev unreachable is `not covered`.
+- **QT11 in `scripts/quality-topology-check.sh`.** A dimension the registry runs nightly, weekly
+  or at release cannot be enforced, whatever cadence `quality.md` gives it: with nowhere to keep a
+  scheduled reading, the profile would count it hollow and `--verdict` would fail every run.
+  `advise` is allowed. Wave 3b item 1b removes the rule when readings have a home.
+- `tests/scripts/dependency-audit.test.sh`, with stubbed `osv-scanner` and `curl` (no network),
+  and `tests/mutants/dependency-audit.tsv`, which breaks each rule above.
+
+### Changed
+
+- **`context/quality-registry.yaml`.** supply-chain names `scripts/dependency-audit.sh`, a pinned
+  standard (OSV-Scanner 2, the CVSS v3.1 rating scale, `min-severity=high`), and a count against
+  0; tech-debt-freshness names `scripts/lib/deps-dev.sh` and deps.dev v3, also a count against
+  0. Both stay `off` and `nightly`; `--propose` still lists them as not yet checkable.
+- `ROADMAP.md` Phase 87: the Wave 3a item keeps only the tech-debt trend, and Wave 3b item 1b's
+  reopen condition is recorded as met.
+- `tests/scripts/quality-profile.test.sh` D12 reads supply-chain's new threshold, 0.
+
 ## [19.16.0] - 2026-11-06
 
 The structure scanner no longer prints a health score. ROADMAP.md Phase 87 rules out any

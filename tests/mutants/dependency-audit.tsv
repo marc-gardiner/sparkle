@@ -1,0 +1,46 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 38): each break switches off one rule of the dependency audit: scripts/dependency-audit.sh (modes, the OSV-Scanner run and its exit codes, the severity bar, unlocked manifests, the counts), scripts/lib/deps-dev.sh (npm and NuGet, the deps.dev answer, the major-version rule), QT11 in scripts/quality-topology-check.sh, and the registry entries; the named test must go red.
+off-still-runs	scripts/dependency-audit.sh	[ "${#ON[@]}" -gt 0 ] || finish	true	tests/scripts/dependency-audit
+off-default-wording	scripts/dependency-audit.sh	why="off by default"	why="off in quality.md"	tests/scripts/dependency-audit
+na-is-read	scripts/dependency-audit.sh	n/a*) LINE[$id]="$id | n/a | ${CHK[$id]} | - | - | skipped — ${mode#n/a — }" ;;	n/a*) ON[$id]=1 ;;	tests/scripts/dependency-audit
+threshold-ignored	scripts/dependency-audit.sh	[ "$2" -le "${THR[$1]}" ] || r=fail	[ "$2" -le 99 ] || r=fail	tests/scripts/dependency-audit
+exit-fail-lost	scripts/dependency-audit.sh	*"| fail") [ "$ex" -eq 2 ] || ex=1 ;;	*"| fail") ;;	tests/scripts/dependency-audit
+exit-not-covered-lost	scripts/dependency-audit.sh	*"| not covered — "*) ex=2 ;;	*"| not covered — "*) ;;	tests/scripts/dependency-audit
+high-bar-moved	scripts/dependency-audit.sh	1:high) MIN=7.0	1:high) MIN=7.1	tests/scripts/dependency-audit
+critical-bar-moved	scripts/dependency-audit.sh	1:critical) MIN=9.0	1:critical) MIN=8.9	tests/scripts/dependency-audit
+no-min-severity-defaults	scripts/dependency-audit.sh	[ -n "$MIN" ] || nc supply-chain	[ -n "$MIN" ] || MIN=7.0 || nc supply-chain	tests/scripts/dependency-audit
+unscored-not-counted	scripts/dependency-audit.sh	printf 'vulnerability: %s %s@%s — %s (no CVSS score: counted, as a security reading fails closed)\n' "$eco" "$name" "$ver" "$ids"	continue	tests/scripts/dependency-audit
+groups-not-deduplicated	scripts/dependency-audit.sh	             | tr -d '\r' | sort -u)	             | tr -d '\r')	tests/scripts/dependency-audit
+packages-not-deduplicated	scripts/dependency-audit.sh	"$OUT" | tr -d '\r' | sort -u)	"$OUT" | tr -d '\r')	tests/scripts/dependency-audit
+any-major-version	scripts/dependency-audit.sh	if [ "${ver%%.*}" != 2 ]; then	if false; then	tests/scripts/dependency-audit
+missing-osv-unnoticed	scripts/dependency-audit.sh	if ! command -v osv-scanner >/dev/null 2>&1; then	if false; then	tests/scripts/dependency-audit
+json-unchecked	scripts/dependency-audit.sh	if ! jq -e 'type == "object" and ((.results // []) | type) == "array"' "$OUT" > /dev/null 2>&1; then	if false; then	tests/scripts/dependency-audit
+exit-1-is-an-error	scripts/dependency-audit.sh	  0|1)	  0)	tests/scripts/dependency-audit
+exit-128-unnamed	scripts/dependency-audit.sh	nc_on "no lockfile OSV-Scanner reads was found	nc_on "OSV-Scanner found nothing	tests/scripts/dependency-audit
+error-line-dropped	scripts/dependency-audit.sh	*) nc_on "osv-scanner exited $orc: $(tr -d '\r' < "$ERR" | grep -v '^[[:space:]]*$' | head -n 1)"; finish ;;	*) nc_on "osv-scanner exited $orc"; finish ;;	tests/scripts/dependency-audit
+csproj-unlocked-unnoticed	scripts/dependency-audit.sh	if [ -z "${PRESENT[${d}packages.lock.json]+x}" ] && [ -z "${PRESENT[${d}packages.config]+x}" ]; then	if false; then	tests/scripts/dependency-audit
+nuget-lock-unread	scripts/dependency-audit.sh	if [ -z "${PRESENT[${d}packages.lock.json]+x}" ] &&	if true &&	tests/scripts/dependency-audit
+package-json-unlocked-unnoticed	scripts/dependency-audit.sh	if [ "$found" = 0 ]; then	if false; then	tests/scripts/dependency-audit
+no-walk-up-for-workspaces	scripts/dependency-audit.sh	        d="${d%/}"; d=$(dir_of "$d")	        break	tests/scripts/dependency-audit
+node-modules-read	scripts/dependency-audit.sh	case "/$f" in */node_modules/*) continue ;; esac	:	tests/scripts/dependency-audit
+exit-128-hides-unlocked	scripts/dependency-audit.sh	nc supply-chain "${UNLOCKED_WHY[0]}"	:	tests/scripts/dependency-audit
+unlocked-passes-supply-chain	scripts/dependency-audit.sh	if [ "${#UNLOCKED[@]}" -gt 0 ]; then	if false; then	tests/scripts/dependency-audit
+freshness-hides-unlocked	scripts/dependency-audit.sh	    for u in ${UNLOCKED[@]+"${UNLOCKED[@]}"}; do	    for u in; do	tests/scripts/dependency-audit
+deps-dev-error-skips-one	scripts/dependency-audit.sh	if [ "$drc" -eq 2 ]; then BROKE="$DD_WHY"; break; fi	:	tests/scripts/dependency-audit
+other-ecosystems-uncounted	scripts/dependency-audit.sh	    SKIP=$((SKIP + OTHER))	<EMPTY>	tests/scripts/dependency-audit
+other-ecosystems-unnamed	scripts/dependency-audit.sh	printf 'not counted: %s package(s) outside npm and NuGet	printf 'skipped: %s package(s) outside npm and NuGet	tests/scripts/dependency-audit
+nothing-checked-passes	scripts/dependency-audit.sh	elif [ "$CHECKED" -eq 0 ]; then	elif false; then	tests/scripts/dependency-audit
+one-major-is-not-behind	scripts/dependency-audit.sh	if [ "$dmaj" -gt "$imaj" ]; then	if [ "$dmaj" -gt "$((imaj + 1))" ]; then	tests/scripts/dependency-audit
+nuget-unsupported	scripts/lib/deps-dev.sh	    NuGet) printf 'nuget' ;;	<EMPTY>	tests/scripts/dependency-audit
+nuget-name-not-lowercased	scripts/lib/deps-dev.sh	[ "$sys" = nuget ] && name="${name,,}"	:	tests/scripts/dependency-audit
+name-not-encoded	scripts/lib/deps-dev.sh	jq -rn --arg s "$name" '$s | @uri'	printf '%s' "$name"	tests/scripts/dependency-audit
+curl-failure-unnoticed	scripts/lib/deps-dev.sh	if [ "$rc" -ne 0 ]; then	if false; then	tests/scripts/dependency-audit
+404-is-an-error	scripts/lib/deps-dev.sh	404) rm -f "$tmp"; DD_WHY="deps.dev has no $sys package $2"; return 1 ;;	404) rm -f "$tmp"; DD_WHY="deps.dev has no $sys package $2"; return 2 ;;	tests/scripts/dependency-audit
+http-error-skips-one	scripts/lib/deps-dev.sh	*) rm -f "$tmp"; DD_WHY="deps.dev answered HTTP $code for $sys $2"; return 2 ;;	*) rm -f "$tmp"; DD_WHY="deps.dev answered HTTP $code for $sys $2"; return 1 ;;	tests/scripts/dependency-audit
+not-the-default-version	scripts/lib/deps-dev.sh	select(.isDefault == true)	select(.isDefault != true)	tests/scripts/dependency-audit
+no-fourth-number	scripts/lib/deps-dev.sh	(\.[0-9]+){1,3}	(\.[0-9]+){1,2}	tests/scripts/dependency-audit
+qt11-never-fires	scripts/quality-topology-check.sh	        nightly|weekly|release)	        never)	tests/scripts/dependency-audit
+qt11-reads-the-override	scripts/quality-topology-check.sh	case "${REG_CAD[$id]}" in	case "${CAD_OF[$id]:-${REG_CAD[$id]}}" in	tests/scripts/dependency-audit
+qt11-refuses-advise	scripts/quality-topology-check.sh	    elif [ "$known" = 1 ] && [ "$base" = enforce ]; then	    elif [ "$known" = 1 ]; then	tests/scripts/dependency-audit
+registry-supply-chain-no-checker	context/quality-registry.yaml	    checker: [scripts/dependency-audit.sh]	    checker: []	tests/scripts/dependency-audit
+registry-freshness-no-checker	context/quality-registry.yaml	    checker: [scripts/lib/deps-dev.sh]	    checker: []	tests/scripts/dependency-audit
+registry-bar-medium	context/quality-registry.yaml	min-severity=high (CVSS	min-severity=medium (CVSS	tests/scripts/dependency-audit
