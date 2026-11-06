@@ -94,6 +94,12 @@ shown beside the profile in § 5.
    Ask the human for that command and write it there with the rest of the yes. No command:
    leave latency out of `quality.md`, because enforced without one, every API phase reads
    `not covered` and the verdict fails on it.
+
+   **diff-coverage needs a coverage command too.** It applies to every project, so it is
+   recommended unless the probe found a coverage config. Its reading comes from the command and
+   `Report:` path in `technology.md` § Development Commands § Coverage, which runs the whole
+   suite with coverage at Step 7. Ask the human for both and write them there with the yes. No
+   command: leave diff-coverage out of `quality.md`, for the same reason as latency.
 2. **Entries for the groups and the QUALITY block.** One per dimension id, and where the
    surface step already proposed that id, add to its entry rather than writing a second one:
    - `mode`: `enforce` when the surface step proposed it, otherwise `off` (it has a target,
