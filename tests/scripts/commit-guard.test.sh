@@ -549,9 +549,31 @@ lens_field_except() {
   done
   printf 'lenses=%s' "$out"
 }
+# clean_results <id>... -- the `Lens results:` entries of a report that found nothing under those
+# lenses: pass, or 0 for a lens that counts (the two advise-by-default lenses are among those).
+clean_results() {
+  local id out=""
+  for id in "$@"; do
+    case "$id" in
+      readability-complexity|code-smells|process-integrity|naming-glossary) out="${out:+$out, }${id//-/_}: 0" ;;
+      *) out="${out:+$out, }${id//-/_}: pass" ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+# std_report <repo> <slug> <lenses= field> -- keep a clean report for a dispatch that carried those
+# lenses, where hooks/dispatch-record.sh keeps one, and print the report= field (C8 below).
+std_report() {
+  local rid="std$RANDOM$RANDOM" ids
+  ids=$(printf '%s' "${3#lenses=}" | tr ',' '\n' | cut -d: -f1 | tr '\n' ' ')
+  mkdir -p "$1/.git/sparkle-reports/$2"
+  # shellcheck disable=SC2086  # one lens id per word
+  printf 'STANDARDS AGENT COMPLETE: PASS\n\n- Lens results: {%s}\n' "$(clean_results $ids)" > "$1/.git/sparkle-reports/$2/$rid.md"
+  printf 'report=%s' "$rid"
+}
 log_dispatch() {
   if [ "$2" = build-standards-agent ]; then
-    printf '%s\t%s\t%s\t\t%s\n' "${4:-$(date +%s)}" "$2" "$3" "$(lens_field_except)" >> "$1/.git/sparkle-dispatches.log"
+    printf '%s\t%s\t%s\t\t%s\t%s\n' "${4:-$(date +%s)}" "$2" "$3" "$(lens_field_except)" "$(std_report "$1" "$3" "$(lens_field_except)")" >> "$1/.git/sparkle-dispatches.log"
   else
     printf '%s\t%s\t%s\n' "${4:-$(date +%s)}" "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
   fi
@@ -1034,8 +1056,9 @@ t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouch
 # pasted lens's hash, and C7 refuses the phase commit unless the LAST standards dispatch of the
 # phase carried every lens the loader lists as `load`, at the hash of the file on disk.
 
-# log_raw <repo> <agent> <slug> <epoch> <fifth field> -- one hook line, written as given.
-log_raw() { printf '%s\t%s\t%s\t\t%s\n' "$4" "$2" "$3" "$5" >> "$1/.git/sparkle-dispatches.log"; }
+# log_raw <repo> <agent> <slug> <epoch> <fifth field> -- one hook line, written as given, with a
+# clean report for the lenses it carried (C8 below): C7's cases are about the lenses alone.
+log_raw() { printf '%s\t%s\t%s\t\t%s\t%s\n' "$4" "$2" "$3" "$5" "$(std_report "$1" "$3" "$5")" >> "$1/.git/sparkle-dispatches.log"; }
 # log_others <repo> <slug> -- the three workers other than standards, now.
 log_others() {
   local w
@@ -1196,12 +1219,18 @@ t "C7: the real hook, sent the real loader's --inject output, records what C7 ac
     log_others "$L13" demo
     { printf 'slug: demo\n\n## Files Changed\n.sparkle/tasks/demo.md\n\n'
       (cd "$L13" && bash "$CG_ROOT/scripts/quality-lenses.sh" --inject --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md); } > "$TEST_TMP/l13-prompt.txt"
-    jq -cn --rawfile p "$TEST_TMP/l13-prompt.txt" --arg c "$L13" \
-      '{hook_event_name:"PostToolUse", tool_name:"Agent", cwd:$c, tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:$p}, tool_response:{}}' \
+    # The agent's result: a clean report with a value for each lens it was handed (C8).
+    l13_ids=$(cd "$L13" && bash "$CG_ROOT/scripts/quality-lenses.sh" --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md \
+      | awk -F'\t' '$1 == "load" { n = $2; sub(/^.*\//, "", n); sub(/\.md$/, "", n); print n }' | tr '\n' ' ')
+    # shellcheck disable=SC2086  # one lens id per word
+    printf 'STANDARDS AGENT COMPLETE: PASS\n\n- Lens results: {%s}\n' "$(clean_results $l13_ids)" > "$TEST_TMP/l13-report.txt"
+    jq -cn --rawfile p "$TEST_TMP/l13-prompt.txt" --rawfile r "$TEST_TMP/l13-report.txt" --arg c "$L13" \
+      '{hook_event_name:"PostToolUse", tool_name:"Agent", cwd:$c, tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:$p}, tool_response:{agentId:"l13", content:[{type:"text", text:$r}]}}' \
       | (cd "$L13" && bash "$CG_ROOT/hooks/dispatch-record.sh")
     run_guard "$L13"
     expect_exit 0
     expect_no_out "C7"
+    expect_no_out "C8"
   fi
 
 t "C7: it has no override -- --skip-lenses is rejected, not honoured"
@@ -1231,6 +1260,7 @@ t "C7: a loader that cannot run (exit 2: bash too old) fails C7 with its reason,
   OUTPUT=$(PATH="$OLD14:$PATH" "$real_bash" "$GUARD" "$L14" 2>&1); STATUS=$?
   expect_exit 1
   expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
+  expect_out "C8 report-agrees: SR1 readable: scripts/quality-lenses.sh could not give the lenses' modes (exit 2"
   expect_out "then run the guard again"
   expect_no_out "fix .sparkle/quality.md"
   expect_no_out "VERDICT: PASS"
@@ -1249,6 +1279,86 @@ t "C7 under a real bash older than 4 (SPARKLE_OLD_BASH): a dispatch with no lens
     expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
     expect_no_out "VERDICT: PASS"
   fi
+
+# --- C8 report-agrees (docs/quality-programme-design.md § 28, § 32) ----------------------------
+#
+# On the Item 7b small-cli run the standards agent filed a Major under a lens and wrote `pass` for
+# it. The hook keeps the report; C8 runs scripts/standards-report-check.sh on the LAST standards
+# dispatch of the phase, wherever C7 runs. Its rules have their own tests
+# (tests/scripts/standards-report-check.test.sh); these pin the wiring.
+
+ALL_LENSES=$(for f in "$CG_ROOT"/context/lenses/*.md; do n="${f##*/}"; printf '%s ' "${n%.md}"; done)
+# log_report <repo> <slug> <findings> -- a standards dispatch carrying every lens, now, whose kept
+# report has <findings> above a clean `Lens results:` line.
+log_report() {
+  mkdir -p "$1/.git/sparkle-reports/$2"
+  # shellcheck disable=SC2086  # one lens id per word
+  printf '%s\n\n- Lens results: {%s}\n' "$3" "$(clean_results $ALL_LENSES)" > "$1/.git/sparkle-reports/$2/r8.md"
+  printf '%s\tbuild-standards-agent\t%s\t\t%s\treport=r8\n' "$(date +%s)" "$2" "$(lens_field_except)" >> "$1/.git/sparkle-dispatches.log"
+}
+
+t "C8: a report whose Lens results contradict its findings fails the commit, naming the rule"
+  C8a=$(mk_build task/demo)
+  log_others "$C8a" demo
+  log_report "$C8a" demo '### Blocker · code-security · src/a.py:1 — eval on input'
+  run_guard "$C8a"
+  expect_exit 1
+  expect_out "C8 report-agrees: SR6 enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag -- dispatch the standards agent again"
+  expect_no_out "C7"
+
+t "C8 control: the same report with the Blocker counted passes"
+  C8b=$(mk_build task/demo)
+  log_others "$C8b" demo
+  log_report "$C8b" demo '### Major · code-security · src/a.py:1 — a Major leaves it pass'
+  run_guard "$C8b"
+  expect_exit 0
+  expect_no_out "C8"
+
+t "C8: a standards dispatch that kept no report fails closed"
+  C8c=$(mk_build task/demo)
+  log_others "$C8c" demo
+  printf '%s\tbuild-standards-agent\tdemo\t\t%s\n' "$(date +%s)" "$(lens_field_except)" >> "$C8c/.git/sparkle-dispatches.log"
+  run_guard "$C8c"
+  expect_exit 1
+  expect_out "C8 report-agrees: SR1 readable: the last standards dispatch for demo kept no report"
+
+t "C8: only the last standards dispatch's report is judged"
+  C8d=$(mk_build task/demo)
+  log_others "$C8d" demo
+  log_report "$C8d" demo '### Blocker · code-security · src/a.py:1 — eval on input'
+  log_dispatch "$C8d" build-standards-agent demo
+  run_guard "$C8d"
+  expect_exit 0
+
+t "C8: with no standards dispatch in the phase, C6 refuses it and C8 adds nothing"
+  C8e=$(mk_build task/demo)
+  log_others "$C8e" demo
+  run_guard "$C8e"
+  expect_exit 1
+  expect_no_out "C8"
+
+t "C8 no-spec: a kept standards step has its report checked"
+  C8f=$(mk_fast demo "")
+  log_others "$C8f" demo
+  log_report "$C8f" demo '### Blocker · code-security · src/a.py:1 — eval on input'
+  run_guard "$C8f"
+  expect_exit 1
+  expect_out "C8 report-agrees: SR6 enforce: code_security is pass"
+
+t "C8 no-spec: standards dropped with a reason is not checked, even if it was dispatched"
+  C8g=$(mk_fast demo "[standards: a docs-only change]")
+  log_others "$C8g" demo
+  log_report "$C8g" demo '### Blocker · code-security · src/a.py:1 — eval on input'
+  run_guard "$C8g"
+  expect_exit 0
+
+t "C8: a check that cannot run (exit 2) fails C8, never passes"
+  # A branch whose slug is not a canonical slug: the check refuses it as a usage error.
+  C8h=$(mk_build task/Demo)
+  for w in $WORKERS6; do log_dispatch "$C8h" "$w" Demo; done
+  run_guard "$C8h"
+  expect_exit 1
+  expect_out "C8 report-agrees: scripts/standards-report-check.sh could not run (exit 2"
 
 # === Bug-hunt regression cases ============================================
 # Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a

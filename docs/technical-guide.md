@@ -159,13 +159,13 @@ flowchart TD
 
     IG -->|"pass"| Standards
     subgraph ReviewLoop["Step 8a: standards, 8b: adversarial"]
-        Standards["Standards Agent<br/>lenses pasted into its prompt"] -->|"findings"| RF["fix"] --> Standards
+        Standards["Standards Agent<br/>lenses pasted into its prompt;<br/>its report checked against itself"] -->|"findings"| RF["fix"] --> Standards
         Standards -->|"clean"| Adv["Adversarial Verifier<br/>mutation, edge cases, and the<br/>techniques the diff calls for"]
         Adv -->|"real defect"| RF
     end
 
     Adv -->|"survivor logged / clean"| Docs["Steps 9-10: docs, tick the phase,<br/>Trust Ledger + quality evidence lines"]
-    Docs --> Commit["Step 11: commit, then commit-guard<br/>(C6 the agents ran, C7 the lenses were sent)"]
+    Docs --> Commit["Step 11: commit, then commit-guard<br/>(C6 the agents ran, C7 the lenses were sent,<br/>C8 the standards report agrees with itself)"]
     Commit --> Approval(["phase approval — human reviews before the next phase"])
 ```
 
@@ -417,13 +417,13 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/phase-approval-check.sh` | `/sparkle:build` Step 0.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
 | `scripts/adversarial-techniques.sh` | Build Step 8b, before dispatch | Not a gate: decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
-| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps); the last standards dispatch carried every lens the loader lists, unedited (C7) |
+| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps); the last standards dispatch carried every lens the loader lists, unedited (C7), and its kept report agrees with itself (C8, `scripts/standards-report-check.sh`) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am` or merge-creating pull on a protected branch, a rewrite of the rolling branch, and any PR merge |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential |
-| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens block in its prompt; the evidence `commit-guard.sh` C6 and C7 check. Never blocks |
+| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
 
 The same line governs work that *builds* something rather than checking it.
 `/sparkle:rules-index` used to walk a series of prose steps — scan, parse frontmatter, count
@@ -469,6 +469,7 @@ flowchart LR
     Eff --> CI["quality-ci.sh<br/>.github/workflows/sparkle-quality-per-pr.yml"]
 
     Lens --> C7["commit-guard.sh C7<br/>every lens was sent"]
+    Lens --> C8["commit-guard.sh C8<br/>the report agrees with itself"]
     Ev --> TP["trust package<br/>Quality bullet + Not covered"]
     Ev --> Prof["quality-profile.sh<br/>the sparkle profile"]
     Prof --> TP

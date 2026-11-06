@@ -2,7 +2,8 @@
 # The lens block: how a lens's text travels into the standards agent's prompt, and how that
 # is proven (docs/quality-programme-design.md § 20). Sourced by scripts/quality-lenses.sh
 # (--inject prints the blocks), hooks/dispatch-record.sh (re-hashes what was pasted),
-# scripts/commit-guard.sh C7 and scripts/quality-evidence.sh (compare with the file on disk).
+# scripts/commit-guard.sh C7 and scripts/quality-evidence.sh (compare with the file on disk), and
+# scripts/standards-report-check.sh (which lenses the dispatch carried, and its report).
 #
 # One block per lens:
 #   === LENS <id> sha256:<64 hex> ===
@@ -47,6 +48,21 @@ lens_last_standards() {
   [ -n "$out" ] || return 1
   out="${out#x}"
   printf '%s' "${out#lenses=}"
+}
+
+# lens_last_report <log> <slug> <since> -- the report id (its `report=` field, found by that key)
+# of the same dispatch lens_last_standards reads: the LAST build-standards-agent dispatch logged
+# for <slug> at or after epoch <since>. Prints nothing when that dispatch kept no report; exit 1
+# when there is no such dispatch. scripts/standards-report-check.sh reads
+# <git common dir>/sparkle-reports/<slug>/<id>.md with it (docs/quality-programme-design.md § 32).
+lens_last_report() {
+  local out
+  [ -f "$1" ] || return 1
+  out=$(awk -F'\t' -v s="$2" -v t="$3" \
+    '$2 == "build-standards-agent" && $3 == s && $1+0 >= t+0 { seen = 1; r = ""; for (i = 5; i <= NF; i++) if (index($i, "report=") == 1) r = $i } END { if (seen) print "x" r }' "$1")
+  [ -n "$out" ] || return 1
+  out="${out#x}"
+  printf '%s' "${out#report=}"
 }
 
 # lens_record -- read a prompt on stdin, print what its lens blocks carried, comma-separated:
