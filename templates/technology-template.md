@@ -74,6 +74,19 @@ Leave a subsection at its placeholder and discovery owns the question.
 [e.g., npm run build --workspace api]
 ```
 
+### Latency
+Read only when `.sparkle/quality.md` turns `latency` on (enforce or advise). `/sparkle:build`
+Step 7 runs this one command, with a 300-second timeout, on a phase that touches an API, and
+scores what it prints by Apdex (`scripts/latency-apdex.sh`; the target `T` is latency's
+`standard:` in `quality.md`, e.g. `"Apdex T=300ms"`). The command starts the service, sends
+its requests, stops the service, and prints one response time in milliseconds per line on
+stdout; anything else goes to stderr. A line that is not a number, no lines, a non-zero exit or
+the timeout is `not covered`, never a pass.
+```bash
+# One command; prints one response time in ms per line
+[Your command, e.g., ./scripts/latency-sample.sh]
+```
+
 ### Running
 `/sparkle:verify` reads this section to run the project the way a user would, when there is
 no browser journey to walk. Record the command a user types, or the request they send, and

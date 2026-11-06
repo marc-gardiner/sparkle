@@ -493,7 +493,10 @@ project, or to a surface it finds), and writes it only on yes, then offers the C
 which runs the same test, build and lint commands as build Step 7. `/sparkle:doctor` C17 checks
 `quality.md`, and C18 checks the generated workflow has not drifted. Separately, the verifier
 runs `scripts/ci-parity.sh` in Step 7 (7.4a) and reports any command in the project's workflows it
-did not run; that is a report, never a gate. `quality-profile-svg.sh` writes its pictures to
+did not run; that is a report, never a gate. When `latency` is on and the phase touches an API,
+it also runs `scripts/latency-apdex.sh` (7.4c), which runs the command `technology.md` § Latency
+declares and scores its response times by Apdex; Step 10's evidence line recomputes the score
+from that run's record. `quality-profile-svg.sh` writes its pictures to
 `.sparkle/.local/profile/`; no command shows them yet.
 
 On an existing codebase the probe's

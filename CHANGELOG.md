@@ -110,6 +110,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.13.0] - 2026-11-06
+
+A project can now measure its API's latency. It declares one command in `technology.md` that
+starts its service, sends requests, stops it and prints each response time in milliseconds;
+at Step 7 the verifier runs it, and a script scores the times by Apdex 1.1 against the target
+the project sets in `quality.md`. The score lands on the phase's evidence line as a number no
+model wrote. `latency` stays off unless a project turns it on. A UI's latency, Core Web
+Vitals, is still Wave 4's (`docs/quality-programme-design.md` § 35).
+
+### Added
+
+- **`scripts/latency-apdex.sh`, latency's checker.** On a phase `scripts/api-surface.sh` calls
+  API work, it runs the command `.sparkle/technology.md` § Development Commands § Latency
+  declares, from the checkout root, with a 300-second timeout, and scores its stdout by the
+  Apdex Technical Specification 1.1: t ≤ T satisfied, T < t ≤ 4T tolerating, t > 4T frustrated,
+  (satisfied + tolerating / 2) / total, shown to two decimals with T in brackets and an asterisk
+  under 100 samples (`0.92 [0.3]*`). A line that is not a number, no lines, a non-zero exit or
+  the timeout reads `not covered — <why>`, never a score. A phase that changed a UI file and no
+  API reads `skipped`, saying a UI's latency is Core Web Vitals, measured in Wave 4, so a run of
+  UI-only tasks never makes the last API reading stale; a phase with neither is `skipped` too. It keeps the run, for HEAD, at `<git common dir>/sparkle-reports/<slug>/latency.txt`,
+  and `--read` recomputes the score from those samples. `scripts/lib/apdex.sh` reads T.
+- **QT10 in `scripts/quality-topology-check.sh`.** An enforce or advise latency needs an
+  effective standard that names its Apdex target once, as `T=<whole number>ms`
+  (`standard: "Apdex T=300ms"`); the registry's default names T=300ms. `--standard <id>` prints a
+  dimension's effective standard.
+- **ignite recommends latency to an API project, and asks for its command.** Under the propose
+  rule latency qualifies for an `api` surface (never a UI alone). `context/ignite/quality-topology.md`
+  asks the human for the latency command with the yes, and leaves latency out without one.
+- **A `### Latency` subsection in `templates/technology-template.md`**, saying what the command
+  must do and print.
+- **Step 7.4c, latency, report-only.** `build-verifier-agent` is given the materialized
+  `quality.md` and the task file, runs the script after build and lint, and returns its
+  `latency:` line beside `ci:`. It never changes the verdict.
+
+### Changed
+
+- **latency has a checker**, `scripts/latency-apdex.sh`, in `context/quality-registry.yaml`, so
+  QT8 now allows `enforce`. Its default stays `off`.
+- **`scripts/quality-evidence.sh` reads latency** by running `latency-apdex.sh --read`: the score
+  is compared higher-is-better against the threshold; the script's `skipped` and `not covered`
+  are copied as they are; a dropped verifier reads `skipped`.
+- **`--propose` offers latency only for an `api` surface.** For a UI alone it is listed as not
+  checkable yet, since it would read `not covered` on every phase.
+- **Tests that used latency as the dimension with no checker** now use `availability-slo` (or
+  `ux-consistency`, where a UI dimension was needed).
+
 ## [19.12.0] - 2026-11-06
 
 The readability-complexity evidence line is now a number a script produced. The evidence script

@@ -87,12 +87,21 @@ shown beside the profile in § 5.
    accepts (SPDX ids, e.g. `allow-list: MIT, Apache-2.0, BSD-3-Clause`), and any package to
    exempt with its reason (`; except <package> — <reason>`). The check refuses the empty one
    (QT9), so a yes that leaves it blank is caught at § 3 step 2, not written.
+
+   **latency needs a command**, and is proposed for an `api` surface only (a UI's latency, Core
+   Web Vitals, is not checked yet). Its reading runs the one command `technology.md` §
+   Development Commands § Latency declares, which prints one response time in ms per line.
+   Ask the human for that command and write it there with the rest of the yes. No command:
+   leave latency out of `quality.md`, because enforced without one, every API phase reads
+   `not covered` and the verdict fails on it.
 2. **Entries for the groups and the QUALITY block.** One per dimension id, and where the
    surface step already proposed that id, add to its entry rather than writing a second one:
    - `mode`: `enforce` when the surface step proposed it, otherwise `off` (it has a target,
      and nothing checks it yet; the check refuses `enforce` with no checker).
    - `standard`: only when the group names one with its version (`WCAG 2.2 AA`,
-     `OWASP ASVS 5.0.0 L1`); otherwise leave it out, and the registry's stands.
+     `OWASP ASVS 5.0.0 L1`); otherwise leave it out, and the registry's stands. `latency`'s
+     standard names its Apdex target as `T=<whole number>ms` (`"Apdex T=500ms"`), or the check
+     refuses it (QT10); a target response time the group states in seconds is written in ms.
    - `threshold`: only when the group states a number in the registry's unit for that id
      (`availability-slo` is a ratio: 99.9% is `"0.999"`). Anything else stays in the note.
    - The group's fields, word for word, under `## Notes` as `### <dimension-id>`, with a line

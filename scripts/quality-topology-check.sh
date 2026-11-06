@@ -51,7 +51,8 @@
 #   quality-topology-check.sh --standard <id> [quality.md]
 #       The same check; on a pass, one line: <id>'s effective standard, the file's when it
 #       names one, else the registry's default_standard. scripts/licence-scan.sh reads
-#       licence-compliance's allow-list through it.
+#       licence-compliance's allow-list through it, and scripts/latency-apdex.sh latency's
+#       Apdex target T.
 #
 # ERROR checks on a file (any one fails it; all are reported in one run):
 #   QT1 shape     the file has a `dimensions:` list (it may be empty), and every line in it is
@@ -68,6 +69,9 @@
 #   QT9 allow-list licence-compliance, when enforce or advise, has an effective standard that
 #                 is an allow-list naming at least one SPDX licence id, with well-formed
 #                 exceptions (scripts/lib/licence.sh; docs/quality-programme-design.md § 31)
+#   QT10 apdex T  latency, when enforce or advise, has an effective standard that names its
+#                 Apdex target once, as T=<whole number>ms (scripts/lib/apdex.sh;
+#                 docs/quality-programme-design.md § 35)
 #
 # On a pass it prints the effective topology: the enforce, advise and n/a dimensions, in
 # registry order, after the file's entries are applied to the defaults.
@@ -115,6 +119,8 @@ done
 taxonomy_load_quality "$TAXONOMY" "quality-topology-check" || exit 2
 # shellcheck source=lib/licence.sh
 . "$SCRIPT_DIR/lib/licence.sh"
+# shellcheck source=lib/apdex.sh
+. "$SCRIPT_DIR/lib/apdex.sh"
 [ -z "$STD_ID" ] || taxonomy_in_list "$STD_ID" QUALITY_IDS \
   || die "--standard: unknown dimension '$STD_ID' — the ids are taxonomy://QUALITY_DIMENSIONS"
 
@@ -206,7 +212,10 @@ if [ "$PROPOSING" = 1 ]; then
     # cadence anything records a reading for today. technique-breadth has a checker but no unit;
     # accessibility is per-pr, and CI readings wait for Wave 3b item 1b. Either one, enforced,
     # would stay hollow and fail the verdict for every project that said yes.
-    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then
+    # latency's checker reads an API's latency only; a UI's, Core Web Vitals, waits for Wave 4
+    # (§ 35). Proposed for a UI alone, it would read `not covered` on every phase.
+    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ] \
+       && { [ "$id" != latency ] || [[ ",$PROPOSE," == *",api,"* ]]; }; then
       printf '  # %s: recommended, because %s\n' "$id" "$fits"
       printf '  - id: %s\n    mode: enforce\n    standard: "%s"\n' "$id" "${REG_STANDARD[$id]}"
       # A standard that is still a blank to fill: QT9 refuses it until the human does.
@@ -344,6 +353,11 @@ else
     if [ "$known" = 1 ] && [ "$id" = licence-compliance ] && { [ "$base" = enforce ] || [ "$base" = advise ]; } \
        && ! licence_allow_parse "${STD_OF[$id]:-${REG_STANDARD[$id]}}"; then
       for e in "${LA_ERRS[@]}"; do fail "QT9 allow-list $id: $e"; done
+    fi
+    # QT10: latency's Apdex target, from the file's standard or the registry's (§ 35)
+    if [ "$known" = 1 ] && [ "$id" = latency ] && { [ "$base" = enforce ] || [ "$base" = advise ]; } \
+       && ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then
+      fail "QT10 apdex T  $id: $APDEX_T_ERR"
     fi
   done
 fi

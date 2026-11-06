@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-33 and 37; § 28 keeps the report and § 32 checks it). What
+the At a glance table below (§§ 14-33, 35 and 37; § 28 keeps the report and § 32 checks it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -50,6 +50,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 31 | Licence compliance, read from the SBOM (Wave 3a, decided 2026-11-06) | `scripts/licence-scan.sh` counts dependencies whose CycloneDX licence the `quality.md` allow-list does not allow, per phase when a dependency file changed; the verifier builds the SBOM. Ignite now recommends every off-by-default dimension that has a checker, a target and a per-phase reading, and fits (§ 31) |
 | 32 | The standards report check (Wave 3a, decided 2026-11-06) | `scripts/standards-report-check.sh` holds § 28's rules over the kept report; Step 8a runs it when the agent returns (one re-dispatch, then the human), and commit-guard C8 on the phase's last standards report. It also runs `glossary-lint.sh`, closing § 27's gap (§ 32) |
 | 33 | Structure readings per phase (Wave 3a, decided 2026-11-06) | `quality-evidence.sh` runs `structure-scan.sh --per-file` itself and records how many changed source files the phase took over the line or import limit, or grew while over; the agent's readability count is no longer a reading (§ 33) |
+| 35 | Latency, read from a declared command (Wave 3a, decided 2026-11-06) | The verifier runs `scripts/latency-apdex.sh` at Step 7 on an API phase: the command `technology.md` declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and Step 10 recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ 35) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 
 ---
@@ -1818,6 +1819,99 @@ Further calls, not on the list above:
   with the findings. `agents/build-standards-agent.md` does not change.
 - **Tested** in real repos: `tests/scripts/structure-scan.test.sh` (the `--per-file` cases) and
   `tests/scripts/quality-evidence-structure.test.sh`. `tests/mutants/structure-readings.tsv`
+
+## 35. Latency, read from a declared command (decided 2026-11-06, Wave 3a)
+
+The last third of Wave 3a's "Readings per phase": the budget command § 11 D2 placed at Step 7
+("backend Apdex is one more command `build-verifier-agent` runs at Step 7"). Until now
+`latency` had a pinned standard, a unit (ratio) and a threshold (0.85), and no checker, so QT8
+refused `enforce` and its evidence line could only read `not covered`.
+
+Decided 2026-11-06 (Marc):
+
+- **D1. Latency only: backend Apdex.** No bundle-size budget. The registry's `latency` covers two
+  surfaces (`docs/nfr-quality-dimensions-design.md` § 3.5); this reads the `api` one. Core Web
+  Vitals for a UI stay with Wave 4's last item, measured during `/sparkle:verify`'s walk.
+  *Why:* one measure, with a pinned standard, that a script can compute from numbers alone.
+- **D2. Declared in `.sparkle/technology.md`.** A new subsection, § Development Commands §
+  Latency, beside the build and lint commands Step 7 already takes from that file; the template
+  carries it. The target T lives in latency's `standard:` in `quality.md`, as `T=<n>ms`
+  (`standard: "Apdex T=300ms"`), and QT10 refuses an enforce or advise latency whose effective
+  standard does not name it. *Why:* the command is how the project is run; the target is a
+  quality choice, and quality choices live in the topology (§ 1).
+- **D3. The command prints one response time in milliseconds per line.** The new Tier 0 script
+  `scripts/latency-apdex.sh` scores them by the Apdex Technical Specification 1.1
+  ([spec](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf),
+  linked from [Wikipedia](https://en.wikipedia.org/wiki/Apdex), both read 2026-11-06). Its § 2.5:
+  "Satisfied Zone = zero to T. Tolerating Zone = Greater than T to F. Frustrated Zone = Greater
+  than F", and "The value of F is four times the value T". Its § 4.1: Apdex_T = (Satisfied count
+  + Tolerating count / 2) / Total samples. So t ≤ T is satisfied, T < t ≤ 4T tolerating, t > 4T
+  frustrated. The score is compared against the threshold, higher is better. A line that is not
+  a number, no lines, a non-zero exit or the timeout is `not covered — <why>`, never a pass.
+  *Why:* a number no model wrote, from a formula anyone can check.
+- **D4. The command starts and stops its own service.** Sparkle only runs it, from the checkout
+  root, with stdin closed, under a timeout. *Why:* Sparkle cannot know how any project starts;
+  the project can.
+- **D5. Run at Step 7, read at Step 10.** The verifier runs the script after build and lint,
+  report-only: its `latency:` line never changes the verdict, like `ci:` and `spec:`. The
+  registry's `checker:` is `[scripts/latency-apdex.sh]`, so QT8 allows `enforce`; latency stays
+  `off` by default, so an unmodified project runs nothing new.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** The reading follows § 27's pattern by its second route: the evidence
+  script reads a result the verifier's run left on disk. The script, not the agent, writes the
+  record, `<git common dir>/sparkle-reports/<slug>/latency.txt`, beside § 28's kept reports:
+  the HEAD it ran on, T, and the raw samples. At Step 10, `quality-evidence.sh` runs
+  `latency-apdex.sh --read`, which recomputes the score from those samples, so the number on
+  the evidence line is computed by a script both times and copied by no model. Running the
+  command a second time at Step 10 would start the service twice for one reading. A record for
+  another commit, or none, reads `not covered`. Known gap: a fix the Step 8a or 8b loop makes
+  after Step 7 is not re-measured; the record is still for the same HEAD.
+- **My call; flagged.** Which phases are latency work, decided by the script from facts: an
+  `api` answer from `scripts/api-surface.sh` runs the command. Otherwise a changed file whose
+  name ends in `.html`, `.htm`, `.css`, `.scss`, `.sass`, `.less`, `.jsx`, `.tsx`, `.vue`,
+  `.svelte` or `.astro` makes it a UI phase, which reads `skipped — a UI file changed
+  (<file>) and no API surface did: a UI's latency is Core Web Vitals, measured in Wave 4`
+  (**Marc's call, at the rebase:** it was `not covered`, which the profile counts as a miss, so
+  two UI-only tasks made the last API reading stale and failed the verdict). A
+  phase with neither reads `skipped — the phase touches no API surface and no UI file (...)`:
+  latency is not a security dimension, so it fails open (§ 7). A phase with both gets the Apdex
+  reading; its UI half is not on the line. No UI fact script exists yet; that list is the one
+  rule here, printed with the file that matched it.
+- **My call; flagged.** T is parsed as exactly one `T=<whole number>ms`, above 0, with no word
+  character on either side, by `scripts/lib/apdex.sh`, which QT10 and the script share. The
+  registry's default standard ("Apdex Technical Specification 1.1 (service, T=300ms); ...")
+  reads 300, so `mode: enforce` alone works. Seconds (`T=0.3s`) are refused: the command prints
+  milliseconds. The spec's § 3.3 asks for no more than two significant digits of T; that is not
+  enforced, so `T=250ms` is allowed. QT10 is the next number after the licence branch's QT9.
+- **My call; flagged.** The score is reported as § 5.1 says: two decimals, rounded half up
+  (0.995 is 1.00), with T in seconds in brackets and § 5.2's asterisk under 100 samples:
+  `latency: 0.92 [0.3]* Apdex, T=300ms, 40 sample(s): 35 satisfied, 3 tolerating, 2 frustrated`.
+  The evidence line's measured value is the two-decimal score, and that is what is compared, so
+  the line never reads `0.85 vs 0.85: fail`. The asterisk is shown, not counted: a small group
+  still reads pass or fail.
+- **My call; flagged.** The timeout is 300 seconds, set once in the script (`LATENCY_TIMEOUT`).
+  `--timeout` exists for the tests; the verifier is told never to pass it. The command and the
+  watchdog each run in a process group of their own, so a timeout stops the service the command
+  started, not only the shell.
+- **My call; flagged.** Exactly one command line in the § Latency block (comments, blank lines
+  and a `[placeholder]` are not counted). Two lines read `not covered`: a project that needs
+  several steps puts them in one script.
+- **My call; flagged.** A dropped verifier step reads `skipped — verifier dropped: <reason>`, as
+  the other verifier readings do.
+- **My call; flagged.** `--propose` offers latency for an `api` surface only. Proposed for a UI
+  alone, it would read `not covered` on every phase, and the verdict would fail on it (the same
+  trap the licence branch names for technique-breadth). `quality-topology-check.sh --standard`
+  is added here in the same shape as the licence branch's, so the two merge as one.
+- **My call; flagged (at the rebase onto § 31).** The two `--standard`s did merge as one. Under
+  § 31's propose rule (a checker, a unit, a per-phase cadence) latency qualifies, so ignite
+  recommends it, `enforce`, to every API project. Its reading needs a command in `technology.md`,
+  which QT10 cannot see, so a yes with no command would read `not covered` on every API phase
+  and fail the verdict. `context/ignite/quality-topology.md` now asks the human for the command
+  with the yes, and leaves latency out when there is none, the way licence-compliance's empty
+  allow-list is filled in before it is written.
+- **Tests and mutants.** `tests/scripts/latency-apdex.test.sh`; `tests/mutants/latency-budget.tsv`
   breaks each rule above.
 
 ## 37. One setting for naming (Wave 3a, 2026-11-06)
