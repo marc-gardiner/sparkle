@@ -1986,8 +1986,9 @@ Further calls, not on the list above:
   their own default (`coverage.xml`, `coverage/lcov.info`), and a fixed path would make every
   project change its command. The `feat/latency-budget` branch, which adds a latency command
   to the same section, was not pushed when this was built, so § Coverage follows the existing
-  build and lint shape (a fenced command under a `###` heading) plus the one `Report:` line; the
-  two should be checked against each other when both land.
+  build and lint shape (a fenced command under a `###` heading) plus the one `Report:` line.
+  Both have landed (§ 35 in 19.13.0, this in 19.14.0): `### Latency` and `### Coverage` sit side
+  by side in `templates/technology-template.md`, in the same shape.
 - **My call; flagged.** A changed file the report does not list. It counts as a *source* file
   when the report lists some file with its extension (a `.py` file under a report of `.py`
   files), and is otherwise ignored (a `README.md` under a Python report). A changed source
