@@ -110,7 +110,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
-## [19.7.0] - 2026-11-05
+## [19.7.0] - 2026-11-06
 
 The standards agent's report is now kept on disk, and every finding in it names the lens that
 raised it. Its `Lens results:` line now covers every lens it was given, and a lens the project
