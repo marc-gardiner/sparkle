@@ -428,8 +428,10 @@ registry + quality.md ─► quality-topology-check.sh --effective
              --verdict exits 1 if an enforced dimension is below target or has no fresh reading
 ```
 
-`advise` never blocks, and `--verdict` counts only `enforce` dimensions; it can be run as a CI step
-(the generated workflow does not run it yet). `/sparkle:ignite` proposes `quality.md` from what the
+`advise` never blocks, and `--verdict` counts only `enforce` dimensions; until the project has a
+single evidence line it exits 0, "nothing measured yet — verdict not applied". It can be run as a CI
+step (the generated workflow does not run it yet: how Sparkle's scripts reach a runner is open,
+`docs/quality-programme-design.md` § 30). `/sparkle:ignite` proposes `quality.md` from what the
 project is and writes it only on yes, skipping dimensions a config file it found already covers (a
 coverage config, Dependabot, a linter, an OpenAPI document), then shows the first profile with
 that covered list beside it. A config file is never a reading: it marks nothing as met. Design record: `docs/quality-programme-design.md`.

@@ -9,3 +9,9 @@ verdict-no-below-note	scripts/quality-profile.sh	    [ "$note" != - ] || note="m
 verdict-nothing-counted-same-line	scripts/quality-profile.sh	  if [ "$vcounted" = 0 ]; then	  if false; then	tests/scripts/quality-profile
 verdict-with-rows-allowed	scripts/quality-profile.sh	[ "$ROWS" = 0 ] || [ "$VERDICT" = 0 ] || die	true || die	tests/scripts/quality-profile
 verdict-default-exit-changed	scripts/quality-profile.sh	if [ "$ROWS" = 1 ]; then	VERDICT=1; if [ "$ROWS" = 1 ]; then	tests/scripts/quality-profile
+# docs/quality-programme-design.md § 30 D1: nothing measured yet. Each break switches off one part of the rule.
+verdict-nothing-measured-ignored	scripts/quality-profile.sh	  if [ "$ANY_LINE" = 0 ]; then	  if false; then	tests/scripts/quality-profile
+verdict-nothing-measured-always	scripts/quality-profile.sh	    ANY_LINE=1	<EMPTY>	tests/scripts/quality-profile
+verdict-nothing-measured-exits-1	scripts/quality-profile.sh	nothing measured yet — verdict not applied\n'; exit 0	nothing measured yet — verdict not applied\n'; exit 1	tests/scripts/quality-profile
+verdict-task-line-not-counted	scripts/quality-profile.sh	    ANY_LINE=1	    [ "$t" -ge "$nbranch" ] || ANY_LINE=1	tests/scripts/quality-profile
+verdict-skipped-line-not-counted	scripts/quality-profile.sh	    ANY_LINE=1	    case "$res" in "skipped — "*) ;; *) ANY_LINE=1 ;; esac	tests/scripts/quality-profile
