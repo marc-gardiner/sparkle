@@ -528,3 +528,18 @@ t "BUG-50 control: '--source-line-limit 50' (no leading zero) measures correctly
   repo=$(mk_line_count_repo 80)
   run_cmd bash "$SCAN_SH" "$repo" --source-line-limit 50
   expect_out "HUGE_FILES=0"
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+# BUG-209: HOTSPOTS and LARGE_LIST are space-separated, so a path with a space was written as
+# two names. The path is now percent-encoded in the list (futures-ledger.sh decodes it).
+t "BUG-209: a touched path with a space is one HOTSPOTS token, percent-encoded"
+  r=$(mk_repo scan209)
+  mkdir -p "$r/src"
+  printf 'x = 1\n' > "$r/src/my file.py"
+  printf 'y = 1\n' > "$r/src/core.py"
+  git -C "$r" add -A && git -C "$r" commit -qm touch
+  run_cmd bash "$SCAN_SH" "$r" --touched HEAD~1..HEAD
+  expect_exit 0
+  expect_out "src/my%20file.py"
+  expect_out "src/core.py"
+  expect_no_out "src/my file.py"

@@ -26,6 +26,9 @@
 #     <repo>                 repo to measure (must be a git worktree)
 #     --touched <range>      git range (e.g. origin/main..HEAD) whose changed files
 #                            are reported as HOTSPOTS. Omit for a snapshot only.
+#
+# LARGE_LIST and HOTSPOTS are space-separated, so a path in them is percent-encoded
+# (`src/my file.py` is `src/my%20file.py`; see enc below).
 #     --source-line-limit N  the "large file" line threshold (default 500)
 #
 # Only tracked files are measured (`git ls-files`), so vendored trees, build output
@@ -121,6 +124,16 @@ max_imports=0; max_imports_file=""
 large_list=""
 todo_count=0
 
+# enc <path> — the path as one space-free token for the space-joined LARGE_LIST and HOTSPOTS:
+# `%` `space` `|` TAB and newline written %25 %20 %7C %09 %0A. Joined as-is, `src/my file.py`
+# came back from the ledger as two files, `src/my` and `file.py` (bug hunt 2026-11-06,
+# BUG-209); `|` would split the ledger's row. scripts/futures-ledger.sh decodes a name it prints.
+enc() {
+  local s="$1"
+  s=${s//\%/%25}; s=${s// /%20}; s=${s//|/%7C}; s=${s//$'\t'/%09}; s=${s//$'\n'/%0A}
+  printf '%s' "$s"
+}
+
 # Every source file is measured in ONE awk pass (batched by xargs), not with a
 # `wc`, a `tr` and two `grep`s each — four processes per file made a 3,000-file
 # repository take ~23s at every close-out. The awk reads each file with RS set to
@@ -188,7 +201,7 @@ for idx in "${!SRC[@]}"; do
     # file is not the structural problem a 2,000-line service class is.
     if [ "$n" -gt "$LIMIT" ]; then
       large_files=$((large_files + 1))
-      large_list="$large_list $f:$n"
+      large_list="$large_list $(enc "$f"):$n"
     fi
     # `huge` is "roughly twice the limit", kept PROPORTIONAL so it cannot
     # invert. The old `LIMIT * 2 - 100` is affine: the -100 softens the boundary
@@ -257,7 +270,7 @@ if [ -n "$TOUCHED" ]; then
     [ -z "$f" ] && continue
     is_source "$f" || continue
     is_test "$f" && continue
-    hotspots="$hotspots $f"
+    hotspots="$hotspots $(enc "$f")"
   done < "$SCAN_TMP/touched"
 fi
 
