@@ -33,7 +33,7 @@
 #   QUALITY_IDS          the 53 dimension ids
 #   QUALITY_FIELDS       the fields every quality-registry entry carries
 #   QUALITY_OPTIONAL_FIELDS  fields an entry may carry (fallback)
-#   QUALITY_SURFACES     ui, api, llm, data-store, always
+#   QUALITY_SURFACES     ui, api, llm, data-store, dependencies, always
 #   QUALITY_EVIDENCE     tier0, agent-lens, human-attested
 #   QUALITY_MODES        enforce, advise, off, n/a
 #   QUALITY_CADENCES     per-phase, per-push, per-pr, nightly, weekly, release

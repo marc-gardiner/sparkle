@@ -1,0 +1,60 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 31): each break switches off one rule of licence-compliance: scripts/licence-scan.sh's scan and SPDX rules, the shared table reader and allow-list parser (scripts/lib/licence.sh), QT9 and --standard, the general --propose rule ignite recommends with, the registry entry and its surface, and the evidence line scripts/quality-evidence.sh reads from the scan; the named test must go red.
+table-header-unread	scripts/lib/licence.sh	/^\| *Manifest *\| *Lockfiles *\|/ { intab = 1; next }	/^NEVER/ { intab = 1; next }	tests/scripts/licence-scan
+lockfiles-unread	scripts/lib/licence.sh	; emit("L", c[3])	<EMPTY>	tests/scripts/licence-scan
+table-lockfile-gone	context/ignite/sbom-init.md	`npm-shrinkwrap.json` / `yarn.lock` / `pnpm-lock.yaml`	`npm-shrinkwrap.json` / `pnpm-lock.yaml`	tests/scripts/licence-scan
+allow-list-prefix-unchecked	scripts/lib/licence.sh	if [[ "$s" != allow-list:* ]]; then	if false; then	tests/scripts/licence-scan
+id-shape-unchecked	scripts/lib/licence.sh	if ! [[ "$base" =~ $LIC_ID_RE ]] ||	if false ||	tests/scripts/licence-scan
+noassertion-allowed	scripts/lib/licence.sh	      noassertion|none)	      noassertion-x|none-x)	tests/scripts/licence-scan
+empty-allow-list-passes	scripts/lib/licence.sh	if [ "${#LA_IDS[@]}" -eq 0 ] && [ "${#LA_ERRS[@]}" -eq 0 ]; then	if false; then	tests/scripts/licence-scan
+exception-reason-optional	scripts/lib/licence.sh	local exc_re='^except ([^[:space:]]+) — (.*[^[:space:]])$'	local exc_re='^except ([^[:space:]]+) ?(.*)$'	tests/scripts/licence-scan
+any-file-is-a-dependency	scripts/licence-scan.sh	[ -n "$f" ] && [ -n "${DEPNAME[${f##*/}]+x}" ] && DEP+=("$f")	[ -n "$f" ] && DEP+=("$f")	tests/scripts/licence-scan
+untracked-not-read	scripts/licence-scan.sh	           git -C "$ROOT" ls-files -z --others --exclude-standard 2>/dev/null; }	           true; }	tests/scripts/licence-scan
+never-skipped	scripts/licence-scan.sh	if [ "${#DEP[@]}" -eq 0 ]; then printf 'licence: skipped — no dependency change\n'; exit 0; fi	<EMPTY>	tests/scripts/licence-scan
+needs-sbom-when-off	scripts/licence-scan.sh	    enforce|advise) ;;	    enforce|advise|off) ;;	tests/scripts/licence-scan
+needs-sbom-without-change	scripts/licence-scan.sh	if [ "${#DEP[@]}" -eq 0 ]; then printf 'sbom: not needed — no dependency change\n'; exit 0; fi	<EMPTY>	tests/scripts/licence-scan
+topology-failure-ignored	scripts/licence-scan.sh	  || nc "the project's quality.md fails scripts/quality-topology-check.sh, so no allow-list was read"	  || true	tests/scripts/licence-scan
+unusable-allow-list-read	scripts/licence-scan.sh	licence_allow_parse "$std" || nc	licence_allow_parse "$std" || true ||	tests/scripts/licence-scan
+missing-sbom-unnamed	scripts/licence-scan.sh	[ -f "$SBOM" ] || nc	true || nc	tests/scripts/licence-scan
+stale-sbom-read	scripts/licence-scan.sh	  if [ -f "$ROOT/$f" ] && [ "$ROOT/$f" -nt "$SBOM" ]; then	  if false; then	tests/scripts/licence-scan
+any-json-read	scripts/licence-scan.sh	  if type != "object" or .bomFormat != "CycloneDX" then error("bomFormat is not CycloneDX") else . end	  .	tests/scripts/licence-scan
+nested-not-read	scripts/licence-scan.sh	  | [.components[]? | recurse(.components[]?)] | .[]	  | [.components[]?] | .[]	tests/scripts/licence-scan
+project-counted	scripts/licence-scan.sh	  | [.components[]? | recurse(.components[]?)] | .[]	  | [(.components[]?, .metadata.component) | recurse(.components[]?)] | .[]	tests/scripts/licence-scan
+no-components-pass	scripts/licence-scan.sh	[ "$TOTAL" -gt 0 ] || nc	true || nc	tests/scripts/licence-scan
+case-sensitive-ids	scripts/licence-scan.sh	  local want="${1,,}" a	  local want="$1" a	tests/scripts/licence-scan
+or-needs-both	scripts/licence-scan.sh	    [ "$V" = 1 ] && acc=1	    [ "$V" = 1 ] && acc=0	tests/scripts/licence-scan
+and-needs-one	scripts/licence-scan.sh	    [ "$V" = 1 ] || acc=0	    true	tests/scripts/licence-scan
+or-binds-tighter	scripts/licence-scan.sh	    P=$((P + 1)); parse_and || return 1	    P=$((P + 1)); parse_term || return 1	tests/scripts/licence-scan
+no-parentheses	scripts/licence-scan.sh	  if [ "$t" = "(" ]; then	  if false; then	tests/scripts/licence-scan
+unclosed-parenthesis	scripts/licence-scan.sh	    [ "${TOK[P]:-}" = ")" ] || return 1	    true	tests/scripts/licence-scan
+trailing-tokens-ignored	scripts/licence-scan.sh	  [ "$P" -eq "${#TOK[@]}" ] || return 2	  true	tests/scripts/licence-scan
+with-needs-exact	scripts/licence-scan.sh	    if id_allowed "$t WITH $exc" || id_allowed "$t"; then V=1; else V=0; fi	    if id_allowed "$t WITH $exc"; then V=1; else V=0; fi	tests/scripts/licence-scan
+with-ignored	scripts/licence-scan.sh	    if id_allowed "$t WITH $exc" || id_allowed "$t"; then V=1; else V=0; fi	    if id_allowed "$t"; then V=1; else V=0; fi	tests/scripts/licence-scan
+no-licence-allowed	scripts/licence-scan.sh	  if [ "${#entries[@]}" -eq 0 ]; then WHY="no licence data"; return 1; fi	<EMPTY>	tests/scripts/licence-scan
+empty-entry-allowed	scripts/licence-scan.sh	      *) WHY="no licence data"; return 1 ;;	      *) ;;	tests/scripts/licence-scan
+name-never-allowed	scripts/licence-scan.sh	      N:*) id_allowed "${e#N:}" ||	      N:*) false ||	tests/scripts/licence-scan
+first-entry-only	scripts/licence-scan.sh	  for e in "${entries[@]}"; do	  for e in "${entries[0]}"; do	tests/scripts/licence-scan
+exceptions-ignored	scripts/licence-scan.sh	      [ "${LA_EXC[i]}" = "$c" ] && { EWHY="${LA_WHY[i]}"; return 0; }	<EMPTY>	tests/scripts/licence-scan
+version-pin-ignored	scripts/licence-scan.sh	  local -a cands=("$2" "$2@$3")	  local -a cands=("$2" "$2@$3" "${LA_EXC[0]}")	tests/scripts/licence-scan
+group-ignored	scripts/licence-scan.sh	  [ -z "$1" ] || cands+=("$1/$2" "$1/$2@$3")	<EMPTY>	tests/scripts/licence-scan
+violations-exit-0	scripts/licence-scan.sh	[ "$VIOL" -eq 0 ]	true	tests/scripts/licence-scan
+qt9-checks-off	scripts/quality-topology-check.sh	if [ "$known" = 1 ] && [ "$id" = licence-compliance ] && { [ "$base" = enforce ] || [ "$base" = advise ]; }	if [ "$known" = 1 ] && [ "$id" = licence-compliance ]	tests/scripts/licence-scan
+qt9-no-registry-fallback	scripts/quality-topology-check.sh	&& ! licence_allow_parse "${STD_OF[$id]:-${REG_STANDARD[$id]}}"; then	&& ! licence_allow_parse "${STD_OF[$id]:-allow-list: MIT}"; then	tests/scripts/licence-scan
+qt9-file-standard-unread	scripts/quality-topology-check.sh	      [ "$known" = 1 ] && STD_OF[$id]="$std"	<EMPTY>	tests/scripts/licence-scan
+standard-registry-only	scripts/quality-topology-check.sh	  printf '%s\n' "${STD_OF[$STD_ID]:-${REG_STANDARD[$STD_ID]:-}}"	  printf '%s\n' "${REG_STANDARD[$STD_ID]:-}"	tests/scripts/licence-scan
+propose-default-on	scripts/quality-topology-check.sh	    [ "${REG_MODE[$id]}" = off ] || continue	    [ "${REG_MODE[$id]}" = enforce ] && continue	tests/scripts/licence-scan
+propose-no-always	scripts/quality-topology-check.sh	    if [ "$applies" = always ]; then fits="it applies to every project"	    if false; then fits="it applies to every project"	tests/scripts/licence-scan
+propose-no-surface	scripts/quality-topology-check.sh	        [[ ",$applies," == *",$s,"* ]] && { fits="the $s surface was detected"; break; }	<EMPTY>	tests/scripts/licence-scan
+not-checkable-unlisted	scripts/quality-topology-check.sh	      LATER+=("$id")	<EMPTY>	tests/scripts/licence-scan
+propose-needs-a-surface	scripts/quality-topology-check.sh	      [ $# -ge 2 ] && [[ "$2" != -* ]] \	      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] \	tests/scripts/licence-scan
+covered-alone-proposes	scripts/quality-topology-check.sh	    [ "$PROPOSED" = 1 ] || break	<EMPTY>	tests/scripts/licence-scan
+no-fill-in-note	scripts/quality-topology-check.sh	      [[ "${REG_STANDARD[$id]}" != allow-list:* ]] \	      true \	tests/scripts/licence-scan
+registry-always	context/quality-registry.yaml	    applies_when: [dependencies]	    applies_when: [always]	tests/scripts/licence-scan
+registry-filled-default	context/quality-registry.yaml	    default_standard: "allow-list:"	    default_standard: "allow-list: MIT"	tests/scripts/licence-scan
+registry-no-checker	context/quality-registry.yaml	    checker: [scripts/licence-scan.sh]	    checker: []	tests/scripts/licence-scan
+no-dependencies-surface	context/canonical-taxonomy.md	  dependencies the project declares	  dependencies-x the project declares	tests/scripts/licence-scan
+evidence-no-row	scripts/quality-evidence.sh	    licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;	<EMPTY>	tests/scripts/licence-scan
+evidence-skip-lost	scripts/quality-evidence.sh	    "0:licence: skipped — "?*) R="skipped — ${last#licence: skipped — }"; return 0 ;;	<EMPTY>	tests/scripts/licence-scan
+evidence-why-lost	scripts/quality-evidence.sh	    "2:licence: not covered — "?*) R="not covered — ${last#licence: not covered — }"; return 0 ;;	<EMPTY>	tests/scripts/licence-scan
+evidence-quality-dropped	scripts/quality-evidence.sh	out=$(bash "$SCRIPT_DIR/licence-scan.sh" ${QUALITY:+--quality "$QUALITY"} "$PHASE_ROOT"	out=$(bash "$SCRIPT_DIR/licence-scan.sh" "$PHASE_ROOT"	tests/scripts/licence-scan
+propose-no-target	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then	    if has_checker "$id" && [ "${REG_CAD[$id]}" = per-phase ]; then	tests/scripts/licence-scan
+propose-ci-cadence	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ]; then	tests/scripts/licence-scan

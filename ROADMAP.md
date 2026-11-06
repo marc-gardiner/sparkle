@@ -3450,9 +3450,10 @@ it needs.
 
 Precondition: Wave 2.
 
-- [ ] **Readings per phase.** A licence allow-list scan; complexity and file size per phase from
-      `scripts/structure-scan.sh` (repo-wide and advisory today); a bundle-size or latency budget
-      command run by `build-verifier-agent`, which is where backend Apdex is measured.
+- [ ] **Structure readings per phase.** Complexity and file size per phase from
+      `scripts/structure-scan.sh` (repo-wide and advisory today).
+- [ ] **A budget command.** A bundle-size or latency budget command run by
+      `build-verifier-agent`, which is where backend Apdex is measured.
 - [ ] **Facts about the test run (was Phase 63).** Diff coverage: coverage of the lines this phase
       wrote, the same scoping `context/affected-test-selection.md` applies to choosing tests, not
       a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
