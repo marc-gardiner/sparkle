@@ -1,0 +1,32 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3c, the verdict in the generated CI (docs/quality-programme-design.md § 34): each break switches off one piece of the sparkle-verdict job scripts/quality-ci.sh writes, one QC8/QC9 rule of its --check, one rule of scripts/quality-ci-verdict.sh (which task file, the resolved metadata branch, the exit code), the release tagger, ci-parity's skip of the job, or ignite showing the secret; the named test must go red.
+gen-pin-not-version	scripts/quality-ci.sh	PIN="v$VERSION"	PIN="v0.0.0"	tests/scripts/quality-ci.test
+gen-step-name-unpinned	scripts/quality-ci.sh	      - name: Sparkle at $PIN	      - name: Sparkle	tests/scripts/quality-ci.test
+gen-credentials-persist	scripts/quality-ci.sh	          persist-credentials: false	          persist-credentials: true	tests/scripts/quality-ci.test
+gen-base-ref-renamed	scripts/quality-ci.sh	          BASE_REF: \${{ github.base_ref }}	          BASE: \${{ github.base_ref }}	tests/scripts/quality-ci.test
+gen-mb-not-read	scripts/quality-ci.sh	  mb=$(mb_config_key metadata_branch < .sparkle/sparkle-config.md)	  mb=main	tests/scripts/quality-ci.test
+gen-mb-unchecked	scripts/quality-ci.sh	  case "$mb" in ""|-*|*[!A-Za-z0-9._/-]*) return 1 ;; esac	<EMPTY>	tests/scripts/quality-ci.test
+gen-no-mb-allowed	scripts/quality-ci.sh	  || die "no metadata_branch in .sparkle/sparkle-config.md	  || true "no metadata_branch in .sparkle/sparkle-config.md	tests/scripts/quality-ci.test
+gen-no-verdict-job	scripts/quality-ci.sh	  step setup setup; step test tests; step build build; step lint lint	  step setup setup; step test tests; step build build; step lint lint; return	tests/scripts/quality-ci.test
+qc8-no-job-ignored	scripts/quality-ci.sh	    fail "QC8 verdict   $F has no sparkle-verdict job	    true "QC8 verdict   $F has no sparkle-verdict job	tests/scripts/quality-ci.test
+qc8-fetch-ignored	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not check the project out	      || true "QC8 verdict   the sparkle-verdict job does not check the project out	tests/scripts/quality-ci.test
+qc8-secret-check-ignored	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not check that the	      || true "QC8 verdict   the sparkle-verdict job does not check that the	tests/scripts/quality-ci.test
+qc8-repository-ignored	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not check Sparkle out from	      || true "QC8 verdict   the sparkle-verdict job does not check Sparkle out from	tests/scripts/quality-ci.test
+qc8-token-ignored	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not check Sparkle out with token	      || true "QC8 verdict   the sparkle-verdict job does not check Sparkle out with token	tests/scripts/quality-ci.test
+qc8-verdict-run-ignored	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not run	      || true "QC8 verdict   the sparkle-verdict job does not run	tests/scripts/quality-ci.test
+qc8-mb-not-compared	scripts/quality-ci.sh	quality-ci-verdict.sh --ref $MB --base " \	quality-ci-verdict.sh --ref " \	tests/scripts/quality-ci.test
+qc9-stale-ignored	scripts/quality-ci.sh	    elif [ "$got" != "$PIN" ]; then	    elif false; then	tests/scripts/quality-ci.test
+qc9-no-pin-ignored	scripts/quality-ci.sh	      fail "QC9 pin       the sparkle-verdict job pins no	      true "QC9 pin       the sparkle-verdict job pins no	tests/scripts/quality-ci.test
+verdict-deleted-counts	scripts/quality-ci-verdict.sh	--no-renames --diff-filter=AM "$base_id...HEAD"	--no-renames --diff-filter=AMD "$base_id...HEAD"	tests/scripts/quality-ci-verdict
+verdict-two-dot	scripts/quality-ci-verdict.sh	--diff-filter=AM "$base_id...HEAD"	--diff-filter=AM "$base_id..HEAD"	tests/scripts/quality-ci-verdict
+verdict-any-path	scripts/quality-ci-verdict.sh	 -- '.sparkle/tasks/*.md')	)	tests/scripts/quality-ci-verdict
+verdict-one-no-task	scripts/quality-ci-verdict.sh	  1) TASK=(--task "$tasks")	  1) TASK=()	tests/scripts/quality-ci-verdict
+verdict-ref-unresolved	scripts/quality-ci-verdict.sh	quality-profile.sh" --ref "$ref_id"	quality-profile.sh" --ref "$REF"	tests/scripts/quality-ci-verdict
+verdict-exit-swallowed	scripts/quality-ci-verdict.sh	exit $?	exit 0	tests/scripts/quality-ci-verdict
+verdict-no-base-allowed	scripts/quality-ci-verdict.sh	  || die "base branch '$BASE' not found	  || true "base branch '$BASE' not found	tests/scripts/quality-ci-verdict
+parity-verdict-listed	scripts/ci-parity.sh	  if (skipjob) next	<EMPTY>	tests/scripts/ci-parity
+parity-skip-everywhere	scripts/ci-parity.sh	gen = (FILENAME ~ /(^|\/)sparkle-quality-[^\/]*$/)	gen = 1	tests/scripts/ci-parity
+tag-moves	.github/scripts/release-tag.sh	  printf 'release-tag: %s is already tagged — nothing to do\n' "$tag"	  git push -qf origin "HEAD:refs/tags/$tag"; printf 'release-tag: %s is already tagged — nothing to do\n' "$tag"	tests/github/release-tag
+tag-version-unchecked	.github/scripts/release-tag.sh	[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die	true || die	tests/github/release-tag
+tag-unreadable-origin-as-missing	.github/scripts/release-tag.sh	    *) die "cannot read origin's tags" ;;	    *) return 1 ;;	tests/github/release-tag
+tag-workflow-read-only	.github/workflows/release-tag.yml	  contents: write	  contents: read	tests/github/release-tag
+ignite-secret-not-shown	context/ignite/quality-topology.md	  gh secret set SPARKLE_TOKEN	  (the secret)	tests/context/ignite-ci

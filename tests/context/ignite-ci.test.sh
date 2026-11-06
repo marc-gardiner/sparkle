@@ -51,6 +51,14 @@ t "§ 4 asks once, and a no writes nothing and says how to run it later"
   expect_out '- **N** → write nothing.'
   expect_out '/sparkle:ignite again to be asked again.'
 
+t "§ 4 shows the secret the verdict job needs before it asks (§ 34)"
+  OUTPUT=$(section "$QT" '^## 4[.]' '^## 5[.]')
+  expect_out 'gh secret set SPARKLE_TOKEN'
+  expect_out 'read-only **Contents** access to `marc-gardiner/sparkle`'
+  secret=$(printf '%s\n' "$OUTPUT" | grep -n 'gh secret set SPARKLE_TOKEN' | head -1 | cut -d: -f1)
+  ask=$(printf '%s\n' "$OUTPUT" | grep -n '? \[y/N/edit\]' | head -1 | cut -d: -f1)
+  [ -n "$secret" ] && [ -n "$ask" ] && [ "$secret" -lt "$ask" ] && _ok || _no "the secret must be shown before the question ($secret, $ask)"
+
 t "§ 4 writes only on yes, then checks what it wrote"
   expect_out '1. Run the same command without `--out`, so it writes into `.github/workflows/`'
 
@@ -98,6 +106,9 @@ t "the final summary has a line for the workflow"
 
 proj=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
 prev=$(mktemp -d "$TEST_TMP/preview.XXXXXX")
+# The generator reads the metadata branch the verdict job runs on (§ 34).
+mkdir -p "$proj/.sparkle"
+printf 'metadata_branch: main\n' > "$proj/.sparkle/sparkle-config.md"
 
 t "a preview in a temporary folder is the same file a yes writes"
   OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev" --setup "npm ci" --test "npm test" 2>&1 \
