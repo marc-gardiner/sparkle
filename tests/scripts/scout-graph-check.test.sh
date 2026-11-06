@@ -523,15 +523,15 @@ expect_exit 0
 expect_no_out "G16"
 
 t "G16: a dimension enforced with no checker fails the plan, with QT8's reason"
-qtopo '  - id: latency
+qtopo '  - id: availability-slo
     mode: enforce'
 run_guard --root "$r3" --quality "$Q" "$(graph "$r3" "$GOOD3")"
 expect_exit 1
-expect_out "G16 quality   $Q: QT8 enforce   latency"
+expect_out "G16 quality   $Q: QT8 enforce   availability-slo"
 expect_out "not the graph"
 
 t "G16: every problem in quality.md is its own G16 line"
-qtopo '  - id: latency
+qtopo '  - id: availability-slo
     mode: enforce
   - id: no-such-dimension
     mode: off'
@@ -541,11 +541,11 @@ expect_out "VERDICT: FAIL (2 problem(s))"
 
 t "G16: with no --quality, the project's own .sparkle/quality.md is read"
 r2=$(mk_project)
-printf '```yaml\ndimensions:\n  - id: latency\n    mode: enforce\n```\n' > "$r2/.sparkle/quality.md"
+printf '```yaml\ndimensions:\n  - id: availability-slo\n    mode: enforce\n```\n' > "$r2/.sparkle/quality.md"
 run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
 ")"
 expect_exit 1
-expect_out "G16 quality   $r2/.sparkle/quality.md: QT8 enforce   latency"
+expect_out "G16 quality   $r2/.sparkle/quality.md: QT8 enforce   availability-slo"
 
 t "G16: drift mode does not read the topology"
 run_guard --root "$r2" --drift login-form "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")

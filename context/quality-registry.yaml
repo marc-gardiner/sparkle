@@ -20,6 +20,7 @@
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
 # `off`; two (technique-breadth, licence-compliance) name a checker, the rest have none yet.
+# latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
 # path still belongs to one dimension only: the validator fails a path two entries both list.
@@ -126,12 +127,14 @@ dimensions:
 
   # Two standards for two surfaces: Apdex for a service, Core Web Vitals for a UI
   # (docs/nfr-quality-dimensions-design.md § 3.5). The default threshold is the Apdex one.
+  # The checker reads the Apdex half, from a command the project declares; T is read from the
+  # standard, `T=<n>ms` (docs/quality-programme-design.md § 35). Core Web Vitals wait for Wave 4.
   - id: latency
     family: performs-and-scales
     asks: "Does it respond fast enough for the people and systems that use it?"
     applies_when: [ui, api]
     evidence: tier0
-    checker: []
+    checker: [scripts/latency-apdex.sh]
     default_standard: "Apdex Technical Specification 1.1 (service, T=300ms); Core Web Vitals LCP/INP/CLS as of 2024 (UI)"
     default_mode: off
     cadence: per-phase

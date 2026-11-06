@@ -76,7 +76,7 @@ SPEC
 # names its quality.md with --quality, or runs in an empty directory, so the result never
 # depends on a .sparkle/quality.md the test happens to run beside. The dimensions used are
 # facts about the shipped registry: accessibility has a checker and defaults to off,
-# code-security is enforced by default, latency has no checker (so it can only be advise),
+# code-security is enforced by default, latency is off by default (so advise is a raise that needs no criterion),
 # privacy defaults to off.
 
 # mk_quality <entries> -- a quality.md whose dimensions: list holds <entries>. Sets QF.

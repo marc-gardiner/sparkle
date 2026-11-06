@@ -1,0 +1,31 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.8.0, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 35): latency's reading, backend Apdex from a declared command.
+sat-excludes-t	scripts/latency-apdex.sh	{ if ($0 + 0 <= T) s++;	{ if ($0 + 0 < T) s++;	tests/scripts/latency-apdex
+tol-excludes-4t	scripts/latency-apdex.sh	else if ($0 + 0 <= 4 * T) t++;	else if ($0 + 0 < 4 * T) t++;	tests/scripts/latency-apdex
+tolerating-full-weight	scripts/latency-apdex.sh	h=$(( (200 * (2 * s + tol) + 2 * n) / (4 * n) ))	h=$(( (200 * (2 * s + 2 * tol) + 2 * n) / (4 * n) ))	tests/scripts/latency-apdex
+truncates-not-rounds	scripts/latency-apdex.sh	h=$(( (200 * (2 * s + tol) + 2 * n) / (4 * n) ))	h=$(( (200 * (2 * s + tol)) / (4 * n) ))	tests/scripts/latency-apdex
+one-is-not-1.00	scripts/latency-apdex.sh	if [ "$h" -ge 100 ]; then v="1.00"	if [ "$h" -gt 100 ]; then v="1.00"	tests/scripts/latency-apdex
+no-small-group-mark	scripts/latency-apdex.sh	if [ "$n" -lt 100 ]; then ts="$ts]*"	if [ "$n" -lt 1 ]; then ts="$ts]*"	tests/scripts/latency-apdex
+any-line-is-a-time	scripts/latency-apdex.sh	!/^[0-9]+([.][0-9]+)?$/ { printf "BAD	/^NEVER$/ { printf "BAD	tests/scripts/latency-apdex
+zero-samples-scored	scripts/latency-apdex.sh	[ "$n" -gt 0 ] || uncovered	[ "$n" -ge 0 ] || uncovered	tests/scripts/latency-apdex
+exit-code-ignored	scripts/latency-apdex.sh	if [ "$rc" -ne 0 ]; then	if false; then	tests/scripts/latency-apdex
+no-watchdog	scripts/latency-apdex.sh	( sleep "$TIMEOUT"; : > "$flag";	( sleep 60; : > "$flag";	tests/scripts/latency-apdex
+timeout-not-named	scripts/latency-apdex.sh	[ ! -e "$flag" ] || fail_kept	true || fail_kept	tests/scripts/latency-apdex
+stderr-is-samples	scripts/latency-apdex.sh	exec bash -c "$cmds") > "$out" 2> "$err" < /dev/null &	exec bash -c "$cmds") > "$out" 2>&1 < /dev/null &	tests/scripts/latency-apdex
+runs-when-off	scripts/latency-apdex.sh	  enforce|advise) ;;	  enforce|advise|off) ;;	tests/scripts/latency-apdex
+tsx-not-ui	scripts/latency-apdex.sh	*.jsx|*.tsx|*.vue	*.jsx|*.vue	tests/scripts/latency-apdex
+html-not-ui	scripts/latency-apdex.sh	*.html|*.htm|*.css	*.htm|*.css	tests/scripts/latency-apdex
+no-api-still-runs	scripts/latency-apdex.sh	answer 0 "skipped — the phase touches no API surface and no UI file (	: "(	tests/scripts/latency-apdex
+placeholder-is-a-command	scripts/latency-apdex.sh	$0 !~ /^[[:space:]]*(#|\[|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/latency-apdex
+many-commands-run	scripts/latency-apdex.sh	[ "$ncmd" -eq 1 ] || fail_kept	true || fail_kept	tests/scripts/latency-apdex
+stale-record-read	scripts/latency-apdex.sh	[ "$rec_head" = "$HEAD_ID" ] \	true \	tests/scripts/latency-apdex
+read-ignores-samples	scripts/latency-apdex.sh	sed -n '/^samples:$/,$p' "$REC" | sed 1d > "$samples"	: > "$samples"	tests/scripts/latency-apdex
+t-glued-to-word	scripts/lib/apdex.sh	=~ (^|[^A-Za-z0-9_])T=	=~ ()T=	tests/scripts/latency-apdex
+t-twice-allowed	scripts/lib/apdex.sh	if [ "$n" -gt 1 ]; then	if false; then	tests/scripts/latency-apdex
+t-zero-allowed	scripts/lib/apdex.sh	if [ "$t" -lt 1 ]; then	if false; then	tests/scripts/latency-apdex
+no-qt10	scripts/quality-topology-check.sh	&& ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then	&& false; then	tests/scripts/latency-apdex
+file-standard-ignored	scripts/quality-topology-check.sh	[ "$known" = 1 ] && STD_OF[$id]="$std"	:	tests/scripts/latency-apdex
+proposed-for-ui	scripts/quality-topology-check.sh	{ [ "$id" != latency ] || [[ ",$PROPOSE," == *",api,"* ]]; }	true	tests/scripts/latency-apdex
+no-checker	context/quality-registry.yaml	    checker: [scripts/latency-apdex.sh]	    checker: []	tests/scripts/latency-apdex
+threshold-exclusive	scripts/quality-evidence.sh	exit !(m + 0 >= t + 0)	exit !(m + 0 > t + 0)	tests/scripts/latency-apdex
+reading-not-from-script	scripts/quality-evidence.sh	latency_reading; [ -n "$R" ]	M=1.00; [ -n "$R" ]	tests/scripts/latency-apdex
+dropped-verifier-read	scripts/quality-evidence.sh	if [ -n "${DROP[verifier]+x}" ]; then	if false; then	tests/scripts/latency-apdex

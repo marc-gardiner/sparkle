@@ -518,7 +518,7 @@ t "write: quality.md's advise, n/a, off and threshold override all appear, and t
   run_qe --quality "$Q" "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - latency | off | none | - | 0.85 | not covered — off in quality.md"
+  expect_out "    - latency | off | scripts/latency-apdex.sh | - | 0.85 | not covered — off in quality.md"
   expect_out "    - llm-security | n/a | context/lenses/llm-security.md | - | - | skipped — the product makes no model calls"
   expect_out "    - accessibility | advise | agents/e2e-walker-agent.md | - | 0 | not covered — no per-phase reading is recorded for it yet"
   expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 3 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto"
