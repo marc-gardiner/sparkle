@@ -129,3 +129,35 @@ t "BUG-158 control: a quoted run value with no comment matches"
   run_cmd bash "$PARITY" --workflows "$wf" --ran "npm test" --ran "npm run lint"
   expect_exit 0
   expect_out "ci: 0 of 2 workflow command(s) not run by Step 7"
+
+# --- BUG-160 ---------------------------------------------------------------------------
+# `--propose <surfaces>` with no `--covered` -- the call context/ignite/quality-topology.md
+# makes whenever the probe printed `covered: (none)` -- reaches `${#COV_BY[@]}` on an
+# associative array that was declared but never assigned. Under `set -u` that is an unbound
+# variable: bash abandons the whole top-level `if` block before its `exit 0` and carries on
+# with the next command, the file check. So the "ready to paste" proposal is followed by the
+# effective-topology summary and a VERDICT line, and the exit code is the file check's: 1 when
+# the current directory's .sparkle/quality.md fails, although --propose "reads no quality.md".
+# Came in with --covered (7a9b638); the existing tests assert substrings, which the extra lines
+# do not disturb.
+
+t "BUG-160: --propose with no --covered prints only the proposal and ignores the cwd's quality.md"
+if ! bug_gate BUG-160; then
+  d=$(mktemp -d "$TEST_TMP/prop.XXXXXX")
+  mkdir -p "$d/.sparkle"
+  printf 'dimensions:\n  - id: nope\n    mode: enforce\n' > "$d/.sparkle/quality.md"
+  OUTPUT=$(cd "$d" && bash "$TOPO" --propose ui 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "  - id: accessibility"
+  expect_no_out "VERDICT"
+  expect_no_out "unbound variable"
+fi
+
+t "BUG-160 control: with --covered the same call prints only the proposal"
+  d=$(mktemp -d "$TEST_TMP/prop.XXXXXX")
+  mkdir -p "$d/.sparkle"
+  printf 'dimensions:\n  - id: nope\n    mode: enforce\n' > "$d/.sparkle/quality.md"
+  OUTPUT=$(cd "$d" && bash "$TOPO" --propose ui --covered diff-coverage=.coveragerc 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "  - id: accessibility"
+  expect_no_out "VERDICT"
