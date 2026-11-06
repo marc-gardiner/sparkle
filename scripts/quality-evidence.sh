@@ -118,7 +118,9 @@ LOCATE_AWK='
 function kv(line, key,   s) {
   if (!match(line, "[{ ,]" key ":[[:space:]]*[^,}]*")) return "\001"
   s = substr(line, RSTART + 1, RLENGTH - 1)
-  sub("^" key ":[[:space:]]*", "", s); sub(/[[:space:]]+$/, "", s)
+  sub("^" key ":[[:space:]]*", "", s)
+  sub(/[[:space:]]+#.*$/, "", s)   # a trailing YAML comment, as step10-memory.md draws one (BUG-150)
+  sub(/[[:space:]]+$/, "", s)
   return s
 }
 function put(field, v) { if (v != "\001") print "F\t" field "\t" v }
@@ -340,10 +342,12 @@ phase_files() {
   PHASE_READ=1
   dir=$(cd "$(dirname "$TASK")" && pwd)
   PHASE_ROOT=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { PHASE_ROOT=""; return 0; }
-  while IFS= read -r f; do
+  # NUL-separated, as commit-guard C7 reads them: with git's default core.quotePath a
+  # non-ASCII name comes back quoted and octal-escaped, and names no file (BUG-153).
+  while IFS= read -r -d '' f; do
     [ -n "$f" ] && PHASE_REL+=("$f")
-  done < <({ git -C "$PHASE_ROOT" diff --name-only HEAD 2>/dev/null
-             git -C "$PHASE_ROOT" ls-files --others --exclude-standard 2>/dev/null; } | tr -d '\r' | sort -u)
+  done < <({ git -C "$PHASE_ROOT" diff -z --name-only HEAD 2>/dev/null
+             git -C "$PHASE_ROOT" ls-files -z --others --exclude-standard 2>/dev/null; } | sort -zu)
 }
 
 # lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
@@ -578,19 +582,28 @@ fi
 np="${#PHASES[@]}"
 if [ "$np" -eq 1 ] && [ "${PHASES[0]}" = - ]; then scope="no-spec task"; else scope="$np phase(s)"; fi
 printf -- '- **Quality** — %s dimension(s), %s, from each phase'"'"'s evidence lines (`scripts/quality-evidence.sh`):\n' "${#IDS[@]}" "$scope"
+MISSING=()
 for id in "${IDS[@]}"; do
   case "${MODE_L[$id]}" in advise) label="advise, does not block" ;; *) label="${MODE_L[$id]}" ;; esac
   IFS=$'\x1e' read -ra parts <<< "${STR[$id]}"
-  first="" same=1 joined=""
+  first="" same=1 joined="" nparts=0
   for p in "${parts[@]}"; do
     [ -n "$p" ] || continue
+    nparts=$((nparts + 1))
     pph="${p%%$'\x1f'*}" ps="${p#*$'\x1f'}"
     if [ -z "$first" ]; then first="$ps"; elif [ "$ps" != "$first" ]; then same=0; fi
     joined+="${joined:+; }$(where_of "$pph"): $ps"
   done
-  if [ "$same" = 1 ]; then
-    out="$first"; [ "${#parts[@]}" -gt 1 ] && out+=", every phase"
+  # "every phase" only when the dimension has a line in every phase of the task, not just in
+  # every phase it appears in; a phase with lines but none for it is Not covered (BUG-159).
+  if [ "$same" = 1 ] && [ "$nparts" -eq "$np" ]; then
+    out="$first"; [ "$np" -gt 1 ] && out+=", every phase"
   else out="$joined"; fi
+  miss=""
+  for ph in "${PHASES[@]}"; do
+    [ -n "${SEEN[$ph:$id]+x}" ] || miss+="${miss:+, }$(where_of "$ph")"
+  done
+  [ -z "$miss" ] || MISSING+=("- \`$id\` — no evidence line in $miss.")
   printf '  - `%s` (%s) — %s — %s\n' "$id" "$label" "${CHK_L[$id]}" "$out"
 done
 
@@ -602,6 +615,7 @@ for k in "${NCKEYS[@]+"${NCKEYS[@]}"}"; do
   if [ -n "${NC_PH[$k]}" ]; then printf -- '- `%s` — %s (%s).\n' "$id" "$reason" "${NC_PH[$k]}"
   else printf -- '- `%s` — %s.\n' "$id" "$reason"; fi
 done
+for m in "${MISSING[@]+"${MISSING[@]}"}"; do printf '%s\n' "$m"; done
 if [[ "$OFFN" =~ ^[0-9]+$ ]] && [ "$OFFN" -gt 0 ]; then
   printf -- '- %s other dimensions — off by default, not named in quality.md.\n' "$OFFN"
 fi
