@@ -1776,6 +1776,28 @@ planner… [that] fires mid-flight when the evidence is freshest", gets cheaper 
       Dimension 2 flows nowhere. Aggregate Dimension 2 across tasks (a `git log` over
       `.sparkle/reflection/`, the same proxy style as Phase 22's git archaeology) so a recurring
       ecosystem complaint surfaces as a roadmap item instead of dying one reflection at a time.
+- [ ] **Sparkle finds its own inefficiencies and workarounds, and they reach Sparkle** (Marc,
+      2026-11-06: "the reflection behaviours of Sparkle during the closing phase or otherwise
+      should identify inefficiencies and workarounds such that Sparkle itself can self
+      improve"). Widens the item above in four ways:
+      - **Every task, not only an optional reflection.** `/sparkle:verify`'s capture and
+        `/sparkle:close` run on every task; `/sparkle:reflect` is optional. The finding belongs
+        in the path every task takes.
+      - **From recorded facts, not the model's rating** (Lens 6, Ground). Dimension 2's tool
+        and subagent tables are filled in by the model today. Most of what is needed is
+        already on disk, written by scripts and hooks: the dispatch log (re-dispatches, a
+        worker dispatched twice), fix-loop iteration logs, Scout's budget and estimate misses
+        (`scripts/scout-misses.sh`), guard exits, C8's re-dispatch, and token use per agent
+        (`scripts/closeout-usage.sh`).
+      - **Workarounds, named.** A session doing by hand what a step should have done, a gate
+        re-run until it passed, a step skipped or dropped late, a script's output edited
+        instead of the script being fixed, a check bypassed. Each is a sign that Sparkle's
+        own design is in the way.
+      - **Back to Sparkle.** Each finding carries the Sparkle version and the step or file it
+        is about, and is collected across tasks (and across projects) somewhere this repo's
+        roadmap work reads, not left in the project's `.sparkle/` folder. How it travels
+        (a file Marc collects, or an issue on this repo after a human says yes; never sent
+        without one) is the first decision to settle.
 
 ### Standing rule
 
