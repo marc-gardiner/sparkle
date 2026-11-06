@@ -343,3 +343,31 @@ t "project root that is not a directory: exit 2"
   S=$(mk_stub 0 "$PASS_OUT")
   run_gate "$S" "$TEST_TMP/no-such-project"
   expect_exit 2
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# --- BUG-157 ---------------------------------------------------------------------------
+# The universe_path line is matched with the bold optional on each side of the key, so
+# `- **universe_path:** universe/main` (the colon inside the bold) opts in. The value was then
+# everything after the first colon, `** universe/main`, and the gate refused the build with
+# "universe '** universe/main' does not exist". Whether nsm-validate is installed does not
+# matter: the cases only assert the closing `**` is not read as part of the path.
+
+t "BUG-157: '**universe_path:** <path>' is read as <path>"
+  d=$(mktemp -d "$TEST_TMP/sg157.XXXXXX")
+  mkdir -p "$d/.sparkle" "$d/universe/main"
+  printf -- '- **universe_path:** universe/main\n' > "$d/.sparkle/sparkle-config.md"
+  : > "$d/universe/main/rule.r1.md"
+  run_cmd bash "$SPEC_GATE" --presence "$d"
+  expect_no_out "** universe/main"
+  expect_no_out "does not exist"
+
+t "BUG-157 control: '**universe_path**: <path>' is read as <path>"
+  d=$(mktemp -d "$TEST_TMP/sg157.XXXXXX")
+  mkdir -p "$d/.sparkle" "$d/universe/main"
+  printf -- '- **universe_path**: universe/main\n' > "$d/.sparkle/sparkle-config.md"
+  : > "$d/universe/main/rule.r1.md"
+  run_cmd bash "$SPEC_GATE" --presence "$d"
+  expect_no_out "does not exist"

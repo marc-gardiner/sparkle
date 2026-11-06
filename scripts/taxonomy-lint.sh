@@ -67,6 +67,17 @@ trim_ws() {
   printf '%s' "$s"
 }
 
+# vb_is_placeholder <Verified by value> — 0 when it names no checker and gives no reason: a bare
+# n/a in any case, or a placeholder (TBD, TODO, TBA, unknown, none, -, ?, ...), once surrounding
+# bold, backticks, quotes and a trailing full stop are taken off. `n/a — <reason>` is not one,
+# in any case (BUG-155).
+VB_PLACEHOLDER_RE='^(n/a[[:space:]]*(—|-|:)?[[:space:]]*|tbd|todo|tba|unknown|none|-+|\?+)$'
+vb_is_placeholder() {
+  local v
+  v=$(printf '%s\n' "${1,,}" | sed -E 's/^[*`"'\''[:space:]]+//; s/[*`"'\''[:space:].]+$//')
+  [ -z "$v" ] || [[ "$v" =~ $VB_PLACEHOLDER_RE ]]
+}
+
 # applicability_hint <token> <feature-type> <n> — names the AC prefixes actually
 # legal in this Work Item Type, derived from the allow-list and the applicability
 # map rather than a fixed suggestion. A prefix added to the taxonomy shows up in
@@ -427,10 +438,10 @@ if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
         add "${CRIT_AC_LINE[c]}" ERROR T-005 "(no **Verified by** for $d)" \
           "**Verified by**: <the checker or command> | n/a — <reason>" \
           "Name what checks $d (its checkers are in context/quality-registry.yaml), or say why it does not apply to this task."
-      elif [[ "$vb" =~ ^n/a[[:space:]]*(—|-|:)?[[:space:]]*$ ]]; then
+      elif vb_is_placeholder "$vb"; then
         add "$vbl" ERROR T-005 "**Verified by**: $vb" \
           "n/a — <reason>" \
-          "Say why $d does not apply to this task; a bare n/a hides the reason a reviewer needs."
+          "Say why $d does not apply to this task; a bare n/a hides the reason a reviewer needs, and so does a placeholder such as TBD."
       fi
     done
 

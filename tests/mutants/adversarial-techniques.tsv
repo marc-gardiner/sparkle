@@ -1,7 +1,7 @@
 # id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/adversarial-techniques.sh and the Technique: field of scripts/adversarial-guard.sh (Phase 87 Wave 1a).
 never-fires	scripts/adversarial-techniques.sh	if [ -n "$FIRED" ]; then	if false; then	tests/scripts/adversarial-techniques
 always-fires	scripts/adversarial-techniques.sh	if [ -n "$FIRED" ]; then	if true; then	tests/scripts/adversarial-techniques
-uncommitted-ignored	scripts/adversarial-techniques.sh	diff --no-color --no-ext-diff --no-renames -U0 "$BASE" --)	diff --no-color --no-ext-diff --no-renames -U0 "$BASE" HEAD --)	tests/scripts/adversarial-techniques
+uncommitted-ignored	scripts/adversarial-techniques.sh	diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --no-renames -U0 "$BASE" --)	diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --no-renames -U0 "$BASE" HEAD --)	tests/scripts/adversarial-techniques
 untracked-ignored	scripts/adversarial-techniques.sh	  done <<< "$UNTRACKED"	  done <<< ""	tests/scripts/adversarial-techniques
 removed-lines-ignored	scripts/adversarial-techniques.sh	!header && path != "" && /^[-+]/ {	!header && path != "" && /^[+]/ {	tests/scripts/adversarial-techniques
 hunk-header-read-as-content	scripts/adversarial-techniques.sh	/^@@/ { header = 0; next }	/^@@/ { header = 0; print path "\t" $0; next }	tests/scripts/adversarial-techniques

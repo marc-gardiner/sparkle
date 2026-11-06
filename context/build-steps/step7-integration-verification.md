@@ -237,7 +237,8 @@ request itself is ROADMAP.md Phase 93's.
 
 **Check if user journey document exists:**
 ```
-IF .sparkle/design/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout):
+IF .sparkle/design/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout),
+   not counting a match that belongs to a longer task slug (${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md § Journey designs):
     → Load the acceptance criteria section
     → Verify each "MUST" criterion
     → Report which criteria pass/fail
