@@ -802,3 +802,11 @@ def test_bug258_control_a_task_branch_alone_keeps_its_slug(tmp_path):
     subprocess.run(git + ["commit", "-qm", "base"], cwd=repo, check=True, capture_output=True)
     subprocess.run(["git", "branch", "task/branch-only"], cwd=repo, check=True, capture_output=True)
     assert ctm.known_task_slugs(["branch-only", "not-a-task"], repo) == ["branch-only"]
+
+
+def test_bug258_an_is_meta_event_is_not_scanned_for_slugs():
+    # The repo filter in main() would drop this example slug too; this pins the
+    # isMeta skip on its own.
+    events = [_meta_prompt("→ Branch: task/login-button (off origin/main)\n"),
+              _assistant("Committed on `task/login-form`.")]
+    assert ctm.extract_task_slugs(events) == ["login-form"]
