@@ -9,8 +9,9 @@
 #   Exit 2  usage error
 #
 # /sparkle:close (phase-gates.md, close check 2) and /sparkle:verify (Step 0.2) ask this
-# about `verify`. The answer comes only from Scout's graph, wherever it is (the checked
-# commit's tree, the metadata branch, then the chore/sparkle-admin tip), never from a line
+# about `verify`. The answer comes only from Scout's graph, wherever it is (the metadata
+# branch, then the chore/sparkle-admin tip; never the checked commit's own tree, which the
+# task branch could have rewritten -- bug hunt 2026-11-06, BUG-104), never from a line
 # in the task file: a human approved the graph (scripts/scout-graph-check.sh makes a
 # dropped `verify` need that approval), while a task-file line is whatever was last typed
 # there. There is no flag to say "treat it as dropped".
