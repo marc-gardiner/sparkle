@@ -39,7 +39,8 @@
 #   G8 budget        est_context_tokens is at or under the model's budget:
 #                    `context_budget_<model>` in sparkle-config.md, default
 #                    400000 (40% of the 1M window every 5.5 model has —
-#                    https://platform.claude.com/docs/en/about-claude/models/overview)
+#                    https://platform.claude.com/docs/en/about-claude/models/overview).
+#                    A budget that is set but is not a whole number is exit 2
 #   G9 floor         est_context_tokens is at least measured_tokens; a session
 #                    that must read its files cannot use less than their size
 #   G10 measured     measured_tokens, dependents and covering_tests equal what
@@ -136,6 +137,8 @@ fi
 
 # shellcheck source=lib/taxonomy-sets.sh
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
+# shellcheck source=lib/metadata-branch.sh
+. "$SCRIPT_DIR/lib/metadata-branch.sh"
 taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_STEPS SCOUT_QUALITY_STEPS \
   SCOUT_MODELS SCOUT_EFFORTS || exit 2
 
@@ -172,12 +175,16 @@ done < <(parse)
 [ "$N" -gt 0 ] || [ "$NOFM" = 1 ] || fail "G1 tasks      no tasks: the frontmatter has no non-empty 'tasks:' list"
 
 # list_items <inline-list> — one item per line; nothing for []. Returns 1 when
-# the value is not an inline list at all.
+# the value is not an inline list at all. One pair of matching quotes is taken
+# off each item: `["src/a.ts"]` is YAML's quoted spelling of `[src/a.ts]`, and a
+# path that kept its quotes measured as a new, 0-token file and passed G10
+# (bug hunt 2026-11-06, BUG-201).
 list_items() {
   local v="$1"
   [[ "$v" == \[*\] ]] || return 1
   v="${v#[}"; v="${v%]}"
-  printf '%s' "$v" | tr ',' '\n' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | grep -v '^$' || true
+  printf '%s' "$v" | tr ',' '\n' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' \
+    | sed -E "s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/" | grep -v '^$' || true
   return 0
 }
 
@@ -192,15 +199,13 @@ trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[
 
 slug_of() { printf '%s' "${VAL[$1:slug]:-task $1}"; }
 
-# config_budget <model> — context_budget_<model> from the config, accepting the
-# template's `- **key**: value` and a plain `key: value`. Default when absent.
+# config_budget <model> — context_budget_<model> from the config, read by
+# lib/metadata-branch.sh's mb_config_count (the template's `- **key**: value` or a
+# plain `key: value`; quotes, a comment and `,`/`_` separators allowed). Default
+# when absent; exits 1 when it is set but is not a whole number (BUG-202).
 config_budget() {
-  local v=""
-  if [ -f "$CONFIG" ]; then
-    v=$(grep -E "^[[:space:]]*(-[[:space:]]*)?(\*\*)?context_budget_$1(\*\*)?[[:space:]]*:" "$CONFIG" \
-      | head -n 1 | sed -E 's/^[^:]*:[[:space:]]*//; s/[[:space:]#].*$//')
-  fi
-  if [ -n "$v" ] && is_int "$v"; then printf '%s' "$v"; else printf '%s' "$DEFAULT_BUDGET"; fi
+  [ -f "$CONFIG" ] || { printf '%s' "$DEFAULT_BUDGET"; return 0; }
+  mb_config_count "context_budget_$1" "$DEFAULT_BUDGET" < "$CONFIG"
 }
 
 # measure_total <task-index> — "tokens dependents tests" from scout-measure.sh.
@@ -218,6 +223,7 @@ if [ -n "$DRIFT" ]; then
   for ((i = 1; i <= N; i++)); do [ "${VAL[$i:slug]:-}" = "$DRIFT" ] && idx=$i; done
   [ -n "$idx" ] || die "no task with slug '$DRIFT' in $GRAPH"
   read -r now_t now_d now_c < <(measure_total "$idx")
+  [ -n "$now_t" ] || die "scout-measure.sh could not measure the files of '$DRIFT'"
   rec_t="${VAL[$idx:measured_tokens]:-0}"
   is_int "$rec_t" || rec_t=0
   if [ "$rec_t" -gt 0 ]; then pct=$(( (now_t - rec_t) * 100 / rec_t )); else pct="n/a"; fi
@@ -280,7 +286,7 @@ for ((i = 1; i <= N; i++)); do
   # G8 / G9: budget and floor.
   est="${VAL[$i:est_context_tokens]:-}"
   if is_int "$est" && taxonomy_in_list "${VAL[$i:model]:-}" SCOUT_MODELS; then
-    budget=$(config_budget "${VAL[$i:model]}")
+    budget=$(config_budget "${VAL[$i:model]}")       || die "context_budget_${VAL[$i:model]} in $CONFIG is set but is not a whole number"
     [ "$est" -le "$budget" ] \
       || fail "G8 budget     $s: est_context_tokens $est is over the ${VAL[$i:model]} budget of $budget — split the task"
   fi
@@ -416,6 +422,10 @@ for ((i = 1; i <= N; i++)); do
     && is_int "${VAL[$i:covering_tests]:-x}" || continue
   [ -n "$(list_items "${VAL[$i:files]:-}" 2>/dev/null)" ] || continue
   read -r now_t now_d now_c < <(measure_total "$i")
+  if [ -z "$now_t" ]; then
+    fail "G10 measured  $s: scout-measure.sh could not measure its files (its message is above)"
+    continue
+  fi
   for pair in "measured_tokens:$now_t" "dependents:$now_d" "covering_tests:$now_c"; do
     f="${pair%%:*}"; now="${pair#*:}"
     [ "${VAL[$i:$f]}" = "$now" ] \
