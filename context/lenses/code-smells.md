@@ -67,5 +67,5 @@ Fix: Use a named constant
 ## Result
 
 The completion signal's `Lens results:` line gives `code_smells: <N>`, the number of findings
-tagged `code-smells`, of any severity, in either mode (`0` when none); the build session copies
-it into the Trust Ledger as `standards.code_smells`.
+tagged `code-smells`, of any severity, in either mode (`0` when none);
+`scripts/quality-evidence.sh` reads it from the report the hook keeps.

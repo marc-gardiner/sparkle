@@ -56,4 +56,4 @@ The completion signal's **Observability Summary** block comes from this section.
 The completion signal's `Lens results:` line gives `observability: pass` or `blocking-<N>` (its
 Blockers) under `enforce`, and `observability: <N>`, the number of findings tagged
 `observability`, under `advise`, and `observability: n/a` when the change touches no service
-code; the build session copies it into the Trust Ledger as `standards.observability`.
+code; `scripts/quality-evidence.sh` reads it from the report the hook keeps.

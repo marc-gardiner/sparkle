@@ -212,7 +212,7 @@ t "a file named like a manifest but not in the table is not a dependency change"
   run_scan
   expect_out "licence: skipped — no dependency change"
 
-# --- .NET (docs/quality-programme-design.md § 41) --------------------------------------
+# --- .NET (docs/quality-programme-design.md § 40) --------------------------------------
 # The table's .NET names are patterns (`*.csproj`), matched against a file's own name.
 
 t ".NET: a changed project file in a subfolder is a dependency change, and --needs-sbom names it"

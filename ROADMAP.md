@@ -3455,12 +3455,6 @@ Precondition: Wave 2.
       other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). **Waits for
       Wave 3b item 1b** (order agreed 2026-11-06: the dependency audit first, then 1b, then flake
       detection).
-- [ ] **Evidence lines read the lens values from the stored report.** `scripts/quality-evidence.sh`
-      takes each lens dimension's reading from the Trust Ledger, which the session copies by hand
-      from the agent's `Lens results:` line (Step 8a). Since 19.7.0 the report itself is on disk
-      (§ 28), so the script could read the last standards report of the phase directly and drop
-      the model's copy. The report check it waited for is built (19.8.0,
-      `docs/quality-programme-design.md` § 32), so the line it reads agrees with the findings.
 - [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
       shrinking": the TODO/FIXME count and the files over the size limit, read as a trend. Its
       first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`

@@ -27,7 +27,7 @@
 # It runs only when the phase changed a dependency file: a manifest or lockfile named in the
 # first two columns of sbom-init.md's table, anywhere in the repo, changed since HEAD (tracked or
 # untracked, as scripts/quality-evidence.sh's phase files are). A name there with a `*` is a
-# pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 41).
+# pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 40).
 #
 # Usage:
 #   licence-scan.sh [--quality <quality.md>] <repo>
