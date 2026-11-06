@@ -110,6 +110,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.9.0] - 2026-11-06
+
+A project can now hold its dependencies to a licence allow-list. Turn `licence-compliance` on in
+`.sparkle/quality.md` with `standard: "allow-list: MIT, Apache-2.0"`, and every phase that
+changes a manifest or lockfile gets a reading: how many dependencies carry a licence the list
+does not allow, counted by a script from a CycloneDX SBOM the verifier builds. A dependency with
+no licence data counts as a violation unless the list excepts it by name, with a reason.
+`/sparkle:ignite` now recommends every dimension that is off by default, has a checker and fits
+the project, licence-compliance among them when it finds a package manifest. Off by default: a
+project that does not opt in sees no change.
+
+### Added
+
+- **`scripts/licence-scan.sh`, licence-compliance's checker.** It reads every component of the
+  SBOM at `.sparkle/.local/licence/sbom.cdx.json` and checks its licence against the allow-list:
+  `OR` passes when either side is allowed, `AND` only when both are, `A WITH E` when `A WITH E`
+  or `A` is listed, ids match case-insensitively, and no licence data or an expression that does
+  not parse is a violation. `; except <package> — <reason>` clears one package. It runs only when
+  a dependency file changed since HEAD (`skipped — no dependency change` otherwise); no SBOM, a
+  stale one, no jq or no usable allow-list reads `not covered — <why>`, never a pass.
+  `--needs-sbom` tells the verifier whether to build an SBOM and where. The shared reader of
+  sbom-init.md's table and the allow-list parser are `scripts/lib/licence.sh`.
+  `tests/scripts/licence-scan.test.sh`, `tests/mutants/licence-scan.tsv`.
+  `docs/quality-programme-design.md` § 31. ROADMAP.md Phase 87 Wave 3a.
+- **The verifier builds the SBOM (build Step 7.4b).** `build-verifier-agent` runs
+  `licence-scan.sh --needs-sbom` with the materialized `quality.md` and, only when it says so,
+  builds the SBOM with the tool `context/ignite/sbom-init.md`'s table names. It returns an `sbom:`
+  line, report-only.
+- **QT9 and `--standard` in `scripts/quality-topology-check.sh`.** QT9 checks licence-compliance's
+  allow-list when the dimension is enforce or advise: SPDX-shaped ids, at least one, no
+  `NOASSERTION` or `NONE`, and well-formed exceptions. `--standard <id>` prints a dimension's
+  effective standard, which the scan reads.
+- **A `dependencies` surface** in taxonomy://QUALITY_DIMENSIONS: the project declares
+  third-party dependencies in a manifest sbom-init.md's table names. Ignite detects it from the
+  probe's `manifest:` lines.
+
+### Changed
+
+- **Ignite recommends what can be checked.** `quality-topology-check.sh --propose` recommends
+  every dimension that is off by default, has a checker, a target (a unit) and a per-phase
+  reading, and fits the project (it applies to every project, or to a detected surface), as
+  `enforce` under a comment saying why. Today that is licence-compliance with a package manifest,
+  whose proposal carries an empty allow-list that QT9 refuses until the human fills it in. A
+  dimension that fits with no checker, no target, or only a CI reading (technique-breadth;
+  accessibility, until Wave 3b item 1b) is listed as "not yet checkable" (was "nothing checks them
+  yet, so they stay off"; now "nothing measures them against a target yet"). `--propose ""` is legal when no surface is detected.
+- **licence-compliance in the registry:** `applies_when: [dependencies]`, `checker:
+  [scripts/licence-scan.sh]`, `default_standard: "allow-list:"`, `cadence: per-phase`, `unit:
+  count`, `threshold: "0"`, `direction: lower`. `default_mode` stays `off`.
+- **`scripts/quality-evidence.sh` reads licence-compliance itself**, by running the scan, as it
+  reads naming-glossary (§ 27).
+- **sbom-init.md's table gains a Lockfiles column**, the one list of dependency files.
+
 ## [19.8.1] - 2026-11-06
 
 A task commit can no longer choose which branch Scout's approved plan, or the naming glossary,

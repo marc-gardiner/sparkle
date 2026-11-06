@@ -91,16 +91,22 @@ If **Y**: continue.
 From Discovery's `ECOSYSTEM ===` manifests, map to the ecosystem's own SBOM tool
 (§ 3.2 — "whatever standard tool that ecosystem has"):
 
-| Manifest | Ecosystem | Tool | Run |
-|---|---|---|---|
-| `package.json` | Node | `npm sbom` (npm ≥9, no install) — else `@cyclonedx/cyclonedx-npm` | `npm sbom --sbom-format cyclonedx --sbom-type application` |
-| `pyproject.toml` / `requirements.txt` / `setup.py` | Python | `cyclonedx-py` (`cyclonedx-bom` package) | `cyclonedx-py <mode matching the manifest found> -o sbom.cdx.json` |
-| `go.mod` | Go | `cyclonedx-gomod` | `cyclonedx-gomod mod -json -output sbom.cdx.json` |
-| `Cargo.toml` | Rust | `cargo-cyclonedx` | `cargo cyclonedx --format json`, then rename the emitted `<pkg>.cdx.json` |
-| `pom.xml` | Java/Maven | `cyclonedx-maven-plugin` (Maven resolves it on the fly, no install step) | `mvn org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom`, then copy `target/bom.json` |
-| `build.gradle` | Java/Gradle | `cyclonedx-gradle-plugin` | **Needs a one-time plugin declaration in `build.gradle` this step will not make on its own** (an outward-facing build-file edit is beyond init's remit here) — print the plugin snippet and the doc link, then skip this ecosystem's SBOM for now |
-| `Gemfile` | Ruby | `cyclonedx-ruby` | `cyclonedx-ruby -p . -o sbom.cdx.json` |
-| `composer.json` | PHP | `cyclonedx-php-composer` | `composer CycloneDX:make-sbom --output-format=JSON --output-file=sbom.cdx.json` |
+| Manifest | Lockfiles | Ecosystem | Tool | Run |
+|---|---|---|---|---|
+| `package.json` | `package-lock.json` / `npm-shrinkwrap.json` / `yarn.lock` / `pnpm-lock.yaml` | Node | `npm sbom` (npm ≥9, no install) — else `@cyclonedx/cyclonedx-npm` | `npm sbom --sbom-format cyclonedx --sbom-type application` |
+| `pyproject.toml` / `requirements.txt` / `setup.py` | `poetry.lock` / `uv.lock` / `pdm.lock` | Python | `cyclonedx-py` (`cyclonedx-bom` package) | `cyclonedx-py <mode matching the manifest found> -o sbom.cdx.json` |
+| `go.mod` | `go.sum` | Go | `cyclonedx-gomod` | `cyclonedx-gomod mod -json -output sbom.cdx.json` |
+| `Cargo.toml` | `Cargo.lock` | Rust | `cargo-cyclonedx` | `cargo cyclonedx --format json`, then rename the emitted `<pkg>.cdx.json` |
+| `pom.xml` | — | Java/Maven | `cyclonedx-maven-plugin` (Maven resolves it on the fly, no install step) | `mvn org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom`, then copy `target/bom.json` |
+| `build.gradle` | `gradle.lockfile` | Java/Gradle | `cyclonedx-gradle-plugin` | **Needs a one-time plugin declaration in `build.gradle` this step will not make on its own** (an outward-facing build-file edit is beyond init's remit here) — print the plugin snippet and the doc link, then skip this ecosystem's SBOM for now |
+| `Gemfile` | `Gemfile.lock` | Ruby | `cyclonedx-ruby` | `cyclonedx-ruby -p . -o sbom.cdx.json` |
+| `composer.json` | `composer.lock` | PHP | `cyclonedx-php-composer` | `composer CycloneDX:make-sbom --output-format=JSON --output-file=sbom.cdx.json` |
+
+**This table is read by more than this step.** `build-verifier-agent` builds a phase's SBOM for
+licence-compliance with the same Tool and Run columns, and `scripts/licence-scan.sh` reads the
+first two columns (through `scripts/lib/licence.sh`): a change to any file named there is a
+dependency change. Keep the backticks and the `| Manifest | Lockfiles |` header; the script
+refuses a table it cannot read (`docs/quality-programme-design.md` § 31).
 
 **More than one manifest detected** (a polyglot or mono-repo root): ask which one to treat as
 primary —
