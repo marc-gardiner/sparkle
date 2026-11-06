@@ -124,7 +124,7 @@ t "BUG-256 control: with a working interpreter the session log is written"
   if [ -n "$found" ]; then _ok; else _no "expected a session log ($OUTPUT)"; fi
 
 # --- BUG-266 ---------------------------------------------------------------------------
-# tools/context-status-line/context-poller.sh lines 136-140 delete every
+# tools/context-status-line/context-poller.sh lines 28-32 delete every
 # `claude-session-*` file in $TMPDIR older than 120 minutes. That file is
 # status-helper.sh's fallback start time (lines 101-103): written once when the session
 # is first seen, never touched again. So two hours into any session whose polls are not
