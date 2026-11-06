@@ -75,7 +75,7 @@ warnings.
 **macOS's bash 3.2 is not in CI either.** Some scripts are written for it (`scripts/commit-guard.sh`,
 `scripts/reference-guard.sh`, `scripts/structure-scan.sh`, the hooks) and many use bash 4's
 `declare -A`. `scripts/quality-lenses.sh` refuses below bash 4 (exit 2), so commit-guard's C7
-fails there instead of passing. Set `SPARKLE_OLD_BASH` to a bash older than 4 and the cases in
+and C8 (whose `scripts/standards-report-check.sh` runs the loader) fail there instead of passing. Set `SPARKLE_OLD_BASH` to a bash older than 4 and the cases in
 `tests/scripts/quality-lenses.test.sh` and `tests/scripts/commit-guard.test.sh` that need one run
 it; unset, they print `skip`. Docker's `bash:3.2` image carries one at `/usr/local/bin/bash` (add
 bash 5, git and jq with `apk add`, and run the suite with bash 5).
