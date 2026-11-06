@@ -18,14 +18,14 @@ You are **run-and-report only**. You do **not** decide whether the phase passes 
 ## Input Context
 Your dispatch prompt provides:
 - **worktree path** — the feature-branch checkout to run in (use absolute paths / `--prefix` / `-C`, never `cd &&`).
-- **verify commands** — the project's test command (from `standards.md` § Test Execution Strategy) and its build and lint commands (from `technology.md` § Development Commands). If a command is not supplied, discover it from `package.json`/`Makefile` scripts; if a category genuinely does not exist for this project, mark it `n/a` (not `FAIL`).
+- **verify commands** — the project's test command (from `standards.md` § Test Execution Strategy) and its build and lint commands (from `technology.md` § Development Commands), or a coverage command and report path in place of the test command. If a command is not supplied, discover it from `package.json`/`Makefile` scripts; if a category genuinely does not exist for this project, mark it `n/a` (not `FAIL`).
 - **scope hint** (optional) — files/areas this phase changed, to identify which failures are phase-relevant vs pre-existing.
 - **spec config** — path to the materialized `sparkle-config.md` the spec check reads (`step7-integration-verification.md` Step 7.4). Always supplied; the script decides whether the project opted in.
 - **quality** — path to the materialized `quality.md` the SBOM and latency steps read (Steps 7.4b and 7.4c), or `none`.
 - **task file** — the task file's path in the worktree (`.sparkle/tasks/<slug>.md`).
 
 ## Procedure
-1. Run **tests**, **build**, and **lint**. These are independent — run build and lint concurrently where possible.
+1. Run **tests**, **build**, and **lint**. These are independent — run build and lint concurrently where possible. When the dispatch gives a **coverage command and report path** in place of the test command, run the tests as `bash ${CLAUDE_PLUGIN_ROOT}/scripts/diff-coverage.sh --run '<coverage command>' --report <report path> <worktree path>`: its exit code and output are the test command's, and its last line, `coverage: …`, is your `coverage:` line (`step7-integration-verification.md` Step 7.1).
 2. **Preserve output, don't drown in it** (this is the whole point of isolating it here): tee each command's full output to a log under `.claude-logs/` and read back only the summary + failing lines. Never paste full logs into your return.
 3. For any failures, capture: the failing test/rule names, the file:line, and a one-line cause. Distinguish **phase-relevant** failures from **pre-existing repo debt** (note the latter separately — it does not fail the phase, but report it).
 4. Run the **spec check**, alongside build and lint: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config <spec config> <worktree path>`, teed to `.claude-logs/` like the others. Copy its last line — it starts `spec:` — into your return verbatim, and its exit code. Do not interpret it: the script has already mapped `nsm-validate`'s result, and `n/a` means the project has no universe, which is normal.
@@ -43,6 +43,7 @@ verdict: PASS | FAIL
 tests:  PASS|FAIL|n/a  (<passed>/<total>, <suites> suites)   cmd: <command>
 build:  PASS|FAIL|n/a                                          cmd: <command>
 lint:   PASS|FAIL|n/a                                          cmd: <command>
+coverage: <diff-coverage.sh's last line, minus its "coverage: " prefix | n/a>
 spec:   <spec-gate.sh's last line, minus its "spec: " prefix>   exit: <0|1|2>
 ci:     <ci-parity.sh's last line, minus its "ci: " prefix>
 ci_not_run:                     # its `not run:` lines, verbatim (omit when none)
@@ -56,4 +57,4 @@ preexisting_failures:           # failures unrelated to this phase (informationa
 logs: <paths under .claude-logs/ for full output>
 ```
 
-`verdict: PASS` iff tests + build + lint each PASS or n/a **and** there are no phase-relevant failures. `spec` is reported beside `verdict`, never folded into it — the dispatching session makes the spec gate decision (Step 7.4), so a `verdict: PASS` next to `spec: FAIL` is a correct return, not a contradiction. `ci` never changes `verdict` either: a workflow command you did not run is a fact for the human, not a failure. Nor does `sbom`: the licence reading is `scripts/quality-evidence.sh`'s, at Step 10, from the file you wrote. Nor does `latency`: its reading is `scripts/quality-evidence.sh`'s too, from the record the script kept. Pre-existing repo debt does not flip the verdict to FAIL — surface it under `preexisting_failures` and let the dispatching session decide. When in doubt about whether a failure is phase-caused, list it under `phase_failures` (fail-safe toward surfacing).
+`verdict: PASS` iff tests + build + lint each PASS or n/a **and** there are no phase-relevant failures. `spec` is reported beside `verdict`, never folded into it — the dispatching session makes the spec gate decision (Step 7.4), so a `verdict: PASS` next to `spec: FAIL` is a correct return, not a contradiction. `ci` never changes `verdict` either: a workflow command you did not run is a fact for the human, not a failure. Nor does `sbom`: the licence reading is `scripts/quality-evidence.sh`'s, at Step 10, from the file you wrote. Nor does `latency`: its reading is `scripts/quality-evidence.sh`'s too, from the record the script kept. Nor does `coverage`. Pre-existing repo debt does not flip the verdict to FAIL — surface it under `preexisting_failures` and let the dispatching session decide. When in doubt about whether a failure is phase-caused, list it under `phase_failures` (fail-safe toward surfacing).

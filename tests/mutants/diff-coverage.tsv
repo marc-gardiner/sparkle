@@ -1,0 +1,30 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.8.0, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 36): diff-coverage is read by scripts/diff-coverage.sh from an LCOV or Cobertura report against the phase's changed lines, and scripts/quality-evidence.sh reads what its --run kept.
+lcov-zero-count-covered	scripts/diff-coverage.sh	"\t" ((p[2] + 0 > 0) ? 1 : 0); next	"\t" 1; next	tests/scripts/diff-coverage
+cob-zero-hits-covered	scripts/diff-coverage.sh	((hits + 0 > 0) ? 1 : 0)	1	tests/scripts/diff-coverage
+non-executable-counted	scripts/diff-coverage.sh	for (k = 1; k <= n; k++) if ((hit SUBSEP ls[k]) in exe) { tot++;	for (k = 1; k <= n; k++) { tot++;	tests/scripts/diff-coverage
+whole-file-counted	scripts/diff-coverage.sh	if git -C "$ROOT" cat-file -e "HEAD:$f" 2>/dev/null; then	if false; then	tests/scripts/diff-coverage
+hunk-length-ignored	scripts/diff-coverage.sh	if (index(s, ",")) { c = substr(s, index(s, ",") + 1) + 0;	if (index(s, ",")) { c = 1;	tests/scripts/diff-coverage
+ratio-rounded	scripts/diff-coverage.sh	q = int(got * 10000 / tot)	q = int(got * 10000 / tot + 0.5)	tests/scripts/diff-coverage
+none-listed-read	scripts/diff-coverage.sh	if (!listed && nmiss) {	if (0) {	tests/scripts/diff-coverage
+any-file-is-source	scripts/diff-coverage.sh	if (!nh) { if (ext(P) in exts) {	if (!nh) { if (1) {	tests/scripts/diff-coverage
+ambiguous-guessed	scripts/diff-coverage.sh	if (nh > 1) { print "ambiguous in report: " P;	if (0) { print "ambiguous in report: " P;	tests/scripts/diff-coverage
+source-not-joined	scripts/diff-coverage.sh	else for (s = 1; s <= ns; s++) cand[i, ++k] = rel(norm(src[s] "/" p))	else cand[i, ++k] = rel(p)	tests/scripts/diff-coverage
+sparkle-counted	scripts/diff-coverage.sh	case "$f" in .sparkle/*) continue ;; esac	case "$f" in .sparkle-none/*) continue ;; esac	tests/scripts/diff-coverage
+backslash-kept	scripts/diff-coverage.sh	  gsub(/\\/, "/", p)	<EMPTY>	tests/scripts/diff-coverage
+lcov-truncated-read	scripts/diff-coverage.sh	END { if (bad) exit; if (insec) print	END { if (bad) exit; if (0) print	tests/scripts/diff-coverage
+cob-truncated-read	scripts/diff-coverage.sh	else if (!closed) print	else if (0) print	tests/scripts/diff-coverage
+da-not-checked	scripts/diff-coverage.sh	if (p[1] !~ /^[0-9]+$/ || p[2] !~ /^-?[0-9]+([.][0-9]+)?$/) {	if (0) {	tests/scripts/diff-coverage
+da-outside-section	scripts/diff-coverage.sh	if (!insec) { print "E\tline " NR ": DA outside an SF section"	if (0) { print "E\tline " NR ": DA outside an SF section"	tests/scripts/diff-coverage
+cob-hits-not-checked	scripts/diff-coverage.sh	if (!incls || num !~ /^[0-9]+$/ || hits !~ /^[0-9]+$/) {	if (!incls || num !~ /^[0-9]+$/) {	tests/scripts/diff-coverage
+lcov-crlf-kept	scripts/diff-coverage.sh	{ sub(/\r$/, "") }	<EMPTY>	tests/scripts/diff-coverage	only:linux
+failed-command-read	scripts/diff-coverage.sh	if [ "$CMD_RC" -ne 0 ]; then NOTE=	if false; then NOTE=	tests/scripts/diff-coverage
+stale-report-read	scripts/diff-coverage.sh	elif [ "$before" != absent ] && ! [ "$RPATH" -nt "$stamp" ]	elif false && ! [ "$RPATH" -nt "$stamp" ]	tests/scripts/diff-coverage
+run-exit-swallowed	scripts/diff-coverage.sh	    exit "$CMD_RC"	    exit 0	tests/scripts/diff-coverage
+kept-any-head	scripts/diff-coverage.sh	if [ "$first" != "head: $HEAD_ID" ]; then	if [ -z "$first" ]; then	tests/scripts/diff-coverage
+qe-reading-not-read	scripts/quality-evidence.sh	else coverage_reading; fi	else M=1; fi	tests/scripts/diff-coverage
+qe-ratio-lower-better	scripts/quality-evidence.sh	exit !(m + 0 >= t + 0)	exit !(m + 0 <= t + 0)	tests/scripts/diff-coverage
+qe-drop-ignored	scripts/quality-evidence.sh	if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped	if false; then R="skipped — verifier dropped	tests/scripts/diff-coverage
+qe-note-dropped	scripts/quality-evidence.sh	[ -z "$DC_NOTE" ] || NOTE=	[ -n "$DC_NOTE" ] || NOTE=	tests/scripts/diff-coverage
+qe-not-covered-reworded	scripts/quality-evidence.sh	"coverage: skipped — "?*|"coverage: not covered — "?*)	"coverage: skipped — "?*)	tests/scripts/diff-coverage
+registry-no-checker	context/quality-registry.yaml	    checker: [scripts/diff-coverage.sh]	    checker: []	tests/scripts/diff-coverage
+registry-threshold	context/quality-registry.yaml	    threshold: "0.8"	    threshold: "0.5"	tests/scripts/diff-coverage

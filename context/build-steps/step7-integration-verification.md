@@ -50,6 +50,23 @@ cargo test             # Rust
 Integration tests and their prerequisites (services up, database seeded, env vars) are
 recorded in the same section; run them per what it says rather than assuming.
 
+**With `diff-coverage` on, the coverage command is the test command** (one run, not two;
+`docs/quality-programme-design.md` § 36). Before dispatching, read the dimension's mode:
+
+```bash
+Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective ${Q:+"$Q"} | awk -F'\t' '$1 == "diff-coverage" { print $2 }'
+```
+
+When it prints `enforce` or `advise` and `.sparkle/technology.md` § Development Commands §
+Coverage records a command and a `Report:` path, pass those two in place of the test command.
+The verifier runs the command through `scripts/diff-coverage.sh --run`, whose exit code is the
+test result, and returns its `coverage:` line. The script keeps that reading for this HEAD, and
+Step 10's evidence script reads it from there (`--kept`), so nothing is copied by hand. The
+reading never gates Step 7 and starts no fix loop; under `enforce` a reading below the
+threshold reads `fail` on the evidence line, which the human sees at the phase gate. With the
+dimension off, or no coverage command recorded, run the plain test command as before.
+
 **If test regressions found:**
 1. Spawn the TDD Agent with the failing tests (`Trigger: Step 7 regression`)
 2. Agent must fix without breaking other tests
@@ -335,6 +352,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | CI parity | any | Report-only (Step 7.4a) |
 | SBOM | any | Report-only (Step 7.4b); read at Step 10 |
 | Latency | any | Report-only (Step 7.4c); read at Step 10 |
+| Coverage | any | Report-only here; Step 10's evidence line (Step 7.1) |
 | Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 
 **If any verification fails after max iterations:**

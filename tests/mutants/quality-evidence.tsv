@@ -11,7 +11,7 @@ bad-field-written	scripts/quality-evidence.sh	if [ "${#ERRS[@]}" -gt 0 ]; then	i
 process-integrity-not-pending	scripts/quality-evidence.sh	process-integrity) C=scripts/commit-guard.sh; R=pending; return 0 ;;	process-integrity) C=scripts/commit-guard.sh; R=pass; M=yes; return 0 ;;	tests/scripts/quality-evidence
 defaults-not-listed	scripts/quality-evidence.sh	if [ "$src" != named ] && [ "$base" = off ]; then OFF=	if [ "$src" != named ]; then OFF=	tests/scripts/quality-evidence
 named-off-hidden	scripts/quality-evidence.sh	if [ "$src" != named ] && [ "$base" = off ]; then OFF=	if [ "$base" = off ]; then OFF=	tests/scripts/quality-evidence
-off-count-zero	scripts/quality-evidence.sh	"$ind" "$OFF"; } > "$ins"	"$ind" 0; } > "$ins"	tests/scripts/quality-evidence
+off-count-zero	scripts/quality-evidence.sh	"$ind" "$OFF"	"$ind" 0	tests/scripts/quality-evidence
 topology-failure-ignored	scripts/quality-evidence.sh	if [ "$rc" -ne 0 ]; then	if false; then	tests/scripts/quality-evidence
 rewrite-allowed	scripts/quality-evidence.sh	[ "$HASQ" = 0 ] || fail_now	true || fail_now	tests/scripts/quality-evidence
 inserted-after-gate	scripts/quality-evidence.sh	insert_at "$GATE" 0 "$ins"	insert_at "$GATE" 1 "$ins"	tests/scripts/quality-evidence
