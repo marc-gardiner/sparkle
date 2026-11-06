@@ -267,7 +267,8 @@ t "quality: the probe writes nothing into the repo"
 # Each case asserted the correct behaviour of a defect that was still there,
 # so it was red until its fix landed; each keeps its BUG id and a control.
 
-probe_in() { OUTPUT=$(cd "$1" && bash "$PROBE" 2>&1); STATUS=$?; }
+# probe_run <repo> -- runs the whole probe there; sets OUTPUT to all of it and STATUS to its exit code.
+probe_run() { OUTPUT=$(cd "$1" && bash "$PROBE" 2>&1); STATUS=$?; }
 
 # ---------------------------------------------------------------------------
 # BUG-255  templates/sparkle-probe.sh lines 156-160 find "an OpenAPI document" by the regex
@@ -293,7 +294,7 @@ t "BUG-255: a package.json depending on the swagger package is not an OpenAPI do
     "express": "^4.18.2"
   }
 }'
-  probe_in "$repo"
+  probe_run "$repo"
   expect_no_out "surface: api package.json"
   expect_no_out "covered: api-compatibility package.json"
 
@@ -303,7 +304,7 @@ t "BUG-255: a root swagger: settings block in a YAML file is not an OpenAPI docu
   enabled: true
   path: /docs
 replicaCount: 2'
-  probe_in "$repo"
+  probe_run "$repo"
   expect_no_out "surface: api deploy/values.yaml"
   expect_no_out "covered: api-compatibility deploy/values.yaml"
 
@@ -316,7 +317,7 @@ t "BUG-255 control: a real OpenAPI JSON and a Swagger 2.0 YAML are still found"
   write_file "$repo" legacy.yml 'swagger: "2.0"
 info:
   title: Legacy'
-  probe_in "$repo"
+  probe_run "$repo"
   expect_out "surface: api spec/petstore.json"
   expect_out "covered: api-compatibility legacy.yml"
 
@@ -335,6 +336,6 @@ t "BUG-255: an openapi field nested below the root is not an OpenAPI document"
   write_file "$repo" deploy/chart.yaml 'docs:
   openapi: 3.0.0
   swagger: "2.0"'
-  probe_in "$repo"
+  probe_run "$repo"
   expect_no_out "surface: api fixtures/specs.json"
   expect_no_out "surface: api deploy/chart.yaml"
