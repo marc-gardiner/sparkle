@@ -17,7 +17,8 @@
 
 set -euo pipefail
 
-REPO_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+# From the script's own place, not git: tests/mutants.sh runs it in an unpacked copy with no .git.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if ! command -v claude >/dev/null 2>&1; then
   echo "hello-world-check.sh: 'claude' CLI not found on PATH" >&2
