@@ -28,7 +28,7 @@ fi
 # which prints "Python was not found" (bug hunt 2026-11-06, BUG-212).
 PY=""
 for c in python3 python; do
-  "$c" -c 'import sys; assert sys.version_info[0] == 3' >/dev/null 2>&1 && { PY=$c; break; }
+  "$c" -c 'import sys; assert sys.version_info[0] == 3' </dev/null >/dev/null 2>&1 && { PY=$c; break; }
 done
 if [ -z "$PY" ]; then
   echo "hello-world-check.sh: Python 3 not found (tried python3, python)" >&2

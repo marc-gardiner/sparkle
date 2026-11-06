@@ -237,7 +237,7 @@ step_of() {
     done < <(printf '%s\n' "$task" | awk -f "$SCRIPT_DIR/lib/task-phases.awk")
     [ "$real" = 1 ] || { printf 'plan'; return; }
     # A design file is <slug>-*, and the longest task slug that prefixes its name owns it
-    # (context/slug-rules.md § Design Files): login-form-sso-architecture.md is login-form's,
+    # (context/slug-rules.md § Journey and design files): login-form-sso-architecture.md is login-form's,
     # never login's (bug hunt 2026-11-06, BUG-203).
     if [ "$design" = 1 ] && ! is_dropped "$dropped" design && ! git -C "$ROOT" ls-tree --name-only "$b" .sparkle/design/ 2>/dev/null \
          | sed 's#.*/##' | awk -v p="$s-" -v others="$(longer_slugs "$s")" '

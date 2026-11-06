@@ -45,7 +45,7 @@ to every subagent in its dispatch prompt.
 ```
 
 Which task a design file belongs to when one slug prefixes another (`login`, `login-form`):
-`${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Design Files.
+`${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files.
 
 ## Prerequisites
 
