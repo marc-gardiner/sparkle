@@ -110,6 +110,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.12.0] - 2026-11-06
+
+The readability-complexity evidence line is now a number a script produced. The evidence script
+runs the structure scanner on the phase's own changed files and counts the ones the phase made
+too long, or gave too many imports: pushed over the limit, or already over and made bigger. It
+used to copy the standards agent's own count of its findings. Touching an old big file without
+growing it does not count, so a phase is measured on what it did, not on what it inherited.
+
+### Added
+
+- **`scripts/structure-scan.sh --per-file <ref> [--] <path>...`.** Measures only the paths given,
+  each at `<ref>` and on disk, through the same awk pass as the repo-wide scan (now one function,
+  `measure_files`). A source file that is not a test counts when the change took it over
+  `--source-line-limit` (default 500), or it was over and grew; the same for imports against a
+  new constant, `IMPORT_LIMIT` (15). A file counts once. It prints the two limits,
+  `FILES_MEASURED`, `COUNTED_FILES` and a `FILE=` line per file saying which limit, and exits 1
+  when a file counts, so the caller can cross-check. Deleted files, tests and docs are not
+  measured. `docs/quality-programme-design.md` § 33.
+- **`tests/scripts/quality-evidence-structure.test.sh`**, 23 cases in fresh repos, 20 `--per-file`
+  cases in `tests/scripts/structure-scan.test.sh`, and `tests/mutants/structure-readings.tsv`,
+  which breaks each rule.
+
+### Changed
+
+- **readability-complexity's reading is the scanner's `COUNTED_FILES`, from the evidence script's
+  own run.** `scripts/quality-evidence.sh` runs `structure-scan.sh --per-file HEAD` over the files
+  changed since HEAD (tracked and untracked, less `.sparkle/` and deleted files: § 27's list,
+  now one function, `phase_kept`, both script readings use) and names `scripts/structure-scan.sh`
+  as the checker. No changed source file is `skipped`; a scan that could not run or whose exit
+  code disagrees with its count is `not covered`. It runs even when Scout dropped the standards
+  step. The registry lists the script beside the lens, and the entry's `evidence` is `tier0`. The
+  dimension stays `advise` by default. § 33.
+- **The agent's readability count is no longer copied.** The ledger's `readability_complexity`
+  field is gone from build Step 8a's note, Step 10's block, the no-spec block and the task
+  template, and the evidence script no longer reads it; an old ledger that has it is not
+  refused. The lens still reviews, and says its count is not the reading. The agent's
+  `Lens results:` line keeps the key (§ 28).
+- **The health score's import penalty reads `IMPORT_LIMIT`.** Same number, same output: `HEALTH`
+  and `PENALTIES` print what they printed before.
+
 ## [19.11.0] - 2026-11-06
 
 Naming has one setting now: naming-glossary's mode in `.sparkle/quality.md`, like every other

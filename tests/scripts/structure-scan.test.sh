@@ -543,3 +543,165 @@ t "BUG-209: a touched path with a space is one HOTSPOTS token, percent-encoded"
   expect_out "src/my%20file.py"
   expect_out "src/core.py"
   expect_no_out "src/my file.py"
+
+# ---------------------------------------------------------------------------
+# --per-file: the phase's own files, at <ref> and now (docs/quality-programme-design.md § 33)
+# ---------------------------------------------------------------------------
+# readability-complexity's evidence line is this mode's COUNTED_FILES, run by
+# scripts/quality-evidence.sh on the phase's changed files with <ref> = HEAD. A file counts when
+# the change took it over a limit, or it was over already and the change made it bigger.
+
+# pf_repo -- a repo whose baseline commit holds src/big.py (600 lines), src/mid.py (400),
+# src/small.py (100) and src/fan.py (20 imports). Sets R.
+pf_repo() {
+  local i
+  R=$(mk_repo perfile)
+  lines_file "$R" src/big.py 600
+  lines_file "$R" src/mid.py 400
+  lines_file "$R" src/small.py 100
+  mkdir -p "$R/src"; : > "$R/src/fan.py"
+  i=1; while [ "$i" -le 20 ]; do printf 'import m%s\n' "$i" >> "$R/src/fan.py"; i=$((i + 1)); done
+  commit_all "$R" "per-file baseline"
+}
+run_pf() { run_scan "$R" --per-file HEAD -- "$@"; }
+# expect_file <enc path> <rest> -- the FILE line for <path> reads exactly <rest>.
+expect_file() {
+  local got; got=$(printf '%s\n' "$OUTPUT" | sed -n "s#^FILE=$1 ##p")
+  if [ "$got" = "$2" ]; then _ok; else _no "expected FILE=$1 $2, got '$got'" "$OUTPUT"; fi
+}
+
+t "per-file: a file the change took over the line limit counts, and the exit is 1"
+  pf_repo; lines_file "$R" src/mid.py 600
+  run_pf src/mid.py
+  expect_exit 1
+  expect_kv FILES_MEASURED 1
+  expect_kv COUNTED_FILES 1
+  expect_file src/mid.py "lines:400->600 imports:0->0 counts:lines"
+
+t "per-file: a file already over the limit that grew counts"
+  pf_repo; lines_file "$R" src/big.py 610
+  run_pf src/big.py
+  expect_exit 1
+  expect_kv COUNTED_FILES 1
+  expect_file src/big.py "lines:600->610 imports:0->0 counts:lines"
+
+t "per-file: a file over the limit that was touched but did not grow does not count"
+  pf_repo; lines_file "$R" src/big.py 590
+  printf 'changed\n' >> "$R/src/small.py"
+  run_pf src/big.py src/small.py
+  expect_exit 0
+  expect_kv FILES_MEASURED 2
+  expect_kv COUNTED_FILES 0
+  expect_file src/big.py "lines:600->590 imports:0->0 counts:-"
+
+t "per-file: a file over the limit rewritten at the same length does not count"
+  pf_repo; i=1; : > "$R/src/big.py"
+  while [ "$i" -le 600 ]; do printf 'other %s\n' "$i" >> "$R/src/big.py"; i=$((i + 1)); done
+  run_pf src/big.py
+  expect_exit 0
+  expect_kv COUNTED_FILES 0
+
+t "per-file: a file that grew but stays under the limit does not count"
+  pf_repo; lines_file "$R" src/small.py 500
+  run_pf src/small.py
+  expect_exit 0
+  expect_kv COUNTED_FILES 0
+  expect_file src/small.py "lines:100->500 imports:0->0 counts:-"
+
+t "per-file: imports past the limit count on their own, in a short file"
+  pf_repo; printf 'import extra\n' >> "$R/src/fan.py"
+  run_pf src/fan.py
+  expect_exit 1
+  expect_kv IMPORT_LIMIT 15
+  expect_kv COUNTED_FILES 1
+  expect_file src/fan.py "lines:20->21 imports:20->21 counts:imports"
+
+t "per-file: imports that grew but stay under the limit do not count"
+  pf_repo; imports_i=1
+  while [ "$imports_i" -le 15 ]; do printf 'import k%s\n' "$imports_i" >> "$R/src/small.py"; imports_i=$((imports_i + 1)); done
+  run_pf src/small.py
+  expect_exit 0
+  expect_kv COUNTED_FILES 0
+  expect_file src/small.py "lines:100->115 imports:0->15 counts:-"
+
+t "per-file: imports over the limit but not grown do not count"
+  pf_repo; printf 'x = 1\n' >> "$R/src/fan.py"
+  run_pf src/fan.py
+  expect_exit 0
+  expect_kv COUNTED_FILES 0
+
+t "per-file: a file the change took over both limits counts once"
+  pf_repo; lines_file "$R" src/mid.py 600
+  i=1; while [ "$i" -le 16 ]; do printf 'import n%s\n' "$i" >> "$R/src/mid.py"; i=$((i + 1)); done
+  run_pf src/mid.py
+  expect_kv COUNTED_FILES 1
+  expect_file src/mid.py "lines:400->616 imports:0->16 counts:lines,imports"
+
+t "per-file: a new untracked file is measured from nothing, and counts when it is over"
+  pf_repo; lines_file "$R" src/new.py 501
+  run_pf src/new.py
+  expect_exit 1
+  expect_file src/new.py "lines:0->501 imports:0->0 counts:lines"
+
+t "per-file: exactly at the limit is not over"
+  pf_repo; lines_file "$R" src/new.py 500
+  run_pf src/new.py
+  expect_exit 0
+  expect_kv COUNTED_FILES 0
+
+t "per-file: a deleted file, a test and a doc are not measured"
+  pf_repo; rm "$R/src/big.py"
+  lines_file "$R" tests/test_big.py 900
+  lines_file "$R" docs/long.md 900
+  run_pf src/big.py tests/test_big.py docs/long.md
+  expect_exit 0
+  expect_kv FILES_MEASURED 0
+  expect_kv COUNTED_FILES 0
+  expect_no_out "FILE="
+
+t "per-file: --source-line-limit moves the boundary"
+  pf_repo; lines_file "$R" src/small.py 201
+  run_scan "$R" --per-file HEAD --source-line-limit 200 -- src/small.py
+  expect_exit 1
+  expect_kv SOURCE_LINE_LIMIT 200
+  expect_kv COUNTED_FILES 1
+
+t "per-file: the limits default to 500 lines and 15 imports"
+  pf_repo
+  run_pf src/small.py
+  expect_kv SOURCE_LINE_LIMIT 500
+  expect_kv IMPORT_LIMIT 15
+
+t "per-file: a path with a space is one encoded FILE token"
+  pf_repo; lines_file "$R" "src/my file.py" 501
+  run_pf "src/my file.py"
+  expect_file "src/my%20file.py" "lines:0->501 imports:0->0 counts:lines"
+
+t "per-file: prints no repo-wide keys"
+  pf_repo
+  run_pf src/small.py
+  expect_no_out "HEALTH="
+  expect_no_out "LARGE_LIST="
+
+t "per-file usage: a ref that does not resolve exits 2"
+  pf_repo
+  run_scan "$R" --per-file no-such-ref -- src/small.py
+  expect_exit 2
+  expect_out "cannot resolve no-such-ref"
+
+t "per-file usage: a flag in --per-file's value position exits 2"
+  pf_repo
+  run_scan "$R" --per-file --source-line-limit 10
+  expect_exit 2
+  expect_out "requires a git ref"
+
+t "per-file usage: --per-file with --touched exits 2"
+  pf_repo
+  run_scan "$R" --per-file HEAD --touched HEAD~1..HEAD
+  expect_exit 2
+
+t "per-file control: without --per-file, a path after the repo is still refused"
+  pf_repo
+  run_scan "$R" src/small.py
+  expect_exit 2
+  expect_out "unexpected extra argument"
