@@ -529,7 +529,7 @@ TASK CLOSED
 Task: <slug>                            Status: COMPLETE (on PR)
 Close-out: .sparkle/completed/<slug>-closeout.md
 Learning consolidation: [N] rules updated / [M] merged or retired
-Futures ledger: health [N] ([+/-N] since last close-out)
+Futures ledger: [N] reading(s), [K] threshold(s) crossed
 Feature PR: [PR URL]  →  [pr_target]   (code + work-specific docs)
 [SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)
 Worktree: preserved; auto-removed at next discovery after merge
