@@ -238,24 +238,18 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
-    latency)
-      C=scripts/latency-apdex.sh
+    latency|diff-coverage)
+      # Both are read from what Step 7's verifier run kept for HEAD (§ 35, § 36).
+      if [ "$id" = latency ]; then C=scripts/latency-apdex.sh; else C=scripts/diff-coverage.sh; fi
       if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped: ${DROP[verifier]}"; return 0; fi
-      latency_reading; [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
+      if [ "$id" = latency ]; then latency_reading; else coverage_reading; fi
+      [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
     api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
     llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
     functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)
       C="context/lenses/$id.md"; step=standards; field="standards.${id//-/_}" ;;
     test-effectiveness) C=scripts/adversarial-guard.sh; step=adversarial; field=adversarial.guard ;;
     process-integrity) C=scripts/commit-guard.sh; R=pending; return 0 ;;
-    diff-coverage)
-      C=scripts/diff-coverage.sh
-      if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped: ${DROP[verifier]}"; return 0; fi
-      coverage_reading
-      if [ -z "$R" ]; then
-        if awk -v m="$M" -v t="$thr" 'BEGIN { exit !(m + 0 >= t + 0) }'; then R=pass; else R=fail; fi
-      fi
-      return 0 ;;
     *) return 1 ;;
   esac
   if [ -n "${DROP[$step]+x}" ]; then R="skipped — $step dropped: ${DROP[$step]}"; return 0; fi
@@ -329,7 +323,8 @@ compare() {
   else R=fail; fi
 }
 
-# ratio_compare <threshold> -- R from M for a higher-is-better ratio (latency's Apdex score):
+# ratio_compare <threshold> -- R from M for a higher-is-better ratio (latency's Apdex score,
+# diff-coverage's share of covered lines):
 # pass when the score, as reported to two decimals, is at least the threshold.
 ratio_compare() {
   if awk -v m="$M" -v t="$1" 'BEGIN { exit !(m + 0 >= t + 0) }'; then R=pass; else R=fail; fi
