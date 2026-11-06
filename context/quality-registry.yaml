@@ -19,8 +19,8 @@
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; three (technique-breadth, licence-compliance, and diff-coverage since § 36) name a
-# checker, the rest have none yet.
+# `off`; five (technique-breadth, licence-compliance, diff-coverage since § 36, and supply-chain
+# and tech-debt-freshness since § 38) name a checker, the rest have none yet.
 # latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
@@ -39,6 +39,10 @@
 #   Apdex Technical Specification 1.1 https://en.wikipedia.org/wiki/Apdex (links the Apdex Alliance spec, V11)
 #   Core Web Vitals (LCP, INP, CLS)   https://web.dev/articles/vitals (INP replaced FID in 2024)
 #   Google SRE book, ch. 4 SLOs       https://sre.google/sre-book/service-level-objectives/
+# Pinned 2026-11-06 (§ 38):
+#   OSV-Scanner 2 (2.7.0 then)        https://google.github.io/osv-scanner/output/ (exit codes, JSON)
+#   CVSS v3.1 rating scale            https://www.first.org/cvss/v3.1/specification-document (Table 14)
+#   deps.dev API v3                   https://docs.deps.dev/api/v3/ (GetPackage, isDefault)
 # The latency and availability thresholds are the examples docs/nfr-quality-dimensions-design.md
 # § 4 gives (Apdex 0.85, SLO 99.5%); they are Sparkle's defaults, not the standards' own.
 
@@ -296,18 +300,22 @@ dimensions:
     threshold: "0"
     direction: lower
 
+  # Read by scripts/dependency-audit.sh from one OSV-Scanner run over the project's lockfiles
+  # (docs/quality-programme-design.md § 38): the vulnerability groups at or above the standard's
+  # min-severity=<low|medium|high|critical>. Nightly, and nothing stores a scheduled reading
+  # until Wave 3b item 1b, so QT11 refuses enforce; advise reports it. Run by hand until then.
   - id: supply-chain
     family: protects-people-and-data
     asks: "Are its dependencies free of known vulnerabilities?"
     applies_when: [always]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/dependency-audit.sh]
+    default_standard: "OSV-Scanner v2, groups[].max_severity (a group's highest CVSS base score); min-severity=high (CVSS v3.1 rating scale: High is 7.0-8.9, Critical 9.0-10.0)"
     default_mode: off
     cadence: nightly
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   # The standard is the project's allow-list (docs/quality-programme-design.md § 31); its
   # default is the empty one /sparkle:ignite proposes, which QT9 refuses until it is filled.
@@ -574,18 +582,23 @@ dimensions:
     threshold: "0"
     direction: lower
 
+  # Its first half only, "are dependencies current": the npm and NuGet packages OSV-Scanner
+  # lists that are a major version or more behind deps.dev's default version, asked by
+  # scripts/lib/deps-dev.sh through scripts/dependency-audit.sh (§ 38). "Is known debt
+  # shrinking" (a TODO/FIXME and oversized-file trend) is still ROADMAP.md Phase 87 Wave 3a's
+  # tech-debt trend item, and adds its own checker. Nightly, so QT11 refuses enforce, as above.
   - id: tech-debt-freshness
     family: easy-to-change
     asks: "Are dependencies current, and is known debt shrinking?"
     applies_when: [always]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/lib/deps-dev.sh]
+    default_standard: "deps.dev API v3 GetPackage, npm and NuGet only: a package counts when its major version is below that of the version deps.dev marks isDefault"
     default_mode: off
     cadence: nightly
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: naming-glossary
     family: easy-to-change
