@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-29; § 28 is its first part, the report kept and tagged). What
+the At a glance table below (§§ 14-32; § 28 keeps the report and § 32 checks it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -48,6 +48,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 29 | The metadata branch's name comes from origin/HEAD (Wave 3a, decided 2026-11-06) | `metadata_branch:` is read from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never from the commit under check; with no `origin/HEAD`, no config there or no key, every reader fails closed and prints `git remote set-head origin --auto` (§ 29) |
 | 30 | The verdict in the generated CI (Wave 3c, decided 2026-11-06) | With no evidence line on the metadata branch or in `--task`, `--verdict` exits 0, "nothing measured yet — verdict not applied". The CI step itself waits on how Sparkle's scripts reach a runner (§ 30) |
 | 31 | Licence compliance, read from the SBOM (Wave 3a, decided 2026-11-06) | `scripts/licence-scan.sh` counts dependencies whose CycloneDX licence the `quality.md` allow-list does not allow, per phase when a dependency file changed; the verifier builds the SBOM. Ignite now recommends every off-by-default dimension that has a checker, a target and a per-phase reading, and fits (§ 31) |
+| 32 | The standards report check (Wave 3a, decided 2026-11-06) | `scripts/standards-report-check.sh` holds § 28's rules over the kept report; Step 8a runs it when the agent returns (one re-dispatch, then the human), and commit-guard C8 on the phase's last standards report. It also runs `glossary-lint.sh`, closing § 27's gap (§ 32) |
 
 ---
 
@@ -1232,7 +1233,7 @@ Decided 2026-11-05 (Marc):
   the agent running Step 1. When it does not, nothing blocks, but the evidence line now reads
   `fail`, and the human sees it at the phase gate. Comparing the agent's report with what the
   scripts found is ROADMAP.md Phase 87 Wave 3a's open item "A standards report agrees with
-  itself".
+  itself". Closed by § 32 (SR9): the report check runs the lint itself.
 - **D5. Mutants.** `tests/mutants/naming-from-script.tsv` breaks each rule above;
   `tests/scripts/quality-evidence-naming.test.sh` is the test that must go red.
 
@@ -1299,6 +1300,12 @@ subagent transcript `agent-<agentId>.jsonl`. If the pairing were wrong, the hook
 note instead of the report, and the second part's check would fail closed on a report with no
 `Lens results:` line. That is why the check waits for a live auto-mode run.
 
+**Proven, 2026-11-06.** The live auto-mode probe, 2026-11-06, plugin 19.7.0, settled it: the
+standards agent called SubagentHandback, the hook parked the message and moved it to
+`sparkle-reports/<slug>/<agentId>.md`, and the hand-back's `agent_id`, the Agent result's
+`agentId` and the subagent transcript's name were the same id. The stored file was the full
+report, not the note. The check is built on it (§ 32).
+
 **Each finding carries its lens.** Every finding in the report opens with one heading line,
 `### <Severity> · <tag> · <location> — <title>`, with the details beneath it, as before:
 
@@ -1336,7 +1343,7 @@ takes a whole number for those ten dimensions when the dimension is `advise`, me
 the threshold as any count is: a lens that found something reads `fail`, which an advise line
 never blocks on. It refuses `pass` or `blocking-<N>` there.
 
-**The second part, for the record** (not built). A script holds the rules. `scripts/commit-guard.sh`
+**The second part, for the record** (built in 19.8.0, § 32). A script holds the rules. `scripts/commit-guard.sh`
 runs it as C8 on the last standards report of the phase, and the session runs it when the agent
 returns, with one re-dispatch before escalating.
 
@@ -1644,3 +1651,91 @@ Further calls:
   a checker and a target but no row in the evidence script, so its line always reads `not
   covered`, and enforced it would fail the verdict the same way. It is listed as not yet
   checkable, and joins the recommendations when 1b records CI readings.
+
+## 32. The standards report check (decided 2026-11-06, Wave 3a)
+
+§ 28's second part. The hook keeps the standards agent's report; this section is the script that
+reads it. `scripts/standards-report-check.sh <worktree> <slug> [<ref>]` finds the last
+build-standards-agent dispatch of the phase in the dispatch log (as C7 finds it, through
+`scripts/lib/lens-block.sh`, which gains `lens_last_report` for its `report=` field), reads
+`<git common dir>/sparkle-reports/<slug>/<id>.md`, and holds § 28's rules. Three places run it:
+
+- **Build Step 8a, when the agent returns**, before the session reads the verdict. Exit 1: one
+  re-dispatch of the standards agent with the failure lines pasted in, the check again, and on a
+  second exit 1 the session stops and shows the human. The re-dispatch is not a fix iteration:
+  no code changed, so I9's ceiling does not count it.
+- **The no-spec path**, at the same point, wherever C6 owes the standards agent.
+- **`scripts/commit-guard.sh` C8**, on the phase commit, wherever C7 runs (C6 owes the standards
+  agent and a standards dispatch is logged in the phase). With no standards dispatch C8 adds
+  nothing: C6 already refuses. Each failure line becomes a `C8 report-agrees:` line.
+
+The rules, each a failure line of its own:
+
+| Rule | What fails |
+|---|---|
+| SR1 readable | No standards dispatch in the phase, no `report=` on it, no report file or an empty one, the loader unable to give the modes, a carried lens with no mode, or `glossary-lint.sh` unable to count. Fails closed |
+| SR2 parse | No `Lens results:` line, more than one, a line that is not `{key: value, ...}`, a key given twice, or a value that is not `pass`, `blocking-<N>`, a whole number or `n/a` |
+| SR3 heading | A line starting `### ` whose first word is Blocker, Major or Minor, in any case, that does not match § 28's strict regex |
+| SR4 tag | A finding tagged with a lens the dispatch did not carry; `agent-rules` and `other` are allowed |
+| SR5 keys | A carried lens with no key, or a key for no carried lens |
+| SR6 enforce | `pass` with a Blocker under the lens, `blocking-<N>` with a different number of Blockers, or a count |
+| SR7 advise | A Blocker under an advise lens, or a value other than its number of findings, of any severity |
+| SR8 count | readability-complexity, code-smells, process-integrity or naming-glossary giving anything but its number of findings, in either mode; observability's or naming-glossary's `n/a` over a finding of its own |
+| SR9 naming | The lint finds more RENAMEs than there are naming-glossary findings, or the agent answered `n/a` where the metadata branch has a glossary |
+
+Calls, not settled by § 28:
+
+- **My call; flagged.** "Loaded" is what the dispatch carried: the lens ids in the log's
+  `lenses=` field, which the hook re-hashed from the prompt that was sent. A lens's **mode** is
+  not in the log. The hook saw the loader's `load` lines in the prompt but records only ids and
+  hashes, so the check recomputes the modes with `scripts/quality-lenses.sh`, run from the
+  worktree as C7 runs it. A mode is the effective topology's, so the files make no difference to
+  it. The other way was a mode field in the hook's record. That would change a log format three
+  readers parse, to carry a value the loader gives again for the cost of one run. A carried lens
+  the loader now lists as off or `n/a`, or not at all, has no mode to be judged by and fails
+  closed (SR1): the topology changed after the dispatch, so dispatching again is the fix.
+- **My call; flagged.** C8 runs the loader a second time (C7 runs it once). The check is one
+  script that both the session and the guard call; passing C7's output in would give it a second
+  input form for the guard alone. The cost is a few seconds per commit.
+- **My call; flagged.** The free-text summary is not read. The live run's report says "Major
+  Changes: 1" over two Major headings, and the check passes it once its `Lens results:` value is
+  fixed. § 28 made the headings the record so that no second list could drift from it; checking
+  the summary would make the prose a second record. Its counts are for the human.
+- **My call; flagged.** `blocking-0` is refused (SR2). § 28 says `pass` means none, so a zero
+  count of Blockers has one spelling. The live run wrote `blocking-0 -> pass (1 Major finding)`;
+  SR2 names the value as given.
+- **My call; flagged.** A count lens under `enforce` may carry Blockers (only advise forbids
+  them, SR7). The lens files say readability-complexity, code-smells and process-integrity never
+  raise one, but § 28 does not make that a rule, and naming-glossary's RENAMEs are Blockers under
+  `glossary_enforcement: block`.
+- **My call; flagged.** A severity word is detected case-insensitively, after any leading `*` or
+  `_`, so `### **Minor** · …` and `### major · …` fail SR3 rather than vanish from the count. A
+  `### ` heading whose first word is not a severity word (`### Security Review`) is not a
+  finding. Code fences are not skipped: the report format has none around a finding heading.
+- **§ 27's known gap, closed (SR9).** Under `block`, whether a RENAME blocks relied on the agent
+  running the naming lens's Step 1. Now the check runs `glossary-lint.sh` itself, the way
+  `quality-evidence.sh` does (the glossary from the metadata branch named in `origin/HEAD`'s
+  `sparkle-config.md`, § 29, the phase's files less `.sparkle/` and files that are gone), and fails a
+  report with fewer naming-glossary findings than RENAMEs, or with `n/a` where a glossary exists.
+  An agent that skipped Step 1 is sent back, then escalated. **My call; flagged.** SR9 checks
+  that the RENAMEs are filed, not their severity. Their severity follows the lens's own rule,
+  which is about to change form (`glossary_enforcement` folding into quality.md's mode, a
+  parallel item), so the check does not read it. The one setting it reads is
+  `glossary_enforcement: off`, which lets `n/a` stand, the lens's own rule. Once the fold lands,
+  `off` means the loader skips the lens, the key is gone, and that branch never fires.
+- **My call; flagged.** With no name for the metadata branch (no `origin/HEAD`, or no
+  `metadata_branch` there, § 29), or one that does not resolve, SR9 does not run and `n/a` stands: no glossary can be read, which is the lens's own reason for `n/a`. A lint
+  that cannot count (exit 2, or an exit code that contradicts its count) fails closed (SR1).
+- **My call; flagged.** The lint reads the files from the worktree, as `quality-evidence.sh`
+  does. With a `<ref>`, the files are that commit's, and C1 has already refused a tree that
+  differs from it, so the worktree holds the commit's content.
+- **My call; flagged.** `tests/quality/default-gates.tsv` pins the check as a process-integrity
+  gate: invoked at Step 8a, named on the no-spec page and in `commit-guard.sh`. It checks that a
+  step ran as recorded, which is that dimension's question.
+
+**The live run.** The report from the live auto-mode probe, 2026-11-06, plugin 19.7.0, is
+`tests/fixtures/standards-report/step0-live-2026-11-06.md`. The check fails it on one line,
+`structure_drift: blocking-0 -> pass (1 Major finding)`, and on nothing else.
+`tests/mutants/standards-report-check.tsv` breaks each rule and C8's wiring;
+`tests/scripts/standards-report-check.test.sh` and `tests/scripts/commit-guard.test.sh` are the
+tests that must go red.

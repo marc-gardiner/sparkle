@@ -74,6 +74,9 @@ test-effectiveness	scripts/adversarial-guard.sh	invoked	context/build-steps/step
 test-effectiveness	scripts/adversarial-guard.sh	referenced	context/task-quality-steps.md	no-spec path: the same bound check
 process-integrity	scripts/commit-guard.sh	invoked	context/build-steps/step11-git-completion.md	build Step 11: the phase commit
 process-integrity	scripts/commit-guard.sh	invoked	context/task-quality-steps.md	no-spec path: the task commit
+process-integrity	scripts/standards-report-check.sh	invoked	context/build-steps/step8a-standards-check.md	build Step 8a: the standards report agrees with itself, or one re-dispatch, then the human
+process-integrity	scripts/standards-report-check.sh	referenced	context/task-quality-steps.md	no-spec path: the same check when the standards agent returns
+process-integrity	scripts/standards-report-check.sh	referenced	scripts/commit-guard.sh	C8: the phase commit's last standards report agrees with itself
 process-integrity	scripts/phase-approval-check.sh	invoked	commands/build.md	build Step 0.4 and Step 12: every built phase has its evidence and a human's approval
 process-integrity	scripts/investigation-guard.sh	invoked	context/build-steps/step7-integration-verification.md	every fix loop in Steps 7, 8a and 8b
 process-integrity	scripts/investigation-guard.sh	referenced	context/task-quality-steps.md	no-spec path: the same fix loop

@@ -280,9 +280,16 @@ for mode in spec no-spec; do
     # run's (commit-guard C7, docs/quality-programme-design.md § 20).
     lenses=$(. "$REPO_ROOT/scripts/lib/lens-block.sh"
       for f in "$REPO_ROOT"/context/lenses/*.md; do i="${f##*/}"; printf '%s:%s:ok,' "${i%.md}" "$(lens_hash_file "$f")"; done)
+    # ...and the hook keeps its report, which agrees with itself (commit-guard C8, § 32): nothing
+    # found, so pass, or 0 for a lens that counts (the two advise-by-default lenses count).
+    results=$(for f in "$REPO_ROOT"/context/lenses/*.md; do i="${f##*/}"; i="${i%.md}"
+      case "$i" in readability-complexity|code-smells|process-integrity|naming-glossary) v=0 ;; *) v=pass ;; esac
+      printf '%s: %s, ' "${i//-/_}" "$v"; done)
+    mkdir -p "$repo/.git/sparkle-reports/demo"
+    printf -- '- Lens results: {%s}\n' "${results%, }" > "$repo/.git/sparkle-reports/demo/dg.md"
     for w in $pinned; do
       if [ "$w" = build-standards-agent ]; then
-        printf '%s\t%s\t%s\t\tlenses=%s\n' "$(date +%s)" "$w" demo "${lenses%,}" >> "$repo/.git/sparkle-dispatches.log"
+        printf '%s\t%s\t%s\t\tlenses=%s\treport=dg\n' "$(date +%s)" "$w" demo "${lenses%,}" >> "$repo/.git/sparkle-dispatches.log"
       else
         printf '%s\t%s\t%s\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"
       fi

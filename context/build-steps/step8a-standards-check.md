@@ -75,6 +75,24 @@ re-hashes each `=== LENS` block in the prompt you send, and `scripts/commit-guar
 refuses the phase commit unless the last standards dispatch of the phase carried every `load`
 lens at its file's hash (`docs/quality-programme-design.md` § 20).
 
+**The report check (yours, every time the agent returns, before you read its verdict).**
+`hooks/dispatch-record.sh` keeps the agent's report on disk; a script checks that it agrees
+with itself (each lens's `Lens results:` value against the findings tagged with it, by the
+lens's mode; no finding under a lens the prompt did not carry; a key for every lens it did;
+strict finding headings; naming-glossary against `glossary-lint.sh`'s RENAMEs):
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh [WORKTREE_PATH] <slug>
+```
+
+Exit 0: go on to the loop logic. Exit 1: dispatch the standards agent once more (the same
+prompt, a fresh Lenses block), with the check's failure lines pasted under a
+`## Your last report did not agree with itself` heading, then run the check again. Exit 1 a
+second time: **stop**, show the failure lines and the report to the human, and let them decide;
+do not act on its verdict. This re-dispatch is not a fix iteration. Exit 2: fix the invocation.
+`scripts/commit-guard.sh` C8 runs the same check on the phase's last standards report
+(`docs/quality-programme-design.md` § 32).
+
 **LOOP LOGIC:**
 - If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, as Step 3) → Re-run the affected tests → Integration verify → re-run this step
 - If no Blocker issues → handle security recommendations (below), then proceed to Step 8b

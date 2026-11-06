@@ -50,6 +50,14 @@
 #                       § 20). With no standards dispatch at all, C6 already refuses. The
 #                       loader needs bash 4 (the rest of this guard runs under macOS's bash
 #                       3.2); under an older `bash` on PATH it exits 2 and C7 FAILS, never passes.
+#   C8 report-agrees    wherever C7 runs and a standards dispatch is recorded in this phase, the
+#                       report hooks/dispatch-record.sh kept for the LAST one agrees with itself:
+#                       scripts/standards-report-check.sh's rules SR1-SR9 (each lens's
+#                       `Lens results:` value against the findings tagged with it, by the lens's
+#                       mode; no finding under a lens the dispatch did not carry; a key for every
+#                       carried lens and none other; strict finding headings; naming-glossary
+#                       against glossary-lint.sh's RENAMEs). No report, or one that does not
+#                       parse, FAILS (docs/quality-programme-design.md § 28, § 32).
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -302,6 +310,27 @@ c7_check_lenses() {
   done <<< "$(printf '%s\n' "$listed" | tr -d '\r')"
 }
 
+# C8 report-agrees. A report can carry every lens (C7) and still contradict itself: on the Item 7b
+# small-cli run the agent filed a Major under documentation-accuracy and wrote
+# `documentation_accuracy: pass` (docs/quality-programme-design.md § 21). The hook keeps the
+# report (§ 28); scripts/standards-report-check.sh holds the rules (§ 32) and reads the LAST
+# standards dispatch of the phase, as C7 judges it. With no standards dispatch at all C8 adds
+# nothing: C6 already refuses. The check runs the loader for the lenses' modes, so under a bash
+# too old for it, it exits non-zero and C8 FAILS, as C7 does.
+c8_check_report() {
+  local slug="$1" common="$2" out rc line
+  lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE" >/dev/null || return 0
+  out=$(bash "$PLUGIN_ROOT/scripts/standards-report-check.sh" "$WT" "$slug" "$REF" 2>&1 < /dev/null); rc=$?
+  [ "$rc" -eq 0 ] && return 0
+  if [ "$rc" -eq 1 ]; then
+    while IFS= read -r line; do
+      case "$line" in "  - "*) add_fail "C8 report-agrees: ${line#  - } -- dispatch the standards agent again (context/build-steps/step8a-standards-check.md)" ;; esac
+    done <<< "$(printf '%s\n' "$out" | tr -d '\r')"
+  else
+    add_fail "C8 report-agrees: scripts/standards-report-check.sh could not run (exit $rc: $(printf '%s\n' "$out" | tr -d '\r' | tail -n 1 | cut -c1-160))"
+  fi
+}
+
 c6_branch=$(git -C "$WT" branch --show-current 2>/dev/null)
 case "$c6_branch" in
   feature/*|task/*)
@@ -313,6 +342,7 @@ case "$c6_branch" in
     if [ -f "$c6_task" ] && grep -q '^## Implementation Roadmap[[:space:]]*$' "$c6_task"; then
       c6_check_workers "$c6_slug" "$c6_common" $WORKERS
       c7_check_lenses "$c6_slug" "$c6_common"
+      c8_check_report "$c6_slug" "$c6_common"
     elif [ "${c6_branch#task/}" != "$c6_branch" ] && git -C "$WT" cat-file -e "$REF:.sparkle/tasks/$c6_slug.md" 2>/dev/null; then
       c6_before="$reasons"
       # shellcheck disable=SC2046  # one worker name per word is the point
@@ -322,7 +352,7 @@ case "$c6_branch" in
         [ -z "$c6_why" ] || add_fail "C6 workers-dispatched: no step of $c6_slug was excused, because Scout's graph was not read: $c6_why"
       fi
       case " $(c6_demanded_workers "$c6_slug" | tr '\n' ' ') " in
-        *" build-standards-agent "*) c7_check_lenses "$c6_slug" "$c6_common" ;;
+        *" build-standards-agent "*) c7_check_lenses "$c6_slug" "$c6_common"; c8_check_report "$c6_slug" "$c6_common" ;;
       esac
     fi
     ;;
