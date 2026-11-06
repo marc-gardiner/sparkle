@@ -201,7 +201,7 @@ sparkle/
 │   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery); its QUALITY section lists config files that already cover a dimension
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
-│   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
+│   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md; quality-evidence.sh runs it for naming-glossary's reading
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── placeholder-scan.sh      # how much of a Sparkle file is still its template (advisory)
 │   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 7, 8a, 8b
@@ -234,7 +234,7 @@ sparkle/
 │   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered); --check is QC1…QC7, run by doctor C18
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
-│   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); --render for the trust package (QE1…QE5)
+│   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); naming-glossary from its own glossary-lint.sh run; --render for the trust package (QE1…QE5)
 │   ├── quality-profile.sh       # the sparkle profile: per family and chosen dimension, the latest reading's distance from target, fresh or hollow, from the metadata branch's task files; --rows for the radar; --verdict exits 1, naming each enforced dimension below target or hollow (Wave 3c)
 │   ├── quality-profile-svg.sh   # the profile's pictures: a radar of the nine families and a drill-down per family, drawn only from quality-profile.sh --rows, into .sparkle/.local/profile/ (Wave 3c)
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
@@ -244,6 +244,7 @@ sparkle/
 │   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7 and quality-evidence.sh
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
+│   ├── lib/metadata-branch.sh   # the metadata branch: its name in HEAD's sparkle-config.md, the commit to read it from, a config key; approved-graph.sh and quality-evidence.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher

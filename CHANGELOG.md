@@ -116,8 +116,7 @@ The standards agent's report is now kept on disk, and every finding in it names 
 raised it. Its `Lens results:` line now covers every lens it was given, and a lens the project
 set to `advise` reports how many findings it raised instead of `pass`. That is the first half of
 "a standards report agrees with itself": a later release adds the check that compares a
-report's findings with its own results line. Nothing new blocks in this one. (Provisional
-version: renumbered at merge.)
+report's findings with its own results line. Nothing new blocks in this one.
 
 ### Added
 
@@ -153,6 +152,49 @@ version: renumbered at merge.)
   `blocking-<N>` for an advise lens.
 - **`lens_last_standards` finds `lenses=` by key.** `scripts/lib/lens-block.sh` read it as the log
   line's fifth field; a `report=` field can now sit beside it.
+
+## [19.6.0] - 2026-11-05
+
+The naming-glossary evidence line is now a number a script produced. The evidence script runs
+the glossary check itself over the phase's changed files, with the glossary read from the
+metadata branch, and records how many known wrong names it found. It used to copy the standards
+agent's own count, and on a real run the agent never ran the check and the line still said
+`0 | pass`. A glossary that is not built, or enforcement switched off, now reads as skipped, and
+a setup it cannot read reads as not covered.
+
+### Added
+
+- **`scripts/lib/metadata-branch.sh`.** One place that finds the metadata branch's name in
+  HEAD's `sparkle-config.md`, picks the commit to read it from (`origin/<it>` first, resolved to a
+  commit id so Git Bash does not rewrite `team/dev:<path>`), and reads a `sparkle-config.md`
+  key. `scripts/quality-evidence.sh` uses it for the glossary, and `scripts/lib/approved-graph.sh`
+  now uses it for the branch's name.
+- **`tests/scripts/quality-evidence-naming.test.sh`**, 22 cases, each in a fresh repo laid out as
+  a project with a metadata branch, and `tests/mutants/naming-from-script.tsv`, which breaks
+  each rule below.
+
+### Changed
+
+- **naming-glossary's reading is `glossary-lint.sh`'s RENAME count, from the evidence script's
+  own run.** `scripts/quality-evidence.sh` lints the files changed since HEAD (tracked and
+  untracked, less `.sparkle/` and deleted files) against `.sparkle/c4/c4-glossary.md` on the
+  metadata branch, and names `scripts/glossary-lint.sh` as the checker again. AMBIGUOUS findings
+  never count. `glossary_enforcement: off` on the branch, no glossary there, or no file to check
+  is `skipped`. No `metadata_branch` key, a branch that does not resolve, an unknown enforcement
+  value, or a lint that exits 2 or contradicts its own count is `not covered`. A missing key
+  means `warn`. It runs even when Scout dropped the standards step.
+  `docs/quality-programme-design.md` § 27.
+- **The agent's naming count is gone.** `agents/build-standards-agent.md` no longer prints
+  `Naming findings:`, and the ledger's `naming:` field is gone from build Step 8a, Step 10's
+  block, the no-spec block (`context/task-quality-steps.md`) and `templates/task-template.md`.
+  The agent's naming findings stay in its report. The naming lens keeps Step 1 (under `block`
+  its RENAMEs are the Blockers), and now says the evidence reading is the script's own run.
+- **The lens-delivery downgrade checks the line's own checker** (§ 20), so a script reading is
+  never `not covered — lens not delivered`.
+- **Tests.** `tests/scripts/quality-evidence.test.sh` drops the `naming:` field and reads the
+  naming line from the script; its fixture has no metadata branch, so the line reads not
+  covered. `tests/mutants/lens-applies.tsv` loses `checker-naming-old` (that break is now the
+  code) and `evidence-no-changed-files` and `evidence-pass-trusted` follow the lines they quote.
 
 ## [19.5.1] - 2026-11-05
 

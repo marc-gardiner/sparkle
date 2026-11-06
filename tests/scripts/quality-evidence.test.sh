@@ -24,12 +24,12 @@ run_qe() { OUTPUT=$(cd "$TEST_TMP" && bash "$QE" "$@" 2>&1); STATUS=$?; }
 
 # The block fields. Each case changes the one it is about.
 VER='{tests: 12/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
-STD='{rule_violations_fixed: 1, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, naming: 0, api_security: n/a, llm_security: n/a, functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a}'
+STD='{rule_violations_fixed: 1, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, api_security: n/a, llm_security: n/a, functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a}'
 GUARD='guard: pass'
 NEW_CQ='functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a'
 reset_fields() {
   VER='{tests: 12/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
-  STD='{rule_violations_fixed: 1, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, naming: 0, api_security: n/a, llm_security: n/a, functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a}'
+  STD='{rule_violations_fixed: 1, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, api_security: n/a, llm_security: n/a, functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a}'
   GUARD='guard: pass'
 }
 
@@ -128,7 +128,9 @@ L_RC='    - readability-complexity | advise | context/lenses/readability-complex
 L_SD='    - structure-drift | enforce | context/lenses/structure-drift.md | 0 | 0 | pass'
 L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
 L_DA='    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | - | 0 | skipped — api: api-surface: no — N changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
-L_NG='    - naming-glossary | enforce | context/lenses/naming-glossary.md | 0 | 0 | pass'
+# naming-glossary is scripts/glossary-lint.sh's own run (§ 27; tests/scripts/quality-evidence-naming.test.sh).
+# TEST_TMP's HEAD has no sparkle-config.md, so there is no metadata branch to read a glossary from.
+L_NG='    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | not covered — no metadata_branch in HEAD:.sparkle/sparkle-config.md, so no glossary was read'
 L_TE='    - test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass'
 L_PI='    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending'
 
@@ -203,9 +205,9 @@ t "write: process-integrity starts pending — its guard runs at Step 11, after 
   expect_out "$L_PI"
 
 t "write: every line's checker is one the registry names for that dimension"
-  # observability and code-security once named the old checklist and the agent file, and
-  # naming-glossary named glossary-lint.sh, which the agent may never run; all three are read
-  # from the agent's result on the lens it was handed.
+  # observability and code-security once named the old checklist and the agent file; both are
+  # read from the agent's result on the lens it was handed. naming-glossary names
+  # glossary-lint.sh, which this script now runs itself (§ 27).
   bad=""
   while IFS= read -r l; do
     id=$(printf '%s' "$l" | sed 's/^ *- //; s/ |.*//'); chk=$(printf '%s' "$l" | awk -F' [|] ' '{ print $3 }')
@@ -227,34 +229,30 @@ t "write: pre-existing failures are not counted as regressions"
   expect_out "$L_FC"
 
 t "write: observability blocking-2 is measured 2, and fails"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: blocking-2, naming: 0, api_security: n/a, llm_security: n/a}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: blocking-2, api_security: n/a, llm_security: n/a}'
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_out "    - observability | enforce | context/lenses/observability.md | 2 | 0 | fail"
 
 t "write: observability pass is measured 0"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0, api_security: n/a, llm_security: n/a}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a, llm_security: n/a}'
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_out "    - observability | enforce | context/lenses/observability.md | 0 | 0 | pass"
 
 t "write: a bare observability n/a is skipped with the standard reason"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a, naming: 0, api_security: n/a, llm_security: n/a}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a, api_security: n/a, llm_security: n/a}'
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_out "    - observability | enforce | context/lenses/observability.md | - | 0 | skipped — the change touches no service code"
 
 t "write: security blocking-1 is measured 1, and fails"
-  reset_fields; STD='{rule_violations_fixed: 0, security: blocking-1, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0, api_security: n/a, llm_security: n/a}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: blocking-1, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a, llm_security: n/a}'
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_out "    - code-security | enforce | context/lenses/code-security.md | 1 | 0 | fail"
 
-t "write: naming findings are counted against the threshold"
+t "write: a naming count in the ledger is not read -- the line is the script's (§ 27)"
   reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 2, api_security: n/a, llm_security: n/a}'
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
-  expect_out "    - naming-glossary | enforce | context/lenses/naming-glossary.md | 2 | 0 | fail"
-
-t "write: naming n/a (no glossary) is skipped"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: n/a, api_security: n/a, llm_security: n/a}'
-  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
-  expect_out "    - naming-glossary | enforce | context/lenses/naming-glossary.md | - | 0 | skipped — no glossary built, or glossary_enforcement: off"
+  expect_exit 0
+  expect_out "$L_NG"
 
 t "write: guard fail is measured no"
   reset_fields; GUARD='guard: fail'
@@ -267,16 +265,16 @@ t "write: a field the block does not record reads not covered, naming the field"
   expect_out "    - test-effectiveness | enforce | scripts/adversarial-guard.sh | - | yes | not covered — no adversarial.guard recorded for this phase"
 
 t "write: a field with a value that is not a reading fails, and writes nothing"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: lots, api_security: n/a, llm_security: n/a}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: lots, api_security: n/a, llm_security: n/a}'
   mk_task "$(blk 1)"; before=$(norm < "$T")
   run_qe "$T" 1
   expect_exit 1
-  expect_out "standards.naming is 'lots'"
+  expect_out "standards.observability is 'lots'"
   OUTPUT=$(norm < "$T")
   [ "$OUTPUT" = "$before" ] && _ok || _no "the task file changed"
 
 t "write: api_security and llm_security pass, block and skip like observability"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: yes, observability: pass, naming: 0, api_security: blocking-2, llm_security: pass}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: yes, observability: pass, api_security: blocking-2, llm_security: pass}'
   FLAGS='**REST API**: Yes
 **LLM Integration**: Yes' mk_task "$(blk 1)"
   run_qe "$T" 1
@@ -286,7 +284,7 @@ t "write: api_security and llm_security pass, block and skip like observability"
   expect_out "    - llm-security | enforce | context/lenses/llm-security.md | 0 | 0 | pass"
 
 t "write: an n/a for a lens the loader skips reads the loader's reason, not the agent's"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0, api_security: n/a — a CLI, llm_security: n/a}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a — a CLI, llm_security: n/a}'
   mk_task "$(blk 1)"
   run_qe "$T" 1
   OUTPUT=$(norm < "$T")
@@ -294,7 +292,7 @@ t "write: an n/a for a lens the loader skips reads the loader's reason, not the 
   expect_no_out "skipped — a CLI"
 
 t "write: a ledger with no api_security field is not covered when its lens applies, never a pass"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass}'
   FLAGS='**REST API**: Yes
 **LLM Integration**: Yes' mk_task "$(blk 1)"
   run_qe "$T" 1
@@ -303,16 +301,16 @@ t "write: a ledger with no api_security field is not covered when its lens appli
   expect_out "    - llm-security | enforce | context/lenses/llm-security.md | - | 0 | not covered — no standards.llm_security recorded for this phase"
 
 t "write: an unreadable llm_security value fails"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0, api_security: n/a, llm_security: fine}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a, llm_security: fine}'
   mk_task "$(blk 1)"
   run_qe "$T" 1
   expect_exit 1
   expect_out "standards.llm_security is 'fine' — expected pass, blocking-<N> or n/a"
 
 # The code-quality lenses (Wave 2 item 6c): six read pass or blocking-<N> like the security
-# lenses, two read a count of findings like naming.
+# lenses, two read a count of findings.
 CQ_STD() { # <the eight code-quality fields>
-  STD="{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0, api_security: n/a, llm_security: n/a, $1}"
+  STD="{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a, llm_security: n/a, $1}"
 }
 
 t "write: the code-quality lenses' results pass, block and count"
@@ -475,7 +473,7 @@ t "write: a count lens's result must be a number"
 
 t "write: security n/a still fails with its own reason"
   reset_fields
-  STD="{rule_violations_fixed: 0, security: n/a, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0, api_security: n/a, llm_security: n/a, $(printf '%s' "$NEW_CQ")}"
+  STD="{rule_violations_fixed: 0, security: n/a, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a, llm_security: n/a, $(printf '%s' "$NEW_CQ")}"
   mk_task "$(blk 1)"
   run_qe "$T" 1
   expect_exit 1
@@ -483,7 +481,7 @@ t "write: security n/a still fails with its own reason"
 
 t "write: a ledger from before 6c, with none of the eight fields, is not covered, never a pass"
   reset_fields
-  STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0, api_security: n/a, llm_security: n/a}'
+  STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a, llm_security: n/a}'
   mk_task "$(blk 1)"
   run_qe "$T" 1
   expect_exit 0
@@ -504,7 +502,7 @@ t "write: an unreadable verifier tests value fails"
 # ---------------------------------------------------------------------------
 
 t "write: quality.md's advise, n/a, off and threshold override all appear, and the off count drops"
-  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 2, api_security: n/a, llm_security: n/a}'
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, api_security: n/a, llm_security: n/a}'
   mk_topology '  - id: accessibility
     mode: advise
   - id: llm-security
@@ -521,7 +519,7 @@ t "write: quality.md's advise, n/a, off and threshold override all appear, and t
   expect_out "    - latency | off | none | - | 0.85 | not covered — off in quality.md"
   expect_out "    - llm-security | n/a | context/lenses/llm-security.md | - | - | skipped — the product makes no model calls"
   expect_out "    - accessibility | advise | agents/e2e-walker-agent.md | - | 0 | not covered — no per-phase reading is recorded for it yet"
-  expect_out "    - naming-glossary | enforce | context/lenses/naming-glossary.md | 2 | 3 | pass"
+  expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 3 | not covered — no metadata_branch in HEAD:.sparkle/sparkle-config.md, so no glossary was read"
   expect_out "  quality_off_by_default: 34"
 
 t "write: a default dimension set off is listed, not dropped"
@@ -594,7 +592,7 @@ t "block: the template's example block (phase: [N]) is not a phase"
 t "no-spec: the same lines go at the end of ## Quality Steps"
   mk_nospec '- tests-first: ran
 - verifier: PASS {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {security: pass, observability: n/a — no service code, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a}
+- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}
 - adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged) {guard: pass}'
   run_qe "$T" --no-spec
   expect_exit 0
@@ -610,7 +608,7 @@ t "no-spec: the same lines go at the end of ## Quality Steps"
 t "no-spec: a step Scout dropped skips the dimensions it would have measured"
   mk_nospec '- tests-first: ran
 - verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {security: pass, observability: pass, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a}
+- standards: no Blockers {security: pass, observability: pass, llm_surface: no, api_security: n/a, llm_security: n/a}
 - adversarial: skipped — a rename, nothing to mutate'
   run_qe "$T" --no-spec
   expect_exit 0
@@ -673,7 +671,7 @@ t "guard: process-integrity off — nothing to fill, exit 0"
 
 t "guard: the no-spec block is filled the same way"
   mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {security: pass, observability: pass, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a}
+- standards: no Blockers {security: pass, observability: pass, llm_surface: no, api_security: n/a, llm_security: n/a}
 - adversarial: CLEAN {guard: pass}'
   run_qe "$T" --no-spec
   run_qe --guard-exit 0 "$T" --no-spec
@@ -700,12 +698,12 @@ $(blk 2)"
 
 t "render: phases that differ are listed phase by phase"
   reset_fields; b1=$(blk 1)
-  STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, naming: 2, api_security: n/a, llm_security: n/a}'
+  STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: blocking-2, api_security: n/a, llm_security: n/a}'
   mk_task "$b1
 $(blk 2)"
   run_qe "$T" 1; run_qe "$T" 2
   run_qe --render "$T"
-  expect_out '  - `naming-glossary` (enforce) — context/lenses/naming-glossary.md — phase 1: 0 vs 0: pass; phase 2: 2 vs 0: fail'
+  expect_out '  - `observability` (enforce) — context/lenses/observability.md — phase 1: skipped — no service code; phase 2: 2 vs 0: fail'
 
 t "render: a pending line is not covered, naming the phase"
   expect_out '- `process-integrity` — still pending: never filled from the commit guard (phase 1, phase 2).'
@@ -786,7 +784,7 @@ t "render: a task whose every dimension is off or n/a gets the not-covered block
 
 t "render: the no-spec block renders with no phase numbers"
   mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {security: pass, observability: pass, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a}
+- standards: no Blockers {security: pass, observability: pass, llm_surface: no, api_security: n/a, llm_security: n/a}
 - adversarial: CLEAN {guard: pass}'
   run_qe "$T" --no-spec; run_qe --guard-exit 0 "$T" --no-spec
   run_qe --render "$T"
