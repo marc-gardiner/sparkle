@@ -1782,6 +1782,8 @@ Decided 2026-11-06 (Marc):
   one canonical source; and the scanner's definitions are already pinned by its tests.
 - **D4. The scanner's `HEALTH` and `PENALTIES` lines are untouched.** Removing that composite is a
   separate, later PR.
+  *Removed in 19.16.0:* the scanner prints neither line, the ledger has no `Health` column and no
+  T4 (the health-slide threshold), and it knows a scan output by its `SCAN_DATE=` line.
 - **D5. readability-complexity stays `advise` by default.** An advise line never blocks, so
   `tests/quality/default-gates.tsv` has no row for it and does not change.
 

@@ -115,6 +115,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.16.0] - 2026-11-06
+
+The structure scanner no longer prints a health score. ROADMAP.md Phase 87 rules out any
+composite score, and a sum of five penalties could not say which of them moved. The futures ledger
+still records each component in its own column and still fires on the four thresholds that read
+one component each. `docs/quality-programme-design.md` § 33 D4.
+
+### Changed
+
+- **The futures ledger knows a scan output by `SCAN_DATE=`.** `scripts/futures-ledger.sh` refused a
+  file with no `HEALTH=` line; it now refuses one with no `SCAN_DATE=` line, the first line of every
+  snapshot `scripts/structure-scan.sh` prints. A `--per-file` output has none, so it is still
+  refused. The append line no longer ends `(health=N)`, and `/sparkle:close`'s report line is the
+  ledger's own count: `Futures ledger: [N] reading(s), [K] threshold(s) crossed`.
+  `tests/scripts/futures-ledger.test.sh`.
+
+### Removed
+
+- **The health score.** `scripts/structure-scan.sh` no longer prints `HEALTH=` or `PENALTIES=`, and
+  the formula behind them is gone. `IMPORT_LIMIT` stays: the per-file mode counts against it.
+  `tests/scripts/structure-scan.test.sh`.
+- **The ledger's `Health` column and T4.** A new `.sparkle/futures-ledger.md` has the columns Large,
+  MaxLines, MaxImports, Test%, TODOs and Hotspots. T4 fired when health fell 10 points across 5
+  close-outs; nothing replaces it. T1, T2, T3 and T5 are unchanged. A ledger written before this
+  version keeps its old header and rows, and its newest row is read with the new column positions,
+  so start a fresh ledger rather than append to an old one.
+
 ## [19.15.0] - 2026-11-06
 
 The CI workflow Sparkle generates for a project now asks, on every pull request, whether the

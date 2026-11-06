@@ -8,7 +8,7 @@
 # change to any of them shows up as a red test rather than as a silent break in a
 # trend line that nobody can reconstruct afterwards.
 #
-# Nothing here asserts a health score is "good". The scanner has no opinion and no
+# Nothing here asserts a reading is "good". The scanner has no opinion and no
 # pass/fail; it always exits 0 when it can measure.
 
 # shellcheck source=../lib/assert.sh
@@ -215,45 +215,33 @@ t "imports: a test file's imports do not set the maximum"
   expect_kv MAX_IMPORTS 1
 
 # ---------------------------------------------------------------------------
-# Health score — a headline over the components, reproducible from them
+# No composite score (ROADMAP.md Phase 87: "No health score, grade, overall 'done'
+# score"). The scanner prints the components and nothing that sums them.
 # ---------------------------------------------------------------------------
 
-t "health: a clean repo with tests scores 100"
-  repo=$(mk_repo)
-  lines_file "$repo" src/a.ts 100
-  lines_file "$repo" tests/a.test.ts 100
-  commit_all "$repo"
-  run_scan "$repo"
-  expect_kv HEALTH 100
-  expect_kv PENALTIES "large:0 huge:0 imports:0 tests:0 todo:0"
-
-t "health: every penalty term is reported separately so the drifting dimension is visible"
+t "no composite: a snapshot prints no HEALTH= or PENALTIES= line"
   repo=$(mk_repo)
   lines_file "$repo" src/big.ts 600
+  mkdir -p "$repo/src"
+  printf 'TODO\n%.0s' $(seq 1 30) > "$repo/src/todos.ts"
   commit_all "$repo"
   run_scan "$repo"
-  expect_out "PENALTIES=large:2"
-  expect_out "tests:20"        # no tests at all: the ratio floor
+  expect_exit 0
+  expect_no_out "HEALTH="
+  expect_no_out "PENALTIES="
 
-t "health: the score is the components — 100 minus the printed penalties"
+t "no composite: the snapshot still prints every component, first line SCAN_DATE="
   repo=$(mk_repo)
   lines_file "$repo" src/big.ts 600
   lines_file "$repo" tests/a.test.ts 300
   commit_all "$repo"
   run_scan "$repo"
-  # large:2 (one file over 500), tests:0 (300/600 = 50%), everything else 0
-  expect_kv HEALTH 98
-
-t "health: never goes below zero"
-  repo=$(mk_repo)
-  n=1
-  while [ "$n" -le 12 ]; do lines_file "$repo" "src/big$n.ts" 1000; n=$((n + 1)); done
-  mkdir -p "$repo/src"
-  printf 'TODO\n%.0s' $(seq 1 200) > "$repo/src/todos.ts"
-  commit_all "$repo"
-  run_scan "$repo"
-  expect_exit 0
-  expect_out "HEALTH=3"
+  case "$OUTPUT" in SCAN_DATE=*) _ok ;; *) _no "expected the first line to be SCAN_DATE=" "$OUTPUT" ;; esac
+  expect_kv LARGE_FILES 1
+  expect_kv HUGE_FILES 0
+  expect_kv MAX_LINES 600
+  expect_kv TEST_RATIO_PCT 50
+  expect_kv TODO_MARKERS 0
 
 # ---------------------------------------------------------------------------
 # Hotspots — the per-task half
@@ -371,7 +359,7 @@ t "ENH-06: names with spaces and non-ASCII bytes are measured and attributed"
 # near the default LIMIT=500. At the documented, user-settable
 # `--source-line-limit 50` the threshold is 0, so EVERY source file counts as
 # huge — including files that are not even over the "large" limit, which is a
-# contradiction in terms. HUGE_FILES feeds the health score at -3 apiece.
+# contradiction in terms.
 # ---------------------------------------------------------------------------
 
 mk_small_repo() { # three 10-line production files
@@ -680,7 +668,7 @@ t "per-file: a path with a space is one encoded FILE token"
 t "per-file: prints no repo-wide keys"
   pf_repo
   run_pf src/small.py
-  expect_no_out "HEALTH="
+  expect_no_out "SCAN_DATE="
   expect_no_out "LARGE_LIST="
 
 t "per-file usage: a ref that does not resolve exits 2"

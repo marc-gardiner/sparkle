@@ -23,29 +23,29 @@ run_ledger() { run_cmd bash "$LEDGER_SH" "$@"; }
 
 # mk_ledger <path> — a ledger with only its header rows.
 mk_ledger() {
-  printf '| Date | Task | Health | Large | MaxLines | MaxImports | Test%% | TODOs | Hotspots |\n' > "$1"
-  printf '|------|------|-------:|------:|---------:|-----------:|------:|------:|----------|\n' >> "$1"
+  printf '| Date | Task | Large | MaxLines | MaxImports | Test%% | TODOs | Hotspots |\n' > "$1"
+  printf '|------|------|------:|---------:|-----------:|------:|------:|----------|\n' >> "$1"
 }
 
-# row <path> <health> <large> <maxlines> <imports> [hotspots]
+# row <path> <large> <maxlines> <imports> [hotspots]
 row() {
-  printf '| 2026-08-15 | task-x | %s | %s | %s | %s | 80 | 3 | %s |\n' \
-    "$2" "$3" "$4" "$5" "${6:-}" >> "$1"
+  printf '| 2026-08-15 | task-x | %s | %s | %s | 80 | 3 | %s |\n' \
+    "$2" "$3" "$4" "${5:-}" >> "$1"
 }
 
-# mk_scan <path> — a synthetic scanner output file.
+# mk_scan <path> <large> <maxlines> <imports> [hotspots] — a synthetic scanner output
+# file. It has no HEALTH= line: the scanner no longer prints one.
 mk_scan() {
   local f="$1"
   cat > "$f" <<EOF
 SCAN_DATE=2026-08-15
-HEALTH=${2:-90}
-LARGE_FILES=${3:-0}
+LARGE_FILES=${2:-0}
 HUGE_FILES=0
-MAX_LINES=${4:-100}
-MAX_IMPORTS=${5:-5}
+MAX_LINES=${3:-100}
+MAX_IMPORTS=${4:-5}
 TEST_RATIO_PCT=80
 TODO_MARKERS=3
-HOTSPOTS=${6:-}
+HOTSPOTS=${5:-}
 EOF
 }
 
@@ -86,13 +86,28 @@ t "usage: a file that is not scanner output exits 2"
   expect_exit 2
   expect_out "not a structure-scan output"
 
+# The marker is SCAN_DATE=, the first line of every snapshot the scanner prints. A HEALTH=
+# line alone no longer makes a file a reading (the scanner stopped printing one), and a
+# --per-file output is not a snapshot: it has SOURCE_LINE_LIMIT= but no SCAN_DATE=.
+t "marker: a file with HEALTH= but no SCAN_DATE= is not scanner output"
+  printf 'HEALTH=90\nLARGE_FILES=1\n' > "$TEST_TMP/healthonly"
+  run_ledger "$TEST_TMP/l3.md" append my-slug "$TEST_TMP/healthonly"
+  expect_exit 2
+  expect_out "not a structure-scan output (no SCAN_DATE= line)"
+
+t "marker: a --per-file output is not a snapshot and is refused"
+  printf 'SOURCE_LINE_LIMIT=500\nIMPORT_LIMIT=15\nFILES_MEASURED=1\nCOUNTED_FILES=0\n' > "$TEST_TMP/perfile"
+  run_ledger "$TEST_TMP/l4.md" append my-slug "$TEST_TMP/perfile"
+  expect_exit 2
+  expect_out "no SCAN_DATE= line"
+
 # ---------------------------------------------------------------------------
 # Appending
 # ---------------------------------------------------------------------------
 
 t "append: the first append creates the ledger with its header and explanation"
   led="$TEST_TMP/new-ledger.md"
-  mk_scan "$TEST_TMP/s1" 95 1 600 9 ""
+  mk_scan "$TEST_TMP/s1" 1 600 9 ""
   run_ledger "$led" append first-task "$TEST_TMP/s1"
   expect_exit 0
   expect_out "appended reading for first-task"
@@ -103,11 +118,35 @@ t "append: the first append creates the ledger with its header and explanation"
   # has to be computed too. Hardcoding the authoring date passed on 2026-08-15
   # and failed every day after it — unrelated to this file's subject, fixed here
   # because a red suite makes every other case unprovable.
-  expect_out "| $(date -u +%Y-%m-%d) | first-task | 95 | 1 | 600 | 9 | 80 | 3 |"
+  expect_out "| $(date -u +%Y-%m-%d) | first-task | 1 | 600 | 9 | 80 | 3 |"
+
+# No composite score anywhere (ROADMAP.md Phase 87): the ledger records the components
+# and nothing that sums them.
+t "no composite: a new ledger has no Health column and the append reports no health"
+  led="$TEST_TMP/nohealth-ledger.md"
+  mk_scan "$TEST_TMP/s0" 1 600 9 ""
+  run_ledger "$led" append first-task "$TEST_TMP/s0"
+  expect_exit 0
+  expect_no_out "health"
+  run_cmd cat "$led"
+  expect_out "| Date | Task | Large | MaxLines | MaxImports | Test% | TODOs | Hotspots |"
+  expect_no_out "Health"
+
+t "no composite: a real scan appends and its components land in their columns"
+  repo=$(mk_repo)
+  mkdir -p "$repo/src"
+  printf 'import a from "a";\nimport b from "b";\nconst x = 1;\n' > "$repo/src/a.ts"
+  git -C "$repo" add -A; git -C "$repo" commit -qm fixture
+  bash "$SCAN_SH" "$repo" > "$TEST_TMP/real-scan-0"
+  led="$TEST_TMP/real-ledger-0.md"
+  run_ledger "$led" append real-task "$TEST_TMP/real-scan-0"
+  expect_exit 0
+  run_cmd cat "$led"
+  expect_out "| real-task | 0 | 3 | 2 | 0 | 0 |"
 
 t "append: a second append adds a row and keeps the first"
   led="$TEST_TMP/two-ledger.md"
-  mk_scan "$TEST_TMP/s2" 95 1 600 9 ""
+  mk_scan "$TEST_TMP/s2" 1 600 9 ""
   run_ledger "$led" append task-one "$TEST_TMP/s2"
   run_ledger "$led" append task-two "$TEST_TMP/s2"
   run_cmd cat "$led"
@@ -119,7 +158,7 @@ t "append: a second append adds a row and keeps the first"
 # the very comparisons the file exists for.
 t "append: the reading count is right (a two-row ledger reports two)"
   led="$TEST_TMP/count-ledger.md"
-  mk_scan "$TEST_TMP/s3" 95 1 600 9 ""
+  mk_scan "$TEST_TMP/s3" 1 600 9 ""
   run_ledger "$led" append task-one "$TEST_TMP/s3"
   expect_out "1 reading(s)"
   run_ledger "$led" append task-two "$TEST_TMP/s3"
@@ -148,8 +187,8 @@ t "check: an empty ledger reports no trend rather than erroring"
 
 t "T1: fires when the large-file count rose since the previous close-out"
   led="$TEST_TMP/t1.md"; mk_ledger "$led"
-  row "$led" 90 2 600 9
-  row "$led" 88 4 620 9
+  row "$led" 2 600 9
+  row "$led" 4 620 9
   run_ledger "$led" check
   expect_exit 0
   expect_out "THRESHOLD T1-large-file-count"
@@ -157,21 +196,21 @@ t "T1: fires when the large-file count rose since the previous close-out"
 
 t "T1: stays quiet when the count is unchanged"
   led="$TEST_TMP/t1b.md"; mk_ledger "$led"
-  row "$led" 90 4 600 9
-  row "$led" 90 4 600 9
+  row "$led" 4 600 9
+  row "$led" 4 600 9
   run_ledger "$led" check
   expect_no_out "T1-large-file-count"
 
 t "T1: stays quiet when the count FELL — cleanup is not a finding"
   led="$TEST_TMP/t1c.md"; mk_ledger "$led"
-  row "$led" 90 6 600 9
-  row "$led" 92 3 600 9
+  row "$led" 6 600 9
+  row "$led" 3 600 9
   run_ledger "$led" check
   expect_no_out "T1-large-file-count"
 
 t "T1: cannot fire on a single reading (there is nothing to compare against)"
   led="$TEST_TMP/t1d.md"; mk_ledger "$led"
-  row "$led" 90 9 600 9
+  row "$led" 9 600 9
   run_ledger "$led" check
   expect_no_out "T1-large-file-count"
 
@@ -181,7 +220,7 @@ t "T1: cannot fire on a single reading (there is nothing to compare against)"
 
 t "T2: fires on a file at or past 900 lines"
   led="$TEST_TMP/t2.md"; mk_ledger "$led"
-  row "$led" 70 3 940 9
+  row "$led" 3 940 9
   run_ledger "$led" check
   expect_out "THRESHOLD T2-file-at-leverage-size"
   expect_out "940 lines"
@@ -190,7 +229,7 @@ t "T2: fires on a file at or past 900 lines"
 # fires early is the failure mode, not a conservative default.
 t "T2: stays quiet at 600 lines — big, but not yet worth the split"
   led="$TEST_TMP/t2b.md"; mk_ledger "$led"
-  row "$led" 80 3 600 9
+  row "$led" 3 600 9
   run_ledger "$led" check
   expect_no_out "T2-file-at-leverage-size"
 
@@ -200,48 +239,29 @@ t "T2: stays quiet at 600 lines — big, but not yet worth the split"
 
 t "T3: fires when one file's imports pass the limit"
   led="$TEST_TMP/t3.md"; mk_ledger "$led"
-  row "$led" 70 1 300 22
+  row "$led" 1 300 22
   run_ledger "$led" check
   expect_out "THRESHOLD T3-import-count"
   expect_out "22 modules"
 
 t "T3: stays quiet exactly at the limit"
   led="$TEST_TMP/t3b.md"; mk_ledger "$led"
-  row "$led" 70 1 300 15
+  row "$led" 1 300 15
   run_ledger "$led" check
   expect_no_out "T3-import-count"
 
 # ---------------------------------------------------------------------------
-# T4 — a sustained health slide
-#
-# The point of the window: any single drop is noise, and the trend is the signal.
+# No T4. It was "health fell 10 points across 5 close-outs", and health is gone. A
+# ledger whose components all worsen over a window fires nothing named after health.
 # ---------------------------------------------------------------------------
 
-t "T4: fires when health slid 10+ points across the window"
+t "no T4: a sliding ledger fires no health threshold"
   led="$TEST_TMP/t4.md"; mk_ledger "$led"
-  for h in 95 91 87 83 79; do row "$led" "$h" 1 300 9; done
+  for l in 1 2 3 4 5; do row "$led" "$l" 300 9; done
   run_ledger "$led" check
-  expect_out "THRESHOLD T4-health-slide"
-  expect_out "95 → 79"
-
-t "T4: stays quiet for a small drift across the same window"
-  led="$TEST_TMP/t4b.md"; mk_ledger "$led"
-  for h in 95 94 94 93 92; do row "$led" "$h" 1 300 9; done
-  run_ledger "$led" check
-  expect_no_out "T4-health-slide"
-
-t "T4: a big one-close-out drop alone does not fire it — the window is the point"
-  led="$TEST_TMP/t4c.md"; mk_ledger "$led"
-  row "$led" 95 1 300 9
-  row "$led" 60 1 300 9
-  run_ledger "$led" check
-  expect_no_out "T4-health-slide"
-
-t "T4: recovery inside the window does not fire it"
-  led="$TEST_TMP/t4d.md"; mk_ledger "$led"
-  for h in 95 80 70 85 96; do row "$led" "$h" 1 300 9; done
-  run_ledger "$led" check
-  expect_no_out "T4-health-slide"
+  expect_exit 0
+  expect_no_out "T4"
+  expect_no_out "health"
 
 # ---------------------------------------------------------------------------
 # T5 — the same file in K consecutive close-outs
@@ -252,27 +272,27 @@ t "T4: recovery inside the window does not fire it"
 
 t "T5: fires when one file appears in three consecutive close-outs"
   led="$TEST_TMP/t5.md"; mk_ledger "$led"
-  row "$led" 90 1 300 9 "src/god.ts src/a.ts"
-  row "$led" 90 1 300 9 "src/god.ts src/b.ts"
-  row "$led" 90 1 300 9 "src/god.ts src/c.ts"
+  row "$led" 1 300 9 "src/god.ts src/a.ts"
+  row "$led" 1 300 9 "src/god.ts src/b.ts"
+  row "$led" 1 300 9 "src/god.ts src/c.ts"
   run_ledger "$led" check
   expect_out "THRESHOLD T5-recurring-hotspot"
   expect_out "src/god.ts"
 
 t "T5: stays quiet at two consecutive appearances"
   led="$TEST_TMP/t5b.md"; mk_ledger "$led"
-  row "$led" 90 1 300 9 "src/a.ts"
-  row "$led" 90 1 300 9 "src/god.ts"
-  row "$led" 90 1 300 9 "src/god.ts"
+  row "$led" 1 300 9 "src/a.ts"
+  row "$led" 1 300 9 "src/god.ts"
+  row "$led" 1 300 9 "src/god.ts"
   run_ledger "$led" check
   expect_no_out "T5-recurring-hotspot"
 
 t "T5: a file touched three times but NOT consecutively does not fire"
   led="$TEST_TMP/t5c.md"; mk_ledger "$led"
-  row "$led" 90 1 300 9 "src/god.ts"
-  row "$led" 90 1 300 9 "src/other.ts"
-  row "$led" 90 1 300 9 "src/other.ts"
-  row "$led" 90 1 300 9 "src/god.ts"
+  row "$led" 1 300 9 "src/god.ts"
+  row "$led" 1 300 9 "src/other.ts"
+  row "$led" 1 300 9 "src/other.ts"
+  row "$led" 1 300 9 "src/god.ts"
   run_ledger "$led" check
   expect_no_out "T5-recurring-hotspot"
 
@@ -282,9 +302,9 @@ t "T5: a file touched three times but NOT consecutively does not fire"
 # findings is the one failure mode that gets the whole ledger switched off.
 t "T5: matching is whole-path — a bare filename does not match a path ending in it"
   led="$TEST_TMP/t5d.md"; mk_ledger "$led"
-  row "$led" 90 1 300 9 "src/a.ts"
-  row "$led" 90 1 300 9 "src/a.ts"
-  row "$led" 90 1 300 9 "a.ts"
+  row "$led" 1 300 9 "src/a.ts"
+  row "$led" 1 300 9 "src/a.ts"
+  row "$led" 1 300 9 "a.ts"
   run_ledger "$led" check
   expect_no_out "T5-recurring-hotspot"
 
@@ -292,9 +312,9 @@ t "T5: matching is whole-path — a bare filename does not match a path ending i
 # the case above cannot be "never match anything".
 t "T5: the whole-path rule still fires on a genuine three-close-out streak"
   led="$TEST_TMP/t5e.md"; mk_ledger "$led"
-  row "$led" 90 1 300 9 "src/a.ts other.ts"
-  row "$led" 90 1 300 9 "src/a.ts"
-  row "$led" 90 1 300 9 "src/a.ts"
+  row "$led" 1 300 9 "src/a.ts other.ts"
+  row "$led" 1 300 9 "src/a.ts"
+  row "$led" 1 300 9 "src/a.ts"
   run_ledger "$led" check
   expect_out "THRESHOLD T5-recurring-hotspot"
 
@@ -305,20 +325,20 @@ t "T5: the whole-path rule still fires on a genuine three-close-out streak"
 # So a caller can see what a close-out WOULD report before committing the row.
 t "check: a pending scan is evaluated as if it were the newest row"
   led="$TEST_TMP/pend.md"; mk_ledger "$led"
-  row "$led" 90 2 300 9
-  mk_scan "$TEST_TMP/pending-scan" 85 5 300 9 ""
+  row "$led" 2 300 9
+  mk_scan "$TEST_TMP/pending-scan" 5 300 9 ""
   run_ledger "$led" check "$TEST_TMP/pending-scan"
   expect_out "THRESHOLD T1-large-file-count"
   expect_out "2 → 5"
 
 t "check: a pending scan is NOT written to the ledger"
   led="$TEST_TMP/pend2.md"; mk_ledger "$led"
-  row "$led" 90 2 300 9
-  mk_scan "$TEST_TMP/pending-scan2" 85 5 300 9 ""
+  row "$led" 2 300 9
+  mk_scan "$TEST_TMP/pending-scan2" 5 300 9 ""
   run_ledger "$led" check "$TEST_TMP/pending-scan2"
   run_cmd cat "$led"
   expect_no_out "(pending)"
-  expect_no_out "| 85 |"
+  expect_no_out "| 5 | 300 |"
 
 # ---------------------------------------------------------------------------
 # The ledger is not a gate
@@ -329,14 +349,14 @@ t "check: a pending scan is NOT written to the ledger"
 # value is entirely in being uninterrupted across months.
 t "not-a-gate: every threshold crossing still exits 0"
   led="$TEST_TMP/nogate.md"; mk_ledger "$led"
-  for h in 95 91 87 83 60; do row "$led" "$h" 9 2000 40 "src/god.ts"; done
+  for _ in 1 2 3 4 5; do row "$led" 9 2000 40 "src/god.ts"; done
   run_ledger "$led" check
   expect_exit 0
   expect_out "threshold(s) crossed"
 
 t "not-a-gate: a crossing routes to a roadmap item, not a task"
   led="$TEST_TMP/route.md"; mk_ledger "$led"
-  row "$led" 70 1 940 9
+  row "$led" 1 940 9
   run_ledger "$led" check
   expect_out "open a roadmap item per crossing"
 

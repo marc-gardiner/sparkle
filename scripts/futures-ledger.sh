@@ -43,13 +43,13 @@ LEDGER="${1:-}"; MODE="${2:-}"
 # Tunables, stated as constants so a threshold change is a reviewed diff rather than
 # a caller-supplied argument. Same reasoning as the no-override rule on the guards:
 # a threshold the caller picks per run is not a threshold.
-HEALTH_DROP_POINTS=10     # health falling this far...
-HEALTH_DROP_WINDOW=5      # ...across this many entries
 IMPORT_LIMIT=15           # max imports on one file before it reads as a God object
 HOTSPOT_STREAK=3          # same file touched in this many consecutive close-outs
 
-HEADER_1='| Date | Task | Health | Large | MaxLines | MaxImports | Test% | TODOs | Hotspots |'
-HEADER_2='|------|------|-------:|------:|---------:|-----------:|------:|------:|----------|'
+# One column per component and no composite: ROADMAP.md Phase 87 rules out a health score,
+# grade or any other number that sums them (docs/quality-programme-design.md § 33 D4).
+HEADER_1='| Date | Task | Large | MaxLines | MaxImports | Test% | TODOs | Hotspots |'
+HEADER_2='|------|------|------:|---------:|-----------:|------:|------:|----------|'
 
 read_scan() {
   # Sets SCAN_<KEY> for each KEY=VALUE the scanner emitted. Only known keys are
@@ -59,14 +59,16 @@ read_scan() {
   [ -f "$file" ] || { echo "futures-ledger: scan file not found: $file" >&2; exit 2; }
   while IFS= read -r line; do
     case "$line" in
-      HEALTH=*|LARGE_FILES=*|HUGE_FILES=*|MAX_LINES=*|MAX_IMPORTS=*|TEST_RATIO_PCT=*|TODO_MARKERS=*|HOTSPOTS=*|MAX_LINES_FILE=*|MAX_IMPORTS_FILE=*|SOURCE_LINE_LIMIT=*)
+      SCAN_DATE=*|LARGE_FILES=*|HUGE_FILES=*|MAX_LINES=*|MAX_IMPORTS=*|TEST_RATIO_PCT=*|TODO_MARKERS=*|HOTSPOTS=*|MAX_LINES_FILE=*|MAX_IMPORTS_FILE=*|SOURCE_LINE_LIMIT=*)
         key=${line%%=*}
         # shellcheck disable=SC2034  # val is read inside the eval string below
         val=${line#*=}
         eval "SCAN_$key=\$val" ;;
     esac
   done < "$file"
-  [ -z "${SCAN_HEALTH:-}" ] && { echo "futures-ledger: $file is not a structure-scan output (no HEALTH= line)" >&2; exit 2; }
+  # SCAN_DATE= is the first line of every snapshot structure-scan.sh prints, and its
+  # --per-file output has none, so a per-file reading is refused here too.
+  [ -z "${SCAN_SCAN_DATE:-}" ] && { echo "futures-ledger: $file is not a structure-scan output (no SCAN_DATE= line)" >&2; exit 2; }
   return 0
 }
 
@@ -100,8 +102,8 @@ case "$MODE" in
         echo "question — *what did shipping it cost the structure?* — and it is worthless on"
         echo "the day it starts, load-bearing three months later."
         echo
-        echo "Columns are the components, not just the score: a composite that only ever moves"
-        echo "down cannot tell you which dimension is drifting. \`Large\` counts production files"
+        echo "Columns are the components, and nothing sums them: a composite cannot tell you"
+        echo "which dimension is drifting. \`Large\` counts production files"
         echo "over the scanner's line limit; \`Hotspots\` are the production files that task"
         echo "touched, which is what makes \"the same file, K close-outs running\" answerable."
         echo
@@ -109,11 +111,11 @@ case "$MODE" in
         echo "$HEADER_2"
       } > "$LEDGER"
     fi
-    printf '| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n' \
-      "$(date -u +%Y-%m-%d)" "$SLUG" "$SCAN_HEALTH" "${SCAN_LARGE_FILES:-0}" \
+    printf '| %s | %s | %s | %s | %s | %s | %s | %s |\n' \
+      "$(date -u +%Y-%m-%d)" "$SLUG" "${SCAN_LARGE_FILES:-0}" \
       "${SCAN_MAX_LINES:-0}" "${SCAN_MAX_IMPORTS:-0}" "${SCAN_TEST_RATIO_PCT:-0}" \
       "${SCAN_TODO_MARKERS:-0}" "${SCAN_HOTSPOTS:-}" >> "$LEDGER"
-    echo "futures-ledger: appended reading for $SLUG (health=$SCAN_HEALTH)"
+    echo "futures-ledger: appended reading for $SLUG"
     PENDING=""
     ;;
   check)
@@ -128,8 +130,8 @@ esac
 # --- threshold evaluation -----------------------------------------------------------
 rows=$(ledger_rows)
 if [ -n "$PENDING" ]; then
-  rows=$(printf '%s\n| %s | (pending) | %s | %s | %s | %s | %s | %s | %s |\n' \
-    "$rows" "$(date -u +%Y-%m-%d)" "$SCAN_HEALTH" "${SCAN_LARGE_FILES:-0}" \
+  rows=$(printf '%s\n| %s | (pending) | %s | %s | %s | %s | %s | %s |\n' \
+    "$rows" "$(date -u +%Y-%m-%d)" "${SCAN_LARGE_FILES:-0}" \
     "${SCAN_MAX_LINES:-0}" "${SCAN_MAX_IMPORTS:-0}" "${SCAN_TEST_RATIO_PCT:-0}" \
     "${SCAN_TODO_MARKERS:-0}" "${SCAN_HOTSPOTS:-}" | sed '/^$/d')
 fi
@@ -144,16 +146,16 @@ fi
 
 last=$(printf '%s\n' "$rows" | sed '/^$/d' | tail -n 1)
 prev=$(printf '%s\n' "$rows" | sed '/^$/d' | tail -n 2 | head -n 1)
-l_health=$(field "$last" 3); l_large=$(field "$last" 4)
-l_maxlines=$(field "$last" 5); l_imports=$(field "$last" 6)
-l_hotspots=$(field "$last" 9)
+l_large=$(field "$last" 3)
+l_maxlines=$(field "$last" 4); l_imports=$(field "$last" 5)
+l_hotspots=$(field "$last" 8)
 
 fired=0
 fire() { fired=$((fired + 1)); printf 'THRESHOLD %s | %s | %s\n' "$1" "$2" "$3"; }
 
 # T1 — a new file has crossed the large-file line since the previous close-out.
 if [ "$count" -ge 2 ]; then
-  p_large=$(field "$prev" 4)
+  p_large=$(field "$prev" 3)
   if [ "${l_large:-0}" -gt "${p_large:-0}" ]; then
     fire T1-large-file-count "split-oversized-files" \
       "production files over the line limit rose ${p_large} → ${l_large} since the last close-out; the largest is now ${l_maxlines} lines"
@@ -185,17 +187,9 @@ if [ "${l_imports:-0}" -gt "$IMPORT_LIMIT" ]; then
     "one production file now imports ${l_imports} modules (limit ${IMPORT_LIMIT}) — the coupling that makes a file hard to move"
 fi
 
-# T4 — health falling over a window. Any single drop is noise; a sustained slide is
-# the trend a per-PR check structurally cannot see.
-if [ "$count" -ge "$HEALTH_DROP_WINDOW" ]; then
-  base=$(printf '%s\n' "$rows" | sed '/^$/d' | tail -n "$HEALTH_DROP_WINDOW" | head -n 1)
-  b_health=$(field "$base" 3)
-  drop=$(( ${b_health:-0} - ${l_health:-0} ))
-  if [ "$drop" -ge "$HEALTH_DROP_POINTS" ]; then
-    fire T4-health-slide "structural-health-review" \
-      "health fell ${b_health} → ${l_health} (−${drop}) across the last ${HEALTH_DROP_WINDOW} close-outs; read the component columns to see which dimension moved"
-  fi
-fi
+# There is no T4. It fired when the health score fell 10 points across 5 close-outs, and
+# the score is gone (docs/quality-programme-design.md § 33 D4). T1, T2, T3 and T5 each read
+# one component.
 
 # T5 — the same production file in K consecutive close-outs. Three PRs each adding a
 # near-duplicate helper are three clean diffs and one duplication problem; this is the
@@ -210,7 +204,7 @@ if [ "$count" -ge "$HOTSPOT_STREAK" ] && [ -n "$l_hotspots" ]; then
     name=$f; name=${name//%20/ }; name=${name//%7C/|}; name=${name//%09/$'\t'}; name=${name//%0A/$'\n'}; name=${name//%25/%}
     hits=0
     while IFS= read -r r; do
-      case " $(field "$r" 9) " in *" $f "*) hits=$((hits + 1)) ;; esac
+      case " $(field "$r" 8) " in *" $f "*) hits=$((hits + 1)) ;; esac
     done <<EOF
 $recent
 EOF
