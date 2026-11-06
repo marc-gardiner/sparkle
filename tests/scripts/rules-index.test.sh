@@ -307,3 +307,86 @@ t "ENH-04: overlaps list every token claimed twice, highest priority first, in o
   OUTPUT=$(index_of "$M04")
   expect_out '- **glob `*.ts`** (2 rules): b.md (critical) → a.md (low)'
   expect_out '- **topic `auth`** (3 rules): b.md (critical) → c.md (high) → a.md (low)'
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+# BUG-207: an inline list was read by cutting `[`/`]` off the ends and splitting on every
+# comma. The format commands/rules-index.md documents has trailing comments, so the last item
+# kept the bracket and the comment (`*.tsx"]      # File patterns to match`), and a comma in a
+# brace glob split `**/*.{ts,tsx}` in two. BUG-208: a scalar kept its trailing comment, so
+# `priority: critical  # low | ...` was medium and an empty `superseded_by:  # set when ...`
+# retired the rule.
+
+t "BUG-207: the documented rule format (trailing comments) indexes clean tokens"
+  M207=$(mk_mem)
+  add_rule "$M207" doc.md $'name: Rule Display Name\nglobs: ["*.ts", "*.tsx"]      # File patterns to match\npaths: ["src/components/"]     # Directory paths to match\ntopics: ["react", "frontend"]  # Keywords to match in task descriptions\npriority: medium'
+  run_index "$M207"
+  expect_exit 0
+  OUTPUT=$(index_of "$M207")
+  expect_out '| `*.tsx` |'
+  expect_out '| `src/components/` |'
+  expect_out '| `frontend` |'
+  expect_no_out '# File patterns'
+
+t "BUG-207: a brace glob in an inline list stays one token"
+  M207b=$(mk_mem)
+  add_rule "$M207b" brace.md $'name: ts\nglobs: ["**/*.{ts,tsx}", "*.md"]'
+  run_index "$M207b"
+  expect_exit 0
+  OUTPUT=$(index_of "$M207b")
+  expect_out '| `**/*.{ts,tsx}` |'
+  expect_out '| `*.md` |'
+  expect_no_out '| `tsx}` |'
+
+t "BUG-207: a block list item keeps no trailing comment"
+  M207c=$(mk_mem)
+  add_rule "$M207c" block.md $'name: ts\nglobs:\n  - "*.ts"   # TypeScript\n  - "*.tsx"'
+  run_index "$M207c"
+  expect_exit 0
+  OUTPUT=$(index_of "$M207c")
+  expect_out '| `*.ts` |'
+  expect_out '| `*.tsx` |'
+  expect_no_out 'TypeScript'
+
+t "BUG-207 control: an inline list with no comment indexes each item"
+  M207d=$(mk_mem)
+  add_rule "$M207d" plain.md $'name: ts\nglobs: ["*.ts", "*.tsx"]\npaths: ["src/components/"]'
+  run_index "$M207d"
+  expect_exit 0
+  OUTPUT=$(index_of "$M207d")
+  expect_out '| `*.tsx` |'
+  expect_out '| `src/components/` |'
+
+t "BUG-208: 'priority: critical  # comment' is indexed as critical"
+  M208=$(mk_mem)
+  add_rule "$M208" sec.md $'name: sec\nglobs: ["*.ts"]\npriority: critical   # low | medium | high | critical'
+  run_index "$M208"
+  expect_exit 0
+  OUTPUT=$(index_of "$M208")
+  expect_out '| `*.ts` | [sec.md](agent-rules/sec.md) | critical |'
+
+t "BUG-208: an empty superseded_by with a comment does not retire the rule"
+  M208b=$(mk_mem)
+  add_rule "$M208b" _learned/auth.md $'derived_from: [task-a]\nevidence_count: 2\nlast_validated: 2026-11-01\nsuperseded_by:                             # set when this rule was merged into another\ntopics: ["auth"]\nauto_generated: true'
+  run_index "$M208b"
+  expect_exit 0
+  OUTPUT=$(index_of "$M208b")
+  expect_out '| `auth` | [_learned/auth.md]'
+  expect_no_out "Retired Rules"
+
+t "BUG-208 control: a real superseded_by retires the rule"
+  M208c=$(mk_mem)
+  add_rule "$M208c" _learned/auth.md $'superseded_by: auth-tokens\ntopics: ["auth"]\nauto_generated: true'
+  run_index "$M208c"
+  expect_exit 0
+  OUTPUT=$(index_of "$M208c")
+  expect_out "Retired Rules"
+  expect_no_out '| `auth` | [_learned/auth.md]'
+
+t "BUG-208 control: a '#' inside a value (C#) is kept"
+  M208d=$(mk_mem)
+  add_rule "$M208d" cs.md $'name: C# style\ntopics: [c#, "dotnet # core"]\npriority: high'
+  run_index "$M208d"
+  expect_exit 0
+  OUTPUT=$(index_of "$M208d")
+  expect_out '| `c#` |'
+  expect_out '| `dotnet # core` |'

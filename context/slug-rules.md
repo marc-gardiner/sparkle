@@ -56,3 +56,13 @@ A journey design is named `.sparkle/design/<slug>-<feature>-user-journey.md`. Sl
 ## Immutability
 
 Slugs are immutable once set. Renaming would have to propagate through every cross-reference (branches, PR titles, design/reflection/completed filenames, `slug:` and `blocked_by` entries in a feature's Scout graph) — not supported; revisit if demand emerges.
+
+---
+
+## Design Files
+
+A design file is named `<slug>-<feature>-<type>.md` (`commands/design.md`), so one task's slug can
+prefix another task's file. The longest task slug that prefixes a design file's name owns it: with
+tasks `login` and `login-form` in one graph, `login-form-sso-architecture.md` is login-form's design,
+never login's. `scripts/scout-ready.sh` reads design files this way when it decides whether a task is
+still at design.

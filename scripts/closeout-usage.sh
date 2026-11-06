@@ -73,9 +73,14 @@ measured="${VAL[$idx:measured_tokens]:-}"
 common=$(git -C "$ROOT" rev-parse --git-common-dir 2>/dev/null) || die "not a git repository: $ROOT"
 case "$common" in /*|[A-Za-z]:*) ;; *) common="$ROOT/$common" ;; esac
 
-if command -v python3 >/dev/null 2>&1; then PY=python3
-elif command -v python >/dev/null 2>&1 && python --version 2>&1 | grep -q "Python 3"; then PY=python
-else
+# The first interpreter that runs as Python 3. `command -v python3` alone picked the Windows Store
+# alias, which prints "Python was not found" and exits 9009, so no usage line was written
+# (bug hunt 2026-11-06, BUG-204). tests/mutants.sh chooses its interpreter the same way.
+PY=""
+for c in python3 python; do
+  "$c" -c 'import sys; assert sys.version_info[0] == 3' >/dev/null 2>&1 && { PY=$c; break; }
+done
+if [ -z "$PY" ]; then
   printf -- '- Models: unknown\n- Tokens used: unknown\n- Peak context: unknown\n'
   printf -- '- Scout estimate: %s\n- Scout measured: %s\n' "${est:--}" "${measured:--}"
   printf -- '- Tokens source: not measured; Python 3 was not found to read the transcripts.\n'
