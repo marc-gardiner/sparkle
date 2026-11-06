@@ -1408,7 +1408,7 @@ Further calls:
   `--task` file's line counts; a `skipped` line counts). `tests/mutants/quality-verdict.tsv`
   breaks each.
 
-**Open: where Sparkle's scripts come from on the runner.** The generated workflow runs only the
+**Where Sparkle's scripts come from on the runner (decided 2026-11-06, Marc: A).** The generated workflow runs only the
 project's own commands (§ 17) and names no Sparkle file. § 25 D4's step calls `bash
 <sparkle>/scripts/quality-profile.sh`, and nothing puts Sparkle there. Claude Code installs the
 plugin on the developer's machine, not in CI; the installed copy is a folder named by version,
@@ -1435,3 +1435,6 @@ Recommendation: A. It is the shape ROADMAP.md already plans for Wave 3b item 1b 
 pinned version on the runner"), so both items would share one answer, and it keeps one copy of
 the code. Its cost is the secret, which C removes. Until this is settled, nothing here changes
 the generated file, `--check` (QC1-QC7) or `/sparkle:doctor` C18.
+
+Decided 2026-11-06 (Marc): **A**, a pinned second checkout with a token, which also answers
+Wave 3b item 1b. The step itself is a separate ROADMAP item.
