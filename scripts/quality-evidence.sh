@@ -34,6 +34,10 @@
 #   off, or no file to check is `skipped — <why>`; no metadata branch (origin/HEAD not set or
 #   naming none, with the fix in the line), an unknown enforcement value, or a
 #   lint that could not run or contradicts itself is `not covered — <why>`. Never a refusal.
+#   licence-compliance is read the same way (§ 31): this script runs scripts/licence-scan.sh
+#   over the task file's repo, and the reading is its violation count. Its `skipped — <why>`
+#   (no dependency change) and `not covered — <why>` (no fresh SBOM, no usable allow-list, ...)
+#   are copied as they are; an exit code that disagrees with its last line is `not covered`.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fifteen enforced and two advised by default), in registry order, read from
@@ -217,6 +221,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     observability) C=context/lenses/observability.md; step=standards; field=standards.observability ;;
     code-security) C=context/lenses/code-security.md; step=standards; field=standards.security ;;
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
+    licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
     llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
     functional-completeness|resource-use|fault-tolerance|operability|readability-complexity|structure-drift|code-smells|documentation-accuracy)
@@ -339,6 +344,27 @@ naming_reading() {
   fi
   if { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then
     R="not covered — scripts/glossary-lint.sh exit $rc disagrees with its RENAME count $n"; return 0
+  fi
+  M="$n"
+}
+
+# licence_reading -- licence-compliance's reading, from scripts/licence-scan.sh run here (§ 31),
+# over the task file's repo with the same --quality. Sets M to its violation count and leaves R
+# empty, or sets R to its `skipped — …` / `not covered — …`. Like naming-glossary, nothing here
+# is copied from the ledger, and a dropped step does not skip it: the scan reads the SBOM file.
+licence_reading() {
+  local out rc last n
+  phase_files
+  if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
+  out=$(bash "$SCRIPT_DIR/licence-scan.sh" ${QUALITY:+--quality "$QUALITY"} "$PHASE_ROOT" 2>&1 < /dev/null); rc=$?
+  last=$(printf '%s\n' "$out" | tr -d '\r' | grep . | tail -n 1)
+  case "$rc:$last" in
+    "0:licence: skipped — "?*) R="skipped — ${last#licence: skipped — }"; return 0 ;;
+    "2:licence: not covered — "?*) R="not covered — ${last#licence: not covered — }"; return 0 ;;
+  esac
+  n=$(printf '%s\n' "$last" | sed -n 's/^licence: \([0-9][0-9]*\) violation(s) among [0-9][0-9]* component(s)$/\1/p')
+  if [ -z "$n" ] || [ "$rc" -gt 1 ] || { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then
+    R="not covered — scripts/licence-scan.sh could not run (exit $rc): ${last:-no output}"; return 0
   fi
   M="$n"
 }

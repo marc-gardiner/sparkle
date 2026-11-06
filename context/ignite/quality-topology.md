@@ -28,6 +28,7 @@ below; do not otherwise re-scan the code.
 | `api` | the project serves an API: route or endpoint definitions, or an OpenAPI or GraphQL schema |
 | `llm` | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh <files>` exits 0 over the project's source files (Glob them by the extensions in `.sparkle/architecture.md`'s Component Structure) |
 | `data-store` | a database client or ORM in the `ECOSYSTEM ===` manifests, or a migrations directory |
+| `dependencies` | an `ECOSYSTEM ===` `manifest:` line names a file in the Manifest column of `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s table (every manifest the probe lists except `tsconfig.json`), so an SBOM can be built |
 
 **b. product.md's old NFR groups.** A product.md written before 18.9.0 may hold
 `## Non-Functional Requirements`, with groups marked `**Assessed**: yes` or `no`. Each group
@@ -64,18 +65,28 @@ shown beside the profile in § 5.
 
 ## 2. Build the proposal
 
-1. **Entries for the surfaces**, from the registry, by script:
+1. **What can be checked, recommended**, from the registry, by script
+   (`docs/quality-programme-design.md` § 31):
    ```bash
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --propose <surface>[,<surface>...] --covered "<id>=<path>[,<id>=<path>...]"
    ```
-   It prints, ready to paste under `dimensions:`, each dimension that applies to a detected
-   surface and has a checker, as `enforce` with its pinned standard, and lists as comments the
-   ones nothing checks yet. `--covered` carries § 1 d's `covered:` lines, one `<id>=<path>`
-   pair each, and is left out when the probe printed `covered: (none)`. A covered dimension is
-   never proposed: the script lists it as a comment, `covered outside Sparkle by <path>`,
-   instead of "nothing checks it yet", and adds no entry for it. Use its output as it is; do
-   not pick dimensions by reading the registry yourself. No surface detected: skip this; § 5
-   still shows the covered list.
+   It prints, ready to paste under `dimensions:`, every dimension that is off by default, has
+   a checker, a target and a per-phase reading, and fits the project, as `enforce` with its pinned standard, each
+   under a comment saying why it fits: it applies to every project, or to a surface in § 1 a.
+   It lists as comments the ones that fit but that nothing measures against a target yet
+   ("not yet checkable"). A dimension on by default is never proposed. `--covered` carries
+   § 1 d's `covered:` lines, one `<id>=<path>` pair each, and is left out when the probe
+   printed `covered: (none)`.
+   A covered dimension is never proposed: the script lists it as
+   `covered outside Sparkle by <path>` instead, and adds no entry for it. Use its output as it is; do not pick dimensions by reading
+   the registry yourself. No surface detected: run it with `--propose ""`, because the
+   dimensions that apply to every project are still recommended.
+
+   **licence-compliance comes with an empty allow-list** (`standard: "allow-list:"`), proposed
+   when the `dependencies` surface is detected. Ask the human which licences the project
+   accepts (SPDX ids, e.g. `allow-list: MIT, Apache-2.0, BSD-3-Clause`), and any package to
+   exempt with its reason (`; except <package> — <reason>`). The check refuses the empty one
+   (QT9), so a yes that leaves it blank is caught at § 3 step 2, not written.
 2. **Entries for the groups and the QUALITY block.** One per dimension id, and where the
    surface step already proposed that id, add to its entry rather than writing a second one:
    - `mode`: `enforce` when the surface step proposed it, otherwise `off` (it has a target,
@@ -89,7 +100,7 @@ shown beside the profile in § 5.
 3. **When `.sparkle/quality.md` already exists**, keep every entry it has. Propose only ids it
    does not list. Run the check on it first and show its result.
 
-Nothing to propose (no surface, no filled-in group, no QUALITY targets) → go straight to § 4,
+Nothing to propose (no recommendation, no filled-in group, no QUALITY targets) → go straight to § 4,
 silently, and § 5 after it. No file is the right state: the defaults apply. A covered list alone is not a
 proposal: it adds no entry, so it waits for § 5.
 

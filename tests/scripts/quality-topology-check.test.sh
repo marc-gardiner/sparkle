@@ -66,7 +66,7 @@ t "usage: --propose with an unknown surface exits 2"
   expect_exit 2
   expect_out "unknown surface 'desktop'"
 
-t "usage: --propose always is refused, every project already has the always dimensions"
+t "usage: --propose always is refused: always is not a surface (the always dimensions are recommended anyway)"
   run_check --propose always
   expect_exit 2
   expect_out "unknown surface 'always'"
@@ -443,7 +443,7 @@ t "propose: a UI proposes accessibility, enforced, with its pinned standard"
   expect_out "    mode: enforce"
   expect_out 'standard: "WCAG 2.2 AA'
 
-t "propose: a dimension on the surface with no checker is listed as staying off, not proposed"
+t "propose: a dimension on the surface with no checker is listed as not yet checkable, not proposed"
   run_check --propose ui
   expect_out "#   latency"
   expect_no_out "  - id: latency"
@@ -473,7 +473,7 @@ t "propose: it never proposes a dimension every project already enforces"
 # ---------------------------------------------------------------------------
 # --covered: what the probe found the project already covers (Wave 3c, the baseline;
 # docs/quality-programme-design.md § 26). A covered dimension is never proposed, and the
-# proposal says who covers it instead of "nothing checks it yet". A config file is not a
+# proposal says who covers it instead of "not yet checkable". A config file is not a
 # reading: it adds no entry and changes no mode, so the output is still only comments for it.
 # ---------------------------------------------------------------------------
 
@@ -483,13 +483,13 @@ mk_probe_out() {
   printf 'Sparkle-PROBE v1\n=== ECOSYSTEM ===\nmanifest: package.json\n=== QUALITY ===\n%s\n=== END ===\n' "$1" > "$P_OUT"
 }
 
-t "covered: an API with an OpenAPI file says api-compatibility is covered, not that nothing checks it"
+t "covered: an API with an OpenAPI file says api-compatibility is covered, not that it is not yet checkable"
   run_check --propose api
   expect_out "#   api-compatibility"
   run_check --propose api --covered api-compatibility=openapi.yaml
   expect_exit 0
   expect_out "#   api-compatibility — covered outside Sparkle by openapi.yaml"
-  OUTPUT=$(printf '%s\n' "$OUTPUT" | sed -n '/nothing checks them yet/,/Covered outside Sparkle/p')
+  OUTPUT=$(printf '%s\n' "$OUTPUT" | sed -n '/Not yet checkable/,/Covered outside Sparkle/p')
   expect_no_out "#   api-compatibility
 "
 

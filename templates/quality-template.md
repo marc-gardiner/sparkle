@@ -43,6 +43,10 @@ dimensions:
   #
   #  - id: llm-security
   #    mode: "n/a — the product makes no model calls"
+  #
+  #  - id: licence-compliance
+  #    mode: enforce
+  #    standard: "allow-list: MIT, Apache-2.0; except left-pad@1.3.0 — vendored, MIT text in the repo"
 ```
 
 ## Notes

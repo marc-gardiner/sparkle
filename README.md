@@ -145,7 +145,8 @@ handling, latency and so on, in nine families — listed in one registry
 (`context/quality-registry.yaml`) with what checks each one and against which standard. A project
 says which ones it holds itself to in `.sparkle/quality.md`: `enforce`, `advise` (reported, never
 blocks), `off`, or `n/a` with a reason. `/sparkle:ignite` proposes the file from what the project is
-(a UI, an API, a model call) and writes it only if you say yes. With no file, you get the defaults:
+(a UI, an API, a model call, package dependencies), recommending every dimension it can check that
+fits, and writes it only if you say yes. With no file, you get the defaults:
 15 dimensions enforced and 2 advised, the checks the build has always run.
 
 ```
