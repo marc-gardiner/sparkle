@@ -8,6 +8,11 @@
 # The caller sets two variables first:
 #   WT   a worktree (or any checkout) of the repository
 #   REF  the commit whose tree to read first (default HEAD)
+#
+# The metadata branch's name comes from scripts/lib/metadata-branch.sh, sourced below.
+
+# shellcheck source=metadata-branch.sh
+. "$(dirname "${BASH_SOURCE[0]}")/metadata-branch.sh"
 
 # ag_excused_steps -- stdin: a `dropped` value like `[spec: why; adversarial: why]`.
 # Prints each step dropped WITH a non-empty reason, one per line. A step named with no
@@ -74,9 +79,7 @@ ag_graph_field() {
 ag_approved_field() {
   local slug="$1" feature="$2" mb ref gf out
   shift 2
-  mb=$(git -C "$WT" show "$REF:.sparkle/sparkle-config.md" 2>/dev/null | tr -d '\r' \
-    | awk '/^metadata_branch:/ { v = $2; sub(/#.*/, "", v); print v; exit }')
-  case "$mb" in ""|*[!A-Za-z0-9._/-]*) mb="" ;; esac
+  mb=$(mb_name "$WT" "$REF") || mb=""
   for ref in "$REF" ${mb:+"origin/$mb" "$mb"} origin/chore/sparkle-admin chore/sparkle-admin; do
     # Resolve the name to a commit id first. Under Git Bash on Windows, an argument like
     # `chore/sparkle-admin:.sparkle/roadmap/x.md` (a slash before the colon) is rewritten as a

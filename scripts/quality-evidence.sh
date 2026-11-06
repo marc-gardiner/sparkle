@@ -3,8 +3,8 @@
 # docs/quality-programme-design.md § 14).
 #
 # A phase's Trust Ledger block already holds what its checkers returned: the verifier's test
-# count, the standards agent's security, observability, naming, API and LLM results and its
-# other lenses' results, the adversarial guard's result. This script turns them into one line per dimension the project chose, so the
+# count, the standards agent's security, observability, API and LLM results and its
+# other lenses' results, the adversarial guard's result (naming-glossary it measures itself, below). This script turns them into one line per dimension the project chose, so the
 # trust package and, later, the sparkle profile (Wave 3c) can read each dimension's reading
 # without a model restating it:
 #
@@ -23,6 +23,13 @@
 #   for it, or `n/a`, or a pass. A finding the agent raised under it is still a fail; a value
 #   that is not a reading is still refused. A lens it lists as `load` that the agent answered
 #   n/a reads `not covered — the agent answered n/a for a lens that applies (<its reason>)`.
+#   naming-glossary is read here, not from the ledger (§ 27): this script runs
+#   scripts/glossary-lint.sh itself over the same changed files (less .sparkle/ and deleted
+#   ones), with the glossary and the glossary_enforcement key read from the metadata branch
+#   (`metadata_branch:` in HEAD's .sparkle/sparkle-config.md; origin/<it> first). The reading is
+#   the RENAME count; AMBIGUOUS never counts. No glossary on the branch, enforcement off, or no
+#   file to check is `skipped — <why>`; no metadata branch, an unknown enforcement value, or a
+#   lint that could not run or contradicts itself is `not covered — <why>`. Never a refusal.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fifteen enforced and two advised by default), in registry order, read from
@@ -67,6 +74,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 # shellcheck source=lib/lens-block.sh
 . "$SCRIPT_DIR/lib/lens-block.sh"
+# shellcheck source=lib/metadata-branch.sh
+. "$SCRIPT_DIR/lib/metadata-branch.sh"
 TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
 
 ACTION=write QUALITY="" GEXIT="" TASK="" WHERE=""
@@ -147,7 +156,6 @@ want != "nospec" && inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
 /standards:/ {
   put("standards.security", kv($0, "security"))
   put("standards.observability", kv($0, "observability"))
-  put("standards.naming", kv($0, "naming"))
   put("standards.api_security", kv($0, "api_security"))
   put("standards.llm_security", kv($0, "llm_security"))
   put("standards.functional_completeness", kv($0, "functional_completeness"))
@@ -202,7 +210,7 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
     regression-safety) C=agents/build-verifier-agent.md; step=verifier; field=verifier.tests ;;
     observability) C=context/lenses/observability.md; step=standards; field=standards.observability ;;
     code-security) C=context/lenses/code-security.md; step=standards; field=standards.security ;;
-    naming-glossary) C=context/lenses/naming-glossary.md; step=standards; field=standards.naming ;;
+    naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
     llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
     functional-completeness|resource-use|fault-tolerance|operability|readability-complexity|structure-drift|code-smells|documentation-accuracy)
@@ -253,11 +261,6 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
     readability-complexity|code-smells)
       [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of findings its lens raised"); return 0; }
       M="$v" ;;
-    naming-glossary)
-      case "$v" in
-        n/a|"n/a — "*) R="skipped — $(skip_reason "$v" "no glossary built, or glossary_enforcement: off")"; return 0 ;;
-        *) [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of naming findings, or n/a"); return 0; }; M="$v" ;;
-      esac ;;
     test-effectiveness)
       case "$v" in
         pass) M=yes ;;
@@ -266,12 +269,81 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
         *) ERRS+=("$field is '$v' — expected pass, fail or n/a"); return 0 ;;
       esac ;;
   esac
-  # Counts are lower-is-better, yes/no must equal the threshold (the registry's direction).
+  compare "$thr"
+  return 0
+}
+
+# compare <threshold> -- R from M. Counts are lower-is-better, yes/no must equal the threshold
+# (the registry's direction).
+compare() {
+  local thr="$1"
   if [[ "$M" =~ ^[0-9]+$ ]] && [[ "$thr" =~ ^[0-9]+$ ]]; then
     if [ "$M" -le "$thr" ]; then R=pass; else R=fail; fi
   elif [ "$M" = "$thr" ]; then R=pass
   else R=fail; fi
-  return 0
+}
+
+# naming_reading -- naming-glossary's reading, from scripts/glossary-lint.sh run here (§ 27).
+# Sets M to the RENAME count and leaves R empty, or sets R to `skipped — …` / `not covered — …`.
+# The agent's own naming findings are never counted: its prose judgment stays in its report.
+# Scout dropping the standards step does not skip it: nothing here depends on the agent.
+naming_reading() {
+  local dir mb id enf glos out rc n f last
+  local -a lint=()
+  dir=$(cd "$(dirname "$TASK")" && pwd)
+  if ! mb=$(mb_name "$dir" HEAD); then
+    R="not covered — no metadata_branch in HEAD:.sparkle/sparkle-config.md, so no glossary was read"; return 0
+  fi
+  if ! id=$(mb_commit "$dir" "$mb"); then
+    R="not covered — metadata branch '$mb' not found, so no glossary was read"; return 0
+  fi
+  enf=$(git -C "$dir" show "$id:.sparkle/sparkle-config.md" 2>/dev/null | mb_config_key glossary_enforcement)
+  [ -n "$enf" ] || enf=warn
+  case "$enf" in
+    off) R="skipped — glossary_enforcement: off on $mb"; return 0 ;;
+    warn|block) ;;
+    *) R="not covered — glossary_enforcement is '$enf' on $mb: expected off, warn or block"; return 0 ;;
+  esac
+  glos=$(mktemp "${TMPDIR:-/tmp}/qe-glossary.XXXXXX") || die "cannot make a temp file"
+  if ! git -C "$dir" show "$id:.sparkle/c4/c4-glossary.md" > "$glos" 2>/dev/null; then
+    rm -f "$glos"; R="skipped — no glossary built: $mb has no .sparkle/c4/c4-glossary.md"; return 0
+  fi
+  phase_files
+  for f in "${PHASE_REL[@]+"${PHASE_REL[@]}"}"; do
+    case "$f" in .sparkle/*) continue ;; esac
+    [ -f "$PHASE_ROOT/$f" ] && lint+=("$PHASE_ROOT/$f")
+  done
+  if [ "${#lint[@]}" -eq 0 ]; then
+    rm -f "$glos"; R="skipped — no changed file to check (.sparkle/ files are not linted)"; return 0
+  fi
+  out=$(bash "$SCRIPT_DIR/glossary-lint.sh" "$glos" "${lint[@]}" 2>&1 < /dev/null); rc=$?
+  rm -f "$glos"
+  out=$(printf '%s\n' "$out" | tr -d '\r')
+  n=$(printf '%s\n' "$out" | sed -n 's/^  RENAME (known non-canonical variant): *\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  if [ "$rc" -gt 1 ] || [ -z "$n" ]; then
+    last=$(printf '%s\n' "$out" | grep . | tail -n 1)
+    R="not covered — scripts/glossary-lint.sh could not run (exit $rc): ${last:-no output}"; return 0
+  fi
+  if { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then
+    R="not covered — scripts/glossary-lint.sh exit $rc disagrees with its RENAME count $n"; return 0
+  fi
+  M="$n"
+}
+
+# phase_files -- PHASE_ROOT (the task file's repo) and PHASE_REL (every file changed since HEAD
+# in it, tracked or untracked, relative to PHASE_ROOT): what the phase commit will hold. Read once.
+PHASE_ROOT="" PHASE_READ=0
+PHASE_REL=()
+phase_files() {
+  local dir f
+  [ "$PHASE_READ" = 0 ] || return 0
+  PHASE_READ=1
+  dir=$(cd "$(dirname "$TASK")" && pwd)
+  PHASE_ROOT=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { PHASE_ROOT=""; return 0; }
+  while IFS= read -r f; do
+    [ -n "$f" ] && PHASE_REL+=("$f")
+  done < <({ git -C "$PHASE_ROOT" diff --name-only HEAD 2>/dev/null
+             git -C "$PHASE_ROOT" ls-files --others --exclude-standard 2>/dev/null; } | tr -d '\r' | sort -u)
 }
 
 # lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
@@ -300,21 +372,18 @@ lens_given() {
 # loader_skips <lens path> -- 0 when scripts/quality-lenses.sh lists the lens as `skip` for this
 # task (§ 21); LENS_WHY is then its reason, and otherwise the reason it loads. The loader runs
 # once, from the current directory like the topology check above, with the same --quality, the
-# task file, and every file changed since HEAD in the task file's repo, tracked or untracked,
-# as the phase commit scripts/commit-guard.sh C7 checks will hold them.
+# task file, and every file changed since HEAD in the task file's repo, tracked or untracked
+# (phase_files), as the phase commit scripts/commit-guard.sh C7 checks will hold them.
 LENS_LIST="" LENS_LIST_READ=0 LENS_WHY=""
 loader_skips() {
-  local dir root f out rc kind path why
+  local f out rc kind path why
   local -a files=()
   if [ "$LENS_LIST_READ" = 0 ]; then
     LENS_LIST_READ=1
-    dir=$(cd "$(dirname "$TASK")" && pwd)
-    if root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
-      while IFS= read -r f; do
-        [ -n "$f" ] && files+=("$root/$f")
-      done < <({ git -C "$root" diff --name-only HEAD 2>/dev/null
-                 git -C "$root" ls-files --others --exclude-standard 2>/dev/null; } | tr -d '\r' | sort -u)
-    fi
+    phase_files
+    for f in "${PHASE_REL[@]+"${PHASE_REL[@]}"}"; do
+      [ -n "$f" ] && files+=("$PHASE_ROOT/$f")
+    done
     out=$(bash "$SCRIPT_DIR/quality-lenses.sh" ${QUALITY:+--quality "$QUALITY"} --task "$TASK" "${files[@]}" 2>&1 < /dev/null); rc=$?
     [ "$rc" -eq 0 ] || die "scripts/quality-lenses.sh could not list this $UNIT's lenses (exit $rc): $(printf '%s\n' "$out" | tail -n 1)"
     LENS_LIST=$(printf '%s\n' "$out" | tr -d '\r')
@@ -382,7 +451,7 @@ write)
           C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
         fi
         if [ "$R" = pass ] && [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then M=- R="skipped — $LENS_WHY"
-        elif [ "$R" = pass ] && ! lens_given "$chk"; then M=- R="not covered — lens not delivered to the agent"; fi
+        elif [ "$R" = pass ] && ! lens_given "$C"; then M=- R="not covered — lens not delivered to the agent"; fi
         LINES+=("$id | $base | $C | $M | $thr | $R") ;;
     esac
   done <<< "$eff"

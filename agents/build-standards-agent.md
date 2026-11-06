@@ -328,7 +328,6 @@ Standards Summary:
 - Blocker Issues: 0
 - Major: [N] items noted
 - Minor: [N] suggestions
-- Naming findings: <N> (informational; non-blocking) — omit when the naming-glossary lens did not run
 - API security: [pass | blocking-<N> | n/a when the api-security lens was not loaded]
 - LLM security: [pass | blocking-<N> | n/a when the llm-security lens was not loaded]
 - Lens results: {the line described under Report sections from lenses}
@@ -362,7 +361,6 @@ Standards Summary:
 - Languages: [list]
 - Blocker Issues: [N] (detailed above)
 - Security Issues: [N] (if any)
-- Naming findings: <N> (informational; non-blocking) — omit when the naming-glossary lens did not run
 - API security: [pass | blocking-<N> | n/a when the api-security lens was not loaded]
 - LLM security: [pass | blocking-<N> | n/a when the llm-security lens was not loaded]
 - Lens results: {the line described under Report sections from lenses}
