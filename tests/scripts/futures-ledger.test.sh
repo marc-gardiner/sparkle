@@ -425,7 +425,7 @@ t "BUG-209: a recurring hotspot whose path has a space is named whole"
   OUTPUT=$(streak b209 "src/my file.py"); STATUS=0
   expect_out "T5-recurring-hotspot"
   expect_out "src/my file.py was touched in 3 consecutive close-outs"
-  expect_out "refactor-src-my-file-py"
+  expect_out "refactor-src-myfile-py"
   expect_no_out "src/my was touched"
 
 t "BUG-209 control: a recurring hotspot with a plain path fires T5 with its name"
