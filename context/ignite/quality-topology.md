@@ -9,8 +9,8 @@ project already covers outside Sparkle (Wave 3c, design record § 26).
 `.sparkle/quality.md` says which quality dimensions the project enforces, only reports, turns
 off, or marks `n/a — <reason>`. A dimension it does not list keeps the registry's default
 (`${CLAUDE_PLUGIN_ROOT}/context/quality-registry.yaml`), so **a project with no `quality.md`
-gets exactly what it always got**: fifteen enforced dimensions (api-security and llm-security
-only on API and LLM work), two advised (readability-complexity, code-smells), every other one
+gets exactly what it always got**: fourteen enforced dimensions (api-security and llm-security
+only on API and LLM work), three advised (readability-complexity, code-smells, naming-glossary), every other one
 off. This step
 only ever proposes. **Nothing is written, and product.md is not touched, until the human says
 yes.**

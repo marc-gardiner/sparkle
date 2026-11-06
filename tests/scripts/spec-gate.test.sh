@@ -23,8 +23,8 @@ mk_project() {
   local d
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   mkdir -p "$d/.sparkle"
-  printf '%s\n' "# Project Configuration" "" "## Glossary" "" \
-    "- **glossary_enforcement**: warn" "" "## Story Complete" "" "${1:-}" \
+  printf '%s\n' "# Project Configuration" "" "## Scout" "" \
+    "- **context_budget_sonnet**: 400000" "" "## Story Complete" "" "${1:-}" \
     > "$d/.sparkle/sparkle-config.md"
   printf '%s' "$d"
 }

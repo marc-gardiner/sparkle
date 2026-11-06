@@ -91,7 +91,7 @@ next phase starts.
 
 Once the block is written, run the script; it inserts the `quality:` lines just above
 `phase_gate`. Pass the project's `quality.md` from the metadata branch when there is one;
-without it, the registry's defaults apply (fifteen dimensions enforced and two advised by default).
+without it, the registry's defaults apply (fourteen dimensions enforced and three advised by default).
 
 ```bash
 Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
