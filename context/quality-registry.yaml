@@ -19,7 +19,8 @@
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; two (technique-breadth, licence-compliance) name a checker, the rest have none yet.
+# `off`; three (technique-breadth, licence-compliance, and diff-coverage since § 36) name a
+# checker, the rest have none yet.
 # latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
@@ -635,13 +636,13 @@ dimensions:
     asks: "Are the lines this change wrote covered by a test?"
     applies_when: [always]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/diff-coverage.sh]
+    default_standard: "none — Sparkle's own rule: the share of the phase's changed executable lines a test ran, read from an LCOV or Cobertura report"
     default_mode: off
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: ratio
+    threshold: "0.8"
+    direction: higher
 
   - id: flake-detection
     family: evidence-quality

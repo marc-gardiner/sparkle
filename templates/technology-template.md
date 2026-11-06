@@ -3,7 +3,8 @@
 This file documents the technology stack, infrastructure, external services, and the commands that build and check this project. It serves as a reference for understanding technical decisions and helps maintain consistency across development phases.
 
 > Test commands do **not** live here — their single home is `.sparkle/standards.md` § Test
-> Execution Strategy, alongside how tests are written (see `context/sparkle-manifest.md`).
+> Execution Strategy, alongside how tests are written (see `context/sparkle-manifest.md`). The
+> one exception is § Coverage below, which runs only when the `diff-coverage` dimension is on.
 > Component paths and languages live in `.sparkle/architecture.md` § Component Structure.
 
 ## Technology Stack
@@ -86,6 +87,19 @@ the timeout is `not covered`, never a pass.
 # One command; prints one response time in ms per line
 [Your command, e.g., ./scripts/latency-sample.sh]
 ```
+
+### Coverage
+Read only when `.sparkle/quality.md` turns `diff-coverage` on (enforce or advise). `/sparkle:build`
+Step 7 then runs this in place of the test command, so it must run the whole suite. It writes
+an LCOV tracefile or a Cobertura XML report to the `Report:` path (from the repo root), which
+`scripts/diff-coverage.sh` reads for the share of this phase's changed lines a test ran. A
+failed run, or no report, is `not covered`, never a pass. Left at the placeholder, Step 7 runs
+the plain test command and the reading is `not covered`.
+```bash
+# Run the whole suite with coverage, writing an LCOV or Cobertura XML report
+[Your command, e.g., pytest --cov --cov-report=xml:coverage.xml, npx jest --coverage --coverageReporters=lcov]
+```
+Report: `[path, e.g., coverage.xml, coverage/lcov.info]`
 
 ### Running
 `/sparkle:verify` reads this section to run the project the way a user would, when there is

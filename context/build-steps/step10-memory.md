@@ -74,6 +74,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
   quality:   # dimension | mode | checker | measured | threshold | result   ← scripts/quality-evidence.sh writes these
     - <one line per dimension>
   quality_off_by_default: <N>
+  quality_note: diff-coverage — not in the coverage report, so not counted: <paths>   # only when diff-coverage is on and left files out
   phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers
 ```
 

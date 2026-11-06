@@ -3450,10 +3450,11 @@ it needs.
 
 Precondition: Wave 2.
 
-- [ ] **Facts about the test run (was Phase 63).** Diff coverage: coverage of the lines this phase
-      wrote, the same scoping `context/affected-test-selection.md` applies to choosing tests, not
-      a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
-      Both sit beside `build-verifier-agent` or in a script gate, not in the adversarial agent.
+- [ ] **Flake detection (was Phase 63).** `nightly`, because it re-runs the suite many times. It
+      sits beside `build-verifier-agent` or in a script gate, not in the adversarial agent. Its
+      other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). **Waits for
+      Wave 3b item 1b** (order agreed 2026-11-06: the dependency audit first, then 1b, then flake
+      detection).
 - [ ] **Scout's context budget is still read from the commit under check.**
       `scripts/scout-graph-check.sh` G8 reads the budget from the working tree's
       `.sparkle/sparkle-config.md`, so a task branch could raise its own budget. Same hole as
