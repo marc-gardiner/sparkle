@@ -77,6 +77,9 @@ REF=$(git -C "$ROOT" rev-parse --verify --quiet "$REF_ARG^{commit}" 2>/dev/null)
   || die "not a commit in $ROOT: $REF_ARG"
 # shellcheck disable=SC2034  # read by lib/approved-graph.sh, sourced below
 WT="$ROOT"
+# Callers pass the metadata branch as --ref, so its own tree is where the graph is.
+# shellcheck disable=SC2034  # read by lib/approved-graph.sh, sourced below
+AG_REF_IS_METADATA=1
 # shellcheck source=lib/approved-graph.sh
 . "$SCRIPT_DIR/lib/approved-graph.sh"
 

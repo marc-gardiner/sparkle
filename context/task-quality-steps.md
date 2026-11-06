@@ -22,8 +22,9 @@ all four, since they are parts of it (`context/scout.md` "Steps").
 
 `scripts/commit-guard.sh` C6 reads the dispatch log (only dispatches since the task file's commit, the
 one this commit is built on, count), and the dropped list from Scout's graph itself
-rather than from the task file's copy: first the commit's own tree, then the metadata branch, then the
-`chore/sparkle-admin` tip (where a graph waits until its admin PR merges). Only when no graph has the task's
+rather than from the task file's copy: first the metadata branch, then the `chore/sparkle-admin` tip
+(where a graph waits until its admin PR merges), and never the commit under check, which could have
+rewritten its own entry. Only when no graph has the task's
 entry does it use the task file's `dropped:` line. A step you skip without a reason is a step it demands.
 
 ## Order and dispatch

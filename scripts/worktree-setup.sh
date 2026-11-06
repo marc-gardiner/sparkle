@@ -15,7 +15,9 @@
 # Usage:
 #   worktree-setup.sh <repo> <worktree-root> <branch> [<base-ref>]
 #     <repo>          absolute path to the repository (equivalent to `git -C`)
-#     <worktree-root> directory worktrees live under; created if missing
+#     <worktree-root> directory worktrees live under; created if missing. A
+#                      leading `~` is expanded and a relative root is taken
+#                      from the caller's directory
 #     <branch>        branch to check out into the new worktree
 #     <base-ref>      only used if <branch> exists nowhere yet (new branch).
 #                      MUST start with "origin/" — branch-routing.md is
@@ -56,6 +58,24 @@ case "$BRANCH" in
 esac
 
 git -C "$REPO" rev-parse --show-toplevel >/dev/null 2>&1 || { echo "worktree-setup.sh: not a git repository: $REPO" >&2; exit 2; }
+
+# The root is used two ways below: `[ -e ]` and `mkdir -p` resolve it against
+# THIS process's directory, `git -C "$REPO" worktree add` against <repo>. A root
+# that is not absolute -- a relative one, or the config default
+# `~/sparkle-wt/<repo-slug>/` passed inside double quotes, where the shell leaves
+# `~` alone -- made the worktree under <repo>/~/..., an empty directory here, and
+# printed a WORKTREE_PATH that was neither (bug hunt 2026-11-06, BUG-109). So a
+# leading `~` is expanded and the root made absolute first, and every use agrees.
+# shellcheck disable=SC2088  # matching a literal "~", to expand it
+case "$WORKTREE_ROOT" in
+  "~") WORKTREE_ROOT="$HOME" ;;
+  "~/"*) WORKTREE_ROOT="$HOME/${WORKTREE_ROOT#\~/}" ;;
+esac
+case "$WORKTREE_ROOT" in
+  /*|[A-Za-z]:[\\/]*) ;;
+  *) WORKTREE_ROOT="$PWD/$WORKTREE_ROOT" ;;
+esac
+WORKTREE_ROOT="${WORKTREE_ROOT%/}"
 
 if [ -n "$BASE_REF" ]; then
   case "$BASE_REF" in

@@ -44,7 +44,7 @@ t "segments: && || ; | and newlines each start a new simple command"
 f"' _ "$LIB")
   expect_out "$(printf 'a \n b \n c\n d \n e\nf')"
 
-t "git verb: the LAST word of the match, never a verb-shaped -C path"
+t "git verb: the subcommand word, never a verb-shaped -C path"
   OUTPUT=$(bash -c '. "$1"; hook_git_verb "git -C .sparkle/worktrees/task-add-push-x commit -m y" "commit|push"' _ "$LIB")
   expect_out "commit"
   expect_no_out "push"
@@ -58,3 +58,45 @@ t "cd tracking: an absolute cd replaces the base"
   OUTPUT=$(bash -c '. "$1"; HOOK_CWD=/base; HOOK_COMMAND="cd \"/abs dir\"; git commit"
     cb() { printf "%s|%s\n" "$1" "$2"; }; hook_each_git_segment commit cb' _ "$LIB")
   expect_out "commit|/abs dir"
+
+# --- bug hunt 2026-11-06 ------------------------------------------------------------------
+
+t "BUG-100: the subcommand is the first word after git's global options, never a word of the message"
+  OUTPUT=$(bash -c '. "$1"; hook_git_verb "git --no-pager -c a=b commit -m \"fix the push step\"" "commit|push"' _ "$LIB")
+  expect_out "commit"
+  expect_no_out "push"
+
+t "BUG-100 control: a push is still a push"
+  OUTPUT=$(bash -c '. "$1"; hook_git_verb "git -C x push origin y" "commit|push"' _ "$LIB")
+  expect_out "push"
+
+t "BUG-102: -C after the subcommand is the command's own flag, not a directory"
+  OUTPUT="[$(bash -c '. "$1"; hook_dash_c "git commit -C HEAD"' _ "$LIB")]"
+  expect_out "[]"
+
+t "BUG-102: successive global -C options join the way git joins them"
+  OUTPUT=$(bash -c '. "$1"; hook_dash_c "git -C a -C b commit"; echo; hook_dash_c "git -C a -C /abs commit"' _ "$LIB")
+  expect_out "a/b"
+  expect_out "/abs"
+
+t "BUG-103: a subshell's parentheses come out as segments of their own"
+  OUTPUT=$(bash -c '. "$1"; hook_segments "(cd x && git commit -m y)"' _ "$LIB")
+  expect_out "$(printf '(\ncd x \n git commit -m y\n)')"
+
+t "BUG-103: a bash -c script is opened up into its own segments"
+  OUTPUT=$(bash -c '. "$1"; HOOK_CWD=/base; HOOK_COMMAND="bash -c '"'"'cd sub && git commit -m x'"'"'"
+    cb() { printf "%s|%s\n" "$1" "$2"; }; hook_each_git_segment commit cb' _ "$LIB")
+  expect_out "commit|/base/sub"
+
+t "BUG-101: a checkout earlier in the command names the branch the commit lands on"
+  R=$(mk_repo)
+  git -C "$R" branch other
+  OUTPUT=$(bash -c '. "$1"; HOOK_CWD="$2"; HOOK_COMMAND="git checkout other && git commit -m x"
+    cb() { printf "%s|%s\n" "$1" "$HOOK_BRANCH"; }; hook_each_git_segment commit cb' _ "$LIB" "$R")
+  expect_out "commit|other"
+
+t "BUG-101 control: with no checkout, the branch is left to HEAD (empty)"
+  R=$(mk_repo)
+  OUTPUT=$(bash -c '. "$1"; HOOK_CWD="$2"; HOOK_COMMAND="git commit -m x"
+    cb() { printf "%s|[%s]\n" "$1" "$HOOK_BRANCH"; }; hook_each_git_segment commit cb' _ "$LIB" "$R")
+  expect_out "commit|[]"

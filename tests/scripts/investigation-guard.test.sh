@@ -477,3 +477,47 @@ t "BUG-11 control: unpadded iteration numbers name the later log correctly"
   run_cmd bash "$INVESTIGATION_GUARD" \
     "$TEST_TMP/iter2/loop-iter-7.md" "$TEST_TMP/iter2/loop-iter-8.md"
   expect_out "loop-iter-8.md reproduces the identical failure"
+
+# --- bug hunt 2026-11-06 (area A: hooks and commit gates) ---------------------
+#
+# Each case below was red against the gate as it stood (a gated repro, run with
+# SPARKLE_BUGHUNT=1), and turned green with its fix. Each header says what was
+# wrong; each keeps a control beside it.
+
+IVG="$IGUARD"
+
+# ---------------------------------------------------------------------------
+# BUG-115  scripts/investigation-guard.sh:157 (EVASIVE_RE)
+#
+# I4 matches a placeholder only as the WHOLE value, `^(n/?a|none|unknown|tbd|...)$`.
+# The same placeholder with a trailing full stop -- `Root Cause: N/A.`,
+# `Falsifying Observation: TBD.` -- is not matched, so a fix with no recorded
+# cause passes I2-I4. Trailing punctuation (and surrounding `**`/backticks)
+# should be stripped before the whole-value test.
+# ---------------------------------------------------------------------------
+
+# ivlog <name> <root-cause> -- a Step 7 fix log with every field filled except as given.
+ivlog() {
+  local f="$TEST_TMP/$1"
+  printf 'Trigger: Step 7 affected tests\nFix Applied: yes\nReproduction: bash tests/run.sh greet\nRoot Cause: %s\nFalsifying Observation: the fixture path was absolute in the failing run\nFix: made it relative\n' "$2" > "$f"
+  printf '%s' "$f"
+}
+
+t "BUG-115: 'Root Cause: N/A.' fails I4"
+  run_cmd bash "$IVG" "$(ivlog tdd-p1-iter-1.md 'N/A.')"
+  expect_exit 1
+  expect_out "I4"
+
+t "BUG-115: 'Root Cause: TBD.' fails I4"
+  run_cmd bash "$IVG" "$(ivlog tdd-p2-iter-1.md 'TBD.')"
+  expect_exit 1
+  expect_out "I4"
+
+t "BUG-115 control: 'Root Cause: N/A' fails I4"
+  run_cmd bash "$IVG" "$(ivlog tdd-p3-iter-1.md 'N/A')"
+  expect_exit 1
+  expect_out "I4"
+
+t "BUG-115 control: a real root cause that ends in a full stop passes"
+  run_cmd bash "$IVG" "$(ivlog tdd-p4-iter-1.md 'the fixture resolved paths against the wrong cwd.')"
+  expect_exit 0

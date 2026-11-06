@@ -2,20 +2,25 @@
 # Tests for scripts/step-dropped.sh (ROADMAP.md Phase 101 -- did Scout's approved graph drop a
 # step, and why). /sparkle:close and /sparkle:verify ask it about `verify`.
 #
-# The property worth pinning: the answer comes only from the approved graph, wherever it
-# is. A line in the task file never counts, because a model can write it.
+# The property worth pinning: the answer comes only from the approved graph, on the metadata
+# branch or the admin tip. A line in the task file never counts, because a model can write it,
+# and nor does a graph in the checked commit's own tree, for the same reason (bug hunt
+# 2026-11-06, BUG-104).
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
 
 GUARD="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/step-dropped.sh"
 
-# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x.
+# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x, and
+# whose sparkle-config.md names the repo's first branch as the metadata branch.
 mk_task() {
-  local repo
+  local repo base
   repo=$(mk_repo)
+  base=$(git -C "$repo" symbolic-ref --short HEAD)
   git -C "$repo" checkout -qb "task/$1"
   mkdir -p "$repo/.sparkle/tasks"
+  printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
   { printf -- '---\nslug: %s\nfeature: feat-x\nstatus: INITIALIZED\n' "$1"
     [ -z "${2:-}" ] || printf '%s\n' "$2"
     printf -- '---\n\n# t\n'; } > "$repo/.sparkle/tasks/$1.md"
@@ -30,6 +35,17 @@ graph_in_tree() {
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: other\n    dropped: [verify: not this one]\n  - slug: %s\n    dropped: %s\n---\n\n# Feature\n' \
     "$2" "$3" > "$1/.sparkle/roadmap/feat-x.md"
   git -C "$1" add -A; git -C "$1" commit -qm graph
+}
+
+# graph_on_meta <repo> <slug> <dropped> -- the same graph committed on the metadata branch that
+# the checked-out sparkle-config.md names (the approved graph's home), then back.
+graph_on_meta() {
+  local cur mb
+  cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
+  mb=$(awk '/^metadata_branch:/ { print $2; exit }' "$1/.sparkle/sparkle-config.md")
+  git -C "$1" checkout -q "$mb"
+  graph_in_tree "$1" "$2" "$3"
+  git -C "$1" checkout -q "$cur"
 }
 
 # graph_on_branch <repo> <branch> <slug> <dropped> -- the same graph on another branch cut
@@ -59,54 +75,54 @@ t "usage: a slug with a path in it exits 2"
   expect_exit 2
   expect_out "not a task slug"
 
-t "dropped: the graph in the tree drops verify with a reason -> exit 0 and the reason is printed"
+t "dropped: the approved graph drops verify with a reason -> exit 0 and the reason is printed"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[spec: tiny; verify: docs only, nothing to run]"
+  graph_on_meta "$R" demo "[spec: tiny; verify: docs only, nothing to run]"
   run_guard "$R" demo verify
   expect_exit 0
   expect_out "docs only, nothing to run"
 
 t "dropped: a reason with a colon in it is printed whole"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[verify: see note: docs only]"
+  graph_on_meta "$R" demo "[verify: see note: docs only]"
   run_guard "$R" demo verify
   expect_exit 0
   expect_out "see note: docs only"
 
 t "kept: the graph keeps verify -> exit 1, nothing printed"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[spec: tiny]"
+  graph_on_meta "$R" demo "[spec: tiny]"
   run_guard "$R" demo verify
   expect_exit 1
   expect_no_out "tiny"
 
 t "kept: another task's drop of verify does not count for this one"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[]"
+  graph_on_meta "$R" demo "[]"
   run_guard "$R" demo verify
   expect_exit 1
 
 t "kept: verify named with no reason is not dropped"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[verify]"
+  graph_on_meta "$R" demo "[verify]"
   run_guard "$R" demo verify
   expect_exit 1
 
 t "kept: verify named with an empty reason is not dropped"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[verify: ; spec: tiny]"
+  graph_on_meta "$R" demo "[verify: ; spec: tiny]"
   run_guard "$R" demo verify
   expect_exit 1
 
 t "kept: another step's drop is not verify's (a reason that mentions verify does not count)"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[spec: verify is not needed here]"
+  graph_on_meta "$R" demo "[spec: verify is not needed here]"
   run_guard "$R" demo verify
   expect_exit 1
 
 t "asks about any step, not only verify"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[adversarial: a rename]"
+  graph_on_meta "$R" demo "[adversarial: a rename]"
   run_guard "$R" demo adversarial
   expect_exit 0
   expect_out "a rename"
@@ -127,16 +143,15 @@ t "no graph anywhere: the old **Verify dropped** line does not drop verify"
 
 t "the graph wins over a task file that claims verify was dropped"
   R=$(mk_task demo "dropped: [verify: skipped]")
-  graph_in_tree "$R" demo "[]"
+  graph_on_meta "$R" demo "[]"
   run_guard "$R" demo verify
   expect_exit 1
 
 t "a task file with no feature: key has no graph to read -> exit 1"
-  R=$(mk_repo)
-  git -C "$R" checkout -qb task/demo
-  mkdir -p "$R/.sparkle/tasks"
+  R=$(mk_task demo)
   printf -- '---\nslug: demo\n---\n\n# t\n' > "$R/.sparkle/tasks/demo.md"
-  graph_in_tree "$R" demo "[verify: docs only]"
+  git -C "$R" add -A; git -C "$R" commit -qm "no feature"
+  graph_on_meta "$R" demo "[verify: docs only]"
   run_guard "$R" demo verify
   expect_exit 1
 
@@ -179,21 +194,25 @@ t "the metadata branch is read before the admin tip"
   run_guard "$R" demo verify
   expect_exit 1
 
-t "an explicit ref reads that commit's tree, not HEAD's"
+t "an explicit ref reads that commit's task file, not HEAD's"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo "[]"
+  graph_on_meta "$R" demo "[verify: docs only]"
   first=$(git -C "$R" rev-parse HEAD)
-  graph_in_tree "$R" demo "[verify: docs only]"
+  sed 's/^feature: feat-x$/feature: feat-y/' "$R/.sparkle/tasks/demo.md" > "$R/t.tmp"
+  mv "$R/t.tmp" "$R/.sparkle/tasks/demo.md"
+  git -C "$R" add -A; git -C "$R" commit -qm "move to feat-y"
   run_guard "$R" demo verify "$first"
-  expect_exit 1
-  run_guard "$R" demo verify HEAD
   expect_exit 0
+  run_guard "$R" demo verify HEAD
+  expect_exit 1
 
 t "a CRLF graph file is read"
   R=$(mk_task demo)
+  git -C "$R" checkout -q "$(awk '/^metadata_branch:/ { print $2; exit }' "$R/.sparkle/sparkle-config.md")"
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\r\nversion: next\r\ntasks:\r\n  - slug: demo\r\n    dropped: [verify: docs only]\r\n---\r\n\r\n# F\r\n' > "$R/.sparkle/roadmap/feat-x.md"
   git -C "$R" add -A; git -C "$R" commit -qm graph
+  git -C "$R" checkout -q task/demo
   run_guard "$R" demo verify
   expect_exit 0
   expect_out "docs only"
@@ -202,3 +221,24 @@ t "no-override: the script has no flag that reports a step as dropped"
   R=$(mk_task demo)
   run_guard "$R" demo verify --force
   expect_exit 2
+
+# --- bug hunt 2026-11-06 ------------------------------------------------------------------
+#
+# BUG-104: the graph was read from the checked commit's own tree first, so a task branch's own
+# commit could rewrite its entry to drop `verify`, and /sparkle:close and /sparkle:verify then
+# asked for no verify report. The graph is written only through the chore/sparkle-admin PR
+# (context/scout.md), so a copy in the task branch's tree is never the approved one.
+
+t "BUG-104: a graph in the checked commit's own tree that drops verify does not drop it"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[]"
+  graph_in_tree "$R" demo "[verify: nothing to run]"
+  run_guard "$R" demo verify
+  expect_exit 1
+
+t "BUG-104 control: the same drop on the metadata branch does drop verify"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[verify: nothing to run]"
+  run_guard "$R" demo verify
+  expect_exit 0
+  expect_out "nothing to run"

@@ -110,7 +110,7 @@ t "cwd is used when no -C is present in the command"
 
 # --- push: scans commits ahead of the resolved upstream ---------------------
 
-t "push with no upstream configured is allowed — nothing safe to bound the scan by"
+t "push with no upstream configured and no secret in its history is allowed (a first push is scanned, BUG-119)"
   PUSH_REPO=$(mk_repo)
   run_hook "git -C \"$PUSH_REPO\" push -u origin main" "$PUSH_REPO"
   expect_exit 0
@@ -318,7 +318,6 @@ t "BUG-03: an AWS key on an added line beginning with '+' is blocked"
 # an equivalently tolerant token group instead of the narrow `-C`-only one.
 # ---------------------------------------------------------------------------
 
-
 t "BUG-31: secrets-scan-guard.sh still scans a commit carrying a global git flag"
   repo=$(mk_repo "globalflag")
   printf 'aws_key=%s\n' "$FAKE_AWS_KEY" > "$repo/creds.txt"
@@ -363,3 +362,219 @@ t "BUG-33 control: the same password quoted IS blocked"
   run_hook "git -C $repo commit -m x" "$repo"
   expect_exit 2
   expect_out "Generic secret-looking assignment"
+
+# --- bug hunt 2026-11-06 (area A: hooks and commit gates) ---------------------
+#
+# Each case below was red against the hook as it stood (a gated repro, run with
+# SPARKLE_BUGHUNT=1), and turned green with its fix. Each header says what was
+# wrong; each keeps a control beside it.
+
+# A fake AWS key, assembled so this file never carries the credential shape
+# itself (the secrets hook must not fire on the test suite's own commits).
+FAKE_AWS_KEY="AKIA""ABCDEFGHIJKLMNOP"
+
+# stage_text <repo> <path> <text> -- writes <text> to <path> and stages it.
+stage_text() {
+  mkdir -p "$1/$(dirname "$2")"
+  printf '%s\n' "$3" > "$1/$2"
+  git -C "$1" add -- "$2"
+}
+
+# ---------------------------------------------------------------------------
+# BUG-100  hooks/lib/hook-common.sh:70-82 (HOOK_GIT_TOKENS, hook_git_verb)
+#
+# The verb is "the LAST word of the match", and the match is
+# `git (<any token>)* <verb>` run through `grep -oE`, which returns the
+# leftmost-LONGEST match. Every word of a commit message is a token too (a
+# quoted span is also matched word by word by the `[^[:space:]]+` alternative),
+# so the longest match ends at the last verb-shaped word ANYWHERE in the
+# segment. `git commit -m "fix the push step"` is typed as a PUSH: the
+# protected-branch guard only checks a push for force flags, and the secrets
+# guard scans the outgoing range instead of the staged diff. A commit whose
+# message mentions "push" or "rebase" lands on a protected branch, and its
+# staged secret is never read. The same shape types `git log --grep merge` as a
+# merge and blocks a read-only command.
+# ---------------------------------------------------------------------------
+
+t "BUG-100: a staged secret is still caught when the commit message mentions 'push'"
+  R=$(mk_repo)
+  stage_text "$R" app.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  run_hook 'git commit -m "fix the push step"' "$R"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "BUG-100 control: the same staged secret with a plain message is caught"
+  R=$(mk_repo)
+  stage_text "$R" app.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  run_hook 'git commit -m "prepare it"' "$R"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-102  hooks/lib/hook-common.sh:116-122 (hook_dash_c)
+#
+# hook_dash_c takes the first `-C <word>` ANYWHERE in the segment, not only a
+# global option between `git` and the subcommand. `git commit -C HEAD`
+# (--reuse-message) and a message that merely contains " -C " both set the
+# directory to "<cwd>/HEAD" or "<cwd>/dir\"", which is not a repository, so
+# check_protected and scan() return 0: the commit lands on a protected branch
+# and its staged secret is never read.
+# ---------------------------------------------------------------------------
+
+t "BUG-102: 'git commit --amend -C HEAD' with a staged secret is caught"
+  R=$(mk_repo)
+  stage_text "$R" app.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  run_hook "git commit --amend -C HEAD" "$R"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-103  hooks/protected-branch-guard.sh:74, hooks/secrets-scan-guard.sh:59
+#          (fast path) and hooks/lib/hook-common.sh:79,112 (word boundary)
+#
+# Every git match requires `git` to follow start-of-string, whitespace or
+# [;&|]. A subshell `(git commit -m x)` puts `(` before it, and
+# `bash -c 'git commit -m x'` puts a quote before it, so the fast path exits 0
+# before any check. Inside a subshell a leading `(cd <dir>` is not seen as a
+# cd either, so `(cd <protected checkout> && git commit -m x)` is judged in the
+# session's directory -- the BUG-66 shape again, one parenthesis away.
+# ---------------------------------------------------------------------------
+
+t "BUG-103: '(git commit -m x)' with a staged secret is caught"
+  R=$(mk_repo)
+  stage_text "$R" app.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  run_hook "(git commit -m x)" "$R"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-106  hooks/secrets-scan-guard.sh:174-187 (scan, push branch)
+#
+# A push is scanned as `<HEAD's upstream>..HEAD`, whatever the push names.
+# `git push origin other-branch` from a clean, up-to-date branch counts 0
+# outgoing commits on HEAD and exits 0, so a secret committed on other-branch
+# leaves the machine unscanned. The refs being pushed are in the command; the
+# range should come from them (for example `<ref> --not --remotes`).
+# ---------------------------------------------------------------------------
+
+# mk_pushed <repo> -- gives <repo> a bare origin and pushes its current branch with -u.
+mk_pushed() {
+  local bare
+  bare=$(mktemp -d "$TEST_TMP/origin.XXXXXX")
+  git init -q --bare "$bare"
+  git -C "$1" remote add origin "$bare"
+  git -C "$1" push -q -u origin HEAD >/dev/null 2>&1
+}
+
+t "BUG-106: pushing another branch that carries a secret commit is blocked"
+  R=$(mk_repo)
+  mk_pushed "$R"
+  B=$(git -C "$R" symbolic-ref --short HEAD)
+  git -C "$R" checkout -qb leaky
+  stage_text "$R" leaked.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  git -C "$R" commit -qm "add env"
+  git -C "$R" checkout -q "$B"
+  run_hook "git push origin leaky" "$R"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "BUG-106 control: pushing the current branch that carries a secret commit is blocked"
+  R=$(mk_repo)
+  mk_pushed "$R"
+  stage_text "$R" leaked.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  git -C "$R" commit -qm "add env"
+  run_hook "git push" "$R"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-107  hooks/secrets-scan-guard.sh:169,172,187 (git diff / git log -p)
+#
+# The diff is read with porcelain `git diff` / `git log -p`, which honour the
+# user's config. With `color.ui = always` (or `color.diff = always`) every
+# added line starts with an ANSI escape, not '+', so added_lines() returns
+# nothing and the scan passes. `--no-color` (and `--no-ext-diff`, `--no-textconv`
+# for the same reason) makes the output the hook parses independent of config.
+# ---------------------------------------------------------------------------
+
+t "BUG-107: a staged secret is caught when the repo sets color.ui=always"
+  R=$(mk_repo)
+  git -C "$R" config color.ui always
+  stage_text "$R" app.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  run_hook "git commit -m x" "$R"
+  expect_exit 2
+
+t "BUG-107: an outgoing secret is caught on push when the repo sets color.diff=always"
+  R=$(mk_repo)
+  mk_pushed "$R"
+  git -C "$R" config color.diff always
+  stage_text "$R" leaked.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  git -C "$R" commit -qm "add env"
+  run_hook "git push" "$R"
+  expect_exit 2
+
+t "BUG-107 control: color.ui=never still catches the staged secret"
+  R=$(mk_repo)
+  git -C "$R" config color.ui never
+  stage_text "$R" app.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  run_hook "git commit -m x" "$R"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-112  hooks/secrets-scan-guard.sh:131 (Private key block pattern)
+#
+# The pattern lists PGP explicitly -- `-----BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----`
+# -- but an armored PGP secret key's header is `-----BEGIN PGP PRIVATE KEY BLOCK-----`
+# (RFC 4880 section 6.2), so the `PGP ` alternative can never match a real one. A
+# PKCS#8 encrypted key (`-----BEGIN ENCRYPTED PRIVATE KEY-----`, RFC 7468
+# section 11) is missed the same way.
+# ---------------------------------------------------------------------------
+
+t "BUG-112: a staged armored PGP private key is caught"
+  R=$(mk_repo)
+  stage_text "$R" key.asc "-----BEGIN PGP ""PRIVATE KEY BLOCK-----"
+  run_hook "git commit -m x" "$R"
+  expect_exit 2
+  expect_out "Private key block"
+
+t "BUG-112: a staged PKCS#8 encrypted private key is caught"
+  R=$(mk_repo)
+  stage_text "$R" key.pem "-----BEGIN ENCRYPTED ""PRIVATE KEY-----"
+  run_hook "git commit -m x" "$R"
+  expect_exit 2
+
+t "BUG-112 control: a staged RSA private key is caught"
+  R=$(mk_repo)
+  stage_text "$R" key.pem "-----BEGIN RSA ""PRIVATE KEY-----"
+  run_hook "git commit -m x" "$R"
+  expect_exit 2
+
+t "BUG-100: a staged secret is caught when a read-only git command comes first ('git status && git commit')"
+  R=$(mk_repo)
+  stage_text "$R" app.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  run_hook "git status && git commit -m x" "$R"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-119  hooks/secrets-scan-guard.sh (scan, push branch)
+#
+# A branch's first push was never scanned: with no upstream, `@{u}` did not
+# resolve and the hook allowed "rather than guess a range" (the remediation
+# document's INFO-1). Every Sparkle task branch's first push is `git push -u`,
+# so its commits were covered only by the commit-time scan. The push range is
+# now the pushed refs minus every remote-tracking ref, which needs no upstream.
+# ---------------------------------------------------------------------------
+
+t "BUG-119: a branch's first push (no upstream yet) carrying a secret commit is blocked"
+  R=$(mk_repo)
+  mk_pushed "$R"
+  git -C "$R" checkout -qb task/leaky
+  stage_text "$R" leaked.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
+  git -C "$R" commit -qm "add env"
+  run_hook "git push -u origin task/leaky" "$R"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "BUG-119 control: a branch's first push with clean commits is allowed"
+  R=$(mk_repo)
+  mk_pushed "$R"
+  git -C "$R" checkout -qb task/clean
+  commit_files "$R" clean.txt
+  run_hook "git push -u origin task/clean" "$R"
+  expect_exit 0
