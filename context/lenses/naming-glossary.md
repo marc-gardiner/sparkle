@@ -54,5 +54,9 @@ the system canonical.
 **Recommended action for the user:** rename the identifier (RENAME), or ratify the new term
 into `c4-glossary.md` via `/sparkle:c4 --refresh-from glossary` (AMBIGUOUS).
 
-The completion signal's `Naming findings: <N>` line counts these; the build session copies it
-into the Trust Ledger as `standards.naming`.
+Your findings are not this dimension's reading. `scripts/quality-evidence.sh` runs
+`glossary-lint.sh` itself at Step 10, over the phase's changed files and the glossary on the
+metadata branch, and records its RENAME count; a Step 2 finding is never counted there
+(`docs/quality-programme-design.md` § 27). Step 1 is still yours to run: under
+`glossary_enforcement: block` its RENAME findings are the Blockers that send the phase back to
+the fix loop.

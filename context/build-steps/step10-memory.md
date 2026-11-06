@@ -59,7 +59,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
 ```yaml
 - phase: <N>
   verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
-  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>, llm_surface: yes|no|n/a, observability: pass|blocking-<N>|n/a, naming: <N>|n/a, api_security: pass|blocking-<N>|n/a, llm_security: pass|blocking-<N>|n/a, functional_completeness: pass|blocking-<N>, resource_use: pass|blocking-<N>, fault_tolerance: pass|blocking-<N>, operability: pass|blocking-<N>, readability_complexity: <N>, structure_drift: pass|blocking-<N>, code_smells: <N>, documentation_accuracy: pass|blocking-<N>}   # a lens the loader skipped: its field left out
+  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>, llm_surface: yes|no|n/a, observability: pass|blocking-<N>|n/a, api_security: pass|blocking-<N>|n/a, llm_security: pass|blocking-<N>|n/a, functional_completeness: pass|blocking-<N>, resource_use: pass|blocking-<N>, fault_tolerance: pass|blocking-<N>, operability: pass|blocking-<N>, readability_complexity: <N>, structure_drift: pass|blocking-<N>, code_smells: <N>, documentation_accuracy: pass|blocking-<N>}   # a lens the loader skipped: its field left out
   adversarial:
     techniques_resolved: "<scripts/adversarial-techniques.sh's why: lines, joined with '; '>"
     techniques_run: [<the agent's techniques_run line>]
