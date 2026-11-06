@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-33, 35 and 37; § 28 keeps the report and § 32 checks it). What
+the At a glance table below (§§ 14-33 and 35-37; § 28 keeps the report and § 32 checks it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -51,6 +51,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 32 | The standards report check (Wave 3a, decided 2026-11-06) | `scripts/standards-report-check.sh` holds § 28's rules over the kept report; Step 8a runs it when the agent returns (one re-dispatch, then the human), and commit-guard C8 on the phase's last standards report. It also runs `glossary-lint.sh`, closing § 27's gap (§ 32) |
 | 33 | Structure readings per phase (Wave 3a, decided 2026-11-06) | `quality-evidence.sh` runs `structure-scan.sh --per-file` itself and records how many changed source files the phase took over the line or import limit, or grew while over; the agent's readability count is no longer a reading (§ 33) |
 | 35 | Latency, read from a declared command (Wave 3a, decided 2026-11-06) | The verifier runs `scripts/latency-apdex.sh` at Step 7 on an API phase: the command `technology.md` declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and Step 10 recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ 35) |
+| 36 | Diff coverage per phase (Wave 3a, decided 2026-11-06) | With `diff-coverage` on, Step 7's test command is the project's coverage command, run through `scripts/diff-coverage.sh`, which reads its LCOV or Cobertura report against the phase's changed lines and keeps the reading; the evidence line reads it from there. A ratio, default 0.8, off by default (§ 36) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 
 ---
@@ -1913,6 +1914,109 @@ Further calls, not on the list above:
   allow-list is filled in before it is written.
 - **Tests and mutants.** `tests/scripts/latency-apdex.test.sh`; `tests/mutants/latency-budget.tsv`
   breaks each rule above.
+
+## 36. Diff coverage per phase (decided 2026-11-06, Wave 3a)
+
+The first half of Wave 3a's "Facts about the test run": coverage of the lines this phase wrote,
+the same scoping `context/affected-test-selection.md` applies to choosing tests, not a global
+percentage (§ 13's row: beside Step 7, a script, a Trust Ledger evidence line). Flake detection,
+the other half, waits for Wave 3b item 1b.
+
+Decided 2026-11-06 (Marc):
+
+- **The source is the project's own coverage command.** `.sparkle/technology.md` § Development
+  Commands § Coverage names it, in the same shape as the build and lint commands beside it, and
+  it writes an LCOV tracefile or a Cobertura XML report. One new Tier 0 script,
+  `scripts/diff-coverage.sh`, reads either format and intersects it with the phase's changed
+  lines: the files `scripts/quality-evidence.sh`'s `phase_files` lists (§ 27), and in each, the
+  added and modified lines. *Why:* every stack already has a coverage tool that writes one of
+  the two formats; Sparkle reads, it does not instrument.
+  The formats are the documented ones: LCOV's `SF:`, `DA:<line number>,<execution count>[,…]`
+  and `end_of_record` records
+  ([geninfo, tracefile format](https://github.com/linux-test-project/lcov/blob/master/docs/man/geninfo.rst));
+  Cobertura's `<class filename>` holding `<line number hits>`, filenames relative to a `<source>`
+  ([coverage-04.dtd](https://github.com/cobertura/web/blob/master/htdocs/xml/coverage-04.dtd);
+  coverage.py writes it as `coverage.xml`, and may write bare filenames under a source
+  directory, [coverage xml](https://coverage.readthedocs.io/en/latest/commands/cmd_xml.html)).
+- **The reading is a ratio.** The share of the phase's changed *executable* lines (lines the
+  report lists, a `DA` line or a `<line>` element) that a test ran (a count above zero). Unit
+  `ratio`, default threshold `0.8`, direction higher; a project may override the threshold in
+  `quality.md` like any other. No executable line changed is `skipped — no executable line
+  changed`. No report, a report that does not parse, or a command that failed is `not covered —
+  <why>`, never a pass. *Why:* a changed comment or blank line is not something a test can run;
+  counting it would punish documentation.
+- **Step 7 runs the coverage command instead of the test command.** When `diff-coverage` is
+  `enforce` or `advise`, the verifier's full-suite run is the coverage command, so its pass or
+  fail is the test result: one run, not two. `agents/build-verifier-agent.md` and
+  `context/build-steps/step7-integration-verification.md` say so; the no-spec path follows the
+  same page. *Why:* a second full run would double the slowest step for one number.
+- **The evidence line is read by the script, as § 27's.** `scripts/quality-evidence.sh` reads
+  the reading through `scripts/diff-coverage.sh` itself, so the number on the line is one no
+  model wrote: `diff-coverage | enforce | scripts/diff-coverage.sh | 0.75 | 0.8 | fail`. The
+  registry's `checker:` names the script. `diff-coverage` stays `off` by default
+  (`tests/quality/default-gates.test.sh` is unchanged), and a project whose probe found a
+  coverage config is still never proposed it (§ 26).
+- **My call; flagged (at the rebase onto § 31).** Under § 31's propose rule (a checker, a unit, a
+  per-phase cadence) diff-coverage qualifies and applies to every project, so ignite recommends
+  it, `enforce`, to every project without a coverage config. Its reading needs the coverage
+  command and report path in `technology.md`, which no QT check can see, so a yes without them
+  would read `not covered` on every phase and fail the verdict. `context/ignite/quality-topology.md`
+  asks the human for both with the yes and leaves diff-coverage out without them, as § 35 does
+  for latency's command.
+- **My call; flagged (same rebase).** § 35's latency reading and this one each brought its own
+  higher-is-better comparison and its own dropped-verifier check, the same lines twice. They are
+  one case in `quality-evidence.sh` now, `latency|diff-coverage`, sharing `ratio_compare`.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** The script runs the coverage command itself (`--run`) and *keeps* the
+  reading, for this HEAD, in the worktree's git directory (`<git dir>/sparkle-coverage`); Step
+  10's evidence script reads what was kept (`--kept`). Reading the report at Step 10 instead
+  would read it against the wrong lines: Step 9's documentation agent adds inline comments to
+  the phase's source files after Step 7, which moves every line below them, and a Step 8b fix
+  changes code without re-running Step 7. Running the command through the script also settles
+  two of the cases above without asking a model: the script sees the command's exit code
+  itself, and it refuses a report the run did not write (one that existed before, was not
+  rewritten after the run started and has the same bytes), so a stale report from an earlier
+  run is never read. A kept reading from an earlier HEAD (the previous phase) is `not covered`.
+  `--run` exits with the command's own code, so the verifier's test result is unchanged; the
+  reading is report-only there.
+- **My call; flagged.** Where the report is: a `Report:` path declared beside the command in
+  `technology.md` § Coverage, from the repo root, not a fixed path. Coverage tools each write
+  their own default (`coverage.xml`, `coverage/lcov.info`), and a fixed path would make every
+  project change its command. The `feat/latency-budget` branch, which adds a latency command
+  to the same section, was not pushed when this was built, so § Coverage follows the existing
+  build and lint shape (a fenced command under a `###` heading) plus the one `Report:` line.
+  Both have landed (§ 35 in 19.13.0, this in 19.14.0): `### Latency` and `### Coverage` sit side
+  by side in `templates/technology-template.md`, in the same shape.
+- **My call; flagged.** A changed file the report does not list. It counts as a *source* file
+  when the report lists some file with its extension (a `.py` file under a report of `.py`
+  files), and is otherwise ignored (a `README.md` under a Python report). A changed source
+  file the report does not list is left out of the reading and named, on one
+  `quality_note: diff-coverage — not in the coverage report, so not counted: <paths>` line after
+  `quality_off_by_default:`, unless the report lists *none* of the changed source files: then
+  the whole reading is `not covered — the report lists none of the N changed source file(s)`.
+  This is Marc's recommended rule, with "source" made checkable by the extension. It leaves
+  one known hole: coverage.py without a `source` setting does not report a module no test
+  imports, so a new untested module is named on the note line rather than counted as 0.
+- **My call; flagged.** Matching a report's path to a changed file: `\` is read as `/`, a drive
+  `C:/` as `/c/`, and the repo root (git's spelling and the shell's) is taken off. A path that
+  matches no changed file exactly may match by its tail, either way round (a CI machine's
+  absolute path; a report written in a subfolder of a monorepo). A changed file that matches
+  two report files by tail is left out and named (`ambiguous in report:`), never guessed.
+- **My call; flagged.** The ratio is floored to four places (2 of 3 is `0.6666`), never rounded,
+  so a reading just under the threshold cannot round up to a pass, and the profile (§ 22),
+  which compares the measured value against the threshold again, agrees with the line.
+- **My call; flagged.** The reading never gates Step 7 and starts no fix loop, under either
+  mode. Under `enforce`, a reading below the threshold is a `fail` on the evidence line, which
+  the human sees at the phase gate and `quality-profile.sh --verdict` counts, as naming-glossary's
+  is (§ 27). Sending a phase back for a coverage number would ask the TDD agent to write tests
+  to a number, which is a different decision from this one.
+- **My call; flagged.** Files under `.sparkle/` and the report itself are never counted, as
+  naming-glossary leaves `.sparkle/` out (§ 27). Scout dropping the verifier skips the line
+  (`skipped — verifier dropped: <reason>`), since the coverage run is the verifier's.
+- **Mutants.** `tests/mutants/diff-coverage.tsv` breaks each rule above;
+  `tests/scripts/diff-coverage.test.sh` is the test that must go red.
 
 ## 37. One setting for naming (Wave 3a, 2026-11-06)
 

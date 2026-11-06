@@ -110,6 +110,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.14.0] - 2026-11-06
+
+A project can now see how much of what each phase wrote its tests actually ran. Turn on the
+`diff-coverage` dimension in `.sparkle/quality.md` and name a coverage command in
+`technology.md`, and Step 7 runs that command instead of the plain test command; the phase's
+evidence line then reads the share of its changed lines a test covered, against a default target
+of 0.8, measured by a script rather than reported by a model. It is off by default, so nothing
+changes for a project that does not opt in.
+
+### Added
+
+- **ignite recommends diff-coverage, and asks for its coverage command.** Under the propose rule
+  diff-coverage qualifies for every project without a coverage config.
+  `context/ignite/quality-topology.md` asks the human for the coverage command and report path
+  with the yes, and leaves diff-coverage out without them.
+- **`scripts/diff-coverage.sh`.** Reads an LCOV tracefile or a Cobertura XML report and
+  intersects it with the lines changed since HEAD (added and modified lines of tracked files,
+  every line of new ones, `.sparkle/` left out). The reading is covered over executable changed
+  lines (the lines the report lists), floored to four places; no executable line changed is
+  `skipped`; no report, a report that does not parse or is truncated, or a failed command is
+  `not covered — <why>`. A changed source file the report does not list is left out and named,
+  and a report listing none of them is `not covered`. `--run` runs the coverage command itself
+  (its exit code is the test result), refuses a report the run did not write, and keeps the
+  reading for this HEAD in the git directory; `--kept` prints it.
+  `docs/quality-programme-design.md` § 36.
+- **`technology.md` § Coverage.** The template gains a coverage command and a `Report:` path.
+- **Tests.** `tests/scripts/diff-coverage.test.sh` covers both formats, partial and full
+  coverage, added and modified lines, non-executable lines, files the report does not list,
+  broken and truncated reports, `--run` and `--kept`, and the evidence line.
+  `tests/mutants/diff-coverage.tsv` breaks each rule.
+
+### Changed
+
+- **The `diff-coverage` registry entry has a checker.** `checker: [scripts/diff-coverage.sh]`,
+  unit `ratio`, threshold `0.8`, direction `higher`. It stays `off` by default.
+- **`scripts/quality-evidence.sh` reads diff-coverage itself.** It runs
+  `scripts/diff-coverage.sh --kept`, compares a ratio higher-is-better, and names the files the
+  report left out on a `quality_note:` line after `quality_off_by_default:`.
+- **Step 7 runs the coverage command in place of the test command** when `diff-coverage` is
+  `enforce` or `advise`; the verifier returns a `coverage:` line, which never changes its
+  verdict. `agents/build-verifier-agent.md`, `context/build-steps/step7-integration-verification.md`,
+  `context/task-quality-steps.md`.
+- **ROADMAP.md Phase 87 Wave 3a:** "Facts about the test run" is now flake detection only, and
+  waits for Wave 3b item 1b.
+
 ## [19.13.0] - 2026-11-06
 
 A project can now measure its API's latency. It declares one command in `technology.md` that

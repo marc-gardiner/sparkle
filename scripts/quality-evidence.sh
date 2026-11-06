@@ -49,6 +49,11 @@
 #   verifier ran it; no model copied the number). Its `skipped — <why>` and `not covered — <why>`
 #   are copied as they are; the score is compared higher-is-better (ratio_compare), and a
 #   dropped verifier step reads `skipped`, as for the other verifier readings.
+#   diff-coverage is read the same way (§ 36): `scripts/diff-coverage.sh --kept` on the task
+#   file's repo prints the reading Step 7's coverage run kept for this HEAD. A ratio is
+#   compared higher-is-better; its skipped and not-covered lines are copied as they are; the
+#   changed source files its report left out are named on one `quality_note:` line after
+#   `quality_off_by_default:`. Scout dropping the verifier skips it.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fourteen enforced and three advised by default), in registry order, read from
@@ -233,10 +238,12 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
-    latency)
-      C=scripts/latency-apdex.sh
+    latency|diff-coverage)
+      # Both are read from what Step 7's verifier run kept for HEAD (§ 35, § 36).
+      if [ "$id" = latency ]; then C=scripts/latency-apdex.sh; else C=scripts/diff-coverage.sh; fi
       if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped: ${DROP[verifier]}"; return 0; fi
-      latency_reading; [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
+      if [ "$id" = latency ]; then latency_reading; else coverage_reading; fi
+      [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
     api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
     llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
     functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)
@@ -316,7 +323,8 @@ compare() {
   else R=fail; fi
 }
 
-# ratio_compare <threshold> -- R from M for a higher-is-better ratio (latency's Apdex score):
+# ratio_compare <threshold> -- R from M for a higher-is-better ratio (latency's Apdex score,
+# diff-coverage's share of covered lines):
 # pass when the score, as reported to two decimals, is at least the threshold.
 ratio_compare() {
   if awk -v m="$M" -v t="$1" 'BEGIN { exit !(m + 0 >= t + 0) }'; then R=pass; else R=fail; fi
@@ -439,6 +447,32 @@ phase_kept() {
     case "$f" in .sparkle/*) continue ;; esac
     [ -f "$PHASE_ROOT/$f" ] && PHASE_KEPT+=("$f")
   done
+}
+
+# coverage_reading -- diff-coverage's reading, from what scripts/diff-coverage.sh --run kept at
+# Step 7 for this HEAD (§ 36). Sets M to the ratio and leaves R empty, or sets R to `skipped — …` /
+# `not covered — …`. DC_NOTE names the changed source files the report left out.
+DC_NOTE=""
+coverage_reading() {
+  local dir root out rc last
+  dir=$(cd "$(dirname "$TASK")" && pwd)
+  if ! root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
+    R="not covered — the task file is in no git repository, so no coverage run was read"; return 0
+  fi
+  out=$(bash "$SCRIPT_DIR/diff-coverage.sh" --kept "$root" 2>&1 < /dev/null); rc=$?
+  out=$(printf '%s\n' "$out" | tr -d '\r')
+  last=$(printf '%s\n' "$out" | grep . | tail -n 1)
+  DC_NOTE=$(printf '%s\n' "$out" | sed -n 's/^not in report: //p; s/^ambiguous in report: \(.*\)$/\1 (matches two report files)/p' \
+    | awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $0 }')
+  case "$last" in
+    "coverage: skipped — "?*|"coverage: not covered — "?*) R="${last#coverage: }" ;;
+    "coverage: "[0-9]*)
+      M="${last#coverage: }"; M="${M%% *}"
+      if ! [[ "$M" =~ ^[0-9]+(\.[0-9]+)?$ ]] || [ "$rc" -ne 0 ]; then
+        M=-; R="not covered — scripts/diff-coverage.sh exit $rc disagrees with its reading: $last"
+      fi ;;
+    *) R="not covered — scripts/diff-coverage.sh gave no reading (exit $rc): ${last:-no output}" ;;
+  esac
 }
 
 # phase_files -- PHASE_ROOT (the task file's repo) and PHASE_REL (every file changed since HEAD
@@ -574,17 +608,23 @@ write)
     fail_now "$PLACE holds a field that is not a reading (above); fix the field, then run this again. Nothing was written"
   fi
 
+  # The changed source files diff-coverage's report did not list: left out of its reading and
+  # named here, beside the lines, where the human reads the block (§ 36).
+  NOTE=""
+  [ -z "$DC_NOTE" ] || NOTE="quality_note: diff-coverage — not in the coverage report, so not counted: $DC_NOTE"
   ins=$(mktemp "${TMPDIR:-/tmp}/qe-ins.XXXXXX") || die "cannot make a temp file"
   if [ "$WHERE" = nospec ]; then
     { printf -- '- %s\n' "$HEADER"
       for l in "${LINES[@]}"; do printf '  - %s\n' "$l"; done
-      printf -- '- quality_off_by_default: %s\n' "$OFF"; } > "$ins"
+      printf -- '- quality_off_by_default: %s\n' "$OFF"
+      [ -z "$NOTE" ] || printf -- '- %s\n' "$NOTE"; } > "$ins"
     insert_at "$LAST" 1 "$ins"
   else
     ind=$(printf '%*s' "$GATE_IND" '')
     { printf '%s%s\n' "$ind" "$HEADER"
       for l in "${LINES[@]}"; do printf '%s  - %s\n' "$ind" "$l"; done
-      printf '%squality_off_by_default: %s\n' "$ind" "$OFF"; } > "$ins"
+      printf '%squality_off_by_default: %s\n' "$ind" "$OFF"
+      [ -z "$NOTE" ] || printf '%s%s\n' "$ind" "$NOTE"; } > "$ins"
     insert_at "$GATE" 0 "$ins"
   fi
   rm -f "$ins"

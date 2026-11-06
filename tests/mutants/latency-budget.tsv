@@ -27,5 +27,5 @@ file-standard-ignored	scripts/quality-topology-check.sh	[ "$known" = 1 ] && STD_
 proposed-for-ui	scripts/quality-topology-check.sh	{ [ "$id" != latency ] || [[ ",$PROPOSE," == *",api,"* ]]; }	true	tests/scripts/latency-apdex
 no-checker	context/quality-registry.yaml	    checker: [scripts/latency-apdex.sh]	    checker: []	tests/scripts/latency-apdex
 threshold-exclusive	scripts/quality-evidence.sh	exit !(m + 0 >= t + 0)	exit !(m + 0 > t + 0)	tests/scripts/latency-apdex
-reading-not-from-script	scripts/quality-evidence.sh	latency_reading; [ -n "$R" ]	M=1.00; [ -n "$R" ]	tests/scripts/latency-apdex
+reading-not-from-script	scripts/quality-evidence.sh	then latency_reading; else	then M=1.00; else	tests/scripts/latency-apdex
 dropped-verifier-read	scripts/quality-evidence.sh	if [ -n "${DROP[verifier]+x}" ]; then	if false; then	tests/scripts/latency-apdex
