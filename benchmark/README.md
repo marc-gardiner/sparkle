@@ -97,9 +97,11 @@ for the same reason the first one does, rather than looping.
 
 1. `cp benchmark/config.example.json benchmark/config.json` and edit —
    `plugin_dir` should point at the Sparkle build under test.
-2. `python benchmark/harness.py --config benchmark/config.json` — stages a
+2. `python benchmark/harness.py --config benchmark/config.json --keep` — stages a
    clean copy of the fixture into `benchmark/.runs/<label>/`, drives the
-   command sequence, writes `<label>.harness.log`.
+   command sequence, writes `<label>.harness.log`. `--keep` matters: without it
+   a run that succeeds deletes `benchmark/.runs/<label>/`, log and SUT, and
+   steps 3 and 4 have nothing to read.
 3. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json`
 4. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut --config benchmark/config.json`
 
@@ -129,13 +131,13 @@ After step 1 of the cost procedure, the three runs are:
 
 ```
 # the default topology: config.json as copied, no quality_topology
-python benchmark/harness.py --config benchmark/config.json --label topo-default
+python benchmark/harness.py --config benchmark/config.json --keep --label topo-default
 
 # the small CLI: add  "quality_topology": "benchmark/topologies/small-cli.quality.md"  to config.json
-python benchmark/harness.py --config benchmark/config.json --label topo-small-cli
+python benchmark/harness.py --config benchmark/config.json --keep --label topo-small-cli
 
 # the UI plus an API: set  "quality_topology": "benchmark/topologies/ui-api.quality.md"
-python benchmark/harness.py --config benchmark/config.json --label topo-ui-api
+python benchmark/harness.py --config benchmark/config.json --keep --label topo-ui-api
 ```
 
 Steps 3 and 4 then take the same `<label>`. Only the default run has a baseline to compare

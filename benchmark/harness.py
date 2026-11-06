@@ -89,10 +89,13 @@ RATE_LIMIT_PATTERNS = [
     # "rate limit exceeded"
     r"\b(?:rate|usage|quota|token|message|spend)\s+limits?\s+(?:reached|exceeded|hit)\b",
     r"\bquota\s+exceeded\b",
-    # "You've hit your session limit · resets 3:45pm", "hit your weekly limit"
-    r"\bhit\s+(?:your|the)\s+(?:\w+\s+){0,2}limits?\b",
+    # "You've hit your session limit · resets 3:45pm", "hit your weekly limit",
+    # "You've hit your 5-hour limit · resets 9:30pm". `[\w-]`, not `\w`: a
+    # hyphenated word like "5-hour" is Claude Code's current wording
+    # (bug hunt 2026-11-06, BUG-253).
+    r"\bhit\s+(?:your|the)\s+(?:[\w-]+\s+){0,2}limits?\b",
     # "reached your usage limit", "exceeded your specified API usage limits"
-    r"\b(?:reached|exceeded)\s+(?:your|the)\s+(?:\w+\s+){0,3}limits?\b",
+    r"\b(?:reached|exceeded)\s+(?:your|the)\s+(?:[\w-]+\s+){0,3}limits?\b",
     # "Your limit will reset at ..."
     r"\blimits?\s+will\s+reset\b",
 ]
@@ -188,6 +191,30 @@ class HarnessHalt(RuntimeError):
     """Raised when a run hits a point it cannot proceed past unattended."""
 
 
+# A run label names one directory directly under the scratch root, and that
+# directory is rmtree'd by stage() and teardown(). Nothing used to check it:
+# `--label .` (or "label": "" in a config) made the run dir the scratch root, so
+# stage() deleted every other kept run; `..` deleted the scratch root's parent,
+# benchmark/ itself; an absolute label deleted whatever it named (bug hunt
+# 2026-11-06, BUG-252).
+_LABEL_RE = re.compile(r"[A-Za-z0-9._-]+")
+
+
+def safe_run_dir(scratch_root: Path, label: str) -> Path:
+    """<scratch_root>/<label>, or HarnessHalt if that is not a directory
+    strictly inside scratch_root: the label must be one plain path component
+    (letters, digits, `.`, `_`, `-`), and not `.` or `..`."""
+    if not isinstance(label, str) or not _LABEL_RE.fullmatch(label) or label in (".", ".."):
+        raise HarnessHalt(
+            f"run label {label!r} is not one plain path component "
+            "(letters, digits, '.', '_', '-'; not '.' or '..') — refusing to delete anything")
+    root = Path(scratch_root)
+    run_dir = root / label
+    if run_dir.resolve().parent != root.resolve():
+        raise HarnessHalt(f"run dir {run_dir} is not directly inside {root} — refusing to delete anything")
+    return run_dir
+
+
 @dataclass
 class RunConfig:
     label: str
@@ -255,7 +282,7 @@ class RunConfig:
     quality_topology: Optional[Path] = None
 
     def run_dir(self) -> Path:
-        return self.scratch_root / self.label
+        return safe_run_dir(self.scratch_root, self.label)
 
     @classmethod
     def from_json(cls, path: Path) -> "RunConfig":
@@ -418,11 +445,13 @@ def teardown(config: RunConfig, *, keep: bool) -> None:
         _rmtree(run_dir)
 
 
-def _run(argv: list, cwd: Path) -> subprocess.CompletedProcess:
+def _run(argv: list, cwd: Path, env: Optional[dict] = None) -> subprocess.CompletedProcess:
     # UTF-8 explicitly, not the platform code page — see _dispatch_turn.
+    # env=None inherits this process's environment; a caller spawning `claude`
+    # passes _clean_subprocess_env() (the c4 agent eval, BUG-268).
     return subprocess.run(
         argv, cwd=cwd, check=True, capture_output=True,
-        text=True, encoding="utf-8", errors="replace",
+        text=True, encoding="utf-8", errors="replace", env=env,
     )
 
 
