@@ -138,8 +138,8 @@ For dependencies with available security updates:
 ## Report section
 
 Required in every report when this lens is loaded. The build session parses it at Step 8a for
-IN-SPRINT and DEDICATED-TASK upgrades, and copies the verdict into the Trust Ledger as
-`standards.security`.
+IN-SPRINT and DEDICATED-TASK upgrades. The Trust Ledger's `standards.security` comes from
+§ Result, not from this section's verdict.
 
 ```
 ## Security Review
@@ -173,3 +173,10 @@ IN-SPRINT and DEDICATED-TASK upgrades, and copies the verdict into the Trust Led
 ### Security Verdict
 [PASS / PASS WITH DEFERRED UPGRADES / Blocker ISSUES]
 ```
+
+## Result
+
+The completion signal's `Lens results:` line gives `code_security: pass` or `blocking-<N>` (its
+Blockers) under `enforce`, and `code_security: <N>`, the number of findings tagged
+`code-security`, under `advise`; the build session copies it into the Trust Ledger as
+`standards.security`.

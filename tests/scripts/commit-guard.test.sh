@@ -802,12 +802,30 @@ t "C6 no-spec: a CRLF task file still reads its dropped line"
   run_guard "$F11"
   expect_exit 0
 
-# The task file is written by the model, so where Scout's approved graph is in the commit's
-# tree it wins: a task file cannot waive a step the human did not approve dropping.
-t "C6 no-spec: the graph entry in the tree wins over a task file that claims more was dropped"
+# The task file is written by the model, so where Scout's approved graph has the task's entry
+# it wins: a task file cannot waive a step the human did not approve dropping. The graph sits on
+# the metadata branch (here the repo's first branch, named in the task branch's
+# sparkle-config.md), never in the task branch's own tree (bug hunt 2026-11-06, BUG-104).
+
+# meta_graph <repo> -- stdin: a feat-x graph. Names the repo's first branch as the metadata
+# branch in a sparkle-config.md committed on the task branch, and commits the graph on that
+# first branch, then returns to the task branch.
+meta_graph() {
+  local cur base
+  cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
+  base=$(git -C "$1" for-each-ref --format='%(refname:short)' --contains "$cur~1" refs/heads/ | grep -vx "$cur" | head -1)
+  printf 'metadata_branch: %s\n' "$base" > "$1/.sparkle/sparkle-config.md"
+  git -C "$1" add -A; git -C "$1" commit -qm config
+  git -C "$1" checkout -q "$base"
+  mkdir -p "$1/.sparkle/roadmap"
+  cat > "$1/.sparkle/roadmap/feat-x.md"
+  git -C "$1" add -A; git -C "$1" commit -qm graph
+  git -C "$1" checkout -q "$cur"
+}
+
+t "C6 no-spec: the approved graph's entry wins over a task file that claims more was dropped"
   F12=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
-  mkdir -p "$F12/.sparkle/roadmap"
-  cat > "$F12/.sparkle/roadmap/feat-x.md" <<'GRAPH'
+  meta_graph "$F12" <<'GRAPH'
 ---
 version: next
 status: planned
@@ -820,7 +838,6 @@ tasks:
 
 # Feature
 GRAPH
-  git -C "$F12" add -A; git -C "$F12" commit -qm graph
   log_dispatch "$F12" build-tdd-agent demo
   run_guard "$F12"
   expect_exit 1
@@ -830,8 +847,7 @@ GRAPH
 
 t "C6 no-spec: the graph entry's own dropped list excuses a step"
   F13=$(mk_fast demo "")
-  mkdir -p "$F13/.sparkle/roadmap"
-  cat > "$F13/.sparkle/roadmap/feat-x.md" <<'GRAPH'
+  meta_graph "$F13" <<'GRAPH'
 ---
 version: next
 status: planned
@@ -842,7 +858,6 @@ tasks:
 
 # Feature
 GRAPH
-  git -C "$F13" add -A; git -C "$F13" commit -qm graph
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F13" "$w" demo; done
   run_guard "$F13"
   expect_exit 0
@@ -1206,3 +1221,50 @@ t "BUG-04 control: the same shape with an ASCII name passes"
   printf 'cafe.md\n' > "$TEST_TMP/expect-ascii.txt"
   run_guard "$repo" HEAD --expect "$TEST_TMP/expect-ascii.txt"
   expect_exit 0
+
+# --- bug hunt 2026-11-06 ------------------------------------------------------------------
+#
+# BUG-104: Scout's graph was read from the checked commit's own tree first, so ONE phase commit
+# could add its code and rewrite its own graph entry to `dropped: [build: ...]`, and C6 then
+# demanded no worker: VERDICT PASS with no dispatch log at all. The graph is written only
+# through the chore/sparkle-admin PR (context/scout.md), so a task branch's copy is never the
+# approved one; the lookup now starts at the metadata branch.
+
+# mk_waiver_repo <dropped-in-commit> -- the metadata branch (the repo's first branch) carries an
+# approved graph where task `demo` drops nothing. task/demo then makes ONE commit that adds the
+# task file and some code, and rewrites the graph entry's dropped list to <dropped-in-commit>
+# ("" leaves the graph untouched).
+mk_waiver_repo() {
+  local d b
+  d=$(mk_repo)
+  b=$(git -C "$d" symbolic-ref --short HEAD)
+  mkdir -p "$d/.sparkle/roadmap"
+  printf 'metadata_branch: %s\nprotected_branches: [%s]\n' "$b" "$b" > "$d/.sparkle/sparkle-config.md"
+  printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    dropped: []\n---\n\n# Feature\n' \
+    > "$d/.sparkle/roadmap/feat-x.md"
+  git -C "$d" add -A; git -C "$d" commit -qm "approved graph"
+  git -C "$d" checkout -qb task/demo
+  mkdir -p "$d/.sparkle/tasks" "$d/src"
+  printf -- '---\nslug: demo\nfeature: feat-x\nstatus: INITIALIZED\n---\n\n# t\n\n## Task Description\n\nGreet.\n' \
+    > "$d/.sparkle/tasks/demo.md"
+  printf 'echo hi\n' > "$d/src/greet.sh"
+  if [ -n "$1" ]; then
+    printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    dropped: %s\n---\n\n# Feature\n' "$1" \
+      > "$d/.sparkle/roadmap/feat-x.md"
+  fi
+  git -C "$d" add -A; git -C "$d" commit -qm "task(demo): implement"
+  printf '%s' "$d"
+}
+
+t "BUG-104: a phase commit that rewrites its own graph entry to drop 'build' does not pass C6"
+  R104=$(mk_waiver_repo "[build: trivial change]")
+  run_guard "$R104"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+  expect_out "build-adversarial-verifier-agent"
+
+t "BUG-104 control: with the approved graph untouched, C6 demands all four workers"
+  R104c=$(mk_waiver_repo "")
+  run_guard "$R104c"
+  expect_exit 1
+  expect_out "build-adversarial-verifier-agent"

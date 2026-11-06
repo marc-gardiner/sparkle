@@ -61,7 +61,8 @@
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = printed (with --verdict: it sparkles), 1 = FAIL (a task file's evidence lines, or the
 # topology, fail their check, and nothing is printed but the failure; with --verdict, also: it
-# does not sparkle), 2 = usage/error. Without --verdict a project that does not sparkle still
+# does not sparkle), 2 = usage/error, including a shallow clone: the task order needs the
+# metadata branch's full history (git fetch --unshallow; in CI, fetch-depth: 0). Without --verdict a project that does not sparkle still
 # exits 0: item 1c reads exit 1 as bad evidence.
 
 set -uo pipefail
@@ -91,6 +92,11 @@ done
 [ -n "$REF" ] || die "$USAGE"
 [ "$ROWS" = 0 ] || [ "$VERDICT" = 0 ] || die "--verdict and --rows are two different questions; ask one. $USAGE"
 git rev-parse --verify -q "$REF^{commit}" > /dev/null 2>&1 || die "ref '$REF' not found in this repository — run from the project root, and name the metadata branch"
+# The task order below is read from the history of $REF. A shallow clone has cut that history
+# (actions/checkout's default fetch-depth is 1), so every task would look equally new and the
+# path would decide which reading counts: refuse instead (BUG-152).
+[ "$(git rev-parse --is-shallow-repository 2>/dev/null)" != true ] \
+  || die "this clone is shallow, so the order of the task files on '$REF' cannot be read: the profile needs the full history of the metadata branch. Fetch it with git fetch --unshallow (in CI, actions/checkout with fetch-depth: 0)"
 [ -z "$TASKF" ] || [ -f "$TASKF" ] || die "task file not found: $TASKF"
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/quality-profile.XXXXXX") || die "cannot make a temporary folder"
@@ -135,6 +141,8 @@ while IFS= read -r l; do
   [ -n "$l" ] || continue
   [ -n "${RANK[$l]+x}" ] || RANK[$l]=$idx
 done < <(git log --topo-order --no-renames --format='%x01' --name-only "$REF" -- .sparkle/tasks/ 2>/dev/null | tr -d '\r')
+# Rank 1 is the newest commit. A file the log does not show gets the oldest rank, idx + 1, so a
+# task whose history cannot be read never decides a reading (BUG-152).
 
 overlay_slug=""
 [ -z "$TASKF" ] || { overlay_slug=$(basename "$TASKF"); overlay_slug="${overlay_slug%.md}"; }
@@ -146,7 +154,7 @@ while IFS=$'\t' read -r _ p; do
   git show "$REF:$p" > "$TMP/$s.md" 2>/dev/null || die "cannot read $p from $REF"
   SLUGS+=("$s"); FILES+=("$TMP/$s.md"); nbranch=$((nbranch + 1))
 done < <(git ls-tree --name-only "$REF" .sparkle/tasks/ 2>/dev/null | tr -d '\r' | grep '^\.sparkle/tasks/[^/]*\.md$' \
-           | while IFS= read -r p; do printf '%s\t%s\n' "${RANK[$p]:-0}" "$p"; done | sort -t$'\t' -k1,1nr -k2,2)
+           | while IFS= read -r p; do printf '%s\t%s\n' "${RANK[$p]:-$((idx + 1))}" "$p"; done | sort -t$'\t' -k1,1nr -k2,2)
 if [ -n "$TASKF" ]; then SLUGS+=("$overlay_slug"); FILES+=("$TASKF"); fi
 
 # --- each task's lines: checked, then folded to one status per dimension --------------------

@@ -39,6 +39,7 @@ to run if ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN is set, same as the
 lifecycle harness.
 """
 import argparse
+import re
 import shutil
 import sys
 import uuid
@@ -121,7 +122,8 @@ def _extract_canary(text: str, marker: str) -> Optional[str]:
 
 
 def stage_fixture(label: str) -> Path:
-    dest = SCRATCH_ROOT / label
+    # The same check harness.py's stage() runs before it deletes (BUG-252).
+    dest = bh.safe_run_dir(SCRATCH_ROOT, label)
     if dest.exists():
         bh._rmtree(dest)
     shutil.copytree(FIXTURE_DIR, dest)
@@ -139,7 +141,11 @@ def dispatch(scratch_dir: Path, model: str, run_label: str) -> dict:
     # per-turn use for it) — inserted directly into argv here, immediately
     # after the -p prompt, matching how `claude -p` documents the flag.
     argv[2:2] = ["--append-system-prompt", AGENT_FILE.read_text(encoding="utf-8")]
-    result = bh._run(argv, cwd=scratch_dir)
+    # harness's cleaned environment, not this process's: run from inside a
+    # Claude Code session, the child otherwise inherits the host's CLAUDE_CODE_*
+    # variables, the leak _clean_subprocess_env() exists for (bug hunt
+    # 2026-11-06, BUG-268).
+    result = bh._run(argv, cwd=scratch_dir, env=bh._clean_subprocess_env())
     return bh._parse_result(result.stdout)
 
 
@@ -179,7 +185,9 @@ def main() -> int:
     parser.add_argument("--keep", action="store_true", help="keep the scratch dir after grading")
     args = parser.parse_args()
 
-    run_label = f"c4-backlink-{args.model}"
+    # --model is free text ("opus[1m]", say): keep the label one plain path
+    # component, so stage_fixture() never refuses a real model name.
+    run_label = "c4-backlink-" + re.sub(r"[^A-Za-z0-9._-]", "-", args.model)
     print(f"[1/4] Staging fixture -> .runs/{run_label}/")
     scratch_dir = stage_fixture(run_label)
 
@@ -198,11 +206,21 @@ def main() -> int:
 
     print("[4/4] Re-dispatching once more to check idempotency (no-op expectation)...")
     before = {p: (scratch_dir / p).read_text(encoding="utf-8") for p in EXPECTED_BLOCKS}
-    dispatch(scratch_dir, args.model, run_label + "-rerun")
+    # The re-run's result counts: one that errored (a rate limit, a crash)
+    # changes nothing, and before == after used to print PASS for a run that
+    # never happened (bug hunt 2026-11-06, BUG-269; harness.py's BUG-25 shape).
+    try:
+        rerun = dispatch(scratch_dir, args.model, run_label + "-rerun")
+    except bh.HarnessHalt as exc:
+        rerun = {"is_error": True, "result": f"HALT: {exc}"}
     after = {p: (scratch_dir / p).read_text(encoding="utf-8") for p in EXPECTED_BLOCKS}
-    idempotent = before == after
-    first_run.append(("idempotency:second-run-is-noop", idempotent,
-                       "" if idempotent else "files changed on a re-run against already-linked docs"))
+    if rerun.get("is_error"):
+        idempotent = False
+        detail = f"the re-run errored, so idempotency was not tested: {rerun.get('result', rerun)}"
+    else:
+        idempotent = before == after
+        detail = "" if idempotent else "files changed on a re-run against already-linked docs"
+    first_run.append(("idempotency:second-run-is-noop", idempotent, detail))
 
     failed = [r for r in first_run if not r[1]]
     print()

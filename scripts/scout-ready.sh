@@ -31,7 +31,9 @@
 #              plan                         no task file, or no phase that is not
 #                                           the template's placeholder
 #              design                       an open design (## Design Decisions) and
-#                                           no .sparkle/design/<slug>-* document
+#                                           no .sparkle/design/<slug>-* document (one
+#                                           a longer slug in the graph prefixes,
+#                                           <slug>-form-*, is that task's)
 #              build missing-evidence <n>   phase n is ticked with no Trust Ledger block
 #              build gate <n>               phase n's phase_gate is not answered
 #              build changes-requested <n>  phase n's gate answer was no
@@ -204,6 +206,15 @@ owner_of() {
   printf '%s%s' "$name" "$note"
 }
 
+# longer_slugs <slug> — the graph's other slugs that start with "<slug>-", space-separated.
+longer_slugs() {
+  local j out=""
+  for ((j = 1; j <= N; j++)); do
+    case "${VAL[$j:slug]:-}" in "$1"-?*) out="$out ${VAL[$j:slug]}" ;; esac
+  done
+  printf '%s' "${out# }"
+}
+
 # step_of <slug> <entry> <branch> <dropped> — the rules are in the header, in the same order.
 step_of() {
   local s="$1" entry="$2" b="$3" dropped="${4:--}"
@@ -225,8 +236,18 @@ step_of() {
       esac
     done < <(printf '%s\n' "$task" | awk -f "$SCRIPT_DIR/lib/task-phases.awk")
     [ "$real" = 1 ] || { printf 'plan'; return; }
+    # A design file is <slug>-*, and the longest task slug that prefixes its name owns it
+    # (context/slug-rules.md § Journey and design files): login-form-sso-architecture.md is login-form's,
+    # never login's (bug hunt 2026-11-06, BUG-203).
     if [ "$design" = 1 ] && ! is_dropped "$dropped" design && ! git -C "$ROOT" ls-tree --name-only "$b" .sparkle/design/ 2>/dev/null \
-         | sed 's#.*/##' | awk -v p="$s-" 'index($0, p) == 1 { f = 1 } END { exit (f ? 0 : 1) }'; then
+         | sed 's#.*/##' | awk -v p="$s-" -v others="$(longer_slugs "$s")" '
+             BEGIN { n = split(others, o, " ") }
+             index($0, p) == 1 {
+               mine = 1
+               for (i = 1; i <= n; i++) if (o[i] != "" && index($0, o[i] "-") == 1) mine = 0
+               if (mine) f = 1
+             }
+             END { exit (f ? 0 : 1) }'; then
       printf 'design'; return
     fi
     for n in "${order[@]}"; do
@@ -279,6 +300,8 @@ for ((i = 1; i <= N; i++)); do
   IFS=',' read -r -a dep_list <<< "$deps"
   for dep in "${dep_list[@]}"; do
     dep="${dep#"${dep%%[![:space:]]*}"}"; dep="${dep%"${dep##*[![:space:]]}"}"
+    # One pair of matching quotes off, as scout-graph-check.sh's list_items (BUG-201).
+    case "$dep" in \"*\"|\'*\') dep="${dep#?}"; dep="${dep%?}" ;; esac
     [ -n "$dep" ] || continue
     [ -n "${DONE[$dep]+x}" ] || waiting="${waiting:+$waiting,}$dep"
   done

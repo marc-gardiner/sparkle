@@ -262,3 +262,80 @@ t "quality: the probe writes nothing into the repo"
   (cd "$repo" && bash "$PROBE" > /dev/null 2>&1)
   OUTPUT=$(git -C "$repo" status --porcelain)
   if [ -z "$OUTPUT" ]; then _ok; else _no "the probe left changes behind" "$OUTPUT"; fi
+
+# === Bug-hunt regression cases (bug hunt 2026-11-06, area D) ==============
+# Each case asserted the correct behaviour of a defect that was still there,
+# so it was red until its fix landed; each keeps its BUG id and a control.
+
+# probe_run <repo> -- runs the whole probe there; sets OUTPUT to all of it and STATUS to its exit code.
+probe_run() { OUTPUT=$(cd "$1" && bash "$PROBE" 2>&1); STATUS=$?; }
+
+# ---------------------------------------------------------------------------
+# BUG-255  templates/sparkle-probe.sh lines 156-160 find "an OpenAPI document" by the regex
+# `^(openapi|swagger):|^[[:space:]]*\{?[[:space:]]*"(openapi|swagger)"[[:space:]]*:` over
+# the first 4 KB of every JSON/YAML file. The JSON half matches the key on ANY line,
+# at any depth, so a package.json that depends on the npm package `swagger` (or
+# `openapi`) is reported as `surface: api package.json` and
+# `covered: api-compatibility package.json`. The YAML half matches a root `swagger:`
+# key whatever its value, so a values.yaml with a `swagger:` settings block is one too.
+# ignite then adds the api surface to the proposal and leaves api-compatibility out as
+# "covered outside Sparkle by package.json" (context/ignite/quality-topology.md § 1 d,
+# § 2). docs/quality-programme-design.md § 26 says "the ROOT `openapi` (or Swagger 2.0
+# `swagger`) field". Correct: a top-level key only (the first key of the root object for
+# JSON) whose value is a version string -- `openapi: 3.x`, `swagger: "2.0"`.
+
+t "BUG-255: a package.json depending on the swagger package is not an OpenAPI document"
+  repo=$(mk_repo)
+  write_file "$repo" package.json '{
+  "name": "shop",
+  "version": "1.0.0",
+  "dependencies": {
+    "swagger": "^0.7.5",
+    "express": "^4.18.2"
+  }
+}'
+  probe_run "$repo"
+  expect_no_out "surface: api package.json"
+  expect_no_out "covered: api-compatibility package.json"
+
+t "BUG-255: a root swagger: settings block in a YAML file is not an OpenAPI document"
+  repo=$(mk_repo)
+  write_file "$repo" deploy/values.yaml 'swagger:
+  enabled: true
+  path: /docs
+replicaCount: 2'
+  probe_run "$repo"
+  expect_no_out "surface: api deploy/values.yaml"
+  expect_no_out "covered: api-compatibility deploy/values.yaml"
+
+t "BUG-255 control: a real OpenAPI JSON and a Swagger 2.0 YAML are still found"
+  repo=$(mk_repo)
+  write_file "$repo" spec/petstore.json '{
+  "openapi": "3.0.3",
+  "info": { "title": "Petstore", "version": "1" }
+}'
+  write_file "$repo" legacy.yml 'swagger: "2.0"
+info:
+  title: Legacy'
+  probe_run "$repo"
+  expect_out "surface: api spec/petstore.json"
+  expect_out "covered: api-compatibility legacy.yml"
+
+t "BUG-255: an openapi field nested below the root is not an OpenAPI document"
+  repo=$(mk_repo)
+  write_file "$repo" fixtures/specs.json '{
+  "fixtures": [
+    {
+      "name": "petstore",
+      "doc": {
+        "openapi": "3.0.0"
+      }
+    }
+  ]
+}'
+  write_file "$repo" deploy/chart.yaml 'docs:
+  openapi: 3.0.0
+  swagger: "2.0"'
+  probe_run "$repo"
+  expect_no_out "surface: api fixtures/specs.json"
+  expect_no_out "surface: api deploy/chart.yaml"

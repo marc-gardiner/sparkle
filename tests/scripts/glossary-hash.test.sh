@@ -236,3 +236,57 @@ t "BUG-05 control: an ASCII c4 doc with new terms does change the hash"
   [ "$before" != "$after" ] && STATUS=0 || STATUS=1
   OUTPUT="before=$before after=$after"
   expect_exit 0
+
+# --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
+# BUG-211: extract_section() found a section with `$0 == "## Terms"`, so a CRLF c4 doc's
+# "## Terms\r" never matched on Linux and the doc added nothing to the digest: editing its
+# terms left terms_input_hash unchanged and doctor's C14 read a stale glossary as fresh.
+# glossary-lint.sh had the same defect (BUG-73). Git Bash's gawk strips CR as it reads, so the
+# cases run awk through a shim setting BINMODE=3 (gawk's raw mode; mawk and Linux gawk ignore
+# it), which gives the Linux reading on both platforms.
+
+GHASH="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/glossary-hash.sh"
+REAL_AWK=$(command -v awk)
+AWKSHIM="$TEST_TMP/awkshim"
+mkdir -p "$AWKSHIM"
+printf '#!/usr/bin/env bash\nexec "%s" -v BINMODE=3 "$@"\n' "$REAL_AWK" > "$AWKSHIM/awk"
+chmod +x "$AWKSHIM/awk"
+
+# crlf_doc <repo> <term> -- commits a CRLF c4-code doc whose ## Terms lists <term>.
+crlf_doc() {
+  mkdir -p "$1/.sparkle/c4/code"
+  printf '# c4-code-billing\r\n\r\n## Terms\r\n\r\n| Term |\r\n|---|\r\n| `%s` |\r\n\r\n## Notes\r\n\r\nnone\r\n' "$2" > "$1/.sparkle/c4/code/c4-code-billing.md"
+  git -C "$1" add -A && git -C "$1" commit -qm "c4 $2"
+}
+
+t "BUG-211: editing a CRLF c4 doc's Terms changes the glossary hash"
+  r=$(mk_repo ghash)
+  crlf_doc "$r" Customer
+  h1=$(PATH="$AWKSHIM:$PATH" bash "$GHASH" "$r")
+  crlf_doc "$r" Client
+  h2=$(PATH="$AWKSHIM:$PATH" bash "$GHASH" "$r")
+  STATUS=0; OUTPUT="before=$h1 after=$h2"
+  if [ -n "$h1" ] && [ "$h1" != "$h2" ]; then _ok; else _no "the hash did not move when the terms changed" "$OUTPUT"; fi
+
+t "BUG-211: a CRLF doc and the same doc in LF hash the same"
+  r=$(mk_repo ghash)
+  crlf_doc "$r" Customer
+  h1=$(PATH="$AWKSHIM:$PATH" bash "$GHASH" "$r")
+  tr -d '\r' < "$r/.sparkle/c4/code/c4-code-billing.md" > "$TEST_TMP/lf.md"
+  mv "$TEST_TMP/lf.md" "$r/.sparkle/c4/code/c4-code-billing.md"
+  git -C "$r" add -A && git -C "$r" commit -qm lf
+  h2=$(PATH="$AWKSHIM:$PATH" bash "$GHASH" "$r")
+  STATUS=0; OUTPUT="crlf=$h1 lf=$h2"
+  if [ -n "$h1" ] && [ "$h1" = "$h2" ]; then _ok; else _no "line endings changed the hash" "$OUTPUT"; fi
+
+t "BUG-211 control: editing an LF c4 doc's Terms changes the glossary hash"
+  r=$(mk_repo ghash)
+  mkdir -p "$r/.sparkle/c4/code"
+  printf '# c4\n\n## Terms\n\n| `Customer` |\n' > "$r/.sparkle/c4/code/c4-code-billing.md"
+  git -C "$r" add -A && git -C "$r" commit -qm c4
+  h1=$(PATH="$AWKSHIM:$PATH" bash "$GHASH" "$r")
+  printf '# c4\n\n## Terms\n\n| `Client` |\n' > "$r/.sparkle/c4/code/c4-code-billing.md"
+  git -C "$r" add -A && git -C "$r" commit -qm c4
+  h2=$(PATH="$AWKSHIM:$PATH" bash "$GHASH" "$r")
+  STATUS=0; OUTPUT="before=$h1 after=$h2"
+  if [ -n "$h1" ] && [ "$h1" != "$h2" ]; then _ok; else _no "the hash did not move" "$OUTPUT"; fi

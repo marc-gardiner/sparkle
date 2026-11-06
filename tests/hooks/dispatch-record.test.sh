@@ -291,7 +291,144 @@ t "lenses: the real loader's --inject output, pasted whole, records every lens a
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' -v want="$pasted" '{n = split($5, a, ","); bad = 0; for (i = 1; i <= n; i++) if (a[i] !~ /:ok$/) bad++; print (want > 0 ? "pasted" : "none") "|" (n == want ? "same" : n "/" want) "|" bad}'); STATUS=$?
   expect_out "pasted|same|0"
 
+# --- the standards report it keeps (docs/quality-programme-design.md § 28) -------------
+#
+# A foreground Agent call's PostToolUse payload carries the subagent's final text in
+# tool_response.content and the run's id in tool_response.agentId. A subagent that reports
+# through SubagentHandback (auto mode) leaves only a short note there; the report is that
+# call's tool_input.message, seen by a PostToolUse hook on SubagentHandback, which fires inside
+# the subagent with its agent_id and agent_type
+# (https://code.claude.com/docs/en/hooks#posttooluse-input). The hook keeps the standards
+# agent's report, from whichever path carried it, for the check that compares its findings
+# with its own Lens results line.
+
+# std_done <subagent_type> <prompt> <agentId> <text>... -- a completed foreground dispatch whose
+# content holds one text block per <text>.
+std_done() {
+  local a="$1" p="$2" id="$3"; shift 3
+  jq -cn --arg a "$a" --arg p "$p" --arg id "$id" \
+    '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{subagent_type:$a, prompt:$p},
+      tool_response:{status:"completed", agentId:$id, content:[$ARGS.positional[] | {type:"text", text:.}]}}' \
+    --args "$@"
+}
+# handback <agent_type> <agent_id> <message> -- the PostToolUse payload of a SubagentHandback call.
+handback() {
+  jq -cn --arg a "$1" --arg id "$2" --arg m "$3" \
+    '{hook_event_name:"PostToolUse", tool_name:"SubagentHandback", agent_id:$id, agent_type:$a,
+      tool_input:{message:$m}, tool_response:{}}'
+}
+# report_of <repo> <slug> <agentId> -- the report the hook kept, or nothing.
+report_of() { cat "$1/.git/sparkle-reports/$2/$3.md" 2>/dev/null; }
+NOTE="This agent's report was delivered to you as a message from \"a1b2c3\" (its SubagentHandback call). Read it there; it is not repeated here."
+
+t "report: a standards report in tool_response.content is kept under its slug and agentId"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  expect_exit 0
+  OUTPUT=$(report_of "$repo" fix-auth a1b2c3); STATUS=$?
+  expect_out "STANDARDS CHECK: PASS"
+
+t "report: the log line names it in a report= field"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $3 "|" $5}'); STATUS=$?
+  expect_out "5|fix-auth|report=a1b2c3"
+
+t "report: several text blocks are kept, in order"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "part one" "part two")"
+  OUTPUT=$(report_of "$repo" fix-auth a1b2c3 | tr '\n' '|'); STATUS=$?
+  expect_out "part one|part two|"
+
+t "report: on the hand-back path the SubagentHandback message is kept, not the note in content"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(handback sparkle:build-standards-agent a1b2c3 "STANDARDS CHECK: CHANGES REQUIRED")"
+  expect_exit 0
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "$NOTE")"
+  OUTPUT=$(report_of "$repo" fix-auth a1b2c3); STATUS=$?
+  expect_out "STANDARDS CHECK: CHANGES REQUIRED"
+  expect_no_out "delivered to you"
+
+t "report: the hand-back is moved, not copied: nothing is left waiting"
+  OUTPUT=$(ls -A "$repo/.git/sparkle-reports/.pending" 2>/dev/null | wc -l | tr -d ' '); STATUS=$?
+  expect_out "0"
+
+t "report: a hand-back writes no log line of its own; the dispatch does"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(handback sparkle:build-standards-agent a1b2c3 "the report")"
+  OUTPUT=$(dispatch_log "$repo" | wc -l | tr -d ' '); STATUS=$?
+  expect_out "0"
+
+t "report: a hand-back is taken only by the dispatch with its agentId"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(handback sparkle:build-standards-agent a9f9f9 "SOMEONE ELSE'S REPORT")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "MY REPORT")"
+  OUTPUT=$(report_of "$repo" fix-auth a1b2c3); STATUS=$?
+  expect_out "MY REPORT"
+  expect_no_out "SOMEONE ELSE"
+
+t "report: the hand-back with the other agentId is still waiting for its own dispatch"
+  OUTPUT=$(cat "$repo/.git/sparkle-reports/.pending/a9f9f9.md" 2>/dev/null); STATUS=$?
+  expect_out "SOMEONE ELSE'S REPORT"
+
+t "report: another agent's hand-back is not kept"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(handback sparkle:build-tdd-agent a1b2c3 "tdd report")"
+  expect_exit 0
+  OUTPUT=$(ls -A "$repo/.git/sparkle-reports/.pending" 2>/dev/null | wc -l | tr -d ' '); STATUS=$?
+  expect_out "0"
+
+t "report: another agent's dispatch keeps no report and gets no report field"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(std_done sparkle:build-tdd-agent "slug: fix-auth" a1b2c3 "TDD COMPLETE")"
+  OUTPUT=$( { [ -e "$repo/.git/sparkle-reports" ] && echo "kept"; dispatch_log "$repo" | awk -F'\t' '{print "NF=" NF}'; } ); STATUS=$?
+  expect_out "NF=4"
+  expect_no_out "kept"
+
+t "report: an agentId that could leave the folder is refused, on both paths"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(handback sparkle:build-standards-agent "../../escape" "x")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" "../../escape" "y")"
+  expect_exit 0
+  OUTPUT=$( { find "$repo/.git" -name 'escape*' 2>/dev/null; [ -e "$repo/escape.md" ] && echo "escaped"; dispatch_log "$repo" | awk -F'\t' '{print "NF=" NF}'; } ); STATUS=$?
+  expect_out "NF=4"
+  expect_no_out "escape"
+
+t "report: a dispatch with no slug keeps no report; it counts for nothing"
+  repo=$(mk_repo)
+  fire "$repo" "$(std_done sparkle:build-standards-agent "check it" a1b2c3 "STANDARDS CHECK: PASS")"
+  OUTPUT=$( { [ -e "$repo/.git/sparkle-reports" ] && echo "kept"; dispatch_log "$repo" | awk -F'\t' '{print "NF=" NF "|slug=[" $3 "]"}'; } ); STATUS=$?
+  expect_out "NF=4|slug=[]"
+  expect_no_out "kept"
+
+t "report: a background launch carries no report, and none is kept"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(jq -cn '{hook_event_name:"PostToolUse", tool_name:"Agent",
+    tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:"slug: fix-auth"},
+    tool_response:{status:"async_launched", agentId:"a1b2c3"}}')"
+  OUTPUT=$( { [ -e "$repo/.git/sparkle-reports/fix-auth" ] && echo "kept"; dispatch_log "$repo" | awk -F'\t' '{print "NF=" NF}'; } ); STATUS=$?
+  expect_out "NF=4"
+  expect_no_out "kept"
+
+t "report: with lens blocks too, lenses= is the fifth field and report= the sixth"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(std_done sparkle:build-standards-agent "$(lens_prompt "$LH" "$LT")" a1b2c3 "STANDARDS CHECK: PASS")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5 "|" $6}'); STATUS=$?
+  expect_out "6|lenses=demo:$LH:ok|report=a1b2c3"
+
+t "lens_last_standards finds lenses= by its key, not by position"
+  log="$TEST_TMP/keyed.log"
+  printf '100\tbuild-standards-agent\tfix-auth\ts1\treport=a1\n' > "$log"
+  OUTPUT="[$(bash -c '. "$1"; lens_last_standards "$2" fix-auth 0' _ "$ROOT/scripts/lib/lens-block.sh" "$log")]"; STATUS=0
+  [ "$OUTPUT" = "[]" ] && _ok || _no "a line with no lenses= field gave lenses" "$OUTPUT"
+  printf '200\tbuild-standards-agent\tfix-auth\ts1\treport=a2\tlenses=demo:%s:ok\n' "$LH" >> "$log"
+  OUTPUT="[$(bash -c '. "$1"; lens_last_standards "$2" fix-auth 0' _ "$ROOT/scripts/lib/lens-block.sh" "$log")]"; STATUS=0
+  [ "$OUTPUT" = "[demo:$LH:ok]" ] && _ok || _no "expected the lenses after report=" "$OUTPUT"
+
 # --- how it is wired -----------------------------------------------------------
+
+t "hooks.json runs it on PostToolUse for SubagentHandback, where an auto-mode report arrives"
+  OUTPUT=$(jq -r '.hooks.PostToolUse[]? | select(.hooks[].command | test("dispatch-record\\.sh")) | .matcher' \
+    "$ROOT/hooks/hooks.json" 2>&1); STATUS=$?
+  expect_out "SubagentHandback"
 
 t "hooks.json runs it on PostToolUse for Agent and Task, so only a dispatch that ran is recorded"
   # PostToolUse fires only after a tool call succeeds; a blocked or failed dispatch

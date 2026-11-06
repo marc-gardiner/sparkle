@@ -79,5 +79,5 @@ process-integrity	scripts/investigation-guard.sh	invoked	context/build-steps/ste
 process-integrity	scripts/investigation-guard.sh	referenced	context/task-quality-steps.md	no-spec path: the same fix loop
 process-integrity	scripts/pr-body-guard.sh	invoked	context/close/merge-and-pr.md	close: the PR body, before it is published
 process-integrity	hooks/protected-branch-guard.sh	registered	PreToolUse:Bash	every Bash call: blocks a commit on a protected branch
-process-integrity	hooks/dispatch-record.sh	registered	PostToolUse:Task|Agent	every subagent dispatch: the log C6 reads
+process-integrity	hooks/dispatch-record.sh	registered	PostToolUse:Task|Agent|SubagentHandback	every subagent dispatch: the log C6 reads, and the standards report
 process-integrity	context/lenses/process-integrity.md	loaded	context/build-steps/step8a-standards-check.md	build Step 8a: the change stays inside its phase

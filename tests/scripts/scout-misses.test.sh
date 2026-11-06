@@ -217,12 +217,32 @@ for cfg_line in '- **context_budget_sonnet**: 250000' 'context_budget_sonnet: 25
   expect_out "is 1 over the 250000 budget"
 done
 
-t "B2: absent or malformed budget means the default, as in the gate"
+# Bug hunt 2026-11-06, BUG-202: a malformed budget used to mean the default here and in the
+# gate. The gate now refuses it (exit 2), so the warning says it could not check the budget.
+t "B2: a malformed budget is not checked, and the warning says why (BUG-202)"
 r=$(mk_repo); graph "$r" feat t1
 printf 'context_budget_sonnet: lots\n' > "$r/.sparkle/sparkle-config.md"; save "$r"
 closeout "$r" t1 400001 400000
 run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
+expect_exit 0
+expect_out "t1 budget not checked: context_budget_sonnet in sparkle-config.md is set but is not a whole number"
+expect_no_out "over the 400000 budget"
+
+t "B2 control: an absent budget means the default, as in the gate"
+r=$(mk_repo); graph "$r" feat t1
+printf 'nothing here\n' > "$r/.sparkle/sparkle-config.md"; save "$r"
+closeout "$r" t1 400001 400000
+run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
 expect_out "over the 400000 budget"
+
+t "B3: a budget written 200,000 or quoted is read, as in the gate (BUG-202)"
+for cfg_line in 'context_budget_sonnet: 200,000' 'context_budget_sonnet: "200000"'; do
+  r=$(mk_repo); graph "$r" feat t1
+  printf '%s\n' "$cfg_line" > "$r/.sparkle/sparkle-config.md"; save "$r"
+  closeout "$r" t1 200001 200000
+  run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
+  expect_out "is 1 over the 200000 budget"
+done
 
 t "R1: no history at all prints nothing, so Scout's prompt is unchanged"
 r=$(mk_repo)

@@ -247,3 +247,44 @@ t "T-005 dims: a quality.md that fails its own check fails the lint, never passe
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 1
   expect_out "fails scripts/quality-topology-check.sh"
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# --- BUG-155 ---------------------------------------------------------------------------
+# T-005: a dimension quality.md raises to enforce needs a criterion whose **Verified by** names
+# its checker, or says `n/a — <reason>`. The bare-n/a check was a case-sensitive regex, so `N/A`
+# passed as if it were a checker's name, and so did `TBD`. It now lowercases the value, takes
+# off surrounding bold, backticks, quotes and a trailing full stop, and refuses a placeholder.
+
+A11Y_Q="$TEST_TMP/q-a11y-155.md"
+printf 'dimensions:\n  - id: accessibility\n    mode: enforce\n' > "$A11Y_Q"
+
+# a11y_task <verified-by value> -- a spec task carrying one accessibility criterion.
+a11y_task() {
+  local f
+  f=$(mktemp "$TEST_TMP/t155.XXXXXX")
+  printf '# t\n\n## Specification\n\n**Work Item Type**: End-User Feature\n\n### Acceptance Criteria\n\n#### AC-VERIFY-1: pages are accessible\n- **Priority**: MUST\n- **Dimension**: accessibility\n- **Verified by**: %s\n- **Given** a page\n- **When** it loads\n- **Then** the axe pass reports no violation\n' "$1" > "$f"
+  printf '%s' "$f"
+}
+
+for vb in 'N/A' 'TBD' 'todo' '`n/a`' '**N/A**' 'none.' '?'; do
+  t "BUG-155: '**Verified by**: $vb' fails T-005 like a bare n/a"
+    run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "$vb")"
+    expect_exit 1
+    expect_out "T-005"
+done
+
+t "BUG-155 control: a bare lowercase n/a fails T-005"
+  run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "n/a")"
+  expect_exit 1
+  expect_out "T-005"
+
+t "BUG-155 control: a named checker passes T-005"
+  run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "agents/e2e-walker-agent.md, its axe pass during /sparkle:verify")"
+  expect_exit 0
+
+t "BUG-155 control: 'N/A — <reason>' passes T-005, in capitals"
+  run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "N/A — no page changes in this task")"
+  expect_exit 0

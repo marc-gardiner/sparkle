@@ -109,12 +109,14 @@ session. It starts with one line per lens, `load|skip <TAB> <lens> <TAB> <dimens
 then holds the full text of each `load` lens between `=== LENS <id> sha256:<hash> ===` and
 `=== END LENS <id> ===`. Apply **every** lens it carries in Step 2; do not read lens files from
 disk, and add none it does not carry. A lens whose mode is `advise` reports: its findings are
-Major at most, never Blocker (Wave 0 § 5). Copy the list lines into your Summary as `Lenses:`,
-and give one result per lens block as `Lenses applied:`. No `## Lenses` block, or a `load`
+Major at most, never Blocker (Wave 0 § 5), and its result is a count (§ Report sections from
+lenses). Copy the list lines into your Summary as `Lenses:`, and give one result per lens block
+on the `Lens results:` line. No `## Lenses` block, or a `load`
 line with no block: stop and report that as a Blocker. `scripts/commit-guard.sh` C7 refuses
 the phase commit unless your dispatch carried every lens unedited. Whether a lens applies is
 the script's answer too: a `skip` line names the fact that ruled it out (no journey design, no
-API surface), so leave that lens's result out, and never answer `n/a` for a lens you were handed.
+API surface), so leave that lens's result out and tag no finding with it, and never answer
+`n/a` for a lens you were handed (observability and naming-glossary have their own `n/a`, below).
 `scripts/quality-evidence.sh` records an `n/a` for a lens that applies as not covered.
 
 ### Step 1: Read All Changed Files with Line-by-Line Analysis
@@ -199,6 +201,27 @@ Nice to have:
 - Code snippet showing the problematic code (if helpful)
 - Specific fix suggestion with example code (when applicable)
 
+**Every finding starts with one heading line, in exactly this shape** — it is kept on disk
+for a script to read (`docs/quality-programme-design.md` § 28), so it is a record, not decoration:
+
+```
+### <Severity> · <tag> · <location> — <title>
+```
+
+- **Severity**: `Blocker`, `Major` or `Minor`.
+- **tag**: the lens that raised it, by the id on its `load` line (`code-security`,
+  `documentation-accuracy`, …). Two others: `agent-rules` for a rule from
+  `.sparkle/agent-rules/` (cite the rule's id in the body), and `other` for what neither
+  covers, such as an obvious bug no lens names. Never a lens your prompt did not carry, or one
+  its list marks `skip`. A finding two lenses could raise is filed once, under the lens whose
+  checklist item it cites.
+- **location**: `path/to/file.ext:45`, a range `path/to/file.ext:112-125`, or the bare path when
+  the finding is about the whole file, or a file that should exist and does not.
+- **title**: one line.
+
+The separators are ` · ` (a middle dot with a space each side) and ` — ` (an em dash with a
+space each side). Nothing else in the report starts with `### ` and a severity word.
+
 **Report format** — one report; leave out a group that has no items:
 
 ```
@@ -212,13 +235,10 @@ Summary:
 - Minor Suggestions: [N]
 - LLM surface: [the llm-security line's reason from Lenses:, verbatim; `n/a` when the topology turns it off]
 - Lenses: [every load/skip line at the top of your Lenses block, verbatim]
-- Lenses applied: [one `<id>: <result>` per lens block you were given, none left out]
 
 Blocker ISSUES (must fix):
 
-### Issue 1: [Title]
-**File**: `path/to/file.ext:45` (or a range, `:112-125`)
-**Severity**: Blocker
+### Blocker · code-security · src/api/users.ts:45 — eval() on request input
 **Category**: [Security/Bug/Architecture/Performance]
 **Current Code** (Line 45):
 ```language
@@ -230,8 +250,7 @@ Blocker ISSUES (must fix):
 
 Major Changes:              ("for after blocking fixed" when there are Blockers)
 
-### 1. [Issue Title]
-**File**: `path/to/file.ext:78-92`
+### Major · fault-tolerance · src/services/auth.ts:78-92 — [title]
 **Current Code**: [when it helps]
 **Issue**: [what is wrong and why]
 **Suggestion**: [how to fix it]
@@ -239,8 +258,7 @@ Major Changes:              ("for after blocking fixed" when there are Blockers)
 
 Minor Suggestions:
 
-### 1. [Observation Title]
-**File**: `path/to/file.ext:105`
+### Minor · code-smells · src/utils/format.ts:105 — [title]
 **Observation**: [what could be improved]
 **Suggestion**: [the minor improvement]
 
@@ -260,9 +278,9 @@ VERDICT: Return to TDD Agent for fixes                                ← on CHA
 
 ✅ **Good (file-specific):**
 ```
-1. `src/api/users.ts:67` - Add try/catch around JSON.parse() to handle malformed input
-2. `src/services/auth.ts:45-89` - Extract authentication logic into separate AuthService class (45 lines in one function)
-3. `src/utils/format.ts:23` - Rename variable `x` to `formattedDate` for clarity
+### Major · fault-tolerance · src/api/users.ts:67 — JSON.parse() has no try/catch for malformed input
+### Major · readability-complexity · src/services/auth.ts:45-89 — 45 lines in one function; move the token check into its own
+### Minor · naming-glossary · src/utils/format.ts:23 — rename `x` to `formattedDate`
 ```
 
 ## Report sections from lenses
@@ -275,11 +293,30 @@ not apply — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` rul
 absence is the signal; printing it with every field `N/A` costs the same tokens as the real
 content.
 
-The **`Lens results:`** line in the completion signal carries one entry per lens below that
-your prompt carried, as that lens's Result section says, and leaves out any it did not:
-`{functional_completeness: pass|blocking-<N>, resource_use: pass|blocking-<N>,
-fault_tolerance: pass|blocking-<N>, operability: pass|blocking-<N>, readability_complexity: <N>,
-structure_drift: pass|blocking-<N>, code_smells: <N>, documentation_accuracy: pass|blocking-<N>}`.
+The **`Lens results:`** line in the completion signal carries one entry for **every lens block
+your prompt carried**, none left out, and none for a lens it did not carry or marked `skip`.
+The key is the lens id with `-` as `_`; each lens's Result section gives its value:
+
+`{code_security: …, api_security: …, llm_security: …, observability: …, operability: …,
+functional_completeness: …, resource_use: …, fault_tolerance: …, readability_complexity: <N>,
+structure_drift: …, code_smells: <N>, documentation_accuracy: …, naming_glossary: <N>,
+process_integrity: <N>}`, with only the lenses you were handed.
+
+The value follows the lens's mode, from its `load` line:
+
+- **enforce**: `pass` when no Blocker is tagged with the lens, `blocking-<N>` for N Blockers.
+  Majors and Minors do not change it.
+- **advise**: `<N>`, the number of findings tagged with the lens, of any severity (`0` when
+  none). An advise lens raises no Blocker, so `pass` would hide what it found.
+- **Always a count, in either mode**: `readability_complexity`, `code_smells` and
+  `process_integrity` (their findings are never Blocker), and `naming_glossary` (its naming
+  findings, or `n/a` when no glossary is built or `glossary_enforcement: off`).
+- **observability**: `n/a` when the change touches no service code, its lens's own rule;
+  otherwise by mode.
+
+A count is of the findings whose heading line carries the lens's tag, so the line and the
+findings must agree. The report is kept on disk so a script can compare them
+(`docs/quality-programme-design.md` § 28).
 
 ## Loop Termination Criteria
 
@@ -328,10 +365,7 @@ Standards Summary:
 - Blocker Issues: 0
 - Major: [N] items noted
 - Minor: [N] suggestions
-- API security: [pass | blocking-<N> | n/a when the api-security lens was not loaded]
-- LLM security: [pass | blocking-<N> | n/a when the llm-security lens was not loaded]
 - Lens results: {the line described under Report sections from lenses}
-- Lenses applied: [one `<id>: <result>` per lens block you were given]
 
 Security Summary — omit when the code-security lens was not loaded:
 - Code Security: PASS
@@ -361,10 +395,7 @@ Standards Summary:
 - Languages: [list]
 - Blocker Issues: [N] (detailed above)
 - Security Issues: [N] (if any)
-- API security: [pass | blocking-<N> | n/a when the api-security lens was not loaded]
-- LLM security: [pass | blocking-<N> | n/a when the llm-security lens was not loaded]
 - Lens results: {the line described under Report sections from lenses}
-- Lenses applied: [one `<id>: <result>` per lens block you were given]
 
 Returning to TDD Agent for fixes.
 Iteration: [X] of 2

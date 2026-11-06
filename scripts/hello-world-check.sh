@@ -17,11 +17,23 @@
 
 set -euo pipefail
 
-REPO_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+# From the script's own place, not git: tests/mutants.sh runs it in an unpacked copy with no .git.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if ! command -v claude >/dev/null 2>&1; then
   echo "hello-world-check.sh: 'claude' CLI not found on PATH" >&2
   exit 2
 fi
 
-python3 "${REPO_ROOT}/benchmark/smoke.py"
+# The first interpreter that runs as Python 3: on Windows `python3` may be the Store alias,
+# which prints "Python was not found" (bug hunt 2026-11-06, BUG-212).
+PY=""
+for c in python3 python; do
+  "$c" -c 'import sys; assert sys.version_info[0] == 3' </dev/null >/dev/null 2>&1 && { PY=$c; break; }
+done
+if [ -z "$PY" ]; then
+  echo "hello-world-check.sh: Python 3 not found (tried python3, python)" >&2
+  exit 2
+fi
+
+"$PY" "${REPO_ROOT}/benchmark/smoke.py"

@@ -393,3 +393,49 @@ t "bash version: under a real bash older than 4 (SPARKLE_OLD_BASH) it exits 2, l
     expect_no_out "load${TAB}"
     expect_no_out "=== LENS "
   fi
+
+# === Bug-hunt regression cases ============================================
+# Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
+# each case keeps the control beside it.
+
+# --- BUG-154 ---------------------------------------------------------------------------
+# The functional-completeness lens loads when the task has a journey design, looked up by the
+# glob `<slug>-*-user-journey.md`. Slugs share prefixes (Scout splits `auth` and `auth-api`),
+# so for task `auth` the glob also matched `auth-api-checkout-user-journey.md`, task auth-api's
+# journey: the lens loaded for `auth`, and commit-guard C7 then demanded it. A journey design
+# now belongs to the longest task slug that prefixes its name (context/slug-rules.md
+# § Journey and design files).
+
+mk_journey_dir() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/journey.XXXXXX")
+  mkdir -p "$d/.sparkle/tasks" "$d/.sparkle/design"
+  printf '# auth\n' > "$d/.sparkle/tasks/auth.md"
+  printf '# auth-api\n' > "$d/.sparkle/tasks/auth-api.md"
+  printf '# journey\n' > "$d/.sparkle/design/auth-api-checkout-user-journey.md"
+  printf '%s' "$d"
+}
+
+# fc_line <dir> <task-slug> -- the loader's functional-completeness line for that task.
+fc_line() {
+  OUTPUT=$(cd "$1" && bash "$LOADER" --task ".sparkle/tasks/$2.md" src/x.py 2>&1 | grep 'functional-completeness')
+  STATUS=$?
+}
+
+t "BUG-154: another task's journey design (a longer slug) does not load functional-completeness"
+  d=$(mk_journey_dir)
+  fc_line "$d" auth
+  expect_out "skip${TAB}context/lenses/functional-completeness.md"
+  expect_no_out "auth-api-checkout-user-journey.md"
+
+t "BUG-154: the task's own journey still loads it beside a longer task's"
+  d=$(mk_journey_dir)
+  printf '# journey\n' > "$d/.sparkle/design/auth-login-user-journey.md"
+  fc_line "$d" auth
+  expect_out "load${TAB}context/lenses/functional-completeness.md"
+  expect_out "journey design found: .sparkle/design/auth-login-user-journey.md"
+
+t "BUG-154 control: the task's own journey design loads functional-completeness"
+  d=$(mk_journey_dir)
+  fc_line "$d" auth-api
+  expect_out "load${TAB}context/lenses/functional-completeness.md"

@@ -20,13 +20,17 @@ fi
 # Directory where this script (and its sibling Python scripts) live.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Find a Python 3 interpreter.
-if command -v python3 &> /dev/null; then
-    PYTHON=python3
-elif command -v python &> /dev/null && python --version 2>&1 | grep -q "Python 3"; then
-    PYTHON=python
-else
-    echo "ERROR: Python 3 not found — skipping session-end hooks" >&2
+# The first interpreter that runs as Python 3. `command -v python3` alone picked the
+# Windows Store alias, which prints "Python was not found" and exits 9009, so no log
+# and no telemetry were ever written (bug hunt 2026-11-06, BUG-256; the same loop as
+# scripts/closeout-usage.sh's BUG-204 fix). </dev/null: stdin is the hook payload,
+# read once below.
+PYTHON=""
+for c in python3 python; do
+    "$c" -c 'import sys; assert sys.version_info[0] == 3' </dev/null >/dev/null 2>&1 && { PYTHON=$c; break; }
+done
+if [ -z "$PYTHON" ]; then
+    echo "ERROR: Python 3 not found (tried python3, python) — skipping session-end hooks" >&2
     exit 0   # never break the hook chain
 fi
 

@@ -2,7 +2,8 @@
 # Tests for scripts/task-model.sh (ROADMAP.md Phase 89 -- the task's model and effort from
 # Scout's graph, and a warning when the user's settings override them).
 #
-# The properties worth pinning: the values come only from the approved graph, wherever it is;
+# The properties worth pinning: the values come only from the approved graph, on the metadata
+# branch or the admin tip, never the checked commit's own tree (bug hunt 2026-11-06, BUG-104);
 # no usable entry means exit 1, so the agent runs at its frontmatter; and a warning never
 # changes the exit code.
 
@@ -15,12 +16,15 @@ run_script() {
     "$@"
 }
 
-# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x.
+# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x, and
+# whose sparkle-config.md names the repo's first branch as the metadata branch.
 mk_task() {
-  local repo
+  local repo base
   repo=$(mk_repo)
+  base=$(git -C "$repo" symbolic-ref --short HEAD)
   git -C "$repo" checkout -qb "task/$1"
   mkdir -p "$repo/.sparkle/tasks"
+  printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
   { printf -- '---\nslug: %s\nfeature: feat-x\n' "$1"
     [ -z "${2:-}" ] || printf '%s\n' "$2"
     printf -- '---\n\n# t\n'; } > "$repo/.sparkle/tasks/$1.md"
@@ -35,6 +39,17 @@ graph_in_tree() {
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: other\n    model: sonnet\n    effort: low\n  - slug: %s\n    model: %s\n    effort: %s\n---\n\n# Feature\n' \
     "$2" "$3" "$4" > "$1/.sparkle/roadmap/feat-x.md"
   git -C "$1" add -A; git -C "$1" commit -qm graph
+}
+
+# graph_on_meta <repo> <slug> <model> <effort> -- the same graph committed on the metadata branch
+# the checked-out sparkle-config.md names, then back.
+graph_on_meta() {
+  local cur mb
+  cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
+  mb=$(awk '/^metadata_branch:/ { print $2; exit }' "$1/.sparkle/sparkle-config.md")
+  git -C "$1" checkout -q "$mb"
+  graph_in_tree "$1" "$2" "$3" "$4"
+  git -C "$1" checkout -q "$cur"
 }
 
 # graph_on_branch <repo> <branch> <slug> <model> <effort> -- the same graph on another branch.
@@ -68,9 +83,9 @@ t "no-override: the script has no flags"
   run_script bash "$SCRIPT" "$R" demo --force
   expect_exit 2
 
-t "the graph in the tree gives both values, for this task and not the one before it"
+t "the approved graph gives both values, for this task and not the one before it"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo opus high
+  graph_on_meta "$R" demo opus high
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "model: opus"
@@ -80,7 +95,7 @@ t "the graph in the tree gives both values, for this task and not the one before
 
 t "a task with no graph entry exits 1 and prints nothing: the agent runs at its frontmatter"
   R=$(mk_task demo)
-  graph_in_tree "$R" someone-else opus high
+  graph_on_meta "$R" someone-else opus high
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 1
   expect_no_out "model:"
@@ -129,29 +144,33 @@ t "a graph only on the metadata branch is read, ahead of the admin tip"
 
 t "a branch name with a slash works as the ref (commands/build.md passes one)"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo opus high
-  git -C "$R" checkout -q -b elsewhere HEAD~2
+  graph_on_meta "$R" demo opus high
+  git -C "$R" checkout -q -b elsewhere HEAD~1
   run_script bash "$SCRIPT" "$R" demo task/demo
   expect_exit 0
   expect_out "model: opus"
 
 t "a CRLF graph gives clean values"
   R=$(mk_task demo)
+  git -C "$R" checkout -q "$(awk '/^metadata_branch:/ { print $2; exit }' "$R/.sparkle/sparkle-config.md")"
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\r\ntasks:\r\n  - slug: demo\r\n    model: opus\r\n    effort: high\r\n---\r\n' > "$R/.sparkle/roadmap/feat-x.md"
   git -C "$R" add -A; git -C "$R" commit -qm graph
+  git -C "$R" checkout -q task/demo
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "effort: high"
 
-t "an entry with only one of the two fields does not take the other from an older graph"
+t "an entry with only one of the two fields does not take the other from another graph"
   R=$(mk_task demo)
   printf 'metadata_branch: dev\n' > "$R/.sparkle/sparkle-config.md"
   git -C "$R" add -A; git -C "$R" commit -qm config
-  graph_on_branch "$R" dev demo opus low
+  git -C "$R" checkout -qb dev HEAD~1
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\ntasks:\n  - slug: demo\n    model: sonnet\n---\n' > "$R/.sparkle/roadmap/feat-x.md"
   git -C "$R" add -A; git -C "$R" commit -qm partial
+  git -C "$R" checkout -q task/demo
+  graph_on_branch "$R" chore/sparkle-admin demo opus low
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "model: opus"
@@ -159,7 +178,7 @@ t "an entry with only one of the two fields does not take the other from an olde
 
 t "a model outside the closed set is refused with a warning, not passed to a dispatch"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo haiku high
+  graph_on_meta "$R" demo haiku high
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 1
   expect_out "warning:"
@@ -167,14 +186,14 @@ t "a model outside the closed set is refused with a warning, not passed to a dis
 
 t "an effort outside the closed set is refused the same way"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo sonnet "ludicrous"
+  graph_on_meta "$R" demo sonnet "ludicrous"
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 1
   expect_out "warning:"
 
 t "CLAUDE_CODE_EFFORT_LEVEL that differs warns, names both values, and still exits 0"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo sonnet high
+  graph_on_meta "$R" demo sonnet high
   run_cmd env -u CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_EFFORT_LEVEL=low bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "effort: high"
@@ -183,21 +202,21 @@ t "CLAUDE_CODE_EFFORT_LEVEL that differs warns, names both values, and still exi
 
 t "CLAUDE_CODE_EFFORT_LEVEL that matches does not warn"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo sonnet high
+  graph_on_meta "$R" demo sonnet high
   run_cmd env -u CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_EFFORT_LEVEL=high bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_no_out "warning"
 
 t "CLAUDE_CODE_SUBAGENT_MODEL alone ranks below a per-call model, so it does not warn"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo opus high
+  graph_on_meta "$R" demo opus high
   run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL -u CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_SUBAGENT_MODEL=haiku bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_no_out "warning"
 
 t "_FORCE with a different model warns and names that model"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo opus high
+  graph_on_meta "$R" demo opus high
   run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 CLAUDE_CODE_SUBAGENT_MODEL=haiku bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "recommended model opus"
@@ -205,21 +224,21 @@ t "_FORCE with a different model warns and names that model"
 
 t "_FORCE alone warns that the main conversation's model runs instead"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo opus high
+  graph_on_meta "$R" demo opus high
   run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL -u CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "main conversation's model"
 
 t "_FORCE with the recommended model does not warn"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo opus high
+  graph_on_meta "$R" demo opus high
   run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 CLAUDE_CODE_SUBAGENT_MODEL=opus bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_no_out "warning"
 
 t "_FORCE switched off does not warn"
   R=$(mk_task demo)
-  graph_in_tree "$R" demo opus high
+  graph_on_meta "$R" demo opus high
   run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE=0 CLAUDE_CODE_SUBAGENT_MODEL=haiku bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_no_out "warning"
@@ -229,3 +248,23 @@ t "no graph entry: nothing was recommended, so an override has nothing to warn a
   run_cmd env CLAUDE_CODE_EFFORT_LEVEL=low CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 bash "$SCRIPT" "$R" demo
   expect_exit 1
   expect_no_out "warning"
+
+# --- bug hunt 2026-11-06 ------------------------------------------------------------------
+#
+# BUG-104: the graph was read from the checked commit's own tree first, which the task branch
+# writes. task-model is not a gate, but it shares the lookup with commit-guard C6 and
+# step-dropped.sh, so the three cannot disagree about where the approved graph is.
+
+t "BUG-104: a graph in the checked commit's own tree is not read"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo opus high
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+  expect_no_out "model: opus"
+
+t "BUG-104 control: the same graph on the metadata branch is read"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo opus high
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "model: opus"

@@ -1,7 +1,9 @@
 # The quality programme: decisions
 
-**Status**: Decided. Nothing below is built yet. This is the Wave 0 record for `ROADMAP.md`
-Phase 87, which every later wave reads first.
+**Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
+the At a glance table below (§§ 14-28; § 28 is its first part, the report kept and tagged). What
+is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
+later wave reads first.
 **Date**: 2026-11-03
 **Decided by**: Marc, one question at a time, each shown with its options and a recommendation.
 Marc took the recommendation on every question except one: § 4, where the topology lives.
@@ -41,6 +43,8 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 24 | The sparkle profile, second part: the pictures (Wave 3c item 1b, decided 2026-11-05) | `scripts/quality-profile-svg.sh` draws a radar and a drill-down per family from the rows only, never recomputing; no command shows them yet |
 | 25 | The sparkle verdict (Wave 3c item 2a, decided 2026-11-05) | `quality-profile.sh --verdict` exits 0 when every enforced dimension that applies is met and fresh, 1 otherwise, naming each that is not; advise is never counted |
 | 26 | The baseline: what a project already covers (Wave 3c item 2b, decided 2026-11-05) | The probe lists a project's coverage, dependency-update, lint and OpenAPI configs; `--propose` never offers those dimensions; ignite ends by showing the first profile. A config file is never a reading |
+| 27 | naming-glossary is read from the script (Wave 3a, decided 2026-11-05) | `quality-evidence.sh` runs `glossary-lint.sh` itself over the phase's changed files, with the glossary from the metadata branch, and records its RENAME count; the agent's own naming count is no longer a reading |
+| 28 | The standards report is kept, and its findings carry their lens (Wave 3a, decided 2026-11-05) | The hook keeps the standards agent's report, from its result or its SubagentHandback message; each finding is tagged with its lens; `Lens results:` covers every lens, and an advise lens reports a count. The check that compares them is the second part (§ 28) |
 
 ---
 
@@ -1178,7 +1182,7 @@ Decisions the record did not settle:
   yes writes one from the template with an empty `dimensions:` list (every default stands) and
   the notes; the template already says Notes are not machine-read.
 
-## 27. naming-glossary is read from the script (provisional, 2026-11-05, Wave 3a)
+## 27. naming-glossary is read from the script (decided 2026-11-05, Wave 3a)
 
 § 21 found the naming line copying the standards agent's `Naming findings:` count. The naming
 lens tells the agent to run `scripts/glossary-lint.sh`; on the Item 7b branch-default run it
@@ -1242,3 +1246,122 @@ Further calls, not on the list above:
 - **My call; flagged.** The count is parsed from the lint's `RENAME (known non-canonical
   variant): N` summary line, not a new machine flag. The exit-code cross-check catches a change
   to that line's wording.
+
+## 28. The standards report is kept, and its findings carry their lens (decided 2026-11-05, Wave 3a)
+
+§ 21 found the problem: on the Item 7b small-cli run the standards agent filed a Major under
+documentation-accuracy and still wrote `documentation_accuracy: pass` on its `Lens results:`
+line, and nothing compared the two. A script cannot compare them while the report exists only
+as the dispatch's tool result, and while a finding names no lens. This section is the first of
+two parts. It keeps the report on disk and fixes its shape. Nothing in it blocks yet. The check
+(the second part) waits for one live run that confirms the report lands where this section
+says it does.
+
+**The hook keeps the report.** `hooks/dispatch-record.sh` already runs on every Agent call's
+PostToolUse. That payload carries the subagent's result in `tool_response`: `content` is "the
+subagent's final text blocks" and `agentId` is the run's id
+([docs](https://code.claude.com/docs/en/hooks#posttooluse-input), the Agent `tool_response`
+table). In auto mode a subagent is given `SubagentHandback` even when its `tools:` list leaves it
+out ([docs](https://code.claude.com/docs/en/tools-reference)), and it reports through that tool.
+`content` then holds only a short note, and the report is that call's `tool_input.message`, which
+"a `PreToolUse` or `PostToolUse` hook matched on `SubagentHandback` receives"
+([docs](https://code.claude.com/docs/en/hooks#posttooluse-input)). Every recent foreground Agent
+result in this repo's own session transcripts is that note, so the hand-back path is the normal
+one on an interactive auto-mode run, not a corner case.
+
+- The hook's matcher becomes `Task|Agent|SubagentHandback`. A `SubagentHandback` from
+  `build-standards-agent` fires inside the subagent, with its `agent_id` and `agent_type`
+  ([docs](https://code.claude.com/docs/en/hooks#common-input-fields)). The hook parks the
+  message at `<git common dir>/sparkle-reports/.pending/<agent_id>.md` and writes no log line: a
+  hand-back is not a dispatch.
+- On the Agent call, a parked file named by the response's `agentId` is moved to
+  `<git common dir>/sparkle-reports/<slug>/<agentId>.md`. With no parked file, the `content`
+  text blocks are written there, joined by newlines. The log line gains `report=<agentId>`.
+- Only `build-standards-agent`'s report is kept, so other agents' output does not pile up in
+  `.git`. A dispatch with no slug, no `agentId`, or nothing to keep (a background launch returns
+  before the agent finishes, with no `content`) gets no report and no field. An id with anything
+  but letters, digits, `-` or `_` is refused, since it becomes a file name.
+- It sits inside `.git`, beside the dispatch log, for the log's reasons (§ 20): never committed,
+  shared by every worktree, and not written by the model.
+- The log's extra fields are found by key from now on. `scripts/lib/lens-block.sh`'s
+  `lens_last_standards` read `lenses=` as field 5; with `report=` able to sit beside it, it now
+  takes whichever field starts `lenses=`.
+
+**What is not proven.** That a hand-back's `agent_id` and the Agent result's `agentId` name the
+same run is not stated in so many words. It is strongly suggested: the docs' SubagentStop
+example pairs `agent_id` `def456` with `subagents/agent-def456.jsonl`
+([docs](https://code.claude.com/docs/en/hooks#subagentstop-input)), and Claude Code names each
+subagent transcript `agent-<agentId>.jsonl`. If the pairing were wrong, the hook would keep the
+note instead of the report, and the second part's check would fail closed on a report with no
+`Lens results:` line. That is why the check waits for a live auto-mode run.
+
+**Each finding carries its lens.** Every finding in the report opens with one heading line,
+`### <Severity> · <tag> · <location> — <title>`, with the details beneath it, as before:
+
+- **Severity** is `Blocker`, `Major` or `Minor`.
+- **tag** is the id of a lens the prompt carried (its `load` line), or `agent-rules` for a rule
+  from `.sparkle/agent-rules/`, or `other` for what neither covers. Never a skipped lens.
+- **location** is `path:line`, `path:start-end`, or a bare path (a whole file, or one that should
+  exist and does not).
+
+The heading is the record, so there is no second summary list to drift from it. The second part
+reads it strictly, as `^### (Blocker|Major|Minor) · ([a-z0-9-]+) · ([^ ]+) — (.+)$`. A line that
+starts `### ` with a severity word and does not match is a failure, not a skip.
+
+**`Lens results:` covers every lens.** It carried 8 of the 14 lenses. code-security, api-security,
+llm-security, observability and naming-glossary each reported on a line of their own (`API
+security:`, `LLM security:`, `Naming findings:`, the summaries' verdicts), and process-integrity
+reported nothing. Now it carries one entry per lens block the prompt carried, keyed by the lens
+id with `-` as `_`, and none for a skipped lens. The `API security:`, `LLM security:` and `Naming
+findings:` lines are removed, and so is `Lenses applied:` (§ 20), which held the same thing in
+free form. No script read any of them. Step 8a's ledger note now copies every lens field from
+`Lens results:` (`security` from `code_security`, `naming` from `naming_glossary`).
+
+**An advise lens reports a count.** Under `advise` a lens raises no Blocker (§ 5), so its
+`pass|blocking-<N>` could only ever be `pass`, whatever it found. That is the small-cli case
+exactly: the project had set documentation-accuracy to `advise`. Neither rule the roadmap item
+proposed would have caught it, because the finding was a Major, not a Blocker, and the lens
+reported no count. Now the value follows the mode on the lens's `load` line. `enforce` gives
+`pass` or `blocking-<N>` (its Blockers; Majors and Minors do not change it). `advise` gives
+`<N>`, the number of findings tagged with the lens, of any severity. readability-complexity,
+code-smells, process-integrity and naming-glossary give a count in either mode, as before.
+observability keeps its `n/a` for a change with no service code.
+
+The reader changes in the same part, so nothing breaks at merge. `scripts/quality-evidence.sh`
+takes a whole number for those ten dimensions when the dimension is `advise`, measured against
+the threshold as any count is: a lens that found something reads `fail`, which an advise line
+never blocks on. It refuses `pass` or `blocking-<N>` there.
+
+**The second part, for the record** (not built). A script holds the rules. `scripts/commit-guard.sh`
+runs it as C8 on the last standards report of the phase, and the session runs it when the agent
+returns, with one re-dispatch before escalating.
+
+- An enforce lens's N must equal its Blockers, and `pass` means none.
+- An advise lens has no Blocker, and its count equals its findings.
+- A finding tagged with a lens that was not loaded fails.
+- A loaded lens with no key, or a key for a skipped lens or for no lens, fails.
+- No stored report, or one that does not parse, fails closed where the standards step is owed.
+
+Decided 2026-11-05 (Marc): two parts, as above; an advise lens reports a count; the strict
+heading, with `agent-rules` and `other` as the two non-lens tags; `Lens results:` widened and
+the duplicate lines removed. Reading lens values from the stored report, instead of the
+session's copy in the Trust Ledger, is a separate ROADMAP.md item.
+
+- **My call; flagged.** The advise-count change ships in this part, with the evidence script's
+  acceptance of it. Shipping the agent's new value without the reader would make Step 10 refuse
+  every advise lens's count. Holding both back would leave the small-cli hole open for a release
+  for no gain.
+- **My call; flagged.** Under `advise`, the evidence script refuses `pass` and `blocking-<N>`
+  rather than reading them as a count of 0 or N. `pass` there is the value that hid the small-cli
+  finding. The refusal asks for a whole number, so "fix the field" cannot be answered by writing
+  `pass`.
+- **My call; flagged.** When no hand-back is parked, the hook keeps `content` as it is, even
+  when that is only the hand-back note. Keeping nothing would look the same as a dispatch with no
+  report. A note on disk is visibly wrong, and the second part fails on it.
+- **My call; flagged.** A parked hand-back whose Agent call never comes (the dispatch failed after
+  the hand-back, so PostToolUse never fired) stays in `.pending/`. It is a few kilobytes in
+  `.git`, and the hook never reads it again. Reports are not pruned either: one per standards
+  dispatch, the size of its report.
+- **My call; flagged.** process-integrity's count is not copied into the Trust Ledger. That
+  dimension's evidence line comes from `scripts/commit-guard.sh` (§ 14), and the lens is only its
+  change-scope half.
