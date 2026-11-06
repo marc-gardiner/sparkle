@@ -3434,17 +3434,12 @@ Precondition: Wave 2.
       wrote, the same scoping `context/affected-test-selection.md` applies to choosing tests, not
       a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
       Both sit beside `build-verifier-agent` or in a script gate, not in the adversarial agent.
-- [ ] **naming-glossary from the script, not the agent's count** (found 2026-11-05,
-      `docs/quality-programme-design.md` § 21). The naming lens tells the standards agent to run
-      `scripts/glossary-lint.sh`, and the agent's `Naming findings:` count is what the evidence
-      line records; on the Item 7b branch-default run the agent never ran the script and the
-      line read `0 | pass`. The checker column now names the lens, which is honest about where
-      the number came from. The fix: `scripts/quality-evidence.sh` runs `glossary-lint.sh`
-      itself over the phase's files (the glossary from `<metadata_branch>`, the
-      `glossary_enforcement` key from `sparkle-config.md`), records its RENAME count as the
-      reading, and names the script as checker again; a glossary that is not built, or
-      enforcement `off`, becomes a script's `skipped` too. Needs the metadata-branch read and a
-      decision on how the agent's own prose findings (Step 2 of the lens) are counted.
+- [ ] **One setting for naming, not two** (found 2026-11-05, `docs/quality-programme-design.md`
+      § 27). naming-glossary has two policy knobs: quality.md's mode and `glossary_enforcement`
+      in `sparkle-config.md` (off, warn, block). Fold the key into the mode (off to off, warn to
+      advise, block to enforce): `scripts/quality-evidence.sh` and the naming lens read the mode,
+      the key leaves the config template, and under the default (`warn` today) a RENAME stops
+      failing an enforced dimension. No backwards compatibility needed.
 - [ ] **A standards report agrees with itself** (found 2026-11-05, § 21). On the Item 7b
       small-cli run the agent filed a Major under documentation-accuracy and still wrote
       `documentation_accuracy: pass` on its `Lens results:` line, and nothing compared the two.
@@ -3453,6 +3448,9 @@ Precondition: Wave 2.
       equal its findings). The report is not on disk today, only in the dispatch's tool result,
       so this needs `hooks/dispatch-record.sh` to keep the result (PostToolUse sees it) or the
       session to write it, plus a fixed finding format with a lens tag, before a script can read it.
+      It would also close § 27's gap: under `glossary_enforcement: block`, whether a RENAME blocks
+      the phase still relies on the agent running the lint (the evidence line reads `fail` either
+      way).
 - [ ] **Readings that change without a commit, `nightly`.** A dependency audit as a reading, not
       an agent's note (known vulnerabilities by severity, and how many versions behind latest).
       A tech-debt reading as a trend (the TODO/FIXME count, files over the size limit).

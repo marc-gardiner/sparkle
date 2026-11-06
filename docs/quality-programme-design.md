@@ -280,7 +280,7 @@ Built in 18.11.0 as `scripts/quality-evidence.sh`.
   <phase>` reads the effective topology (`scripts/quality-topology-check.sh --effective`) and the
   phase block's own fields, through a fixed dimension → field table. Three fields are added, each
   copied from a return that already exists: `standards.observability` (the standards agent's
-  Observability verdict), `standards.naming` (its `Naming findings:` count) and
+  Observability verdict), `standards.naming` (its `Naming findings:` count; since § 27 the naming reading is `glossary-lint.sh`'s own run and the field is gone) and
   `adversarial.guard` (`scripts/adversarial-guard.sh`'s result). No line is written by a model.
   A dimension with a checker but no table row reads "not covered — no per-phase reading is
   recorded for it yet"; Wave 2 item 6 adds rows as lenses land.
@@ -1177,3 +1177,68 @@ Decisions the record did not settle:
   covered; the Notes question is asked only when the list has a line. With no `quality.md` yet, a
   yes writes one from the template with an empty `dimensions:` list (every default stands) and
   the notes; the template already says Notes are not machine-read.
+
+## 27. naming-glossary is read from the script (provisional, 2026-11-05, Wave 3a)
+
+§ 21 found the naming line copying the standards agent's `Naming findings:` count. The naming
+lens tells the agent to run `scripts/glossary-lint.sh`; on the Item 7b branch-default run it
+never did, and the line still read `0 | pass`. § 21 changed the checker column to the lens,
+which was honest about where the number came from. Now the number comes from the script again,
+run by the evidence script itself.
+
+Decided 2026-11-05 (Marc):
+
+- **D1. The reading is the RENAME count, and only that.** `scripts/quality-evidence.sh` runs
+  `glossary-lint.sh` over the phase's changed files and records its `RENAME` summary count.
+  AMBIGUOUS findings never count, the lint's own rule. The agent's Step 2 judgment (comment
+  phrasing, doc terms the tokenizer cannot reach) stays in its report for the human, and is not
+  counted. The agent's `Naming findings:` line and the ledger's `naming:` field are gone from
+  the agent, build Step 8a, Step 10's block, the no-spec block and the task template. *Why:* the
+  evidence line holds a number no model wrote; a prose finding is always info, and with
+  threshold 0 it would have failed the dimension.
+- **D2. The script reads the metadata branch itself.** `metadata_branch:` comes from HEAD's
+  `.sparkle/sparkle-config.md`; the glossary (`.sparkle/c4/c4-glossary.md`) and the
+  `glossary_enforcement` key come from `origin/<it>` when that resolves, else `<it>`, resolved to
+  a commit id first (Git Bash rewrites `team/dev:<path>`). The lookup is the new
+  `scripts/lib/metadata-branch.sh`, and `scripts/lib/approved-graph.sh` now uses it, so the two
+  readers cannot disagree about which branch it is. `scripts/spec-gate.sh` keeps its own
+  `universe_path` reader. *Why:* § 21's rule: a file a caller passes in is a model's say-so.
+- **D2, the missing cases.** `not covered — <why>`: no `metadata_branch` key, a branch that does
+  not resolve, an unknown `glossary_enforcement` value, or a lint that exits 2 or whose exit code
+  disagrees with its count. `skipped — <why>`: no glossary on the branch, enforcement `off`, or no
+  changed file left to check. A missing key means `warn`. None of them refuses the write. *Why:*
+  `skipped` means there was nothing to check; `not covered` means there was and it was not
+  checked, which reaches the trust package's Not covered list. A refusal at Step 10 asks a model
+  to "fix the field" (§ 21).
+- **D3. The line, and no new QE rule.** The checker is `scripts/glossary-lint.sh` (the registry
+  lists it), measured is the count or `-`, the threshold is the topology's:
+  `naming-glossary | enforce | scripts/glossary-lint.sh | 1 | 0 | fail`. QE1-QE5 already accept
+  every form. `warn` and `block` give the same reading: the key sets a finding's severity in the
+  agent's review, not the count. Folding `glossary_enforcement` into quality.md's mode is a
+  separate ROADMAP item. The lint runs even when Scout dropped the standards step: nothing in it
+  depends on the agent.
+- **D4. The lens keeps Step 1.** The agent still runs the lint, because under `block` its RENAME
+  findings are the Blockers that start the fix loop. The lens now says the evidence reading is
+  the evidence script's own run, and its copy-the-count paragraph is gone.
+- **Known gap, not closed here.** Under `block`, whether the phase is sent back still relies on
+  the agent running Step 1. When it does not, nothing blocks, but the evidence line now reads
+  `fail`, and the human sees it at the phase gate. Comparing the agent's report with what the
+  scripts found is ROADMAP.md Phase 87 Wave 3a's open item "A standards report agrees with
+  itself".
+- **D5. Mutants.** `tests/mutants/naming-from-script.tsv` breaks each rule above;
+  `tests/scripts/quality-evidence-naming.test.sh` is the test that must go red.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** The files linted are the ones the lens loader already gets (changed since
+  HEAD, tracked or untracked), less `.sparkle/` and files deleted since HEAD. `.sparkle/` holds
+  the task file and, when a phase reruns `/sparkle:c4`, the glossary itself, which lists every
+  variant by design; a deleted file would make the lint exit 2. The shared list is a new
+  function, `phase_files`, which the loader call now uses too.
+- **My call; flagged.** The lens-delivery downgrade (§ 20) is now checked against the line's own
+  checker, not the registry's checker list. With the list, a script reading would have read `not
+  covered — lens not delivered` whenever the naming lens was not delivered, though no lens was
+  involved in it.
+- **My call; flagged.** The count is parsed from the lint's `RENAME (known non-canonical
+  variant): N` summary line, not a new machine flag. The exit-code cross-check catches a change
+  to that line's wording.
