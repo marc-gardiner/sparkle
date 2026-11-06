@@ -21,7 +21,7 @@ failed-command-read	scripts/diff-coverage.sh	if [ "$CMD_RC" -ne 0 ]; then NOTE=	
 stale-report-read	scripts/diff-coverage.sh	elif [ "$before" != absent ] && ! [ "$RPATH" -nt "$stamp" ]	elif false && ! [ "$RPATH" -nt "$stamp" ]	tests/scripts/diff-coverage
 run-exit-swallowed	scripts/diff-coverage.sh	    exit "$CMD_RC"	    exit 0	tests/scripts/diff-coverage
 kept-any-head	scripts/diff-coverage.sh	if [ "$first" != "head: $HEAD_ID" ]; then	if [ -z "$first" ]; then	tests/scripts/diff-coverage
-qe-reading-not-read	scripts/quality-evidence.sh	      coverage_reading	      M=1	tests/scripts/diff-coverage
+qe-reading-not-read	scripts/quality-evidence.sh	else coverage_reading; fi	else M=1; fi	tests/scripts/diff-coverage
 qe-ratio-lower-better	scripts/quality-evidence.sh	exit !(m + 0 >= t + 0)	exit !(m + 0 <= t + 0)	tests/scripts/diff-coverage
 qe-drop-ignored	scripts/quality-evidence.sh	if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped	if false; then R="skipped — verifier dropped	tests/scripts/diff-coverage
 qe-note-dropped	scripts/quality-evidence.sh	[ -z "$DC_NOTE" ] || NOTE=	[ -n "$DC_NOTE" ] || NOTE=	tests/scripts/diff-coverage
