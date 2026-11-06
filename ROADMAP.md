@@ -3526,8 +3526,11 @@ brownfield ignite never proposes those dimensions and ends by showing the first 
 
 - [ ] **The verdict in the generated CI.** Add 2a's `quality-profile.sh --verdict` step to the
       workflow `scripts/quality-ci.sh` writes: the PR's task file as `--task`, a full fetch with
-      the metadata branch, and a `--check` rule for the step. Decide first what a project with no
-      measured task yet sees, since the verdict fails every PR until one is (§ 25 D4).
+      the metadata branch, and a `--check` rule for the step. What a project with nothing
+      measured sees is settled and built (19.8.0, § 30 D1: the verdict is not applied).
+      **First settle where Sparkle's scripts come from on the runner** (§ 30, options A-D,
+      recommendation A, a pinned checkout): the generated workflow names no Sparkle file, and
+      the plugin's repository is private and has no tags. Wave 3b item 1b needs the same answer.
 
 ### Wave 4 — What is left
 

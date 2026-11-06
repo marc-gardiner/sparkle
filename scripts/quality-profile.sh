@@ -45,6 +45,9 @@
 #                (§ 22 D4); a dimension hollow by design (human-attested, scheduled) fails like
 #                any other hollow one. A below dimension with no note says what was measured
 #                against what target. No count of dimensions, no score. Usable as a CI step.
+#                Nothing measured yet (§ 30): when neither <ref> nor --task holds an evidence
+#                line, of any result, it prints only `quality-profile: nothing measured yet —
+#                verdict not applied` and exits 0, whatever the dimensions say.
 #     default    the text table for the trust package and /sparkle:go (the same data)
 #
 # Rows, tab-separated, per family in registry order: its family row, its dimension rows, its na
@@ -162,6 +165,7 @@ if [ -n "$TASKF" ]; then SLUGS+=("$overlay_slug"); FILES+=("$TASKF"); fi
 # TSEEN[t:id] = 1 when the task has any line for id; TMISS[t:id] = 1 when one is not skipped
 declare -A TREAL=() TSEEN=() TMISS=() TKEY=()
 nt="${#FILES[@]}"
+ANY_LINE=0 # 1 once any task, on the branch or --task, holds an evidence line of any result (§ 30)
 for ((t = 0; t < nt; t++)); do
   f="${FILES[$t]}" s="${SLUGS[$t]}"
   out=$(bash "$EVID" --render "$f" 2>&1 < /dev/null); rc=$?
@@ -175,6 +179,7 @@ for ((t = 0; t < nt; t++)); do
     [ "$kind" = Q ] || continue
     IFS=$'\x1f' read -r id _ _ m thr res <<< "${rest// | /$'\x1f'}"
     TSEEN[$t:$id]=1
+    ANY_LINE=1
     case "$res" in
       pass|fail)
         if [ "$ph" = - ]; then key=-1 from="$s:no-spec"; else key="$ph" from="$s:phase-$ph"; fi
@@ -289,6 +294,12 @@ fi
 # Only its own lines are printed: one FAIL line per counted dimension that is not met, then one
 # closing line. Nothing is counted or scored; one failing dimension is never hidden by others.
 if [ "$VERDICT" = 1 ]; then
+  # Nothing measured yet (§ 30 D1): no evidence line anywhere, so the verdict is not applied.
+  # Not "nothing was counted" below, which is a project with lines but no enforced dimension
+  # that applies. A CI step would otherwise fail every pull request until the first task closed.
+  if [ "$ANY_LINE" = 0 ]; then
+    printf 'quality-profile: nothing measured yet — verdict not applied\n'; exit 0
+  fi
   vcounted=0 vfailed=0
   for r in "${OUTROWS[@]}"; do
     IFS=$'\t' read -r kind fam id mode state dist meas thr _ _ note <<< "$r"

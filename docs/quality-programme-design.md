@@ -45,6 +45,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 26 | The baseline: what a project already covers (Wave 3c item 2b, decided 2026-11-05) | The probe lists a project's coverage, dependency-update, lint and OpenAPI configs; `--propose` never offers those dimensions; ignite ends by showing the first profile. A config file is never a reading |
 | 27 | naming-glossary is read from the script (Wave 3a, decided 2026-11-05) | `quality-evidence.sh` runs `glossary-lint.sh` itself over the phase's changed files, with the glossary from the metadata branch, and records its RENAME count; the agent's own naming count is no longer a reading |
 | 28 | The standards report is kept, and its findings carry their lens (Wave 3a, decided 2026-11-05) | The hook keeps the standards agent's report, from its result or its SubagentHandback message; each finding is tagged with its lens; `Lens results:` covers every lens, and an advise lens reports a count. The check that compares them is the second part (§ 28) |
+| 30 | The verdict in the generated CI (Wave 3c, decided 2026-11-06) | With no evidence line on the metadata branch or in `--task`, `--verdict` exits 0, "nothing measured yet — verdict not applied". The CI step itself waits on how Sparkle's scripts reach a runner (§ 30) |
 
 ---
 
@@ -1087,7 +1088,7 @@ Decided 2026-11-05 (Marc):
   `--task` lays the PR's own task file over the branch's, as the trust package does. Adding the
   step to the workflow `scripts/quality-ci.sh` generates is a separate roadmap item: it needs the
   PR's task file, a full fetch, and a `--check` rule, and on a project with no measured task yet
-  it would fail every PR. *Why:* the item asked for a verdict usable as a CI step, not for the
+  it would fail every PR (as of 19.8.0 it does not: § 30 D1). *Why:* the item asked for a verdict usable as a CI step, not for the
   generated CI to change.
 
 Further calls, not on the list above:
@@ -1096,7 +1097,8 @@ Further calls, not on the list above:
   `measured <m>, target <t>`. Every other note is the row's own.
 - **My call; flagged.** When nothing enforced applies (every chosen dimension is advise, or did
   not apply lately), the verdict is 0, and its closing line says nothing was counted rather
-  than that every target is met.
+  than that every target is met. A project with no evidence line at all is a different case,
+  with its own line (§ 30).
 - **Tested in a real repo,** the same fixture as § 22's: `tests/scripts/quality-profile.test.sh`
   V1-V13. `tests/mutants/quality-verdict.tsv` breaks each rule above.
 
@@ -1365,3 +1367,71 @@ session's copy in the Trust Ledger, is a separate ROADMAP.md item.
 - **My call; flagged.** process-integrity's count is not copied into the Trust Ledger. That
   dimension's evidence line comes from `scripts/commit-guard.sh` (§ 14), and the lens is only its
   change-scope half.
+
+## 30. The verdict in the generated CI (decided 2026-11-06, Wave 3c)
+
+The roadmap item asked for § 25 D4's step in the workflow `scripts/quality-ci.sh` writes: the
+pull request's task file as `--task`, a full fetch with the metadata branch, and a `--check`
+rule for the step. It needed one decision first, and it ran into a question nothing on record
+settles. **Built (19.8.0):** the decision, what a project with nothing measured sees. **Not
+built:** the step. The generated workflow has no way to reach Sparkle's scripts on a runner
+(below), so the item stays open in ROADMAP.md, narrowed to that.
+
+Decided 2026-11-06 (Marc):
+
+- **D1. Nothing measured yet: the verdict is not applied.** When neither the metadata branch nor
+  the `--task` file holds an evidence line, `quality-profile.sh --verdict` exits 0, prints no
+  `FAIL` line, and closes with `quality-profile: nothing measured yet — verdict not applied`.
+  Once anything is measured it fails exactly as § 25 designs. No new setting. *Why:* every
+  enforced dimension is hollow until a task records a reading, so without this rule the step
+  would fail every pull request of a project from the day the workflow lands until its first
+  Sparkle task is closed (§ 25 D4).
+
+Further calls:
+
+- **My call; flagged.** "An evidence line" is any line, whatever its result: `pass`, `fail`,
+  `skipped`, `not covered` or `pending`. A line of any kind means the project's quality steps
+  have run, and from then on § 22's rules decide (a `not covered` line is a miss, a `skipped` one
+  is passed over). Counting only `pass` and `fail` would let a project whose every line reads
+  `not covered` pass for ever, which is what the verdict exists to catch.
+- **My call; flagged.** The two exit-0 cases stay apart, each with its own closing line.
+  *Nothing was counted* (§ 25): the project has evidence lines, the verdict looked at every
+  chosen dimension, and none is enforced and applies (each is advise, or did not apply lately).
+  *Nothing measured yet* (this section): there is no evidence line at all, so the verdict does
+  not look at the dimensions, even enforced ones, and even one hollow by design (a nightly
+  cadence, human-attested). The check comes before any `FAIL` line is printed, so the output is
+  that one line.
+- **My call; flagged.** A topology that fails its check, or a malformed evidence line, still
+  exits 1 before the verdict is reached (§ 25 D1). The rule only applies to evidence that passes.
+- **Tested in a real repo**, the same fixture as § 25's: `tests/scripts/quality-profile.test.sh`
+  V14-V17 (an empty branch; task files with no lines, under an enforced nightly dimension; a
+  `--task` file's line counts; a `skipped` line counts). `tests/mutants/quality-verdict.tsv`
+  breaks each.
+
+**Open: where Sparkle's scripts come from on the runner.** The generated workflow runs only the
+project's own commands (§ 17) and names no Sparkle file. § 25 D4's step calls `bash
+<sparkle>/scripts/quality-profile.sh`, and nothing puts Sparkle there. Claude Code installs the
+plugin on the developer's machine, not in CI; the installed copy is a folder named by version,
+not a git checkout; the plugin's repository is private; and it has no git tags. Nor is the
+script one file: it reads `scripts/quality-topology-check.sh`, `scripts/quality-evidence.sh`, the
+awk parsers in `scripts/lib/`, `context/quality-registry.yaml` and
+`context/canonical-taxonomy.md`. The options:
+
+- **A. Check Sparkle out in the job,** pinned. A second `actions/checkout` step with
+  `repository`, `ref` and `path`. The default token "is scoped to the current repository", so a
+  private repository needs a personal access token passed as `token`
+  ([actions/checkout](https://github.com/actions/checkout)): every project would store a secret
+  that can read Sparkle's repository. The pin is the version `quality-ci.sh` ran at, so each
+  release needs a tag, and `--check` gains a rule for a pin older than the installed plugin.
+- **B. Copy the scripts into the project.** The generator writes the files the verdict reads
+  under a project folder, checked in with the workflow, and a header hash lets `--check` see a
+  stale copy. No secret and no network, but a second copy of Sparkle's code in every project,
+  and a distribution mechanism of its own.
+- **C. Make the repository public,** then A needs no token. A product decision, not this item's.
+- **D. Leave the step out.** D4's snippet stays the way to run the verdict from a project's own
+  workflow. The item closes without the step.
+
+Recommendation: A. It is the shape ROADMAP.md already plans for Wave 3b item 1b ("Sparkle at the
+pinned version on the runner"), so both items would share one answer, and it keeps one copy of
+the code. Its cost is the secret, which C removes. Until this is settled, nothing here changes
+the generated file, `--check` (QC1-QC7) or `/sparkle:doctor` C18.

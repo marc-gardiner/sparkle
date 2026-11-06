@@ -110,6 +110,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.8.0] - 2026-11-06
+
+A project that has not measured anything yet no longer fails the sparkle verdict. Until now,
+`quality-profile.sh --verdict` failed every enforced dimension of a new project as "no reading",
+so a CI step running it would have failed every pull request until the first task closed. It now
+says the verdict is not applied, and exits 0, until the first evidence line exists. The CI step
+itself is not added yet: the generated workflow has no way to reach Sparkle's scripts on a
+runner, and that needs a decision first.
+
+### Changed
+
+- **`--verdict` is not applied when nothing is measured yet.** When neither the metadata branch
+  nor the `--task` file holds an evidence line, of any result, `scripts/quality-profile.sh
+  --verdict` prints only `quality-profile: nothing measured yet — verdict not applied` and exits
+  0. That is kept apart from "nothing was counted", which is a project with evidence lines but no
+  enforced dimension that applies. A topology or evidence line that fails its check still exits
+  1. `tests/scripts/quality-profile.test.sh` V14-V17; `tests/mutants/quality-verdict.tsv` breaks
+  each rule. `docs/quality-programme-design.md` § 30 records the decision and, still open, where
+  Sparkle's scripts come from on a CI runner (options A-D, recommendation A). ROADMAP.md Phase 87,
+  Wave 3c.
+
 ## [19.7.0] - 2026-11-06
 
 The standards agent's report is now kept on disk, and every finding in it names the lens that
