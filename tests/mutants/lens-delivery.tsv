@@ -8,7 +8,7 @@ canon-keeps-cr	scripts/lib/lens-block.sh	  tr -d '\r' | sed 's/[[:blank:]]*$//' 
 c7-spec-not-run	scripts/commit-guard.sh	      c7_check_lenses "$c6_slug" "$c6_common"	<EMPTY>	tests/scripts/commit-guard
 c7-nospec-not-run	scripts/commit-guard.sh	        *" build-standards-agent "*) c7_check_lenses "$c6_slug" "$c6_common" ;;	<EMPTY>	tests/scripts/commit-guard
 c7-any-hash-passes	scripts/commit-guard.sh	      *",$id:$disk:"*) ;;	      *",$id:"*) ;;	tests/scripts/commit-guard
-c7-first-dispatch-counts	scripts/lib/lens-block.sh	{ seen = 1; l = $5 }	{ if (!seen) l = $5; seen = 1 }	tests/scripts/commit-guard
+c7-first-dispatch-counts	scripts/lib/lens-block.sh	{ seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	{ if (seen) next; seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	tests/scripts/commit-guard
 c7-boundary-ignored	scripts/lib/lens-block.sh	$3 == s && $1+0 >= t+0 { seen	$3 == s && $1+0 >= 0 { seen	tests/scripts/commit-guard
 c7-loader-not-given-files	scripts/commit-guard.sh	"${files[@]}" 2>&1 < /dev/null); rc=$?	2>&1 < /dev/null); rc=$?	tests/scripts/commit-guard
 c7-loader-failure-ignored	scripts/commit-guard.sh	    add_fail "C7 lenses-delivered: scripts/quality-lenses.sh could not list	    : "C7 lenses-delivered: scripts/quality-lenses.sh could not list	tests/scripts/commit-guard

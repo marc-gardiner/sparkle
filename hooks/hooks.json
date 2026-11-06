@@ -19,12 +19,12 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Task|Agent",
+        "matcher": "Task|Agent|SubagentHandback",
         "hooks": [
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",
-            "description": "Record each subagent dispatch that ran to <git common dir>/sparkle-dispatches.log, so commit-guard C6 can prove the TDD, verifier, standards and adversarial agents ran. Never blocks"
+            "description": "Record each subagent dispatch that ran to <git common dir>/sparkle-dispatches.log, so commit-guard C6 can prove the TDD, verifier, standards and adversarial agents ran, and keep the standards agent's report (from its Agent result, or its SubagentHandback message in auto mode) under <git common dir>/sparkle-reports/. Never blocks"
           }
         ]
       }

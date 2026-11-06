@@ -22,3 +22,9 @@ Every changed line should trace to the phase requirements or to making the phase
 Out-of-scope changes are **Major** severity (not Blocker): note them as scope creep with a
 suggestion to revert or split into a separate task, so the diff under review maps cleanly to
 the phase. Genuine orphan cleanup the change itself created is expected and not a finding.
+
+## Result
+
+The completion signal's `Lens results:` line gives `process_integrity: <N>`, the number of
+findings tagged `process-integrity`, in either mode (`0` when none). It is not copied into the
+Trust Ledger: the dimension's evidence line comes from `scripts/commit-guard.sh`.

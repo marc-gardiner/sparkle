@@ -250,7 +250,7 @@ sparkle/
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
-│   ├── dispatch-record.sh            # logs each subagent dispatch that ran, and the lenses it carried; commit-guard C6 and C7 read it
+│   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses it carried (C6, C7 read it); keeps the standards report under .git/sparkle-reports/
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
 ├── tools/                  # Opt-in developer tooling (context-status-line)

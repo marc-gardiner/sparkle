@@ -21,6 +21,6 @@ function.
 
 ## Result
 
-The completion signal's `Lens results:` line gives `readability_complexity: <N>`, the number
-of findings this lens raised (`0` when none); the build session copies it into the Trust
-Ledger as `standards.readability_complexity`.
+The completion signal's `Lens results:` line gives `readability_complexity: <N>`, the number of
+findings tagged `readability-complexity`, of any severity, in either mode (`0` when none); the
+build session copies it into the Trust Ledger as `standards.readability_complexity`.
