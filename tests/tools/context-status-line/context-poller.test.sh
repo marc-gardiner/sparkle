@@ -175,3 +175,57 @@ t "BUG-17 control: with a space-free TMPDIR the lock is removed"
   if [ -f "$lock" ]; then STATUS=1; else STATUS=0; fi
   OUTPUT="lock present after exit: $([ -f "$lock" ] && echo yes || echo no)"
   expect_exit 0
+
+# === Bug-hunt regression cases (bug hunt 2026-11-06, area D) ==============
+# Each case asserted the correct behaviour of a defect that was still there,
+# so it was red until its fix landed; each keeps its BUG id and a control.
+
+# ---------------------------------------------------------------------------
+# BUG-266  tools/context-status-line/context-poller.sh lines 28-32 delete every
+# `claude-session-*` file in $TMPDIR older than 120 minutes. That file is
+# status-helper.sh's fallback start time (lines 101-103): written once when the session
+# is first seen, never touched again. So two hours into any session whose polls are not
+# landing, the poller deletes the live session's start file, the helper writes a new one
+# with "now", and the estimate drops back to ~0%. The helper's >60-minute branch
+# (`20 + (MINS - 60) / 10`, capped at 85) can never show more than 26%. Correct: the
+# estimate keeps counting from the session's real start (do not GC a live session's
+# start file, or touch it on each read and GC on a longer horizon).
+
+csl_estimate() {  # prints N from "Context: ~N% | ..." for the given TMPDIR
+  local out
+  out=$(TMPDIR="$1" HOME="$TEST_TMP/csl-home" bash "$CSL_STATUS_HELPER" 2>/dev/null)
+  printf '%s' "$out" | sed -nE 's/.*~([0-9]+)%.*/\1/p'
+}
+
+started_ago() {  # <tmpdir> <minutes> -- a fallback start file from <minutes> ago
+  mkdir -p "$1" "$TEST_TMP/csl-home"
+  printf '%s\n' "$(( $(date +%s) - $2 * 60 ))" > "$1/claude-session-default"
+  touch -d "@$(( $(date +%s) - $2 * 60 ))" "$1/claude-session-default"
+}
+
+t "BUG-266: three hours in, the fallback estimate does not reset after the poller's GC"
+  d="$TEST_TMP/csl-180"
+  started_ago "$d" 180
+  TMPDIR="$d" HOME="$TEST_TMP/csl-home" bash "$CSL_CONTEXT_POLLER" "" >/dev/null 2>&1
+  est=$(csl_estimate "$d")
+  STATUS=0 OUTPUT="estimate ~${est}%"
+  if [ -n "$est" ] && [ "$est" -ge 20 ]; then _ok; else _no "a 3-hour session reads ~${est:-?}% (the 3-hour value is ~32%)"; fi
+
+t "BUG-266 control: thirty minutes in, the estimate counts from the start file"
+  d="$TEST_TMP/csl-30"
+  started_ago "$d" 30
+  TMPDIR="$d" HOME="$TEST_TMP/csl-home" bash "$CSL_CONTEXT_POLLER" "" >/dev/null 2>&1
+  est=$(csl_estimate "$d")
+  STATUS=0 OUTPUT="estimate ~${est}%"
+  expect_out "estimate ~10%"
+
+t "BUG-266 control: the GC still collects a stale cache, and a session file past a day"
+  d="$TEST_TMP/csl-gc"
+  mkdir -p "$d"
+  : > "$d/claude-ctx-old.json"
+  touch -d "@$(( $(date +%s) - 180 * 60 ))" "$d/claude-ctx-old.json"
+  started_ago "$d" 1500
+  TMPDIR="$d" HOME="$TEST_TMP/csl-home" bash "$CSL_CONTEXT_POLLER" "" >/dev/null 2>&1
+  left=$(cd "$d" && ls claude-ctx-old.json claude-session-default 2>/dev/null)
+  STATUS=0 OUTPUT="left: ${left:-(none)}"
+  expect_out "left: (none)"

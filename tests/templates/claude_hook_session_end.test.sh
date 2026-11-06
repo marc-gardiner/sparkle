@@ -46,3 +46,61 @@ t "without SPARKLE_SESSION_LOGS=1, writes nothing and exits 0"
   STATUS=$?
   expect_exit 0
   if [ -d "$repo/.untracked/agent-logs" ]; then _no "expected no .untracked/agent-logs when opt-in flag is unset"; else _ok; fi
+
+# === Bug-hunt regression cases (bug hunt 2026-11-06, area D) ==============
+# Each case asserted the correct behaviour of a defect that was still there,
+# so it was red until its fix landed; each keeps its BUG id and a control.
+
+# ---------------------------------------------------------------------------
+# BUG-256  templates/claude_hook_session_end.sh lines 24-31 pick `python3` whenever
+# `command -v python3` finds one; only the `python` branch checks the interpreter is
+# Python 3. On Windows `python3` is often the Microsoft Store alias (tests/README.md,
+# "Platforms"): with no Store Python it prints "Python was not found" and exits 9009.
+# Both consumers then fail behind `|| true`, so with SPARKLE_SESSION_LOGS=1 no session
+# log and no telemetry is ever written, silently, although a working `python` is on
+# PATH. The same mechanism as area C's BUG-204 (scripts/closeout-usage.sh). Correct:
+# choose the first of python3/python that actually runs as Python 3.
+
+# real_python -- the path of an interpreter that runs as Python 3, before any stub.
+real_python() {
+  local c
+  for c in python3 python; do
+    if "$c" -c 'import sys; assert sys.version_info[0] == 3' >/dev/null 2>&1; then
+      command -v "$c"; return 0
+    fi
+  done
+  return 1
+}
+
+# stub_bin <dir> <name> <body> -- an executable shell script <dir>/<name>.
+stub_bin() {
+  mkdir -p "$1"
+  printf '#!/usr/bin/env bash\n%s\n' "$3" > "$1/$2"
+  chmod +x "$1/$2"
+}
+
+run_session_end() {  # <repo> <session-id> [PATH prefix]
+  local transcript="$1/fake-transcript.jsonl"
+  printf '%s\n' '{"type":"user","message":{"role":"user","content":"hello"}}' > "$transcript"
+  OUTPUT=$(cd "$1" && printf '%s' "{\"session_id\":\"$2\",\"transcript_path\":\"$transcript\"}" \
+    | PATH="${3:+$3:}$PATH" SPARKLE_SESSION_LOGS=1 bash "$SESSION_END_HOOK" 2>&1)
+  STATUS=$?
+}
+
+t "BUG-256: a python3 that is the Store alias still writes the session log"
+  repo=$(mk_repo)
+  real=$(real_python)
+  sb="$TEST_TMP/storealias-d"
+  stub_bin "$sb" python3 'echo "Python was not found; run without arguments to install from the Microsoft Store" >&2; exit 9009'
+  stub_bin "$sb" python "exec \"$real\" \"\$@\""
+  run_session_end "$repo" s256 "$sb"
+  expect_exit 0
+  found=$(find "$repo/.untracked/agent-logs/claude" -name '*s256*.md' 2>/dev/null | head -1)
+  if [ -n "$found" ]; then _ok; else _no "no session log: the hook ran the Store-alias python3 and gave up ($OUTPUT)"; fi
+
+t "BUG-256 control: with a working interpreter the session log is written"
+  repo=$(mk_repo)
+  run_session_end "$repo" s256c
+  expect_exit 0
+  found=$(find "$repo/.untracked/agent-logs/claude" -name '*s256c*.md' 2>/dev/null | head -1)
+  if [ -n "$found" ]; then _ok; else _no "expected a session log ($OUTPUT)"; fi

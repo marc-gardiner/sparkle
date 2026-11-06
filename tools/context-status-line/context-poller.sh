@@ -24,12 +24,15 @@ CACHE_TTL=30
 # ── Cross-platform mtime ─────────────────────────────────────
 mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
 
-# ── Garbage collect stale tmp files (>2h) ────────────────────
+# ── Garbage collect stale tmp files ──────────────────────────
+# Caches and locks after 2h. claude-session-* after 24h: it is status-helper.sh's
+# fallback start time, written once and never touched, so a 2h GC deleted a live
+# session's start and its estimate fell back to ~0% two hours in (bug hunt
+# 2026-11-06, BUG-266). A few bytes each; mtime stays the start, so do not touch it.
 find "$CACHE_DIR" -maxdepth 1 \( \
-    -name "claude-ctx-*"     -o \
-    -name "claude-session-*" -o \
-    -name "claude-context-*" \
-\) -mmin +120 -delete 2>/dev/null
+    \( \( -name "claude-ctx-*" -o -name "claude-context-*" \) -mmin +120 \) -o \
+    \( -name "claude-session-*" -mmin +1440 \) \
+\) -delete 2>/dev/null
 
 # ── Lock (one poller at a time) ──────────────────────────────
 if [ -f "$LOCK_FILE" ]; then
