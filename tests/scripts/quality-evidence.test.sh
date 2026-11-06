@@ -129,8 +129,8 @@ L_SD='    - structure-drift | enforce | context/lenses/structure-drift.md | 0 | 
 L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
 L_DA='    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | - | 0 | skipped — api: api-surface: no — N changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
 # naming-glossary is scripts/glossary-lint.sh's own run (§ 27; tests/scripts/quality-evidence-naming.test.sh).
-# TEST_TMP's HEAD has no sparkle-config.md, so there is no metadata branch to read a glossary from.
-L_NG='    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | not covered — no metadata_branch in HEAD:.sparkle/sparkle-config.md, so no glossary was read'
+# TEST_TMP has no origin/HEAD, so the metadata branch cannot be named and no glossary is read (§ 29 D2).
+L_NG='    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
 L_TE='    - test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass'
 L_PI='    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending'
 
@@ -519,7 +519,7 @@ t "write: quality.md's advise, n/a, off and threshold override all appear, and t
   expect_out "    - latency | off | none | - | 0.85 | not covered — off in quality.md"
   expect_out "    - llm-security | n/a | context/lenses/llm-security.md | - | - | skipped — the product makes no model calls"
   expect_out "    - accessibility | advise | agents/e2e-walker-agent.md | - | 0 | not covered — no per-phase reading is recorded for it yet"
-  expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 3 | not covered — no metadata_branch in HEAD:.sparkle/sparkle-config.md, so no glossary was read"
+  expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 3 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto"
   expect_out "  quality_off_by_default: 34"
 
 t "write: a default dimension set off is listed, not dropped"
