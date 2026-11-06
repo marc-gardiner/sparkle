@@ -1,7 +1,9 @@
 # The quality programme: decisions
 
-**Status**: Decided. Nothing below is built yet. This is the Wave 0 record for `ROADMAP.md`
-Phase 87, which every later wave reads first.
+**Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
+the At a glance table below (§§ 14-28; § 28 is its first part, the report kept and tagged). What
+is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
+later wave reads first.
 **Date**: 2026-11-03
 **Decided by**: Marc, one question at a time, each shown with its options and a recommendation.
 Marc took the recommendation on every question except one: § 4, where the topology lives.

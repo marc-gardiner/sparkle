@@ -3336,8 +3336,9 @@ Wave 4  mutation sweep, AI-specific family, documentation accuracy, release roll
 ### Rules that hold across every wave
 
 - **Replace surface, don't add it.** Sparkle's adoption problem is the reason. The default
-  topology equals today's seven enforced dimensions, so an unmodified project sees no change until
-  it opts in. `agents/build-standards-agent.md` (841 lines on 2026-11-03) must end shorter. The
+  topology is what the build already checked: 15 dimensions enforced and 2 advised
+  (`docs/quality-programme-design.md` § 16), so an unmodified project sees no change until it
+  opts in. `agents/build-standards-agent.md` (841 lines on 2026-11-03) must end shorter. The
   generated CI holds no check logic of its own. No new command.
 - **No composite score anywhere.** No health score, grade, overall "done" score, ranking or
   comparison between projects. A verdict is per dimension; one that fails is not hidden by others
@@ -3464,6 +3465,13 @@ Precondition: Wave 2.
 - [ ] **Readings that change without a commit, `nightly`.** A dependency audit as a reading, not
       an agent's note (known vulnerabilities by severity, and how many versions behind latest).
       A tech-debt reading as a trend (the TODO/FIXME count, files over the size limit).
+- [ ] **The metadata branch's name is still read from the commit under check** (found 2026-11-06
+      by the bug-hunt fix for BUG-104, left open). `scripts/lib/metadata-branch.sh`'s `mb_name`
+      reads `metadata_branch:` from the checked commit's `.sparkle/sparkle-config.md`, so a task
+      commit could point it at its own branch, and commit-guard C6, `step-dropped.sh` and
+      `task-model.sh` would then read Scout's approved graph from a branch that commit wrote.
+      BUG-104 stopped the graph being read from the commit's own tree; the name it is read under
+      needs the same treatment.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 
