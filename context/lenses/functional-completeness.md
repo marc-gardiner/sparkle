@@ -60,6 +60,8 @@ If the answer is NO or MAYBE, that is a Blocker.
 ## Result
 
 The completion signal's `Lens results:` line gives `functional_completeness: pass` or
-`blocking-<N>`; the build session copies it into the Trust Ledger as
-`standards.functional_completeness`. Never `n/a`: the script already found the journey design.
-When it found none, this lens was not handed to you, and you leave the field out.
+`blocking-<N>` (its Blockers) under `enforce`, and `functional_completeness: <N>`, the number of
+findings tagged `functional-completeness`, under `advise`; the build session copies it into the
+Trust Ledger as `standards.functional_completeness`. Never `n/a`: the script already found the
+journey design. When it found none, this lens was not handed to you, and you leave the field
+out.

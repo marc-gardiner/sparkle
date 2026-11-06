@@ -37,6 +37,7 @@ These are **Major**.
 
 ## Result
 
-The completion signal's `Lens results:` line gives `structure_drift: pass` or
-`blocking-<N>`; the build session copies it into the Trust Ledger as
+The completion signal's `Lens results:` line gives `structure_drift: pass` or `blocking-<N>`
+(its Blockers) under `enforce`, and `structure_drift: <N>`, the number of findings tagged
+`structure-drift`, under `advise`; the build session copies it into the Trust Ledger as
 `standards.structure_drift`.
