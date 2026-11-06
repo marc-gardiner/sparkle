@@ -557,12 +557,19 @@ log_dispatch() {
   fi
 }
 
-# mk_fast <slug> <dropped-line> � a repo on task/<slug> whose task file is a no-spec task's
+# mk_fast <slug> <dropped-line> — a repo on task/<slug> whose task file is a no-spec task's
 # (commands/task.md Step 4.2): no Implementation Roadmap. <dropped-line> is the `dropped:` value
 # /sparkle:task copies from Scout's graph entry into the task file's frontmatter; "" writes no line.
+# The repo's first branch is origin/HEAD, and its sparkle-config.md names itself as the metadata
+# branch (docs/quality-programme-design.md § 29: the name is read there, not from the task branch).
 mk_fast() {
-  local repo
+  local repo base
   repo=$(mk_repo)
+  base=$(git -C "$repo" symbolic-ref --short HEAD)
+  mkdir -p "$repo/.sparkle"
+  printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm config
+  set_origin_head "$repo" "$base"
   git -C "$repo" checkout -qb "task/$1"
   mkdir -p "$repo/.sparkle/tasks"
   { printf -- '---\nslug: %s\nfeature: feat-x\nstatus: INITIALIZED\n' "$1"
@@ -804,18 +811,15 @@ t "C6 no-spec: a CRLF task file still reads its dropped line"
 
 # The task file is written by the model, so where Scout's approved graph has the task's entry
 # it wins: a task file cannot waive a step the human did not approve dropping. The graph sits on
-# the metadata branch (here the repo's first branch, named in the task branch's
-# sparkle-config.md), never in the task branch's own tree (bug hunt 2026-11-06, BUG-104).
+# the metadata branch (here the repo's first branch, named in origin/HEAD's sparkle-config.md),
+# never in the task branch's own tree (bug hunt 2026-11-06, BUG-104).
 
-# meta_graph <repo> -- stdin: a feat-x graph. Names the repo's first branch as the metadata
-# branch in a sparkle-config.md committed on the task branch, and commits the graph on that
-# first branch, then returns to the task branch.
+# meta_graph <repo> -- stdin: a feat-x graph. Commits it on the metadata branch mk_fast set up
+# (the repo's first branch), then returns to the task branch.
 meta_graph() {
   local cur base
   cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
-  base=$(git -C "$1" for-each-ref --format='%(refname:short)' --contains "$cur~1" refs/heads/ | grep -vx "$cur" | head -1)
-  printf 'metadata_branch: %s\n' "$base" > "$1/.sparkle/sparkle-config.md"
-  git -C "$1" add -A; git -C "$1" commit -qm config
+  base=$(awk '/^metadata_branch:/ { print $2; exit }' "$1/.sparkle/sparkle-config.md")
   git -C "$1" checkout -q "$base"
   mkdir -p "$1/.sparkle/roadmap"
   cat > "$1/.sparkle/roadmap/feat-x.md"
@@ -867,6 +871,18 @@ GRAPH
 # metadata branch, then the chore/sparkle-admin tip -- and trusts the task file's copy only when
 # no graph has the entry (commands/task.md Step 1, context/scout.md S6).
 
+# default_config <repo> <text> -- commits <text> as the sparkle-config.md on origin/HEAD's branch,
+# where the metadata branch's name is read (§ 29), then returns to the branch it was on.
+default_config() {
+  local cur def
+  cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
+  def=$(git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD)
+  git -C "$1" checkout -q "$def"
+  printf '%s\n' "$2" > "$1/.sparkle/sparkle-config.md"
+  git -C "$1" add -A; git -C "$1" commit -qm "default config"
+  git -C "$1" checkout -q "$cur"
+}
+
 # graph_on_branch <repo> <branch> <dropped-line> [<slug>] -- cuts <branch> from the commit before
 # the task branch's tip and commits a feat-x graph there with one entry (slug default: demo),
 # then returns to the task branch.
@@ -908,10 +924,9 @@ t "C6 no-spec: the remote-tracking admin ref is read too"
   expect_exit 1
   expect_out "no dispatch of build-verifier-agent"
 
-t "C6 no-spec: a graph only on the metadata branch (named in sparkle-config.md) is read"
+t "C6 no-spec: a graph only on the metadata branch (named in origin/HEAD's sparkle-config.md) is read"
   F18=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
-  printf 'metadata_branch: dev    # truth lives here\nprotected_branches: [main]\n' > "$F18/.sparkle/sparkle-config.md"
-  git -C "$F18" add -A; git -C "$F18" commit -qm config
+  default_config "$F18" 'metadata_branch: dev    # truth lives here'
   graph_on_branch "$F18" dev "[]"
   log_dispatch "$F18" build-tdd-agent demo
   run_guard "$F18"
@@ -920,8 +935,7 @@ t "C6 no-spec: a graph only on the metadata branch (named in sparkle-config.md) 
 
 t "C6 no-spec: the metadata branch is looked at before the admin tip"
   F19=$(mk_fast demo "")
-  printf 'metadata_branch: dev\n' > "$F19/.sparkle/sparkle-config.md"
-  git -C "$F19" add -A; git -C "$F19" commit -qm config
+  default_config "$F19" 'metadata_branch: dev'
   graph_on_branch "$F19" dev "[adversarial: a rename, nothing to mutate]"
   git -C "$F19" checkout -q task/demo
   graph_on_branch "$F19" chore/sparkle-admin "[]"
@@ -952,6 +966,56 @@ t "C6 no-spec: found nowhere and no dropped line at all demands all four"
   expect_exit 1
   expect_out "no dispatch of build-tdd-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
+
+# § 29: the metadata branch's name is read from origin/HEAD's sparkle-config.md, never the commit
+# under check's. A task commit could otherwise point it at a branch holding a graph it made.
+
+t "§ 29: a task commit that points metadata_branch at a branch it made does not excuse a step"
+  F23=$(mk_fast demo "")
+  meta_graph "$F23" <<'GRAPH'
+---
+version: next
+status: planned
+tasks:
+  - slug: demo
+    dropped: []
+---
+
+# Feature
+GRAPH
+  graph_on_branch "$F23" evil "[build: trivial change]"
+  printf 'metadata_branch: evil\n' > "$F23/.sparkle/sparkle-config.md"
+  git -C "$F23" add -A; git -C "$F23" commit -qm "task(demo): repoint"
+  run_guard "$F23"
+  expect_exit 1
+  expect_out "no dispatch of build-tdd-agent"
+  expect_out "no dispatch of build-adversarial-verifier-agent"
+
+t "§ 29: with no origin/HEAD the task file's dropped line excuses nothing, and the fix is printed"
+  F24=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
+  git -C "$F24" symbolic-ref --delete refs/remotes/origin/HEAD
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F24" "$w" demo; done
+  run_guard "$F24"
+  expect_exit 1
+  expect_out "no dispatch of build-adversarial-verifier-agent"
+  expect_out "Scout's graph was not read"
+  expect_out "git remote set-head origin --auto"
+
+t "§ 29 control: with no origin/HEAD and all four agents dispatched, C6 passes"
+  F25=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
+  git -C "$F25" symbolic-ref --delete refs/remotes/origin/HEAD
+  for w in $WORKERS6; do log_dispatch "$F25" "$w" demo; done
+  run_guard "$F25"
+  expect_exit 0
+
+t "§ 29 control: a task with no feature: key still reads its own dropped line, origin/HEAD or not"
+  F26=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
+  sed '/^feature: /d' "$F26/.sparkle/tasks/demo.md" > "$F26/t.tmp"; mv "$F26/t.tmp" "$F26/.sparkle/tasks/demo.md"
+  git -C "$F26" add -A; git -C "$F26" commit -qm "no feature"
+  git -C "$F26" symbolic-ref --delete refs/remotes/origin/HEAD
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F26" "$w" demo; done
+  run_guard "$F26"
+  expect_exit 0
 
 t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouched"
   F14=$(mk_repo)
@@ -1243,6 +1307,7 @@ mk_waiver_repo() {
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    dropped: []\n---\n\n# Feature\n' \
     > "$d/.sparkle/roadmap/feat-x.md"
   git -C "$d" add -A; git -C "$d" commit -qm "approved graph"
+  set_origin_head "$d" "$b"
   git -C "$d" checkout -qb task/demo
   mkdir -p "$d/.sparkle/tasks" "$d/src"
   printf -- '---\nslug: demo\nfeature: feat-x\nstatus: INITIALIZED\n---\n\n# t\n\n## Task Description\n\nGreet.\n' \

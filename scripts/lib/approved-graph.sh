@@ -7,12 +7,13 @@
 #
 # The caller sets two variables first:
 #   WT   a worktree (or any checkout) of the repository
-#   REF  the commit under check: its sparkle-config.md names the metadata branch, and its
-#        task file names the feature. Scout's graph is not read from it, unless:
+#   REF  the commit under check: its task file names the feature. Neither Scout's graph nor
+#        the metadata branch's name is read from it, unless:
 #   AG_REF_IS_METADATA=1  REF is the metadata branch itself (scripts/scout-misses.sh, whose
 #        callers pass that branch), so its tree IS the approved graph's home and is read first.
 #
-# The metadata branch's name comes from scripts/lib/metadata-branch.sh, sourced below.
+# The metadata branch's name comes from scripts/lib/metadata-branch.sh, sourced below: its
+# mb_name reads it from origin/HEAD, never from REF (docs/quality-programme-design.md § 29).
 
 # shellcheck source=metadata-branch.sh
 . "$(dirname "${BASH_SOURCE[0]}")/metadata-branch.sh"
@@ -72,33 +73,54 @@ ag_graph_field() {
 }
 
 # ag_approved_field <slug> <feature> <field>... -- those fields from Scout's graph, wherever the
-# graph is. Prints them tab-separated and exits 0, or exits 1 when no graph has an entry for <slug>
-# with all of them. All the values come from one graph, so two fields can never mix two graphs.
+# graph is. Prints them tab-separated and exits 0, exits 1 when no graph has an entry for <slug>
+# with all of them, or exits 2 when the metadata branch cannot be named (mb_name: origin/HEAD not
+# set, or no `metadata_branch:` there; the caller prints mb_why). All the values come from one
+# graph, so two fields can never mix two graphs.
 # Looked up in:
-#   1. the metadata branch (its name is `metadata_branch:` in the tree's sparkle-config.md)
+#   1. the metadata branch, named by `metadata_branch:` in origin/HEAD's sparkle-config.md
 #   2. the chore/sparkle-admin tip, where a graph waits until its admin PR merges
 # The remote-tracking ref is tried first because it is the fresher one.
 # Never in the checked commit's own tree: a task branch does not write the graph (it goes
 # through the admin PR, context/scout.md), so a copy there is one the commit under check
 # wrote itself. Read first, it let one phase commit rewrite its own entry to drop `build`
-# (C6 then demanded no worker) or `verify` (bug hunt 2026-11-06, BUG-104).
+# (C6 then demanded no worker) or `verify` (bug hunt 2026-11-06, BUG-104). Nor under a name
+# that commit wrote: the name came from its own sparkle-config.md until § 29, so a commit could
+# point it at a branch holding a graph of its own making.
+# Exit 2 is fail-closed: with no name, the admin tip is not read on its own either, because the
+# metadata branch is read before it so that a merged re-scout wins over an older admin graph.
+# With AG_REF_IS_METADATA, REF IS the metadata branch, read first as always, so a missing name
+# changes nothing there: REF, then the admin tip.
 ag_approved_field() {
-  local slug="$1" feature="$2" mb ref gf out
+  local slug="$1" feature="$2" mb ref
+  local -a refs
   shift 2
-  mb=$(mb_name "$WT" "$REF") || mb=""
-  for ref in ${AG_REF_IS_METADATA:+"$REF"} ${mb:+"origin/$mb" "$mb"} origin/chore/sparkle-admin chore/sparkle-admin; do
-    # Resolve the name to a commit id first. Under Git Bash on Windows, an argument like
-    # `chore/sparkle-admin:.sparkle/roadmap/x.md` (a slash before the colon) is rewritten as a
-    # path list before git sees it, so `git show` of a slashed branch name fails there. A
-    # commit id has no slash, so `<id>:<path>` is passed through untouched.
-    ref=$(git -C "$WT" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null) || continue
-    gf=$(git -C "$WT" show "$ref:.sparkle/roadmap/$feature.md" 2>/dev/null | tr -d '\r')
-    [ -n "$gf" ] || continue
-    if out=$(printf '%s\n' "$gf" | ag_graph_field "$slug" "$@") && [ -n "$out" ]; then
-      printf '%s\n' "$out"; return 0
-    fi
+  if mb=$(mb_name "$WT"); then
+    refs=(${AG_REF_IS_METADATA:+"$REF"} "origin/$mb" "$mb")
+  else
+    [ -n "${AG_REF_IS_METADATA:-}" ] || return 2
+    refs=("$REF")
+  fi
+  for ref in "${refs[@]}" origin/chore/sparkle-admin chore/sparkle-admin; do
+    _ag_field_at "$ref" "$slug" "$feature" "$@" && return 0
   done
   return 1
+}
+
+# _ag_field_at <ref> <slug> <feature> <field>... -- ag_graph_field over <ref>'s copy of the
+# feature file. Prints the fields and exits 0, or exits 1.
+_ag_field_at() {
+  local ref="$1" slug="$2" feature="$3" gf out
+  shift 3
+  # Resolve the name to a commit id first. Under Git Bash on Windows, an argument like
+  # `chore/sparkle-admin:.sparkle/roadmap/x.md` (a slash before the colon) is rewritten as a
+  # path list before git sees it, so `git show` of a slashed branch name fails there. A
+  # commit id has no slash, so `<id>:<path>` is passed through untouched.
+  ref=$(git -C "$WT" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null) || return 1
+  gf=$(git -C "$WT" show "$ref:.sparkle/roadmap/$feature.md" 2>/dev/null | tr -d '\r')
+  [ -n "$gf" ] || return 1
+  out=$(printf '%s\n' "$gf" | ag_graph_field "$slug" "$@") && [ -n "$out" ] || return 1
+  printf '%s\n' "$out"
 }
 
 # ag_task_feature <slug> -- the feature slug in the task file at $REF, or nothing.

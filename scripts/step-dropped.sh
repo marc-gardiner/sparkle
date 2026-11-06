@@ -5,13 +5,17 @@
 #
 #   Exit 0  <step> is dropped; prints its reason (one line)
 #   Exit 1  it is not: the task keeps the step, no graph has an entry for the task, or the
-#           entry names the step with no reason. The step is owed.
+#           entry names the step with no reason. The step is owed. Also when the metadata
+#           branch cannot be named (origin/HEAD not set, or no `metadata_branch:` in its
+#           sparkle-config.md): then a `step-dropped:` line on stderr says why and gives the
+#           fix, `git remote set-head origin --auto`.
 #   Exit 2  usage error
 #
 # /sparkle:close (phase-gates.md, close check 2) and /sparkle:verify (Step 0.2) ask this
 # about `verify`. The answer comes only from Scout's graph, wherever it is (the metadata
 # branch, then the chore/sparkle-admin tip; never the checked commit's own tree, which the
-# task branch could have rewritten -- bug hunt 2026-11-06, BUG-104), never from a line
+# task branch could have rewritten -- bug hunt 2026-11-06, BUG-104 -- and the metadata branch
+# named by origin/HEAD's sparkle-config.md, not the commit's -- § 29), never from a line
 # in the task file: a human approved the graph (scripts/scout-graph-check.sh makes a
 # dropped `verify` need that approval), while a task-file line is whatever was last typed
 # there. There is no flag to say "treat it as dropped".
@@ -33,5 +37,11 @@ case "$REF" in -*) echo "step-dropped: '$REF' is not a ref (no flags: this scrip
 . "$(dirname "${BASH_SOURCE[0]}")/lib/approved-graph.sh"
 
 feature=$(ag_task_feature "$slug") || exit 1
-dropped=$(ag_approved_field "$slug" "$feature" dropped) || exit 1
+dropped=$(ag_approved_field "$slug" "$feature" dropped); rc=$?
+if [ "$rc" -eq 2 ]; then
+  # Fail closed: with no metadata branch named, the step is owed (docs/quality-programme-design.md § 29).
+  echo "step-dropped: Scout's graph was not read, so $step is owed: $(mb_why "$WT")" >&2
+  exit 1
+fi
+[ "$rc" -eq 0 ] || exit 1
 printf '%s' "$dropped" | ag_reason_of "$step"

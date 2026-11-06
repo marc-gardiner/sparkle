@@ -6,9 +6,11 @@
 #   Exit 0  prints `model: <value>` and `effort: <value>`, then a `warning:` line for each
 #           setting of the user's that will override one of them. A warning never changes
 #           the exit code: an override is the user's right, and they only need to know.
-#   Exit 1  no usable entry: no task file, no `feature:` key, no graph with this task, or a
-#           value outside its closed set (that one prints a `warning:`). The dispatch leaves
-#           both fields out, so the agent runs at its own frontmatter.
+#   Exit 1  no usable entry: no task file, no `feature:` key, no graph with this task, a
+#           value outside its closed set, or a metadata branch that cannot be named because
+#           origin/HEAD is not set or its config names none (those two print a `warning:`,
+#           the second with the fix). The dispatch leaves both fields out, so the agent runs
+#           at its own frontmatter.
 #   Exit 2  usage error
 #
 # The /sparkle:build session (Step 2) and /sparkle:task's no-spec path pass these two values on
@@ -38,7 +40,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 taxonomy_load "$SCRIPT_DIR/../context/canonical-taxonomy.md" task-model SCOUT_MODELS SCOUT_EFFORTS || exit 2
 
 feature=$(ag_task_feature "$slug") || exit 1
-fields=$(ag_approved_field "$slug" "$feature" model effort) || exit 1
+fields=$(ag_approved_field "$slug" "$feature" model effort); rc=$?
+if [ "$rc" -eq 2 ]; then
+  # Fail closed: no graph is read, so the agents run at their frontmatter (docs/quality-programme-design.md § 29).
+  echo "warning: Scout's graph was not read for $slug, so the agents run at their frontmatter: $(mb_why "$WT")"
+  exit 1
+fi
+[ "$rc" -eq 0 ] || exit 1
 model=${fields%%$'\t'*}
 effort=${fields#*$'\t'}
 

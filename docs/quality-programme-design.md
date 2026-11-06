@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-28; § 28 is its first part, the report kept and tagged). What
+the At a glance table below (§§ 14-29; § 28 is its first part, the report kept and tagged). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -45,6 +45,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 26 | The baseline: what a project already covers (Wave 3c item 2b, decided 2026-11-05) | The probe lists a project's coverage, dependency-update, lint and OpenAPI configs; `--propose` never offers those dimensions; ignite ends by showing the first profile. A config file is never a reading |
 | 27 | naming-glossary is read from the script (Wave 3a, decided 2026-11-05) | `quality-evidence.sh` runs `glossary-lint.sh` itself over the phase's changed files, with the glossary from the metadata branch, and records its RENAME count; the agent's own naming count is no longer a reading |
 | 28 | The standards report is kept, and its findings carry their lens (Wave 3a, decided 2026-11-05) | The hook keeps the standards agent's report, from its result or its SubagentHandback message; each finding is tagged with its lens; `Lens results:` covers every lens, and an advise lens reports a count. The check that compares them is the second part (§ 28) |
+| 29 | The metadata branch's name comes from origin/HEAD (Wave 3a, decided 2026-11-06) | `metadata_branch:` is read from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never from the commit under check; with no `origin/HEAD`, no config there or no key, every reader fails closed and prints `git remote set-head origin --auto` (§ 29) |
 | 30 | The verdict in the generated CI (Wave 3c, decided 2026-11-06) | With no evidence line on the metadata branch or in `--task`, `--verdict` exits 0, "nothing measured yet — verdict not applied". The CI step itself waits on how Sparkle's scripts reach a runner (§ 30) |
 
 ---
@@ -1203,7 +1204,7 @@ Decided 2026-11-05 (Marc):
   evidence line holds a number no model wrote; a prose finding is always info, and with
   threshold 0 it would have failed the dimension.
 - **D2. The script reads the metadata branch itself.** `metadata_branch:` comes from HEAD's
-  `.sparkle/sparkle-config.md`; the glossary (`.sparkle/c4/c4-glossary.md`) and the
+  `.sparkle/sparkle-config.md` (since § 29, from `origin/HEAD`'s instead); the glossary (`.sparkle/c4/c4-glossary.md`) and the
   `glossary_enforcement` key come from `origin/<it>` when that resolves, else `<it>`, resolved to
   a commit id first (Git Bash rewrites `team/dev:<path>`). The lookup is the new
   `scripts/lib/metadata-branch.sh`, and `scripts/lib/approved-graph.sh` now uses it, so the two
@@ -1367,6 +1368,71 @@ session's copy in the Trust Ledger, is a separate ROADMAP.md item.
 - **My call; flagged.** process-integrity's count is not copied into the Trust Ledger. That
   dimension's evidence line comes from `scripts/commit-guard.sh` (§ 14), and the lens is only its
   change-scope half.
+
+## 29. The metadata branch's name comes from origin/HEAD (decided 2026-11-06, Wave 3a)
+
+The 2026-11-06 bug hunt's fix for BUG-104 stopped Scout's approved graph being read from the
+commit under check's own tree. It left one hole open: the *name* of the branch the graph is read
+from. `scripts/lib/metadata-branch.sh`'s `mb_name` read `metadata_branch:` from the checked
+commit's `.sparkle/sparkle-config.md`. A task commit could set it to its own branch, or to one it
+had made, holding a graph that drops `build` or `verify`. Commit-guard C6, `step-dropped.sh` and
+`task-model.sh` would then read that graph as the approved one. `quality-evidence.sh` reads
+naming-glossary's glossary the same way (§ 27 D2), so a phase commit could also choose which
+glossary it was linted against.
+
+Decided 2026-11-06 (Marc):
+
+- **D1. The name comes from the remote's default branch.** `mb_name` reads `metadata_branch:` from
+  the `.sparkle/sparkle-config.md` on `origin/HEAD`, resolved to a commit id first (Git Bash
+  rewrites a `ref:path` argument with a slash before the colon). It no longer takes a ref.
+  `origin/HEAD` is the symbolic ref `refs/remotes/origin/HEAD`, which records the remote's
+  default branch ([docs](https://git-scm.com/docs/git-remote), `set-head`). *Why:* a task commit
+  cannot change the default branch's config without a merged PR, and the rule holds in CI too.
+- **D2. Without it, fail closed.** When `origin/HEAD` is not set, has no
+  `.sparkle/sparkle-config.md`, or has no `metadata_branch:` key, there is no name. Every reader
+  then does what it already did for "no metadata branch" when that meant refusing or "not
+  covered", and never falls back to the commit's own tree. The message gives the fix,
+  `git remote set-head origin --auto`, which asks the remote for its default branch and points
+  `origin/HEAD` at it ([docs](https://git-scm.com/docs/git-remote): "the remote is queried to
+  determine its `HEAD`"). A remote does not have to have a default branch recorded (same page:
+  "not required"), so a repo whose `origin` was added by hand can lack one. *Why:* a missing
+  name is a setup problem with a one-line fix, and guessing a name is the hole this closes.
+
+What "fail closed" is for each reader:
+
+| Reader | No name now means |
+|---|---|
+| commit-guard C6 (no-spec task with a `feature:`) | Nothing is excused: the graph is not read, and the task file's `dropped:` copy is not read either, since the commit under check wrote it. All four workers are owed. When one is missing, C6 adds a line saying the graph was not read, with the fix. A task with no `feature:` is unchanged: it has no graph, and its own `dropped:` line is still the fallback |
+| `scripts/step-dropped.sh` | Exit 1: the step is owed. A `step-dropped:` line on stderr says why, with the fix |
+| `scripts/task-model.sh` | Exit 1: the agents run at their frontmatter. A `warning:` line says why, with the fix; the commands already print every `warning:` line |
+| `scripts/quality-evidence.sh` (naming-glossary) | `not covered — no glossary was read: <why, with the fix>`, as it was for a missing key |
+| `scripts/scout-misses.sh` (`AG_REF_IS_METADATA`) | Its `--ref` is the metadata branch itself, so that tree is still read first, then the admin tip. A task found in neither leaves the budget not checked, as before |
+| `scripts/scout-graph-check.sh` | Unchanged: it calls `mb_config_count` on a config file it is handed, never `mb_name` |
+
+- **D3. Mutants.** `tests/mutants/metadata-branch-origin-head.tsv` breaks each rule above; the
+  tests that must go red are `tests/scripts/step-dropped.test.sh`,
+  `tests/scripts/task-model.test.sh`, `tests/scripts/commit-guard.test.sh`,
+  `tests/scripts/quality-evidence-naming.test.sh` and `tests/scripts/lib/metadata-branch.test.sh`.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** With no name, `ag_approved_field` does not read the `chore/sparkle-admin`
+  tip on its own either. It exits 2, which C6, `step-dropped.sh` and `task-model.sh` treat as
+  above. The metadata branch is read before the admin tip so that a merged re-scout wins over an
+  older graph still on the admin branch; reading only the admin tip would let that older graph
+  answer. The one exception is `scout-misses.sh`, whose `--ref` is the metadata branch: it was
+  read first, so the order still holds.
+- **My call; flagged.** C6 does not refuse the commit just because `origin/HEAD` is missing. It
+  excuses nothing, so a phase that dispatched all four workers still passes. Refusing would block
+  a correct commit; demanding all four is the same answer a task with no graph entry gets.
+- **My call; flagged.** The test helper `set_origin_head` (`tests/lib/assert.sh`) points
+  `refs/remotes/origin/HEAD` at a local branch, not at a `refs/remotes/origin/<branch>` copy, so
+  a fixture's later commits on that branch are seen without a fetch. `mb_name` resolves both
+  to a commit id the same way; `tests/scripts/lib/metadata-branch.test.sh` covers the real
+  clone's shape too.
+- **My call; flagged.** `mb_commit` still prefers `origin/<name>` and falls back to a local
+  `<name>`. A local branch with the metadata branch's name is not something a task commit
+  writes, so it is left as it is.
 
 ## 30. The verdict in the generated CI (decided 2026-11-06, Wave 3c)
 

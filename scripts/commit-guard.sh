@@ -232,21 +232,34 @@ c6_check_workers() {
 #      reason (ag_excused_steps).
 #   3. neither: nothing was dropped, so all four are demanded -- a task with no graph
 #      entry keeps all four
+# When the task names a feature but the metadata branch cannot be named (origin/HEAD not set,
+# or no `metadata_branch:` in its sparkle-config.md -- docs/quality-programme-design.md § 29),
+# the graph was not read, so 2 is skipped too: the task file is the commit under check's own,
+# and nothing is excused. c6_graph_unread says why, for the failure message.
 c6_demanded_workers() {
-  local slug="$1" tf feature dropped="" excused
+  local slug="$1" tf feature dropped="" excused rc=0
   tf=$(git -C "$WT" show "$REF:.sparkle/tasks/$slug.md" 2>/dev/null | tr -d '\r')
   feature=$(printf '%s\n' "$tf" | ag_frontmatter_value feature)
   case "$feature" in ""|*[!a-z0-9-]*) feature="" ;; esac
   if [ -n "$feature" ]; then
-    dropped=$(ag_approved_field "$slug" "$feature" dropped) || dropped=""
+    dropped=$(ag_approved_field "$slug" "$feature" dropped) || { rc=$?; dropped=""; }
   fi
-  [ -n "$dropped" ] || dropped=$(printf '%s\n' "$tf" | ag_frontmatter_value dropped)
+  [ -n "$dropped" ] || [ "$rc" -eq 2 ] || dropped=$(printf '%s\n' "$tf" | ag_frontmatter_value dropped)
   excused=" $(printf '%s' "$dropped" | ag_excused_steps | tr '\n' ' ') "
   case "$excused" in *" build "*) return 0 ;; esac
   case "$excused" in *" tests-first "*) ;; *) echo build-tdd-agent ;; esac
   case "$excused" in *" verifier "*) ;; *) echo build-verifier-agent ;; esac
   case "$excused" in *" standards "*) ;; *) echo build-standards-agent ;; esac
   case "$excused" in *" adversarial "*) ;; *) echo build-adversarial-verifier-agent ;; esac
+}
+
+# c6_graph_unread <slug> -- mb_why's line when the task names a feature and the metadata branch
+# cannot be named, so c6_demanded_workers excused nothing; nothing otherwise.
+c6_graph_unread() {
+  local feature
+  feature=$(git -C "$WT" show "$REF:.sparkle/tasks/$1.md" 2>/dev/null | tr -d '\r' | ag_frontmatter_value feature)
+  case "$feature" in ""|*[!a-z0-9-]*) return 0 ;; esac
+  mb_why "$WT"
 }
 
 # C7 lenses-delivered. The standards agent used to be told to read its lens files, and on the
@@ -301,8 +314,13 @@ case "$c6_branch" in
       c6_check_workers "$c6_slug" "$c6_common" $WORKERS
       c7_check_lenses "$c6_slug" "$c6_common"
     elif [ "${c6_branch#task/}" != "$c6_branch" ] && git -C "$WT" cat-file -e "$REF:.sparkle/tasks/$c6_slug.md" 2>/dev/null; then
+      c6_before="$reasons"
       # shellcheck disable=SC2046  # one worker name per word is the point
       c6_check_workers "$c6_slug" "$c6_common" $(c6_demanded_workers "$c6_slug")
+      if [ "$reasons" != "$c6_before" ]; then
+        c6_why=$(c6_graph_unread "$c6_slug")
+        [ -z "$c6_why" ] || add_fail "C6 workers-dispatched: no step of $c6_slug was excused, because Scout's graph was not read: $c6_why"
+      fi
       case " $(c6_demanded_workers "$c6_slug" | tr '\n' ' ') " in
         *" build-standards-agent "*) c7_check_lenses "$c6_slug" "$c6_common" ;;
       esac

@@ -7,7 +7,7 @@ off-ignored	scripts/quality-evidence.sh	off) R="skipped — glossary_enforcement
 missing-key-off	scripts/quality-evidence.sh	[ -n "$enf" ] || enf=warn	[ -n "$enf" ] || enf=off	tests/scripts/quality-evidence-naming
 unknown-value-warn	scripts/quality-evidence.sh	    warn|block) ;;	    *) ;;	tests/scripts/quality-evidence-naming
 no-glossary-passes	scripts/quality-evidence.sh	rm -f "$glos"; R="skipped — no glossary built: $mb has no .sparkle/c4/c4-glossary.md"; return 0	rm -f "$glos"; M=0; return 0	tests/scripts/quality-evidence-naming
-no-key-skipped	scripts/quality-evidence.sh	R="not covered — no metadata_branch in HEAD	R="skipped — no metadata_branch in HEAD	tests/scripts/quality-evidence-naming
+no-key-skipped	scripts/quality-evidence.sh	R="not covered — no glossary was read: $(mb_why	R="skipped — no glossary was read: $(mb_why	tests/scripts/quality-evidence-naming
 branch-missing-skipped	scripts/quality-evidence.sh	R="not covered — metadata branch '$mb' not found	R="skipped — metadata branch '$mb' not found	tests/scripts/quality-evidence-naming
 sparkle-dir-linted	scripts/quality-evidence.sh	case "$f" in .sparkle/*) continue ;; esac	case "$f" in .sparkle/no-such/*) continue ;; esac	tests/scripts/quality-evidence-naming
 deleted-file-passed	scripts/quality-evidence.sh	[ -f "$PHASE_ROOT/$f" ] && lint+=("$PHASE_ROOT/$f")	lint+=("$PHASE_ROOT/$f")	tests/scripts/quality-evidence-naming
