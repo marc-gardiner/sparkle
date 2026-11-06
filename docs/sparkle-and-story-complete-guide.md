@@ -1,7 +1,7 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 17.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
-**Updated:** 2026-11-03, from the two repositories as they stand today
+**Covers:** Sparkle 19.5.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Updated:** 2026-11-05 for Sparkle; the Story Complete parts as of 2026-11-03
 
 This guide explains the main features of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
 
@@ -1020,7 +1020,7 @@ Reference: [`claude plugin update`](https://code.claude.com/docs/en/plugins/cli-
 ### Developing the plugin itself
 
 ```bash
-cc --plugin-dir /path/to/sparkle
+claude --plugin-dir /path/to/sparkle
 ```
 
 ### Set up a project: `/sparkle:ignite`
@@ -1033,8 +1033,11 @@ Run once per project, from inside Claude Code in the project folder.
       ├─ pre-provision the permission deny list (before any shell command runs)
       ├─ new project, or existing code?
       │     ├─ existing → explorer agents read the tech stack, structure, patterns
-      │     └─ new      → minimal memory
+      │     └─ new      → minimal Sparkle files
       ├─ create the .sparkle/ folder
+      ├─ propose .sparkle/quality.md (skipping what your own config files already cover),
+      │  then offer the CI workflow (each only on yes)
+      ├─ show the first sparkle profile, with those config files listed beside it
       └─ offers (opt-in):  C4 map (big brownfield) · E2E setup · Learner Loop setup
 ```
 
@@ -1046,6 +1049,7 @@ Run once per project, from inside Claude Code in the project folder.
 | `roadmap/` | One file per feature, plus `versions/` (one file per release) |
 | `sparkle-config.md` | Machine config only (section 26) |
 | `product.md` | What the product is, personas, requirements |
+| `quality.md` | Optional: the quality dimensions the project holds itself to (`enforce`, `advise`, `off`, `n/a`). Absent means the defaults |
 | `standards.md` | Guiding principles, code layout, testing patterns, test commands |
 | `architecture.md` | Component structure, design patterns, C4 references |
 | `technology.md` | Tech stack, external services, dev commands |
@@ -1058,7 +1062,7 @@ Run once per project, from inside Claude Code in the project folder.
 
 There is **no registry file to keep in sync.** Git is the registry: the task list is `git ls-tree` on the metadata branch, progress is `git log`, and in-flight work is read from branch tips.
 
-**Re-running `/sparkle:ignite`** refreshes memory after Sparkle itself updates. It also handles the permissions setup, the brownfield exploration, and (opt-in) the Learner Loop: a generated software bill of materials, a hand-kept toolchain list, and a first skill map. The Learner Loop setup has no command of its own. It runs inside the default flow when you opt in.
+**Re-running `/sparkle:ignite`** refreshes the Sparkle files after Sparkle itself updates. It also handles the permissions setup, the brownfield exploration, and (opt-in) the Learner Loop: a generated software bill of materials, a hand-kept toolchain list, and a first skill map. The Learner Loop setup has no command of its own. It runs inside the default flow when you opt in.
 
 **Subcommands of `/sparkle:ignite`:**
 
@@ -1117,7 +1121,7 @@ Works out where your work stands and what to run next. If unsure, type this.
 ```
 /sparkle:go                 # read project state, run the next logical step
 /sparkle:go continue        # pick up your own most recent in-progress work
-/sparkle:go status          # what everyone on the team is working on
+/sparkle:go status          # what everyone on the team is working on, and the sparkle profile
 /sparkle:go cd <slug>       # print the folder path for a task's worktree
 /sparkle:go cleanup         # remove leftover worktrees and branches from finished work
 ```
@@ -1221,7 +1225,7 @@ Runs focused design agents, each in its own context: **Architecture**, **User Jo
 
 Builds **exactly one phase**, then stops for your approval. Run it again for the next phase until it reports `BUILD_COMPLETE`. `--offline` skips the fetch and shows a "cached refs only" warning. `--fresh` forces a fetch. Section 20 covers the whole pipeline.
 
-> There used to be an `/sparkle:auto-build` that ran every phase back-to-back. It was removed because it could not stop itself mid-run when a phase looked risky, and nothing measured whether it did better work. One phase at a time is the only mode.
+One phase at a time is the only mode.
 
 ### `/sparkle:verify` — run it the way a user would
 
@@ -1373,11 +1377,14 @@ The build refuses to start unless:
  │                     Shares Step 7's 2 fixes, then escalates               │
  │ 4 INTEGRATION       full test suite + build + lint (Step 7)               │
  │   VERIFY            + the Story Complete spec check, if configured (7.4)  │
- │ 5 STANDARDS AGENT   rules, security, architecture, 12-factor, API docs,   │
- │                     glossary naming, change scope (Step 8a)               │
- │ 6 ADVERSARIAL       attacks the tests: mutation + edge cases (Step 8b)    │
- │   VERIFIER                                                                │
- │ 7 DOCUMENTATION     update .sparkle/; C4 drift check if C4 docs exist     │
+ │ 5 STANDARDS AGENT   your rules + the lenses pasted into its prompt, one   │
+ │                     per quality dimension that applies: security,         │
+ │                     architecture, errors, naming, change scope (Step 8a)  │
+ │ 6 ADVERSARIAL       attacks the tests: mutation + edge cases, plus fault  │
+ │   VERIFIER          injection, contract or characterization tests when    │
+ │                     the diff calls for them (Step 8b)                     │
+ │ 7 RECORD            update .sparkle/; Trust Ledger + quality evidence     │
+ │                     lines; C4 drift check if C4 docs exist                │
  │ 8 COMMIT            atomic commit, guarded by a script                    │
  └──────────────────────────────────────────────────────────────────────────┘
                                    │
@@ -1387,11 +1394,12 @@ The build refuses to start unless:
 | Stage | What it really does |
 |---|---|
 | **TDD agent** | Tests are written first and must fail. Then the minimum code makes them pass. Only affected tests run, not the whole suite |
-| **Affected tests** | One run of the tests the change can affect, right after the TDD agent. A failure goes back to the TDD agent's fix loop, inside Step 7's ceiling of 2 fixes. Hard failures route to a stronger model before it writes a fix |
-| **Integration verify** | The only step that runs the **whole** suite. Returns a structured verdict and makes no gate decision. The build session decides |
-| **Standards agent** | Read-only (it cannot edit). Reports violations against `agent-rules/`, the security checklist, and the architecture |
-| **Adversarial verifier** | **Mutation testing**: it makes small deliberate breaks in the changed code and checks that a test notices. It also writes edge-case tests and must prove each one catches a break. A real defect blocks. A mutant that survives is logged, not hidden |
-| **Commit** | A script (`commit-guard.sh`) catches anything written to the wrong tree or reported but missing from the commit. A self-healing ladder re-dispatches the responsible agent, and only then asks you |
+| **Affected tests** | One run of the tests the change can affect, right after the TDD agent. A failure goes back to the TDD agent's fix loop, inside Step 7's ceiling of 2 fixes |
+| **Integration verify** | The only step that runs the **whole** suite. Returns a structured verdict and makes no gate decision. The build session decides. It also lists any command your GitHub workflows run that it did not (`ci-parity.sh`), as a report that never stops the build |
+| **Standards agent** | Read-only (it cannot edit). Checks the diff against `agent-rules/` and each **lens** the session pastes into its prompt: one per quality dimension that applies (security, architecture, error handling, naming and the rest), chosen by `quality-lenses.sh` from your `quality.md`. It reports one result per lens. The commit is refused if a lens was not sent |
+| **Adversarial verifier** | **Mutation testing**: it makes small deliberate breaks in the changed code and checks that a test notices. It also writes edge-case tests and must prove each one catches a break. When a script (`adversarial-techniques.sh`) says the diff calls for it, it also injects faults into error handling, breaks the contract at a service boundary, or pins the old behaviour (characterization). A real defect blocks. A mutant that survives is logged, not hidden |
+| **Record** | The session writes the phase's Trust Ledger block, and `quality-evidence.sh` adds one line per quality dimension: what checked it, what it measured, the threshold, the result (or why it was skipped or not covered) |
+| **Commit** | A script (`commit-guard.sh`) catches anything written to the wrong tree or reported but missing from the commit, and checks each kept agent ran and the standards agent got every lens. A self-healing ladder re-dispatches the responsible agent, and only then asks you |
 
 ### The Iron Law of debugging
 
@@ -1428,8 +1436,11 @@ Crash, closed terminal, network drop: run the command (or `/sparkle:go`) again. 
 | **Standards** | Rule violations fixed in-loop, security review result, dependency upgrades deferred |
 | **E2E** | The report's result and sections run, plus open Major findings |
 | **Spec** | `nsm-validate` result in every phase, if the project opted in. Left out entirely if every phase said `n/a` |
+| **Quality** | Every phase's quality evidence lines, printed by `quality-evidence.sh --render`, every dimension included |
 | **Human gates** | How many phase gates you approved, and any that came back with changes requested |
 | **Not covered** | A list of what was **not** verified: each surviving mutant, each thing deliberately not tested, open follow-ups from the reflection, optional steps that did not run. An honest gap costs less trust than a confident claim with nothing behind it. When the Spec line is present, it also says plainly that a spec PASS proves the universe is valid, not that tests cover it, and lists known Story Complete validator gaps (a hand-kept line that can lag Story Complete's releases) |
+
+Below the one screen, folded under `### Sparkle profile`, is the **sparkle profile**: for each quality dimension the project chose, how far its newest reading is from its target (1.00 means met), and whether that reading is recent. `quality-profile.sh` prints it, counting the task being closed as the newest reading; `/sparkle:go status` shows the same table for the whole project. Nothing adds the rows up into a score.
 
 A script checks the section exists and that `Not covered` is not empty. An empty `Not covered` is itself suspect: re-check the sources before shipping a green-only package.
 
@@ -1442,6 +1453,7 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 | File | Role |
 |---|---|
 | `product.md`, `standards.md`, `architecture.md`, `technology.md` | Project context. Each fact has **one** home (for example, test commands live only in `standards.md`) |
+| `quality.md` | Optional. The quality dimensions the project holds itself to, each with its mode and standard. Quality targets live only here |
 | `tasks/<slug>.md` | Per-task: Specification, Test Strategy, Implementation Roadmap, Trust Ledger, Guard & Recovery Log |
 | `roadmap/` | Feature files (frontmatter: version, status, and Scout's `tasks:` graph) and one file per version |
 | `design/`, `research/`, `reflection/`, `completed/` | Output of design, research, verify and reflect (captures and reflections), and close |
@@ -1531,7 +1543,7 @@ A **gate script** answers a question with an exit code, never an LLM's opinion. 
 |---|---|---|
 | Before a shell command | `protected-branch-guard.sh` | Blocks a commit on a protected branch |
 | Before a shell command | `secrets-scan-guard.sh` | Blocks a commit or push whose added lines look like a credential |
-| After a subagent runs | `dispatch-record.sh` | Records the dispatch, so `commit-guard.sh` can show each kept quality step's agent ran. Never blocks |
+| After a subagent runs | `dispatch-record.sh` | Records the dispatch, and which lenses it carried, so `commit-guard.sh` can show each kept quality step's agent ran and the standards agent got every lens. Never blocks |
 | Permission request (reads) | `auto-approve-plugin-reads.sh` | Skips permission prompts for the plugin's own files |
 | Session end | session-end log hook | Writes a transcript log and telemetry, **only** when `SPARKLE_SESSION_LOGS=1` |
 
@@ -1551,10 +1563,19 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `capture-facts.sh` | The numbers for verify's capture: Trust Ledger, guard log, fix loops, usage |
 | `closeout-usage.sh` | The close-out's usage lines: models, tokens used, Scout's estimate beside them |
 | `spec-gate.sh` | Is the Story Complete universe present and valid? (opt-in) |
-| `commit-guard.sh` | Did the commit contain what the agents said it did, in the right tree? |
+| `commit-guard.sh` | Did the commit contain what the agents said it did, in the right tree? Did each kept agent run, and did the standards agent get every lens? |
 | `worktree-setup.sh` | Create a worktree, as a gate and not free-hand git |
 | `investigation-guard.sh` | Did each fix loop investigate before editing, and stay within its fix cap? (I1–I9) |
 | `adversarial-guard.sh` | Does every test the verifier kept carry its clean-pass and variant-fail proof? (AV1–AV6) |
+| `adversarial-techniques.sh` | Which attacks should the adversarial verifier run on this diff, and why? (not a gate) |
+| `api-surface.sh`, `llm-surface.sh` | Does this change touch an API, or an LLM or agent? (decides whether those security lenses load) |
+| `quality-registry-check.sh` | Is the quality registry sound? (Q1–Q9) |
+| `quality-topology-check.sh` | Is the project's `quality.md` valid against the registry? (QT1–QT8; `/sparkle:doctor` C17). With `--propose --covered`, what should ignite suggest, leaving out what a config file already covers? |
+| `quality-lenses.sh` | Which lenses does the standards agent get for this change? |
+| `quality-evidence.sh` | Write and check each phase's quality evidence lines (QE1–QE5) |
+| `quality-ci.sh` | Write the CI workflow from the topology, and check it has not drifted (QC1–QC7; `/sparkle:doctor` C18) |
+| `ci-parity.sh` | Which commands in your GitHub workflows did the build not run? (a report, never a gate) |
+| `quality-profile.sh`, `quality-profile-svg.sh` | The sparkle profile, as a table, and as pictures in `.sparkle/.local/profile/`. `--verdict`: does every enforced dimension meet its target with a fresh reading? Exit 1 names each that does not; it can be run as a CI step |
 | `pr-body-guard.sh` | Does the PR body match the required shape? (also runs in CI) |
 | `rules-safety-guard.sh` | Is a user-supplied rule file safe? |
 | `rules-index.sh` | Build the rules index |
@@ -1565,7 +1586,7 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `task-model.sh` | What model and effort did Scout set for this task, and does a user setting override them? |
 | `reference-guard.sh` | Does every path the plugin's prose points at exist? |
 | `glossary-lint.sh`, `glossary-hash.sh` | Naming drift against the C4 glossary |
-| `placeholder-scan.sh` | How much of a memory file is still template text? (advisory) |
+| `placeholder-scan.sh` | How much of a Sparkle file is still template text? (advisory) |
 | `structure-scan.sh`, `futures-ledger.sh` | Structural measurement of a repo, and one reading per closed task |
 | `hello-world-check.sh` | Does the whole chain work end to end on a fixture? |
 
@@ -1583,8 +1604,8 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | UI/UX design | A flow to design | Interface options | Sonnet (medium) |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Set per task by Scout (`scripts/task-model.sh`); Sonnet (medium) if unset |
 | Verifier | The built phase | Test, build, lint (and spec) verdict | Haiku |
-| Standards Agent | A phase's diff | Blocker rule, security, and architecture violations | Sonnet (low) |
-| Adversarial Verifier | A diff and its tests | Mutation score, survivors, proven edge-case tests | Opus (high) |
+| Standards Agent | A phase's diff and its lenses | One result per lens, Blockers first | Sonnet (low) |
+| Adversarial Verifier | A diff and its tests | Mutation score, survivors, proven edge-case (and fault-injection, contract or characterization) tests | Opus (high) |
 | Documentation Agent | The finished phase | Sparkle file updates | Haiku |
 | E2E Walker, Synthesizer | A journey and a live app | Findings, then one deduped report | Sonnet |
 | E2E Spec Writer | A passing run's vetted telemetry | A framework-agnostic test spec | Haiku |
@@ -1919,7 +1940,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | Warn handling in the gate | The gate is binary. A spec WARN passes as "PASS with warnings". A distinct WARN state is on the roadmap |
 | Platform | Claude Code only for Sparkle. CI tests POSIX only |
 | Model judgment | The gates that run code rest on something that ran. Sizing a task and judging a spec still lean on the model |
-| Quality dimensions | An assessment (2026-09-30, against Sparkle 9.3.0) found Sparkle hard-checks 7 of 52 software quality dimensions. See `docs/quality-dimensions-coverage.md` |
+| Quality dimensions | A registry of 53 dimensions; a project picks its own in `.sparkle/quality.md` (15 enforced and 2 advised by default). Many dimensions have no checker yet, so they cannot be set to `enforce`. The 2026-09-30 assessment that started this is `docs/quality-dimensions-coverage.md` |
 
 ### Planned (not built)
 
@@ -1929,7 +1950,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | **Seam 4 (Phase 19)** | The spec-writer agent authors typed nodes and the validator rejects malformed ones. Its authoring half is blocked until learning evidence is measured against outside signals |
 | **Rule promotion (Phase 19, later)** | A learned rule with enough evidence becomes a `rule.` node the validator enforces. A soft habit hardens into an invariant. Deliberately gated so self-reported evidence is never wired to the validator |
 | **Decision maps (Phase 81)** | For large, multi-session work: a shared map of open decisions, each ticketed, with a computed "frontier" of decisions that are open and unblocked. Its first version does not need a universe |
-| **Quality-dimension registry (Phase 87)** | Users choose which quality dimensions apply to their project |
+| **The rest of the quality programme (Phase 87)** | Checkers for more dimensions, CI jobs per dimension and scheduled runs, and a release rollup |
 | **Continuity Layer 4, execution connectors** | Deferred or planned (Story Complete) |
 
 The full reasoning for how the two relate is in `docs/story-complete-integration-design.md` (Sparkle repo).
@@ -1940,7 +1961,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 
 | Term | Meaning |
 |---|---|
-| **Adversarial verifier** | Sparkle agent that tries to break the phase's tests with mutation and edge cases |
+| **Adversarial verifier** | Sparkle agent that tries to break the phase's tests with mutation, edge cases and, when the diff calls for them, other attacks |
 | **Agent rules** | Standards you write once in `.sparkle/agent-rules/`. Agents load the ones matching the files they touch |
 | **Arc** | Story Complete: a sequence of stories (an epic). Optional |
 | **Assertion (universe)** | A check on the universe node that Pass 4 evaluates (for example, "every X references a Y") |
@@ -1961,6 +1982,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Gate script** | A script that answers a question with an exit code, with no override |
 | **INVEST** | Story-quality criteria: Independent, Negotiable, Valuable, Estimatable, Small, Testable |
 | **Iron Law** | Sparkle: no fix without a root cause first |
+| **Lens** | Sparkle: one quality dimension's checklist, pasted into the standards agent's prompt when that dimension applies |
 | **Location** | Story Complete: a context or system state, not a screen |
 | **Manifest (continuity)** | An extracted list of the tests that exist, with provenance |
 | **MCP** | Model Context Protocol: how Claude Code and other tools call external tools |
@@ -1973,6 +1995,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Phase gate** | The checks a command must clear before it may start |
 | **Precondition** | What must be true before a scene can happen |
 | **Pull Request (PR)** | A reviewable request to merge a branch into the main project |
+| **Quality dimension** | Sparkle: one kind of quality it can check (security, accessibility, latency…). A project picks its own in `.sparkle/quality.md` |
 | **Ratification** | Story Complete: a recorded human approval on a node (`{by, on, sha}`) |
 | **Steps** | The list of steps a task keeps and the ones it drops, each drop with a reason. A task that drops the specification goes straight to a tested fix; one that keeps it gets the specification first. Scout writes the list; you approve it |
 | **Reasoning module** | Story Complete: a registered, bounded AI call |
@@ -1981,6 +2004,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Scene** | Story Complete: one character, one location, one object, one outcome. It is also the test |
 | **Self-model** | Story Complete's own universe: the product specified with itself |
 | **Slug** | A short readable ID such as `fix-login-button` |
+| **Sparkle profile** | How far each chosen quality dimension is from its target, from the newest readings. In the trust package and `/sparkle:go status` |
 | **SPIDR** | Story-splitting dimensions: Performance, Interface, Data, Rules (and Split candidate) |
 | **Story** | Story Complete: an ordered sequence of scenes forming one journey |
 | **Scout** | Sparkle's helper that reads the code a request touches, measures it, and splits the work into session-sized tasks for you to approve |

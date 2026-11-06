@@ -65,6 +65,7 @@ This file stays short by design; detail loads on demand from the files that alre
 |---|---|
 | Where each task stands (done, in progress, ready, blocked) | `${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh` (what `/sparkle:go` reads) |
 | What every command does first | `${CLAUDE_PLUGIN_ROOT}/context/preflight.md` |
+| Quality dimensions: what each asks, what checks it, its default mode | `${CLAUDE_PLUGIN_ROOT}/context/quality-registry.yaml`; how close the project is to its targets: `/sparkle:go status` |
 | Phase gates & reference integrity | `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` (+ `context/phase-gates/` sidecars) |
 | 12-Factor & observability requirements | `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md` |
 | Process management for parallel agents | `${CLAUDE_PLUGIN_ROOT}/context/process-management.md` |
