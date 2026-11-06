@@ -222,9 +222,10 @@ c6_check_workers() {
 # unless the task dropped that step with a reason. A task that dropped `build` with a reason
 # dropped the quality steps with it (context/scout.md "Steps"). The dropped list comes from,
 # in order:
-#   1. the task's entry in Scout's graph (its roadmap feature file), read from the checked
-#      commit's tree, then the metadata branch, then the chore/sparkle-admin tip -- see
-#      ag_approved_field. A human approved that graph, so it wins over the task file.
+#   1. the task's entry in Scout's graph (its roadmap feature file), read from the metadata
+#      branch, then the chore/sparkle-admin tip, never from the commit under check -- see
+#      ag_approved_field (bug hunt 2026-11-06, BUG-104). A human approved that graph, so it
+#      wins over the task file.
 #   2. only when no graph has the entry anywhere: the `dropped:` line in the task file's
 #      frontmatter, which /sparkle:task copied from the graph entry. The model wrote that
 #      copy, so it is the fallback and never the first choice. A step in it still needs a
