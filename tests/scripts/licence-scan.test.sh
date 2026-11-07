@@ -338,6 +338,14 @@ t "a missing SBOM for one ecosystem is named, the others are read, and the whole
   expect_out "licence: not covered — dotnet src/Api/Api.csproj: no SBOM at $SBOM_DIR/$API"
   expect_out "; read node: 0 violation(s) among 1 component(s)"
 
+t "two ecosystems not read are both named, before what was read"
+  mk_rd; mk_q "$ALLOW"; change_deps
+  printf 'lock\n' > "$R/bun.lock"
+  sbom "$(comp left-pad "$(lid MIT)")"
+  run_scan
+  expect_exit 2
+  expect_out "licence: not covered — bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock); dotnet src/Api/Api.csproj: no SBOM at $SBOM_DIR/$API; read node: 0 violation(s) among 1 component(s)"
+
 t "a partial read with a violation is still not covered, and the violation is printed"
   mk_rd; mk_q "$ALLOW"; change_deps
   sbom "$(comp copyleft "$(lid GPL-3.0-only)")"
@@ -443,7 +451,7 @@ t "an ignored or deleted dependency file is not an ecosystem in the repo"
   run_scan
   expect_exit 0
   mk_rd; mk_q "$ALLOW"; change_deps
-  git -C "$R" rm -q src/Api/Api.csproj
+  rm "$R/src/Api/Api.csproj"
   sbom "$(comp left-pad "$(lid MIT)")"
   run_scan
   expect_exit 0

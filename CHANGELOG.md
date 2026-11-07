@@ -123,6 +123,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.23.0] - 2026-11-07
+
+licence-compliance now reads every ecosystem a repo holds, not one "primary" manifest. A repo
+with .NET and TypeScript gets an SBOM for each, so a disallowed licence in either one fails the
+reading. Any ecosystem the scan could not read (Bun, a missing or stale SBOM) is named, and makes
+the whole reading `not covered`, never a pass. `docs/quality-programme-design.md` § 42.
+
+### Added
+
+- **One SBOM per ecosystem.** `context/ignite/sbom-init.md`'s table gives each row an ecosystem
+  id (`node`, `dotnet`, …), and `scripts/lib/licence.sh` reads it. `scripts/licence-scan.sh`
+  reads `.sparkle/.local/licence/<ecosystem>.cdx.json` for each ecosystem whose files the repo
+  holds (tracked, or untracked and not ignored), built in the one folder that holds its
+  manifests, and for .NET `.sparkle/.local/licence/dotnet/<project path>.cdx.json` for each
+  project file and `packages.config`. A component found in two SBOMs of one ecosystem counts
+  once. A `read: <ecosystem> — …` line per ecosystem says what was read.
+- **`licence-scan.sh --sources`** lists the SBOMs a repo needs, one `build:` line each, and
+  one `cannot build:` line per ecosystem none can be built for. `--needs-sbom` prints the same
+  lines, with paths, after its `sbom: needed` line.
+- **A Bun row** in the table, with no tool: `bun.lock` and `bun.lockb` are dependency files, and
+  the reading names Bun `not covered`.
+- **`tests/mutants/multi-sbom.tsv`**: 28 breaks, each proven by
+  `tests/scripts/licence-scan.test.sh`.
+
+### Changed
+
+- **A partial read is `not covered` for the whole repo.** The last line names each ecosystem not
+  read and why (no tool, manifests in several folders, a missing, stale or non-CycloneDX SBOM,
+  SBOMs with no component), then what was read: `licence: not covered — bun: …; read node: 0
+  violation(s) among 12 component(s)`. A full read keeps `licence: <N> violation(s) among <M>
+  component(s)`.
+- **Every SBOM is rebuilt at each dependency change**, and each must be newer than every changed
+  dependency file of any ecosystem, so one left from an earlier run is never read as current.
+  `build-verifier-agent` builds every `build:` line and reports `not generated — <ecosystem>
+  <folder or file>: <why>` for each it could not (Step 7.4b).
+- **.NET builds one SBOM per project file and per `packages.config`**, not from a solution, so
+  several solutions at the root no longer stop the SBOM (`not generated — several solution
+  files` is gone), and a project in no solution is still read. `-rs` is no longer passed.
+- **A change to `bun.lock` alone is a dependency change**, and reads `not covered`, where it read
+  `skipped — no dependency change` (§ 40 D2).
+- **An ecosystem whose manifests sit in more than one folder is named `not covered`** (an npm
+  workspace, a Maven multi-module build), where one folder's SBOM used to pass for all of them.
+  ROADMAP.md Phase 87 Wave 3a carries the follow-up.
+- **Ignite's Learner Loop asks no primary manifest.** It builds every SBOM `--sources` lists into
+  `.sparkle/.local/learning/sbom/` and pools their direct components into the skill map;
+  `context/ignite/refresh.md` regenerates them the same way.
+
+### Removed
+
+- **`.sparkle/.local/licence/sbom.cdx.json`** is no longer read; each ecosystem has its own file.
+- **`tests/mutants/dotnet-sbom.tsv`'s `bun-lock-counted` row**, whose rule (Bun's lockfile is
+  not a dependency file) is reversed on purpose.
+
 ## [19.22.0] - 2026-11-07
 
 Every close now writes down what the task says about Sparkle itself, from records only: a guard

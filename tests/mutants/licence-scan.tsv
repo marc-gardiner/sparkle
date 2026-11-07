@@ -1,6 +1,6 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 31): each break switches off one rule of licence-compliance: scripts/licence-scan.sh's scan and SPDX rules, the shared table reader and allow-list parser (scripts/lib/licence.sh), QT9 and --standard, the general --propose rule ignite recommends with, the registry entry and its surface, and the evidence line scripts/quality-evidence.sh reads from the scan; the named test must go red.
-table-header-unread	scripts/lib/licence.sh	/^\| *Manifest *\| *Lockfiles *\|/ { intab = 1; next }	/^NEVER/ { intab = 1; next }	tests/scripts/licence-scan
-lockfiles-unread	scripts/lib/licence.sh	; emit("L", c[3])	<EMPTY>	tests/scripts/licence-scan
+table-header-unread	scripts/lib/licence.sh	/^\| *Manifest *\| *Lockfiles *\| *Ecosystem *\| *Tool *\|/ { intab = 1; next }	/^NEVER/ { intab = 1; next }	tests/scripts/licence-scan
+lockfiles-unread	scripts/lib/licence.sh	; emit("L", id, c[3])	<EMPTY>	tests/scripts/licence-scan
 table-lockfile-gone	context/ignite/sbom-init.md	`npm-shrinkwrap.json` / `yarn.lock` / `pnpm-lock.yaml`	`npm-shrinkwrap.json` / `pnpm-lock.yaml`	tests/scripts/licence-scan
 allow-list-prefix-unchecked	scripts/lib/licence.sh	if [[ "$s" != allow-list:* ]]; then	if false; then	tests/scripts/licence-scan
 id-shape-unchecked	scripts/lib/licence.sh	if ! [[ "$base" =~ $LIC_ID_RE ]] ||	if false ||	tests/scripts/licence-scan
@@ -14,8 +14,8 @@ needs-sbom-when-off	scripts/licence-scan.sh	    enforce|advise) ;;	    enforce|a
 needs-sbom-without-change	scripts/licence-scan.sh	if [ "${#DEP[@]}" -eq 0 ]; then printf 'sbom: not needed — no dependency change\n'; exit 0; fi	<EMPTY>	tests/scripts/licence-scan
 topology-failure-ignored	scripts/licence-scan.sh	  || nc "the project's quality.md fails scripts/quality-topology-check.sh, so no allow-list was read"	  || true	tests/scripts/licence-scan
 unusable-allow-list-read	scripts/licence-scan.sh	licence_allow_parse "$std" || nc	licence_allow_parse "$std" || true ||	tests/scripts/licence-scan
-missing-sbom-unnamed	scripts/licence-scan.sh	[ -f "$SBOM" ] || nc	true || nc	tests/scripts/licence-scan
-stale-sbom-read	scripts/licence-scan.sh	  if [ -f "$ROOT/$f" ] && [ "$ROOT/$f" -nt "$SBOM" ]; then	  if false; then	tests/scripts/licence-scan
+missing-sbom-unnamed	scripts/licence-scan.sh	[ -f "$sb" ] || { GAPS+=	true || { GAPS+=	tests/scripts/licence-scan
+stale-sbom-read	scripts/licence-scan.sh	    if [ -f "$ROOT/$f" ] && [ "$ROOT/$f" -nt "$sb" ]; then stale="$f"; break; fi	    if false; then stale="$f"; break; fi	tests/scripts/licence-scan
 any-json-read	scripts/licence-scan.sh	  if type != "object" or .bomFormat != "CycloneDX" then error("bomFormat is not CycloneDX") else . end	  .	tests/scripts/licence-scan
 nested-not-read	scripts/licence-scan.sh	  | [.components[]? | recurse(.components[]?)] | .[]	  | [.components[]?] | .[]	tests/scripts/licence-scan
 project-counted	scripts/licence-scan.sh	  | [.components[]? | recurse(.components[]?)] | .[]	  | [(.components[]?, .metadata.component) | recurse(.components[]?)] | .[]	tests/scripts/licence-scan
