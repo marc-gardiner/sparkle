@@ -191,7 +191,6 @@ plan_refuses() {
 }
 
 plan_refuses small-cli "$TOPOS/small-cli.quality.md" platform-support
-plan_refuses ui-api "$TOPOS/ui-api.quality.md" api-compatibility
 plan_refuses ui-api "$TOPOS/ui-api.quality.md" ux-consistency
 
 t "G16: a --quality file that does not exist exits 2, never a pass with no topology"

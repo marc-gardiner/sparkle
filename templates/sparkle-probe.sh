@@ -158,12 +158,15 @@ has package.json '"eslintConfig"' && lint package.json
 has pyproject.toml '^\[tool\.(ruff|pylint)' && lint pyproject.toml
 for f in setup.cfg tox.ini; do has "$f" '^\[(flake8\]|pylint\.)' && lint "$f"; done
 
-# api-compatibility, and the api surface: an OpenAPI (or Swagger 2.0) document, found by the
+# The api surface: an OpenAPI (or Swagger 2.0) document, found by the
 # root field the specification requires, in the first 4 KB of any JSON or YAML file. The field
 # must carry its version (openapi 3.x, swagger "2.0") and, in JSON, sit at the root's indent
 # (at most 4 columns, or just after the opening brace): a package.json depending on the npm
 # `swagger` package, or a YAML `swagger:` settings block, is not an API document (bug hunt
-# 2026-11-06, BUG-255).
+# 2026-11-06, BUG-255). It covers no dimension: the document is what Sparkle's own
+# api-compatibility and interoperability checkers read (docs/quality-programme-design.md § 42),
+# so ignite proposes them for it rather than calling them covered. scripts/lib/api-spec.sh
+# holds the same two oas_re lines (tests/scripts/api-spec-lint.test.sh keeps them equal).
 oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"
 oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"
 oas=$(q find . -maxdepth 4 \( -name .git -o -name node_modules -o -name .venv -o -name vendor \) -prune -o \
@@ -174,7 +177,6 @@ oas=$(q find . -maxdepth 4 \( -name .git -o -name node_modules -o -name .venv -o
 if [ -n "$oas" ]; then
   while IFS= read -r f; do
     echo "surface: api $f"
-    covered api-compatibility "$f"
   done <<< "$oas"
 fi
 [ "$qfound" = 0 ] && echo "covered: (none)"

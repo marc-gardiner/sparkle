@@ -21,7 +21,6 @@ pylintrc-missed	templates/sparkle-probe.sh	pylintrc .pylintrc pylintrc.toml	pyli
 golangci-missed	templates/sparkle-probe.sh	.golangci.yml .golangci.yaml	.golangci.yaml	tests/templates/sparkle-probe
 rubocop-missed	templates/sparkle-probe.sh	.golangci.json .rubocop.yml; do	.golangci.json; do	tests/templates/sparkle-probe
 oas-no-surface	templates/sparkle-probe.sh	echo "surface: api $f"	<EMPTY>	tests/templates/sparkle-probe
-oas-not-covered	templates/sparkle-probe.sh	    covered api-compatibility "$f"	    :	tests/templates/sparkle-probe
 oas-json-missed	templates/sparkle-probe.sh	\"(openapi\"[[:space:]]*:	\"(openapix\"[[:space:]]*:	tests/templates/sparkle-probe
 oas-swagger-yaml-missed	templates/sparkle-probe.sh	|swagger:[[:space:]]*['\"]?2\.0)"	|swaggerx:[[:space:]]*['\"]?2\.0)"	tests/templates/sparkle-probe
 oas-unanchored	templates/sparkle-probe.sh	oas_re="^(openapi:	oas_re="(openapi:	tests/templates/sparkle-probe

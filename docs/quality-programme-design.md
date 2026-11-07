@@ -2613,3 +2613,104 @@ Further calls, not settled by the item:
 `tests/scripts/quality-evidence-report.test.sh` tests each case above in a real repo with a
 kept report; `tests/scripts/quality-evidence.test.sh` now delivers a report with every dispatch.
 `tests/mutants/lens-values-from-report.tsv` breaks each rule.
+
+## 42. API design conformance: Spectral, oasdiff, and the project's own ruleset (Phase 91, 2026-11-07)
+
+ROADMAP.md Phase 91. `context/api-rest-requirements.md` asked for an OpenAPI document and had two
+checklist lines about it ("validates", "matches implementation"), both read by an agent. Nothing
+read the document's design, and nothing compared it with the version before.
+
+**The two dimensions were already in the registry.** The registry's own comment put "Spec lint
+(Phase 91's API linter)" under `interoperability`, and `api-compatibility` asks "Does a change keep
+existing API clients working?" Phase 91 called for a new `api-design` id; the 53 ids are a closed
+set (§ 2), and these two fit, so no id was added. Both get a checker, a count unit, threshold `0`,
+`lower`, and `per-phase` cadence (the registry had `per-pr`; a per-pr reading has nowhere to be
+stored until Wave 3b item 1b, and these are read every phase). They stay `off` by default;
+`--propose` now recommends both for a project with the `api` surface, since each has a checker, a
+target and a per-phase reading (§ 31).
+
+- **interoperability: `scripts/api-spec-lint.sh`.** Spectral lints every OpenAPI document in the
+  repository against the project's `.spectral.yaml`, passed with `--ruleset`; with no ruleset the
+  reading is `not covered`, never a lint against a ruleset of Sparkle's. The run is
+  `spectral lint --ruleset <r> --format text --quiet --fail-severity error <docs>`
+  ([CLI docs](https://github.com/stoplightio/spectral/blob/develop/docs/guides/2-cli.md)). The
+  reading is the count of `error` lines in the text format, `<file>:<line>:<col> <severity> <rule>
+  "<message>"` (Spectral's `packages/formatters/src/text.ts` and `utils/getSeverityName.ts`).
+  Spectral exits 1 when a result is at `--fail-severity` or above, 0 when none is, and 2 when it
+  could not run (`packages/cli/src/commands/lint.ts`); an exit that disagrees with the count is
+  `not covered`.
+- **api-compatibility: `scripts/api-breaking.sh`.** oasdiff
+  ([repo](https://github.com/oasdiff/oasdiff), Apache-2.0) compares each OpenAPI document the phase
+  changed with HEAD's: `oasdiff breaking HEAD:<path> <path> --format singleline`, using its git
+  revision form ([GIT-REVISION.md](https://github.com/oasdiff/oasdiff/blob/main/docs/GIT-REVISION.md)).
+  `breaking` reports ERR ("definite breaking changes") and WARN ("potential breaking changes")
+  ([BREAKING-CHANGES.md](https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md));
+  the singleline title is `<n> changes: <e> error, <w> warning, <i> info`
+  (`formatters/format_singleline.go` and its test). The reading is the ERR count. Without
+  `--fail-on` it is taken to exit 0 whatever it finds (the docs describe `--fail-on` as what makes
+  it exit 1 on changes), so any other exit is a failed run. HEAD, not the base branch: each phase
+  answers for its own change, and the CI step answers for the pull request. An unchanged document
+  is `skipped`; a new one has no earlier version and counts as unchanged; a deleted one is
+  `not covered` (every operation it held is gone, and there is nothing to compare).
+- **Why oasdiff.** Phase 91 said to name the tool in the first PR. oasdiff is a single binary
+  (Go; `go install`, Homebrew, Docker, release binaries), takes a git revision as the base, has a
+  documented breaking-change level and a one-line format a script can count, and is Apache-2.0.
+  It was the one tool checked; no comparison with others was made.
+
+**Which documents.** A document is found by its root field (`openapi: 3.x`, `swagger: "2.0"`),
+with the pattern `templates/sparkle-probe.sh` already used (§ 26, BUG-255), copied into
+`scripts/lib/api-spec.sh` because the probe runs alone in a project; a test keeps the two equal.
+Not by name: ASP.NET Core's build-time generation names the file after the project
+([Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi)).
+Tracked and untracked-but-not-ignored files; never under `node_modules`, `vendor` or `.venv`.
+
+**When.** Both scripts decide for themselves, from facts: the dimension's mode (off or n/a is
+`skipped`), then `scripts/api-surface.sh` (no is `skipped`, with its reason). Build Step 7.4d runs
+both after build and lint (the verifier's `api-lint:` and `api-break:` lines, report-only), and
+`scripts/quality-evidence.sh` runs them again at Step 10 for the evidence lines, as it runs
+`licence-scan.sh` (§ 31): stateless, so nothing is kept between the two runs. A missing tool,
+document or ruleset is `not covered — <why>`, with the install line (fail closed, § 7).
+
+**The ruleset is the project's (Phase 91's D2, answered at two levels).**
+`templates/spectral-template.yaml` extends `spectral:oas` and adds nine `sparkle-*` rules for the
+eight of the ten rules a document can show at least in part; rules 9 (logging) and 10 (never trust
+the client) go to the observability and API security lenses. `/sparkle:ignite` writes it to
+`.spectral.yaml` on yes (`context/ignite/quality-topology.md` § 3b); from then on it is the
+project's, and works with no Sparkle installed (Phase 88's D2 reasoning). The two rules that rest
+on a judgment ("sensitive", "critical") and the input-bounds rule are `warn`, which never fails the
+lint; the rest are `error`. So a rule's severity decides whether it counts, and the dimension's
+mode decides whether a count blocks: enforce fails the evidence line and the verdict, advise
+reports it. Every rule was run with Spectral 6.17.0 against a document that breaks it and one that
+does not before the template was committed (a check by hand; the test suite uses a stub).
+
+**CI.** `scripts/quality-ci.sh` adds two steps to `project-checks` when a dimension is on:
+`api-spec-lint`, `npx --yes --package=@stoplight/spectral-cli@6.17.0 -- spectral lint ...`
+([npx](https://docs.npmjs.com/cli/v10/commands/npx); ubuntu-latest carries Node.js and npm,
+[runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)),
+and `api-breaking`, oasdiff built with `go install github.com/oasdiff/oasdiff@v1.34.1` after
+[actions/setup-go](https://github.com/actions/setup-go) (`go-version: stable`), against
+`origin/<base>`, which the step fetches by name one commit deep, so the default shallow checkout
+is enough. advise adds `continue-on-error: true`, which "Prevents a job from failing when a step
+fails" ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+The documents and the ruleset are read when the file is written; **QC10** reads them again on
+`--check` (doctor C18), so a document added, moved or deleted since makes the file stale. With no
+document or no ruleset, the step is a `# ... not covered — <why>` comment, never a step that
+passes. The versions are pinned in `scripts/lib/api-spec.sh`; Step 7 runs whatever the project
+installed.
+
+**The probe no longer calls an OpenAPI document coverage.** It listed `covered:
+api-compatibility <document>`, so ignite would never have proposed api-compatibility for exactly
+the projects that can now be checked. A document is what the checkers read, not a tool that covers
+the dimension. The `surface: api` line stays.
+
+**Left open, in ROADMAP.md Phase 91:** spec-versus-code drift as a standing test. No one tool for
+.NET, TypeScript/Node and Python does it deterministically without running the service: the
+contract tools the requirements file names (Prism's proxy, Schemathesis, Dredd) send HTTP to a
+running app. For code-first projects the document can be regenerated from the code
+(ASP.NET Core's `Microsoft.Extensions.ApiDescription.Server` at build time, FastAPI's
+`app.openapi()`, NestJS's `SwaggerModule.createDocument()`), and a `git diff --exit-code` on it is
+deterministic; that route needs a command each project declares, and is not built here. GraphQL
+stays out of scope: Spectral reads OpenAPI and AsyncAPI.
+
+`tests/scripts/api-spec-lint.test.sh` tests each case in real repositories with stubbed tools,
+and the missing-tool cases with the real PATH; `tests/mutants/api-spec-lint.tsv` breaks each rule.

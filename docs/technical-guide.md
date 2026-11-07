@@ -502,7 +502,7 @@ from that run's record. `quality-profile-svg.sh` writes its pictures to
 
 On an existing codebase the probe's
 `=== QUALITY ===` section lists config files that already cover a dimension (a coverage config,
-Dependabot or Renovate, a linter, an OpenAPI document); `--propose --covered` leaves those out of
+Dependabot or Renovate, a linter); `--propose --covered` leaves those out of
 what ignite proposes. Ignite's last step shows the first profile with that list beside it. A
 config file is never a reading, so it marks nothing as met. `quality-profile.sh --verdict` is the one
 yes-or-no answer: exit 0 when every counted `enforce` dimension meets its target with a fresh

@@ -27,6 +27,24 @@ Standard locations (check project for existing pattern):
 - /swagger.yaml
 ```
 
+#### OpenAPI documents per stack
+
+Sparkle's API checks (`scripts/api-spec-lint.sh`, `scripts/api-breaking.sh`) read OpenAPI
+documents that are **files in the repository**, found by their root `openapi: 3.x` or
+`swagger: "2.0"` field, whatever their name. A document that exists only while the service
+runs is invisible to them, and they read `not covered`. Commit the document, and regenerate it
+in the same change as the code it describes:
+
+| Stack | How the document is produced | What to commit |
+|---|---|---|
+| .NET (ASP.NET Core 9+) | `Microsoft.AspNetCore.OpenApi` generates it at run time; adding `Microsoft.Extensions.ApiDescription.Server` generates it at build time, into the app's output directory by default, named after the project file ([Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi#generate-openapi-documents-at-build-time)) | Set `<OpenApiDocumentsDirectory>` to a folder in the repository; `dotnet build` then rewrites the document there |
+| Python (FastAPI) | The app builds it: `app.openapi()` returns the document, and `/openapi.json` serves it ([FastAPI docs](https://fastapi.tiangolo.com/how-to/extending-openapi/)) | Write `app.openapi()` to a JSON file from a small script, and run it whenever a route changes |
+| TypeScript / Node (NestJS) | `@nestjs/swagger`'s `SwaggerModule.createDocument()` builds it; the docs say it can be saved "as a JSON or YAML file" ([NestJS docs](https://docs.nestjs.com/openapi/introduction)) | Save the created document to a file from a script |
+| Any stack, spec-first | The document is written by hand and is the source of truth | The document itself |
+
+How each is kept in step with the code is the open half of ROADMAP.md Phase 91 (spec-versus-code
+drift as a test); until then the Standards Agent's checklist line below reads it.
+
 #### Required Specification Elements
 
 Every endpoint MUST include:
@@ -342,6 +360,30 @@ prism mock openapi.yaml  # Mock server from spec
 prism proxy openapi.yaml http://localhost:3000  # Validate against spec
 ```
 
+## API Design Rules
+
+Ten rules (ROADMAP.md Phase 91). Eight can be read from the OpenAPI document, at least in part, so a linter reads
+them: `templates/spectral-template.yaml`, which `/sparkle:ignite` writes to the project's
+`.spectral.yaml`, and `scripts/api-spec-lint.sh` runs at build Step 7 and Step 10 when
+`interoperability` is on. This section holds what no linter can read.
+
+| # | Rule | The linter checks (rule name) | Still a judgment — the Standards Agent and the reviewer decide |
+|---|------|-------------------------------|-----------------------------------------------------------------|
+| 1 | Predictable endpoints | Lower-case kebab-case paths, `{params}` (`sparkle-path-kebab-case`); no trailing slash or query in a path (`spectral:oas`) | Nouns for resources, the HTTP method for the action (`POST /orders`, not `POST /create-order`); one resource name used the same way across the API |
+| 2 | Version your APIs | A version in every server URL or at the start of every path (`sparkle-api-version`) | When a change needs a new version: any change `scripts/api-breaking.sh` reports at ERR does, unless every client is updated in the same release |
+| 3 | Proper HTTP status codes | Each operation declares a 2xx or 3xx (`operation-success-response`) and a 4xx or `default` (`sparkle-error-response`) | That the code returns the declared codes: `201` with a `Location` for a create, `204` for an empty success, `400` for a bad request, `401` for no credential, `403` for no permission, `404` for an unknown resource, `409` for a conflict, `422` for a valid request the rules refuse, `429` when rate-limited. A test per declared error code (§ Testing Requirements) |
+| 4 | Paginate large responses | A GET returning a JSON array takes a page parameter (`sparkle-list-paginated`) | The server enforces a maximum page size, whatever the client asks for (API4:2023 below) |
+| 5 | Rate-limit sensitive operations | A write declares `429` (`sparkle-rate-limit-response`, a warning) | Which operations are sensitive: sign-in, password reset, token and sign-up routes always are; so is anything that sends email or SMS, costs money, or calls a paid third party. Those need the limit in code, a test that gets `429`, and the rule raised to `error` in `.spectral.yaml` once every write declares it |
+| 6 | Document your API contracts | Descriptions, schemas on every request and response body, examples that match their schema (`sparkle-request-schema`, `sparkle-response-schema`, `spectral:oas`) | That the descriptions say what the operation does and when it fails, not restate its name |
+| 7 | Make critical operations idempotent | A POST takes an `Idempotency-Key` header (`sparkle-idempotency-key`, a warning) | Which operations are critical: a payment, an order, a transfer, anything a retry must not repeat. Those store the key with the result and return the same result for the same key; a test sends one request twice and sees one effect. `PUT` and `DELETE` are idempotent by definition and must behave so |
+| 8 | Validate every input | String parameters carry `maxLength`, `pattern`, `format` or `enum` (`sparkle-string-input-bounded`, a warning) | The server validates every input against the schema itself, and never trusts the document or the client to have done it: a request that breaks the schema gets `400` or `422` before it reaches any logic |
+| 9 | Log important requests | Not readable from a document | `context/observability-checklist.md` (the observability lens): a request ID on every log line, and every write and every refusal logged |
+| 10 | Never trust the client | Not readable from a document | § Security Requirements below (the API security lens) |
+
+A rule set to `warn` never fails the lint; the project raises it to `error` in its own
+`.spectral.yaml` once its judgment is made. Breaking changes between the document HEAD had and
+the phase's are counted by `scripts/api-breaking.sh` (oasdiff) when `api-compatibility` is on.
+
 ## Security Requirements — OWASP API Security Top 10 (2023)
 
 **Pinned standard:** [OWASP API Security Top 10, 2023 edition](https://api-security.owasp.org/editions/2023/en/0x11-t10)
@@ -380,7 +422,8 @@ Before completing API implementation:
 - [ ] Request/response schemas defined with examples
 - [ ] Error responses documented
 - [ ] Authentication requirements documented
-- [ ] OpenAPI spec validates (use `swagger-cli validate`)
+- [ ] OpenAPI spec validates (with `interoperability` on, Spectral's `oas3-schema` rule checks it at Step 7; otherwise a validator such as `swagger-cli validate`)
+- [ ] The judgment half of § API Design Rules is met for every operation the phase adds or changes
 
 ### Testing
 - [ ] Integration tests exist for all endpoints
@@ -392,7 +435,7 @@ Before completing API implementation:
 - [ ] Tests can run in CI/CD pipeline
 
 ### Standards Check Checklist (for the Standards Agent, build Step 8a)
-- [ ] OpenAPI spec matches implementation
+- [ ] OpenAPI spec matches implementation (an agent's reading until ROADMAP.md Phase 91's drift test is built)
 - [ ] No undocumented endpoints
 - [ ] No undocumented parameters or response fields
 - [ ] Tests exercise actual HTTP layer

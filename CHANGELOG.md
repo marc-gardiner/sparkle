@@ -123,6 +123,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.25.0] - 2026-11-07
+
+A project's API is now checked against written design rules by a linter, not only by an agent
+reading a checklist, and a pull request that would break existing API clients is caught by a
+tool. Turn on `interoperability` and Spectral lints the OpenAPI documents against the project's
+own `.spectral.yaml` (ten design rules, written once by ignite); turn on `api-compatibility` and
+oasdiff counts the breaking changes against the version before. Both run every API phase and in
+the generated CI. A missing tool, document or ruleset reads `not covered`, never a pass.
+
+### Added
+
+- **`scripts/api-spec-lint.sh`: interoperability's reading** (ROADMAP.md Phase 91;
+  `docs/quality-programme-design.md` § 42). On a phase `scripts/api-surface.sh` calls API work, it
+  runs `spectral lint --ruleset <the project's .spectral.yaml> --format text --quiet
+  --fail-severity error` over every OpenAPI document in the repository, found by its root
+  `openapi`/`swagger` field rather than its name, and counts the `error` results. Off or n/a, or
+  no API surface, reads `skipped`; no document, no ruleset, no `spectral`, a run that failed, or an
+  exit code that disagrees with the count reads `not covered — <why>`.
+- **`scripts/api-breaking.sh`: api-compatibility's reading.** oasdiff compares each OpenAPI
+  document the phase changed with HEAD's (`oasdiff breaking HEAD:<path> <path>`) and the reading is
+  the ERR-level count. A new or unchanged document is `skipped`; a deleted one is `not covered`.
+- **`templates/spectral-template.yaml`: the ten API design rules as a Spectral ruleset.** It
+  extends `spectral:oas` and adds nine `sparkle-*` rules: kebab-case paths, a version in the server
+  URL or path, a 4xx on every operation, a page parameter on list GETs, schemas on every body, and,
+  as warnings because they rest on a judgment, a `429` on writes, an `Idempotency-Key` on POSTs and
+  bounds on string inputs. Every rule was run with Spectral 6.17.0 against a document that breaks
+  it and one that does not. `/sparkle:ignite` offers it as `.spectral.yaml` when interoperability
+  is on (`context/ignite/quality-topology.md` § 3b); then the project owns it.
+- **The API steps in the generated CI.** `scripts/quality-ci.sh` adds `api-spec-lint` (Spectral
+  pinned at 6.17.0, through npx) and `api-breaking` (oasdiff v1.34.1 against the base branch,
+  failing on ERR) to `project-checks` when either dimension is on; advise adds
+  `continue-on-error: true`. New check **QC10** fails `--check` when the documents or the ruleset on
+  disk differ from the ones the file was written for.
+- **Build Step 7.4d** runs both scripts after build and lint; the verifier returns `api-lint:` and
+  `api-break:` lines, report-only. `scripts/quality-evidence.sh` runs them again at Step 10 for the
+  two evidence lines.
+- **`context/api-rest-requirements.md` § API Design Rules**: the ten rules, what the linter reads of
+  each, and the half no linter can read (which operations are sensitive or critical, the status
+  codes the code must return, server-side validation). **§ OpenAPI documents per stack**: how .NET,
+  FastAPI and NestJS produce a document a script can read, with their docs.
+- `tests/scripts/api-spec-lint.test.sh` and `tests/mutants/api-spec-lint.tsv`.
+
+### Changed
+
+- **interoperability and api-compatibility have checkers**, a count unit, threshold `0` and a
+  per-phase cadence (they were per-pr with none), so `--propose` recommends both for an API.
+- **The probe no longer lists an OpenAPI document as covering api-compatibility.** It would have
+  kept ignite from proposing the dimension for exactly the projects that can be checked. The
+  `surface: api` line stays.
+- `ROADMAP.md` Phase 91 keeps only the spec-versus-code drift test (no deterministic tool for the
+  three supported stacks without running the service) and the OpenLint decision.
+
 ## [19.22.0] - 2026-11-07
 
 Every close now writes down what the task says about Sparkle itself, from records only: a guard

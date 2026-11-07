@@ -491,9 +491,9 @@ mk_probe_out() {
   printf 'Sparkle-PROBE v1\n=== ECOSYSTEM ===\nmanifest: package.json\n=== QUALITY ===\n%s\n=== END ===\n' "$1" > "$P_OUT"
 }
 
-t "covered: an API with an OpenAPI file says api-compatibility is covered, not that it is not yet checkable"
+t "covered: --covered turns a recommended dimension into a covered one, not a not-yet-checkable one"
   run_check --propose api
-  expect_out "#   api-compatibility"
+  expect_out "  - id: api-compatibility"
   run_check --propose api --covered api-compatibility=openapi.yaml
   expect_exit 0
   expect_out "#   api-compatibility — covered outside Sparkle by openapi.yaml"
