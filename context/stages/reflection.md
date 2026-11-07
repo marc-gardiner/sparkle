@@ -31,12 +31,9 @@ what the task set out to do, what happened, and what the next task should do dif
 - Improvements for future
 - Follow-up tasks (if any)
 
-### 6. Evaluate Claude Code Ecosystem
-- **Commands**: Were `/sparkle:ignite`, `/sparkle:spec`, `/sparkle:build` effective for this task?
-- **Workflow**: Was the set of steps the task kept and dropped the right one? Was the PLAN→BUILD→REFLECT sequence appropriate?
-- **Context Files**: Were the context files helpful or missing information?
-- **Tools**: Which tools worked well? Any limitations?
-- **Suggestions**: What could be improved? (Do NOT implement - just document)
+There is no step that rates Sparkle's own commands, context files or tools: nothing read that
+rating. What Sparkle did on the task is listed from records at `/sparkle:close`
+(`scripts/sparkle-findings.sh`).
 
 ## Reflection Template
 
@@ -63,20 +60,6 @@ Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch 
 ## Action Items
 - [Action 1]
 - [Action 2]
-
-## Claude Code Ecosystem Observations
-
-### What Worked Well
-- [Ecosystem component]: [Why it was effective]
-
-### Friction Points
-- [Issue]: [Description of the problem]
-
-### Suggestions for Improvement
-> **Note**: These are suggestions only. Do NOT implement changes.
-
-- [Suggestion 1]: [Rationale]
-- [Suggestion 2]: [Rationale]
 ```
 
 ## Update the Task File
@@ -91,22 +74,7 @@ Mark reflection complete in `.sparkle/tasks/<slug>.md` (on the feature branch) a
 - Successes documented? [YES/NO]
 - Challenges documented? [YES/NO]
 - Lessons extracted? [YES/NO]
-- Ecosystem evaluated? [YES/NO]
 - Reflection doc created? [YES/NO]
 
 → Next: /sparkle:close
 ```
-
-## Ecosystem Evaluation Guidelines
-
-Evaluate these areas:
-
-| Area | Questions to Ask |
-|------|------------------|
-| Commands | Did the commands provide clear guidance? Was anything missing? |
-| Workflow | Was PLAN→BUILD→REFLECT appropriate? Any wasted steps? |
-| Context Files | Were the context files helpful? Any gaps? |
-| Tools | Grep, Glob, Read, Edit - were they sufficient? |
-| Sparkle | Was the per-task file (tasks/<slug>.md) structure adequate? |
-
-**Remember**: Document suggestions but do NOT implement them. Improvements are handled separately.
