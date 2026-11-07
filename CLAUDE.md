@@ -215,6 +215,8 @@ sparkle/
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
+│   ├── sparkle-findings.sh      # what a task says about Sparkle itself, from records, stamped with the version; close commits it beside the close-out, sends nothing (Phase 55)
+│   ├── learned-rules-ratio.sh   # the close-out's learned-rules line: rules by kind, checks landed, rules retired for a check (Phase 88)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its kept report agrees with itself
 │   ├── standards-report-check.sh # does the standards report agree with itself: each lens's Lens results value against its tagged findings, by mode; tags, keys, headings; naming against glossary-lint (Step 8a, commit-guard C8)
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
@@ -253,6 +255,8 @@ sparkle/
 │   ├── lib/deps-dev.sh          # tech-debt-freshness's checker: deps.dev v3 GetPackage's default version, and the major-version comparison; dependency-audit.sh sources it
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
+│   ├── lib/task-records.sh      # a task's Trust Ledger, Guard & Recovery Log and fix-loop logs; capture-facts.sh and sparkle-findings.sh share it
+│   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
 │   ├── lib/metadata-branch.sh   # the metadata branch: its name in HEAD's sparkle-config.md, the commit to read it from, a config key; approved-graph.sh and quality-evidence.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
@@ -397,11 +401,11 @@ When initialized, the plugin creates:
 ├── standards.md          # Guiding principles, code organization, testing patterns, test execution
 ├── architecture.md       # Component structure, system architecture, design/integration patterns, C4
 ├── technology.md         # Tech stack, external services, API, development commands
-├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
+├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by, kind: checkable | judgment)
 ├── design/               # Design decision documents (<slug>-feature-type.md), written by /sparkle:design
 ├── research/             # /sparkle:research options analyses (<work-slug>-*)
 ├── reflection/           # Captures (<slug>-capture.md, from verify) and reflections (<slug>-reflection.md)
-├── completed/            # Completed task close-out docs (<slug>-*.md)
+├── completed/            # Completed task close-out docs (<slug>-*.md), and each task's <slug>-sparkle-findings.md
 └── .local/               # Gitignored advisory cache (never a truth source)
 ```
 
