@@ -2454,7 +2454,8 @@ Decided 2026-11-06 (Marc):
   ([README](https://github.com/CycloneDX/cyclonedx-dotnet)).
 - **D2. Bun stays uncovered.** No tool builds a CycloneDX SBOM from `bun.lock`, so there is no Bun
   row, and sbom-init.md says so under the table. A change to `bun.lock` alone reads
-  `skipped — no dependency change`.
+  `skipped — no dependency change`. (§ 42 changes this: Bun is now a row with no tool, and a
+  change to its lockfile reads `not covered`.)
 
 Further calls:
 
@@ -2510,7 +2511,9 @@ Further calls:
   error, `not generated`. What the Node row's `npm sbom` reads on a Bun project, whose
   `package.json` still matches that row.
 - **Noted, not changed.** A repo with both .NET and TypeScript has two ecosystems; the table's
-  existing rule (one primary; multi-manifest aggregation not built) applies.
+  existing rule (one primary; multi-manifest aggregation not built) applies. (§ 42 builds one
+  SBOM per ecosystem, and one per .NET project, so neither the primary nor the several-solutions
+  refusal is left.)
 - **Fixed with it: the probe's `source_file_count`.** It counted no `.cs` or `.vue` files, so a
   C#-only repo read `source_file_count: 0` and ignite classed it greenfield. It now counts both,
   and skips `bin/` and `obj/`, where a build copies or generates source.
@@ -2661,3 +2664,159 @@ fewer at C7.
 `tests/scripts/quality-ci-verdict.test.sh`, `tests/scripts/commit-guard.test.sh` and
 `tests/scripts/standards-report-check.test.sh` hold the cases (search `BUG-271` and `CR-1`), and
 `tests/mutants/bughunt-2026-11-07.tsv` breaks each rule.
+
+## 42. Every ecosystem in the repo is read (decided 2026-11-07, Wave 3a)
+
+Before this, the verifier built one SBOM from one "primary" manifest, and `sbom-init.md` called
+multi-manifest aggregation "a known gap, not built". A repo with .NET and TypeScript, the common
+case for the stacks Sparkle targets, had one of the two unread, so `scripts/licence-scan.sh`
+passed dependencies it never looked at. With several `.sln` files at the root the verifier built
+no SBOM at all (§ 40).
+
+Decided 2026-11-07 (Marc):
+
+- **D1. One SBOM per ecosystem found, and the scan reads all of them.**
+- **D2. Bun stays not covered.** No tool builds a CycloneDX SBOM from `bun.lock`.
+- **D3. SBOMs are read separately, not merged into one file,** unless reading them separately
+  turned out clearly worse. It did not: the scan already reads a list of components, so a second
+  file is a second `jq` run, and each file keeps its own freshness and its own error. A merge
+  would be a step that could drop or mangle a component, with a merged file whose staleness no
+  file time could show. Kept separate.
+- **D4. One SBOM per folder that holds an ecosystem's manifest, in this PR.** Every such folder
+  gets its own SBOM, built by that ecosystem's tool run in that folder, at a path that mirrors
+  the folder. Same rules as one per ecosystem: every SBOM rebuilt and newer than every changed
+  dependency file; one missing, stale, empty or not CycloneDX for any folder makes the whole
+  reading `not covered`, naming the ecosystem and folder; shared components counted once per
+  ecosystem; the full-read count line unchanged. For npm workspaces, rely on neither answer to
+  whether a root's `npm sbom` lists its members: build per folder and count shared components
+  once. **This replaced the first cut, which named an ecosystem with manifests in several
+  folders `not covered`** (below).
+
+Further calls, not settled by the decision:
+
+- **My call; flagged. The ecosystem id lives in the table.** The Ecosystem column of
+  `context/ignite/sbom-init.md`'s table now carries a backticked id per row (`node`, `python`,
+  `go`, `rust`, `maven`, `gradle`, `ruby`, `php`, `dotnet`, `bun`), and `scripts/lib/licence.sh`
+  reads it with each row's names (`LIC_ECOS`, `licence_eco_of`). The table stays the one list
+  (Lens 1): the scan holds no list of ecosystems. The header the reader requires grows to
+  `| Manifest | Lockfiles | Ecosystem | Tool |`, and a row with no id is refused, so a reshaped
+  table is an error, never a silently unread ecosystem.
+- **My call; flagged. Bun is a row with no tool.** Its Lockfiles cell is `bun.lock` and
+  `bun.lockb` ([Bun docs](https://bun.com/docs/install/lockfile): "`bun install` creates a
+  lockfile called `bun.lock`", and "Bun v1.2 changed the default lockfile format to the
+  text-based `bun.lock`" from the binary `bun.lockb`), and its Tool cell reads `not covered:
+  <why>`, which the reader takes as the reason. **This reverses § 40 D2's second sentence:** a
+  change to `bun.lock` alone used to read `skipped — no dependency change`, which said nothing
+  had changed when a dependency had. It now is a dependency change, and the reading names Bun
+  `not covered`. Fail closed (`docs/guiding-principles.md` Lens 6): a dependency nobody read is
+  not a pass, and `skipped` is a pass for the profile.
+- **My call; flagged. An ecosystem is in the repo when any file its row names is on disk,**
+  tracked, or untracked and not ignored (`git ls-files --cached --others --exclude-standard`,
+  then a file test, so a deleted file does not count). An ignored folder (`node_modules`, `bin`,
+  a vendored tree in `.gitignore`) adds nothing.
+- **My call; flagged. Every SBOM is rebuilt at each dependency change, not only the changed
+  ecosystem's.** Of the two choices this is the one that cannot read a stale SBOM as current. The
+  freshness rule stays § 31's, applied to each file: an SBOM older than any dependency file the
+  phase changed, of any ecosystem, reads `not covered`. With every SBOM rebuilt after the change,
+  a fresh one always passes; one left from an earlier phase, or from a tool that failed this
+  time, is older than the change and is caught. Rebuilding only the changed ecosystem would leave
+  the others' SBOMs from earlier runs, and nothing could tell a current one from a stale one:
+  file times only show that no dependency file was written since, not that the lockfile
+  resolved the same way. The cost is a tool run per ecosystem at each dependency-changing phase.
+- **My call; flagged. .NET has one SBOM per project file and per `packages.config`, so several
+  solutions need no choice.** The tool reads one file, "a .sln, .slnf, .slnx, .csproj, .fsproj,
+  .vbproj, .xsproj, or packages.config file", and "In case you pass a solution, the tool will
+  aggregate all the projects"; given a folder, it looks only for `packages.config` files
+  ([README](https://github.com/CycloneDX/cyclonedx-dotnet)). Building from a solution reads only
+  the projects that solution lists, so a project in no solution would go unread, and with
+  several solutions one had to be picked. One SBOM per project reads every project whatever the
+  solutions say, with no parser. A `packages.config` is its own SBOM too: the README does not say
+  whether a `.csproj` given to the tool reads the `packages.config` beside it, so both are read
+  and the scan counts a shared component once. `-rs` is dropped: each referenced project has its
+  own SBOM. Solutions, `Directory.*.props` and the lockfiles stay dependency files; they trigger
+  the rebuild but are not built from. A repo holding only those (no project file) names
+  `dotnet: no project file or packages.config to build an SBOM from`. The cost is one tool run,
+  with its restore, per project.
+- **Any other ecosystem has one SBOM per folder that holds one of its manifests (D4).** The
+  first cut built one SBOM per ecosystem, in the one folder that held its manifests, and named
+  an ecosystem with manifests in more than one folder (a `web/` and an `e2e/` `package.json`, an
+  npm workspace, a Maven multi-module build, a `docs/requirements.txt` beside a root
+  `pyproject.toml`) `not covered`: whether one run reads the other folders differs by tool and
+  had not been checked per tool. That was safe but left common repos unread. Per-folder replaced
+  it: each folder's own run reads that folder's manifest, whatever the tool does with the
+  others, and anything two runs both list is counted once. The cost is one tool run per folder.
+- **My call; flagged. What adds a folder.** Only a manifest (the table's first column). A
+  lockfile in a folder with no manifest of its ecosystem adds none, as before: no tool in the
+  table is run on a lockfile alone. Its change is still a dependency change, so every SBOM must be
+  rebuilt after it. An ecosystem with lockfiles and no manifest anywhere is still named
+  `<ecosystem>: no manifest to build an SBOM from, only <files>`. A manifest in an ignored folder,
+  or a deleted one, adds no folder, as before (the rule above), and an SBOM left over from a
+  deleted folder is not read.
+- **My call; flagged. npm workspaces: neither answer is relied on.** npm's docs do not say
+  whether `npm sbom` at a workspace root lists its members' packages: the [`npm sbom`
+  page](https://docs.npmjs.com/cli/v11/commands/npm-sbom) says it lists "the dependencies for
+  the current project", and lists the `workspace` and `workspaces` configs without saying what
+  they do to an SBOM. The root and each member get their own SBOM, and a package that two of them
+  list counts once. Run in a member's folder, npm scopes the command to that member: "if your
+  current directory is in a workspace, the `workspace` configuration is implicitly set, and
+  `prefix` is set to the root workspace" ([npm workspaces
+  docs](https://docs.npmjs.com/cli/v11/using-npm/workspaces)).
+- **My call; flagged. A partial read is `not covered` for the whole repo, never met for what
+  was read.** Any ecosystem not read (Bun, lockfiles with no manifest, a missing, stale or
+  non-CycloneDX SBOM for any one folder, or SBOMs listing no component) makes the last line
+  `licence: not covered — <each ecosystem and folder>: <why>; …; read <ecosystem>: <N> violation(s) among <M> component(s)` for each one
+  read, exit 2. That holds even when what was read has a violation: the violation lines are
+  still printed above, and the count is in the text, but the reading is the repo's count, and a
+  partial count is not that number. Met-for-what-was-read was the other choice; it would need a
+  line `scripts/quality-evidence.sh` could read as a count and still carry the gap, and that
+  script reads a count line only in its exact form (it is changed on another branch, so it is
+  not touched here). `not covered` is already what it records with the reason, so the evidence
+  line names every gap and what was read with no change there. Both choices fail the verdict
+  under `enforce`.
+- **My call; flagged. A full read keeps the old last line,** `licence: <N> violation(s) among
+  <M> component(s)`, so the evidence script reads it as before. Which ecosystems were read is on
+  a `read: <ecosystem> — <N> violation(s) among <M> component(s), from <K> SBOM(s)` line per
+  ecosystem above it. The evidence line for a full read does not name them: that needs
+  `quality-evidence.sh` to read a longer count line, which is left to a later change (listed in
+  ROADMAP.md Phase 87 Wave 3a).
+- **My call; flagged. The same component in two SBOMs of one ecosystem counts once** (same
+  ecosystem, group, name, version and licence entries). Two .NET projects sharing a package
+  otherwise count it twice. Across ecosystems a match is not merged: an npm and a NuGet package
+  of the same name are different packages.
+- **My call; flagged. An ecosystem whose SBOMs list no component is named,** as § 31 named an
+  empty SBOM, but per ecosystem, not per file: a .NET project with no package gives an empty SBOM,
+  and that is true, not a tool that read nothing.
+- **My call; flagged. Where they live.** For the repo root,
+  `.sparkle/.local/licence/<ecosystem>.cdx.json`; for any other folder,
+  `.sparkle/.local/licence/<ecosystem>/<the folder's repo path>.cdx.json` (`node/e2e.cdx.json`,
+  `python/docs.cdx.json`); for .NET, `.sparkle/.local/licence/dotnet/<the project's repo
+  path>.cdx.json`. Each mirrors the repo, so two folders cannot write one file: a folder's name
+  gains a fixed suffix under `<ecosystem>/`, and the root's file sits beside that folder, not in
+  it. A missing or stale one is named `<ecosystem> <folder>` (the root's by the ecosystem alone,
+  its path showing which). The old `.sparkle/.local/licence/sbom.cdx.json` is no longer read.
+  The scan reads only the paths it expects, never every file in the folder, so a leftover SBOM of
+  a removed project is not counted.
+- **My call; flagged. The script says what to build; the verifier does not work it out.**
+  `licence-scan.sh --needs-sbom` now prints, after its `sbom: needed` line, one `build:
+  <ecosystem> <folder or file> — <path>` line per SBOM and one `cannot build: <ecosystem>: <why>`
+  line per ecosystem no SBOM can be built for. The verifier builds every `build:` line and reports
+  `sbom: generated`, or `not generated — <ecosystem> <folder or file>: <why>` for each it could
+  not. The same list without paths is `licence-scan.sh --sources`, which needs no `quality.md`
+  and no change.
+- **My call; flagged. Ignite asks no primary.** The Learner Loop runs `--sources`, builds every
+  SBOM into `.sparkle/.local/learning/sbom/`, and pools their direct components into one skill
+  map. A declined tool or a failed command leaves that ecosystem out and the summary names it;
+  only when none is left does the step write nothing. `context/ignite/refresh.md`'s SBOM refresh
+  regenerates them all the same way.
+- **Not confirmed, so not relied on.** That `dotnet-CycloneDX` on a legacy `.csproj` reads its
+  `packages.config` (both are built, so it does not matter). What a Bun project's `package.json`
+  gives `npm sbom` (§ 40; Bun's row names it `not covered` whatever Node reads). Whether `npm sbom`
+  in an npm workspace's root reads its members (each member has its own SBOM, and shared
+  packages count once). Whether a Maven aggregate, a Cargo workspace or a Python tool run at the
+  root reads the other folders (each folder is built on its own instead).
+- **Mutants.** `tests/mutants/multi-sbom.tsv`; the test that must go red is
+  `tests/scripts/licence-scan.test.sh`. Four rows of `licence-scan.tsv` were updated for the
+  lines they break, and `dotnet-sbom.tsv`'s `bun-lock-counted` row was removed: Bun's lockfile is
+  now a dependency file on purpose. Per-folder (D4) replaced `several-folders-read-as-one` with
+  `first-folder-only`, moved two rows' old text, and added `folders-share-one-file`,
+  `folder-unnamed`, `root-not-first` and `lockfile-adds-folder`.

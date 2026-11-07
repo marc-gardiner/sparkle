@@ -32,13 +32,16 @@ below after the fact.
 ## Sparkle Integration
 
 **Reads:**
-- The Discovery probe's `ECOSYSTEM ===` section (`manifest:` lines) — which package
-  manifest(s) exist at the repo root.
+- The Discovery probe's `ECOSYSTEM ===` section (`manifest:` lines) — whether any package
+  manifest exists at all.
+- `scripts/licence-scan.sh --sources` — the SBOMs to build, one per folder that holds an
+  ecosystem's manifest.
 - `.sparkle/product.md` and `.sparkle/architecture.md` — not required, but scanned for an
   existing roadmap item that names a not-yet-adopted dependency (feeds `future_arms`, § 3.5).
 
 **Creates:**
-- `.sparkle/.local/learning/sbom.cdx.json` — generated, never hand-edited.
+- `.sparkle/.local/learning/sbom/` — one SBOM per folder of each ecosystem (and per .NET
+  project), generated, never hand-edited.
 - `.sparkle/.local/learning/toolchain.yaml` — from `templates/toolchain-template.yaml`.
 - `.sparkle/.local/learning/skill-map.yaml` — from `templates/skill-map-template.yaml`.
 - `.sparkle/.local/learning/log/` and `.sparkle/.local/learning/digest/` — created empty
@@ -72,7 +75,7 @@ what this project is actually built from (an SBOM), not a hand-written list —
 that /sparkle:spec, /sparkle:build, and /sparkle:reflect can use later to spot
 which arms a task touches and suggest a hands-on phase.
 
-This step is entirely local: it writes a generated SBOM (sbom.cdx.json), a
+This step is entirely local: it writes generated SBOMs (one per project folder), a
 short hand-kept toolchain file, and the first skill map to
 .sparkle/.local/learning/ — gitignored, never shared, never read by an agent.
 
@@ -88,68 +91,101 @@ If **Y**: continue.
 
 ### Pick the Ecosystem and SBOM Tool
 
-From Discovery's `ECOSYSTEM ===` manifests, map to the ecosystem's own SBOM tool
-(§ 3.2 — "whatever standard tool that ecosystem has"):
+Each ecosystem the repo holds maps to its own SBOM tool (§ 3.2 — "whatever standard tool that
+ecosystem has"):
 
 Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
 
 | Manifest | Lockfiles | Ecosystem | Tool | Run |
 |---|---|---|---|---|
-| `package.json` | `package-lock.json` / `npm-shrinkwrap.json` / `yarn.lock` / `pnpm-lock.yaml` | Node | `npm sbom` (npm ≥9, no install) — else `@cyclonedx/cyclonedx-npm` | `npm sbom --sbom-format cyclonedx --sbom-type application` |
-| `pyproject.toml` / `requirements.txt` / `setup.py` | `poetry.lock` / `uv.lock` / `pdm.lock` | Python | `cyclonedx-py` (`cyclonedx-bom` package) | `cyclonedx-py <mode matching the manifest found> -o sbom.cdx.json` |
-| `go.mod` | `go.sum` | Go | `cyclonedx-gomod` | `cyclonedx-gomod mod -json -output sbom.cdx.json` |
-| `Cargo.toml` | `Cargo.lock` | Rust | `cargo-cyclonedx` | `cargo cyclonedx --format json`, then rename the emitted `<pkg>.cdx.json` |
-| `pom.xml` | — | Java/Maven | `cyclonedx-maven-plugin` (Maven resolves it on the fly, no install step) | `mvn org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom`, then copy `target/bom.json` |
-| `build.gradle` | `gradle.lockfile` | Java/Gradle | `cyclonedx-gradle-plugin` | **Needs a one-time plugin declaration in `build.gradle` this step will not make on its own** (an outward-facing build-file edit is beyond init's remit here) — print the plugin snippet and the doc link, then skip this ecosystem's SBOM for now |
-| `Gemfile` | `Gemfile.lock` | Ruby | `cyclonedx-ruby` | `cyclonedx-ruby -p . -o sbom.cdx.json` |
-| `composer.json` | `composer.lock` | PHP | `cyclonedx-php-composer` | `composer CycloneDX:make-sbom --output-format=JSON --output-file=sbom.cdx.json` |
-| `*.sln` / `*.slnx` / `*.csproj` / `*.fsproj` / `*.vbproj` / `Directory.Packages.props` / `Directory.Build.props` / `Directory.Build.targets` / `packages.config` | `packages.lock.json` / `packages.*.lock.json` | .NET (NuGet) | CycloneDX's .NET tool (`dotnet tool install --global CycloneDX`; runs on .NET 8, 9 and 10) | `dotnet-CycloneDX <file> -o . -F Json -fn sbom.cdx.json`. `<file>` is the one `.sln` or `.slnx` at the repo root. With none, a project file, adding `-rs` to read its project references too: at build Step 7 the changed file's (its own folder, else the nearest above), here the one the human picks as primary. **With several solution files at the root, the verifier does not pick one**: it reports `not generated — several solution files` |
+| `package.json` | `package-lock.json` / `npm-shrinkwrap.json` / `yarn.lock` / `pnpm-lock.yaml` | Node (`node`) | `npm sbom` (npm ≥9, no install) — else `@cyclonedx/cyclonedx-npm` | `npm sbom --sbom-format cyclonedx --sbom-type application` |
+| `pyproject.toml` / `requirements.txt` / `setup.py` | `poetry.lock` / `uv.lock` / `pdm.lock` | Python (`python`) | `cyclonedx-py` (`cyclonedx-bom` package) | `cyclonedx-py <mode matching the manifest found> -o sbom.cdx.json` |
+| `go.mod` | `go.sum` | Go (`go`) | `cyclonedx-gomod` | `cyclonedx-gomod mod -json -output sbom.cdx.json` |
+| `Cargo.toml` | `Cargo.lock` | Rust (`rust`) | `cargo-cyclonedx` | `cargo cyclonedx --format json`, then rename the emitted `<pkg>.cdx.json` |
+| `pom.xml` | — | Java/Maven (`maven`) | `cyclonedx-maven-plugin` (Maven resolves it on the fly, no install step) | `mvn org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom`, then copy `target/bom.json` |
+| `build.gradle` | `gradle.lockfile` | Java/Gradle (`gradle`) | `cyclonedx-gradle-plugin` | **Needs a one-time plugin declaration in `build.gradle` this step will not make on its own** (an outward-facing build-file edit is beyond init's remit here) — print the plugin snippet and the doc link, then skip this ecosystem's SBOM for now |
+| `Gemfile` | `Gemfile.lock` | Ruby (`ruby`) | `cyclonedx-ruby` | `cyclonedx-ruby -p . -o sbom.cdx.json` |
+| `composer.json` | `composer.lock` | PHP (`php`) | `cyclonedx-php-composer` | `composer CycloneDX:make-sbom --output-format=JSON --output-file=sbom.cdx.json` |
+| `*.sln` / `*.slnx` / `*.csproj` / `*.fsproj` / `*.vbproj` / `Directory.Packages.props` / `Directory.Build.props` / `Directory.Build.targets` / `packages.config` | `packages.lock.json` / `packages.*.lock.json` | .NET (NuGet) (`dotnet`) | CycloneDX's .NET tool (`dotnet tool install --global CycloneDX`; runs on .NET 8, 9 and 10) | `dotnet-CycloneDX <file> -o <folder> -F Json -fn <name>`, once per project file (`*.csproj` / `*.fsproj` / `*.vbproj`) and per `packages.config`: `<file>` is the one the `build:` line names, and `<folder>` and `<name>` split the path it names. Solutions are not built from, so several at the root need no choice |
+| — | `bun.lock` / `bun.lockb` | Bun (`bun`) | **None** — not covered: no tool builds a CycloneDX SBOM from Bun's lockfile | — |
 
-**Not covered: Bun.** No tool builds a CycloneDX SBOM from Bun's lockfile, so `bun.lock` is in
-no column and a change to it alone is not a dependency change. A Bun project's `package.json`
-still matches the Node row; what that row's `npm sbom` reads from a Bun project has not been
-checked (`docs/quality-programme-design.md` § 40).
+**Not covered: Bun.** No tool builds a CycloneDX SBOM from Bun's lockfile, so the Bun row has
+no Tool. Its lockfiles are dependency files: a change to one is a dependency change, and
+licence-compliance's reading names Bun `not covered` whenever it runs in a repo that holds one
+([Bun's lockfile docs](https://bun.com/docs/install/lockfile) name `bun.lock`, the text format
+since Bun v1.2, and `bun.lockb`, the binary one before it). A Bun project's `package.json` still
+matches the Node row; what that row's `npm sbom` reads from a Bun project has not been checked
+(`docs/quality-programme-design.md` §§ 40 and 42).
 
 **The .NET names are patterns.** A `*` stands for any run of characters in a file's own name
 (`*.csproj` is every C# project file, `packages.*.lock.json` every per-project lockfile),
 anywhere in the repo; every other name is a literal file name.
 
-**This table is read by more than this step.** `build-verifier-agent` builds a phase's SBOM for
-licence-compliance with the same Tool and Run columns, and `scripts/licence-scan.sh` reads the
-first two columns (through `scripts/lib/licence.sh`): a change to any file named there is a
-dependency change. Keep the backticks and the `| Manifest | Lockfiles |` header; the script
-refuses a table it cannot read (`docs/quality-programme-design.md` § 31).
+**One SBOM per folder, and .NET's per project.** `scripts/licence-scan.sh --sources <repo>`
+lists the SBOMs a repo needs, from this table and the files the repo holds (tracked, or
+untracked and not ignored): one `build: <ecosystem> <folder> — <name>` line per folder that holds
+a manifest of that ecosystem, the tool run in that folder (`.` is the repo root), and for .NET
+one `build: dotnet <file> — <name>` line per project file and `packages.config`, since its tool
+reads one file ([CycloneDX .NET README](https://github.com/CycloneDX/cyclonedx-dotnet): "The
+path to a .sln, .slnf, .slnx, .csproj, .fsproj, .vbproj, .xsproj, or packages.config file").
+The name mirrors the folder, so no two folders write the same file:
 
-**More than one manifest detected** (a polyglot or mono-repo root): ask which one to treat as
-primary —
+| Manifest | SBOM name |
+|---|---|
+| `package.json` (repo root) | `node.cdx.json` |
+| `e2e/package.json` | `node/e2e.cdx.json` |
+| `docs/requirements.txt` | `python/docs.cdx.json` |
+| `src/Api/Api.csproj` | `dotnet/src/Api/Api.csproj.cdx.json` |
 
-```
-Multiple ecosystem manifests found: <list>. Which is primary for the skill map?
-[1/2/...]:
-```
+A lockfile adds no folder: one in a folder with no manifest of its ecosystem gets no SBOM of its
+own (its change is still a dependency change). A manifest in an ignored or deleted folder gets
+none either. `cannot build: <ecosystem>: <why>` is printed for an ecosystem it cannot list: Bun,
+or lockfiles with no manifest anywhere (`docs/quality-programme-design.md` § 42).
 
-Multi-manifest aggregation (one SBOM per package, merged into one skill map) is not built by
-this step — a known gap; note it in the init summary if it applies (`ROADMAP.md` candidate,
-not built here).
+**npm workspaces.** A workspace root and each member folder get an SBOM each. npm's docs do not
+say whether `npm sbom` at a workspace root lists its members' packages: the [`npm sbom`
+page](https://docs.npmjs.com/cli/v11/commands/npm-sbom) says only that it lists "the
+dependencies for the current project", and documents the `workspace` and `workspaces` configs.
+Nothing here relies on either answer: a package that two SBOMs of one ecosystem both list is
+counted once. Run in a member's folder, npm treats that member as the workspace in scope: "if
+your current directory is in a workspace, the `workspace` configuration is implicitly set, and
+`prefix` is set to the root workspace" ([npm workspaces
+docs](https://docs.npmjs.com/cli/v11/using-npm/workspaces)).
 
-**Check tool availability** (`command -v <tool>` or the ecosystem-native equivalent). If
-missing and the ecosystem has an install command (all rows except Gradle), prompt:
+**This table is read by more than this step.** `build-verifier-agent` builds licence-compliance's
+SBOMs with the same Tool and Run columns, one per `build:` line `licence-scan.sh --needs-sbom`
+prints, and `scripts/licence-scan.sh` reads the first four columns (through
+`scripts/lib/licence.sh`): a change to any file named in the first two is a dependency change,
+the first backticked word of the Ecosystem column is the ecosystem's id, and `not covered:` in
+the Tool column is why that ecosystem cannot be read. Keep the backticks and the
+`| Manifest | Lockfiles | Ecosystem | Tool |` header; the script refuses a table it cannot read
+(`docs/quality-programme-design.md` §§ 31 and 42).
+
+**List the SBOMs** with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/licence-scan.sh --sources .` from
+the repo root. Every `build:` line is built; there is no primary to pick. Keep each
+`cannot build:` line for the summary.
+
+**Check tool availability** for each ecosystem with a `build:` line (`command -v <tool>` or the
+ecosystem-native equivalent). If missing and the ecosystem has an install command (all rows
+except Gradle and Bun), prompt:
 
 ```
 <tool> is not installed. Install it now with `<install command>`? [y/N]:
 ```
 
-If **N** or install fails: print the manual install command and skip the rest of this file
-(no `sbom.cdx.json`, no `skill-map.yaml` — nothing partial is written). This is not a hard
-failure of init; it's an unmet dependency for an optional step.
+If **N** or install fails: print the manual install command and leave that ecosystem out. When
+no ecosystem is left, skip the rest of this file (no SBOM, no `skill-map.yaml` — nothing
+partial is written). This is not a hard failure of init; it's an unmet dependency for an
+optional step.
 
-### Generate the SBOM
+### Generate the SBOMs
 
-Run the tool's command from the table above. Write (or move) the result to
-`.sparkle/.local/learning/sbom.cdx.json`, creating the directory tree first.
+For each `build:` line, run the tool's command from the table above, in the folder the line
+names (for .NET, on the file it names). Write (or move) the result to
+`.sparkle/.local/learning/sbom/<name>`, `<name>` being the one the line gives (`node/e2e.cdx.json`
+for an `e2e/` folder), creating the directory tree first.
 
-If the command errors, print the error and skip the rest of this file — same non-fatal
-handling as a missing tool.
+If a command errors, print the error and leave that folder out, as for a missing tool.
 
 ### Toolchain Interview (a handful of entries)
 
@@ -171,8 +207,8 @@ Read `templates/toolchain-template.yaml`, substitute the answers, write to
 
 ### Derive the Skill Map (§ 3.3 — the SBOM-to-skill-area mapping)
 
-1. From `sbom.cdx.json`, take the **direct** components — the root component's `dependsOn`
-   list (CycloneDX's own graph, not a heuristic). Everything else in the SBOM is transitive
+1. From each SBOM under `.sparkle/.local/learning/sbom/`, take the **direct** components — the
+   root component's `dependsOn` list (CycloneDX's own graph, not a heuristic) — and pool them. Everything else in the SBOM is transitive
    and will inherit its arm from whichever direct package pulled it in; it is not listed
    per-component in `skill-map.yaml` (§ 3.3 — arms hold on the order of a dozen, not hundreds).
 
@@ -187,7 +223,7 @@ Read `templates/toolchain-template.yaml`, substitute the answers, write to
    silently assert):
 
    ```
-   Proposed skill map (from sbom.cdx.json's N direct components):
+   Proposed skill map (from N direct components across <ecosystems>):
 
      <arm-id>       <display name>
        components: <pkg>, <pkg>, ...
@@ -231,7 +267,8 @@ Both start empty — Phase 71 Step 1 (`/sparkle:close` writing a log entry) and 
 
 ```
 ✓ Learner Loop set up:
-  .sparkle/.local/learning/sbom.cdx.json     — <N> direct, <M> transitive components
+  .sparkle/.local/learning/sbom/             — <ecosystems>: <N> direct, <M> transitive components
+  not built                                  — <each cannot build: line, a declined tool or a failed command, or none>
   .sparkle/.local/learning/toolchain.yaml    — <N> entries
   .sparkle/.local/learning/skill-map.yaml    — <N> arms
 
@@ -257,10 +294,11 @@ after declining it, re-run `/sparkle:ignite` (that section re-offers it as long 
 
 | Situation | Behavior |
 |---|---|
-| SBOM tool not installed, user declines install | Skip the rest of this file; write nothing |
-| SBOM generation command errors | Print the error; skip the rest of this file; write nothing |
+| SBOM tool not installed, user declines install | Leave that ecosystem out; with none left, skip the rest of this file and write nothing |
+| SBOM generation command errors | Print the error and leave that ecosystem out, as above |
 | Gradle project (`build.gradle`) | Print the one-time plugin snippet and skip; no auto-edit of `build.gradle` |
-| Multiple ecosystem manifests | Ask which is primary; multi-manifest aggregation is a known gap, not built |
+| Several ecosystems, or one ecosystem in several folders | One SBOM per folder (one per project for .NET), as `licence-scan.sh --sources` lists; the skill map pools their direct components |
+| An ecosystem with no SBOM (`cannot build:`, a declined tool, a failed command) | Left out, and named in the summary; the rest still build |
 | User declines the skill-map proposal (`n`) | Discard; `skill-map.yaml` is not written, so `/sparkle:ignite`'s next re-run offers this step again |
 | `product.md`/`architecture.md` missing or has no roadmap hints | `future_arms: {}` — never fabricated |
 

@@ -3481,6 +3481,10 @@ Precondition: Wave 2.
       its own copy is checked against that copy. Same hole as the budget, another file
       (`docs/quality-programme-design.md` § 39 "Not fixed here"); read it from `origin/HEAD` the
       same way (Marc, 2026-11-07).
+- [ ] **The evidence line names the ecosystems a full read covered.** A partial read already
+      names each ecosystem read and not read; a full read's line is the bare count, because
+      `scripts/quality-evidence.sh` reads a count line only in its exact form (§ 42). Let it read
+      `licence: <N> violation(s) among <M> component(s) — read: <ecosystems>` and carry the list.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 

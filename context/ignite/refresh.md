@@ -103,13 +103,15 @@ to `context/ignite/ignite-flow.md § Git Environment Detection`) when
 `.sparkle/.local/learning/skill-map.yaml` does not exist — a project that never opted into the
 Learner Loop (`context/ignite/sbom-init.md`) is unaffected.
 
-**1. Regenerate the SBOM.** Re-run the same ecosystem tool `context/ignite/sbom-init.md § Pick the Ecosystem and SBOM Tool`
-would pick for this project's manifest, overwriting
-`.sparkle/.local/learning/sbom.cdx.json`. If the tool is missing or the command errors, report
-`Learner Loop: SBOM refresh skipped (<reason>)` in the refresh summary and stop here — leave
-`skill-map.yaml` untouched rather than diffing against a stale or partial SBOM.
+**1. Regenerate the SBOMs.** Re-run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/licence-scan.sh --sources .`
+and, for each `build:` line, the tool `context/ignite/sbom-init.md § Pick the Ecosystem and SBOM Tool`
+names for that ecosystem, run in the folder the line names, overwriting
+`.sparkle/.local/learning/sbom/<name>`. If any tool is missing or any command errors, report
+`Learner Loop: SBOM refresh skipped (<ecosystem> <folder or file>: <reason>)`
+in the refresh summary and stop here — leave `skill-map.yaml` untouched rather than diffing
+against a stale or partial set of SBOMs.
 
-**2. Diff direct components.** Take the refreshed SBOM's direct-dependency list (the root
+**2. Diff direct components.** Take the refreshed SBOMs' pooled direct-dependency list (the root
 component's `dependsOn` graph, same as `context/ignite/sbom-init.md § Derive the Skill Map` describes) and
 compare it against the union of every arm's `components:` list in `skill-map.yaml`:
 
@@ -138,7 +140,7 @@ compare it against the union of every arm's `components:` list in `skill-map.yam
   an arm changes what the human is being taught to justify and shouldn't happen without them
   seeing it").
 
-**3. Update `as_of`** in both `sbom.cdx.json`'s refresh (implicit, it's regenerated) and
+**3. Update `as_of`** in both the SBOMs' refresh (implicit, they're regenerated) and
 `skill-map.yaml` to today's date, then write.
 
 **4. Add to the refresh summary**:
