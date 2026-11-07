@@ -502,14 +502,14 @@ Valid JSON header; required fields per node type; `id` matches the type prefix; 
 | `invest.s-oversized` | More than 7 scenes (usually two stories in a coat) | warn |
 | `invest.t-no-adversarial` | No adversarial scene and no `contrasts_with` to one | warn |
 
-**SPIDR** (when to split a story). Four of five dimensions have a structural check.
+**SPIDR** (when to split a story). Mike Cohn's five ways to split a story: Spike, Paths, Interfaces, Data, Rules ([source](https://www.mountaingoatsoftware.com/blog/five-simple-but-powerful-ways-to-split-user-stories)). Four of the five have a structural check. S, the spike (what the team must learn before it can size the story), needs the prose, so only the on-demand `nsm assess --spidr` looks at it.
 
 | Dimension | Fires when |
 |---|---|
-| P — performance | Scene's rules include a quantitative one |
-| I — interface | Scene's object depends on other objects |
+| P — paths | A scene leads to 2 or more scenes in the same story, so the user can go more than one way |
+| I — interfaces | Scene's object depends on other objects |
 | D — data | Scene has more than 3 preconditions |
-| R — rules | Scene has more than 2 rules in effect |
+| R — rules | Scene has more than 2 rules in effect, or one with a measurable bound (`escalation_threshold`) |
 
 Story-level result: **one** dimension = inform, **two** = warn (split, or keep it and write why in `decision_log`), **three or more** = **block** (split it).
 
@@ -538,7 +538,7 @@ Universe: plausible        Genre: product-spec
 --- Pass 2: Reference Resolution ---    Pass 2: PASS
 --- Pass 3: Semantic Graph ---
    [INFO] story.first-week-with-plausible  [scenes]
-          story triggers 1 SPIDR dimension (P) — splitting opportunity; no action required
+          story triggers 1 SPIDR dimension (R) — splitting opportunity; no action required
    [INFO] universe.plausible  [instrumentation]
           telemetry coverage: 0/17 outcomes instrumented (0%)
 Pass 3: PASS
@@ -1999,7 +1999,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Self-model** | Story Complete's own universe: the product specified with itself |
 | **Slug** | A short readable ID such as `fix-login-button` |
 | **Sparkle profile** | How far each chosen quality dimension is from its target, from the newest readings. In the trust package and `/sparkle:go status` |
-| **SPIDR** | Story-splitting dimensions: Performance, Interface, Data, Rules (and Split candidate) |
+| **SPIDR** | Mike Cohn's five ways to split a story: Spike, Paths, Interfaces, Data, Rules |
 | **Story** | Story Complete: an ordered sequence of scenes forming one journey |
 | **Scout** | Sparkle's helper that reads the code a request touches, measures it, and splits the work into session-sized tasks for you to approve |
 | **Subagent** | A focused AI helper Sparkle starts for one job |
