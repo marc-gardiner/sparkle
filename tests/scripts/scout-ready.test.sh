@@ -331,13 +331,13 @@ r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny, one file; design: no op
 F="$r/.sparkle/roadmap/feat.md"
 run_guard --root "$r" "$F"
 expect_exit 0
-expect_row a-task "a-task	ready	task	-	-	-	-	-	-	spec,design"
+expect_row a-task "a-task	ready	task	-	-	-	-	-	-	spec,design	-"
 
 t "X2: a task that drops nothing shows - in the dropped column"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[]')")
 F="$r/.sparkle/roadmap/feat.md"
 run_guard --root "$r" "$F"
-expect_row a-task "a-task	ready	spec	-	-	-	-	-	-	-"
+expect_row a-task "a-task	ready	spec	-	-	-	-	-	-	-	-"
 
 t "X3: a graph written before the step list (no dropped field) still reads: entry spec, - in the column"
 r=$(mk_graph_repo)
@@ -345,16 +345,16 @@ F="$r/.sparkle/roadmap/feat.md"
 grep -v '^    dropped:' "$F" > "$F.tmp" && mv "$F.tmp" "$F"
 run_guard --root "$r" "$F"
 expect_exit 0
-expect_row a-task "a-task	ready	spec	-	-	-	-	-	-	-"
+expect_row a-task "a-task	ready	spec	-	-	-	-	-	-	-	-"
 
 t "X4: blocked and done rows carry the dropped column too"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny]')" "$(entry_d b-task '[a-task]' '[spec: tiny; verify: nothing a user sees]')")
 F="$r/.sparkle/roadmap/feat.md"
 run_guard --root "$r" "$F"
-expect_row b-task "b-task	blocked	task	a-task	-	-	-	-	-	spec,verify"
+expect_row b-task "b-task	blocked	task	a-task	-	-	-	-	-	spec,verify	-"
 close_out "$r" a-task
 run_guard --root "$r" "$F"
-expect_row a-task "a-task	done	task	-	-	-	-	-	-	spec"
+expect_row a-task "a-task	done	task	-	-	-	-	-	-	spec	-"
 
 t "X5: a task that dropped both spec and verify is at close once its code is committed, with no capture"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny; verify: nothing a user sees]')")
@@ -475,3 +475,175 @@ t "BUG-201: a quoted blocked_by entry names the task it quotes"
   close_out "$r" a-task
   run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
   expect_out "b-task	ready	"
+
+# --- the PR's checks, on an in-progress row (ROADMAP.md Phase 93) -------------------------
+# Nothing here reaches GitHub. `gh` is a stub first on PATH: it logs its arguments to GH_LOG,
+# prints GH_OUT (the rows the real call's --jq turns gh's JSON into: "<bucket><tab><name>")
+# and GH_ERR on stderr, and exits GH_RC.
+
+GH_STUB=$(mktemp -d "$TEST_TMP/ghstub.XXXXXX")
+GH_LOG="$TEST_TMP/gh.log"
+cat > "$GH_STUB/gh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$GH_LOG"
+[ -z "${GH_OUT:-}" ] || printf '%s\n' "$GH_OUT"
+[ -z "${GH_ERR:-}" ] || printf '%s\n' "$GH_ERR" >&2
+exit "${GH_RC:-0}"
+STUB
+chmod +x "$GH_STUB/gh"
+
+# NO_GH — a PATH holding only wrappers for the tools scout-ready.sh runs, so no `gh` is on
+# it on any machine (on Linux runners gh sits in /usr/bin beside bash and git).
+NO_GH=$(mktemp -d "$TEST_TMP/nogh.XXXXXX")
+BASH_BIN=$(command -v bash)
+for tool in git awk sed grep tr cut dirname cat; do
+  printf '#!%s\nexec "%s" "$@"\n' "$BASH_BIN" "$(command -v "$tool")" > "$NO_GH/$tool"
+  chmod +x "$NO_GH/$tool"
+done
+
+# run_gh <out> <err> <rc> <guard args>... — runs the plan view with --checks and the stub gh.
+run_gh() {
+  local o="$1" e="$2" c="$3"; shift 3
+  : > "$GH_LOG"
+  OUTPUT=$(GH_LOG="$GH_LOG" GH_OUT="$o" GH_ERR="$e" GH_RC="$c" PATH="$GH_STUB:$PATH" bash "$GUARD" --checks "$@" 2>&1)
+  STATUS=$?
+}
+
+# expect_checks <slug> <value> — the row's eleventh column, exactly.
+expect_checks() {
+  local got
+  got=$(row "$1" | awk -F'\t' '{ print $11 }')
+  if [ "$got" = "$2" ]; then _ok; else _no "expected checks: $2"; printf '        got: %s\n' "$got"; fi
+}
+
+# expect_gh_calls <n> — how many times the stub ran.
+expect_gh_calls() {
+  local got
+  got=$(grep -c . "$GH_LOG" 2>/dev/null)
+  if [ "${got:-0}" = "$1" ]; then _ok; else _no "expected $1 gh call(s), got ${got:-0}"; fi
+}
+
+# mk_pr_repo — a graph repo with a remote and task/a-task in progress.
+mk_pr_repo() {
+  local rr
+  rr=$(mk_graph_repo)
+  git -C "$rr" remote add origin https://example.invalid/sparkle-test.git
+  on_branch "$rr" task/a-task src/a.txt "change"
+  printf '%s' "$rr"
+}
+
+TAB=$'\t'
+r=$(mk_pr_repo)
+F="$r/.sparkle/roadmap/feat.md"
+
+t "K1: every check passed (one skipped) reads passing, as the row's last column"
+run_gh "pass${TAB}tests
+pass${TAB}lint
+skipping${TAB}deploy" "" 0 --root "$r" "$F"
+expect_exit 0
+expect_checks a-task "passing"
+expect_out "a-task	in-progress	task	-	task/a-task	Sparkle Test	verify	-	-	spec	passing"
+t "K1: gh was asked once, for the task's branch, with the JSON fields"
+expect_gh_calls 1
+expect_out_log=$(cat "$GH_LOG")
+case "$expect_out_log" in "pr checks task/a-task --json name,bucket --jq "*) _ok ;; *) _no "gh args: $expect_out_log" ;; esac
+
+t "K1 control: a check that was only skipped is not a pass"
+run_gh "skipping${TAB}deploy" "" 0 --root "$r" "$F"
+expect_checks a-task "unknown — every check was skipped"
+expect_no_out "passing"
+
+t "K2: failed checks are named, a cancelled one marked, in gh's order"
+run_gh "fail${TAB}lint
+pass${TAB}build
+pending${TAB}e2e
+cancel${TAB}deploy
+fail${TAB}tests
+fail${TAB}lint" "" 1 --root "$r" "$F"
+expect_checks a-task "failing: lint, deploy (cancelled), tests"
+
+t "K2 control: a cancelled check alone is failing, never passing"
+run_gh "pass${TAB}build
+cancel${TAB}deploy" "" 1 --root "$r" "$F"
+expect_checks a-task "failing: deploy (cancelled)"
+
+t "K3: a check still running, none failed, reads pending"
+run_gh "pass${TAB}build
+pending${TAB}tests" "" 8 --root "$r" "$F"
+expect_checks a-task "pending"
+
+t "K3 control: the same rows with every check passed read passing"
+run_gh "pass${TAB}build
+pass${TAB}tests" "" 0 --root "$r" "$F"
+expect_checks a-task "passing"
+
+t "K4: no PR for the branch shows -, not unknown"
+run_gh "" 'no pull requests found for branch "task/a-task"' 1 --root "$r" "$F"
+expect_checks a-task "-"
+expect_no_out "unknown"
+
+t "K4 control: a repository with no remote shows - and never asks gh"
+r2=$(mk_graph_repo)
+on_branch "$r2" task/a-task src/a.txt "change"
+run_gh "pass${TAB}build" "" 0 --root "$r2" "$r2/.sparkle/roadmap/feat.md"
+expect_checks a-task "-"
+expect_gh_calls 0
+
+t "K5: no gh on PATH reads unknown, and the plan view still answers"
+OUTPUT=$(PATH="$NO_GH" "$BASH_BIN" "$GUARD" --checks --root "$r" "$F" 2>&1); STATUS=$?
+expect_exit 0
+expect_checks a-task "unknown — gh not found"
+expect_out "next	-"
+
+t "K5 control: with the stub gh on PATH the same repo is read"
+run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
+expect_checks a-task "passing"
+
+t "K6: a gh failure reads unknown with gh's first line, never passing"
+run_gh "" "error connecting to api.github.com
+check your internet connection" 1 --root "$r" "$F"
+expect_checks a-task "unknown — gh failed (exit 1): error connecting to api.github.com"
+
+t "K6 control: gh's exit 4 reads not logged in"
+run_gh "" "To get started with GitHub CLI, please run:  gh auth login" 4 --root "$r" "$F"
+expect_checks a-task "unknown — gh not logged in"
+
+t "K7: gh succeeding with nothing to say is not passing"
+run_gh "" "" 0 --root "$r" "$F"
+expect_checks a-task "unknown — no checks reported"
+run_gh "" "no checks reported on the 'task/a-task' branch" 1 --root "$r" "$F"
+expect_checks a-task "unknown — no checks reported"
+
+t "K8: a bucket this script does not know is unknown, not passing"
+run_gh "pass${TAB}build
+neutral${TAB}lint" "" 0 --root "$r" "$F"
+expect_checks a-task "unknown — gh gave a bucket this script does not know: neutral"
+
+t "K8 control: a known bucket's failure still wins over an unknown one"
+run_gh "neutral${TAB}lint
+fail${TAB}tests" "" 1 --root "$r" "$F"
+expect_checks a-task "failing: tests"
+
+t "K9: a branch only on origin is asked about by its own name, without origin/"
+on_branch "$r" task/c-task .sparkle/tasks/c-task.md "# c-task"
+git -C "$r" update-ref refs/remotes/origin/task/c-task task/c-task
+git -C "$r" branch -q -D task/c-task
+run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
+expect_checks c-task "passing"
+if grep -q '^pr checks task/c-task ' "$GH_LOG"; then _ok; else _no "gh not asked about task/c-task: $(cat "$GH_LOG")"; fi
+
+t "K9 control: rows not in progress carry - and gh is asked only about in-progress ones"
+expect_checks b-task "-"
+expect_checks d-task "-"
+expect_gh_calls 2
+
+t "K10: without --checks gh is never asked and the column is -"
+: > "$GH_LOG"
+OUTPUT=$(GH_LOG="$GH_LOG" GH_OUT="pass${TAB}build" PATH="$GH_STUB:$PATH" bash "$GUARD" --root "$r" "$F" 2>&1); STATUS=$?
+expect_exit 0
+expect_checks a-task "-"
+expect_gh_calls 0
+
+t "K10 control: the same run with --checks asks gh"
+run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
+expect_checks a-task "passing"

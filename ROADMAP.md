@@ -3797,9 +3797,6 @@ background watcher (`context/subagent-dispatch.md` forbids polling; the human ru
 after pushing, or uses `/loop`). It is one Tier 0 fact on an in-progress task's row in the plan view (restated 2026-10-30,
 Phase 97) and a route into the existing Iron Law fix loop.
 
-- [ ] **Report the PR's check state in `/sparkle:go`.** One read-only line: passing, failing (which
-      checks), or pending. Read from the PR of the task's branch and shown on the task's row from
-      `scripts/scout-ready.sh`, so the fact has one source.
 - [ ] **Route a failure into the existing fix loop, capped at three attempts.** Each attempt cites
       the failing check and its log evidence and records a root cause first, under the same
       investigation guard as Steps 6-8. Same cap as every other bounded loop in the build.
