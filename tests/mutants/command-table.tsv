@@ -5,6 +5,6 @@ command-without-row-ignored	scripts/command-table-check.sh	[ -n "${SEEN[$name]:-
 row-without-command-ignored	scripts/command-table-check.sh	if [ -z "${DESC[$name]+x}" ]; then	if false; then	tests/scripts/command-table-check
 duplicate-row-ignored	scripts/command-table-check.sh	[ "${SEEN[$name]}" -le 1 ] ||	true ||	tests/scripts/command-table-check
 empty-table-passes	scripts/command-table-check.sh	[ "$nrows" -gt 0 ] || {	true || {	tests/scripts/command-table-check
-crlf-not-stripped-from-table	scripts/command-table-check.sh	done < <(tr -d '\r' < "$DOC" | awk '	done < <(cat "$DOC" | awk '	tests/scripts/command-table-check	only:linux
+crlf-not-stripped-from-table	scripts/command-table-check.sh	done < <(tr -d '\r' < "$DOC" | awk -F'|' '	done < <(cat "$DOC" | awk -F'|' '	tests/scripts/command-table-check	only:linux
 table-section-never-ends	scripts/command-table-check.sh	on && /^#/ { exit }	on && /^#ZZ/ { exit }	tests/scripts/command-table-check
 moved-to-stub-exempted	scripts/command-table-check.sh	[ -n "${SEEN[$name]:-}" ] || report	[ -n "${SEEN[$name]:-}" ] || [[ "${DESC[$name]}" == "Moved to "* ]] || report	tests/scripts/command-table-check
