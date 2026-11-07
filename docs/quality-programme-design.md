@@ -2634,6 +2634,15 @@ Decided 2026-11-07 (Marc):
   file is a second `jq` run, and each file keeps its own freshness and its own error. A merge
   would be a step that could drop or mangle a component, with a merged file whose staleness no
   file time could show. Kept separate.
+- **D4. One SBOM per folder that holds an ecosystem's manifest, in this PR.** Every such folder
+  gets its own SBOM, built by that ecosystem's tool run in that folder, at a path that mirrors
+  the folder. Same rules as one per ecosystem: every SBOM rebuilt and newer than every changed
+  dependency file; one missing, stale, empty or not CycloneDX for any folder makes the whole
+  reading `not covered`, naming the ecosystem and folder; shared components counted once per
+  ecosystem; the full-read count line unchanged. For npm workspaces, rely on neither answer to
+  whether a root's `npm sbom` lists its members: build per folder and count shared components
+  once. **This replaced the first cut, which named an ecosystem with manifests in several
+  folders `not covered`** (below).
 
 Further calls, not settled by the decision:
 
@@ -2680,20 +2689,34 @@ Further calls, not settled by the decision:
   the rebuild but are not built from. A repo holding only those (no project file) names
   `dotnet: no project file or packages.config to build an SBOM from`. The cost is one tool run,
   with its restore, per project.
-- **My call; flagged. Any other ecosystem has one SBOM, built in the one folder that holds its
-  manifests.** When its manifests sit in more than one folder (a `web/` and an `e2e/`
-  `package.json`, an npm workspace, a Maven multi-module build, a `docs/requirements.txt`
-  beside a root `pyproject.toml`), the scan names it: `<ecosystem>: manifests in N folders (…),
-  and one SBOM per ecosystem reads one`. Whether one run reads the others differs by tool (a
-  Maven aggregate does, a nested Go module does not) and has not been checked per tool, so the
-  scan does not assume it. **This makes those repos `not covered` where they used to pass
-  silently on one folder's SBOM.** That was a pass for dependencies nobody read; it is now named.
-  ROADMAP.md Phase 87 Wave 3a carries the follow-up: per tool, read the workspace or aggregate,
-  or build one SBOM per folder. An ecosystem with a lockfile and no manifest is named too.
+- **Any other ecosystem has one SBOM per folder that holds one of its manifests (D4).** The
+  first cut built one SBOM per ecosystem, in the one folder that held its manifests, and named
+  an ecosystem with manifests in more than one folder (a `web/` and an `e2e/` `package.json`, an
+  npm workspace, a Maven multi-module build, a `docs/requirements.txt` beside a root
+  `pyproject.toml`) `not covered`: whether one run reads the other folders differs by tool and
+  had not been checked per tool. That was safe but left common repos unread. Per-folder replaced
+  it: each folder's own run reads that folder's manifest, whatever the tool does with the
+  others, and anything two runs both list is counted once. The cost is one tool run per folder.
+- **My call; flagged. What adds a folder.** Only a manifest (the table's first column). A
+  lockfile in a folder with no manifest of its ecosystem adds none, as before: no tool in the
+  table is run on a lockfile alone. Its change is still a dependency change, so every SBOM must be
+  rebuilt after it. An ecosystem with lockfiles and no manifest anywhere is still named
+  `<ecosystem>: no manifest to build an SBOM from, only <files>`. A manifest in an ignored folder,
+  or a deleted one, adds no folder, as before (the rule above), and an SBOM left over from a
+  deleted folder is not read.
+- **My call; flagged. npm workspaces: neither answer is relied on.** npm's docs do not say
+  whether `npm sbom` at a workspace root lists its members' packages: the [`npm sbom`
+  page](https://docs.npmjs.com/cli/v11/commands/npm-sbom) says it lists "the dependencies for
+  the current project", and lists the `workspace` and `workspaces` configs without saying what
+  they do to an SBOM. The root and each member get their own SBOM, and a package that two of them
+  list counts once. Run in a member's folder, npm scopes the command to that member: "if your
+  current directory is in a workspace, the `workspace` configuration is implicitly set, and
+  `prefix` is set to the root workspace" ([npm workspaces
+  docs](https://docs.npmjs.com/cli/v11/using-npm/workspaces)).
 - **My call; flagged. A partial read is `not covered` for the whole repo, never met for what
-  was read.** Any ecosystem not read (Bun, several folders, a missing, stale or non-CycloneDX
-  SBOM, or SBOMs listing no component) makes the last line `licence: not covered — <each
-  ecosystem>: <why>; …; read <ecosystem>: <N> violation(s) among <M> component(s)` for each one
+  was read.** Any ecosystem not read (Bun, lockfiles with no manifest, a missing, stale or
+  non-CycloneDX SBOM for any one folder, or SBOMs listing no component) makes the last line
+  `licence: not covered — <each ecosystem and folder>: <why>; …; read <ecosystem>: <N> violation(s) among <M> component(s)` for each one
   read, exit 2. That holds even when what was read has a violation: the violation lines are
   still printed above, and the count is in the text, but the reading is the repo's count, and a
   partial count is not that number. Met-for-what-was-read was the other choice; it would need a
@@ -2715,9 +2738,14 @@ Further calls, not settled by the decision:
 - **My call; flagged. An ecosystem whose SBOMs list no component is named,** as § 31 named an
   empty SBOM, but per ecosystem, not per file: a .NET project with no package gives an empty SBOM,
   and that is true, not a tool that read nothing.
-- **My call; flagged. Where they live.** `.sparkle/.local/licence/<ecosystem>.cdx.json`, and for
-  .NET `.sparkle/.local/licence/dotnet/<the project's repo path>.cdx.json`, which mirrors the
-  repo and so cannot collide. The old `.sparkle/.local/licence/sbom.cdx.json` is no longer read.
+- **My call; flagged. Where they live.** For the repo root,
+  `.sparkle/.local/licence/<ecosystem>.cdx.json`; for any other folder,
+  `.sparkle/.local/licence/<ecosystem>/<the folder's repo path>.cdx.json` (`node/e2e.cdx.json`,
+  `python/docs.cdx.json`); for .NET, `.sparkle/.local/licence/dotnet/<the project's repo
+  path>.cdx.json`. Each mirrors the repo, so two folders cannot write one file: a folder's name
+  gains a fixed suffix under `<ecosystem>/`, and the root's file sits beside that folder, not in
+  it. A missing or stale one is named `<ecosystem> <folder>` (the root's by the ecosystem alone,
+  its path showing which). The old `.sparkle/.local/licence/sbom.cdx.json` is no longer read.
   The scan reads only the paths it expects, never every file in the folder, so a leftover SBOM of
   a removed project is not counted.
 - **My call; flagged. The script says what to build; the verifier does not work it out.**
@@ -2735,9 +2763,12 @@ Further calls, not settled by the decision:
 - **Not confirmed, so not relied on.** That `dotnet-CycloneDX` on a legacy `.csproj` reads its
   `packages.config` (both are built, so it does not matter). What a Bun project's `package.json`
   gives `npm sbom` (§ 40; Bun's row names it `not covered` whatever Node reads). Whether `npm sbom`
-  in an npm workspace's root reads its members (the scan names a workspace as manifests in
-  several folders instead).
+  in an npm workspace's root reads its members (each member has its own SBOM, and shared
+  packages count once). Whether a Maven aggregate, a Cargo workspace or a Python tool run at the
+  root reads the other folders (each folder is built on its own instead).
 - **Mutants.** `tests/mutants/multi-sbom.tsv`; the test that must go red is
   `tests/scripts/licence-scan.test.sh`. Four rows of `licence-scan.tsv` were updated for the
   lines they break, and `dotnet-sbom.tsv`'s `bun-lock-counted` row was removed: Bun's lockfile is
-  now a dependency file on purpose.
+  now a dependency file on purpose. Per-folder (D4) replaced `several-folders-read-as-one` with
+  `first-folder-only`, moved two rows' old text, and added `folders-share-one-file`,
+  `folder-unnamed`, `root-not-first` and `lockfile-adds-folder`.

@@ -6,8 +6,8 @@
 # scripts/quality-evidence.sh reads by running the scan itself.
 #
 # Each scan case is a fresh repo R with `.sparkle/.local/` ignored, as /sparkle:ignite sets a
-# project up, a quality.md Q outside it, and an SBOM per ecosystem written where the verifier
-# writes it (§ 42: one per ecosystem, one per project for .NET).
+# project up, a quality.md Q outside it, and its SBOMs written where the verifier writes them
+# (§ 42: one per folder that holds an ecosystem's manifest, one per project for .NET).
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -45,7 +45,7 @@ lid() { printf '[{"license":{"id":"%s"}}]' "$1"; }
 lexpr() { printf '[{"expression":"%s"}]' "$1"; }
 
 # sbom_at <name> <component>... -- writes R's SBOM <name> under the SBOM folder (node.cdx.json,
-# dotnet/src/Api/Api.csproj.cdx.json), after the change it describes.
+# node/e2e.cdx.json, dotnet/src/Api/Api.csproj.cdx.json), after the change it describes.
 sbom_at() {
   local IFS=, f="$R/$SBOM_DIR/$1"
   shift
@@ -209,7 +209,7 @@ t "a lockfile change, and a manifest in a subfolder, are dependency changes"
   mk_r; mk_q "$ALLOW"
   mkdir -p "$R/svc"; printf '[package]\n' > "$R/svc/Cargo.toml"
   sbom "$(comp a "$(lid MIT)")"
-  sbom_at rust.cdx.json "$(comp b "$(lid MIT)")"
+  sbom_at rust/svc.cdx.json "$(comp b "$(lid MIT)")"
   run_scan
   expect_out "licence: 0 violation(s) among 2 component(s)"
 
@@ -410,27 +410,158 @@ t ".NET: a packages.config is its own SBOM; central package files alone give not
   run_scan --needs-sbom
   expect_out "cannot build: dotnet: no project file or packages.config to build an SBOM from"
 
-t "manifests of one ecosystem in two folders are named, never read as one; in one subfolder, the SBOM is built there"
-  R=$(mk_repo); mk_q "$ALLOW"
+# --- one ecosystem in several folders: one SBOM per folder (§ 42) ----------------------
+# mk_rn -- R, a repo with two committed Node folders, web/ and e2e/, and no root manifest.
+WEB=node/web.cdx.json E2E=node/e2e.cdx.json
+mk_rn() {
+  R=$(mk_repo)
   printf '.sparkle/.local/\n' > "$R/.gitignore"
   mkdir -p "$R/web" "$R/e2e"
-  printf '{}\n' > "$R/web/package.json"; printf '{}\n' > "$R/e2e/package.json"
+  printf '{"name":"web"}\n' > "$R/web/package.json"; printf '{"name":"e2e"}\n' > "$R/e2e/package.json"
+  git -C "$R" add -A && git -C "$R" commit -qm deps
+}
+# top -- R as git names it (the scan prints paths under it).
+top() { git -C "$R" rev-parse --show-toplevel; }
+# web_changed -- a dependency change in web/ only.
+web_changed() { printf '{"name":"web","dependencies":{"x":"1"}}\n' > "$R/web/package.json"; }
+
+t "two Node folders: one SBOM per folder, each at a path that mirrors it"
+  mk_rn; mk_q "$ALLOW"; web_changed
   run_scan --needs-sbom
-  expect_out "cannot build: node: manifests in 2 folders (e2e, web), and one SBOM per ecosystem reads one"
-  expect_no_out "
-build: node"
+  expect_out "build: node e2e — $(top)/$SBOM_DIR/$E2E
+build: node web — $(top)/$SBOM_DIR/$WEB"
+  expect_no_out "cannot build"
+  run_cmd bash "$SCAN" --sources "$R"
+  expect_out "build: node e2e — $E2E
+build: node web — $WEB"
+
+t "two Node folders: a licence only one folder's SBOM lists breaks the allow-list; both allowed pass"
+  mk_rn; mk_q "$ALLOW"; web_changed
+  sbom_at "$WEB" "$(comp left-pad "$(lid MIT)")"
+  sbom_at "$E2E" "$(comp copyleft "$(lid GPL-3.0-only)")"
+  run_scan
+  expect_exit 1
+  expect_out "violation: copyleft@1.0.0 — GPL-3.0-only is not on the allow-list"
+  expect_out "read: node — 1 violation(s) among 2 component(s), from 2 SBOM(s)"
+  expect_out "licence: 1 violation(s) among 2 component(s)"
+  sbom_at "$E2E" "$(comp playwright "$(lid Apache-2.0)")"
+  run_scan
+  expect_exit 0
+  expect_out "licence: 0 violation(s) among 2 component(s)"
+
+t "two Node folders: one folder's SBOM missing is named by its folder; built, the reading passes"
+  mk_rn; mk_q "$ALLOW"; web_changed
+  sbom_at "$WEB" "$(comp left-pad "$(lid MIT)")"
+  run_scan
+  expect_exit 2
+  expect_out "licence: not covered — node e2e: no SBOM at $SBOM_DIR/$E2E; read node: 0 violation(s) among 1 component(s)"
+  expect_no_out "node web:"
+  sbom_at "$E2E" "$(comp playwright "$(lid Apache-2.0)")"
+  run_scan
+  expect_exit 0
+
+t "two Node folders: a folder whose manifest did not change still needs a fresh SBOM, named by its folder"
+  mk_rn; mk_q "$ALLOW"
+  sbom_at "$WEB" "$(comp left-pad "$(lid MIT)")"
+  touch -d '2001-01-01 00:00:00' "$R/$SBOM_DIR/$WEB"
+  printf '{"name":"e2e","dependencies":{"x":"1"}}\n' > "$R/e2e/package.json"
+  sbom_at "$E2E" "$(comp playwright "$(lid Apache-2.0)")"
+  run_scan
+  expect_exit 2
+  expect_out "licence: not covered — node web: the SBOM at $SBOM_DIR/$WEB is older than e2e/package.json"
+  expect_no_out "node e2e:"
+  sbom_at "$WEB" "$(comp left-pad "$(lid MIT)")"
+  run_scan
+  expect_exit 0
+
+t "two Node folders: an SBOM at the root's path is not read for either folder"
+  mk_rn; mk_q "$ALLOW"; web_changed
   sbom "$(comp left-pad "$(lid MIT)")"
   run_scan
   expect_exit 2
-  expect_out "licence: not covered — node: manifests in 2 folders (e2e, web)"
+  expect_out "licence: not covered — node e2e: no SBOM at $SBOM_DIR/$E2E; node web: no SBOM at $SBOM_DIR/$WEB"
+
+t "a workspace root and its member: the root's SBOM listing the member's packages too counts each once"
+  mk_r; mk_q "$ALLOW"
+  printf '{"name":"app","workspaces":["packages/a"]}\n' > "$R/package.json"
+  mkdir -p "$R/packages/a"; printf '{"name":"a","dependencies":{"x":"1"}}\n' > "$R/packages/a/package.json"
+  run_scan --needs-sbom
+  expect_out "build: node . — $(top)/$SBOM_DIR/node.cdx.json
+build: node packages/a — $(top)/$SBOM_DIR/node/packages/a.cdx.json"
+  sbom "$(comp left-pad "$(lid MIT)")" "$(comp x "$(lid MIT)")"
+  sbom_at node/packages/a.cdx.json "$(comp x "$(lid MIT)")"
+  run_scan
+  expect_exit 0
+  expect_out "read: node — 0 violation(s) among 2 component(s), from 2 SBOM(s)"
+  sbom_at node/packages/a.cdx.json "$(comp y "$(lid MIT)")"
+  run_scan
+  expect_out "licence: 0 violation(s) among 3 component(s)"
+
+t "Python at the root and in docs/: each folder its own SBOM, and docs/ alone can break the allow-list"
+  R=$(mk_repo); mk_q "$ALLOW"
+  printf '.sparkle/.local/\n' > "$R/.gitignore"
+  mkdir -p "$R/docs"
+  printf '[project]\nname = "app"\n' > "$R/pyproject.toml"; printf 'sphinx\n' > "$R/docs/requirements.txt"
+  run_scan --needs-sbom
+  expect_out "build: python . — $(top)/$SBOM_DIR/python.cdx.json
+build: python docs — $(top)/$SBOM_DIR/python/docs.cdx.json"
+  sbom_at python.cdx.json "$(comp requests "$(lid Apache-2.0)")"
+  sbom_at python/docs.cdx.json "$(comp gpl-theme "$(lid GPL-3.0-only)")"
+  run_scan
+  expect_exit 1
+  expect_out "violation: gpl-theme@1.0.0 — GPL-3.0-only is not on the allow-list"
+  expect_out "read: python — 1 violation(s) among 2 component(s), from 2 SBOM(s)"
+  sbom_at python/docs.cdx.json "$(comp sphinx "$(lid MIT)")"
+  run_scan
+  expect_exit 0
+  rm "$R/$SBOM_DIR/python/docs.cdx.json"
+  run_scan
+  expect_exit 2
+  expect_out "licence: not covered — python docs: no SBOM at $SBOM_DIR/python/docs.cdx.json"
+
+t "one subfolder: its SBOM is built there, at the path that mirrors it, not at the root's"
   R=$(mk_repo); mk_q "$ALLOW"
   printf '.sparkle/.local/\n' > "$R/.gitignore"
   mkdir -p "$R/web"; printf '{}\n' > "$R/web/package.json"; printf 'x\n' > "$R/web/yarn.lock"
   run_scan --needs-sbom
-  expect_out "build: node web — "
+  expect_out "build: node web — $(top)/$SBOM_DIR/$WEB"
+  sbom "$(comp left-pad "$(lid MIT)")"
+  run_scan
+  expect_exit 2
+  expect_out "licence: not covered — node web: no SBOM at $SBOM_DIR/$WEB"
+  sbom_at "$WEB" "$(comp left-pad "$(lid MIT)")"
+  run_scan
+  expect_exit 0
+
+t "a lockfile in a folder with no manifest builds nothing there, but its change still needs every SBOM rebuilt"
+  mk_r; mk_q "$ALLOW"
+  mkdir -p "$R/tools"; printf 'lock\n' > "$R/tools/yarn.lock"
+  run_scan --needs-sbom
+  expect_out "sbom: needed — tools/yarn.lock changed"
+  expect_out "build: node . — "
+  expect_no_out "build: node tools"
+  sbom "$(comp left-pad "$(lid MIT)")"
+  touch -d '2001-01-01 00:00:00' "$R/$SBOM_REL"
+  run_scan
+  expect_exit 2
+  expect_out "licence: not covered — node: the SBOM at $SBOM_REL is older than tools/yarn.lock"
   sbom "$(comp left-pad "$(lid MIT)")"
   run_scan
   expect_exit 0
+
+t "a deleted folder builds no SBOM, and one left over from it is not read; while it is there, it is"
+  mk_rn; mk_q "$ALLOW"; web_changed
+  sbom_at "$WEB" "$(comp left-pad "$(lid MIT)")"
+  sbom_at "$E2E" "$(comp copyleft "$(lid GPL-3.0-only)")"
+  run_scan
+  expect_exit 1
+  git -C "$R" rm -q e2e/package.json
+  run_scan --needs-sbom
+  expect_no_out "build: node e2e"
+  sbom_at "$WEB" "$(comp left-pad "$(lid MIT)")"
+  run_scan
+  expect_exit 0
+  expect_out "licence: 0 violation(s) among 1 component(s)"
 
 t "a lockfile with no manifest is named; a manifest beside it builds"
   R=$(mk_repo); mk_q "$ALLOW"
