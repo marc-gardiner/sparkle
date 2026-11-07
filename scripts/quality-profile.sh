@@ -287,10 +287,10 @@ looser() {
 # or weekly dimension, from its reading on the sparkle-readings branch, judged as of --as-of.
 # Sets the caller's variables, as the per-phase branch below does.
 sched_state() {
-  local id="$1" lthr lres date age lim
+  local id="$1" rthr rres date age lim
   if [ -z "${SREAL[$id]+x}" ]; then state=hollow note="${SNOTE[$id]}"; return; fi
-  IFS=$'\x1f' read -r meas lthr lres from date <<< "${SREAL[$id]}"
-  [ "$lthr" = "$thr" ] || flags+=("threshold-was:$lthr")
+  IFS=$'\x1f' read -r meas rthr rres from date <<< "${SREAL[$id]}"
+  [ "$rthr" = "$thr" ] || flags+=("threshold-was:$rthr")
   lim=$(readings_stale_after "$REGISTRY" "${CAD[$id]}") \
     || die "the registry's stale_after block has no ${CAD[$id]} row — run scripts/quality-registry-check.sh"
   lim="${lim%%$'\t'*}"
@@ -299,7 +299,7 @@ sched_state() {
     state=hollow note="stale: read $date, $age day(s) before $AS_OF; a ${CAD[$id]} reading counts for $lim"
     return
   fi
-  dist=$(distance "$meas" "$thr" "$unit" "$dir" "$lres")
+  dist=$(distance "$meas" "$thr" "$unit" "$dir" "$rres")
   if [ "$dist" = ERR ]; then dist=- state=hollow note="the reading '$meas' is not a number"
   elif [ "$dist" = 1.00 ]; then state=met
   else state=below; fi

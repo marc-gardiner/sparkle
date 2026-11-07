@@ -153,6 +153,24 @@ t "bad line: a line on the branch that cannot be read fails the profile (exit 1)
   expect_exit 1
   expect_out "is not a full commit id"
 
+t "bad line: a line for another dimension in a dimension's file fails the profile too"
+  head_b=$(git -C "$b" rev-parse HEAD)
+  blob=$(printf '2026-11-05\tr1\t%s\ttech-debt-freshness | advise | scripts/lib/deps-dev.sh | 0 | 0 | pass\n' "$head_b" | git -C "$b" hash-object -w --stdin)
+  tree=$(printf '100644 blob %s\tsupply-chain.tsv\n' "$blob" | git -C "$b" mktree)
+  tree=$(printf '040000 tree %s\treadings\n' "$tree" | git -C "$b" mktree)
+  git -C "$b" update-ref refs/heads/sparkle-readings "$(git -C "$b" commit-tree "$tree" -m wrong-id)"
+  OUTPUT=$(cd "$b" && bash "$QP" --ref main --rows --as-of 2026-11-07 2>&1); STATUS=$?
+  expect_exit 1
+  expect_out "the line is for tech-debt-freshness"
+
+t "release: a chosen release dimension reads hollow, and needs no --as-of"
+  rr=$(mk_repo release); mkdir -p "$rr/.sparkle"
+  printf '# Q\n\n```yaml\ndimensions:\n  - id: capacity-scalability\n    mode: advise\n```\n' > "$rr/.sparkle/quality.md"
+  OUTPUT=$(cd "$rr" && bash "$QP" --ref HEAD --rows 2>&1); STATUS=$?
+  expect_exit 0
+  expect_row "dimension${TAB}performs-and-scales${TAB}capacity-scalability${TAB}advise${TAB}hollow"
+  expect_out "no release reading"
+
 # ---------------------------------------------------------------------------
 # QT11: enforce on a scheduled dimension needs the generated workflow that records it
 # ---------------------------------------------------------------------------
@@ -254,6 +272,13 @@ t "QC1: a weekly file nothing asks for"
   expect_exit 1
   expect_out "QC1 files     $WEEKLY: no enforce or advise dimension runs weekly"
   rm -f "$P/$WEEKLY"
+
+t "QC1: a sparkle-quality file for a cadence Sparkle never generates"
+  cp "$P/$NIGHTLY" "$P/.github/workflows/sparkle-quality-release.yml"
+  in_proj bash "$CI_SH" --check
+  expect_exit 1
+  expect_out "sparkle-quality-release.yml: Sparkle generates no file for that cadence"
+  rm -f "$P/.github/workflows/sparkle-quality-release.yml"
 
 t "QC8: a verdict step without --as-of"
   sed -i 's/ --as-of "$(date -u +%Y-%m-%d)"//' "$P/$PERPR"; rehash "$P/$PERPR"

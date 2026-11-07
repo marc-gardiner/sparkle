@@ -394,10 +394,9 @@ fi
 if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then
   QT11_ADV="set it to advise (reported, never blocks) or off"
   ci_out=$(bash "$SCRIPT_DIR/quality-ci.sh" --check ${FILE:+--quality "$FILE"} 2>&1 < /dev/null); ci_rc=$?
-  ci_first=$(printf '%s
-' "$ci_out" | tr -d '' | grep -m 1 -E '^FAIL|^quality-ci:' | sed 's/^FAIL  //')
+  ci_first=$(printf '%s\n' "$ci_out" | tr -d '\r' | grep -m 1 -E '^FAIL|^quality-ci:' | sed 's/^FAIL  //')
   for id in "${SCHED_ENF[@]}"; do
-    cad="${CAD_OF[$id]:-${REG_CAD[$id]}}"
+    cad=${CAD_OF[$id]:-${REG_CAD[$id]}}
     wf=".github/workflows/sparkle-quality-$cad.yml"
     case "$cad" in
       nightly|weekly) ;;
@@ -406,7 +405,7 @@ if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then
     esac
     if [ ! -f "$wf" ]; then
       fail "QT11 scheduled $id: mode is enforce at $cad, and there is no $wf to run it and record its reading — run scripts/quality-ci.sh to generate it, or $QT11_ADV"
-    elif ! tr -d '' < "$wf" | grep -qF "#   runs: $id ("; then
+    elif ! tr -d '\r' < "$wf" | grep -qF "#   runs: $id ("; then
       fail "QT11 scheduled $id: mode is enforce at $cad, and $wf does not run it: Sparkle has no script that reads $id on a schedule yet, so no reading would be recorded — $QT11_ADV"
     elif [ "$ci_rc" != 0 ]; then
       fail "QT11 scheduled $id: mode is enforce at $cad, and scripts/quality-ci.sh --check does not pass, so the workflow that records it is not the one this topology asks for (${ci_first:-exit $ci_rc}) — run scripts/quality-ci.sh again, or $QT11_ADV"

@@ -6,8 +6,8 @@
 # The generator writes .github/workflows/sparkle-quality-per-pr.yml. Its one job,
 # project-checks, runs what /sparkle:build Step 7 runs: the project's own test, build and lint
 # commands. A dimension set to enforce or advise at a CI cadence is listed in the file as
-# "not covered", with every checker the registry names for it, until item 1b runs checkers in
-# CI. The header names the source and a hash of the effective topology, and a hash of the rest
+# "not covered", with every checker the registry names for it, unless a scheduled file runs it
+# (item 1b; those files are tests/scripts/readings-branch.test.sh's). The header names the source and a hash of the effective topology, and a hash of the rest
 # of the file, so the validator (--check) can tell a stale file from a hand-edited one.
 #
 # Every case runs against the REAL registry and taxonomy: accessibility (per-pr, two checkers),

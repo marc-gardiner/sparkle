@@ -1,10 +1,10 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b item 1a: each break switches off one rule scripts/quality-ci.sh enforces (QC1-QC7 of --check, the usage refusals, which dimensions it sends to CI, its two hashes, the command blocks) or the --effective cadence column it reads; the named test must go red.
-qc1-stray-file-ignored	scripts/quality-ci.sh	    || fail "QC1 files     $g: no dimension	    || true "QC1 files     $g: no dimension	tests/scripts/quality-ci
+qc1-stray-file-ignored	scripts/quality-ci.sh	      [ ! -f "$f" ] || fail "QC1 files     $f: no enforce or advise	      [ ! -f "$f" ] || true "QC1 files     $f: no enforce or advise	tests/scripts/quality-ci
 qc1-missing-file-passes	scripts/quality-ci.sh	  fail "QC1 files     $F not found	  true "QC1 files     $F not found	tests/scripts/quality-ci
-qc2-header-ignored	scripts/quality-ci.sh	    fail "QC2 header	    true "QC2 header	tests/scripts/quality-ci
+qc2-header-ignored	scripts/quality-ci.sh	    fail "QC2 header    $F	    true "QC2 header    $F	tests/scripts/quality-ci
 qc2-marker-not-read	scripts/quality-ci.sh	if [ "$first" != "$MARKER" ] || [ -z "$th" ]	if false || [ -z "$th" ]	tests/scripts/quality-ci
-qc3-hand-edit-ignored	scripts/quality-ci.sh	      || fail "QC3 edited	      || true "QC3 edited	tests/scripts/quality-ci
-qc4-stale-ignored	scripts/quality-ci.sh	      || fail "QC4 stale	      || true "QC4 stale	tests/scripts/quality-ci
+qc3-hand-edit-ignored	scripts/quality-ci.sh	      || fail "QC3 edited    $F	      || true "QC3 edited    $F	tests/scripts/quality-ci
+qc4-stale-ignored	scripts/quality-ci.sh	      || fail "QC4 stale     the topology changed since $F	      || true "QC4 stale     the topology changed since $F	tests/scripts/quality-ci
 qc5-unknown-ignored	scripts/quality-ci.sh	      || fail "QC5 unknown	      || true "QC5 unknown	tests/scripts/quality-ci
 qc5-registry-not-read	scripts/quality-ci.sh	    for c in "${cs[@]}"; do ALL_CHK[$c]=1; done	    true	tests/scripts/quality-ci
 qc6-dimension-ignored	scripts/quality-ci.sh	      fail "QC6 missing   $id is	      true "QC6 missing   $id is	tests/scripts/quality-ci
