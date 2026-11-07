@@ -963,7 +963,7 @@ Ask an AI to "just build it" and it forgets earlier decisions, loses track of wh
 - **Claude Code only.** The plugin loader, hooks, and marketplace are Claude Code's own.
 - **Tests-first does not prove the tests are good.** It proves they exist and failed first. The adversarial verifier's mutation checks close part of that gap.
 - **Choosing what to build leans on model judgment.** The gates around *running code* rest on something that actually ran. The gates that size a task or judge a spec mostly do not yet.
-- **CI checks POSIX only.** A Windows-only break can stay hidden until someone runs the suite under Git Bash.
+- **CI runs the whole suite on Linux only.** On Windows each pull request runs a subset; the whole suite runs there only when started by hand, so a Windows-only break elsewhere can stay hidden until then.
 
 ### Five ideas to know before you start
 
@@ -1933,7 +1933,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | Story Complete signatures | `nsm-ratify` records them. Checking them is disabled |
 | Hosted validation | Shelved. Validation is local plus CI |
 | Warn handling in the gate | The gate is binary. A spec WARN passes as "PASS with warnings". A distinct WARN state is on the roadmap |
-| Platform | Claude Code only for Sparkle. CI tests POSIX only |
+| Platform | Claude Code only for Sparkle. CI runs the whole suite on Linux, a subset on Windows |
 | Model judgment | The gates that run code rest on something that ran. Sizing a task and judging a spec still lean on the model |
 | Quality dimensions | A registry of 53 dimensions; a project picks its own in `.sparkle/quality.md` (14 enforced and 3 advised by default). Many dimensions have no checker yet, so they cannot be set to `enforce`. The 2026-09-30 assessment that started this is `docs/quality-dimensions-coverage.md` |
 
