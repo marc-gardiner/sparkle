@@ -3466,9 +3466,12 @@ Precondition: Wave 2.
       (§ 28), so the script could read the last standards report of the phase directly and drop
       the model's copy. The report check it waited for is built (19.8.0,
       `docs/quality-programme-design.md` § 32), so the line it reads agrees with the findings.
-- [ ] **Readings that change without a commit, `nightly`.** A dependency audit as a reading, not
-      an agent's note (known vulnerabilities by severity, and how many versions behind latest).
-      A tech-debt reading as a trend (the TODO/FIXME count, files over the size limit).
+- [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
+      shrinking": the TODO/FIXME count and the files over the size limit, read as a trend. Its
+      first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`
+      (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
+      dimension's checker today; the trend adds its own. It waits for Wave 3b item 1b, which
+      gives a nightly reading a home.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 
@@ -3487,7 +3490,12 @@ and writes the workflow only after a human says yes (§ 18). Drift and parity ar
       and `context/wcag-criteria.md`), so 1b would build CI machinery with nothing to run. The
       generated file keeps its "not covered" lines. **Reopen when** the first CI-cadence
       dimension gets a script checker, and design 1b against that checker
-      (`docs/quality-programme-design.md` § 17). The plan, when it reopens: one job per
+      (`docs/quality-programme-design.md` § 17). **That condition is met (19.17.0, § 38):**
+      `scripts/dependency-audit.sh` reads supply-chain and tech-debt-freshness, both `nightly`,
+      from one OSV-Scanner run, and prints their evidence lines without storing them. 1b decides
+      where a scheduled reading is kept (§ 9: a readings file on the metadata branch) and how
+      the profile reads it; until then QT11 refuses `enforce` on a scheduled dimension, and 1b
+      removes QT11 when it lands. The plan, when it reopens: one job per
       `enforce` or `advise` dimension at a CI cadence, each calling the same script or project
       command the build already runs; the "not covered" lines go. First settle how a checker
       runs from CI: Sparkle at the pinned version on the runner (settled 2026-11-06: a second

@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-37; § 28 keeps the report and § 32 checks it). What
+the At a glance table below (§§ 14-38; § 28 keeps the report and § 32 checks it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -54,6 +54,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 35 | Latency, read from a declared command (Wave 3a, decided 2026-11-06) | The verifier runs `scripts/latency-apdex.sh` at Step 7 on an API phase: the command `technology.md` declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and Step 10 recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ 35) |
 | 36 | Diff coverage per phase (Wave 3a, decided 2026-11-06) | With `diff-coverage` on, Step 7's test command is the project's coverage command, run through `scripts/diff-coverage.sh`, which reads its LCOV or Cobertura report against the phase's changed lines and keeps the reading; the evidence line reads it from there. A ratio, default 0.8, off by default (§ 36) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
+| 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refuses `enforce` on a scheduled dimension until Wave 3b item 1b gives its readings a home (§ 38) |
 
 ---
 
@@ -1078,7 +1079,9 @@ Decided 2026-11-05 (Marc):
   chosen. *Why:* "at target and fresh" means what it says; a spoke the data cannot fill is not
   met. Today QT8 refuses `enforce` on every dimension with no checker, and every human-attested
   and every scheduled dimension in the registry has none, so the only way to meet this case
-  now is a `cadence:` override on an enforced per-phase dimension.
+  now is a `cadence:` override on an enforced per-phase dimension. *Since 19.17.0* supply-chain
+  and tech-debt-freshness have a checker (§ 38), and QT11 refuses `enforce` on any dimension the
+  registry schedules, so the same still holds until Wave 3b item 1b gives scheduled readings a home.
 - **D3. What it prints.** Only its own lines, never the table. One line per counted dimension
   that fails, in registry order, tab-separated: `FAIL`, family, id, state, distance, note. Then
   one closing line: `quality-profile: does not sparkle — …` (exit 1) or `quality-profile:
@@ -2222,3 +2225,132 @@ Further calls, not settled by the item:
 - **My call; flagged.** The `<REVERT>` rows in `tests/mutants/naming-one-setting.tsv` need
   `--base e8cf8f3` (main before this change). The registry's default line reads the same as fourteen others, so one line
   cannot be broken by itself; putting the whole file back is the break.
+
+## 38. The dependency audit, nightly (decided 2026-11-06, Wave 3a)
+
+The dependency-audit half of Wave 3a's "Readings that change without a commit": two registry
+dimensions, both `cadence: nightly`, that had no checker. `supply-chain` asks "Are its
+dependencies free of known vulnerabilities?"; `tech-debt-freshness` asks "Are dependencies
+current, and is known debt shrinking?", and this reads its first half only. The TODO/FIXME
+trend is still its own ROADMAP item. Built in 19.17.0 as `scripts/dependency-audit.sh`.
+
+Decided 2026-11-06 (Marc):
+
+- **D1. OSV-Scanner reads the project's lockfiles.** Marc's first answer was OSV-Scanner over the
+  CycloneDX SBOM the verifier builds for licences (§ 31). He changed it the same day: no tool
+  builds a CycloneDX SBOM from Bun's `bun.lock`, and OSV-Scanner reads the lockfiles itself. Its
+  [supported lockfiles](https://google.github.io/osv-scanner/supported-languages-and-lockfiles/)
+  include, for JavaScript, `bun.lock`, `package-lock.json`, `pnpm-lock.yaml` and `yarn.lock`, and
+  for .NET, `deps.json`, `packages.config` and `packages.lock.json`. No SBOM is read, and the
+  verifier's SBOM step (`licence-scan.sh --needs-sbom`) is not involved.
+- **D2. One run serves both dimensions.** `osv-scanner scan source --format json --all-packages
+  -r <repo>`. "The `--all-packages` flag can be used to output all packages in JSON format"
+  ([usage](https://google.github.io/osv-scanner/usage/)), so the same JSON carries the
+  vulnerabilities and the package list freshness needs. Its shape is the
+  [output page](https://google.github.io/osv-scanner/output/)'s sample: `results[].source`, then
+  `results[].packages[]`, each with `package` {`name`, `version`, `ecosystem`} and `groups[]`.
+  Exit codes from the same page: 0 packages and no vulnerability, 1 packages and vulnerabilities,
+  127 a general error, 128 no packages found.
+- **D3. The supply-chain reading is a count of vulnerability groups at or above the standard's
+  severity.** Unit `count`, threshold `0`, direction `lower`. The bar is `min-severity=<low |
+  medium | high | critical>` in supply-chain's standard, `high` by default, read through
+  `quality-topology-check.sh --standard`. The bands are the
+  [CVSS v3.1 rating scale](https://www.first.org/cvss/v3.1/specification-document) (Table 14):
+  Low 0.1-3.9, Medium 4.0-6.9, High 7.0-8.9, Critical 9.0-10.0, so the bars are 0.1, 4.0, 7.0
+  and 9.0.
+- **D4. Freshness asks deps.dev, for npm and NuGet only.** Marc narrowed the ecosystems on
+  2026-11-06 to the stack Sparkle's first real user runs (.NET with NuGet; TypeScript, Node and
+  Vue, with Bun, on npm). For each npm or NuGet package OSV-Scanner lists, deps.dev v3 GetPackage
+  (`GET https://api.deps.dev/v3/systems/{system}/packages/{name}`, the name percent-encoded;
+  [docs](https://docs.deps.dev/api/v3/)) names the version marked `isDefault`, "the version that
+  is installed when no version is specified". The reading is the count of packages whose major
+  version is below the default's: unit `count`, threshold `0`, direction `lower`. Every other
+  ecosystem is not counted, on one line naming how many packages and which ecosystems. The
+  ecosystem strings are OSV's, `npm` and `NuGet` ([OSV schema](https://ossf.github.io/osv-schema/));
+  deps.dev normalizes NuGet names "by lowercasing", so the name asked is lowercased. "Use of the
+  deps.dev API is subject to the Google API Terms of Service."
+- **D5. Missing tool, unreachable database or service, no lockfile: `not covered — <why>`.**
+  Never `skipped`, never a pass (§ 7: security fails closed). Each says what to do: the install
+  command, or the lockfile to commit.
+- **D6. Nothing is stored, and nothing runs it on a schedule.** The script prints its evidence
+  lines in § 14's shape (`<id> | <mode> | <checker> | <measured> | <threshold> | <result>`) and
+  writes nothing. Where a scheduled reading is kept is decided with Wave 3b item 1b, the nightly
+  workflow, which this checker reopens. Until then it is run by hand.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** Two checker paths, not one. The registry allows one dimension per
+  checker path (§ 3; `quality-registry-check.sh` Q7), so the script cannot be both dimensions'
+  checker. It is supply-chain's; tech-debt-freshness names `scripts/lib/deps-dev.sh`, the file
+  that holds the deps.dev call and the major-version rule, which the script sources. Two scripts
+  would have run OSV-Scanner twice for one package list.
+- **My call; flagged.** The scheduled-reading trap is closed by a new rule, QT11: a dimension
+  the *registry* runs `nightly`, `weekly` or `release` may not be `enforce`d, whatever cadence
+  `quality.md` gives it. Without it, QT8 would now allow `enforce` (both have a checker), the
+  profile would count the dimension hollow ("no scheduled readings file yet", § 22), and
+  `--verdict` would fail every run until 1b lands. `advise` is allowed: it is drawn, never
+  counted (§ 22 D4) and never blocks (§ 5). The registry's cadence, not the effective one, so a
+  `cadence: per-phase` override does not get round it: nothing reads these per phase either.
+  A per-phase dimension a project moves to `nightly` is still allowed, as § 25 D2 already
+  accepted. 1b removes QT11.
+- **My call; flagged.** Off or `n/a` runs nothing. With both off, no lockfile's package list goes
+  to OSV or deps.dev; a project sends it only once it turns a dimension on.
+- **My call; flagged.** `-r <repo>` rather than one `-L` per lockfile. OSV-Scanner then decides
+  which lockfiles it reads, so supply-chain covers every ecosystem it supports, the fail-closed
+  direction for a security reading, and it skips what `.gitignore` ignores (its `--no-ignore`
+  flag turns that off,
+  [source](https://github.com/google/osv-scanner/blob/main/cmd/osv-scanner/scan/source/command.go)),
+  so a local `node_modules` is not read.
+- **My call; flagged.** Severity comes from `groups[].max_severity`, not the OSV records.
+  `severity[].score` in an OSV record is a CVSS *vector string*
+  ([schema](https://ossf.github.io/osv-schema/)), and turning a vector into a base score would be
+  a CVSS calculator of our own. OSV-Scanner computes it: `max_severity` is the highest base score
+  across the group's records (CVSS v2, v3.0, v3.1 or v4), printed with one decimal, or empty when
+  none carries a vector
+  ([source](https://github.com/google/osv-scanner/blob/main/internal/grouper/build.go),
+  `calculateMaxSeverities`). The output page's sample does not show the field; the source does,
+  so the major version is pinned (OSV-Scanner 2) and checked: `osv-scanner --version` must
+  print major version 2, or the line reads `not covered`.
+- **My call; flagged.** A group, not a record, is one vulnerability: OSV-Scanner groups records
+  that alias each other, so a CVE with a GHSA twin counts once. One group in one
+  package@version that several lockfiles list counts once.
+- **My call; flagged.** A group with no CVSS score counts (§ 7: fail closed). It is shown as
+  `no CVSS score: counted, as a security reading fails closed`. This may count advisories that
+  only carry an ecosystem's own severity; the line says so, and the human can see which.
+- **My call; flagged.** A manifest OSV-Scanner cannot read is named. It reads lockfiles, not
+  manifests, so a `.csproj`, `.fsproj` or `.vbproj` with no `packages.lock.json` or
+  `packages.config` beside it, or a `package.json` with no `bun.lock`, `package-lock.json`,
+  `pnpm-lock.yaml` or `yarn.lock` in its folder or above (a workspace's root lockfile covers its
+  packages), would otherwise read as a project with nothing vulnerable. supply-chain reads `not
+  covered`, naming the first such file and the fix. For NuGet the fix is to set
+  `RestorePackagesWithLockFile` to `true`, after which "NuGet restore will generate a lock file
+  (`packages.lock.json`) at the project root directory"
+  ([Microsoft](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files),
+  § Enabling the lock file). Freshness is not a security dimension, so it fails open: it names
+  the file on a `not counted:` line and counts the rest. `deps.json` is not looked for, as it is
+  a build output; files under `node_modules/` and ignored files are skipped.
+- **My call; flagged.** "Semver-shaped" is an optional `v`, then two to four dot-separated whole
+  numbers, then an optional `-pre` or `+build` suffix. Four numbers because NuGet versions may
+  carry a fourth (Revision). The major version is the first number, so `0.9` against `1.2` is one
+  behind. A version that is not that shape (a git hash, a tag) is named and not counted, as is
+  a package deps.dev does not know (HTTP 404, a private package) or one with no default version.
+- **My call; flagged.** deps.dev unreachable (curl failed), an HTTP error other than 404, or an
+  answer that is not its JSON makes the whole freshness reading `not covered`, not the one
+  package: a reading that silently skipped every package it could not ask would undercount.
+  Every package checked but none counted (all in other ecosystems, say) is also `not covered`.
+- **My call; flagged.** No test seam in the script. The tests put stub `osv-scanner` and `curl`
+  commands first on PATH, so no environment variable or flag can point the script at another
+  service. curl's timeout is 30 seconds per request.
+- **My call; flagged.** Exit codes: 0 when every dimension that is on passes (or none is on), 1
+  when one fails, 2 when one that is on is not covered, or on a usage error, as
+  `licence-scan.sh` does.
+- **My call; flagged.** supply-chain's `min-severity=` is checked by the script, not by a new QT
+  rule: a standard that names none, or names it twice, reads `not covered`. QT11 already stops
+  `enforce`, so a bad standard only ever reports.
+- **Not done.** `context/ignite/sbom-init.md` has no .NET or Bun row; that is a separate PR, and
+  nothing here reads an SBOM. supply-chain's `applies_when` stays `[always]`; § 31 suggested the
+  `dependencies` surface, which can wait for 1b, when the dimension is first proposed.
+- **Tests and mutants.** `tests/scripts/dependency-audit.test.sh` (stubbed OSV-Scanner output in
+  the output page's shape for a Bun project and a NuGet `packages.lock.json` project, stubbed
+  deps.dev answers, the not-covered cases, QT11 and `--propose`);
+  `tests/mutants/dependency-audit.tsv` breaks each rule above.
