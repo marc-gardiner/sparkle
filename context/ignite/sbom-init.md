@@ -101,6 +101,16 @@ From Discovery's `ECOSYSTEM ===` manifests, map to the ecosystem's own SBOM tool
 | `build.gradle` | `gradle.lockfile` | Java/Gradle | `cyclonedx-gradle-plugin` | **Needs a one-time plugin declaration in `build.gradle` this step will not make on its own** (an outward-facing build-file edit is beyond init's remit here) — print the plugin snippet and the doc link, then skip this ecosystem's SBOM for now |
 | `Gemfile` | `Gemfile.lock` | Ruby | `cyclonedx-ruby` | `cyclonedx-ruby -p . -o sbom.cdx.json` |
 | `composer.json` | `composer.lock` | PHP | `cyclonedx-php-composer` | `composer CycloneDX:make-sbom --output-format=JSON --output-file=sbom.cdx.json` |
+| `*.sln` / `*.slnx` / `*.csproj` / `*.fsproj` / `*.vbproj` / `Directory.Packages.props` / `Directory.Build.props` / `Directory.Build.targets` / `packages.config` | `packages.lock.json` / `packages.*.lock.json` | .NET (NuGet) | CycloneDX's .NET tool (`dotnet tool install --global CycloneDX`; runs on .NET 8, 9 and 10) | `dotnet-CycloneDX <file> -o . -F Json -fn sbom.cdx.json`. `<file>` is the one `.sln` or `.slnx` at the repo root. With none, a project file, adding `-rs` to read its project references too: at build Step 7 the changed file's (its own folder, else the nearest above), here the one the human picks as primary. **With several solution files at the root, the verifier does not pick one**: it reports `not generated — several solution files` |
+
+**Not covered: Bun.** No tool builds a CycloneDX SBOM from Bun's lockfile, so `bun.lock` is in
+no column and a change to it alone is not a dependency change. A Bun project's `package.json`
+still matches the Node row; what that row's `npm sbom` reads from a Bun project has not been
+checked (`docs/quality-programme-design.md` § 41).
+
+**The .NET names are patterns.** A `*` stands for any run of characters in a file's own name
+(`*.csproj` is every C# project file, `packages.*.lock.json` every per-project lockfile),
+anywhere in the repo; every other name is a literal file name.
 
 **This table is read by more than this step.** `build-verifier-agent` builds a phase's SBOM for
 licence-compliance with the same Tool and Run columns, and `scripts/licence-scan.sh` reads the

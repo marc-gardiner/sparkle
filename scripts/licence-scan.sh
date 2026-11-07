@@ -26,7 +26,8 @@
 #
 # It runs only when the phase changed a dependency file: a manifest or lockfile named in the
 # first two columns of sbom-init.md's table, anywhere in the repo, changed since HEAD (tracked or
-# untracked, as scripts/quality-evidence.sh's phase files are).
+# untracked, as scripts/quality-evidence.sh's phase files are). A name there with a `*` is a
+# pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 41).
 #
 # Usage:
 #   licence-scan.sh [--quality <quality.md>] <repo>
@@ -75,11 +76,9 @@ ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || die "not a git r
 licence_table_load "$TABLE" || die "$LIC_ERR"
 
 # --- the dependency files changed since HEAD -------------------------------------------
-declare -A DEPNAME=()
-for f in "${LIC_MANIFESTS[@]}" ${LIC_LOCKFILES[@]+"${LIC_LOCKFILES[@]}"}; do DEPNAME[$f]=1; done
 DEP=()
 while IFS= read -r -d '' f; do
-  [ -n "$f" ] && [ -n "${DEPNAME[${f##*/}]+x}" ] && DEP+=("$f")
+  [ -n "$f" ] && licence_matches "$f" "${LIC_MANIFESTS[@]}" ${LIC_LOCKFILES[@]+"${LIC_LOCKFILES[@]}"} && DEP+=("$f")
 done < <({ git -C "$ROOT" diff -z --name-only HEAD 2>/dev/null
            git -C "$ROOT" ls-files -z --others --exclude-standard 2>/dev/null; } | sort -zu)
 
