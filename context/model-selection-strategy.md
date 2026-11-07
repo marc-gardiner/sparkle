@@ -177,7 +177,7 @@ for the assignment, which is what goes stale slowly.
 
 | Subagent | Rationale |
 |-----------|-----------|
-| **Reflection Agent** | Task analysis and ecosystem evaluation |
+| **Reflection Agent** | Task analysis, and guardrail misses traced to their cause |
 
 **Why a mid tier:**
 - Reflection requires structured analysis but follows templates

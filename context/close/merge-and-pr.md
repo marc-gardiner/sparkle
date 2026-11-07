@@ -185,7 +185,9 @@ Related: `roadmap/<feat-slug>.md` (task: `<slug>`)
 
 **The mutating callout is a line, not a section.** § 1.3 bans header-line risk declarations,
 so the retired `Risk Class` heading does not come back — the `REVIEW:` line carries the same
-fact where a reader is already looking.
+fact where a reader is already looking. Start the line with `REVIEW: mutating change`, outside
+any HTML comment: 5A.3b's guard (B5) reads the branch's `_learned/` diff and fails the body when
+a rule was merged, retired, expired or pruned and the line is missing.
 
 **No session URL.** § 1.6 — a `claude.ai/code/session_...` link is account-gated, so it is
 dead for every reviewer but the author. B2 blocks it.

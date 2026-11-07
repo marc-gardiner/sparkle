@@ -45,7 +45,7 @@ Six lenses keep that honest:
 | Idea | The question it keeps asking | What it means for you |
 |------|------------------------------|-----------------------|
 | **Context economy** | Does the model hold only what it needs right now? | Commands load small files on demand and work goes to fresh-context subagents, so bills stay lower and agents stay on the problem in front of them |
-| **Agent security** | Is any agent trusted with more than its job needs? | Each agent is granted only the tools its job requires (the standards checker can read but not edit), and a check a script can answer runs as a script that fails closed |
+| **Agent security** | Is any agent trusted with more than its job needs? | Each agent is granted only the tools its job requires (the standards checker has no Edit or Write tool, though its Bash could still write a file), and a check a script can answer runs as a script that fails closed |
 | **Vendor neutrality** | Where do we lean on one vendor's quirks, and have we said so? | The Claude Code dependencies are named and kept behind a few seams, so a future change is a read, not a rediscovery |
 | **Reviewer load** | What does this make a person check that a script could have checked? | A claim should arrive with the command that settles it, and the PR trust package is held to one screen so it actually gets read |
 | **Prose craft** | Does every sentence in a prompt earn its place? | Instructions are shorter and sharper, which is what makes a model follow them (mostly of interest if you contribute) |
@@ -569,9 +569,8 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 #### `/sparkle:reflect`
 Optional deeper look after all build phases complete. `/sparkle:verify` already writes a short capture of how the task went; reflect goes further:
 - Task implementation quality evaluation
-- Claude Code ecosystem effectiveness review
-- Learnings and improvement suggestions
-- Build session metrics from task-scoped agent logs (`.untracked/agent-logs/claude/by-task/<slug>/`)
+- Each guardrail miss traced to its cause and a proposed correction (Sparkle Corrections)
+- Learnings and structural observations, read from the task file, the E2E report and task-scoped agent logs (`.untracked/agent-logs/claude/by-task/<slug>/`)
 
 Output: `.sparkle/reflection/<slug>-reflection.md`. It does not touch the learned rules; `/sparkle:close` reads the reflection (when there is one) alongside the capture and turns both into rules.
 
