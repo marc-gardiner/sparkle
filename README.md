@@ -825,8 +825,9 @@ not restated per command.
 3. Reference context files with: `Read: ${CLAUDE_PLUGIN_ROOT}/context/[file].md`
 4. Do not add a status field or a position record for it: where a task is comes from
    git (`scripts/scout-ready.sh`).
-5. Add its row to `CLAUDE.md`'s Commands table, with Purpose equal to its `description:`
-   (`scripts/command-table-check.sh` fails otherwise), and to `templates/CLAUDE-template.md`'s
+5. Add its row to the Commands tables in `CLAUDE.md`, this README and
+   `templates/CLAUDE-template.md`, with Purpose equal to its `description:`
+   (`scripts/command-table-check.sh` fails otherwise).
 
 ### Adding Context Files
 
