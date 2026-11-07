@@ -540,9 +540,11 @@ bash tests/run.sh                 # everything — shell suite, then a pytest st
 bash tests/run.sh commit-guard    # only files whose path matches the filter
 ```
 
-Same command CI runs (`.github/workflows/tests.yml`, `ubuntu-latest`). **CI verifies
-POSIX only**, so a Windows-only break stays invisible until someone runs the suite
-under Git Bash by hand — that is how 25 failures once accumulated unnoticed
+Same command CI runs (`.github/workflows/tests.yml`, `ubuntu-latest`). **On Windows, CI
+runs only a subset on each PR** (`.github/workflows/tests-windows.yml`: the harness, two
+hook test files, and the files that broke on Windows before); the whole suite runs there only when
+started by hand (`gh workflow run tests-windows.yml`). A Windows-only break outside the
+subset stays invisible until then — that is how 25 failures once accumulated unnoticed
 (`ROADMAP.md` Phase 54). The full suite is slow on Windows; use the filter argument
 while iterating. Conventions, helpers, and the portability rules that came out of
 Phase 54 are in [`tests/README.md`](tests/README.md). CI's second job runs `shellcheck -S warning`

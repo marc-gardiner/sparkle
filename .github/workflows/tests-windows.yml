@@ -1,0 +1,117 @@
+name: tests-windows
+
+# ROADMAP.md Phase 104. tests.yml runs the suite on ubuntu-latest only, and Phase 54
+# found 25 Windows failures that had piled up unseen because of it. The whole suite
+# takes about 3 hours under Git Bash, so a pull request runs a subset: the test files
+# whose areas broke on Windows before, the hooks, and the test harness itself. The
+# whole suite runs on Windows only when someone starts it by hand (Actions tab, or
+# `gh workflow run tests-windows.yml`); no schedule, to keep Windows minutes down.
+#
+# A separate file from tests.yml so starting the full Windows run does not re-run the
+# Linux jobs, and so this workflow can be switched off on its own
+# (`gh workflow disable tests-windows.yml`) without touching the Linux gate.
+#
+# The windows-latest image (Windows Server 2025) carries Git for Windows (bash 5.3,
+# jq 1.8.2): https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-VS2026-Readme.md
+# `shell: bash` on Windows is that Git for Windows bash:
+# https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+# No `push: main`, unlike tests.yml: the pull request run already tested the merge
+# result, and a second Windows run per merge doubles the minutes for little.
+on:
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Every pull request. Each line is a tests/run.sh filter naming one file; a line
+  # that matches no file fails the job ("no test files matched"), so a renamed test
+  # cannot drop out of this list unseen.
+  windows-subset:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Tool versions
+        run: |
+          bash --version | sed -n 1p
+          git --version
+          jq --version
+          python --version
+          git config --show-origin --get core.autocrlf || true
+          # run.sh needs Git Bash's find, not the Windows find.exe in System32.
+          command -v find sort awk
+          find --version | sed -n 1p
+      # pip puts pytest.exe in the interpreter's Scripts folder; put that on PATH so
+      # tests/run.sh finds `pytest` (its fallback asks `python3`, which Windows may not have).
+      - run: |
+          python -m pip install pytest
+          python -c "import sysconfig; print(sysconfig.get_path('scripts'))" >> "$GITHUB_PATH"
+      - name: Windows subset
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            case "$f" in ''|'#'*) continue ;; esac
+            bash tests/run.sh "$f" || fail=1
+          done <<'EOF'
+          # The harness. If run.sh or assert.sh misreports here, no other result means anything.
+          tests/lib/assert.test.sh
+          tests/lib/run.test.sh
+          # Hooks. hook-common: the input reader three of the four hooks share; it gained
+          # backslash-path handling in 9.3.3. auto-approve: Git Bash rewrote a
+          # /plugin/root argument into a C:/ path. The other three hook files run in the
+          # full job only: protected-branch-guard alone ran over 10 minutes locally, and
+          # secrets-scan-guard and dispatch-record were not timed on Windows yet.
+          tests/hooks/hook-common.test.sh
+          tests/hooks/auto-approve-plugin-reads.test.sh
+          # Files that failed on Windows before. session-end: BUG-256/259/263 (Store
+          # python3 alias, hard links without Developer Mode, same-minute rename).
+          # status-helper: jq's CRLF output. closeout-usage: BUG-204, the python3 alias.
+          # Not here: glossary-hash (its Windows break was in the test's own fixture, not
+          # shipped code, and it takes over 4 minutes); the full run covers it.
+          tests/templates/claude_hook_session_end.test.sh
+          tests/tools/context-status-line/status-helper.test.sh
+          tests/scripts/closeout-usage.test.sh
+          # pytest: Phase 54's python3 failure and the cp1252 decoding crash.
+          python
+          EOF
+          exit "$fail"
+
+  # By hand only. The whole suite in four shards so the run finishes in about an hour
+  # rather than three; pytest runs in shard 0. Each job may run up to 6 hours
+  # (https://docs.github.com/en/actions/reference/limits).
+  windows-full:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      # pip puts pytest.exe in the interpreter's Scripts folder; put that on PATH so
+      # tests/run.sh finds `pytest` (its fallback asks `python3`, which Windows may not have).
+      - run: |
+          python -m pip install pytest
+          python -c "import sysconfig; print(sysconfig.get_path('scripts'))" >> "$GITHUB_PATH"
+      - name: Shard ${{ matrix.shard }} of 4
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            bash tests/run.sh "$f" || fail=1
+          done < <(find tests -name '*.test.sh' -type f | sort | awk -v k=${{ matrix.shard }} '(NR-1) % 4 == k')
+          if [ ${{ matrix.shard }} -eq 0 ]; then
+            bash tests/run.sh python || fail=1
+          fi
+          exit "$fail"
