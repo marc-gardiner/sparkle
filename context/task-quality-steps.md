@@ -115,7 +115,10 @@ Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null |
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md --no-spec
 ```
 
-A dimension whose step was skipped reads `skipped — <step> dropped: <reason>`.
+A dimension whose step was skipped reads `skipped — <step> dropped: <reason>` only when Scout's
+approved graph dropped that step (or `build`), read the way the commit guard's C6 reads it: the graph
+first, the task file's `dropped:` line only when no graph has the task. A step you mark skipped that
+the graph did not drop reads `not covered — <step> was not run and Scout did not drop it`.
 
 ## Then the commit is checked
 

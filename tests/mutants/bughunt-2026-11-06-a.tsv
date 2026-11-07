@@ -18,7 +18,7 @@ BUG-107-color-commit	hooks/secrets-scan-guard.sh	diff --cached --no-color --no-e
 BUG-107-color-push	hooks/secrets-scan-guard.sh	log -p --cc --no-color --no-ext-diff --no-textconv	log -p --cc	tests/hooks/secrets-scan-guard
 BUG-108-revert	hooks/protected-branch-guard.sh	    revert|cherry-pick) has_arg --abort --quit --skip -n --no-commit || check_protected "$1" "$2" ;;	    revert|cherry-pick) ;;	tests/hooks/protected-branch-guard
 BUG-108-am	hooks/protected-branch-guard.sh	    am)     has_arg --abort --quit --skip --show-current-patch || check_protected am "$2" ;;	    am)     ;;	tests/hooks/protected-branch-guard
-BUG-108-pull	hooks/protected-branch-guard.sh	    pull)   pull_can_merge "$2" && check_protected "pull that can create a merge commit" "$2" ;;	    pull)   ;;	tests/hooks/protected-branch-guard
+BUG-108-pull	hooks/protected-branch-guard.sh	            pull_can_merge "$2" && check_protected "pull that can create a merge commit" "$2" ;;	            ;;	tests/hooks/protected-branch-guard
 BUG-108-pull-ff-ignored	hooks/protected-branch-guard.sh	  [ "$n" -gt 0 ]	  true	tests/hooks/protected-branch-guard
 BUG-110-literal-only	scripts/pr-body-guard.sh	B3_RE='\*\*[[:space:]]*breaking([[:space:]]+changes?)?[[:space:]]*[:.!]?[[:space:]]*\*\*'	B3_RE='\*\*breaking\*\*'	tests/scripts/pr-body-guard
 BUG-114-whole-body	scripts/pr-body-guard.sh	    done <<< "$tp"	    done <<< "$VISIBLE"	tests/scripts/pr-body-guard

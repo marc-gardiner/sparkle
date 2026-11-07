@@ -116,8 +116,12 @@ git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || { echo "structure-scan: no
 # check) and a gate that misfires on a naming convention is worse than no gate. Here
 # the same classification is advisory measurement, never a pass/fail, so the trade is
 # different: a misclassified file skews a ratio by a little, and blocks nothing.
+# .vue (a single-file component), .mts and .cts (ES-module and CommonJS TypeScript) were missing,
+# so a Vue component grown past the line limit was never measured and readability-complexity
+# read it as met (bug hunt 2026-11-07, BUG-272). TypeScript and Vue are Sparkle's target stack.
 is_source() {
   case "$1" in
+    *.vue|*.mts|*.cts) return 0 ;;
     *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.py|*.go|*.rs|*.java|*.kt|*.rb|*.php|*.cs\
     |*.swift|*.scala|*.clj|*.ex|*.exs|*.erl|*.c|*.cc|*.cpp|*.h|*.hpp|*.m|*.sh|*.bash) return 0 ;;
   esac

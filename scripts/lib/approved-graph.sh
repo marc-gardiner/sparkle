@@ -123,6 +123,30 @@ _ag_field_at() {
   printf '%s\n' "$out"
 }
 
+# ag_excused <slug> <task-file text> -- the steps <slug> dropped WITH a reason, one per line
+# (ag_excused_steps), looked up in this order:
+#   1. the task's entry in Scout's graph (ag_approved_field), when the task file names a feature.
+#      A human approved that graph, so it wins over the task file.
+#   2. only when no graph has the entry anywhere: the `dropped:` line in the task file's
+#      frontmatter, which /sparkle:task copied from the graph entry. The model wrote that copy,
+#      so it is the fallback and never the first choice.
+#   3. neither: nothing was dropped.
+# When the task names a feature but the metadata branch cannot be named (ag_approved_field exit
+# 2), the graph was not read, so 2 is skipped too and nothing is excused (fail closed, § 29).
+# scripts/commit-guard.sh C6 and scripts/quality-evidence.sh both ask this, so the step C6
+# demands and the step an evidence line reads as skipped cannot disagree (bug hunt 2026-11-07,
+# BUG-270: the evidence script took a `- standards: skipped — <any words>` line at its word).
+ag_excused() {
+  local slug="$1" tf="$2" feature dropped="" rc=0
+  feature=$(printf '%s\n' "$tf" | ag_frontmatter_value feature)
+  case "$feature" in ""|*[!a-z0-9-]*) feature="" ;; esac
+  if [ -n "$feature" ]; then
+    dropped=$(ag_approved_field "$slug" "$feature" dropped) || { rc=$?; dropped=""; }
+  fi
+  [ -n "$dropped" ] || [ "$rc" -eq 2 ] || dropped=$(printf '%s\n' "$tf" | ag_frontmatter_value dropped)
+  printf '%s' "$dropped" | ag_excused_steps
+}
+
 # ag_task_feature <slug> -- the feature slug in the task file at $REF, or nothing.
 ag_task_feature() {
   local feature

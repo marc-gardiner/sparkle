@@ -59,6 +59,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
 | 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40) |
 | 41 | Lens values are read from the kept report (Wave 3a, 2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as C8 finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ 41) |
+| 42 | A change is judged by the base's quality rules (bug hunt 2026-11-07, 19.20.1) | The CI verdict reads the base branch's `quality.md` and commit-guard C7 and the standards report check read `origin/HEAD`'s, never the change's own copy; a project with no `origin` remote reads its working tree's, as before (§ 42) |
 
 ---
 
@@ -2565,7 +2566,11 @@ The missing cases follow § 27 D2, and none refuses the write:
   report gives no <key>`. The second is a backstop: a carried lens with no key fails the check
   (SR5), so a report that passed it cannot reach that line.
 - Scout dropped the standards step: `skipped — standards dropped: <reason>`, read from the
-  ledger's `standards: skipped — <reason>` line as before, and no report is looked for.
+  ledger's `standards: skipped — <reason>` line as before, and no report is looked for. Since
+  19.20.1 that line counts only where the approved graph dropped the step, read as C6 reads it
+  (`ag_excused`, `scripts/lib/approved-graph.sh`); otherwise every dimension the step measures
+  reads `not covered — standards was not run and Scout did not drop it` (bug hunt 2026-11-07,
+  BUG-270).
 
 Further calls, not settled by the item:
 
@@ -2613,3 +2618,46 @@ Further calls, not settled by the item:
 `tests/scripts/quality-evidence-report.test.sh` tests each case above in a real repo with a
 kept report; `tests/scripts/quality-evidence.test.sh` now delivers a report with every dispatch.
 `tests/mutants/lens-values-from-report.tsv` breaks each rule.
+
+## 42. A change is judged by the base's quality rules (bug hunt 2026-11-07, 19.20.1)
+
+§ 29 and § 39 stopped the commit under check from naming its own metadata branch and raising its
+own context budget. Two more readers took `.sparkle/quality.md` from the change itself: the CI
+verdict (`scripts/quality-ci-verdict.sh` into `scripts/quality-profile.sh --verdict`, BUG-271) and
+the lens loader that commit-guard C7 and `scripts/standards-report-check.sh` run (CR-1). A pull
+request that set every enforced dimension to `advise` sparkled with a code-security reading of 2
+Blockers on the metadata branch; a phase that set code-security `off` in its own copy owed one lens
+fewer at C7.
+
+- **D1. The CI verdict reads the base branch's `quality.md`.** `quality-ci-verdict.sh` writes the
+  `--base` commit's `.sparkle/quality.md` to a temp file (`mb_quality_at`,
+  `scripts/lib/metadata-branch.sh`) and passes it to `quality-profile.sh` as `--quality`. A base
+  with no `quality.md` gets a file with an empty `dimensions:` list: every dimension at its registry
+  default. The step prints which it read. A change to `quality.md` takes effect from the next pull
+  request, once it is merged. *Why:* Marc's ruling (2026-11-07): judged by the base's rules, not
+  refused until a human approves the quality change on its own.
+- **D2. C7 and the standards report check read `origin/HEAD`'s `quality.md`.** Both now call
+  `mb_base_quality`, which reads it from `origin/HEAD` the way `mb_budget` reads the budgets (§ 39),
+  and hand it to `scripts/quality-lenses.sh --quality`.
+
+| Case | C7 and `standards-report-check.sh` |
+|---|---|
+| `origin/HEAD` has a `quality.md` | Its modes |
+| `origin/HEAD` has none | The registry defaults |
+| No `origin` remote at all | The working tree's `quality.md`, as before |
+| An `origin` remote, but `origin/HEAD` is not set | C7 fails, SR1 fails: `origin/HEAD is not set ... -- run: git remote set-head origin --auto` |
+| The working tree or the task branch edits `quality.md` | Not read (with a remote) |
+
+- **My call; flagged.** No `origin` remote reads the working tree's file, where § 39 takes the
+  default. A budget's default is a cap a branch cannot lift; the registry defaults are not a cap
+  (a project that raised a dimension would lose it), and a project with no remote has no pull
+  request and no base to be judged by. A remote is set in `.git/config`, which no commit carries.
+- **My call; flagged.** `quality-evidence.sh` is unchanged: its callers already hand it the
+  metadata branch's copy with `--quality` (`context/task-quality-steps.md`), and the standards
+  report check it runs now reads `origin/HEAD`'s.
+- **Not changed here:** Scout's G16 (`scout-graph-check.sh`) still reads the working tree's
+  `quality.md`; it is its own ROADMAP.md Phase 87 Wave 3a item.
+
+`tests/scripts/quality-ci-verdict.test.sh`, `tests/scripts/commit-guard.test.sh` and
+`tests/scripts/standards-report-check.test.sh` hold the cases (search `BUG-271` and `CR-1`), and
+`tests/mutants/bughunt-2026-11-07.tsv` breaks each rule.

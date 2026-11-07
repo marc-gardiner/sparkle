@@ -172,10 +172,17 @@ t "an agent count that is not a number is not refused: the field is not read"
   expect_rc "$RC_SKIP"
 
 t "a standards step Scout dropped does not skip it: the reading needs no agent"
+  # Since BUG-270 the task file's `skipped` line alone drops nothing: the drop is Scout's,
+  # from the approved graph or (no graph entry) the frontmatter's `dropped:`. Without it the
+  # drop never happens and this case cannot tell a skip-on-drop from no skip at all.
   STEPS='- standards: skipped — docs only' mk_srepo
+  sed -i 's/^slug: s$/slug: s\ndropped: [standards: docs only]/' "$T"
   lines src/mid.py 600
   run_s
   expect_rc "$RC_FAIL1"
+  # ...and the drop did take: the lens dimensions read skipped.
+  OUTPUT=$(tr -d '\r' < "$T")
+  expect_out "skipped — standards dropped: docs only"
 
 t "the mode and threshold are the topology's"
   mk_srepo

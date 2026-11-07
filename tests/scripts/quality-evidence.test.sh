@@ -683,6 +683,8 @@ t "no-spec: a step Scout dropped skips the dimensions it would have measured"
 - verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
 - standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
 - adversarial: skipped — a rename, nothing to mutate'
+  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  sed -i 's/^slug: t$/slug: t\ndropped: [adversarial: a rename, nothing to mutate]/' "$T"
   run_qe "$T" --no-spec
   expect_exit 0
   OUTPUT=$(norm < "$T")
@@ -1131,3 +1133,104 @@ t "BUG-159 control: a dimension in every phase is still grouped as every phase"
   expect_exit 0
   expect_out "agents/build-verifier-agent.md — 0 vs 0: pass, every phase"
   expect_no_out '- `regression-safety` — no evidence line'
+
+# --- bug hunt 2026-11-07 ----------------------------------------------------------
+#
+# BUG-270  scripts/quality-evidence.sh (the DROP lines LOCATE_AWK reads) and measure()
+#
+# quality-evidence.sh read "which step was dropped" from a line the build session (a
+# model) writes into the task file: `- standards: skipped — <any words>`. It never
+# asked Scout's approved graph, which is the only place a drop is approved (commit-guard
+# C6 reads the graph for exactly this reason, BUG-104). So a task whose graph keeps the
+# standards step, or a task with no graph and no `dropped:` line at all, could write that
+# one line and every standards dimension -- code-security and the rest, all enforced --
+# read `skipped — standards dropped`, which scripts/quality-profile.sh passes over. The
+# drop now counts only where ag_excused (C6's own lookup) finds it; otherwise the
+# dimension reads `not covered`, and the model's reason is not copied.
+# Red against the script as it stood (a gated repro in tests/bug-hunt/).
+# ---------------------------------------------------------------------------
+
+BH_STEPS_V='- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
+
+# mk_qe_task <standards line> [<frontmatter line>] [<verifier line>] -- a git repo holding a
+# no-spec task file at .sparkle/tasks/demo.md. Sets QT.
+mk_qe_task() {
+  local r
+  r=$(mk_repo qe)
+  mkdir -p "$r/.sparkle/tasks"
+  QT="$r/.sparkle/tasks/demo.md"
+  { printf -- '---\nslug: demo\n'
+    [ -z "${2:-}" ] || printf '%s\n' "$2"
+    printf -- '---\n# Task: demo\n\n## Quality Steps\n\n- tests-first: ran\n%s\n%s\n- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nx\n' "${3:-$BH_STEPS_V}" "$1"
+  } > "$QT"
+}
+
+# run_qe_task -- runs the script on QT from its repo; OUTPUT is the code-security line, or the
+# script's own output when it did not write.
+run_qe_task() {
+  run_cmd bash -c "cd '$(dirname "$QT")' && bash '$QE' '$QT' --no-spec"
+  if [ "$STATUS" -eq 0 ]; then OUTPUT=$(grep -E '(code-security|functional-correctness) \|' "$QT"); fi
+}
+
+# mk_qe_graph <dropped> -- QT's repo gets a metadata branch (origin/HEAD's, named in its own
+# sparkle-config.md) holding Scout's graph for feature feat-x, whose entry for demo has
+# `dropped: <dropped>`; QT names the feature. The task file is left uncommitted on task/demo.
+mk_qe_graph() {
+  local r base
+  r=$(cd "$(dirname "$QT")/../.." && pwd)
+  base=$(git -C "$r" symbolic-ref --short HEAD)
+  mv "$QT" "$TEST_TMP/qt-hold.md"
+  printf 'metadata_branch: %s\n' "$base" > "$r/.sparkle/sparkle-config.md"
+  mkdir -p "$r/.sparkle/roadmap"
+  printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    dropped: %s\n---\n\n# Feature\n' "$1" > "$r/.sparkle/roadmap/feat-x.md"
+  git -C "$r" add -A && git -C "$r" commit -qm "config and graph"
+  set_origin_head "$r" "$base"
+  git -C "$r" checkout -qb task/demo
+  sed 's/^slug: demo$/slug: demo\nfeature: feat-x/' "$TEST_TMP/qt-hold.md" > "$QT"
+}
+
+t "BUG-270 control: a standards line that is not 'skipped' does not skip code-security"
+  mk_qe_task '- standards: no Blockers {security: blocking-1}'
+  run_qe_task
+  expect_exit 0
+  expect_no_out "skipped — standards dropped"
+
+t "BUG-270: a 'standards: skipped' line no graph approved does not skip the enforced standards dimensions"
+  mk_qe_task '- standards: skipped — I would rather not'
+  run_qe_task
+  expect_exit 0
+  expect_out "code-security | enforce | context/lenses/code-security.md | - | 0 | not covered — standards was not run and Scout did not drop it"
+  expect_no_out "skipped — standards dropped"
+  expect_no_out "I would rather not"
+
+t "BUG-270: a 'verifier: skipped' line no graph approved does not skip the verifier's readings"
+  mk_qe_task '- standards: no Blockers {security: pass}' '' '- verifier: skipped — trust me'
+  run_qe_task
+  expect_exit 0
+  expect_out "functional-correctness | enforce | agents/build-tdd-agent.md | - | yes | not covered — verifier was not run and Scout did not drop it"
+
+t "BUG-270 control: with no graph entry, the task file's dropped: line approves the drop, as C6 reads it"
+  mk_qe_task '- standards: skipped — docs only' 'dropped: [standards: docs only]'
+  run_qe_task
+  expect_exit 0
+  expect_out "code-security | enforce | context/lenses/code-security.md | - | 0 | skipped — standards dropped: docs only"
+
+t "BUG-270 control: a dropped build drops the standards step with it"
+  mk_qe_task '- standards: skipped — docs only' 'dropped: [build: docs only]'
+  run_qe_task
+  expect_exit 0
+  expect_out "skipped — standards dropped: docs only"
+
+t "BUG-270 control: Scout's approved graph dropping standards skips it"
+  mk_qe_task '- standards: skipped — docs only'
+  mk_qe_graph '[standards: docs only]'
+  run_qe_task
+  expect_exit 0
+  expect_out "skipped — standards dropped: docs only"
+
+t "BUG-270: a graph that keeps standards wins over the task file's own dropped: line"
+  mk_qe_task '- standards: skipped — docs only' 'dropped: [standards: docs only]'
+  mk_qe_graph '[verify: not this one]'
+  run_qe_task
+  expect_exit 0
+  expect_out "not covered — standards was not run and Scout did not drop it"
