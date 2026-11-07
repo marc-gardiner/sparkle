@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-39; § 28 keeps the report and § 32 checks it). What
+the At a glance table below (§§ 14-41; § 28 keeps the report and § 32 checks it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -56,6 +56,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 | 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refuses `enforce` on a scheduled dimension until Wave 3b item 1b gives its readings a home (§ 38) |
 | 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
+| 41 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 41) |
 
 ---
 
@@ -2432,3 +2433,84 @@ Not fixed here:
   same hole depends on which copy of the topology a task should be held to, which is § 4's
   question and not this item's. Marc, 2026-11-07: treat it as the same hole; it is a ROADMAP.md
   Phase 87 Wave 3a item.
+
+## 41. .NET in the SBOM table (decided 2026-11-06)
+
+Sparkle's first real target is a .NET and TypeScript/Bun stack (C#, .NET 8 and .NET 10, NuGet).
+`context/ignite/sbom-init.md`'s table had no .NET row, and that table is the one list of
+dependency files (§ 31): `scripts/licence-scan.sh` never saw a .NET dependency change, the
+verifier never built a .NET SBOM, and licence-compliance could never get a reading on .NET.
+
+Decided 2026-11-06 (Marc):
+
+- **D1. A .NET row, with CycloneDX's .NET tool.** It installs with
+  `dotnet tool install --global CycloneDX` and runs as `dotnet-CycloneDX <path> -o <dir>`, where
+  `<path>` is a `.sln`, `.slnf`, `.slnx`, `.csproj`, `.fsproj`, `.vbproj`, `.xsproj` or
+  `packages.config`; `-F` picks the format and `-fn` the file name; it runs on .NET 10, 9 and 8;
+  given a solution, "the tool will aggregate all the projects"
+  ([README](https://github.com/CycloneDX/cyclonedx-dotnet)).
+- **D2. Bun stays uncovered.** No tool builds a CycloneDX SBOM from `bun.lock`, so there is no Bun
+  row, and sbom-init.md says so under the table. A change to `bun.lock` alone reads
+  `skipped — no dependency change`.
+
+Further calls:
+
+- **My call; flagged.** The dependency files. Manifest column: `*.sln`, `*.slnx`, `*.csproj`,
+  `*.fsproj`, `*.vbproj`, `Directory.Packages.props`, `Directory.Build.props`,
+  `Directory.Build.targets`, `packages.config`. Lockfiles column: `packages.lock.json` and
+  `packages.*.lock.json`. A solution file is in because the SBOM is built from it, so adding a
+  project to it changes what the SBOM lists. `Directory.Packages.props` holds the
+  `<PackageVersion />` items of Central Package Management
+  ([NuGet docs](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)).
+  `Directory.Build.props` and `.targets` are imported into every project below them
+  ([MSBuild docs](https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory)),
+  so a `PackageReference` there reaches each project; that page shows only properties in them, so
+  this rests on MSBuild's import, not on a sentence there. They mostly hold properties, so most of
+  their changes ask for an SBOM that comes out the same: a rebuild costs a run, a missed change is
+  a false `skipped`. NuGet writes `packages.lock.json` at the project root, or
+  `packages.<project_name>.lock.json` when several projects share a folder
+  ([NuGet docs](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files#locking-dependencies)).
+  Left out: `.slnf` (a filter over a solution), `.xsproj`, `nuget.config` (where packages come
+  from, not which) and `global.json` (the SDK version).
+- **My call; flagged.** A name in the table with a `*` is a pattern over the file's own name;
+  `licence_matches` in `scripts/lib/licence.sh` is the one place that reads it, and the other rows'
+  names stay literal. Matching is case-sensitive, as before.
+- **My call; flagged.** The probe lists the .NET files up to four folders deep (a project in
+  `src/<Name>/<Name>.csproj` is two), skipping `.git`, `node_modules`, `bin` and `obj`, one
+  `manifest:` line each, in sorted order and with no cap. Root-level names only, as for the other
+  rows, would miss every project file. A large solution prints a long list; that is the true
+  state.
+- **My call; flagged.** The Run column: the one `.sln` or `.slnx` at the repo root; with none,
+  the project file of the changed file (its own folder, else the nearest above; at ignite, the one
+  the human picks as primary) with `-rs`, which
+  "will recursively scan project references of the supplied project file" (README). With several
+  solution files at the root the verifier reports `sbom: not generated — several solution files`,
+  and the reading is `not covered`. Ignite's Learner Loop asks the human which is primary, but
+  nothing records that answer where the verifier can read it; guessing one would read a partial
+  SBOM as a pass. Output: `-o . -F Json -fn sbom.cdx.json`, then moved, as the other rows' are.
+- **My call; flagged.** GitHub licence resolution (`-egl`) is not turned on. It calls GitHub's
+  API for packages whose licence is not an expression, and the README says it resolves only
+  "master branch license references".
+- **What the tool writes for licences, read from its source** (`NugetV3Service.cs` at
+  [`051582c`](https://github.com/CycloneDX/cyclonedx-dotnet/blob/051582cc8939e81a468a3961b51763d6f4ead31f/CycloneDX/Services/NugetV3Service.cs),
+  master on 2026-11-06): a package whose nuspec licence is an expression gets one `license.id`
+  per leaf id; `UNLICENSED` becomes a name. Without `-egl`, a package with only a licence file or
+  a licence URL gets the name `Unknown - See URL`, and one whose URL is
+  `https://aka.ms/deprecateLicenseUrl` gets no licence. The scan reads both as violations (§ 31
+  D4, fail closed); an exception clears one per package. **Flagged:** an expression's ids arrive
+  as separate entries, so `MIT OR Apache-2.0` reaches the scan as two entries, which § 31 reads
+  as both required. That is stricter than the package's own licence and fails closed; it is not
+  changed here.
+- **Not confirmed.** The shape of the tool's purls (the scan reads `group`, `name` and `version`,
+  not the purl). That restore needs the project's NuGet feeds reachable: `-dpr` "optionally
+  disable[s] package restore", so restore runs by default, and a failed restore is the command's
+  error, `not generated`. What the Node row's `npm sbom` reads on a Bun project, whose
+  `package.json` still matches that row.
+- **Noted, not changed.** A repo with both .NET and TypeScript has two ecosystems; the table's
+  existing rule (one primary; multi-manifest aggregation not built) applies.
+- **Fixed with it: the probe's `source_file_count`.** It counted no `.cs` or `.vue` files, so a
+  C#-only repo read `source_file_count: 0` and ignite classed it greenfield. It now counts both,
+  and skips `bin/` and `obj/`, where a build copies or generates source.
+- **Mutants.** `tests/mutants/dotnet-sbom.tsv`; the tests that must go red are
+  `tests/scripts/licence-scan.test.sh` and, for the source count,
+  `tests/templates/sparkle-probe.test.sh`.

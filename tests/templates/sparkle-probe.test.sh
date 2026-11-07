@@ -339,3 +339,21 @@ t "BUG-255: an openapi field nested below the root is not an OpenAPI document"
   probe_run "$repo"
   expect_no_out "surface: api fixtures/specs.json"
   expect_no_out "surface: api deploy/chart.yaml"
+
+# A .NET or Vue repo is a codebase too. The count used to list .py/.ts/.js/.go/.rs/.java/.rb/.php
+# only, so a C#-only repo read source_file_count: 0 and ignite classed it greenfield. Build
+# output (bin/, obj/) is not source.
+t "MATURITY counts C# and Vue files, not bin/ or obj/ output"
+  repo=$(mk_repo)
+  mkdir -p "$repo/src/Api/bin/Debug" "$repo/src/Api/obj" "$repo/web/src"
+  printf 'class A {}\n' > "$repo/src/Api/Program.cs"
+  printf 'class B {}\n' > "$repo/src/Api/Service.cs"
+  printf '<template/>\n' > "$repo/web/src/App.vue"
+  printf 'class G {}\n' > "$repo/src/Api/obj/Generated.cs"
+  printf 'class H {}\n' > "$repo/src/Api/bin/Debug/Copied.cs"
+  OUTPUT=$(cd "$repo" && bash "$PROBE" 2>&1)
+  case "$OUTPUT" in
+    *"source_file_count: 3"*) _ok ;;
+    *) _no "expected source_file_count: 3 (two .cs, one .vue; bin/ and obj/ skipped)"
+       printf '%s\n' "$OUTPUT" | grep 'source_file_count' | sed 's/^/        /' ;;
+  esac
