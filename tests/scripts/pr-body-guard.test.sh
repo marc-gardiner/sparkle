@@ -704,6 +704,19 @@ lr_repo() {
   printf '%s' "$d"
 }
 
+# lr_stray -- a repo whose only commit shares nothing with lr_repo's. mk_repo's baseline commit is
+# the same bytes in every repo made within one second (same tree, author and date), so two of
+# them share history on a fast machine; this root commit holds a file no other repo has.
+lr_stray() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/stray.XXXXXX")
+  _init_repo "$d"
+  printf 'stray %s\n' "$d" > "$d/stray.txt"
+  git -C "$d" add -A
+  git -C "$d" commit -qm "stray root"
+  printf '%s' "$d"
+}
+
 # lr_commit <repo> -- commits whatever the case changed.
 lr_commit() { git -C "$1" add -A; git -C "$1" commit -qm "close-out"; }
 
@@ -821,7 +834,7 @@ t "B5 control: a branch that changes no learned rule prints no B5 line"
 t "B5: a base with no common history stops the gate (exit 2) instead of passing unread"
   R=$(lr_repo)
   sed -i '/Close cursors/d' "$R/$LR_DIR/sql.md"; lr_commit "$R"
-  other=$(mk_repo)
+  other=$(lr_stray)
   git -C "$R" fetch -q "$other" HEAD:stray
   body="$TEST_TMP/lr-stray.md"; good_body > "$body"
   OUTPUT=$(cd "$R" && bash "$PR_GUARD" "$body" stray 2>&1); STATUS=$?
@@ -831,7 +844,7 @@ t "B5: a base with no common history stops the gate (exit 2) instead of passing 
 t "B5 control: the same branch against its own base reads the diff and fails on the prune"
   R=$(lr_repo)
   sed -i '/Close cursors/d' "$R/$LR_DIR/sql.md"; lr_commit "$R"
-  other=$(mk_repo)
+  other=$(lr_stray)
   git -C "$R" fetch -q "$other" HEAD:stray
   lr_body "$R"
   expect_exit 1

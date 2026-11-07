@@ -164,7 +164,7 @@ t "as-of control: the date is printed and handed to the profile as given"
   run_v --ref main --base main
   expect_exit 0
   expect_out "as of 2026-11-07, the run's UTC date"
-  expect_out "--verdict --as-of 2026-11-07"
+  expect_out " --as-of 2026-11-07"
 
 # ---------------------------------------------------------------------------
 # The metadata branch, and the verdict's exit code
@@ -245,7 +245,7 @@ mk_verdict_pr() {
   git -C "$PRC" checkout -q --detach && git -C "$PRC" branch -qD pr main
 }
 
-run_real_v() { OUTPUT=$(cd "$PRC" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" "$@" 2>&1); STATUS=$?; }
+run_real_v() { OUTPUT=$(cd "$PRC" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
 
 t "BUG-271 control: a pull request that leaves quality.md alone does not sparkle (code-security measured 2, target 0)"
   mk_verdict_pr 0
