@@ -80,7 +80,7 @@ echo "=== MB ==="
 
 # ---- Codebase maturity (greenfield vs brownfield classification) ----
 echo "=== MATURITY ==="
-src_count=$(q find . -type f \( -name '*.py' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.go' -o -name '*.rs' -o -name '*.java' -o -name '*.rb' -o -name '*.php' \) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' | wc -l | tr -d ' ')
+src_count=$(q find . -type f \( -name '*.py' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.go' -o -name '*.rs' -o -name '*.java' -o -name '*.rb' -o -name '*.php' -o -name '*.cs' -o -name '*.vue' \) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -not -path '*/bin/*' -not -path '*/obj/*' | wc -l | tr -d ' ')
 echo "source_file_count: ${src_count:-0}"
 echo "commit_count: $(q git rev-list --count HEAD || echo 0)"
 echo "contributor_count: $(q git log --format='%ae' | sort -u | wc -l | tr -d ' ')"
@@ -98,6 +98,13 @@ echo "=== ECOSYSTEM ==="
 for m in package.json tsconfig.json pyproject.toml setup.py requirements.txt go.mod Cargo.toml pom.xml build.gradle Gemfile composer.json; do
   [ -f "$m" ] && echo "manifest: $m"
 done
+# .NET keeps its project files in subfolders, so these are found up to four folders down, build
+# output and installed packages skipped: one line each, sorted, paths without a leading ./
+# (context/ignite/sbom-init.md's .NET row; docs/quality-programme-design.md § 41).
+q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \
+  \( -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \
+     -o -name Directory.Packages.props -o -name Directory.Build.props -o -name Directory.Build.targets \
+     -o -name packages.config \) -print | sed 's#^\./##' | LC_ALL=C sort | sed 's/^/manifest: /'
 # web/UI surface signal (for E2E offer)
 { [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
 

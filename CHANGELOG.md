@@ -115,6 +115,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.19.0] - 2026-11-07
+
+licence-compliance can now get a reading on a .NET project. Sparkle's SBOM table gains a .NET row
+using CycloneDX's .NET tool, so a change to a project file, a solution, the central package files
+or a NuGet lockfile counts as a dependency change, the verifier builds the SBOM from the root
+solution, and ignite recommends licence-compliance for a .NET repo. Bun stays uncovered: no tool
+builds a CycloneDX SBOM from `bun.lock`. `docs/quality-programme-design.md` § 41.
+
+### Added
+
+- **A .NET row in `context/ignite/sbom-init.md`'s table.** Manifests `*.sln`, `*.slnx`,
+  `*.csproj`, `*.fsproj`, `*.vbproj`, `Directory.Packages.props`, `Directory.Build.props`,
+  `Directory.Build.targets` and `packages.config`; lockfiles `packages.lock.json` and
+  `packages.*.lock.json`. The tool is `dotnet tool install --global CycloneDX`, run as
+  `dotnet-CycloneDX <file> -o . -F Json -fn sbom.cdx.json` over the one solution file at the repo
+  root, else the changed file's project with `-rs`. With several root solution files the verifier
+  builds none, and the reading is `not covered`.
+- **The probe lists .NET files.** `templates/sparkle-probe.sh`'s `ECOSYSTEM` section prints a
+  `manifest:` line for each solution, project and central package file up to four folders deep,
+  skipping `bin`, `obj`, `.git` and `node_modules`, so ignite's `dependencies` surface is detected
+  on a .NET repo.
+- **`licence_matches`** in `scripts/lib/licence.sh`: a table name with a `*` is a pattern over a
+  file's own name.
+- **Tests and mutants.** Five cases in `tests/scripts/licence-scan.test.sh` (a project file, the
+  other .NET files, look-alikes that are not dependency files, Bun's lockfile, and the probe's
+  lines against the table), and `tests/mutants/dotnet-sbom.tsv`, 26 breaks.
+
+### Changed
+
+- **`scripts/licence-scan.sh` matches dependency files through `licence_matches`** instead of an
+  exact file-name lookup. The other rows' literal names match as before.
+- **`context/ignite/sbom-init.md` says what it does not cover**: Bun, under the table.
+- `tests/mutants/licence-scan.tsv`'s `any-file-is-a-dependency` row now breaks the new matching
+  line.
+
+### Fixed
+
+- **The probe counted no C# or Vue source.** `templates/sparkle-probe.sh`'s `source_file_count`
+  left out `.cs` and `.vue` files, so a C#-only repo read 0 and ignite classed it greenfield. It
+  counts both now, and skips `bin/` and `obj/`. A case in `tests/templates/sparkle-probe.test.sh`
+  and rows in `tests/mutants/dotnet-sbom.tsv`.
+
 ## [19.17.1] - 2026-11-07
 
 A task branch can no longer raise its own context budget. Scout's gate read each model's budget

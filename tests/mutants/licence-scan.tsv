@@ -7,7 +7,7 @@ id-shape-unchecked	scripts/lib/licence.sh	if ! [[ "$base" =~ $LIC_ID_RE ]] ||	if
 noassertion-allowed	scripts/lib/licence.sh	      noassertion|none)	      noassertion-x|none-x)	tests/scripts/licence-scan
 empty-allow-list-passes	scripts/lib/licence.sh	if [ "${#LA_IDS[@]}" -eq 0 ] && [ "${#LA_ERRS[@]}" -eq 0 ]; then	if false; then	tests/scripts/licence-scan
 exception-reason-optional	scripts/lib/licence.sh	local exc_re='^except ([^[:space:]]+) — (.*[^[:space:]])$'	local exc_re='^except ([^[:space:]]+) ?(.*)$'	tests/scripts/licence-scan
-any-file-is-a-dependency	scripts/licence-scan.sh	[ -n "$f" ] && [ -n "${DEPNAME[${f##*/}]+x}" ] && DEP+=("$f")	[ -n "$f" ] && DEP+=("$f")	tests/scripts/licence-scan
+any-file-is-a-dependency	scripts/licence-scan.sh	[ -n "$f" ] && licence_matches "$f" "${LIC_MANIFESTS[@]}" ${LIC_LOCKFILES[@]+"${LIC_LOCKFILES[@]}"} && DEP+=("$f")	[ -n "$f" ] && DEP+=("$f")	tests/scripts/licence-scan
 untracked-not-read	scripts/licence-scan.sh	           git -C "$ROOT" ls-files -z --others --exclude-standard 2>/dev/null; }	           true; }	tests/scripts/licence-scan
 never-skipped	scripts/licence-scan.sh	if [ "${#DEP[@]}" -eq 0 ]; then printf 'licence: skipped — no dependency change\n'; exit 0; fi	<EMPTY>	tests/scripts/licence-scan
 needs-sbom-when-off	scripts/licence-scan.sh	    enforce|advise) ;;	    enforce|advise|off) ;;	tests/scripts/licence-scan
