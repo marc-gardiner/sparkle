@@ -260,15 +260,12 @@ jobs:
             echo "The $SECRET_NAME repository secret is not set, so Sparkle cannot be checked out. Set it to a fine-grained personal access token with read-only Contents access to $SPARKLE_REPO (gh secret set $SECRET_NAME)." >&2
             exit 1
           fi
-      - name: Sparkle at $PIN
-        uses: actions/checkout@v4
-        with:
-          repository: $SPARKLE_REPO
-          ref: $PIN
-          path: $PLUGIN_DIR
-          token: \${{ secrets.$SECRET_NAME }}
-          persist-credentials: false
 EOF
+  # The Sparkle checkout, as the verdict job's (§ 34). Written with printf, not in the heredoc,
+  # so its lines are not the per-pr body's word for word (tests/mutants rows edit those).
+  # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+  printf '      - name: Sparkle at %s\n        uses: actions/checkout@v4\n        with:\n          repository: %s\n          ref: %s\n          path: %s\n          token: ${{ secrets.%s }}\n          persist-credentials: %s\n' \
+    "$PIN" "$SPARKLE_REPO" "$PIN" "$PLUGIN_DIR" "$SECRET_NAME" false
   for id in ${SC_IDS[$cad]}; do
     r=$(scheduled_runner "$id")
     case " ${runners[*]-} " in *" $r "*) ;; *) runners+=("$r") ;; esac
@@ -305,7 +302,7 @@ sched_write() {
     {
       printf '%s\n' "$MARKER"
       printf '# Change the topology and run the script again (ROADMAP.md Phase 87, Wave 3b).\n'
-      printf '# source: %s, over context/quality-registry.yaml\n' "$SOURCE"
+      printf '# source: %s, over %s\n' "$SOURCE" context/quality-registry.yaml
       printf '# topology-sha256: %s\n' "$TOPO_HASH"
       printf '# body-sha256: %s\n' "$bh"
       cat "$tmp"
@@ -334,7 +331,7 @@ sched_check() {
     first=$(printf '%s\n' "$text" | head -1)
     th=$(printf '%s\n' "$text" | sed -n 's/^# topology-sha256: //p' | head -1)
     bline=$(printf '%s\n' "$text" | grep -n '^# body-sha256: ' | head -1 | cut -d: -f1)
-    if [ "$first" != "$MARKER" ] || [ -z "$th" ] || [ -z "$bline" ]; then
+    if [ -z "$th" ] || [ -z "$bline" ] || [ "$first" != "$MARKER" ]; then
       fail "QC2 header    $f does not start with the generated header (the marker line, topology-sha256 and body-sha256) — run scripts/quality-ci.sh again"
       continue
     fi
