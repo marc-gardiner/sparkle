@@ -71,6 +71,9 @@
 #   over the task file's repo, and the reading is its count of doc references the change leaves
 #   unresolved. Its skipped and not-covered lines are copied as they are; an exit code that
 #   disagrees with its count is `not covered`. The lens's value on the report is not the reading.
+#   interoperability and api-compatibility are read the same way as licence-compliance (§ 42):
+#   this script runs scripts/api-spec-lint.sh (Spectral's error count) or scripts/api-breaking.sh
+#   (oasdiff's breaking-change count) itself; their skipped and not-covered lines are copied.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fourteen enforced and three advised by default), in registry order, read from
@@ -260,6 +263,8 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     documentation-accuracy) C=scripts/doc-accuracy.sh; docs_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
+    interoperability) C=scripts/api-spec-lint.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
+    api-compatibility) C=scripts/api-breaking.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     latency|diff-coverage)
       # Both are read from what Step 7's verifier run kept for HEAD (§ 35, § 36).
       if [ "$id" = latency ]; then C=scripts/latency-apdex.sh; else C=scripts/diff-coverage.sh; fi
@@ -429,6 +434,29 @@ licence_reading() {
   n=$(printf '%s\n' "$last" | sed -n 's/^licence: \([0-9][0-9]*\) violation(s) among [0-9][0-9]* component(s)$/\1/p')
   if [ -z "$n" ] || [ "$rc" -gt 1 ] || { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then
     R="not covered — scripts/licence-scan.sh could not run (exit $rc): ${last:-no output}"; return 0
+  fi
+  M="$n"
+}
+
+# api_spec_reading -- interoperability's or api-compatibility's reading (§ 42): $C
+# (scripts/api-spec-lint.sh or scripts/api-breaking.sh) run here over the task file's repo with
+# the same --quality, as licence_reading runs its scan. Sets M to its error or breaking-change
+# count and leaves R empty, or sets R to its `skipped — …` / `not covered — …`. An exit code
+# that disagrees with its last line is `not covered`. A dropped step does not skip it.
+api_spec_reading() {
+  local out rc last n
+  phase_files
+  if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
+  out=$(bash "$SCRIPT_DIR/../$C" ${QUALITY:+--quality "$QUALITY"} --task "$TASK" "$PHASE_ROOT" 2>&1 < /dev/null); rc=$?
+  last=$(printf '%s\n' "$out" | tr -d '\r' | grep . | tail -n 1)
+  case "$rc:$last" in
+    "0:api-lint: skipped — "?*|"0:api-break: skipped — "?*) R="skipped — ${last#*: skipped — }"; return 0 ;;
+    "3:api-lint: not covered — "?*|"3:api-break: not covered — "?*) R="not covered — ${last#*: not covered — }"; return 0 ;;
+  esac
+  n=""
+  [[ "$last" =~ ^api-(lint|break):\ ([0-9]+)\ (error|breaking\ change)\(s\), ]] && n="${BASH_REMATCH[2]}"
+  if [ -z "$n" ] || [ "$rc" -gt 1 ] || { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then
+    R="not covered — $C could not run (exit $rc): ${last:-no output}"; return 0
   fi
   M="$n"
 }
