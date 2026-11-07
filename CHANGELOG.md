@@ -123,6 +123,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.26.0] - 2026-11-07
+
+A close-out PR that merges, retires, expires or prunes a learned rule now has to say so in its
+body, and a script checks it from the diff instead of trusting the instruction. The reflection
+and the capture stop writing sections nothing read: the ecosystem rating, the "Learned Rules
+Applied" list, the satisfaction question, and the hand-written list of guard failures that
+`sparkle-findings.sh` already lists from the record.
+
+### Added
+
+- **`scripts/pr-body-guard.sh` B5: a learned-rule merge, expiry or prune needs the review
+  line.** `commands/close.md` § Rule extraction already said such a PR must carry a
+  `REVIEW: mutating change` line; nothing checked it. B5 reads the branch's diff of
+  `.sparkle/agent-rules/_learned/` against the base and fails the body when a rule file was
+  deleted or renamed, `superseded_by` was set or changed, a line of a rule's body is gone (an
+  expired or pruned bullet), or a frontmatter line changed other than `derived_from`,
+  `evidence_count`, `last_validated`, `priority`, `kind` and `kind_reason` — and no line of the
+  visible body starts `REVIEW: mutating change`. A line inside an HTML comment does not count. A
+  new rule, or new evidence on one, needs no line: nothing a reviewer approved is lost, and a line
+  asked of nearly every close would teach reviewers to skip it. A diff it cannot read stops the
+  gate (exit 2) rather than passing unread. It runs wherever the guard runs (`/sparkle:close`
+  5A.3b and this repo's `pr-body` workflow); the rolling admin PR, which carries the rule edits
+  when `pr_target` is not the metadata branch, is not run through the guard, so its line is still
+  unchecked, and the `sparkle:learning-consolidation` label is not checked anywhere. Cases in
+  `tests/scripts/pr-body-guard.test.sh`; `tests/mutants/pr-body-guard.tsv`.
+
+### Changed
+
+- **The reflection's Sparkle Corrections and the capture's guardrail section keep the judgment
+  and drop the listing.** One row per cause — route, file and section, root cause, correction —
+  citing the Guard & Recovery Log entries it explains in brackets instead of restating them,
+  because `scripts/sparkle-findings.sh` lists every entry from the record at close. The capture's
+  heading is now `### Sparkle Corrections`. The section no longer claims `/sparkle:close` acts on
+  it; a human reads it in the PR. ROADMAP.md Phase 55's "retire what the script now covers" is
+  done.
+- **ROADMAP.md Phase 66 names what exists.** The human-load ledger read a `## Workflow
+  Provenance` section nothing has written since 11.0.0, and said the Guard & Recovery Log lives
+  in the reflection agent; it now reads the Trust Ledger's `phase_gate` entries and the Guard &
+  Recovery Log (`commands/build.md`), and says the clean-tree and `gh` halts need a record first.
+  "Per archived task" is "per closed task", "interruption recovery" (removed in Phase 97) is the
+  plan view, and the workflow graph it disclaimed a dependency on is gone. Its two satisfaction
+  items are one: bring the question back with the script that reads it.
+- **Counts and claims that disagreed with the code.** `CLAUDE.md` § Claude Code Coupling and
+  `docs/guiding-principles.md` Lens 3 now give today's count of `${CLAUDE_PLUGIN_ROOT}`, each
+  over the scope it names. `README.md` said the standards checker "can read but not edit"; it
+  has no Edit or Write tool, but its Bash can write, so the README says that.
+  `context/verify/capture.md` named `e2e.md` Step 8 as its caller; it is Step 9.
+
+### Removed
+
+- **The reflection's ecosystem rating (its "Dimension 2").** Tool-call tallies, subagent and
+  command-workflow ratings, context-file and organization reviews, "Suggested Improvements to
+  Claude Code System", "For Claude Code Workflow" and "Overall Workflow Effectiveness", from
+  `agents/reflection-agent.md`, `commands/reflect.md` (its rules, prompt, commit message and
+  report) and `context/stages/reflection.md`. Nothing read any of it (ROADMAP.md Phase 55:
+  it "flows nowhere"); what Sparkle did on a task is now listed from records by
+  `scripts/sparkle-findings.sh`. Session logs stay an input, for what went wrong and how it was
+  recovered. Phase 55's "promote the reflection's ecosystem dimension" item is dropped with it.
+- **The reflection's "Learned Rules Applied" section.** It said `/sparkle:close` used it to
+  update `evidence_count` and `last_validated`; close never read it.
+- **The capture's satisfaction question** (a 1-5 rating and where the task dragged), asked of
+  the human at the end of every verify. Nothing read the answer. ROADMAP.md Phase 66 keeps the
+  idea, to return with a reader.
+
 ## [19.22.0] - 2026-11-07
 
 Every close now writes down what the task says about Sparkle itself, from records only: a guard
