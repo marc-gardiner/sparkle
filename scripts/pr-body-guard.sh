@@ -295,12 +295,15 @@ learned_rule_change() {
     }'
 }
 
+# The merge base is found first and the diff taken from it. "$BASE...HEAD" with no shared
+# history is an error on some git versions and a whole-tree diff on others (the cloud's Linux
+# git listed every rule as added, and B5 passed), so it cannot be what refuses an unrelated base.
+lr_base=$(git merge-base "$BASE" HEAD 2>/dev/null) \
+  || die "B5 cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"
 lr_list=$(git -c core.quotepath=off diff --no-color --no-ext-diff --no-renames --name-status \
-  "$BASE"...HEAD -- "$LEARNED_DIR" 2>/dev/null) \
+  "$lr_base" HEAD -- "$LEARNED_DIR" 2>/dev/null) \
   || die "B5 cannot read the branch's diff of $LEARNED_DIR against $BASE"
 if [ -n "$lr_list" ]; then
-  lr_base=$(git merge-base "$BASE" HEAD 2>/dev/null) \
-    || die "B5 cannot find where the branch left $BASE"
   lr_added=0; lr_evidence=0; lr_mutating=""
   while IFS=$'\t' read -r lr_status lr_path; do
     [ -n "$lr_status" ] || continue
