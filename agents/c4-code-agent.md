@@ -49,7 +49,7 @@ The orchestrator provides:
 3. **Run metadata** — `run_id`, plugin version, ISO 8601 timestamp
 4. **Content hash** — record verbatim in your output's frontmatter
 5. **Output path** — `.sparkle/c4/code/c4-code-<sanitized>.md`
-6. **File include patterns** — language-specific extensions to read (`.ts`, `.py`, `.go`, etc.)
+6. **File include patterns** — language-specific extensions to read (`.ts`, `.vue`, `.cs`, `.py`, `.go`, etc.). Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
 7. **Project context (lightweight)** — top-level languages from `technology.md`
 8. **Template path** — `${CLAUDE_PLUGIN_ROOT}/templates/c4-code-template.md`
 9. **Term extraction reference path** — `${CLAUDE_PLUGIN_ROOT}/context/c4-term-extraction.md` (loaded by Step 3.6)
@@ -322,7 +322,7 @@ The block is **per-entity**, not per-doc. The USER-MANAGED data-classification-o
 - Note circular imports if any (these are component-boundary smells)
 
 **External dependencies** — third-party libraries:
-- Package name with version (read from `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, etc. at the project root if needed)
+- Package name with version (read from `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, etc. at the project root if needed). For .NET, a `<PackageReference>` in the directory's own `.csproj`; when it has no `Version`, the version is the `<PackageVersion>` in the nearest `Directory.Packages.props` above it ([central package management](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management))
 - Why this library is used in this directory (one-line)
 
 ### Step 5: Optional Mermaid Diagram
@@ -372,11 +372,11 @@ Output: .sparkle/c4/code/c4-code-apps-api-src-users.md
 ### Locality
 
 - Walk ONE directory only. The orchestrator handles recursion.
-- Do not read files outside the assigned directory except `package.json` / `pyproject.toml` / `go.mod` / `Cargo.toml` at the repo root (for dependency version lookup).
+- Do not read files outside the assigned directory except `package.json` / `pyproject.toml` / `go.mod` / `Cargo.toml` at the repo root, and the nearest `Directory.Packages.props` above the directory (for dependency version lookup).
 
 ### Accuracy Over Coverage
 
-- Skip files that are clearly machine-generated (`*.pb.go`, `__generated__/`, lock files).
+- Skip files that are clearly machine-generated (`*.pb.go`, `__generated__/`, lock files), and .NET build output under `bin/` and `obj/` ([MSBuild output paths](https://learn.microsoft.com/en-us/visualstudio/msbuild/common-msbuild-project-properties)).
 - Skip files with no exported surface (private helpers that aren't called from elsewhere). Note their existence in a "private helpers" line, but don't enumerate.
 - It is better to under-document than to invent. If a function's purpose is unclear from name + signature + nearby comments, write `[purpose unclear from signature]` rather than guessing.
 

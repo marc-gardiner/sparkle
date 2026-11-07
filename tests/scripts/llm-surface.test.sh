@@ -80,11 +80,47 @@ quiet "control: js relative import of ./ai"             src/x.ts "import { run }
 quiet "control: js package that starts with 'ai'"      src/x.ts "import aim from 'aim';"
 quiet "control: go import of an unrelated module"       cmd/x.go '	"github.com/spf13/cobra"'
 
+# --- sdk-import, the supported stacks (.NET/C#, TypeScript/JavaScript on Node and Bun with Vue,
+# Python; README.md § Honest Limits). Each new pattern has a case that fires and a near miss.
+
+fires "csharp: using Anthropic (the official SDK)"       sdk-import src/Chat.cs 'using Anthropic;'
+fires "csharp: global using"                             sdk-import src/GlobalUsings.cs 'global using Anthropic.Models.Messages;'
+fires "csharp: using static"                             sdk-import src/Chat.cs 'using static OpenAI.Chat.ChatMessage;'
+fires "csharp: a using alias"                            sdk-import src/Chat.cs 'using Ai = Microsoft.Extensions.AI;'
+fires "csharp: Microsoft Agent Framework"                sdk-import src/Agent.cs 'using Microsoft.Agents.AI;'
+fires "csharp: Semantic Kernel"                          sdk-import src/Agent.cs 'using Microsoft.SemanticKernel;'
+fires "csharp: AWSSDK.BedrockRuntime"                    sdk-import src/Chat.cs 'using Amazon.BedrockRuntime;'
+fires "csharp: AWSSDK.BedrockAgentCore"                  sdk-import src/Agent.cs 'using Amazon.BedrockAgentCore.Model;'
+quiet "control: csharp using of an unrelated namespace"  src/X.cs 'using System.Text.Json;'
+quiet "control: csharp global using of an unrelated namespace" src/GlobalUsings.cs 'global using System.Linq;'
+quiet "control: csharp AgentCore control plane"          src/X.cs 'using Amazon.BedrockAgentCoreControl;'
+quiet "control: csharp alias to a look-alike namespace"  src/X.cs 'using Ai = Microsoft.Extensions.AIHelpers;'
+quiet "control: csharp namespace that only starts with Microsoft.Agents" src/X.cs 'using Microsoft.Agents.Builder;'
+quiet "control: csharp using statement, not a directive" src/X.cs '        using var stream = File.OpenRead(path);'
+
+fires "ts: @aws-sdk/client-bedrock-runtime"              sdk-import src/chat.ts 'import { BedrockRuntimeClient } from "@aws-sdk/client-bedrock-runtime";'
+fires "ts: @aws-sdk/client-bedrock-agentcore"            sdk-import src/agent.ts 'import { BedrockAgentCoreClient } from "@aws-sdk/client-bedrock-agentcore";'
+fires "ts: the AgentCore TypeScript SDK"                 sdk-import src/agent.ts "import { BedrockAgentCoreApp } from 'bedrock-agentcore/runtime';"
+fires "ts: @langchain/langgraph"                         sdk-import src/graph.ts "import { StateGraph } from '@langchain/langgraph';"
+fires "ts: Claude Agent SDK"                             sdk-import src/agent.ts "import { query } from '@anthropic-ai/claude-agent-sdk';"
+fires "vue: a .vue file's script imports an SDK"         sdk-import src/Chat.vue "$(printf '<script setup lang="ts">\nimport OpenAI from %s;\n</script>' "'openai'")"
+quiet "control: ts AgentCore control-plane client"       src/x.ts 'import { BedrockAgentCoreControlClient } from "@aws-sdk/client-bedrock-agentcore-control";'
+quiet "control: ts a package that only starts with bedrock-agentcore" src/x.ts "import x from 'bedrock-agentcore-helpers';"
+quiet "control: ts an unrelated @aws-sdk client"         src/x.ts 'import { S3Client } from "@aws-sdk/client-s3";'
+
+fires "python: Bedrock AgentCore SDK"                    sdk-import app/agent.py 'from bedrock_agentcore import BedrockAgentCoreApp'
+fires "python: Microsoft Agent Framework"                sdk-import app/agent.py 'from agent_framework import Agent'
+quiet "control: python module that only starts with bedrock_agentcore" app/x.py 'from bedrock_agentcore_tools import deploy'
+quiet "control: python module that only starts with agent_framework"   app/x.py 'import agent_frameworks'
+
 # --- llm-endpoint ------------------------------------------------------------
 
 fires "endpoint: raw HTTP to api.anthropic.com"   llm-endpoint src/x.ts 'await fetch("https://api.anthropic.com/v1/messages", opts);'
 fires "endpoint: boto3 bedrock-runtime client"    llm-endpoint app/x.py 'client = boto3.client("bedrock-runtime")'
 quiet "control: a non-LLM api host"               src/x.ts 'await fetch("https://api.github.com/repos");'
+fires "endpoint: AgentCore data-plane host"       llm-endpoint app/x.py 'URL = "https://bedrock-agentcore.us-east-1.amazonaws.com/runtimes/arn/invocations"'
+fires "endpoint: AgentCore host at the line end"  llm-endpoint app/x.py 'HOST = bedrock-agentcore'
+quiet "control: AgentCore control-plane host"     app/x.py 'URL = "https://bedrock-agentcore-control.us-east-1.amazonaws.com/runtimes"'
 
 # --- tool-loop -------------------------------------------------------------
 

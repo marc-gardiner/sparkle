@@ -1,12 +1,12 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/llm-surface.sh (ROADMAP.md Phase 87, Wave 1b item 1), and of the standards agent's pointers to it and its checklist.
 python-sdk-name-dropped	scripts/llm-surface.sh	(anthropic|openai|mistralai|	(openai|mistralai|	tests/scripts/llm-surface
-python-word-end-dropped	scripts/llm-surface.sh	google\.genai|mcp)([[:space:].,]|$)'	google\.genai|mcp)'	tests/scripts/llm-surface
+python-word-end-dropped	scripts/llm-surface.sh	|mcp)([[:space:].,]|$)'	|mcp)'	tests/scripts/llm-surface
 from-google-import-genai-dropped	scripts/llm-surface.sh	'^[[:space:]]*from[[:space:]]+google[[:space:]]+import[[:space:]]+(genai|generativeai)'	'^XX'	tests/scripts/llm-surface
 js-bare-ai-dropped	scripts/llm-surface.sh	llamaindex|ai|@ai-sdk/	llamaindex|@ai-sdk/	tests/scripts/llm-surface
 js-closing-quote-dropped	scripts/llm-surface.sh	@modelcontextprotocol/sdk(/[^'\"]*)?)['\"]"	@modelcontextprotocol/sdk(/[^'\"]*)?)"	tests/scripts/llm-surface
 go-pattern-dropped	scripts/llm-surface.sh	github\.com/anthropics/anthropic-sdk-go	github\.com/anthropicsX/anthropic-sdk-go	tests/scripts/llm-surface
 java-pattern-dropped	scripts/llm-surface.sh	import[[:space:]]+(com\.anthropic|	import[[:space:]]+(comX\.anthropic|	tests/scripts/llm-surface
-csharp-pattern-dropped	scripts/llm-surface.sh	using[[:space:]]+(Anthropic|OpenAI|	using[[:space:]]+(Anthropic|	tests/scripts/llm-surface
+csharp-pattern-dropped	scripts/llm-surface.sh	=[[:space:]]*)?(Anthropic|OpenAI|	=[[:space:]]*)?(Anthropic|	tests/scripts/llm-surface
 ruby-pattern-dropped	scripts/llm-surface.sh	require[[:space:]]+['\"](anthropic|	require[[:space:]]+['\"](anthropicX|	tests/scripts/llm-surface
 endpoint-anthropic-dropped	scripts/llm-surface.sh	'api\.anthropic\.com|	'	tests/scripts/llm-surface
 endpoint-bedrock-dropped	scripts/llm-surface.sh	googleapis\.com|bedrock-runtime|	googleapis\.com|	tests/scripts/llm-surface
@@ -26,3 +26,18 @@ agent-names-missing-script	context/api-llm-requirements.md	${CLAUDE_PLUGIN_ROOT}
 agent-names-missing-llm-checklist	context/lenses/llm-security.md	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md` and apply	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirement.md` and apply	tests/scripts/reference-guard
 no-exits-0	scripts/llm-surface.sh	exit 1	exit 0	tests/scripts/llm-surface
 tool-loop-word-end-dropped	scripts/llm-surface.sh	"(tool_choice|toolChoice)${E}"	"(tool_choice|toolChoice)"	tests/scripts/llm-surface
+# Supported stacks (README.md § Honest Limits): the .NET/C#, TypeScript and Python patterns added in 19.21.0.
+csharp-global-using-dropped	scripts/llm-surface.sh	'^[[:space:]]*(global[[:space:]]+)?using	'^[[:space:]]*using	tests/scripts/llm-surface
+csharp-using-static-dropped	scripts/llm-surface.sh	using[[:space:]]+(static[[:space:]]+)?(	using[[:space:]]+(	tests/scripts/llm-surface
+csharp-alias-dropped	scripts/llm-surface.sh	([A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*)?	<EMPTY>	tests/scripts/llm-surface
+csharp-agent-framework-dropped	scripts/llm-surface.sh	Microsoft\.Agents\.AI|	<EMPTY>	tests/scripts/llm-surface
+csharp-bedrock-runtime-dropped	scripts/llm-surface.sh	ModelContextProtocol|Amazon\.BedrockRuntime|	ModelContextProtocol|	tests/scripts/llm-surface
+csharp-agentcore-dropped	scripts/llm-surface.sh	|Amazon\.BedrockAgentCore)	)	tests/scripts/llm-surface
+csharp-word-end-dropped	scripts/llm-surface.sh	Amazon\.BedrockAgentCore)([[:space:].;]|$)'	Amazon\.BedrockAgentCore)'	tests/scripts/llm-surface
+ts-bedrock-runtime-dropped	scripts/llm-surface.sh	client-bedrock-(runtime|agentcore)	client-bedrock-(agentcore)	tests/scripts/llm-surface
+ts-agentcore-client-dropped	scripts/llm-surface.sh	client-bedrock-(runtime|agentcore)	client-bedrock-(runtime)	tests/scripts/llm-surface
+ts-agentcore-sdk-dropped	scripts/llm-surface.sh	|bedrock-agentcore(/[^'\"]*)?	<EMPTY>	tests/scripts/llm-surface
+python-agentcore-dropped	scripts/llm-surface.sh	|bedrock_agentcore|	|	tests/scripts/llm-surface
+python-agent-framework-dropped	scripts/llm-surface.sh	|agent_framework|	|	tests/scripts/llm-surface
+endpoint-agentcore-dropped	scripts/llm-surface.sh	|bedrock-agentcore([^-]|$)	<EMPTY>	tests/scripts/llm-surface
+endpoint-agentcore-control-fires	scripts/llm-surface.sh	bedrock-agentcore([^-]|$)	bedrock-agentcore	tests/scripts/llm-surface

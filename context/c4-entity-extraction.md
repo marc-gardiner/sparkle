@@ -12,6 +12,8 @@ every directory that does have an entity needs that part.
 
 Identify entities by ANY of the following signals:
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 | Stack | Signal |
 |---|---|
 | Python — SQLAlchemy | Class inheriting from `Base` / `DeclarativeBase`; `__tablename__` attribute; `Column(...)` field defs; `Mapped[...]` annotations |
@@ -29,7 +31,9 @@ Identify entities by ANY of the following signals:
 | Go — sqlc | Skip generated code; cross-reference to the originating `.sql` |
 | Rust — Diesel | `#[derive(Queryable, Insertable)]` |
 | Rust — SeaORM | `#[derive(DeriveEntityModel)]` |
-| C# — EF Core | `DbContext.DbSet<T>` registrations |
+| C# — EF Core | `DbContext.DbSet<T>` registrations; also a type named in `modelBuilder.Entity<T>()` in `OnModelCreating`, and a type reached through another entity's navigation property ([docs](https://learn.microsoft.com/en-us/ef/core/modeling/entity-types)). A type marked `[NotMapped]`, or passed to `modelBuilder.Ignore<T>()`, is not an entity (same page) |
+| C# — EF Core configuration | A class implementing `IEntityTypeConfiguration<T>` configures entity `T`; read its `Configure(EntityTypeBuilder<T>)` body for keys, columns and relationships, and an `[EntityTypeConfiguration(typeof(...))]` attribute on the entity points to it ([docs](https://learn.microsoft.com/en-us/ef/core/modeling/)) |
+| C# — EF Core data annotations | `[Table("...")]` on the class names its table ([docs](https://learn.microsoft.com/en-us/ef/core/modeling/entity-types)); `[Key]` on a property, or `[PrimaryKey(...)]` on the class, marks the key, and by convention a property named `Id` or `<Type>Id` is the key ([docs](https://learn.microsoft.com/en-us/ef/core/modeling/keys)) |
 | Ruby — ActiveRecord | `class X < ApplicationRecord` |
 | Schema-first | `.prisma`, `.graphql` (with DB-binding annotations), `.proto` (with persistence annotations), `.sql` DDL files |
 
@@ -86,6 +90,8 @@ Run the matcher on each attribute's lowercased name. Apply matching rules to der
 
 Recognize these frameworks and tag the entity's `state_machine_framework`. When a marker is found, the framework's declared transitions ARE the source of truth — record every declared `from → event → to` triple even when an explicit mutation site for that transition does not appear in this directory's source (the framework synthesizes the assignment at runtime).
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 | Language | Framework | Marker |
 |---|---|---|
 | Python | `transitions` (pytransitions) | `Machine(model=...)`, `machine.add_transition(...)`, `@machine.transition` decorator |
@@ -97,6 +103,7 @@ Recognize these frameworks and tag the entity's `state_machine_framework`. When 
 | TS / JS | `robot3` / `@xstate/fsm` | `createMachine`, `state`/`transition` exports |
 | Java / Kotlin | Spring Statemachine | `@StateMachineEntity`, `StateMachineBuilder.builder()` |
 | Go | `looplab/fsm` | `fsm.NewFSM(...)` |
+| C# | Stateless (NuGet `Stateless`) | `new StateMachine<TState, TTrigger>(initialState)`; each `.Configure(State.X).Permit(Trigger.Y, State.Z)` is one `X → Y → Z` triple ([README](https://github.com/dotnet-state-machine/stateless)) |
 | Schema-only | DB CHECK constraint | `CHECK (status IN ('a','b','c'))` |
 
 When the framework declares states but no transitions (rare), still record the declared state vocabulary in `state_fields` for the entity.

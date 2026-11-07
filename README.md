@@ -61,6 +61,7 @@ A discipline that hides where it is weak isn't one. What Sparkle does not do:
 - **Tests-first doesn't prove the tests are good.** It proves they exist and failed before the code. The adversarial verifier's mutation checks close part of that gap; the rest is in [`docs/quality-engineering-strategy.md`](docs/quality-engineering-strategy.md).
 - **Deciding what to build, and whether it worked, leans on model judgment.** The gates around running code (tests fail, then pass; build; lint; commit integrity) rest on something that actually ran. Splitting work into tasks is half script now — Scout's token budgets are measured, not guessed — but judging a spec mostly isn't yet. [Lens 6](docs/guiding-principles.md#lens-6--compounding-ground-close-label) tracks the gap.
 - **CI checks POSIX only.** A Windows-only break can stay invisible until someone runs the suite under Git Bash by hand.
+- **It supports three stacks.** They are .NET/C# (NuGet, xUnit, `.sln`/`.csproj`), TypeScript/JavaScript on Node and Bun (Vue 3, Vite, Vitest, Playwright), and Python. The per-language tables (test, build and lint commands, mutation tools, SBOM tools, C4 extraction, LLM SDK patterns) also keep rows for other stacks, such as Go, Rust, Ruby, PHP, Java/Kotlin and Swift, as a starting point. Those rows are not supported: no Sparkle test covers them (a few LLM SDK pattern checks aside), and none has run on a real project. `/sparkle:ignite` says so when the project's main language is one of them.
 
 ## How It Works
 

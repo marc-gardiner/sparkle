@@ -409,6 +409,15 @@ Sparkle Files Created/Updated:
 Proceeding to configure session logging and CLAUDE.md...
 ```
 
+**Say once when the stack is not supported.** Supported stacks are .NET/C#, TypeScript/JavaScript
+(Node, Bun, Vue) and Python (README.md § Honest Limits). Take the project's main language from
+`technology.md` as written above (the first language Agent 1 named, on a brownfield project), or,
+when it names none, from the probe's `ECOSYSTEM ===` manifests. When that language is not one of
+the supported stacks, add one line to this summary, above `Proceeding to ...`:
+`Note: <language> is not a supported stack. Sparkle will run, but its rows for <language> (test,
+build and lint commands, mutation and SBOM tools, C4 extraction) are not supported.` Say it here
+only, not again in the final summary. With no language found, say nothing.
+
 ---
 
 ### Setup Session Logging Hooks (Optional)

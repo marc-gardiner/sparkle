@@ -51,26 +51,44 @@ done
 # name that ends in tool_choice (default_tool_choice) is still a tool choice.
 E='([^A-Za-z0-9_]|$)'
 
+# Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any
+# other stack are kept but not supported (README.md § Honest Limits). The Go, Java/Kotlin, Ruby
+# and Rust patterns below are kept as a starting point and are not extended.
 SDK_IMPORT=(
   # Python: import X / from X import ..., X a known SDK or framework, then a word end.
-  '^[[:space:]]*(from|import)[[:space:]]+(anthropic|openai|mistralai|cohere|ollama|groq|litellm|langchain[A-Za-z0-9_]*|langgraph|llama_index|crewai|autogen[A-Za-z0-9_]*|semantic_kernel|claude_agent_sdk|claude_code_sdk|pydantic_ai|smolagents|dspy|haystack|vertexai|google\.generativeai|google\.genai|mcp)([[:space:].,]|$)'
+  # bedrock_agentcore: AWS's Bedrock AgentCore SDK (https://github.com/aws/bedrock-agentcore-sdk-python).
+  # agent_framework: Microsoft Agent Framework (https://github.com/microsoft/agent-framework).
+  '^[[:space:]]*(from|import)[[:space:]]+(anthropic|openai|mistralai|cohere|ollama|groq|litellm|langchain[A-Za-z0-9_]*|langgraph|llama_index|crewai|autogen[A-Za-z0-9_]*|semantic_kernel|claude_agent_sdk|claude_code_sdk|pydantic_ai|smolagents|dspy|haystack|vertexai|google\.generativeai|google\.genai|bedrock_agentcore|agent_framework|mcp)([[:space:].,]|$)'
   '^[[:space:]]*from[[:space:]]+google[[:space:]]+import[[:space:]]+(genai|generativeai)'
-  # JavaScript / TypeScript: from '...', require('...'), import('...'), import '...'.
-  "(from|require\\(|import\\(|import)[[:space:]]*['\"](@anthropic-ai/[^'\"]+|openai(/[^'\"]*)?|@openai/[^'\"]+|@google/generative-ai|@google/genai|@mistralai/[^'\"]+|cohere-ai|ollama(/[^'\"]*)?|groq-sdk|langchain(/[^'\"]*)?|@langchain/[^'\"]+|llamaindex|ai|@ai-sdk/[^'\"]+|@aws-sdk/client-bedrock-runtime|@azure/openai|@modelcontextprotocol/sdk(/[^'\"]*)?)['\"]"
+  # JavaScript / TypeScript (Node, Bun, and a .vue file's <script>): from '...', require('...'),
+  # import('...'), import '...'. @aws-sdk/client-bedrock-agentcore is AgentCore's data plane
+  # (https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-bedrock-agentcore); its
+  # -control twin creates resources and calls no model, so it is left out. bedrock-agentcore is
+  # AWS's AgentCore TypeScript SDK (https://github.com/aws/bedrock-agentcore-sdk-typescript).
+  "(from|require\\(|import\\(|import)[[:space:]]*['\"](@anthropic-ai/[^'\"]+|openai(/[^'\"]*)?|@openai/[^'\"]+|@google/generative-ai|@google/genai|@mistralai/[^'\"]+|cohere-ai|ollama(/[^'\"]*)?|groq-sdk|langchain(/[^'\"]*)?|@langchain/[^'\"]+|llamaindex|ai|@ai-sdk/[^'\"]+|@aws-sdk/client-bedrock-(runtime|agentcore)|bedrock-agentcore(/[^'\"]*)?|@azure/openai|@modelcontextprotocol/sdk(/[^'\"]*)?)['\"]"
   # Go: the module path inside an import block or line.
   '"(github\.com/anthropics/anthropic-sdk-go|github\.com/openai/openai-go|github\.com/sashabaranov/go-openai|github\.com/tmc/langchaingo|google\.golang\.org/genai|github\.com/google/generative-ai-go|github\.com/mark3labs/mcp-go|github\.com/modelcontextprotocol/go-sdk)(/[^"]*)?"'
   # Java / Kotlin.
   '^[[:space:]]*import[[:space:]]+(com\.anthropic|com\.openai|com\.theokanning\.openai|dev\.langchain4j|org\.springframework\.ai|com\.google\.genai|io\.modelcontextprotocol)\.'
-  # C#.
-  '^[[:space:]]*using[[:space:]]+(Anthropic|OpenAI|Azure\.AI\.OpenAI|Microsoft\.SemanticKernel|Microsoft\.Extensions\.AI|ModelContextProtocol)([[:space:].;]|$)'
+  # C#: a using directive, also `global using`, `using static` and an alias `using X = ...`
+  # (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/using-directive).
+  # Anthropic is the official SDK's namespace (https://github.com/anthropics/anthropic-sdk-csharp),
+  # Microsoft.Agents.AI is Microsoft Agent Framework's, and Amazon.BedrockRuntime and
+  # Amazon.BedrockAgentCore are the AWSSDK.BedrockRuntime and AWSSDK.BedrockAgentCore packages'
+  # (https://docs.aws.amazon.com/sdkfornet/v4/apidocs/items/BedrockAgentCore/NBedrockAgentCore.html).
+  # AgentCore's control plane, Amazon.BedrockAgentCoreControl, calls no model and is left out.
+  '^[[:space:]]*(global[[:space:]]+)?using[[:space:]]+(static[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*)?(Anthropic|OpenAI|Azure\.AI\.OpenAI|Microsoft\.SemanticKernel|Microsoft\.Extensions\.AI|Microsoft\.Agents\.AI|ModelContextProtocol|Amazon\.BedrockRuntime|Amazon\.BedrockAgentCore)([[:space:].;]|$)'
   # Ruby.
   "^[[:space:]]*require[[:space:]]+['\"](anthropic|openai|ruby_llm|langchain)['\"]"
   # Rust.
   '^[[:space:]]*use[[:space:]]+async_openai::'
 )
 
+# bedrock-agentcore.<region>.amazonaws.com is AgentCore's data-plane host
+# (https://docs.aws.amazon.com/general/latest/gr/bedrock_agentcore.html); bedrock-agentcore-control
+# is its control plane and is left out.
 LLM_ENDPOINT=(
-  'api\.anthropic\.com|api\.openai\.com|openai\.azure\.com|generativelanguage\.googleapis\.com|bedrock-runtime|api\.mistral\.ai|api\.cohere\.(ai|com)|api\.groq\.com'
+  'api\.anthropic\.com|api\.openai\.com|openai\.azure\.com|generativelanguage\.googleapis\.com|bedrock-runtime|bedrock-agentcore([^-]|$)|api\.mistral\.ai|api\.cohere\.(ai|com)|api\.groq\.com'
 )
 
 # Code that drives a model's tool calls: offering tools, reading the model's stop reason, or
