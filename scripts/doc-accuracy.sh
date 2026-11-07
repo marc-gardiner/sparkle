@@ -255,11 +255,12 @@ function span(s,   p) {
   CD = ""
   # A span with a space is a command line; one without is a path or nothing.
   if (s ~ /[ \t]/) { commands(s); return }
-  if (s !~ /^[A-Za-z0-9._@+*\/-]+$/ || index(s, "/") == 0 || s ~ /^\// || index(s, "//")) return
+  # A trailing :<line> or #L<line> comes off first, then the rest must be one path.
   p = s
   sub(/#L[0-9].*$/, "", p)
   sub(/:[0-9]+(-[0-9]+)?(:[0-9]+)?$/, "", p)
-  if (p != "") emit("P", p, "", "")
+  if (p !~ /^[A-Za-z0-9._@+*\/-]+$/ || index(p, "/") == 0 || p ~ /^\// || index(p, "//")) return
+  emit("P", p, "", "")
 }
 FNR == 1 { infence = 0; shell = 0 }
 { sub(/\r$/, ""); line = $0 }

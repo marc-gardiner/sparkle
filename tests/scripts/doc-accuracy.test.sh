@@ -99,10 +99,12 @@ t "link: relative to the doc's own directory; a leading / is the repo root"
 t "link: a reference definition is checked like a link"
   mk_d; put README.md '# R'; put src/a.py 'x'; base
   put README.md '[a]: src/a.py
-[b]: <src/b.py> "title"'
+[b]: <src/b.py> "title"
+[c]: src/gone.py'
   run_da
   expect_exit 1
   expect_out "unresolved: README.md:2: link src/b.py"
+  expect_out "unresolved: README.md:3: link src/gone.py"
   expect_no_out "link src/a.py"
 
 t "link: a ?query is dropped and %20 decoded"
@@ -143,7 +145,8 @@ t "scope: a doc outside scope is not read; the same link under docs/ counts"
   mk_d; put README.md '# R'; base
   put notes.md '[x](gone.md)'
   put src/NOTES.md '[x](gone.md)'
-  put .sparkle/tasks/t.md '[x](gone.md)'
+  put .sparkle/README.md '[x](gone.md)'
+  put vendor/lib/README.md '[x](gone.md)'
   put CLAUDE.md '[x](gone.md)'
   put docs/guide.md '[x](gone.md)'
   run_da
@@ -152,6 +155,7 @@ t "scope: a doc outside scope is not read; the same link under docs/ counts"
   expect_no_out "notes.md"
   expect_no_out "NOTES.md"
   expect_no_out ".sparkle"
+  expect_no_out "vendor"
   expect_no_out "CLAUDE.md"
   expect_out "docs: 1 unresolved reference(s) in 2 doc(s)"
 
@@ -287,11 +291,13 @@ t "anchor: a fragment on a link to a source file is not checked; its path is"
 
 t "path: a backticked path that is gone counts; one that is there, with a :line, does not"
   mk_d; put src/a.py 'x'; put README.md '# R'; base
-  put README.md 'Edit `src/a.py:12` and `src/b.py`; the dir `src/` is there.'
+  put README.md 'Edit `src/a.py:12` and `src/b.py`; the dir `src/` is there; `src/c.py:3-9` and `src/d.py#L4` are not.'
   run_da
   expect_exit 1
   expect_out "unresolved: README.md:1: path src/b.py — no such file or directory"
-  expect_out "docs: 1 unresolved"
+  expect_out "unresolved: README.md:1: path src/c.py — no such file or directory"
+  expect_out "unresolved: README.md:1: path src/d.py — no such file or directory"
+  expect_out "docs: 3 unresolved"
 
 t "path: a span whose first segment is nowhere is not read as a path"
   mk_d; put src/a.py 'x'; put README.md '# R'; base
