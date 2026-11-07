@@ -14,6 +14,14 @@
 #     project's own setup, test, build and lint commands, given below. A category with no
 #     command reads `n/a`, as the verifier marks it. So a project with no quality.md gets
 #     one per-pr job running today's checks, and nothing else.
+#   - When interoperability or api-compatibility is enforce or advise (ROADMAP.md Phase 91,
+#     § 42), project-checks also runs the API checks Step 7 runs, from tools the project does
+#     not need Sparkle for: Spectral over the OpenAPI documents with the project's .spectral.yaml
+#     (api-spec-lint), and oasdiff's breaking changes against the base branch (api-breaking).
+#     The documents and the ruleset are found when the file is written (QC10 re-checks them);
+#     a dimension with no document or no ruleset gets an `n/a`-style "not covered" comment
+#     instead of a step. advise adds `continue-on-error: true`: GitHub reports the step and the
+#     job still passes (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 #   - Every dimension whose effective mode is enforce or advise and whose effective cadence is
 #     not per-phase, listed as "not covered" with each checker the registry names for it.
 #     Sparkle cannot run a checker in CI yet: each script needs arguments from a task or a
@@ -56,6 +64,10 @@
 #                 .sparkle/sparkle-config.md names today
 #   QC9 pin       the job pins Sparkle at v<this Sparkle's version>: a file written by an older
 #                 Sparkle runs that older Sparkle's verdict
+#   QC10 api      the project-checks job lints and compares the OpenAPI documents in the working
+#                 tree today, with the ruleset there today, as interoperability's and
+#                 api-compatibility's modes ask (§ 42): a document added, moved or deleted since
+#                 the file was written is caught here
 #
 # Both modes need the metadata branch and this Sparkle's version; without either they exit 2.
 # Line endings: the file is written LF; a CRLF checkout is read with the CRs taken off.
@@ -76,6 +88,8 @@ SPARKLE_REPO="marc-gardiner/sparkle"
 SECRET_NAME="SPARKLE_TOKEN"
 PLUGIN_DIR=".sparkle-plugin"
 
+# shellcheck source=lib/api-spec.sh
+. "$SCRIPT_DIR/lib/api-spec.sh"
 # shellcheck source=lib/metadata-branch.sh
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
 
@@ -224,7 +238,64 @@ jobs:
       - uses: actions/checkout@v4
 EOF
   step setup setup; step test tests; step build build; step lint lint
+  api_steps
   verdict_job
+}
+
+# api_steps -- the API steps for project-checks (§ 42), from the modes in the effective topology
+# and the OpenAPI documents and Spectral ruleset in the working tree. Prints nothing when both
+# dimensions are off or n/a.
+#   Spectral: npx's second form, `npx --package=<pkg>@<version> -- <cmd> [args]`
+#   (https://docs.npmjs.com/cli/v10/commands/npx); ubuntu-latest carries Node.js and npm.
+#   oasdiff: `breaking <ref>:<path> <path> --fail-on ERR` exits 1 on an ERR-level change
+#   (https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md, docs/GIT-REVISION.md),
+#   built by go install from actions/setup-go (https://github.com/actions/setup-go). The base
+#   branch is fetched by name, one commit deep, so origin/<base> exists in a shallow checkout.
+api_steps() {
+  local lm bm docs=() d rs list="" why=""
+  lm=$(printf '%s\n' "$eff" | awk -F'\t' '$1 == "interoperability" { print $2 }')
+  bm=$(printf '%s\n' "$eff" | awk -F'\t' '$1 == "api-compatibility" { print $2 }')
+  case "$lm$bm" in *enforce*|*advise*) ;; *) return 0 ;; esac
+  while IFS= read -r d; do [ -n "$d" ] && docs+=("$d"); done < <(api_spec_docs .)
+  for d in "${docs[@]+"${docs[@]}"}"; do
+    case "$d" in *"'"*|*'$'*|*'`'*) why="$d has a quote, \$ or backtick in its name, which this file will not put in a shell line"; break ;; esac
+    list="$list './$d'"
+  done
+  [ "${#docs[@]}" -gt 0 ] || why="no OpenAPI document in the repository"
+  case "$lm" in
+    enforce|advise)
+      if [ -n "$why" ]; then printf '      # api-spec-lint: not covered — %s\n' "$why"
+      elif ! rs=$(api_spec_ruleset .); then
+        printf '      # api-spec-lint: not covered — no Spectral ruleset (.spectral.yaml) at the project root\n'
+      else
+        printf '      - name: api-spec-lint\n'
+        [ "$lm" = enforce ] || printf '        continue-on-error: true\n'
+        printf '        run: |\n          npx --yes --package=%s -- spectral lint --ruleset %s --fail-severity error%s\n' \
+          "$API_SPEC_SPECTRAL_PKG" "$rs" "$list"
+      fi ;;
+  esac
+  case "$bm" in
+    enforce|advise)
+      if [ -n "$why" ]; then printf '      # api-breaking: not covered — %s\n' "$why"; return 0; fi
+      printf '      - uses: actions/setup-go@v7\n        with:\n          go-version: stable\n'
+      printf '      - name: api-breaking\n'
+      [ "$bm" = enforce ] || printf '        continue-on-error: true\n'
+      # shellcheck disable=SC2016  # the $ lines are the step's shell, not this one's
+      printf '%s\n' \
+        '        env:' \
+        '          BASE_REF: ${{ github.base_ref }}' \
+        '        run: |' \
+        "          go install $API_SPEC_OASDIFF_MOD" \
+        '          bin=$(go env GOBIN); bin=${bin:-$(go env GOPATH)/bin}' \
+        '          git fetch --no-tags --depth=1 origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"' \
+        '          rc=0' \
+        "          for f in$list; do" \
+        '            if [ ! -f "$f" ]; then echo "$f was deleted: every operation it described is gone" >&2; rc=1; continue; fi' \
+        '            git cat-file -e "origin/$BASE_REF:${f#./}" 2>/dev/null || continue' \
+        '            "$bin/oasdiff" breaking "origin/$BASE_REF:${f#./}" "$f" --fail-on ERR || rc=1' \
+        '          done' \
+        '          exit "$rc"' ;;
+  esac
 }
 
 # verdict_job -- the sparkle-verdict job (§ 34).
@@ -346,6 +417,12 @@ else
     fail "QC7 job       $F has no project-checks job — run scripts/quality-ci.sh again"
   elif [ "$runs" = 0 ]; then
     fail "QC7 job       $F's project-checks job runs no test, build or lint command"
+  fi
+
+  # QC10: the API steps, as they would be written today (§ 42).
+  exp=$(api_steps)
+  if [ -n "$exp" ] && [[ "$text" != *"$exp"* ]]; then
+    fail "QC10 api      $F does not run the API checks the topology and the working tree ask for today (an OpenAPI document or the Spectral ruleset was added, moved or deleted since it was written) — run scripts/quality-ci.sh again"
   fi
 
   # QC8: the verdict job, as this Sparkle writes it. QC9: its pin.

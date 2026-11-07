@@ -29,7 +29,8 @@ t "§ 1 d reads the probe's QUALITY section, without running the probe again"
   OUTPUT=$(section "$QT" '^[*][*]d[.] What the project already covers' '^## 2[.]')
   expect_out "from the probe's \`QUALITY ===\` section"
   expect_out 'do not run it again'
-  expect_out '`surface: api <path>` line is an OpenAPI document, and joins (a)'
+  expect_out '`surface: api <path>` line is an OpenAPI'
+  expect_out 'document, and joins (a) as the `api` surface; it covers nothing'
 
 t "§ 1 d: a config file never counts as a reading, makes no spoke met, writes no evidence, changes no mode"
   expect_out '**A config file never counts as a reading.**'

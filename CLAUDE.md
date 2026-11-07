@@ -183,6 +183,7 @@ sparkle/
 │   ├── journey-template.md
 │   ├── product-template.md
 │   ├── quality-template.md           # .sparkle/quality.md: the project's quality topology (Phase 87)
+│   ├── spectral-template.yaml        # .spectral.yaml: spectral:oas plus the API design rules; /sparkle:ignite writes it, the project owns it (Phase 91)
 │   ├── sparkle-config-template.md
 │   ├── standards-template.md
 │   ├── options-analysis-template.md
@@ -238,6 +239,8 @@ sparkle/
 │   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by hand until Wave 3b item 1b): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default; prints evidence lines, stores nothing
 │   ├── latency-apdex.sh         # latency's reading: runs the command technology.md § Latency declares (300s timeout) on an API phase and scores its response times by Apdex 1.1; the verifier runs it at Step 7, quality-evidence.sh reads its record with --read
 │   ├── doc-accuracy.sh          # documentation-accuracy's reading: paths, links, anchors and package scripts a project's README, CONTRIBUTING and docs/ name that the change leaves unresolved; quality-evidence.sh runs it; URLs are not fetched
+│   ├── api-spec-lint.sh         # interoperability's reading: Spectral's error count over the project's OpenAPI documents, against its own .spectral.yaml, on an API phase; the verifier runs it at Step 7, quality-evidence.sh again at Step 10 (Phase 91)
+│   ├── api-breaking.sh          # api-compatibility's reading: oasdiff's breaking changes (ERR) between HEAD's OpenAPI documents and the phase's; run like api-spec-lint.sh
 │   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag); --check is QC1…QC9, run by doctor C18
 │   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
@@ -251,6 +254,7 @@ sparkle/
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
+│   ├── lib/api-spec.sh          # finds OpenAPI documents by their root field (the probe's pattern), the ruleset, and the pinned Spectral and oasdiff versions; the two API scripts and quality-ci.sh share it
 │   ├── lib/licence.sh           # sbom-init.md's table of dependency files and their ecosystems, and the allow-list parser; licence-scan.sh and quality-topology-check.sh (QT9) share it
 │   ├── lib/apdex.sh             # reads Apdex's T (`T=<n>ms`) from latency's standard; latency-apdex.sh and quality-topology-check.sh (QT10) share it
 │   ├── lib/deps-dev.sh          # tech-debt-freshness's checker: deps.dev v3 GetPackage's default version, and the major-version comparison; dependency-audit.sh sources it
@@ -451,7 +455,7 @@ Every release is tagged `v<version>` on its merge to main (`.github/workflows/re
 project is and writes it only on yes: it recommends every dimension that is off by default, has a
 checker, a target and a per-phase reading, and fits the project (it applies to every project, or to a surface ignite found: a UI, an
 API, a model call, a data store, package dependencies), skipping dimensions a config file it found
-already covers (a coverage config, Dependabot, a linter, an OpenAPI document), then shows the first
+already covers (a coverage config, Dependabot, a linter), then shows the first
 profile with that covered list beside it. licence-compliance is recommended with an empty
 allow-list the human fills in (QT9 refuses it empty); `scripts/licence-scan.sh` then reads each
 phase's dependency licences from CycloneDX SBOMs, one per folder of each ecosystem; an ecosystem it cannot read (Bun, a
