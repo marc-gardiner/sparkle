@@ -5,6 +5,8 @@
 
 > **Note (17.0.0):** `/sparkle:ship` is now `/sparkle:close`; the plan is still open under `ROADMAP.md` Phases 71 and 72.
 
+> **Note (19.26.0):** `/sparkle:reflect`'s Dimension 2, a row of § 9.1's table, was removed: nothing read it.
+
 **Status**: Design only. Nothing below is built. §§ 1-8 (the Learner Loop proper) are promoted
 from an external source — see Promoted from, below; § 9 (the Dreaming Pass) is a sketch, not a
 committed design, and needs a spike before it's more than that (§ 9.5).

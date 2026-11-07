@@ -90,9 +90,8 @@ one, is already consumed).
 ## The last step: the capture
 
 Every verify run ends with the capture (`${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md`): a
-short record of how the task went, built from the logs and numbers that already exist, plus one
-question to you about whether it felt like flow or overhead. `e2e.md` and `entry-point.md` load
-it after their report is committed. A run that ends `FAIL` does not write it; the task is going
+short record of how the task went, built from the logs and numbers that already exist.
+`e2e.md` and `entry-point.md` load it after their report is committed. A run that ends `FAIL` does not write it; the task is going
 back to build.
 
 ## Usage

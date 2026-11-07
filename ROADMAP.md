@@ -1721,7 +1721,7 @@ inference. **This phase shares Phase 22 — Outcome-based evidence's thesis (the
 gate's verdict, the better) and its metric (the grounding ratio).** Phase 22 named the two
 ungrounded ends — *deciding what to build* and *learning whether it worked* — and the cheap
 signals the system already generates and discards. This phase is the structural companion: it
-changes *when* the grounded signals become available, and wires the two loops Phase 22 did not
+changes *when* the grounded signals become available, and wires loops Phase 22 did not
 cover.
 
 **Do Phase 22's two cheapest items first** — capture the human phase-gate verdict, and delete
@@ -1769,18 +1769,12 @@ faster. It shrinks the distance between a decision and the evidence that it was 
 `replan` signal, which `docs/workflow-graph-design.md` calls "a learning event about the
 planner… [that] fires mid-flight when the evidence is freshest", gets cheaper and earlier.
 
-### The two loops Phase 22 did not cover
+### Loops Phase 22 did not cover
 
 - [ ] **A `verify` → `spec` channel.** A `/sparkle:verify` failure that is a *spec* defect — an
       untestable AC, a wrong success criterion — has nowhere to go but a manual re-spec. Let
       `verify` emit a structured "spec defect, not code defect" signal that sends the task back to
       `/sparkle:spec`, recorded as a deviation with the lesson captured.
-- [ ] **Promote the reflection's ecosystem dimension.** Every reflection rates "Claude Code
-      ecosystem effectiveness" (Dimension 2, `agents/reflection-agent.md`) into a document with
-      no promotion path — Dimension 1's task learnings flow to `agent-rules/_learned/`,
-      Dimension 2 flows nowhere. Aggregate Dimension 2 across tasks (a `git log` over
-      `.sparkle/reflection/`, the same proxy style as Phase 22's git archaeology) so a recurring
-      ecosystem complaint surfaces as a roadmap item instead of dying one reflection at a time.
 - [ ] **Sparkle finds its own inefficiencies and workarounds, and they reach Sparkle: what is
       left** (Marc, 2026-11-06; accepted 2026-11-07, a read of how Sparkle improves itself,
       recommendation 4). The script half is built (19.22.0, see `CHANGELOG.md`):
@@ -1800,10 +1794,6 @@ planner… [that] fires mid-flight when the evidence is freshest", gets cheaper 
       - **Workarounds no record shows**: a session doing by hand what a step should have done,
         a gate re-run until it passed, a script's output edited instead of the script fixed.
         Each needs a record before a script can name it.
-      - **Retire what the script now covers.** `agents/reflection-agent.md`'s Sparkle
-        Corrections table and the capture's `### Guardrail Misses` restate the Guard & Recovery
-        Log by hand; the findings file lists the same entries from the record. Their
-        root-cause and correction columns are judgment and stay; the listing could go.
 
 ### Standing rule
 
@@ -2067,43 +2057,43 @@ This is not a new bet for Sparkle so much as a name for one it already made. § 
 default operating assumption going forward is a human in the loop, not unattended
 autonomy."* Sparkle already spends real design effort protecting that human's attention —
 progressive context loading, subagent delegation to keep the parent context clean, "One
-Prologue, Not Fifteen," synchronous dispatch discipline, interruption recovery — all of it
+Prologue, Not Fifteen," synchronous dispatch discipline, the plan view — all of it
 Efficiency/Flow work, done without ever naming it that or measuring whether it holds. This
 phase gives the existing bet an instrument.
 
 - [ ] **A human-load ledger, sibling to `scripts/futures-ledger.sh`.** Count mandatory human
-      touchpoints per task — clean-tree gate halts, the `gh`-missing/unauthenticated halt
-      (`context/branch-routing.md`), `AskUserQuestion`-style confirmations, guard FAILs that
-      require manual resolution. Roughly ten context files already name these halt points
-      individually; none of them counts them. Append one reading per archived task, read
-      straight from data the ledger's sibling already reads — the task's `## Workflow
-      Provenance` entries and `## Guard & Recovery Log` (`agents/reflection-agent.md`) — no new
-      instrumentation, same append-only / threshold-not-severity shape as Phase 5. This is the
-      direct Efficiency/Flow instrument: it catches a task that is technically fast but keeps
-      pulling the human back in at bad moments, which no DORA-shaped metric can see.
-- [ ] **A satisfaction pulse in `/sparkle:reflect`.** `agents/reflection-agent.md` Dimension 2
-      ("Claude Code Ecosystem Effectiveness") is entirely third-person — an agent grading its
-      own tool-call logs — and never asks the human who ran the task whether it felt like flow
-      or overhead. SPACE's own point is that this can't be inferred from the logs Dimension 2
-      already reads. Add one optional, cheap capture — a 1-5 rating plus free text, "did this
-      feel like flow or overhead, and where" — stored alongside Dimension 2 in the reflection
-      doc. **This is the one SPACE dimension nothing in Sparkle touches today.**
-- [ ] **Wire the pulse into Phase 55's existing promotion gap; don't duplicate it.** Phase 55
-      already flags that Dimension 2 "flows nowhere" and plans to aggregate it across tasks so
-      a recurring complaint becomes a roadmap item — but Dimension 2 today is agent-graded log
-      analysis, not human self-report. The satisfaction pulse above is the missing subjective
-      input that aggregation assumes exists; land this item before or alongside Phase 55's
-      aggregation, or Phase 55 promotes a proxy instead of the real signal.
+      touchpoints per task — clean-tree gate halts (`context/preflight.md`), the
+      `gh`-missing/unauthenticated halt (`context/branch-routing.md`), `AskUserQuestion`
+      confirmations (`commands/build.md`), guard FAILs that require manual resolution. Roughly
+      ten context files already name these halt points individually; none of them counts them.
+      Append one reading per closed task, with the same append-only / threshold-not-severity
+      shape as the futures ledger (Phase 5). Two of the sources are already on record in the
+      task file: the `## Trust Ledger`'s `phase_gate` entries (each one a human answer) and the
+      `## Guard & Recovery Log` (`commands/build.md` § Guard & Recovery Log). The halts are not:
+      a clean-tree or `gh` halt leaves no record today, so each needs one before a script can
+      count it. This is the direct Efficiency/Flow instrument: it catches a task that is
+      technically fast but keeps pulling the human back in at bad moments, which no DORA-shaped
+      metric can see.
+- [ ] **A satisfaction pulse, landed with its reader.** SPACE's own point is that Satisfaction
+      can't be inferred from logs; it has to be asked — a 1-5 rating plus free text, "did this
+      feel like flow or overhead, and where". The capture asked exactly that from 12.0.0
+      (`context/verify/capture.md`), but nothing read the answer, so 19.26.0 removed the
+      question rather than ask the human for a number on every task that went nowhere
+      (`docs/guiding-principles.md` Lens 6, Close). Bring it back only with what reads it: a
+      script that collects the answers across close-outs, so a recurring complaint becomes a
+      roadmap item, beside the human-load ledger above. The reflection's agent-graded ecosystem
+      rating, which Phase 55 once planned to aggregate the same way, went in the same release;
+      what Sparkle did on a task is now listed from records by `scripts/sparkle-findings.sh`
+      (Phase 55), which is the record half of this and not a substitute for asking.
 - [ ] **Don't let Activity stand in for Performance on the agent side either.** Standards Agent
       and Adversarial Verifier findings are Activity (agent output) Sparkle currently treats as
       self-evidently good. Track the ratio of findings that resolve automatically against
       findings that require human triage, per task — a high triage ratio means the agents are
       generating review burden, not removing it, a distinction DORA has no vocabulary for.
 
-No dependency on Phase 14's harness or the workflow graph — the ledger item reads git/task-file
-history the same way Phase 5 and Phase 22's "git archaeology" already do, and the reflection
-pulse is one added field. Independent of Phase 22 and Phase 55's own items, though it feeds
-Phase 55 per the third bullet above.
+No dependency on Phase 14's harness — the ledger item reads git/task-file history the same way
+Phase 5 and Phase 22's "git archaeology" already do, and the pulse is one question plus the
+script that reads it. Independent of Phase 22 and Phase 55's own items.
 
 Product framing: Sparkle's own stated bet is that the human, not the pipeline, is the scarce
 resource. DORA measures the pipeline. This phase measures the thing Sparkle actually claims to

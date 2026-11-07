@@ -569,9 +569,8 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 #### `/sparkle:reflect`
 Optional deeper look after all build phases complete. `/sparkle:verify` already writes a short capture of how the task went; reflect goes further:
 - Task implementation quality evaluation
-- Claude Code ecosystem effectiveness review
-- Learnings and improvement suggestions
-- Build session metrics from task-scoped agent logs (`.untracked/agent-logs/claude/by-task/<slug>/`)
+- Each guardrail miss traced to its cause and a proposed correction (Sparkle Corrections)
+- Learnings and structural observations, read from the task file, the E2E report and task-scoped agent logs (`.untracked/agent-logs/claude/by-task/<slug>/`)
 
 Output: `.sparkle/reflection/<slug>-reflection.md`. It does not touch the learned rules; `/sparkle:close` reads the reflection (when there is one) alongside the capture and turns both into rules.
 
