@@ -602,6 +602,11 @@ against.
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
 - [ ] Re-base `evidence_count` on outcomes (the git outcome questions below) rather than on the reflecting agent's self-report.
+      **Accepted 2026-11-07** (a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 2): rank each learned rule on what happened to the tasks it was
+      actually handed to — reverted, hotfixed, or the same files fixed again within N days — not on how often a
+      reflection mentions it. `commands/close.md` § Extract Learnings still adds 1 when the model judges a lesson
+      "confirms an existing rule", and § Promote Validated Rules promotes at 3. Needs Phase 56's rule log (which
+      rules went to which task) and a real project's history (Phase 15).
 - [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/close.md` § Rule extraction runs it *after* the rules are written).
 
 The cheapest reality is what the system already generates and discards. Ranked:
@@ -1798,6 +1803,12 @@ planner… [that] fires mid-flight when the evidence is freshest", gets cheaper 
         roadmap work reads, not left in the project's `.sparkle/` folder. How it travels
         (a file Marc collects, or an issue on this repo after a human says yes; never sent
         without one) is the first decision to settle.
+      - **Accepted 2026-11-07** (a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 4): this is the link that would
+        make Sparkle's learning recursive — today every lesson lands in the project, and none in
+        Sparkle. At close, a script (not the model) writes a short findings file from the facts
+        listed above, stamped with the Sparkle version; a human decides whether it reaches this
+        repo. The one learned rule found on disk shows the need: a lesson about Sparkle's own
+        `commands/task.md`, left in a git-ignored benchmark run's `.sparkle/agent-rules/_learned/`.
 
 ### Standing rule
 
@@ -1883,6 +1894,15 @@ the signal is ambiguous.
       pass and by the reviewer downstream. The reviewer is the last automated gate before a
       human, so its input selection is where non-determinism costs the most. Do not extend
       this to the TDD agent without a separate reason.
+- [ ] **Hand learned rules to every agent by script, and log which ones went out** (accepted
+      2026-11-07, a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 1). This is the separate reason the item above asks
+      for. Each agent picks its own `agent-rules/` files today (`context/agent-rules-loading.md`),
+      and nothing records which ones it was given, so no later step can tell whether a rule was in
+      front of the agent at all, and Phase 22 cannot rank a rule on the tasks it was used on. Do it
+      the way the lenses already work: a script picks the matching rules and pastes them into the
+      dispatch (`scripts/quality-lenses.sh --inject`), and `hooks/dispatch-record.sh` logs each
+      rule's name and hash with the dispatch. Pasting matters: on the fixture, 2 of 8 standards
+      dispatches read every lens they were only told to load (above).
 
 Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23**
 (`build-code-reviewer-agent` independence, severity fast-path) and **Phase 45** (the missing
@@ -3619,12 +3639,12 @@ determinism ladder's placement test (above), applied to what `agent-rules/_learn
 lesson that needs taste, or that records *why* a decision was made, cannot be a check and stays
 as prose.
 
-**Intent.** After this phase `/sparkle:ship` sorts every learned rule into "a script could decide
+**Intent.** After this phase `/sparkle:close` sorts every learned rule into "a script could decide
 this" or "this is judgment". A rule in the first group is proposed as a check; once the check
 lands and is proven, the prose rule is retired and stops loading. `_learned/` shrinks as the
 project's checks grow, and what is left in it is the judgment that checks cannot hold.
 
-**Today's gap.** `commands/ship.md` § Promote Validated Rules does one thing at
+**Today's gap.** `commands/close.md` § Promote Validated Rules does one thing at
 `evidence_count >= 3`: it raises `priority` from `low` to `medium`, so a rule that keeps proving
 useful gets *louder* in the prompt rather than *replaced by code*. `agents/reflection-agent.md`
 (§ Memory Corrections, and its guard-FAIL root-cause section) traces a guard failure to its cause
@@ -3635,12 +3655,12 @@ learned-rule bullet count falling while checks rise. A proposal flow that only e
 never retires a rule has failed.
 
 - [ ] **Classify each rule.** Add a closed-set frontmatter field to `_learned/*.md` (draft:
-      `kind: checkable | judgment`), assigned in `learn.rules-extract` by the placement test. The
+      `kind: checkable | judgment`), assigned in `/sparkle:close` § Rule extraction by the placement test. The
       rationale for a `checkable` call is one line naming the artefact a script would read (a file,
       a diff, a git fact, a test result). Default for an unclassified legacy rule is `judgment`, so
       nothing changes until a rule is looked at.
 - [ ] **Replace the `low`→`medium` bump for `checkable` rules with a check proposal.** At the
-      promotion threshold (or at once for a `high-stakes` bullet) `/sparkle:ship` drafts the check:
+      promotion threshold (or at once for a `high-stakes` bullet) `/sparkle:close` drafts the check:
       what it reads, what it fails on, and the violating example from the rule's own evidence.
       Report-only. A human confirms; nothing is written to the project's checks automatically.
       `judgment` rules keep today's behaviour.
@@ -3671,15 +3691,20 @@ field and the reflection-agent route (cheap, and they produce the corpus), and l
 proposal and retirement flow until a project has at least a few dozen rules to sort. Report the
 spike as blocked rather than classifying invented rules.
 
-**Relationship to open phases.** Shares `_learned/` and the `learn.rules-extract` step with
-Phase 72 (consolidation); sequence the two together or the same section of `commands/ship.md` is
+**Accepted 2026-11-07: build the cheap half now** (a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 3). The
+`kind` field, the reflection agent's "propose a check" route, and the close-out ratio line go
+ahead without waiting for a corpus: they cost little and they are what builds one. The
+proposal and retirement flow still waits for a project with a few dozen real rules (Phase 15).
+
+**Relationship to open phases.** Shares `_learned/` and `/sparkle:close` § Rule extraction with
+Phase 72 (consolidation); sequence the two together or the same section of `commands/close.md` is
 edited twice. A landed check is a natural `checker` entry for Phase 87's registry. Phase 82's
 grounding guard is the model for a guard that checks a claim about a target rather than the
 claim's wording.
 
 **Open decisions.** D1: where does a pending proposal live between runs — the rolling
 `chore/sparkle-admin` PR, or a roadmap entry via the existing Promote Structural Observations
-route in `land.archive`? D2: in a consumer project, does the check go in the project's own
+route in `/sparkle:close`? D2: in a consumer project, does the check go in the project's own
 linter/test suite (works without Sparkle installed) or in a Sparkle-run script?
 Recommendation for D2: the project's own tooling, resolved through `technology.md`'s commands.
 D3: is `kind` set once at extraction, or re-judged each time `evidence_count` moves?
