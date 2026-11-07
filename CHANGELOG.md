@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [19.28.0] - 2026-11-07
+
+### Added
+
+- **`/sparkle:go` shows whether an in-progress task's pull request checks pass.** Until now
+  Sparkle's last act on a task was opening the PR, and what CI said afterwards was read by a
+  human on GitHub. `scripts/scout-ready.sh --checks` adds an eleventh column to an in-progress
+  row from one `gh pr checks <branch> --json name,bucket` call: `passing`, `failing: <names>`
+  (a cancelled check counts as failing, marked "(cancelled)"), `pending`, or
+  `unknown — <why>`. A skipped check counts for nothing either way (GitHub treats `skipped` as
+  a successful status), so checks that were all skipped read unknown, not passing. It fails
+  closed: no `gh`, not logged in (gh's exit 4), no checks, a bucket it does not know, or any
+  gh error reads `unknown`, never `passing`; no remote or no PR for the branch reads `-`.
+  `/sparkle:go` passes `--checks` and prints `checks: <value>` under the task's row and in
+  the in-flight list. Read-only: no repair, no polling. 19 cases in
+  `tests/scripts/scout-ready.test.sh` run against a stub `gh`; mutant rows in
+  `tests/mutants/pr-check-state.tsv`. ROADMAP.md Phase 93, its first item.
+
+### Changed
+
+- **`scripts/scout-ready.sh` rows have an eleventh column**, `-` unless `--checks` is passed
+  and the task is in progress. The flag is opt-in because it goes to the network once per
+  in-progress task; the plan view's other callers (discovery, in every command's preflight)
+  do not pass it and stay offline. Columns are only ever appended, so readers of the first ten
+  are unchanged.
+
 ### Added
 
 - **Tests run on Windows in CI.** Until now CI ran only on Linux, which is how 25 Windows
