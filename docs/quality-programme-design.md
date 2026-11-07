@@ -1,7 +1,8 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-41; § 28 keeps the report and § 32 checks it). What
+the At a glance table below (§§ 14-41; § 28 keeps the report, § 32 checks it and § 41 reads
+the lens values from it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -56,7 +57,8 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 | 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refuses `enforce` on a scheduled dimension until Wave 3b item 1b gives its readings a home (§ 38) |
 | 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
-| 41 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 41) |
+| 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40) |
+| 41 | Lens values are read from the kept report (Wave 3a, 2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as C8 finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ 41) |
 
 ---
 
@@ -1372,7 +1374,7 @@ returns, with one re-dispatch before escalating.
 Decided 2026-11-05 (Marc): two parts, as above; an advise lens reports a count; the strict
 heading, with `agent-rules` and `other` as the two non-lens tags; `Lens results:` widened and
 the duplicate lines removed. Reading lens values from the stored report, instead of the
-session's copy in the Trust Ledger, is a separate ROADMAP.md item.
+session's copy in the Trust Ledger, is a separate ROADMAP.md item (done 2026-11-06, § 41).
 
 - **My call; flagged.** The advise-count change ships in this part, with the evidence script's
   acceptance of it. Shipping the agent's new value without the reader would make Step 10 refuse
@@ -2434,7 +2436,7 @@ Not fixed here:
   question and not this item's. Marc, 2026-11-07: treat it as the same hole; it is a ROADMAP.md
   Phase 87 Wave 3a item.
 
-## 41. .NET in the SBOM table (decided 2026-11-06)
+## 40. .NET in the SBOM table (decided 2026-11-06)
 
 Sparkle's first real target is a .NET and TypeScript/Bun stack (C#, .NET 8 and .NET 10, NuGet).
 `context/ignite/sbom-init.md`'s table had no .NET row, and that table is the one list of
@@ -2514,3 +2516,100 @@ Further calls:
 - **Mutants.** `tests/mutants/dotnet-sbom.tsv`; the tests that must go red are
   `tests/scripts/licence-scan.test.sh` and, for the source count,
   `tests/templates/sparkle-probe.test.sh`.
+
+## 41. Lens values are read from the kept report (Wave 3a, 2026-11-06)
+
+ROADMAP.md Phase 87 Wave 3a's "Evidence lines read the lens values from the stored report".
+`scripts/quality-evidence.sh` took each lens dimension's value from the Trust Ledger, where the
+build session copied it by hand from the standards agent's `Lens results:` line (build Step 8a,
+the no-spec block, the task template). Since § 28 the hook keeps the report itself, and since
+§ 32 a script proves the line agrees with the report's findings. So the copy was a model's
+restatement of a number a script can read, the problem §§ 27 and 33 fixed for naming and
+readability.
+
+- **The value is the report's.** For the eleven lens dimensions with no script reading
+  (code-security, observability, api-security, llm-security, functional-completeness,
+  resource-use, fault-tolerance, operability, structure-drift, code-smells,
+  documentation-accuracy), the evidence script reads the key on the report's `Lens results:`
+  line: the lens id with `-` as `_`, so code-security is `code_security` (the ledger called it
+  `security`). Their values are read as before (§§ 14, 21, 28). naming-glossary,
+  readability-complexity, licence-compliance, latency and diff-coverage keep their script
+  readings; process-integrity keeps commit-guard's.
+- **Which report: C8's.** The last build-standards-agent dispatch logged for the task's slug
+  (the task file's name) since HEAD's committer time, through `lens_last_standards` and
+  `lens_last_report`, then `<git common dir>/sparkle-reports/<slug>/<id>.md`. That is how C8,
+  through `scripts/standards-report-check.sh`, finds it, and how the evidence script already
+  found the dispatch for § 20's delivery check. No second way.
+- **Only a report the check passes.** The evidence script runs
+  `scripts/standards-report-check.sh <repo> <slug>`, as Step 8a runs it, and reads the line only
+  on exit 0. A line the check refuses is not a reading.
+- **The copy is gone.** Step 8a's ledger note is `standards: {rule_violations_fixed: N,
+  deferred_upgrades: N, llm_surface: yes|no|n/a}`; Step 10's block, the no-spec block and the
+  task template match. `llm_surface`, `rule_violations_fixed` and `deferred_upgrades` stay: they
+  are not lens values, and no evidence line reads them. An old ledger that still carries the
+  copied fields is not refused; they are not read.
+
+The missing cases follow § 27 D2, and none refuses the write:
+
+- No dispatch logged since HEAD: `not covered — no standards report: no build-standards-agent
+  dispatch is logged for this <phase|task> since HEAD`.
+- A dispatch with no `report=` field: `not covered — no standards report: the last standards
+  dispatch kept none (hooks/dispatch-record.sh keeps a foreground dispatch's report)`.
+- A report file missing or empty: `not covered — no standards report: the one kept for the last
+  standards dispatch is missing or empty`.
+- The check fails: `not covered — the standards report fails scripts/standards-report-check.sh
+  (<its rules>)`, for example `(SR6 enforce)`. The check cannot run: `not covered —
+  scripts/standards-report-check.sh could not run (exit <n>): <its last line>`.
+- A key the report does not give: `not covered — lens not delivered to the agent` when the
+  dispatch did not carry the lens (§ 20's reason, as before), else `not covered — the standards
+  report gives no <key>`. The second is a backstop: a carried lens with no key fails the check
+  (SR5), so a report that passed it cannot reach that line.
+- Scout dropped the standards step: `skipped — standards dropped: <reason>`, read from the
+  ledger's `standards: skipped — <reason>` line as before, and no report is looked for.
+
+Further calls, not settled by the item:
+
+- **My call; flagged.** A lens the loader skips reads `skipped — <its reason>` whatever became of
+  the report, as it did when its ledger field was absent. Nothing was owed for it, and § 27 D2's
+  rule is that `skipped` means there was nothing to check. A lens that applies reads `not
+  covered`.
+- **My call; flagged.** A value that is not a reading is now `not covered — the standards report
+  gives <key>: <value>, ...`, not a refusal. The refusal asked a model to "fix the field" (§ 21),
+  and there is no field left: the report is the hook's. The verifier and adversarial fields are
+  still the ledger's, so their unreadable values are still refused.
+- **My call; flagged.** The check reads the worktree's `.sparkle/quality.md` for the lenses'
+  modes (§ 32); the evidence script reads `--quality`, which Step 10 fills from the metadata
+  branch. When the two give a lens different modes, the report passes the check and its value is
+  not a reading under the evidence script's mode, so the line reads `not covered — ... is advise
+  here, where its lens reports the number of findings it raised` (or `pass or blocking-<N>`).
+  Passing `--quality` to the check would give it a second input form, which § 32 declined.
+- **My call; flagged.** The not-covered reason names the failing rules, not their lines. The
+  lines are for the session at Step 8a, which already showed them; the reason sits in a
+  committed task file, and the trust package groups alike reasons, so it is kept short and free
+  of machine paths.
+- **My call; flagged.** The check runs once more at Step 10, after Step 8a ran it. It costs a
+  loader run and, with a glossary, a `glossary-lint.sh` run, a few seconds. Trusting Step 8a's
+  run would read a line no script had checked at the time of reading.
+- **My call; flagged.** `observability: n/a` reads `skipped — the change touches no service
+  code`. The report allows a bare `n/a` only (SR2), so an agent's own reason no longer reaches
+  the line.
+- **The lens files say so.** Eleven of them closed with "the build session copies it into the
+  Trust Ledger as `standards.<key>`" (and code-security's Report section named
+  `standards.security`); each now says `scripts/quality-evidence.sh` reads the value from the
+  report the hook keeps. llm-security still names `standards.llm_surface`, which the session
+  does copy. Lens text is hashed for C7 (§ 20), but the hook hashes what was sent and no test
+  pins a lens file's hash, so the change needs nothing else.
+- **My call; flagged.** A standards dispatch that carried no lens block (its `lenses=` field
+  empty) is judged against what it carried, which is nothing: `Lens results: {}` with no lens
+  tag passes the check, and any key fails SR5 and any lens tag SR4, as for a lens not carried.
+  Whether carrying none was right is C7's question. Until this landed the check read such a
+  report as its own lens list (an empty first file makes awk's `FNR == NR` true on the second)
+  and failed it with "no `Lens results:` line"; both of its two-file awks now test the file name.
+  `scripts/diff-coverage.sh`'s join makes the same `FNR == NR` test, and is left as it is: its
+  first file is never empty, because a report that yields no `F` line has already stopped the
+  script with an `E` line.
+- **My call; flagged.** `tests/quality/default-gates.tsv` does not change: no gate moved.
+
+`tests/scripts/quality-evidence-report.test.sh` tests each case above in a real repo with a
+kept report; `tests/scripts/quality-evidence.test.sh` now delivers a report with every dispatch.
+`tests/mutants/lens-values-from-report.tsv` breaks each rule.

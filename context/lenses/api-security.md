@@ -41,5 +41,5 @@ this lens: the documentation-accuracy lens applies it.
 
 The completion signal's `Lens results:` line gives `api_security: pass` or `blocking-<N>` (its
 Blockers) under `enforce`, and `api_security: <N>`, the number of findings tagged
-`api-security`, under `advise`; the build session copies it into the Trust Ledger as
-`standards.api_security` (`n/a` there when this lens was not loaded).
+`api-security`, under `advise`; `scripts/quality-evidence.sh` reads it from the report the hook
+keeps.

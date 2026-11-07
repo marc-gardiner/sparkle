@@ -115,13 +115,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.20.0] - 2026-11-07
+
+The evidence lines for the standards agent's lenses now come from the agent's own report, which
+the hook keeps on disk, instead of a copy the build session typed into the Trust Ledger. The
+numbers in the trust package and the sparkle profile for code-security, observability, the API
+and LLM lenses and the code-quality lenses are now ones no model restated, and a report that
+contradicts itself is no longer read at all. `docs/quality-programme-design.md` § 41.
+
+### Added
+
+- **`tests/scripts/quality-evidence-report.test.sh`**, the lens readings from a kept report in a
+  real repo: the value read under its key, an old ledger copy ignored, only the last dispatch since
+  HEAD, and each missing case. `tests/mutants/lens-values-from-report.tsv` breaks each rule.
+
+### Changed
+
+- **`scripts/quality-evidence.sh` reads each lens dimension from the kept standards report.** For
+  code-security, observability, api-security, llm-security, functional-completeness, resource-use,
+  fault-tolerance, operability, structure-drift, code-smells and documentation-accuracy, the value
+  is the dimension's key on the `Lens results:` line (`code_security`, not the ledger's
+  `security`) of the report `hooks/dispatch-record.sh` kept for the last standards dispatch since
+  HEAD, found the way commit-guard C8 finds it, and only once `scripts/standards-report-check.sh`
+  passes it. No dispatch, no kept report, a missing or empty one, a report the check fails (the
+  line names its rules, such as `SR6 enforce`) or a check that cannot run reads `not covered —
+  <why>`; a lens the loader skips still reads `skipped — <its reason>`; a lens the dispatch did not
+  carry reads `not covered — lens not delivered to the agent`. A value that is not a reading under
+  the evidence script's mode is `not covered`, never a refusal. Scout dropping the standards step
+  still reads `skipped — standards dropped: <reason>`. naming-glossary, readability-complexity,
+  licence-compliance, latency and diff-coverage keep their script readings.
+- **The session copies no lens value.** Build Step 8a's ledger note, Step 10's block, the no-spec
+  block (`context/task-quality-steps.md`) and the task template's standards line are
+  `{rule_violations_fixed, deferred_upgrades, llm_surface}`. An old ledger that still carries the
+  copied fields is not refused; they are not read.
+- **observability's `n/a` reads `skipped — the change touches no service code`.** The report
+  allows a bare `n/a` only, so an agent's own reason no longer reaches the line.
+- **Mutant rows repointed.** Rows in `api-llm-lenses.tsv`, `code-quality-lenses.tsv`,
+  `lens-applies.tsv`, `quality-evidence.tsv`, `standards-report.tsv` and `structure-readings.tsv`
+  that broke the removed ledger reads now break the report reading, or the check's own rule where
+  the refusal moved there; `structure-readings.tsv`'s `qe-agent-count-read` loses its put-line row,
+  which the report reading no longer needs. `tests/scripts/quality-evidence.test.sh` delivers a
+  report with every dispatch it logs; its n/a-for-a-loaded-lens case is now one case per lens,
+  so a check that let one lens's `n/a` through would no longer hide behind the other's.
+- **The lens files say where their value goes.** Eleven `context/lenses/*.md` files said the
+  build session copies the `Lens results:` value into the Trust Ledger as `standards.<key>`; each
+  now says `scripts/quality-evidence.sh` reads it from the report the hook keeps. CLAUDE.md's
+  line for `quality-evidence.sh` says the same.
+
+- `docs/quality-programme-design.md`: the .NET SBOM section, § 41 in 19.19.0, is now § 40, so
+  the sections run in order with no gap. Its references in the code and docs moved with it.
+
+### Fixed
+
+- **`scripts/standards-report-check.sh` misread the report of a dispatch that carried no lens.**
+  Such a dispatch logs an empty `lenses=` field, so the check's lens list was an empty file, and
+  its awk told the two files apart with `FNR == NR`, which is then true for the report's lines
+  too. The report was read as lens lines and the check failed it with "the report has no `Lens
+  results:` line", whatever it said. Both two-file awks now test the file name; `Lens results:
+  {}` passes, and a lens key or tag fails as for any lens not carried. A test in
+  `tests/scripts/standards-report-check.test.sh` and a row in
+  `tests/mutants/lens-values-from-report.tsv` cover it.
+
+### Removed
+
+- **The Trust Ledger's lens fields as a source.** `quality-evidence.sh` no longer reads
+  `standards.security`, `observability`, `api_security`, `llm_security`,
+  `functional_completeness`, `resource_use`, `fault_tolerance`, `operability`, `structure_drift`,
+  `code_smells` or `documentation_accuracy`. ROADMAP.md Phase 87 Wave 3a's "Evidence lines read
+  the lens values from the stored report" is done.
+
 ## [19.19.0] - 2026-11-07
 
 licence-compliance can now get a reading on a .NET project. Sparkle's SBOM table gains a .NET row
 using CycloneDX's .NET tool, so a change to a project file, a solution, the central package files
 or a NuGet lockfile counts as a dependency change, the verifier builds the SBOM from the root
 solution, and ignite recommends licence-compliance for a .NET repo. Bun stays uncovered: no tool
-builds a CycloneDX SBOM from `bun.lock`. `docs/quality-programme-design.md` § 41.
+builds a CycloneDX SBOM from `bun.lock`. `docs/quality-programme-design.md` § 40.
 
 ### Added
 
