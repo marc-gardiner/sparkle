@@ -12,9 +12,9 @@ bug203-shorter-slug-claims-design	scripts/scout-ready.sh	               for (i =
 bug204-store-alias-trusted	scripts/closeout-usage.sh	  "$c" -c 'import sys; assert sys.version_info[0] == 3' </dev/null >/dev/null 2>&1 && { PY=$c; break; }	  command -v "$c" >/dev/null 2>&1 && { PY=$c; break; }	tests/scripts/closeout-usage
 bug205-quoted-branch-refused	scripts/lib/metadata-branch.sh	| mb_config_key metadata_branch)	| tr -d '\r' | awk '/^metadata_branch:/ { v = $2; sub(/#.*/, "", v); print v; exit }')	tests/scripts/lib/metadata-branch
 bug206-lines-not-joined	scripts/rules-safety-guard.sh	TEXT=$(printf '%s\n' "$TEXT" | awk 'BEGIN { RS = ""; ORS = "\n" } { gsub(/\n/, " "); print }')	<EMPTY>	tests/scripts/rules-safety-guard
-bug207-split-every-comma	scripts/rules-index.sh	        n = splitflow(rest, parts)	        n = split(rest, parts, ",")	tests/scripts/rules-index
-bug207-list-comment-kept	scripts/rules-index.sh	      rest = uncomment(substr($0, length(k) + 2))	      rest = substr($0, length(k) + 2)	tests/scripts/rules-index
-bug208-scalar-comment-kept	scripts/rules-index.sh	    $0 ~ "^" k ":" { print uncomment(substr($0, length(k) + 2)); exit }	    $0 ~ "^" k ":" { print substr($0, length(k) + 2); exit }	tests/scripts/rules-index
+bug207-split-every-comma	scripts/lib/rule-frontmatter.sh	        n = splitflow(rest, parts)	        n = split(rest, parts, ",")	tests/scripts/rules-index
+bug207-list-comment-kept	scripts/lib/rule-frontmatter.sh	      rest = uncomment(substr($0, length(k) + 2))	      rest = substr($0, length(k) + 2)	tests/scripts/rules-index
+bug208-scalar-comment-kept	scripts/lib/rule-frontmatter.sh	    $0 ~ "^" k ":" { print uncomment(substr($0, length(k) + 2)); exit }	    $0 ~ "^" k ":" { print substr($0, length(k) + 2); exit }	tests/scripts/rules-index
 bug209-hotspot-not-encoded	scripts/structure-scan.sh	    hotspots="$hotspots $(enc "$f")"	    hotspots="$hotspots $f"	tests/scripts/futures-ledger
 bug209-hotspot-not-encoded-scan	scripts/structure-scan.sh	    hotspots="$hotspots $(enc "$f")"	    hotspots="$hotspots $f"	tests/scripts/structure-scan
 bug209-ledger-name-not-decoded	scripts/futures-ledger.sh	name=${name//%20/ }; 	<EMPTY>	tests/scripts/futures-ledger

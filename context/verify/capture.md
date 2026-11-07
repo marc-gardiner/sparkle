@@ -52,7 +52,7 @@ only, not the whole file:
 
 | Heading in the capture | Format and test, from `reflection-agent.md` | Source here |
 |---|---|---|
-| `### Guardrail Misses` | § Guardrail Misses & Root-Cause Analysis, and the Sparkle Corrections table | each Guard & Recovery Log entry: what the agent got wrong, the systemic cause, the exact file + section to correct |
+| `### Guardrail Misses` | § Guardrail Misses & Root-Cause Analysis, and the Sparkle Corrections table | each Guard & Recovery Log entry: what the agent got wrong, the systemic cause, the route (`propose a check` when the cause is a missing or too-weak check, else `edit a prose rule`), and the exact file + section to correct |
 | `### Extractable Learnings` | § Extractable Learnings — the one-line `- **[category]** ([scope])[ high-stakes]: directive` format. At most 3. | a root cause from an iteration log, a surviving mutant, a verify finding |
 | `### Technical Debt & Future Work` | § Technical Debt & Future Work — every item names a **future cost**, not a smell. At most 3. | a surviving mutant, a `deliberately_not_tested` entry, a Major finding |
 

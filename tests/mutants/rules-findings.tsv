@@ -1,0 +1,23 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/sparkle-findings.sh (ROADMAP.md Phase 55), scripts/learned-rules-ratio.sh (Phase 88) and the shared reader scripts/lib/task-records.sh. No <REVERT> rows, so no --base is needed.
+version-never-read	scripts/sparkle-findings.sh	[ -n "$VERSION" ] || VERSION=unknown	VERSION=unknown	tests/scripts/sparkle-findings
+guard-check-ids-not-read	scripts/sparkle-findings.sh	checks=$(printf '%s' "$entry" | grep -oE 'FAIL[[:space:]]+C[0-9]+'	checks=$(printf '%s' "$entry" | grep -oE 'NEVER[[:space:]]+C[0-9]+'	tests/scripts/sparkle-findings
+guard-prose-copied	scripts/sparkle-findings.sh	"$where: an entry in a shape this script does not read (its text is not copied)"	"$where: an entry in a shape this script does not read: $entry"	tests/scripts/sparkle-findings
+fix-loop-without-a-fix-reported	scripts/sparkle-findings.sh	    [ "$fixes" -gt 0 ] || continue	<EMPTY>	tests/scripts/sparkle-findings
+another-tasks-dispatches-counted	scripts/sparkle-findings.sh	'$2 == a && $3 == s { n++ }	'$2 == a { n++ }	tests/scripts/sparkle-findings
+once-per-phase-dropped	scripts/sparkle-findings.sh	per_task=$(( phases > 0 ? phases : 1 ))	per_task=1	tests/scripts/sparkle-findings
+spec-writer-once-per-task-dropped	scripts/sparkle-findings.sh	    [ "$n" -gt 1 ] || continue	    [ "$n" -gt 9 ] || continue	tests/scripts/sparkle-findings
+dropped-step-still-owed	scripts/sparkle-findings.sh	          case "$excused" in *" $step "*) continue ;; esac	<EMPTY>	tests/scripts/sparkle-findings
+dropped-build-still-owes-its-steps	scripts/sparkle-findings.sh	      *" build "*) ;;	      *" build-never "*) ;;	tests/scripts/sparkle-findings
+graph-not-read-first	scripts/sparkle-findings.sh	[ "$rc" -eq 0 ] || dropped=$(tr -d	[ "$rc" -eq 9 ] || dropped=$(tr -d	tests/scripts/sparkle-findings
+unreadable-graph-not-said	scripts/sparkle-findings.sh	  if [ "$rc" -eq 2 ]; then	  if false; then	tests/scripts/sparkle-findings
+under-estimate-not-a-finding	scripts/sparkle-findings.sh	*" went over budget: "*|*" used more than Scout estimated: "*|	*" went over budget: "*|	tests/scripts/sparkle-findings
+none-line-dropped	scripts/sparkle-findings.sh	if [ "${#FINDINGS[@]}" -eq 0 ]; then	if false; then	tests/scripts/sparkle-findings
+not-checked-hidden	scripts/sparkle-findings.sh	if [ "${#UNCHECKED[@]}" -gt 0 ]; then	if false; then	tests/scripts/sparkle-findings
+trigger-step-not-read	scripts/lib/task-records.sh	(Step [78])	(Step [9])	tests/scripts/sparkle-findings
+guard-entries-not-read	scripts/lib/task-records.sh	    insec && /^[[:space:]]*-[[:space:]]+[^[:space:]]/ { sub(	    insec && /^NEVER/ { sub(	tests/scripts/capture-facts
+fix-applied-not-read	scripts/lib/task-records.sh	    grep -qE '^[[:space:]]*Fix Applied:[[:space:]]*yes' "$f" 2>/dev/null && fix=yes	    :	tests/scripts/capture-facts
+unclassified-not-judgment	scripts/learned-rules-ratio.sh	    *)         judgment=$((judgment + 1)); unclassified=$((unclassified + 1)) ;;	    *)         unclassified=$((unclassified + 1)) ;;	tests/scripts/learned-rules-ratio
+retired-rule-counted-active	scripts/learned-rules-ratio.sh	  if is_retired "$sup"; then	  if false; then	tests/scripts/learned-rules-ratio
+base-retirement-counted-again	scripts/learned-rules-ratio.sh	          check:?*) ;;	          check:never) ;;	tests/scripts/learned-rules-ratio
+each-retirement-a-new-check	scripts/learned-rules-ratio.sh	[ -n "${LANDED[${sup#check:}]-}" ] || {	{	tests/scripts/learned-rules-ratio
+no-frontmatter-counted-as-a-rule	scripts/learned-rules-ratio.sh	  fm=$(frontmatter < "$DIR/$rel") || continue	  fm=$(frontmatter < "$DIR/$rel")	tests/scripts/learned-rules-ratio

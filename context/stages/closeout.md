@@ -48,6 +48,33 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-misses.sh --ref <metadata_branch> --clo
 Copy its `Overrun check:` lines into the close's report unchanged. It warns and the close carries
 on, whatever it says.
 
+**The learned-rules line** (ROADMAP.md Phase 88): after rule extraction, count the learned rules by
+`kind` in the checkout where you consolidated them, against the metadata branch as it was before:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/learned-rules-ratio.sh --base <metadata_branch>      <coreStateCheckout>/.sparkle/agent-rules/_learned
+```
+
+Paste its one `- Learned rules:` line into `## Metadata` under the usage lines, exactly as
+printed. Its last two numbers, checks landed and rules retired for a check, are read from
+`superseded_by: check:<path>`, which no Sparkle step sets yet, so they are 0 for now. The line
+says so; do not fill them from anywhere else.
+
+**The Sparkle findings file** (ROADMAP.md Phase 55): what this task says about Sparkle itself — a
+guard that failed, a fix loop, an agent dispatched again, a kept step with no agent on record, a
+Scout miss — read from records, each line stamped with the Sparkle version. Write it once the
+close-out exists, beside it:
+
+```bash
+git show <task-branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.findings-task.md"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/sparkle-findings.sh --root <task worktree or checkout>      --ref <metadata_branch> --closeout <coreStateCheckout>/.sparkle/completed/<slug>-closeout.md      <slug> "${TMPDIR:-/tmp}/<slug>.findings-task.md"      > <coreStateCheckout>/.sparkle/completed/<slug>-sparkle-findings.md
+```
+
+Commit the file as printed, with the close-out. A task with no findings gets a file with a
+`- none` line, so a collector can tell "nothing found" from "never run". Copy the script's
+stderr line (`sparkle-findings: <n> finding(s) ...`) into the close's report. Nothing is sent
+anywhere: a human decides whether a finding reaches the Sparkle repo.
+
 Who shipped it and when are not written here: they are the author and date of the commit that lands
 the close-out.
 
@@ -82,6 +109,7 @@ Create `.sparkle/completed/<slug>-closeout.md`:
 - Scout estimate: …
 - Scout measured: …
 - Tokens source: …
+- Learned rules: <from scripts/learned-rules-ratio.sh — its one line, unchanged>
 
 ## Summary
 [What the task accomplished and why it was needed]
@@ -142,6 +170,8 @@ Reference: `.sparkle/reflection/<slug>-capture.md`
 - completed/<slug>-closeout.md written? [YES/NO]
 - Usage lines pasted from scripts/closeout-usage.sh, unchanged? [YES/NO]
 - Overrun check lines from scripts/scout-misses.sh copied to the report? [YES/NO]
+- Learned rules line pasted from scripts/learned-rules-ratio.sh, unchanged? [YES/NO]
+- completed/<slug>-sparkle-findings.md written by scripts/sparkle-findings.sh? [YES/NO]
 - Feature status updated? [YES/NO]
 - tasks/<slug>.md status COMPLETE (on the feature branch)? [YES/NO]
 - PR to pr_target opened or extended? [YES/NO]

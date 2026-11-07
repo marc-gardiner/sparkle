@@ -49,35 +49,12 @@ done
 [ -f "$TASK" ] || die "task file not found: $TASK"
 if [ -z "$ROOT" ]; then ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); fi
 
-# --- Trust Ledger: one awk pass over the yaml blocks ------------------------------------
-# Only a numeric `phase:` is a block; the template's example (`- phase: [N]`) is not.
-# A mutant that survived is one that was not killed, so survivors = total - killed; the
-# free-text survivor list is not parsed (build Step 10 writes it inline, and
-# counting commas in prose would be a guess).
-ledger=$(awk '
-  { sub(/\r$/, "") }
-  /^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); next }
-  sec != "Trust Ledger" { next }
-  /^[[:space:]]*-[[:space:]]+phase:[[:space:]]*[0-9]+/ { phases++ }
-  phases == 0 { next }
-  /verifier:/ && match($0, /tests:[[:space:]]*[0-9]+\/[0-9]+/) {
-    s = substr($0, RSTART, RLENGTH); sub(/tests:[[:space:]]*/, "", s); split(s, a, "/")
-    pass += a[1]; tot += a[2]; vers++
-  }
-  /mutation:/ && match($0, /[0-9]+\/[0-9]+ killed/) {
-    s = substr($0, RSTART, RLENGTH); sub(/ killed/, "", s); split(s, a, "/")
-    kill += a[1]; mt += a[2]; muts++
-  }
-  /adversarial_tests_kept:/ { k = $0; sub(/^.*kept:[[:space:]]*/, "", k); kept += k + 0 }
-  /rule_violations_fixed:/ && match($0, /rule_violations_fixed:[[:space:]]*[0-9]+/) {
-    r = substr($0, RSTART, RLENGTH); sub(/^.*:[[:space:]]*/, "", r); fixed += r + 0; stds++
-  }
-  /verdict:/ {
-    v = $0; sub(/^.*verdict:[[:space:]]*/, "", v); sub(/[,}[:space:]].*$/, "", v)
-    if (v == "approved") ok++; else if (v == "changes-requested") cr++
-  }
-  END { print phases+0, ok+0, cr+0, vers+0, pass+0, tot+0, muts+0, kill+0, mt+0, kept+0, stds+0, fixed+0 }
-' "$TASK")
+# The readers are scripts/lib/task-records.sh's, shared with scripts/sparkle-findings.sh.
+# shellcheck source=lib/task-records.sh
+. "$SCRIPT_DIR/lib/task-records.sh"
+
+# --- Trust Ledger ------------------------------------------------------------------------
+ledger=$(tr_ledger "$TASK")
 read -r phases ok cr vers pass tot muts kill mt kept stds fixed <<< "$ledger"
 
 if [ "$phases" -eq 0 ]; then
@@ -95,12 +72,7 @@ else
 fi
 
 # --- Guard & Recovery Log: one line per commit-guard FAIL (commands/build.md) ---
-guard=$(awk '
-  { sub(/\r$/, "") }
-  /^## / { insec = ($0 ~ /^## +Guard & Recovery Log[[:space:]]*$/); next }
-  insec && /^[[:space:]]*-[[:space:]]+[^[:space:]]/ { n++ }
-  END { print n + 0 }
-' "$TASK")
+guard=$(tr_guard_entries "$TASK" | wc -l | tr -d ' ')
 if [ "$guard" -eq 0 ]; then
   printf -- '- Guard & Recovery Log: no entries (the commit guard passed every phase first try)\n'
 elif [ "$guard" -eq 1 ]; then
@@ -110,14 +82,11 @@ else
 fi
 
 # --- Fix loops: the iteration logs in the task's worktree ------------------------------
-logdir="$ROOT/.sparkle/.test-logs"
 nlogs=0; nfix=0
-if [ -d "$logdir" ]; then
-  while IFS= read -r f; do
-    nlogs=$((nlogs + 1))
-    grep -qE '^[[:space:]]*Fix Applied:[[:space:]]*yes' "$f" 2>/dev/null && nfix=$((nfix + 1))
-  done < <(find "$logdir" -maxdepth 1 -type f -name '*-iter-*.md' 2>/dev/null | sort)
-fi
+while IFS=$'\t' read -r _ fix _; do
+  nlogs=$((nlogs + 1))
+  [ "$fix" = yes ] && nfix=$((nfix + 1))
+done < <(tr_fix_logs "$ROOT")
 if [ "$nlogs" -eq 0 ]; then
   printf -- '- Fix loops: no iteration logs found in .sparkle/.test-logs\n'
 else
