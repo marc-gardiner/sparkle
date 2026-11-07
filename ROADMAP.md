@@ -1781,34 +1781,29 @@ planner… [that] fires mid-flight when the evidence is freshest", gets cheaper 
       Dimension 2 flows nowhere. Aggregate Dimension 2 across tasks (a `git log` over
       `.sparkle/reflection/`, the same proxy style as Phase 22's git archaeology) so a recurring
       ecosystem complaint surfaces as a roadmap item instead of dying one reflection at a time.
-- [ ] **Sparkle finds its own inefficiencies and workarounds, and they reach Sparkle** (Marc,
-      2026-11-06: "the reflection behaviours of Sparkle during the closing phase or otherwise
-      should identify inefficiencies and workarounds such that Sparkle itself can self
-      improve"). Widens the item above in four ways:
-      - **Every task, not only an optional reflection.** `/sparkle:verify`'s capture and
-        `/sparkle:close` run on every task; `/sparkle:reflect` is optional. The finding belongs
-        in the path every task takes.
-      - **From recorded facts, not the model's rating** (Lens 6, Ground). Dimension 2's tool
-        and subagent tables are filled in by the model today. Most of what is needed is
-        already on disk, written by scripts and hooks: the dispatch log (re-dispatches, a
-        worker dispatched twice), fix-loop iteration logs, Scout's budget and estimate misses
-        (`scripts/scout-misses.sh`), guard exits, C8's re-dispatch, and token use per agent
-        (`scripts/closeout-usage.sh`).
-      - **Workarounds, named.** A session doing by hand what a step should have done, a gate
-        re-run until it passed, a step skipped or dropped late, a script's output edited
-        instead of the script being fixed, a check bypassed. Each is a sign that Sparkle's
-        own design is in the way.
-      - **Back to Sparkle.** Each finding carries the Sparkle version and the step or file it
-        is about, and is collected across tasks (and across projects) somewhere this repo's
-        roadmap work reads, not left in the project's `.sparkle/` folder. How it travels
-        (a file Marc collects, or an issue on this repo after a human says yes; never sent
-        without one) is the first decision to settle.
-      - **Accepted 2026-11-07** (a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 4): this is the link that would
-        make Sparkle's learning recursive — today every lesson lands in the project, and none in
-        Sparkle. At close, a script (not the model) writes a short findings file from the facts
-        listed above, stamped with the Sparkle version; a human decides whether it reaches this
-        repo. The one learned rule found on disk shows the need: a lesson about Sparkle's own
-        `commands/task.md`, left in a git-ignored benchmark run's `.sparkle/agent-rules/_learned/`.
+- [ ] **Sparkle finds its own inefficiencies and workarounds, and they reach Sparkle: what is
+      left** (Marc, 2026-11-06; accepted 2026-11-07, a read of how Sparkle improves itself,
+      recommendation 4). The script half is built (19.22.0, see `CHANGELOG.md`):
+      `scripts/sparkle-findings.sh` writes `.sparkle/completed/<slug>-sparkle-findings.md` at
+      every close, from records only, each line stamped with the Sparkle version. Still open:
+      - **How it travels.** The file sits on the project's metadata branch, beside the
+        close-out, and is sent nowhere. The open decision is how it reaches this repo's
+        roadmap work, across tasks and projects: a file Marc collects, or an issue on this repo
+        after a human says yes; never sent without one.
+      - **Sources nothing records yet**, so the script leaves them out: token use per agent
+        (`scripts/closeout-usage.sh` prints totals only), the exits of
+        `scripts/investigation-guard.sh`, `scripts/adversarial-guard.sh` and
+        `scripts/standards-report-check.sh` (only commit-guard FAILs reach the Guard & Recovery
+        Log), why an agent was dispatched again (a C8 report check, a fix loop or a lost file
+        all look alike in the dispatch log), and a step dropped late (Scout's graph is not dated
+        against the task's start).
+      - **Workarounds no record shows**: a session doing by hand what a step should have done,
+        a gate re-run until it passed, a script's output edited instead of the script fixed.
+        Each needs a record before a script can name it.
+      - **Retire what the script now covers.** `agents/reflection-agent.md`'s Sparkle
+        Corrections table and the capture's `### Guardrail Misses` restate the Guard & Recovery
+        Log by hand; the findings file lists the same entries from the record. Their
+        root-cause and correction columns are judgment and stay; the listing could go.
 
 ### Standing rule
 
@@ -3654,19 +3649,11 @@ and then proposes an edit to a memory file — the lesson ends as prose again.
 learned-rule bullet count falling while checks rise. A proposal flow that only ever adds checks and
 never retires a rule has failed.
 
-- [ ] **Classify each rule.** Add a closed-set frontmatter field to `_learned/*.md` (draft:
-      `kind: checkable | judgment`), assigned in `/sparkle:close` § Rule extraction by the placement test. The
-      rationale for a `checkable` call is one line naming the artefact a script would read (a file,
-      a diff, a git fact, a test result). Default for an unclassified legacy rule is `judgment`, so
-      nothing changes until a rule is looked at.
 - [ ] **Replace the `low`→`medium` bump for `checkable` rules with a check proposal.** At the
       promotion threshold (or at once for a `high-stakes` bullet) `/sparkle:close` drafts the check:
       what it reads, what it fails on, and the violating example from the rule's own evidence.
       Report-only. A human confirms; nothing is written to the project's checks automatically.
       `judgment` rules keep today's behaviour.
-- [ ] **Point the reflection agent at checks first.** When a guard FAIL's root cause is a missing
-      or too-weak check, the Memory Corrections table gains a route "propose a check", ahead of
-      "edit a prose rule". Prose is the fallback, not the default.
 - [ ] **A check must fail on the lesson's original failure.** Same standard as the
       regression-test rule in `CLAUDE.md` § Running the Tests: the landed check is run against the violating
       example from the rule's evidence and must go red. A check that passes on the thing it was
@@ -3676,9 +3663,6 @@ never retires a rule has failed.
       Tier 0 guard, in the same class as `scripts/reference-guard.sh`, fails when a `check:` target
       does not exist or the proof above was not recorded. Until the guard passes, the rule keeps
       loading, so there is never a window with neither. Git history keeps the retired rule.
-- [ ] **Report the ratio at close-out.** One line in the close-out doc: learned rules by `kind`,
-      checks landed this task, rules retired this task. Transcribed from the files, nothing
-      computed by a model.
 - [ ] **Say what is deliberately out of scope.** No auto-generated checks without a human; no
       retiring a `judgment` rule because a check is *nearby*; no gating a proposal on
       `evidence_count` alone (Phase 22: it is self-reported, so it ranks recurrence, not
@@ -3695,6 +3679,10 @@ spike as blocked rather than classifying invented rules.
 `kind` field, the reflection agent's "propose a check" route, and the close-out ratio line go
 ahead without waiting for a corpus: they cost little and they are what builds one. The
 proposal and retirement flow still waits for a project with a few dozen real rules (Phase 15).
+The cheap half is built (19.22.0, see `CHANGELOG.md`): the `kind` field, the reflection agent's
+"propose a check" route, and the close-out's `- Learned rules:` line from
+`scripts/learned-rules-ratio.sh`. Its "checks landed" and "rules retired" read
+`superseded_by: check:<path>`, which the items above will set; until then they are 0.
 
 **Relationship to open phases.** Shares `_learned/` and `/sparkle:close` § Rule extraction with
 Phase 72 (consolidation); sequence the two together or the same section of `commands/close.md` is
@@ -3707,7 +3695,9 @@ claim's wording.
 route in `/sparkle:close`? D2: in a consumer project, does the check go in the project's own
 linter/test suite (works without Sparkle installed) or in a Sparkle-run script?
 Recommendation for D2: the project's own tooling, resolved through `technology.md`'s commands.
-D3: is `kind` set once at extraction, or re-judged each time `evidence_count` moves?
+D3: is `kind` set once at extraction, or re-judged each time `evidence_count` moves? 19.22.0
+uses a default for Marc to confirm: set when the rule is written, and again only when the rule's
+own text changes (a bullet appended, a merge), never because `evidence_count` moved.
 
 ---
 

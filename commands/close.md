@@ -220,6 +220,8 @@ derived_from: [task-slug-a, task-slug-b]   # which tasks contributed evidence
 evidence_count: 5                          # total times this pattern has been confirmed
 last_validated: 2026-04-15                 # most recent confirmation date
 superseded_by: <slug>                      # set when this rule was merged into another (rule retired, not deleted)
+kind: checkable                            # checkable | judgment — § Classify each rule
+kind_reason: reads the diff for a raw SQL string in src/db/   # checkable only: what a script would read
 ---
 ```
 
@@ -239,12 +241,35 @@ IF it confirms an existing rule (same pattern, same topic):
     → SET last_validated to today
     → IF the new evidence is marked high-stakes and the file's priority isn't
       already high/critical: RAISE priority to high (never lower it)
+    → IF a bullet was appended (the rule's text changed): classify it again
+      (§ Classify each rule)
 ELSE (new pattern):
     → Create a new rule file with frontmatter:
       derived_from: [<slug>], evidence_count: 1, last_validated: <today>,
       priority: <high if the reflection marked this learning high-stakes, else low>,
-      auto_generated: true
+      auto_generated: true,
+      kind: <checkable | judgment>, plus kind_reason for checkable (§ Classify each rule)
 ```
+
+#### Classify each rule
+
+Each rule this step writes gets `kind:`, decided by the placement test (`ROADMAP.md` § The
+organizing principle): **if two competent reviewers would always agree on whether the rule was
+followed, it is `checkable`** — a check nobody has written yet. If following it needs taste, or
+the rule records *why* a decision was made, it is `judgment`.
+
+- A `checkable` rule also gets `kind_reason:`, one line naming the thing a script would read to
+  decide it: a file, a diff, a git fact or a test result. If you cannot name one, the rule is
+  `judgment`.
+- **When it is set** (`ROADMAP.md` Phase 88, decision D3): when the rule is written, and again
+  only when its own text changes (a bullet appended, a merge into it). A higher
+  `evidence_count` does not change what the rule says, so it does not re-open `kind`.
+- A rule with no `kind` (written before this field) reads as `judgment`. Leave old rules this
+  task did not touch as they are.
+- `kind` changes no other step yet: merge, expiry, promotion and pruning treat both kinds alike.
+  It is what will later let a `checkable` rule be proposed as a check and retired with
+  `superseded_by: check:<path>`. That flow is not built; `scripts/learned-rules-ratio.sh`
+  counts the kinds for the close-out (§ Create Task Close-Out).
 
 A learning's `high-stakes` marker (`agents/reflection-agent.md` § Extractable Learnings) travels
 with its bullet into the rule file, and is what § Expire Stale Bullets and § Prune Long Files
@@ -261,6 +286,7 @@ FOR each pair of active (not superseded) learned rule files:
         → MERGE into the file with higher evidence_count
         → Union all bullets, globs, paths, topics; union derived_from
         → Sum evidence_counts; last_validated = max of the two
+        → Classify the surviving rule again: its text changed (§ Classify each rule)
         → On the absorbed file: SET superseded_by: <surviving-rule-slug>
           (the merged-away rule is retired, NOT deleted — git history + the
           frontmatter pointer preserve the trail)
@@ -330,8 +356,10 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 - Follow the close-out template in `context/stages/closeout.md`
 - Include ALL phases from Implementation Roadmap
 - Run `scripts/closeout-usage.sh` as `context/stages/closeout.md` § 2 shows and paste its six lines into `## Metadata` unchanged (models, tokens used, peak context, Scout's estimate and measurement, and which sessions were counted)
+- Run `scripts/learned-rules-ratio.sh` as the same section shows, after rule extraction, and paste its one `- Learned rules:` line into `## Metadata` unchanged: active rules by `kind`, checks landed and rules retired for a check this task, counted from the files, never by you
 - Run `scripts/scout-misses.sh` on it as the same section shows, and keep its `Overrun check:` lines for § Report. It warns and the close carries on
 - Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the feature branch when collapsed, else `chore/sparkle-admin`
+- Then write the Sparkle findings file, `.sparkle/completed/<slug>-sparkle-findings.md`, with `scripts/sparkle-findings.sh` as `context/stages/closeout.md` § 2 shows, beside the close-out (Core State, same checkout). It is what this task says about Sparkle itself, read from records; keep its stderr line for § Report. Commit what it prints unchanged, including a `- none` file. It is sent nowhere
 
 #### ux-patterns.md Freshness Check (soft warning)
 
@@ -419,7 +447,7 @@ This decides **where** the artifacts produced above are committed. Read `metadat
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):**
 - **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker. The `design/` and `reflection/` docs are already on the branch from earlier commands.
-- **Core State** → `metadata_branch`: `completed/<slug>-closeout.md`, `_learned/**` consolidation, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
+- **Core State** → `metadata_branch`: `completed/<slug>-closeout.md` and `completed/<slug>-sparkle-findings.md`, `_learned/**` consolidation, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
 
 ```
 IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
@@ -430,7 +458,8 @@ IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
 ELSE  (SPLIT — distinct pr_target such as dev):
     1. Work-Specific: ensure the tasks/<slug>.md COMPLETE marker is committed on
        the feature branch (it is pushed + PR'd in the PR step).
-    2. Core State: write completed/<slug>-closeout.md, the _learned/** consolidation,
+    2. Core State: write completed/<slug>-closeout.md (and its -sparkle-findings.md),
+       the _learned/** consolidation,
        the futures-ledger.md row (and any roadmap item a threshold crossing or a
        promoted structural observation opened or appended to),
        and the roadmap/<feat>.md status change onto chore/sparkle-admin using the
@@ -529,6 +558,7 @@ TASK CLOSED
 Task: <slug>                            Status: COMPLETE (on PR)
 Close-out: .sparkle/completed/<slug>-closeout.md
 Learning consolidation: [N] rules updated / [M] merged or retired
+Sparkle findings: .sparkle/completed/<slug>-sparkle-findings.md — [the sparkle-findings.sh stderr line, verbatim]
 Futures ledger: [N] reading(s), [K] threshold(s) crossed
 Feature PR: [PR URL]  →  [pr_target]   (code + work-specific docs)
 [SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)
@@ -563,6 +593,7 @@ Next likely: merge the PR(s), then /sparkle:task or /sparkle:spec for the next i
 ```
 Task <slug> Closed Out Successfully
 Close-out: .sparkle/completed/<slug>-closeout.md
+Sparkle findings: .sparkle/completed/<slug>-sparkle-findings.md — [the sparkle-findings.sh stderr line, verbatim]
 Merged into [target branch] locally; worktree cleaned up.
 [The Overrun check lines from scripts/scout-misses.sh, verbatim.]
 
