@@ -56,7 +56,7 @@ This file documents how code is written and how tests are written and run in thi
 ### Test Organization
 - **Test location**: [co-located with source (`*.test.ts` next to `*.ts`) | separate directory (`tests/`, `__tests__/`) | both]
 - **File mapping**: [one test file per module/component | one test file per source file | feature-based test files]
-- **Naming convention**: [e.g., `*.test.ts`, `*.spec.ts`, `test_*.py`, `*_test.go`]
+- **Naming convention**: [e.g., `*.test.ts`, `*.spec.ts`, `*Tests.cs`, `test_*.py`, `*_test.go`]
 
 ### Test Grouping
 - **Within-file structure**: [group by behavior/scenario | group by method/function | flat list]
@@ -64,7 +64,7 @@ This file documents how code is written and how tests are written and run in thi
 - **Setup sharing**: [shared fixtures | per-test setup | factory functions]
 
 ### Test Framework & Style
-- **Framework**: [Jest | Vitest | pytest | Go testing | etc.]
+- **Framework**: [Vitest | Jest | bun test | xUnit | pytest | Go testing | etc.]
 - **Assertion style**: [expect/toBe | assert | should | etc.]
 - **Mocking approach**: [jest.mock | dependency injection | test doubles | etc.]
 
@@ -106,7 +106,7 @@ the one that runs.
 #### Full Suite (run once at each phase boundary)
 ```bash
 # The single authoritative full run
-[Your command, e.g., npm run test, pytest, go test ./..., cargo test]
+[Your command, e.g., npm run test, bun test, dotnet test, pytest, go test ./..., cargo test]
 ```
 
 ### Test Running Strategy

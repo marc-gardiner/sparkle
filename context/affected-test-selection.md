@@ -6,11 +6,16 @@ of failures, 5.9× test / 5.6× CI; pytest-testmon.
 
 ## Detect the stack, pick the selector
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 | Stack | Affected-only command |
 |-------|------------------------|
 | Python (pytest) | `pytest --testmon` (pytest-testmon) |
 | Jest | `jest --onlyChanged` (or `--findRelatedTests <files>`) |
-| Vitest | `vitest related <files>` / `--changed` |
+| Vitest (Vue 3 and Vite projects too) | `vitest related <files> --run` — only the tests that cover those source files; or `--changed`, the tests the changed files affect. Pass `--run` either way: Vitest watches by default ([docs](https://vitest.dev/guide/cli)) |
+| Bun (`bun test`) | `bun test ./<path>...` with the changed test files and the test files named after the changed source files. Start each path with `./`, or Bun reads it as a name filter. Bun documents no changed-files selector, so this is by path only ([docs](https://bun.com/docs/test)) |
+| .NET (`dotnet test`) | `dotnet test <test project>.csproj` for each test project that references a changed project ([docs](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest)), narrowed with `--filter FullyQualifiedName~<Namespace.Class>` to the changed classes' test classes (xUnit, NUnit and MSTest; [docs](https://learn.microsoft.com/en-us/dotnet/core/testing/selective-unit-tests)). .NET has no changed-files selector, so this is by project and name. A filter that matches no test still exits 0, so check the run reports more than zero tests |
+| Playwright (E2E) | `npx playwright test --only-changed` — the test files with uncommitted changes, or changed since the ref you pass; git only ([docs](https://playwright.dev/docs/test-cli)) |
 | Bazel | `bazel test` with target selection from changed files |
 | Gradle | Gradle test task with `--tests` for impacted classes |
 | Go | `go test` on impacted packages (dirs of changed files) |

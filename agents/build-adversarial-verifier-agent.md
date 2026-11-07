@@ -48,14 +48,18 @@ Rule 1): the phase diff, the phase's test file(s), `${CLAUDE_PLUGIN_ROOT}/contex
 
 Resolve the mutation tool **per language, one lookup, no second mechanism**:
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 | Language | Tool | Config file |
 |---|---|---|
 | Python | `mutmut` | `[tool.mutmut]` in `pyproject.toml`, or `[mutmut]` in `setup.cfg` |
 | JS / TS | Stryker (`@stryker-mutator/core`) | `stryker.config.*` or `stryker.conf.*`, dot-prefixed or not (`json`, `js`, `mjs`, `cjs`) |
+| Vue 3 / Vite (Vitest) | Stryker with `@stryker-mutator/vitest-runner` (`"testRunner": "vitest"`; it runs only the tests related to each mutated file) ([docs](https://stryker-mutator.io/docs/stryker-js/vitest-runner/)) | the same `stryker.config.*` |
+| Bun (`bun test`) | none: Stryker's documented test runners are Cucumber, Jasmine, Jest, Karma, Mocha, Tap and Vitest, not `bun test` ([docs](https://stryker-mutator.io/docs/stryker-js/vitest-runner/)). A Bun project whose tests also run under Vitest uses the row above; otherwise record `mutation: n/a — no mutation tool for bun test` | — |
 | Java | PIT (`pitest`) | the `pitest-maven` plugin in `pom.xml`, or `info.solidsoft.pitest` in `build.gradle(.kts)` |
 | Rust | `cargo-mutants` | `.cargo/mutants.toml` |
 | Go | `go-mutesting` or `gremlins` | `.gremlins.yaml` (`go-mutesting` has no default file) |
-| C# / .NET | Stryker.NET (`dotnet stryker`) | `stryker-config.json` in the test project |
+| C# / .NET | Stryker.NET (`dotnet stryker`, run from the test project folder; `--since:<committish>` tests and reports only the code changed since that commit, which fits a phase diff) ([docs](https://stryker-mutator.io/docs/stryker-net/configuration/)) | `stryker-config.json` in the test project (same page) |
 | Scala | Stryker4s (`sbt stryker`) | `stryker4s.conf` at the project root |
 | PHP | Infection | `infection.json5` or `infection.json` (each may end `.dist`) |
 | Ruby | `mutant` (free for open source; commercial use needs a paid licence) | `.mutant.yml`, `mutant.yml` or `config/mutant.yml` |

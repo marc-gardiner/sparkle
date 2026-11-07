@@ -91,6 +91,8 @@ If **Y**: continue.
 From Discovery's `ECOSYSTEM ===` manifests, map to the ecosystem's own SBOM tool
 (§ 3.2 — "whatever standard tool that ecosystem has"):
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 | Manifest | Lockfiles | Ecosystem | Tool | Run |
 |---|---|---|---|---|
 | `package.json` | `package-lock.json` / `npm-shrinkwrap.json` / `yarn.lock` / `pnpm-lock.yaml` | Node | `npm sbom` (npm ≥9, no install) — else `@cyclonedx/cyclonedx-npm` | `npm sbom --sbom-format cyclonedx --sbom-type application` |

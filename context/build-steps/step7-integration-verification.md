@@ -37,15 +37,23 @@ running the suite twice).
 **Take the command from `.sparkle/standards.md` § Test Execution Strategy when it
 records one** — that section is the project's own answer and beats inference. Only when
 it is absent or still at its placeholder, discover the command from `package.json` /
-`pyproject.toml` / `Makefile` and the patterns below.
+`pyproject.toml` / `*.sln` / `*.csproj` / `Makefile` and the patterns below.
+
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
 
 ```bash
 # Fallback patterns when standards.md records no test command:
 npm run test           # Node.js
+bun test               # Bun
+dotnet test            # .NET: the solution or project in the current folder (xUnit, NUnit, MSTest)
 pytest                 # Python
 go test ./...          # Go
 cargo test             # Rust
 ```
+
+Sources: [`bun test`](https://bun.com/docs/test),
+[`dotnet test`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test) (it builds the
+solution, then runs its tests).
 
 Integration tests and their prerequisites (services up, database seeded, env vars) are
 recorded in the same section; run them per what it says rather than assuming.
@@ -133,6 +141,7 @@ Code must compile/build successfully. This catches issues that tests may not.
 when it records one.** Only when that subsection is absent or still at its placeholder,
 discover it by checking:
 - `package.json` scripts (look for "build", "compile", "tsc")
+- a `.sln` / `.slnx` at the root, else a `.csproj` (`dotnet build` takes either)
 - `pyproject.toml` / `setup.py` (look for build commands)
 - `Makefile` or `taskfile` (look for build targets)
 - `Dockerfile` (may contain build steps)
@@ -140,10 +149,15 @@ discover it by checking:
 
 **Common build command patterns:**
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 | Language/Framework | Command Example |
 |-------------------|-----------------|
 | TypeScript | `npm run build` or `npx tsc` |
 | JavaScript (Vite/Webpack) | `npm run build` |
+| Vue 3 (Vite) | `npm run build`, which runs `vite build` ([Vite CLI](https://vite.dev/guide/cli)). Vite does not type-check; that is `vue-tsc` in Step 7.3 ([Vue docs](https://vuejs.org/guide/typescript/overview.html)) |
+| Bun | `bun run build` — runs the `build` script in `package.json` ([docs](https://bun.com/docs/runtime)) |
+| .NET (C#) | `dotnet build` — the solution or project in the current folder, or the one named ([docs](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-build)) |
 | Python | `python -m py_compile src/**/*.py` or `pip install -e .` |
 | Go | `go build ./...` |
 | Rust | `cargo build` |
@@ -166,6 +180,7 @@ Code must pass linting. This catches style issues, potential bugs, and maintaina
 (and § Type Checking) when it records one.** Only when those subsections are absent or
 still at their placeholders, discover them by checking:
 - `package.json` scripts (look for "lint", "eslint", "prettier")
+- `.editorconfig` beside a `.sln` or `.csproj` (`dotnet format` reads it)
 - `pyproject.toml` / `setup.cfg` (look for ruff, black, flake8, mypy)
 - `Makefile` or `taskfile` (look for lint targets)
 - CI/CD configuration files
@@ -173,12 +188,17 @@ still at their placeholders, discover them by checking:
 
 **Common lint command patterns:**
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 | Language | Tool | Command Example |
 |----------|------|-----------------|
 | JavaScript/TS | ESLint | `npm run lint` or `npx eslint .` |
 | JavaScript/TS | Prettier | `npm run format:check` or `npx prettier --check .` |
 | TypeScript | tsc (strict) | `npx tsc --noEmit` |
+| Vue 3 | vue-tsc | `npx vue-tsc --noEmit` — `tsc` with `.vue` files type-checked too ([docs](https://github.com/vuejs/language-tools/tree/master/packages/tsc)) |
+| C# / .NET | dotnet format | `dotnet format --verify-no-changes` — exits non-zero when a file would change; plain `dotnet format` is the auto-fix ([docs](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format)) |
 | Python | ruff | `ruff check .` |
+| Python | ruff format | `ruff format --check` — exits 1 when a file would be reformatted ([docs](https://docs.astral.sh/ruff/formatter/)) |
 | Python | flake8 | `flake8 .` |
 | Python | mypy | `mypy .` |
 | Python | black | `black --check .` |
@@ -188,7 +208,7 @@ still at their placeholders, discover them by checking:
 
 **If lint errors found:**
 1. Analyze lint errors (categorize as auto-fixable vs manual fix)
-2. For auto-fixable: Run auto-fix command (e.g., `npm run lint:fix`, `ruff check --fix`)
+2. For auto-fixable: Run auto-fix command (e.g., `npm run lint:fix`, `ruff check --fix`, `dotnet format`)
 3. For manual fixes: Spawn TDD Agent to fix lint issues
 4. Re-run tests to ensure fixes don't break functionality
 5. Re-run lint verification
@@ -304,13 +324,20 @@ IF .sparkle/design/<slug>-*-user-journey.md exists for this feature (in the feat
 declares it (none do by default) — see `taxonomy://AC_PREFIX`.
 
 **If E2E tests exist for acceptance criteria:**
+
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 ```bash
 # Run E2E tests specifically
 npm run test:e2e           # or
 npx playwright test        # or
 npx cypress run            # or
+dotnet test                # .NET: Playwright for .NET runs under dotnet test (the E2E test project)
 pytest tests/e2e/          # Python
 ```
+
+Source: [Playwright for .NET](https://playwright.dev/dotnet/docs/running-tests) runs its tests with
+`dotnet test`, under MSTest, NUnit or xUnit.
 
 **If E2E tests don't exist but acceptance criteria do:**
 ```

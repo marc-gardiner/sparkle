@@ -6,21 +6,37 @@
 
 Run the following checks to determine if this is a meaningful existing codebase:
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 ```bash
-# Count source files (excluding node_modules, vendor, etc.)
-find . -type f \( -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" -o -name "*.py" -o -name "*.go" -o -name "*.rs" -o -name "*.java" -o -name "*.rb" -o -name "*.php" -o -name "*.swift" -o -name "*.kt" \) \
-  -not -path "*/node_modules/*" -not -path "*/.git/*" -not -path "*/vendor/*" -not -path "*/dist/*" -not -path "*/build/*" -not -path "*/__pycache__/*" \
+# Count source files (excluding node_modules, vendor, build output, etc.)
+find . -type f \( -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" -o -name "*.vue" -o -name "*.cs" -o -name "*.py" -o -name "*.go" -o -name "*.rs" -o -name "*.java" -o -name "*.rb" -o -name "*.php" -o -name "*.swift" -o -name "*.kt" \) \
+  -not -path "*/node_modules/*" -not -path "*/.git/*" -not -path "*/vendor/*" -not -path "*/dist/*" -not -path "*/build/*" -not -path "*/__pycache__/*" -not -path "*/.venv/*" -not -path "*/bin/*" -not -path "*/obj/*" \
   2>/dev/null | wc -l
 
 # Check for package manifests
-ls package.json pyproject.toml requirements.txt Cargo.toml go.mod pom.xml build.gradle Gemfile composer.json Package.swift 2>/dev/null
+ls package.json bun.lock pyproject.toml requirements.txt Cargo.toml go.mod pom.xml build.gradle Gemfile composer.json Package.swift 2>/dev/null
+# .NET keeps its solution and project files in subfolders: look up to four folders down,
+# skipping build output (bin/, obj/) and installed packages, as templates/sparkle-probe.sh does
+find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \
+  \( -name "*.sln" -o -name "*.slnx" -o -name "*.csproj" -o -name Directory.Packages.props -o -name global.json \) -print 2>/dev/null
 
 # Check git history depth (if git repo)
 git rev-list --count HEAD 2>/dev/null
 
 # Check for configuration files indicating mature project
-ls .env.example docker-compose.yml Dockerfile Makefile tsconfig.json .eslintrc* .prettierrc* jest.config.* vitest.config.* 2>/dev/null
+ls .env.example docker-compose.yml Dockerfile Makefile tsconfig.json .eslintrc* eslint.config.* .prettierrc* jest.config.* vitest.config.* vite.config.* playwright.config.* .editorconfig 2>/dev/null
 ```
+
+Where the supported stacks' names come from: .NET writes build output to `bin/` and `obj/`
+([BaseOutputPath, BaseIntermediateOutputPath](https://learn.microsoft.com/en-us/visualstudio/msbuild/common-msbuild-project-properties)),
+builds from a `.sln`, `.slnx` or project file ([dotnet build](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-build)),
+reads `.editorconfig` for `dotnet format` ([docs](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format)),
+and picks its test runner in `global.json` ([dotnet test](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test));
+`bun.lock` is Bun's lockfile ([docs](https://bun.com/docs/install/lockfile));
+`eslint.config.*` is ESLint's config ([docs](https://eslint.org/docs/latest/use/configure/configuration-files)),
+`vite.config.*` Vite's ([docs](https://vite.dev/config/)), and `playwright.config.*` Playwright's
+([docs](https://playwright.dev/docs/test-configuration)).
 
 #### Repository Structure Detection (Mono-repo vs Poly-repo)
 
@@ -116,7 +132,8 @@ Prompt: "Analyze this codebase to identify the complete technology stack. Find:
 6. Infrastructure tools (Docker, K8s, etc.)
 7. CI/CD configuration
 
-Look at: package.json, requirements.txt, Cargo.toml, go.mod, config files,
+Look at: package.json, bun.lock, *.sln / *.slnx, *.csproj, Directory.Packages.props, global.json,
+pyproject.toml, requirements.txt, Cargo.toml, go.mod, config files,
 Dockerfiles, CI configs (.github/workflows, .gitlab-ci.yml, etc.)
 
 Output a structured summary suitable for .sparkle/technology.md"
@@ -146,7 +163,7 @@ Prompt: "Analyze the project structure and architecture patterns. Discover:
 7. Testing Patterns - Analyze existing tests to document:
    a. Test location: co-located with source vs separate directory (tests/, __tests__/)
    b. File mapping: one test file per module/component vs per source file vs feature-based
-   c. Naming convention: *.test.ts, *.spec.ts, test_*.py, *_test.go, etc.
+   c. Naming convention: *.test.ts, *.spec.ts, *Tests.cs, test_*.py, *_test.go, etc.
    d. Within-file grouping: by behavior/scenario vs by method/function
    e. Describe/context nesting depth: shallow (1 level) vs deep
    f. Setup sharing: shared fixtures, per-test setup, factory functions
@@ -173,7 +190,7 @@ and design/integration patterns)"
 **Agent 3: Development Workflow Discovery** (if sufficient config files exist)
 ```
 Prompt: "Discover the development workflow and conventions. Find:
-1. Available npm/make/cargo scripts and commands
+1. Available npm/bun/dotnet/make/cargo scripts and commands
 2. Testing commands and frameworks
 3. Linting and formatting setup
 4. Environment configuration approach
