@@ -1,16 +1,25 @@
 #!/usr/bin/env bash
 # licence-compliance's reading: how many of the project's dependencies carry a licence its
-# allow-list does not allow (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 31).
+# allow-list does not allow (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 31,
+# and § 42 for several ecosystems in one repo).
 #
 # The allow-list is licence-compliance's `standard:` in .sparkle/quality.md, read through
 # scripts/quality-topology-check.sh --standard, which checks it first (QT9):
 #
 #   standard: "allow-list: MIT, Apache-2.0, BSD-3-Clause; except left-pad@1.3.0 — vendored, MIT text in repo"
 #
-# The licences come from a CycloneDX JSON SBOM at <repo>/.sparkle/.local/licence/sbom.cdx.json,
-# which build-verifier-agent writes at Step 7 with the tool context/ignite/sbom-init.md's table
-# names for the project's manifest. Every entry of `components`, nested ones included, is a
-# dependency; metadata.component, the project itself, is not. A component's `licenses` is
+# The licences come from CycloneDX JSON SBOMs under <repo>/.sparkle/.local/licence/, one per
+# ecosystem the repo holds, which build-verifier-agent writes at Step 7 with the tool
+# context/ignite/sbom-init.md's table names for that ecosystem. An ecosystem is a row of that
+# table, named by the id in its Ecosystem column; it is in the repo when any file its first two
+# columns name is on disk, tracked or untracked and not ignored. Its SBOM is <id>.cdx.json,
+# built in the one folder that holds its manifests. .NET's tool reads one file
+# (https://github.com/CycloneDX/cyclonedx-dotnet), so .NET has one SBOM per project file and per
+# packages.config, at dotnet/<that file's path>.cdx.json. `--sources` lists them.
+#
+# Every entry of an SBOM's `components`, nested ones included, is a dependency;
+# metadata.component, the project itself, is not. The same component in two SBOMs of one
+# ecosystem is counted once. A component's `licenses` is
 # either one SPDX expression or a list of licences (https://cyclonedx.org/docs/1.6/json/,
 # components[].licenses). The rules (SPDX 2.3.1 Annex D,
 # https://spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions/):
@@ -29,19 +38,35 @@
 # untracked, as scripts/quality-evidence.sh's phase files are). A name there with a `*` is a
 # pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 40).
 #
+# Fail closed (§ 42): an ecosystem the scan could not read is never a pass for the repo. That is
+# an ecosystem with no SBOM tool (Bun), manifests in more than one folder, a missing SBOM, one
+# older than a changed dependency file (of any ecosystem: every SBOM is rebuilt at each
+# dependency change), one that is not CycloneDX, or SBOMs that list no component. Any of these
+# makes the whole reading `not covered`, naming each and what was read.
+#
 # Usage:
 #   licence-scan.sh [--quality <quality.md>] <repo>
 #       The reading. The last line is one of:
 #         licence: <N> violation(s) among <M> component(s)   exit 0 when N is 0, else 1
 #         licence: skipped — no dependency change            exit 0
-#         licence: not covered — <why>                       exit 2 (no SBOM, a stale one, no jq,
+#         licence: not covered — <why>                       exit 2 (an ecosystem not read, no jq,
 #                                                            no usable allow-list, no components)
-#       above it one `violation: <component> — <why>` or `excepted: <component> — <reason>`
-#       line per component that is not simply allowed.
+#       where <why>, when ecosystems were not read, is `<ecosystem>: <why>` for each, `; `
+#       between them, then `; read <ecosystem>: <N> violation(s) among <M> component(s)` for
+#       each one read. Above it, one `violation: <component> — <why>` or
+#       `excepted: <component> — <reason>` line per component that is not simply allowed, and
+#       one `read: <ecosystem> — <N> violation(s) among <M> component(s), from <K> SBOM(s)` line
+#       per ecosystem read.
 #   licence-scan.sh --needs-sbom [--quality <quality.md>] <repo>
-#       For the verifier: `sbom: needed — <files> changed; write a CycloneDX JSON SBOM to <path>`,
-#       or `sbom: not needed — <why>` (licence-compliance is off or n/a, or no dependency
-#       file changed). Exit 0 either way.
+#       For the verifier: `sbom: not needed — <why>` (licence-compliance is off or n/a, or no
+#       dependency file changed), or `sbom: needed — <files> changed; ...` followed by the
+#       --sources lines, each `build:` line's name made a path under <repo>/.sparkle/.local/licence/.
+#       Exit 0 either way.
+#   licence-scan.sh --sources <repo>
+#       One `build: <ecosystem> <folder or file> — <name>` line per SBOM the repo needs (the
+#       folder to run the tool in, or for .NET the file to give it), and one
+#       `cannot build: <ecosystem>: <why>` line per ecosystem no SBOM can be built for. Read by
+#       ignite's Learner Loop (context/ignite/sbom-init.md). Exit 0.
 #   --quality is the project's quality.md, as scripts/quality-evidence.sh takes it (left out:
 #   the topology check's own default, .sparkle/quality.md in the current directory).
 #
@@ -55,17 +80,18 @@ die() { printf 'licence-scan: %s\n' "$1" >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 TABLE="$SCRIPT_DIR/../context/ignite/sbom-init.md"
-SBOM_REL=.sparkle/.local/licence/sbom.cdx.json
+SBOM_DIR=.sparkle/.local/licence
 # shellcheck source=lib/licence.sh
 . "$SCRIPT_DIR/lib/licence.sh"
 
-USAGE="usage: licence-scan.sh [--needs-sbom] [--quality <quality.md>] <repo>"
+USAGE="usage: licence-scan.sh [--needs-sbom | --sources] [--quality <quality.md>] <repo>"
 ACTION=scan QUALITY="" ROOT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --quality) [ $# -ge 2 ] && [ -n "$2" ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
     --needs-sbom) ACTION=needs; shift ;;
-    -*) die "unknown flag '$1' — the flags are --quality and --needs-sbom; there is no override" ;;
+    --sources) ACTION=sources; shift ;;
+    -*) die "unknown flag '$1' — the flags are --quality, --needs-sbom and --sources; there is no override" ;;
     *) [ -z "$ROOT" ] || die "one repo only — $USAGE"; ROOT="$1"; shift ;;
   esac
 done
@@ -84,6 +110,54 @@ done < <({ git -C "$ROOT" diff -z --name-only HEAD 2>/dev/null
 
 joined() { local IFS=,; printf '%s' "$*" | sed 's/,/, /g'; }
 
+# --- the SBOMs the repo needs, one per ecosystem (§ 42) ---------------------------------
+# plan_sources -- SRC_ECO, SRC_FROM (the folder the tool runs in, or .NET's file), SRC_NAME (the
+# SBOM's name under SBOM_DIR) and SRC_LABEL per SBOM; GAPS, each ecosystem no SBOM can be built for.
+plan_sources() {
+  local f i j eco nc d n seen
+  local -a files=() fecos=() fkinds=() mine=() dirs=()
+  while IFS= read -r -d '' f; do
+    [ -n "$f" ] && [ -f "$ROOT/$f" ] && licence_eco_of "$f" || continue
+    files+=("$f") fecos+=("$LE") fkinds+=("$LK")
+  done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard 2>/dev/null | sort -zu)
+  SRC_ECO=() SRC_FROM=() SRC_NAME=() SRC_LABEL=() GAPS=()
+  for i in "${!LIC_ECOS[@]}"; do
+    eco="${LIC_ECOS[i]}" nc="${LIC_ECO_NC[i]}" mine=() dirs=()
+    for j in "${!files[@]}"; do
+      [ "${fecos[j]}" = "$eco" ] || continue
+      mine+=("${files[j]}")
+      [ "${fkinds[j]}" = M ] || continue
+      d="${files[j]%/*}"; [ "$d" != "${files[j]}" ] || d=.
+      seen=0; for f in ${dirs[@]+"${dirs[@]}"}; do [ "$f" = "$d" ] && seen=1; done
+      [ "$seen" = 1 ] || dirs+=("$d")
+    done
+    [ "${#mine[@]}" -gt 0 ] || continue
+    if [ -n "$nc" ]; then GAPS+=("$eco: $nc ($(joined "${mine[@]}"))"); continue; fi
+    if [ "$eco" = dotnet ]; then
+      n=0
+      for f in "${mine[@]}"; do
+        case "${f##*/}" in *.csproj|*.fsproj|*.vbproj|packages.config) ;; *) continue ;; esac
+        SRC_ECO+=("$eco") SRC_FROM+=("$f") SRC_NAME+=("dotnet/$f.cdx.json") SRC_LABEL+=("dotnet $f")
+        n=$((n + 1))
+      done
+      [ "$n" -gt 0 ] || GAPS+=("dotnet: no project file or packages.config to build an SBOM from")
+      continue
+    fi
+    case "${#dirs[@]}" in
+      0) GAPS+=("$eco: no manifest to build an SBOM from, only $(joined "${mine[@]}")") ;;
+      1) SRC_ECO+=("$eco") SRC_FROM+=("${dirs[0]}") SRC_NAME+=("$eco.cdx.json") SRC_LABEL+=("$eco") ;;
+      *) GAPS+=("$eco: manifests in ${#dirs[@]} folders ($(joined "${dirs[@]}")), and one SBOM per ecosystem reads one") ;;
+    esac
+  done
+}
+
+if [ "$ACTION" = sources ]; then
+  plan_sources
+  for i in "${!SRC_ECO[@]}"; do printf 'build: %s %s — %s\n' "${SRC_ECO[i]}" "${SRC_FROM[i]}" "${SRC_NAME[i]}"; done
+  for g in ${GAPS[@]+"${GAPS[@]}"}; do printf 'cannot build: %s\n' "$g"; done
+  exit 0
+fi
+
 if [ "$ACTION" = needs ]; then
   eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1 < /dev/null); rc=$?
   [ "$rc" -eq 0 ] || die "the project's quality.md fails scripts/quality-topology-check.sh (exit $rc) — run it for the reasons"
@@ -93,7 +167,10 @@ if [ "$ACTION" = needs ]; then
     *) printf 'sbom: not needed — licence-compliance is %s\n' "${mode:-not in the registry}"; exit 0 ;;
   esac
   if [ "${#DEP[@]}" -eq 0 ]; then printf 'sbom: not needed — no dependency change\n'; exit 0; fi
-  printf 'sbom: needed — %s changed; write a CycloneDX JSON SBOM to %s\n' "$(joined "${DEP[@]}")" "$ROOT/$SBOM_REL"
+  plan_sources
+  printf 'sbom: needed — %s changed; build every SBOM below, each a CycloneDX JSON SBOM at the path its build: line names\n' "$(joined "${DEP[@]}")"
+  for i in "${!SRC_ECO[@]}"; do printf 'build: %s %s — %s\n' "${SRC_ECO[i]}" "${SRC_FROM[i]}" "$ROOT/$SBOM_DIR/${SRC_NAME[i]}"; done
+  for g in ${GAPS[@]+"${GAPS[@]}"}; do printf 'cannot build: %s\n' "$g"; done
   exit 0
 fi
 
@@ -108,13 +185,6 @@ std=$(printf '%s' "$std" | tr -d '\r')
 licence_allow_parse "$std" || nc "licence-compliance's standard is not a usable allow-list: ${LA_ERRS[0]}"
 
 command -v jq >/dev/null 2>&1 || nc "jq not found, so the SBOM could not be read"
-SBOM="$ROOT/$SBOM_REL"
-[ -f "$SBOM" ] || nc "no SBOM at $SBOM_REL: build-verifier-agent writes it at Step 7 when a dependency file changes, with the tool context/ignite/sbom-init.md names"
-for f in "${DEP[@]}"; do
-  if [ -f "$ROOT/$f" ] && [ "$ROOT/$f" -nt "$SBOM" ]; then
-    nc "the SBOM at $SBOM_REL is older than $f: it was not built after the change"
-  fi
-done
 
 # One record per component, fields split by \x1e: group, name, version, and its licence
 # entries split by \x1f, each I:<id>, E:<expression>, N:<name> or ? (none of the three).
@@ -128,8 +198,28 @@ JQ='
                        elif (.license.name // "") != "" then "N:" + .license.name
                        else "?" end] | join("\u001f")) ]
   | join("\u001e")'
-rows=$(jq -r "$JQ" "$SBOM" 2>&1) || nc "$SBOM_REL is not a CycloneDX JSON SBOM ($(printf '%s\n' "$rows" | tr -d '\r' | head -n 1))"
-rows=$(printf '%s\n' "$rows" | tr -d '\r')
+
+# Each SBOM, read only when it is there, built after every changed dependency file, and
+# CycloneDX. ALL is every record, each led by its ecosystem; READ, the ecosystems read.
+plan_sources
+ALL="" READ=() NSB=()
+for i in "${!SRC_ECO[@]}"; do
+  sb="$ROOT/$SBOM_DIR/${SRC_NAME[i]}" rel="$SBOM_DIR/${SRC_NAME[i]}"
+  [ -f "$sb" ] || { GAPS+=("${SRC_LABEL[i]}: no SBOM at $rel"); continue; }
+  stale=""
+  for f in "${DEP[@]}"; do
+    if [ -f "$ROOT/$f" ] && [ "$ROOT/$f" -nt "$sb" ]; then stale="$f"; break; fi
+  done
+  if [ -n "$stale" ]; then GAPS+=("${SRC_LABEL[i]}: the SBOM at $rel is older than $stale, so it was not built after the change"); continue; fi
+  if ! rows=$(jq -r "$JQ" "$sb" 2>&1); then
+    GAPS+=("${SRC_LABEL[i]}: $rel is not a CycloneDX JSON SBOM ($(printf '%s\n' "$rows" | tr -d '\r' | head -n 1))")
+    continue
+  fi
+  ALL+=$(printf '%s\n' "$rows" | tr -d '\r' | awk -v e="${SRC_ECO[i]}" 'NF { print e "\036" $0 }')$'\n'
+  j=-1; for k in "${!READ[@]}"; do [ "${READ[k]}" = "${SRC_ECO[i]}" ] && j=$k; done
+  if [ "$j" -lt 0 ]; then READ+=("${SRC_ECO[i]}") NSB+=(1); else NSB[j]=$((NSB[j] + 1)); fi
+done
+rows=$(printf '%s' "$ALL" | LC_ALL=C sort -u)
 
 # --- the rules -------------------------------------------------------------------------
 # id_allowed <id or "id WITH exc"> -- 0 when the allow-list holds it, case-insensitively.
@@ -231,16 +321,31 @@ excepted() {
 }
 
 TOTAL=0 VIOL=0
-while IFS=$'\x1e' read -r grp name ver lics; do
+declare -A ETOT=() EVIOL=()
+for e in ${READ[@]+"${READ[@]}"}; do ETOT[$e]=0 EVIOL[$e]=0; done
+while IFS=$'\x1e' read -r eco grp name ver lics; do
   [ -n "$grp$name$ver$lics" ] || continue
-  TOTAL=$((TOTAL + 1))
+  TOTAL=$((TOTAL + 1)) ETOT[$eco]=$((ETOT[$eco] + 1))
   who="${grp:+$grp/}${name:-(no name)}${ver:+@$ver}"
   lic_ok "$lics" && continue
   if excepted "$grp" "$name" "$ver"; then printf 'excepted: %s — %s\n' "$who" "$EWHY"; continue; fi
-  VIOL=$((VIOL + 1))
+  VIOL=$((VIOL + 1)) EVIOL[$eco]=$((EVIOL[$eco] + 1))
   printf 'violation: %s — %s\n' "$who" "$WHY"
 done <<< "$rows"
 
-[ "$TOTAL" -gt 0 ] || nc "$SBOM_REL lists no components, so there was nothing to read"
+# --- the verdict: a partial read is never a pass (§ 42) --------------------------------
+SUMMARY=""
+for k in "${!READ[@]}"; do
+  e="${READ[k]}"
+  if [ "${ETOT[$e]}" -eq 0 ]; then GAPS+=("$e: no component in its SBOM(s), so nothing was read"); continue; fi
+  printf 'read: %s — %s violation(s) among %s component(s), from %s SBOM(s)\n' "$e" "${EVIOL[$e]}" "${ETOT[$e]}" "${NSB[k]}"
+  SUMMARY+="; read $e: ${EVIOL[$e]} violation(s) among ${ETOT[$e]} component(s)"
+done
+if [ "${#GAPS[@]}" -gt 0 ]; then
+  why="${GAPS[0]}"
+  for g in "${GAPS[@]:1}"; do why+="; $g"; done
+  nc "$why$SUMMARY"
+fi
+[ "$TOTAL" -gt 0 ] || nc "no dependency file of any ecosystem is left in the repo, so there was nothing to read"
 printf 'licence: %s violation(s) among %s component(s)\n' "$VIOL" "$TOTAL"
 [ "$VIOL" -eq 0 ]
