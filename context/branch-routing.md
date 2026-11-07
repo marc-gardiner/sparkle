@@ -25,6 +25,7 @@ The base ref a branch is cut from — and therefore the baseline for every "what
 |---|---|---|
 | `feature/<slug>`, `task/<slug>` | `origin/<pr_target>` | Work-Specific + code; keeps the branch current with the code line it merges into, so the diff is meaningful |
 | `chore/sparkle-admin`, `chore/sparkle-init`, `chore/sparkle-upgrade-*` | `origin/<metadata_branch>` | Pure Core State |
+| `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md` § 45) |
 
 Any range/diff/merged check **must** use the branch's own base ref. Using `metadata_branch` as the baseline for a `feature/*` branch based on `pr_target` would wrongly count all of `pr_target`'s lead over `metadata_branch` as branch-unique (skewing scope diffs and owner attribution). When collapsed, both refs are identical, so this is invisible.
 

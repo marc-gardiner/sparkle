@@ -15,10 +15,10 @@
 #     command reads `n/a`, as the verifier marks it. So a project with no quality.md gets
 #     one per-pr job running today's checks, and nothing else.
 #   - Every dimension whose effective mode is enforce or advise and whose effective cadence is
-#     not per-phase, listed as "not covered" with each checker the registry names for it.
-#     Sparkle cannot run a checker in CI yet: each script needs arguments from a task or a
-#     phase, and an agent or a lens needs a model. Item 1b gives those dimensions their own
-#     jobs and files. Until then the file says so, rather than running a check that is not real.
+#     not per-phase, and that no scheduled file below runs, listed as "not covered" with each
+#     checker the registry names for it. Most checkers cannot run in CI: a script needs
+#     arguments from a task or a phase, and an agent or a lens needs a model. The file says so,
+#     rather than running a check that is not real.
 #   - A second job, sparkle-verdict (§ 34): does the project sparkle? It checks the project out
 #     with full history, fails by name when the SPARKLE_TOKEN repository secret is not set,
 #     checks Sparkle out a second time (marc-gardiner/sparkle, private) at the tag of the version
@@ -26,7 +26,18 @@
 #     scripts/quality-ci-verdict.sh from there: the pull request's task file, then
 #     scripts/quality-profile.sh --verdict over the metadata branch. The branch is read when the
 #     file is generated, from .sparkle/sparkle-config.md in the working tree (ignite generates
-#     before its init commit), and written into the step.
+#     before its init commit), and written into the step. The step passes --as-of, the UTC date
+#     the runner reads when the step starts, so the profile judges scheduled readings against the
+#     run's own date, never a clock inside a script (§ 45).
+#
+# The scheduled files (Wave 3b item 1b, § 45). For each of nightly and weekly, when an enforce
+# or advise dimension at that effective cadence has a script that reads it on a schedule (the
+# table in scheduled_runner below; today scripts/dependency-audit.sh, for supply-chain and
+# tech-debt-freshness), sparkle-quality-<cadence>.yml: on a cron schedule and by hand, one job
+# that checks the project out into project/, Sparkle at the same pin, runs each script, then
+# scripts/readings-record.sh, which appends the run's readings to the sparkle-readings branch
+# and pushes it. Its one permission is contents: write. A scheduled file no dimension needs any
+# more is removed when the script runs.
 #
 # Usage:
 #   quality-ci.sh [--quality <quality.md>] [--out <dir>] [--setup <cmd>] [--test <cmd>]
@@ -40,8 +51,8 @@
 #       The Tier 0 validator, over the files in <dir>.
 #
 # ERROR checks (--check; any one fails it, all are reported in one run):
-#   QC1 files     sparkle-quality-per-pr.yml exists, and no other sparkle-quality-*.yml does
-#                 (no dimension runs at another cadence until item 1b)
+#   QC1 files     sparkle-quality-per-pr.yml exists, each scheduled file the topology asks for
+#                 exists, and no other sparkle-quality-*.yml does
 #   QC2 header    the file starts with the generated header, and carries topology-sha256 and
 #                 body-sha256 lines
 #   QC3 edited    the body still hashes to body-sha256: nobody edited it by hand
@@ -56,6 +67,11 @@
 #                 .sparkle/sparkle-config.md names today
 #   QC9 pin       the job pins Sparkle at v<this Sparkle's version>: a file written by an older
 #                 Sparkle runs that older Sparkle's verdict
+#   QC10 scheduled each scheduled file has the generated header (QC2), is unedited (QC3) and
+#                 current (QC4), and its body is byte for byte what this Sparkle generates for
+#                 this topology now: the same dimensions, scripts, schedule, permissions, record
+#                 step and pin (a different pin is reported as QC9). Nothing in it comes from the
+#                 project's commands, so the whole body can be compared, not only its parts
 #
 # Both modes need the metadata branch and this Sparkle's version; without either they exit 2.
 # Line endings: the file is written LF; a CRLF checkout is read with the CRs taken off.
@@ -139,7 +155,8 @@ MB=$(metadata_branch) \
 
 # --- the effective topology ------------------------------------------------------
 
-eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
+# --ci-rows: every rule but QT11, which asks for the scheduled files this script writes (§ 45).
+eff=$(bash "$TOPO" --ci-rows ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
 if [ "$rc" = 2 ]; then die "scripts/quality-topology-check.sh could not run: $eff"; fi
 if [ "$rc" != 0 ]; then
   printf '%s\n' "$eff"
@@ -152,8 +169,195 @@ if [ -n "$QUALITY" ]; then SOURCE="$QUALITY"
 elif [ -f .sparkle/quality.md ]; then SOURCE=".sparkle/quality.md"
 fi
 
-# CI dimensions: enforce or advise, at any cadence but per-phase. ALL_CHK: every checker path
-# the registry lists, for QC5.
+# --- scheduled readings (Wave 3b item 1b, § 45) ------------------------------------
+# Kept in this one section, apart from the per-pr file's code: the per-pr file only stops
+# listing a dimension a scheduled file runs (sched_take, in the loop below).
+
+READINGS_RECORD="scripts/readings-record.sh"
+SCHED_CADENCES=(nightly weekly)
+
+# scheduled_runner <id> -- the script that reads <id> on a schedule, or nothing. The one table
+# of what can run unattended: a script that needs no task and no phase. A dimension it does not
+# name stays "not covered" in the per-pr file.
+scheduled_runner() {
+  case "$1" in
+    supply-chain|tech-debt-freshness) printf 'scripts/dependency-audit.sh\n' ;;
+  esac
+}
+
+# runner_setup <script> -- the steps a runner needs before its script runs (none for most).
+# dependency-audit.sh needs OSV-Scanner 2; the module path's /v2 pins the major version, which
+# the script checks again.
+runner_setup() {
+  case "$1" in
+    scripts/dependency-audit.sh)
+      printf '      - uses: actions/setup-go@v7\n        with:\n          go-version: stable\n'
+      printf '      - name: Install OSV-Scanner v2\n        run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest\n' ;;
+  esac
+}
+
+# runner_path <script> -- a line the run step needs first, or nothing.
+# shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+runner_path() {
+  case "$1" in
+    scripts/dependency-audit.sh) printf '          export PATH="$(go env GOPATH)/bin:$PATH"\n' ;;
+  esac
+}
+
+# sched_cron <cadence> -- the schedule, in UTC (the schedule event's default), off the hour.
+sched_cron() { case "$1" in nightly) printf '17 3 * * *' ;; weekly) printf '17 3 * * 1' ;; esac; }
+
+# SC_IDS[<cadence>]: the dimensions a scheduled file runs, space-separated, in registry order;
+# SC_RUNS[<cadence>]: one line per dimension, `<id> (<mode>, <cadence>) with <script>`.
+declare -A SC_IDS=() SC_RUNS=()
+
+# sched_take <id> <mode> <cadence> -- 0, and the dimension noted, when a scheduled file runs it.
+sched_take() {
+  local r
+  case "$3" in nightly|weekly) ;; *) return 1 ;; esac
+  r=$(scheduled_runner "$1"); [ -n "$r" ] || return 1
+  SC_IDS[$3]="${SC_IDS[$3]:+${SC_IDS[$3]} }$1"
+  SC_RUNS[$3]="${SC_RUNS[$3]:+${SC_RUNS[$3]}$'\n'}$1 ($2, $3) with $r"
+  return 0
+}
+
+# sched_body <cadence> -- the scheduled file's body, below the header.
+sched_body() {
+  local cad="$1" l id r out froms="" runners=()
+  printf '#\n# The %s readings (Sparkle'"'"'s docs/quality-programme-design.md § 45). Each run measures\n' "$cad"
+  printf '# the dimensions below with the script named, then %s appends one\n' "$READINGS_RECORD"
+  printf '# reading per dimension to the sparkle-readings branch, where scripts/quality-profile.sh\n'
+  printf '# reads it. A reading older than the registry'"'"'s stale_after limit for %s counts as\n' "$cad"
+  printf '# hollow, so a missed run shows. The record step pushes that one branch, never a protected\n'
+  printf '# one, so the job asks for contents: write and nothing else. It needs the %s\n' "$SECRET_NAME"
+  printf '# repository secret, as the per-pr file'"'"'s sparkle-verdict job does.\n'
+  while IFS= read -r l; do printf '#   runs: %s\n' "$l"; done <<< "${SC_RUNS[$cad]}"
+  cat <<EOF
+
+name: Sparkle quality ($cad)
+
+on:
+  schedule:
+    - cron: '$(sched_cron "$cad")'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  readings:
+    name: $cad readings, recorded on sparkle-readings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: project
+      - name: Check the $SECRET_NAME secret
+        env:
+          $SECRET_NAME: \${{ secrets.$SECRET_NAME }}
+        run: |
+          if [ -z "\$$SECRET_NAME" ]; then
+            echo "The $SECRET_NAME repository secret is not set, so Sparkle cannot be checked out. Set it to a fine-grained personal access token with read-only Contents access to $SPARKLE_REPO (gh secret set $SECRET_NAME)." >&2
+            exit 1
+          fi
+      - name: Sparkle at $PIN
+        uses: actions/checkout@v4
+        with:
+          repository: $SPARKLE_REPO
+          ref: $PIN
+          path: $PLUGIN_DIR
+          token: \${{ secrets.$SECRET_NAME }}
+          persist-credentials: false
+EOF
+  for id in ${SC_IDS[$cad]}; do
+    r=$(scheduled_runner "$id")
+    case " ${runners[*]-} " in *" $r "*) ;; *) runners+=("$r") ;; esac
+  done
+  for r in "${runners[@]}"; do
+    out="../$(basename "$r" .sh).out"
+    froms+=" --from $out"
+    runner_setup "$r"
+    printf '      - name: %s\n        working-directory: project\n        run: |\n' "$r"
+    runner_path "$r"
+    printf '          bash ../%s/%s . > %s || true\n          cat %s\n' "$PLUGIN_DIR" "$r" "$out" "$out"
+  done
+  # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+  printf '      - name: record\n        working-directory: project\n        env:\n          RUN_ID: ${{ github.run_id }}\n'
+  # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+  printf '        run: bash ../%s/%s --date "$(date -u +%%Y-%%m-%%d)" --run "$RUN_ID"%s %s\n' \
+    "$PLUGIN_DIR" "$READINGS_RECORD" "$froms" "${SC_IDS[$cad]}"
+}
+
+# sched_write <dir> -- writes each scheduled file the topology asks for, and removes one it no
+# longer asks for (a generated file, never one a human wrote: QC1 already refuses any other
+# sparkle-quality-*.yml). Prints one line per file.
+sched_write() {
+  local cad f tmp bh n
+  for cad in "${SCHED_CADENCES[@]}"; do
+    f="$1/sparkle-quality-$cad.yml"
+    if [ -z "${SC_IDS[$cad]:-}" ]; then
+      if [ -f "$f" ]; then rm -f "$f" && printf 'removed %s (no dimension runs %s any more)\n' "$f" "$cad"; fi
+      continue
+    fi
+    tmp=$(mktemp) || die "cannot make a temp file"
+    sched_body "$cad" > "$tmp"
+    bh=$(sha256 < "$tmp")
+    {
+      printf '%s\n' "$MARKER"
+      printf '# Change the topology and run the script again (ROADMAP.md Phase 87, Wave 3b).\n'
+      printf '# source: %s, over context/quality-registry.yaml\n' "$SOURCE"
+      printf '# topology-sha256: %s\n' "$TOPO_HASH"
+      printf '# body-sha256: %s\n' "$bh"
+      cat "$tmp"
+    } > "$f"
+    rm -f "$tmp"
+    n=$(printf '%s\n' "${SC_IDS[$cad]}" | wc -w | tr -d ' ')
+    printf 'wrote %s (%s reading(s) a run, recorded on sparkle-readings; needs the %s repository secret)\n' "$f" "$n" "$SECRET_NAME"
+  done
+}
+
+# sched_check <dir> -- QC1's scheduled half, then QC2, QC3, QC4, QC9 and QC10 for each scheduled
+# file. Adds to FAILS.
+sched_check() {
+  local cad f text first th bline bh got want pin at
+  for cad in "${SCHED_CADENCES[@]}"; do
+    f="$1/sparkle-quality-$cad.yml"
+    if [ -z "${SC_IDS[$cad]:-}" ]; then
+      [ ! -f "$f" ] || fail "QC1 files     $f: no enforce or advise dimension runs $cad with a script Sparkle can schedule — run scripts/quality-ci.sh again, which removes it"
+      continue
+    fi
+    if [ ! -f "$f" ]; then
+      fail "QC1 files     $f not found: ${SC_IDS[$cad]// /, } run(s) $cad, and nothing would record the reading — run scripts/quality-ci.sh to generate it"
+      continue
+    fi
+    text=$(tr -d '\r' < "$f")
+    first=$(printf '%s\n' "$text" | head -1)
+    th=$(printf '%s\n' "$text" | sed -n 's/^# topology-sha256: //p' | head -1)
+    bline=$(printf '%s\n' "$text" | grep -n '^# body-sha256: ' | head -1 | cut -d: -f1)
+    if [ "$first" != "$MARKER" ] || [ -z "$th" ] || [ -z "$bline" ]; then
+      fail "QC2 header    $f does not start with the generated header (the marker line, topology-sha256 and body-sha256) — run scripts/quality-ci.sh again"
+      continue
+    fi
+    bh=$(printf '%s\n' "$text" | sed -n "${bline}s/^# body-sha256: //p")
+    got=$(printf '%s\n' "$text" | sed -n "$((bline + 1)),\$p")
+    [ "$(printf '%s\n' "$got" | sha256)" = "$bh" ] \
+      || fail "QC3 edited    $f was edited by hand: its body no longer matches body-sha256 — change the topology and run scripts/quality-ci.sh again"
+    [ "$th" = "$TOPO_HASH" ] \
+      || fail "QC4 stale     the topology changed since $f was written (topology-sha256 $th, now $TOPO_HASH) — run scripts/quality-ci.sh again"
+    want=$(sched_body "$cad")
+    [ "$got" != "$want" ] || continue
+    pin=$(printf '%s\n' "$got" | sed -n 's/^          ref: //p' | head -1)
+    if [ -n "$pin" ] && [ "$pin" != "$PIN" ]; then
+      fail "QC9 pin       $f runs Sparkle $pin, and this Sparkle is $PIN — run scripts/quality-ci.sh again"
+    else
+      at=$(diff <(printf '%s\n' "$got") <(printf '%s\n' "$want") | sed -n '1s/^\([0-9]*\).*/\1/p')
+      fail "QC10 scheduled $f is not what this Sparkle generates for this topology (its body differs at line ${at:-?}) — run scripts/quality-ci.sh again"
+    fi
+  done
+}
+
+# CI dimensions: enforce or advise, at any cadence but per-phase, that no scheduled file runs.
+# ALL_CHK: every checker path the registry lists, for QC5.
 CI_ID=() CI_MODE=() CI_CAD=() CI_CHK=()
 declare -A ALL_CHK
 while IFS=$'\t' read -r id mode _ _ chk _ cad; do
@@ -164,6 +368,7 @@ while IFS=$'\t' read -r id mode _ _ chk _ cad; do
   fi
   case "$mode" in enforce|advise) ;; *) continue ;; esac
   [ "$cad" = per-phase ] && continue
+  sched_take "$id" "$mode" "$cad" && continue
   CI_ID+=("$id") CI_MODE+=("$mode") CI_CAD+=("$cad") CI_CHK+=("$chk")
 done <<< "$eff"
 
@@ -181,8 +386,9 @@ step() {
 }
 
 body() {
-  printf '#\n# Dimensions set to run in CI that this file does not run yet: Sparkle cannot run their\n'
-  printf '# checkers in CI until ROADMAP.md Phase 87, Wave 3b item 1b, so each reads "not covered".\n'
+  printf '#\n# Dimensions set to run in CI that no generated file runs: Sparkle has no script that runs\n'
+  printf '# their checkers in CI, so each reads "not covered". A nightly or weekly one it can run is\n'
+  printf '# in sparkle-quality-<cadence>.yml instead.\n'
   if [ "${#CI_ID[@]}" = 0 ]; then
     printf '#   none — every enforce and advise dimension runs per phase, in the build session\n'
   fi
@@ -257,7 +463,7 @@ verdict_job() {
       - name: verdict
         env:
           BASE_REF: \${{ github.base_ref }}
-        run: bash $PLUGIN_DIR/scripts/quality-ci-verdict.sh --ref $MB --base "\$BASE_REF"
+        run: bash $PLUGIN_DIR/scripts/quality-ci-verdict.sh --ref $MB --base "\$BASE_REF" --as-of "\$(date -u +%Y-%m-%d)"
 EOF
 }
 
@@ -277,6 +483,7 @@ if [ "$CHECK" = 0 ]; then
   rm -f "$tmp"
   printf 'wrote %s (project-checks; sparkle-verdict, running Sparkle %s, needs the %s repository secret; %s dimension(s) not covered in CI yet)\n' \
     "$OUT/$FILE_NAME" "$PIN" "$SECRET_NAME" "${#CI_ID[@]}"
+  sched_write "$OUT"
   exit 0
 fi
 
@@ -289,8 +496,8 @@ F="$OUT/$FILE_NAME"
 # QC1: files
 for g in "$OUT"/sparkle-quality-*.yml; do
   [ -e "$g" ] || continue
-  [ "$(basename "$g")" = "$FILE_NAME" ] \
-    || fail "QC1 files     $g: no dimension runs at that cadence in CI yet — delete it and run scripts/quality-ci.sh again"
+  case "$(basename "$g")" in "$FILE_NAME"|sparkle-quality-nightly.yml|sparkle-quality-weekly.yml) continue ;; esac
+  fail "QC1 files     $g: Sparkle generates no file for that cadence — delete it and run scripts/quality-ci.sh again"
 done
 if [ ! -f "$F" ]; then
   fail "QC1 files     $F not found — run scripts/quality-ci.sh with the project's commands to generate it"
@@ -364,6 +571,9 @@ else
       || fail "QC8 verdict   the sparkle-verdict job does not check Sparkle out with token: \${{ secrets.$SECRET_NAME }} — run scripts/quality-ci.sh again"
     printf '%s\n' "$vjob" | grep -qF -- "        run: bash $PLUGIN_DIR/scripts/quality-ci-verdict.sh --ref $MB --base " \
       || fail "QC8 verdict   the sparkle-verdict job does not run quality-ci-verdict.sh --ref $MB, the metadata branch .sparkle/sparkle-config.md names — run scripts/quality-ci.sh again"
+    # shellcheck disable=SC2016  # the workflow's own text, matched literally
+    printf '%s\n' "$vjob" | grep -qF -- ' --as-of "$(date -u +%Y-%m-%d)"' \
+      || fail "QC8 verdict   the sparkle-verdict job does not pass --as-of with the run's UTC date, so the profile has no date to judge scheduled readings against — run scripts/quality-ci.sh again"
     got=$(printf '%s\n' "$vjob" | sed -n 's/^          ref: //p' | head -1)
     if [ -z "$got" ]; then
       fail "QC9 pin       the sparkle-verdict job pins no Sparkle version (no ref: line) — run scripts/quality-ci.sh again"
@@ -372,6 +582,7 @@ else
     fi
   fi
 fi
+sched_check "$OUT"
 
 if [ "${#FAILS[@]}" -gt 0 ]; then
   for m in "${FAILS[@]}"; do printf 'FAIL  %s\n' "$m"; done

@@ -232,18 +232,19 @@ sparkle/
 │   ├── command-table-check.sh   # CLAUDE.md's command table vs. commands/*.md: a row per command, Purpose equal to its description:
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
-│   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
-│   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: no nightly, weekly or release dimension enforced until Wave 3b item 1b stores its readings); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
+│   ├── quality-registry-check.sh # Q1…Q10 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback; Q10 the stale_after block
+│   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: a nightly, weekly or release dimension enforced only once the generated scheduled workflow runs it and quality-ci.sh --check passes); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh and taxonomy-lint.sh; --ci-rows (every rule but QT11) for quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
 │   ├── licence-scan.sh          # licence-compliance's reading: dependencies whose CycloneDX SBOM licence the quality.md allow-list does not allow, when a dependency file changed; --needs-sbom for the verifier (Step 7.4b); quality-evidence.sh runs it
-│   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by hand until Wave 3b item 1b): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default; prints evidence lines, stores nothing
+│   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default; prints evidence lines, stores nothing
 │   ├── latency-apdex.sh         # latency's reading: runs the command technology.md § Latency declares (300s timeout) on an API phase and scores its response times by Apdex 1.1; the verifier runs it at Step 7, quality-evidence.sh reads its record with --read
-│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag); --check is QC1…QC9, run by doctor C18
-│   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict
+│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions it cannot run listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag), and sparkle-quality-nightly.yml / -weekly.yml for each scheduled dimension a script can run (that script, then readings-record.sh); --check is QC1…QC10, run by doctor C18
+│   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict --as-of <the run's UTC date>
+│   ├── readings-record.sh       # a scheduled run's record step: appends each dimension's evidence line, with the date, run id and commit, to readings/<id>.tsv on the orphan sparkle-readings branch and pushes, retrying a refused push (Wave 3b item 1b)
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); the lens dimensions from the kept standards report, once standards-report-check.sh passes it; naming-glossary from its own glossary-lint.sh run, readability-complexity from its own structure-scan.sh --per-file run, latency from latency-apdex.sh --read, diff-coverage from diff-coverage.sh --kept; --render for the trust package (QE1…QE5)
 │   ├── diff-coverage.sh         # diff coverage: an LCOV or Cobertura report against the phase's changed lines; --run is Step 7's coverage run (and keeps the reading), --kept is what the evidence line reads
-│   ├── quality-profile.sh       # the sparkle profile: per family and chosen dimension, the latest reading's distance from target, fresh or hollow, from the metadata branch's task files; --rows for the radar; --verdict exits 1, naming each enforced dimension below target or hollow (Wave 3c)
+│   ├── quality-profile.sh       # the sparkle profile: per family and chosen dimension, the latest reading's distance from target, fresh or hollow, from the metadata branch's task files and, for a nightly or weekly one, the sparkle-readings branch, judged against --as-of <date>; --rows for the radar; --verdict exits 1, naming each enforced dimension below target or hollow (Wave 3c)
 │   ├── quality-profile-svg.sh   # the profile's pictures: a radar of the nine families and a drill-down per family, drawn only from quality-profile.sh --rows, into .sparkle/.local/profile/ (Wave 3c)
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger; --per-file: the phase's files it took over the line or import limit
 │   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends
@@ -252,6 +253,7 @@ sparkle/
 │   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
 │   ├── lib/licence.sh           # sbom-init.md's table of dependency files, and the allow-list parser; licence-scan.sh and quality-topology-check.sh (QT9) share it
 │   ├── lib/apdex.sh             # reads Apdex's T (`T=<n>ms`) from latency's standard; latency-apdex.sh and quality-topology-check.sh (QT10) share it
+│   ├── lib/readings.sh          # the sparkle-readings line format, a date's day number, and the registry's stale_after block; readings-record.sh, quality-profile.sh and quality-registry-check.sh (Q10) share it
 │   ├── lib/deps-dev.sh          # tech-debt-freshness's checker: deps.dev v3 GetPackage's default version, and the major-version comparison; dependency-audit.sh sources it
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
@@ -425,7 +427,7 @@ Tests are written before implementation. The build workflow enforces:
 ### Quality Dimensions You Choose
 `context/quality-registry.yaml` lists 53 quality dimensions in nine families, each with what it
 asks, the files that check it, its pinned standard and its default mode
-(`scripts/quality-registry-check.sh`, Q1…Q9, holds it to the repo). A project picks its own in an
+(`scripts/quality-registry-check.sh`, Q1…Q10, holds it to the repo). A project picks its own in an
 optional `.sparkle/quality.md`: per dimension `enforce`, `advise`, `off` or `n/a — <reason>`. With
 no file, the registry's defaults apply (14 enforced, 3 advised). `scripts/quality-topology-check.sh`
 checks the file and merges it with the defaults (`--effective`), and every reader goes through it:
@@ -437,7 +439,10 @@ registry + quality.md ─► quality-topology-check.sh --effective
   ├─ record  quality-evidence.sh ─► one evidence line per dimension per phase (Step 10)
   ├─ CI      quality-ci.sh ─► .github/workflows/sparkle-quality-per-pr.yml (ignite offers it; doctor C18):
   │          Step 7's commands, and the verdict (quality-ci-verdict.sh, Sparkle pinned at its tag)
-  └─ report  quality-profile.sh ─► the sparkle profile in the trust package and /sparkle:go status
+  │          └─► sparkle-quality-nightly.yml / -weekly.yml: the scheduled checker, then
+  │              readings-record.sh ─► readings/<id>.tsv on the orphan sparkle-readings branch
+  └─ report  quality-profile.sh --as-of <date> ─► the sparkle profile in the trust package and
+             /sparkle:go status, task files plus sparkle-readings, stale per the registry's stale_after
              (quality-profile-svg.sh draws it; no command shows the pictures yet);
              --verdict exits 1 if an enforced dimension is below target or has no fresh reading
 ```
