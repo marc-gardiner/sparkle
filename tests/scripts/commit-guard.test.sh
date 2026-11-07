@@ -1443,3 +1443,133 @@ t "BUG-104 control: with the approved graph untouched, C6 demands all four worke
   run_guard "$R104c"
   expect_exit 1
   expect_out "build-adversarial-verifier-agent"
+
+# --- bug hunt 2026-11-07 ----------------------------------------------------------
+#
+# Each case below was red against the guard as it stood (a gated repro in tests/bug-hunt/, or
+# CR-1's code-read finding, written as a case here), and turned green with its fix.
+# docs/bug-hunt-2026-11-07.md has each bug's mechanism.
+
+# ---------------------------------------------------------------------------
+# BUG-275  scripts/commit-guard.sh (which branch of C6 runs: c6_is_spec, c6_task_text)
+#
+# Whether C6, C7 and C8 ran at all was decided from the commit under check:
+#   * a feature/* or task/* branch was a spec task when the WORKING TREE's task file had a
+#     `## Implementation Roadmap` heading, so a phase commit that renamed or dropped that
+#     heading turned the spec checks off; on feature/* nothing else ran, and the guard
+#     printed PASS with no dispatch log at all;
+#   * a task/* branch got the no-spec checks only when `$REF:.sparkle/tasks/<slug>.md`
+#     existed, so a phase commit that deleted its own task file turned them off.
+# A gate with no override must not take its scope from the thing it checks: BUG-104 moved
+# the dropped-steps lookup off the commit under check for the same reason. The commit this
+# one is built on (its first parent) already holds the task file, untouched by the phase.
+# ---------------------------------------------------------------------------
+
+# mk_spec_phase <edit> -- feature/demo with a spec task file (Implementation Roadmap) in its
+# base, then ONE phase commit that adds code; <edit> = rename also renames the heading in it.
+# No dispatch log exists, so C6 must fail. Sets CGR.
+mk_spec_phase() {
+  CGR=$(mk_repo cg)
+  git -C "$CGR" checkout -qb feature/demo
+  mkdir -p "$CGR/.sparkle/tasks"
+  printf -- '---\nslug: demo\n---\n# t\n\n## Implementation Roadmap\n\n### Phases\n- [ ] Phase 1: greet\n' > "$CGR/.sparkle/tasks/demo.md"
+  git -C "$CGR" add -A && git -C "$CGR" commit -qm "spec"
+  printf 'echo hi\n' > "$CGR/greet.sh"
+  [ "$1" != rename ] || sed -i 's/^## Implementation Roadmap$/## Roadmap/' "$CGR/.sparkle/tasks/demo.md"
+  git -C "$CGR" add -A && git -C "$CGR" commit -qm "phase 1"
+}
+
+t "BUG-275 control: a spec phase commit with no dispatch log fails C6"
+  mk_spec_phase keep
+  run_guard "$CGR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+
+t "BUG-275: a spec phase commit that renames its task file's Implementation Roadmap heading still fails C6"
+  mk_spec_phase rename
+  run_guard "$CGR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+
+# mk_nospec_phase <edit> -- task/demo with a no-spec task file in its base, then ONE phase
+# commit that adds code; <edit> = delete also deletes the task file in it. Sets CGR.
+mk_nospec_phase() {
+  CGR=$(mk_repo cg)
+  git -C "$CGR" checkout -qb task/demo
+  mkdir -p "$CGR/.sparkle/tasks"
+  printf -- '---\nslug: demo\n---\n# t\n\n## Task Description\n\nGreet.\n' > "$CGR/.sparkle/tasks/demo.md"
+  git -C "$CGR" add -A && git -C "$CGR" commit -qm "task file"
+  printf 'echo hi\n' > "$CGR/greet.sh"
+  git -C "$CGR" add -A
+  [ "$1" != delete ] || git -C "$CGR" rm -q .sparkle/tasks/demo.md
+  git -C "$CGR" commit -qm "task(demo): implement"
+}
+
+t "BUG-275 control: a no-spec phase commit with no dispatch log fails C6"
+  mk_nospec_phase keep
+  run_guard "$CGR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+
+t "BUG-275: a no-spec phase commit that deletes its own task file still fails C6"
+  mk_nospec_phase delete
+  run_guard "$CGR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+
+t "BUG-275 control: a no-spec task file deleted on the branch earlier, with no copy in the parent, is untouched"
+  # As 'C6: a task branch with no task file is untouched': neither the commit nor its parent
+  # has a task file, so there is no task to judge.
+  mk_nospec_phase keep
+  git -C "$CGR" rm -q .sparkle/tasks/demo.md && git -C "$CGR" commit -qm "drop the task file"
+  printf 'echo bye\n' > "$CGR/bye.sh"; git -C "$CGR" add -A && git -C "$CGR" commit -qm "more"
+  run_guard "$CGR"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# CR-1  scripts/commit-guard.sh c7_check_lenses (and scripts/standards-report-check.sh)
+#
+# The lenses the standards agent is owed came from scripts/quality-lenses.sh over the WORKING
+# TREE's .sparkle/quality.md. A session that set a dimension to `off` there before the
+# standards dispatch got a smaller lens set, and C7 agreed with it. The loader is now given
+# origin/HEAD's quality.md (scripts/lib/metadata-branch.sh mb_base_quality), as § 39 reads the
+# context budgets; a project with no origin remote has no base, and reads its own as before.
+# ---------------------------------------------------------------------------
+
+# mk_cr1 <origin 0|1> -- a spec build on task/demo whose phase commit also sets code-security
+# off in .sparkle/quality.md, with every worker dispatched and the standards dispatch carrying
+# every lens but code-security. With 1, origin/HEAD is the repo's first branch, which has no
+# quality.md (so code-security is at its default, enforce). Sets CR.
+mk_cr1() {
+  local base
+  CR=$(mk_repo cr1)
+  base=$(git -C "$CR" symbolic-ref --short HEAD)
+  [ "$1" = 0 ] || set_origin_head "$CR" "$base"
+  git -C "$CR" checkout -qb task/demo
+  mkdir -p "$CR/.sparkle/tasks"
+  printf '# t\n\n## Implementation Roadmap\n\n- [ ] Phase 1: greet\n' > "$CR/.sparkle/tasks/demo.md"
+  git -C "$CR" add -A && git -C "$CR" commit -qm spec
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: code-security\n    mode: off\n```\n' > "$CR/.sparkle/quality.md"
+  printf 'echo hi\n' > "$CR/greet.sh"
+  git -C "$CR" add -A && git -C "$CR" commit -qm "build(demo): phase 1"
+  log_others "$CR" demo
+  log_raw "$CR" build-standards-agent demo "$(date +%s)" "$(lens_field_except code-security)"
+}
+
+t "CR-1: a phase that sets code-security off in its own quality.md still owes the code-security lens"
+  mk_cr1 1
+  run_guard "$CR"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch"
+
+t "CR-1 control: with no origin remote there is no base, and the working tree's quality.md is read"
+  mk_cr1 0
+  run_guard "$CR"
+  expect_exit 0
+
+t "CR-1: an origin remote with no origin/HEAD fails C7 closed, with the fix"
+  mk_cr1 0
+  git -C "$CR" remote add origin "$TEST_TMP/no-such-remote"
+  run_guard "$CR"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto"

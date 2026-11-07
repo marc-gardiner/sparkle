@@ -848,3 +848,159 @@ t "BUG-116 control: 'gh api' GET on the merge endpoint (is it merged?) is allowe
   R=$(mk_repo)
   run_hook "gh api repos/acme/app/pulls/7/merge" "$R"
   expect_exit 0
+
+# --- bug hunt 2026-11-07 ----------------------------------------------------------
+#
+# Each case below was red against the hook as it stood (a gated repro in
+# tests/bug-hunt/, run with SPARKLE_BUGHUNT=1), and turned green with its fix.
+# docs/bug-hunt-2026-11-07.md has each bug's mechanism.
+
+# ---------------------------------------------------------------------------
+# BUG-273  hooks/lib/hook-common.sh hook_git_parse() and hook_each_git_segment()
+#
+# hook_git_parse worked out which repository a git command acts on from the cwd and
+# the global `-C` options (BUG-102). It skipped `--git-dir` and `--work-tree` with
+# their values and never used them, and it never looked at a GIT_DIR / GIT_WORK_TREE
+# prefix. So `git --git-dir=<main checkout>/.git --work-tree=<main checkout> commit`,
+# run from a feature worktree, was judged on the feature branch and allowed, while
+# the commit landed on protected main.
+# ---------------------------------------------------------------------------
+
+# mk_protected_pair -- a repo whose main is protected (MAINR) and a worktree of it on
+# feature/x (FEATW).
+mk_protected_pair() {
+  MAINR=$(mk_repo pb)
+  git -C "$MAINR" branch -qM main
+  mkdir -p "$MAINR/.sparkle"
+  printf 'metadata_branch: main\nprotected_branches: [main]\n' > "$MAINR/.sparkle/sparkle-config.md"
+  git -C "$MAINR" add -A && git -C "$MAINR" commit -qm cfg
+  FEATW="$TEST_TMP/featw-$RANDOM$RANDOM"
+  git -C "$MAINR" worktree add -q -b feature/x "$FEATW" 2>/dev/null
+}
+
+t "BUG-273 control: 'git -C <main checkout> commit' from a feature worktree is blocked"
+  mk_protected_pair
+  run_hook "git -C $MAINR commit -m x" "$FEATW"
+  expect_exit 2
+
+t "BUG-273 control: a plain commit in the feature worktree is allowed"
+  mk_protected_pair
+  run_hook "git commit -m x" "$FEATW"
+  expect_exit 0
+
+t "BUG-273: 'git --git-dir=<main>/.git --work-tree=<main> commit' from a feature worktree is blocked"
+  mk_protected_pair
+  run_hook "git --git-dir=$MAINR/.git --work-tree=$MAINR commit -m x" "$FEATW"
+  expect_exit 2
+  expect_out "blocked a commit on 'main'"
+
+t "BUG-273: the separate-word spelling 'git --git-dir <main>/.git commit' is blocked"
+  mk_protected_pair
+  run_hook "git --git-dir $MAINR/.git commit -m x" "$FEATW"
+  expect_exit 2
+
+t "BUG-273: 'git --git-dir=<main>/.git --work-tree=. commit' (main's HEAD, this tree's files) is blocked"
+  mk_protected_pair
+  run_hook "git --git-dir=$MAINR/.git --work-tree=. commit -m x" "$FEATW"
+  expect_exit 2
+
+t "BUG-273: 'GIT_DIR=<main>/.git git commit' from a feature worktree is blocked"
+  mk_protected_pair
+  run_hook "GIT_DIR=$MAINR/.git GIT_WORK_TREE=$MAINR git commit -m x" "$FEATW"
+  expect_exit 2
+
+t "BUG-273: 'env GIT_DIR=<main>/.git git commit' from a feature worktree is blocked"
+  mk_protected_pair
+  run_hook "env GIT_DIR=$MAINR/.git GIT_WORK_TREE=$MAINR git commit -m x" "$FEATW"
+  expect_exit 2
+
+t "BUG-273: a relative --git-dir resolves against the -C directory, as git resolves it"
+  mk_protected_pair
+  run_hook "git -C $MAINR --git-dir=.git --work-tree=. commit -m x" "$FEATW"
+  expect_exit 2
+
+t "BUG-273 control: '--git-dir' naming the feature worktree's own repository is allowed"
+  mk_protected_pair
+  run_hook "git --git-dir=$(git -C "$FEATW" rev-parse --absolute-git-dir) --work-tree=$FEATW commit -m x" "$MAINR"
+  expect_exit 0
+
+t "BUG-273 control: a --git-dir that does not exist is judged where the command runs"
+  mk_protected_pair
+  run_hook "git --git-dir=$TEST_TMP/no-such-dir/.git commit -m x" "$FEATW"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-277  hooks/protected-branch-guard.sh pull_names_other(), judge()
+#
+# On a protected branch the hook blocked `git merge --ff-only feature/x`: a
+# fast-forward is still a merge that lands another branch's commits. But for
+# `git pull` it asked only "can this create a merge COMMIT?" (BUG-108), so
+# `--ff-only`, `--rebase`, or a source that happened to fast-forward all passed,
+# whatever the source. `git pull --ff-only origin feature/x` on main -- fetch, then
+# exactly the merge --ff-only the hook blocks -- landed feature/x on main. The
+# allowance exists for "get latest", the branch's own upstream; a pull naming any
+# other branch is now judged like the merge it runs.
+# ---------------------------------------------------------------------------
+
+# mk_pull_main -- an upstream whose feature/x is one commit ahead of main, and a clone on
+# main with main protected. Sets PLC.
+mk_pull_main() {
+  local up
+  up=$(mk_repo pullup)
+  git -C "$up" branch -qM main
+  git -C "$up" checkout -qb feature/x
+  printf 'feature\n' > "$up/f.txt"; git -C "$up" add -A; git -C "$up" commit -qm feature
+  git -C "$up" checkout -q main
+  PLC=$(mktemp -d "$TEST_TMP/plc.XXXXXX")
+  git clone -q -c core.autocrlf=false "$up" "$PLC"
+  git -C "$PLC" config user.email t@example.invalid; git -C "$PLC" config user.name t
+  mkdir -p "$PLC/.sparkle"
+  printf 'metadata_branch: main\nprotected_branches: [main]\n' > "$PLC/.sparkle/sparkle-config.md"
+  git -C "$PLC" fetch -q origin
+}
+
+t "BUG-277 control: 'git merge --ff-only origin/feature/x' on protected main is blocked"
+  mk_pull_main
+  run_hook "git merge --ff-only origin/feature/x" "$PLC"
+  expect_exit 2
+
+t "BUG-277 control: 'git pull --ff-only' of main's own upstream is allowed (get latest)"
+  mk_pull_main
+  run_hook "git pull --ff-only" "$PLC"
+  expect_exit 0
+
+t "BUG-277: 'git pull --ff-only origin feature/x' on protected main is blocked"
+  mk_pull_main
+  run_hook "git pull --ff-only origin feature/x" "$PLC"
+  expect_exit 2
+  expect_out "blocked a pull of another branch on 'main'"
+
+t "BUG-277: 'git pull origin feature/x' that would fast-forward protected main is blocked"
+  mk_pull_main
+  run_hook "git pull origin feature/x" "$PLC"
+  expect_exit 2
+
+t "BUG-277: 'git pull --rebase origin feature/x' on protected main is blocked"
+  mk_pull_main
+  run_hook "git pull --rebase origin feature/x" "$PLC"
+  expect_exit 2
+
+t "BUG-277 control: Sparkle's own pulls of the current branch by name are allowed"
+  mk_pull_main
+  # context/close/merge-and-pr.md:313 (`git pull origin ${TARGET_BRANCH}`), and the
+  # `git pull --rebase origin <branch>` of context/branch-routing.md:66 and
+  # context/close/merge-and-pr.md:71, each run on the branch they name.
+  run_hook "git pull origin main" "$PLC"
+  expect_exit 0
+  run_hook "git pull --rebase origin main" "$PLC"
+  expect_exit 0
+  run_hook "git pull --ff-only origin refs/heads/main:main" "$PLC"
+  expect_exit 0
+
+t "BUG-277 control: pulling another branch into an unprotected branch is allowed"
+  mk_pull_main
+  git -C "$PLC" checkout -qb feature/y
+  run_hook "git pull --rebase origin main" "$PLC"
+  expect_exit 0
+  run_hook "git pull origin feature/x" "$PLC"
+  expect_exit 0

@@ -171,24 +171,23 @@ that now carries each:
 
 ### Step 3: Categorize Issues
 
-Sort findings into severity levels:
+Sort findings into severity levels. These are the three words a finding heading may start with
+(Step 4); never write a severity as a heading of its own (`#### Blocker`), and never use another
+word (`### Critical · …`): `scripts/standards-report-check.sh` SR3 fails the report either way.
 
-#### Blocker
-Must be fixed before proceeding:
+**Blocker** — must be fixed before proceeding:
 - Security vulnerabilities
 - Obvious bugs that tests don't catch
 - Hardcoded secrets or credentials
 - Whatever an `enforce` lens marks Blocker (a naming-glossary RENAME only when that lens's mode is `enforce`)
 
-#### Major
-Should be fixed but won't block:
+**Major** — should be fixed but won't block:
 - Code quality improvements
 - Refactoring opportunities
 - Minor inconsistencies
 - Documentation gaps
 
-#### Minor
-Nice to have:
+**Minor** — nice to have:
 - Style preferences
 - Minor optimizations
 - Alternative approaches

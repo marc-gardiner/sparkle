@@ -17,7 +17,10 @@
 #    `--abort`/`--quit`/`--skip` exempted, and revert's and cherry-pick's
 #    `--no-commit`, which lands nothing), and so is a `git pull` that can
 #    create a merge commit; a pull that can only fast-forward or rebase is
-#    allowed (bug hunt 2026-11-06, BUG-108).
+#    allowed (bug hunt 2026-11-06, BUG-108). That allowance is for "get latest",
+#    the branch's own upstream: a pull that names any other branch lands that
+#    branch's commits, so it is judged like the `git merge` it runs, with or
+#    without `--ff-only` or `--rebase` (bug hunt 2026-11-07, BUG-277).
 #
 # 2. Never merge a PR -- unconditional, no config lookup. commands/close.md
 #    and context/close/merge-and-pr.md both state "never auto-merge the PR
@@ -358,6 +361,41 @@ pull_can_merge() {
   [ "$n" -gt 0 ]
 }
 
+# pull_names_other <dir> — true when the `git pull` hook_git_parse just read
+# (HG_ARGS) names a source branch that is not the current branch's own: neither
+# the branch its upstream merges (branch.<name>.merge, on branch.<name>.remote)
+# nor the same name on the remote it pulls from. `git pull`, `git pull origin`
+# and `git pull origin main` while on main pull their own branch. On a protected
+# branch, `git pull --ff-only origin feature/x` is the fast-forward merge that
+# `git merge --ff-only feature/x` is, and `--rebase` replays the protected
+# branch onto feature/x (bug hunt 2026-11-07, BUG-277).
+pull_names_other() {
+  local a take="" k=0 cur up_remote up_branch src i
+  local -a pos=()
+  for a in "${HG_ARGS[@]}"; do
+    if [ -n "$take" ]; then take=""; continue; fi
+    case $a in
+      -s|--strategy|-X|--strategy-option|-o|--server-option|--depth|--deepen|--shallow-since|--shallow-exclude|--upload-pack|-j|--jobs|--negotiation-tip|--refmap) take=yes ;;
+      -*) ;;
+      *) pos+=("$a"); k=$((k + 1)) ;;
+    esac
+  done
+  [ "$k" -ge 2 ] || return 1
+  cur=${HOOK_BRANCH:-$(git -C "$1" symbolic-ref --quiet --short HEAD 2>/dev/null)}
+  up_remote=$(git -C "$1" config --get "branch.$cur.remote" 2>/dev/null)
+  up_branch=$(git -C "$1" config --get "branch.$cur.merge" 2>/dev/null)
+  up_branch=${up_branch#refs/heads/}
+  i=1
+  while [ "$i" -lt "$k" ]; do
+    src=${pos[$i]#+}; src=${src%%:*}; src=${src#refs/heads/}
+    i=$((i + 1))
+    [ "$src" = "$cur" ] && continue
+    [ -n "$up_branch" ] && [ "$src" = "$up_branch" ] && [ "${pos[0]}" = "$up_remote" ] && continue
+    return 0
+  done
+  return 1
+}
+
 judged=0
 judge() {  # <verb> <dir> <segment>
   judged=$((judged + 1))
@@ -370,7 +408,8 @@ judge() {  # <verb> <dir> <segment>
     # for a `git commit` this hook then judges; `--continue` does commit.
     revert|cherry-pick) has_arg --abort --quit --skip -n --no-commit || check_protected "$1" "$2" ;;
     am)     has_arg --abort --quit --skip --show-current-patch || check_protected am "$2" ;;
-    pull)   pull_can_merge "$2" && check_protected "pull that can create a merge commit" "$2" ;;
+    pull)   pull_names_other "$2" && check_protected "pull of another branch" "$2"
+            pull_can_merge "$2" && check_protected "pull that can create a merge commit" "$2" ;;
     # `git rebase --abort/--continue/--skip` finish or discard a rebase already in
     # flight -- blocking them would break the sanctioned `git pull --rebase`
     # recovery mid-conflict.

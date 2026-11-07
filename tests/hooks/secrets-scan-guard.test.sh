@@ -578,3 +578,113 @@ t "BUG-119 control: a branch's first push with clean commits is allowed"
   commit_files "$R" clean.txt
   run_hook "git push -u origin task/clean" "$R"
   expect_exit 0
+
+# --- bug hunt 2026-11-07 ----------------------------------------------------------
+#
+# Each case below was red against the hook as it stood (a gated repro in
+# tests/bug-hunt/, run with SPARKLE_BUGHUNT=1), and turned green with its fix.
+# docs/bug-hunt-2026-11-07.md has each bug's mechanism.
+
+# ---------------------------------------------------------------------------
+# BUG-273  hooks/lib/hook-common.sh hook_git_parse()
+#
+# `--git-dir`/`--work-tree` were skipped and never used, so a commit run with
+# `--git-dir=<repo>/.git` from another repository scanned the OTHER repository's
+# index, and a credential staged in <repo> was committed unread.
+# ---------------------------------------------------------------------------
+
+# mk_leak_pair -- repo LEAKR with a credential staged, and an unrelated clean repo CLEANR.
+mk_leak_pair() {
+  LEAKR=$(mk_repo leak); CLEANR=$(mk_repo clean)
+  printf 'key = "%s"\n' "$FAKE_AWS_KEY" > "$LEAKR/leak.txt"
+  git -C "$LEAKR" add leak.txt
+}
+
+t "BUG-273 control: 'git -C <repo> commit' with a staged credential is blocked"
+  mk_leak_pair
+  run_hook "git -C $LEAKR commit -m x" "$CLEANR"
+  expect_exit 2
+
+t "BUG-273 control: a plain commit in the clean repository is allowed"
+  mk_leak_pair
+  run_hook "git commit -m x" "$CLEANR"
+  expect_exit 0
+
+t "BUG-273: 'git --git-dir=<repo>/.git --work-tree=<repo> commit' with a staged credential is blocked"
+  mk_leak_pair
+  run_hook "git --git-dir=$LEAKR/.git --work-tree=$LEAKR commit -m x" "$CLEANR"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "BUG-273: 'GIT_DIR=<repo>/.git git commit' with a staged credential is blocked"
+  mk_leak_pair
+  run_hook "GIT_DIR=$LEAKR/.git git commit -m x" "$CLEANR"
+  expect_exit 2
+
+t "BUG-273: 'env GIT_DIR=<repo>/.git git commit' with a staged credential is blocked"
+  mk_leak_pair
+  run_hook "env GIT_DIR=$LEAKR/.git GIT_WORK_TREE=$LEAKR git commit -m x" "$CLEANR"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-276  hooks/secrets-scan-guard.sh scan(), added_before(), untracked_lines()
+#
+# The hook runs BEFORE the Bash command, and for a plain `git commit` it scanned
+# only what was staged at that moment. In `git add leak.txt && git commit -m x` --
+# the shape Sparkle's own instructions use (context/task-quality-steps.md) --
+# nothing is staged yet when the hook looks, so the credential the `add` was about
+# to stage was never read and the commit landed. A commit that an earlier
+# `git add`/`git stage` in the same command feeds now also scans the unstaged diff
+# and every untracked file that is not ignored.
+# ---------------------------------------------------------------------------
+
+# mk_unstaged_leak -- a repo with a credential in a new, unstaged file. Sets ULR.
+mk_unstaged_leak() {
+  ULR=$(mk_repo uleak)
+  printf 'key = "%s"\n' "$FAKE_AWS_KEY" > "$ULR/leak.txt"
+}
+
+t "BUG-276 control: 'git commit -am x' over a tracked file now holding a credential is blocked"
+  ULR=$(mk_repo uleak)
+  printf 'key = "%s"\n' "$FAKE_AWS_KEY" >> "$ULR/.baseline"   # .baseline is tracked by mk_repo
+  run_hook "git commit -am x" "$ULR"
+  expect_exit 2
+
+t "BUG-276 control: a plain 'git commit' with nothing staged ignores an untracked credential"
+  mk_unstaged_leak
+  run_hook "git commit -m x" "$ULR"
+  expect_exit 0
+
+t "BUG-276: 'git add leak.txt && git commit -m x' with a credential in leak.txt is blocked"
+  mk_unstaged_leak
+  run_hook "git add leak.txt && git commit -m x" "$ULR"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "BUG-276: 'git add -A; git commit -m x' with a credential in an untracked file is blocked"
+  mk_unstaged_leak
+  run_hook "git add -A; git commit -m x" "$ULR"
+  expect_exit 2
+
+t "BUG-276: 'git stage leak.txt && git commit -m x' is blocked the same way"
+  mk_unstaged_leak
+  run_hook "git stage leak.txt && git commit -m x" "$ULR"
+  expect_exit 2
+
+t "BUG-276: 'git add -u && git commit' over a tracked file now holding a credential is blocked"
+  ULR=$(mk_repo uleak)
+  printf 'key = "%s"\n' "$FAKE_AWS_KEY" >> "$ULR/.baseline"
+  run_hook "git add -u && git commit -m x" "$ULR"
+  expect_exit 2
+
+t "BUG-276 control: an ignored file holding a credential does not block 'git add -A && git commit'"
+  mk_unstaged_leak
+  printf 'leak.txt\n' > "$ULR/.gitignore"
+  run_hook "git add -A && git commit -m x" "$ULR"
+  expect_exit 0
+
+t "BUG-276 control: an add in another repository does not widen this one's scan"
+  mk_unstaged_leak
+  OTHER=$(mk_repo other)
+  run_hook "git -C $OTHER add -A && git commit -m x" "$ULR"
+  expect_exit 0

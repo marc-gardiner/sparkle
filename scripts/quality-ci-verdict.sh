@@ -4,7 +4,7 @@
 # from a second checkout of Sparkle, pinned at the release tag of the version that generated it,
 # with the project checked out at the root with full history (fetch-depth: 0).
 #
-# It does two things, then hands over:
+# It does three things, then hands over:
 #   1. Finds the pull request's task file: the files under .sparkle/tasks/ the pull request adds
 #      or changes, against the base branch (git diff --diff-filter=AM <base>...HEAD). One file is
 #      laid over the metadata branch as --task, as the trust package does. None, or more than
@@ -13,6 +13,9 @@
 #   2. Resolves both branches to commit ids with scripts/lib/metadata-branch.sh's mb_commit
 #      (origin/<branch> first). A pull request's runner checks out a detached merge commit and
 #      has no local branch, so `--ref <branch>` alone would not resolve there.
+#   3. Reads the quality rules from the base branch's .sparkle/quality.md (the registry defaults
+#      when it has none) and passes them as --quality, so the pull request is never judged by
+#      its own copy (bug hunt 2026-11-07, BUG-271).
 # Then it runs scripts/quality-profile.sh --verdict and exits with its code: 0 sparkles,
 # 1 does not (or the evidence fails its check), 2 could not run.
 #
@@ -68,5 +71,19 @@ case "$n" in
      printf '%s\n' "$tasks" | sed 's/^/  /' ;;
 esac
 
-bash "$SCRIPT_DIR/quality-profile.sh" --ref "$ref_id" --verdict ${TASK[@]+"${TASK[@]}"}
+# The rules are the base branch's: its .sparkle/quality.md (or the registry defaults when it has
+# none), never the pull request's own copy. quality-profile.sh used to read the checkout's
+# quality.md, the pull request's tree, so a pull request that set its enforced dimensions to
+# `advise` was judged by that edit and sparkled (bug hunt 2026-11-07, BUG-271). A change to
+# quality.md takes effect from the next pull request, once it is merged.
+BASE_QUALITY=$(mktemp "${TMPDIR:-/tmp}/quality-ci-verdict.XXXXXX") || die "cannot make a temp file"
+trap 'rm -f "$BASE_QUALITY"' EXIT
+mb_quality_at . "$base_id" "$BASE_QUALITY"
+if git cat-file -e "$base_id:.sparkle/quality.md" 2>/dev/null; then
+  printf "quality-ci-verdict: quality rules from %s's .sparkle/quality.md, not this pull request's\n" "$BASE"
+else
+  printf 'quality-ci-verdict: %s has no .sparkle/quality.md — every dimension keeps its registry default\n' "$BASE"
+fi
+
+bash "$SCRIPT_DIR/quality-profile.sh" --ref "$ref_id" --verdict ${TASK[@]+"${TASK[@]}"} --quality "$BASE_QUALITY"
 exit $?
