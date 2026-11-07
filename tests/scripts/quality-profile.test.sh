@@ -182,7 +182,7 @@ t "D11: a human-attested dimension stays hollow: no attestation record yet"
 expect_row "dimension${TAB}behaves-correctly${TAB}solves-real-problem${TAB}advise${TAB}hollow${TAB}-${TAB}-${TAB}-${TAB}advise,human-attested${TAB}-${TAB}no attestation record yet"
 
 t "D12: a nightly dimension is hollow until scheduled readings exist"
-expect_row "dimension${TAB}protects-people-and-data${TAB}supply-chain${TAB}advise${TAB}hollow${TAB}-${TAB}-${TAB}-${TAB}advise${TAB}-${TAB}no scheduled readings file yet"
+expect_row "dimension${TAB}protects-people-and-data${TAB}supply-chain${TAB}advise${TAB}hollow${TAB}-${TAB}-${TAB}0${TAB}advise${TAB}-${TAB}no scheduled readings file yet"
 
 t "D13: a chosen dimension no task ever measured is hollow"
 expect_row "dimension${TAB}behaves-correctly${TAB}regression-safety${TAB}enforce${TAB}hollow${TAB}-${TAB}-${TAB}0${TAB}-${TAB}-${TAB}no reading"

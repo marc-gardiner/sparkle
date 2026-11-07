@@ -72,6 +72,11 @@
 #   QT10 apdex T  latency, when enforce or advise, has an effective standard that names its
 #                 Apdex target once, as T=<whole number>ms (scripts/lib/apdex.sh;
 #                 docs/quality-programme-design.md § 35)
+#   QT11 scheduled a dimension the registry runs nightly, weekly or at release is not
+#                 enforced, whatever cadence the file gives it: nothing stores a scheduled
+#                 reading until ROADMAP.md Phase 87 Wave 3b item 1b, so scripts/quality-profile.sh
+#                 would count it hollow and --verdict would fail every run. advise reports it
+#                 (docs/quality-programme-design.md § 38). Remove this rule when 1b lands
 #
 # On a pass it prints the effective topology: the enforce, advise and n/a dimensions, in
 # registry order, after the file's entries are applied to the defaults.
@@ -347,6 +352,13 @@ else
     # QT8: enforce needs a checker
     if [ "$known" = 1 ] && [ "$base" = enforce ] && ! has_checker "$id"; then
       fail "QT8 enforce   $id: mode is enforce, and nothing checks it yet (the registry lists no checker) — set it to advise or off until one lands"
+    # QT11: a scheduled dimension's readings have no home yet (§ 38); the registry's cadence,
+    # so a per-phase override does not get round it (nothing reads it per phase either)
+    elif [ "$known" = 1 ] && [ "$base" = enforce ]; then
+      case "${REG_CAD[$id]}" in
+        nightly|weekly|release)
+          fail "QT11 scheduled $id: mode is enforce, and the registry runs it ${REG_CAD[$id]}: nothing stores a scheduled reading until ROADMAP.md Phase 87 Wave 3b item 1b, so the profile would count it hollow and --verdict would fail every run — set it to advise (reported, never blocks) or off" ;;
+      esac
     fi
 
     # QT9: licence-compliance's allow-list, the file's standard or the registry's (§ 31)
