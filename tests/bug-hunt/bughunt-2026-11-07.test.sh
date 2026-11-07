@@ -282,3 +282,118 @@ if ! bug_gate BUG-274; then
   run_cmd bash "$SRC" "$SRR" demo
   expect_exit 1
 fi
+
+# ---------------------------------------------------------------------------
+# BUG-275  scripts/commit-guard.sh:334-359 (which branch of C6 runs)
+#
+# Whether C6, C7 and C8 run at all is decided from the commit under check:
+#   * a feature/* or task/* branch is a spec task when the WORKING TREE's task file
+#     has a `## Implementation Roadmap` heading (line 342), so a phase commit that
+#     renames or drops that heading turns the spec checks off; on feature/* nothing
+#     else runs, and the guard prints PASS with no dispatch log at all;
+#   * a task/* branch gets the no-spec checks only when `$REF:.sparkle/tasks/<slug>.md`
+#     exists (line 346), so a phase commit that deletes its own task file turns them off.
+# A gate with no override must not take its scope from the thing it checks: BUG-104
+# moved the dropped-steps lookup off the commit under check for the same reason. The
+# commit this one is built on (its first parent) already holds the task file, untouched
+# by the phase.
+# ---------------------------------------------------------------------------
+
+CG="$BUGHUNT_ROOT/scripts/commit-guard.sh"
+
+# mk_spec_phase <edit> -- feature/demo with a spec task file (Implementation Roadmap) in its
+# base, then ONE phase commit that adds code; <edit> = rename also renames the heading in it.
+# No dispatch log exists, so C6 must fail. Sets CGR.
+mk_spec_phase() {
+  CGR=$(mk_repo cg)
+  git -C "$CGR" checkout -qb feature/demo
+  mkdir -p "$CGR/.sparkle/tasks"
+  printf -- '---\nslug: demo\n---\n# t\n\n## Implementation Roadmap\n\n### Phases\n- [ ] Phase 1: greet\n' > "$CGR/.sparkle/tasks/demo.md"
+  git -C "$CGR" add -A && git -C "$CGR" commit -qm "spec"
+  printf 'echo hi\n' > "$CGR/greet.sh"
+  [ "$1" != rename ] || sed -i 's/^## Implementation Roadmap$/## Roadmap/' "$CGR/.sparkle/tasks/demo.md"
+  git -C "$CGR" add -A && git -C "$CGR" commit -qm "phase 1"
+}
+
+t "BUG-275 control: a spec phase commit with no dispatch log fails C6"
+  mk_spec_phase keep
+  run_guard "$CGR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+
+t "BUG-275: a spec phase commit that renames its task file's Implementation Roadmap heading still fails C6"
+if ! bug_gate BUG-275; then
+  mk_spec_phase rename
+  run_guard "$CGR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+fi
+
+# mk_nospec_phase <edit> -- task/demo with a no-spec task file in its base, then ONE phase
+# commit that adds code; <edit> = delete also deletes the task file in it. Sets CGR.
+mk_nospec_phase() {
+  CGR=$(mk_repo cg)
+  git -C "$CGR" checkout -qb task/demo
+  mkdir -p "$CGR/.sparkle/tasks"
+  printf -- '---\nslug: demo\n---\n# t\n\n## Task Description\n\nGreet.\n' > "$CGR/.sparkle/tasks/demo.md"
+  git -C "$CGR" add -A && git -C "$CGR" commit -qm "task file"
+  printf 'echo hi\n' > "$CGR/greet.sh"
+  git -C "$CGR" add -A
+  [ "$1" != delete ] || git -C "$CGR" rm -q .sparkle/tasks/demo.md
+  git -C "$CGR" commit -qm "task(demo): implement"
+}
+
+t "BUG-275 control: a no-spec phase commit with no dispatch log fails C6"
+  mk_nospec_phase keep
+  run_guard "$CGR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+
+t "BUG-275: a no-spec phase commit that deletes its own task file still fails C6"
+if ! bug_gate BUG-275; then
+  mk_nospec_phase delete
+  run_guard "$CGR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+fi
+
+# ---------------------------------------------------------------------------
+# BUG-276  hooks/secrets-scan-guard.sh (commit scope: `git diff --cached`, plus the
+#          unstaged diff only for `-a` or a commit that names paths)
+#
+# The hook runs BEFORE the Bash command, and for a plain `git commit` it scans what is
+# staged at that moment. In `git add leak.txt && git commit -m x` -- the shape Sparkle's
+# own instructions use (context/task-quality-steps.md: `git add ... && git commit`) --
+# nothing is staged yet when the hook looks, so the credential the `add` is about to
+# stage is never scanned and the commit lands. protected-branch-guard already simulates
+# an earlier `git checkout` in the same command (HOOK_BRANCH); the secrets hook has no
+# such step for `git add`. The push scan catches it later, but by then local history
+# carries the secret, which is the case the header says this hook exists to stop.
+# ---------------------------------------------------------------------------
+
+# mk_unstaged_leak -- a repo with a credential in a new, unstaged file. Sets ULR.
+mk_unstaged_leak() {
+  ULR=$(mk_repo uleak)
+  printf 'key = "%s"\n' "$FAKE_AWS_KEY" > "$ULR/leak.txt"
+}
+
+t "BUG-276 control: 'git commit -am x' over a tracked file holding a credential is blocked"
+  mk_unstaged_leak
+  git -C "$ULR" add leak.txt && git -C "$ULR" commit -qm "clean first" --no-verify 2>/dev/null
+  printf 'key2 = "%s"\n' "$FAKE_AWS_KEY" >> "$ULR/.baseline"
+  run_hook "$SSG" "git commit -am x" "$ULR"
+  expect_exit 2
+
+t "BUG-276: 'git add leak.txt && git commit -m x' with a credential in leak.txt is blocked"
+if ! bug_gate BUG-276; then
+  mk_unstaged_leak
+  run_hook "$SSG" "git add leak.txt && git commit -m x" "$ULR"
+  expect_exit 2
+fi
+
+t "BUG-276: 'git add -A; git commit -m x' with a credential in an untracked file is blocked"
+if ! bug_gate BUG-276; then
+  mk_unstaged_leak
+  run_hook "$SSG" "git add -A; git commit -m x" "$ULR"
+  expect_exit 2
+fi
