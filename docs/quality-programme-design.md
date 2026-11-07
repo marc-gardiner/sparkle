@@ -1,8 +1,8 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-41; § 28 keeps the report, § 32 checks it and § 41 reads
-the lens values from it). What
+the At a glance table below (§§ 14-41 and 45; § 28 keeps the report, § 32 checks it and § 41
+reads the lens values from it; § 45 gives scheduled readings a home). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -55,11 +55,12 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 35 | Latency, read from a declared command (Wave 3a, decided 2026-11-06) | The verifier runs `scripts/latency-apdex.sh` at Step 7 on an API phase: the command `technology.md` declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and Step 10 recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ 35) |
 | 36 | Diff coverage per phase (Wave 3a, decided 2026-11-06) | With `diff-coverage` on, Step 7's test command is the project's coverage command, run through `scripts/diff-coverage.sh`, which reads its LCOV or Cobertura report against the phase's changed lines and keeps the reading; the evidence line reads it from there. A ratio, default 0.8, off by default (§ 36) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
-| 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refuses `enforce` on a scheduled dimension until Wave 3b item 1b gives its readings a home (§ 38) |
+| 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refused `enforce` on a scheduled dimension until § 45 gave its readings a home (§ 38) |
 | 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
 | 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40) |
 | 41 | Lens values are read from the kept report (Wave 3a, 2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as C8 finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ 41) |
 | 42 | A change is judged by the base's quality rules (bug hunt 2026-11-07, 19.20.1) | The CI verdict reads the base branch's `quality.md` and commit-guard C7 and the standards report check read `origin/HEAD`'s, never the change's own copy; a project with no `origin` remote reads its working tree's, as before (§ 42) |
+| 45 | Scheduled readings get a home (Wave 3b item 1b, decided 2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); QT11 allows `enforce` once the workflow exists and `--check` passes (§ 45) |
 
 ---
 
@@ -212,11 +213,14 @@ seen and fixed.
 
 **Decision:**
 
-- **Where readings are stored.** On the metadata branch. Per-phase readings already live there, in
-  each task's `## Trust Ledger`. Scheduled CI readings are appended to a readings file there, the
-  way `scripts/futures-ledger.sh` appends one structural reading per closed task. Recomputing from
-  CI runs is out: artifacts expire, and the history goes with them.
-- **How stale is too stale.** Twice the dimension's cadence, set in the registry. A stale reading
+- **Where readings are stored.** Per-phase readings on the metadata branch, in each task's
+  `## Trust Ledger`. Scheduled CI readings on their own branch, `sparkle-readings`: an orphan,
+  unprotected, append-only branch with one file per dimension, which a step at the end of each
+  scheduled run appends to and pushes (§ 45; this said "a readings file on the metadata branch"
+  until then, which a scheduled run could only reach through a pull request a human merges every
+  day). Recomputing from CI runs is out: artifacts expire, and the history goes with them.
+- **How stale is too stale.** Twice the dimension's cadence, set in the registry (its
+  `stale_after:` block, § 45), judged against a date the caller passes, never a clock. A stale reading
   is drawn hollow and counts as not met. (§ 22 D2 makes "twice the cadence" concrete: two tasks
   for a per-phase dimension, two releases for a release one.)
 - **Shown in public?** No. A single "sparkles: yes/no" badge is a composite score, which the
@@ -618,6 +622,10 @@ default to `off`, and only one, `accessibility`, has any checker: the e2e walker
 machinery with nothing to run, so the generated file keeps its "not covered" lines. Reopen 1b
 when the first CI-cadence dimension gets a script checker, and design it against that checker:
 its arguments then answer the question above, how a checker runs from a pull request.
+
+*Note, 2026-11-07 (§ 45):* the registry now has 27 dimensions with a CI cadence, 4 of them
+nightly: licence-compliance moved from `nightly` to `per-phase` in § 31. The count above was
+right when it was written. 1b was reopened by § 38's checker and built in § 45.
 
 ## 18. Ignite writes the CI (decided 2026-11-05, Wave 3b item 1c)
 
@@ -2281,7 +2289,9 @@ Decided 2026-11-06 (Marc):
 - **D6. Nothing is stored, and nothing runs it on a schedule.** The script prints its evidence
   lines in § 14's shape (`<id> | <mode> | <checker> | <measured> | <threshold> | <result>`) and
   writes nothing. Where a scheduled reading is kept is decided with Wave 3b item 1b, the nightly
-  workflow, which this checker reopens. Until then it is run by hand.
+  workflow, which this checker reopens. Until then it is run by hand. *Since § 45:* the
+  generated nightly workflow runs it and `scripts/readings-record.sh` stores its lines on the
+  `sparkle-readings` branch; the script itself still stores nothing.
 
 Further calls, not on the list above:
 
@@ -3031,3 +3041,254 @@ stays out of scope: Spectral reads OpenAPI and AsyncAPI.
 
 `tests/scripts/api-spec-lint.test.sh` tests each case in real repositories with stubbed tools,
 and the missing-tool cases with the real PATH; `tests/mutants/api-spec-lint.tsv` breaks each rule.
+
+## 45. Scheduled readings get a home (decided 2026-11-07, Wave 3b item 1b)
+
+ROADMAP.md Phase 87 Wave 3b item 1b: "a job per dimension, a file per cadence". A per-phase
+reading lives in its task file, which reaches the metadata branch by pull request. A nightly or
+weekly reading comes from a scheduled CI run that has no task, so until now it had nowhere to
+go: `scripts/dependency-audit.sh` (§ 38) printed supply-chain's and tech-debt-freshness's lines
+and stored nothing, the profile drew every scheduled dimension hollow, and QT11 refused
+`enforce` on them. Marc's options paper (2026-11-07, kept outside the repo) compared five homes:
+a daily PR into the metadata branch, a separate readings branch, Actions artifacts, git notes,
+and commit statuses. Built in 19.27.0.
+
+Decided 2026-11-07 (Marc):
+
+- **D1. Readings live on their own branch, `sparkle-readings`.** An orphan branch (no history
+  shared with any other, so it never merges anywhere), never protected, append-only, one file
+  per dimension: `readings/<id>.tsv`. A record step at the end of each scheduled run appends
+  that run's reading, with its run id and date, and pushes. When the push is refused because
+  another run pushed first, it fetches and appends again on top. There is no `concurrency`
+  group: a group cancels "any existing `pending` job or workflow in the same concurrency group"
+  by default ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)),
+  which would drop a weekly run queued behind a nightly one. The step never touches a protected
+  branch, so invariant 5 (`context/branch-routing.md`) holds. `scripts/quality-profile.sh` reads
+  the branch with plain `git show`, as it reads task files. *Why:* the only option that keeps
+  invariant 5, stays fresh without a human merging something every day, keeps history for the
+  trends Wave 3a and Wave 4 need, and keeps the profile plain git and offline.
+- **D2. Freshness is judged against `--as-of <date>`, which the caller passes.** Never the
+  commit date (its author sets it) and never the machine's clock read inside a script. The date
+  is printed in the output, so the same inputs give the same bytes, and a past verdict can be
+  replayed by passing a past date.
+- **D3. QT11 narrows; it is not removed.** `enforce` on a dimension the registry runs nightly,
+  weekly or at release is allowed only when the generated scheduled workflow that runs it exists
+  and `scripts/quality-ci.sh --check` passes. Otherwise QT11 still refuses, and says why. `advise`
+  is always allowed. *Why:* a project with no scheduler, or a dimension nothing can run on a
+  schedule, would be hollow every few days and fail every verdict.
+
+**The record step: `scripts/readings-record.sh`.**
+
+```
+readings-record.sh --date <YYYY-MM-DD> --run <run-id> --from <file> [--from <file>...] <id>...
+```
+
+It takes, from the checker's printed output, the one § 14 evidence line for each id, and appends
+one line per id to `readings/<id>.tsv`, tab-separated:
+
+```
+<date> TAB <run> TAB <commit> TAB <id> | <mode> | <checker> | <measured> | <threshold> | <result>
+2026-11-07	19283746	<40-hex commit id>	supply-chain | enforce | scripts/dependency-audit.sh | 0 | 0 | pass
+```
+
+`date` is the run's UTC date; `run` the GitHub Actions run id (`github.run_id`, "A unique number
+for each workflow run within a repository. This number does not change if you re-run the
+workflow run", [contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)),
+or any name made of letters, digits, `.`, `-` and `_` when a person records by hand; `commit` the
+full id of the project commit the run measured (HEAD of its checkout); the rest the evidence line
+word for word. The format, the branch name and the reader of the stale limits are in one sourced
+file, `scripts/lib/readings.sh`, which the record step, the profile and Q10 all use.
+
+- **My call; flagged.** It builds the commit with a temporary index (`git read-tree`,
+  `update-index`, `write-tree`, `commit-tree`) and pushes `<commit>:refs/heads/sparkle-readings`,
+  never with a force. The working tree and the checked-out branch are never touched. The "rebase"
+  on a refused push is a fresh append on the new tip: the step only adds lines at the end of a
+  file, so it cannot conflict. It tries 5 times, then fails.
+- **My call; flagged.** Every line it is given is recorded, `not covered` ones too. The profile
+  counts only `pass` and `fail` as readings; a run that could not measure shows as the reading
+  ageing, which is the honest picture.
+- **My call; flagged.** It refuses, and pushes nothing, when an id has no line or two lines in the
+  output, when a line is not in § 14's shape, or when `--date` is earlier than the last line in
+  that file. A file stays in date order, so "the last pass or fail line" is also the newest.
+- **My call; flagged.** Exit 0 recorded; 1 recorded, but an enforced line failed or was not
+  covered, so the scheduled run shows red (an advise line never does); 2 nothing recorded. § 8's
+  GitHub issue per failing dimension is not built here (it needs `issues: write`); the red run is
+  the signal until then.
+- **My call; flagged.** The commit's identity is the checkout's git `user.name` and `user.email`
+  when set, else `Sparkle readings <sparkle-readings@localhost>`. Nothing reads it; the run id is
+  what says where a reading came from.
+
+**The scheduled workflow.** `scripts/quality-ci.sh` writes it beside the per-pr file, rather than
+a second generator: it already holds the effective topology, the pin, the secret check and the
+hashes, and `/sparkle:ignite` and `/sparkle:doctor` C18 already run it. One file per cadence,
+`sparkle-quality-nightly.yml` and `sparkle-quality-weekly.yml`, written only when an enforce or
+advise dimension at that effective cadence has a script that can run unattended, and removed
+when none does. Its code is one section of the script (`scheduled_runner` to `sched_check`),
+apart from the per-pr code, which only stops listing a dimension a scheduled file runs.
+
+```yaml
+name: Sparkle quality (nightly)
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  readings:
+    name: nightly readings, recorded on sparkle-readings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: project
+      - name: Check the SPARKLE_TOKEN secret        # as the verdict job's (§ 34)
+      - name: Sparkle at v19.27.0                   # path .sparkle-plugin, persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install OSV-Scanner v2
+        run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest
+      - name: scripts/dependency-audit.sh
+        working-directory: project
+        run: |
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          bash ../.sparkle-plugin/scripts/dependency-audit.sh . > ../dependency-audit.out || true
+          cat ../dependency-audit.out
+      - name: record
+        working-directory: project
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: bash ../.sparkle-plugin/scripts/readings-record.sh --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --from ../dependency-audit.out supply-chain tech-debt-freshness
+```
+
+- **Permissions: `contents: write`, and nothing else.** Naming one permission sets every other
+  to none: "If you specify the access for any of these permissions, all of those that are not
+  specified are set to `none`"
+  ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  The `contents` row reads "Work with the contents of the repository", and its example is that
+  `contents: write` lets an action create a release (same page). **Not confirmed:** that a `git
+  push` with `GITHUB_TOKEN` needs exactly `contents: write`; no page read says it in those words.
+  It is the narrowest permission that page names for writing the repository's contents. Also
+  **not confirmed:** whether an organisation's policy can stop a workflow from raising its token
+  to `contents: write`. A personal-account repository's token "only has read access for the
+  contents and packages scopes" by default, and the workflow's `permissions` key can change that
+  ([Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)).
+- **The push uses the project checkout's own token.** `actions/checkout` v4: "The auth token is
+  persisted in the local git config. This enables your scripts to run authenticated git
+  commands" ([actions/checkout](https://github.com/actions/checkout)). The project checkout keeps
+  that default; the Sparkle checkout keeps `persist-credentials: false`, as in § 34. "Events
+  triggered by the `GITHUB_TOKEN` will not create a new workflow run"
+  ([GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token)), so the
+  push starts no other workflow.
+- **My call; flagged.** The project is checked out into `project/`, not the workspace root. The
+  Sparkle checkout has to be "under $GITHUB_WORKSPACE" (§ 34); at the root the audit would read
+  it as part of the project: its files are untracked and not ignored, so OSV-Scanner's `-r` and
+  the unlocked-manifest check would scan Sparkle's own files.
+- **My call; flagged.** OSV-Scanner is installed with `go install`, after
+  [`actions/setup-go`](https://github.com/actions/setup-go) at the major version its README shows
+  (`@v7`), `go-version: stable` (its README lists "Aliases: `stable`, `oldstable`"). The module
+  path's `/v2` pins OSV-Scanner's major version, which `dependency-audit.sh` checks again. The
+  README does not say the action puts `GOPATH/bin` on `PATH`, so the step adds it itself.
+- **My call; flagged.** The audit's exit code is ignored (`|| true`) and its output kept in a file;
+  the record step decides the run's result. A checker that died prints no evidence line, and the
+  record step then refuses (exit 2): the run goes red and nothing is recorded.
+- **Schedule.** Nightly at 03:17 UTC, weekly on Monday at 03:17. "By default, scheduled
+  workflows run in UTC" ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax));
+  they "run on the latest commit on the default branch", "can be delayed during periods of high
+  loads", "some queued jobs may be dropped", and "in a public repository, scheduled workflows
+  are automatically disabled when no repository activity has occurred in 60 days"
+  ([events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
+  Each of those shows up as a missing line, so as a stale reading: hollow, honestly.
+  `workflow_dispatch` is there so a human can take the first reading by hand ("To enable a
+  workflow to be triggered manually, you need to configure the `workflow_dispatch` event", same
+  page).
+- **My call; flagged.** Which script runs a dimension unattended is one table in the generator,
+  `scheduled_runner`: today supply-chain and tech-debt-freshness, both by `dependency-audit.sh`
+  (tech-debt-freshness's registry checker is `scripts/lib/deps-dev.sh`, a sourced file, so the
+  registry's checker cannot be called directly). A nightly or weekly dimension it does not name
+  stays "not covered" in the per-pr file. A registry field would have been one more field for
+  Q2 to check and every reader to skip, for two rows.
+- **Release.** No release-cadence dimension has a checker, so no release file is generated.
+
+**`--check`** gains QC11 for each scheduled file, and QC1 learns the scheduled files. Nothing in a
+scheduled file comes from the project's commands, so its whole body can be compared with what
+this Sparkle generates now, not only its parts: QC11 fails on any difference (a different pin is
+reported as QC9), after QC2's header, QC3's hand edit and QC4's stale topology. QC1 fails on a
+scheduled file the topology asks for that is missing, and on one it does not ask for. QC8 now
+also wants the verdict step's `--as-of`.
+
+**`--as-of` in CI.** The verdict step runs `quality-ci-verdict.sh ... --as-of "$(date -u
++%Y-%m-%d)"`: the UTC date the runner reads when the step starts, written into the step, passed
+explicitly, and printed (`quality-ci-verdict: as of <date>, the run's UTC date`, and `(as of
+<date>)` on the verdict's last line). The `github` context has no run start time (its table has
+no such property, [contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)),
+and the pull request's head commit date is not allowed: its author sets it.
+`quality-ci-verdict.sh` requires `--as-of`. `/sparkle:go status`, the trust package and ignite's
+first profile pass today's UTC date the same way.
+
+**The profile.** A chosen dimension (enforce or advise) whose effective cadence is nightly or
+weekly is read from `sparkle-readings`: `origin/sparkle-readings` first, then a local branch of
+that name (`lib/metadata-branch.sh`'s `mb_commit`), `readings/<id>.tsv`. Lines dated after
+`--as-of` are left out; of the rest, the last `pass` or `fail` line is the reading. Its age is
+`--as-of` minus its date, in days, worked out by arithmetic (no `date` command, whose flags
+differ between GNU and BSD). Older than the limit is hollow, `stale: read <date>, <n> day(s)
+before <as-of>; a nightly reading counts for 2`; no branch, no file, or no pass or fail line is
+hollow with its reason. Its `from` is `readings:<date>:<run>`. A line the profile cannot read
+fails the profile (exit 1), as a bad task file does: the branch is unreviewed, so a bad line
+fails loudly rather than reading as no reading. A reading on the branch counts as "measured" for
+§ 30's rule. `--as-of` is required whenever a nightly or weekly dimension is chosen (exit 2
+without it); with none chosen it is optional, so a project that never turns one on calls the
+script as before.
+
+**How stale is too stale, and where it lives.** In the registry, as § 9 said: a `stale_after:`
+block in `context/quality-registry.yaml`, one row per scheduled cadence, the same for every
+project. nightly `2 days`, weekly `14 days` (§ 22 D2's "twice the cadence"), release
+`2 releases`. Not in the topology: a project could otherwise loosen its own freshness and pass a
+verdict on old readings, the reason § 39 reads budgets from `origin/HEAD`.
+`quality-registry-check.sh` Q10 holds the block: each of nightly, weekly and release once,
+`<n> days` or `<n> releases` with n from 1, nothing else. Release is defined, not judged:
+counting releases needs the project's release tags, and no release-cadence dimension has a
+checker, so a chosen release dimension reads hollow, "no release reading". A day is counted
+inclusively: a nightly reading taken on the 5th still counts on the 7th, and is stale on the 8th.
+
+**QT11, narrowed.** For each `enforce` dimension the registry runs nightly, weekly or at release:
+its effective cadence must be nightly or weekly; `.github/workflows/sparkle-quality-<cadence>.yml`
+must exist under the current directory and list it (`#   runs: <id> (`); and `quality-ci.sh
+--check` must pass. Each failure is its own message, ending in "set it to advise ... or off". The
+registry's cadence still decides whether the rule applies, so a `cadence: per-phase` override is
+still refused (no job is generated for it). QT11 runs `quality-ci.sh --check`, and `--check` reads
+the topology, so `quality-ci.sh` asks for a mode of its own, `--ci-rows`: the `--effective` rows
+with every rule but QT11. The generator needs it anyway: writing the scheduled file is what makes
+QT11 pass, so it cannot wait for QT11. Every other reader still asks `--effective`, where QT11
+holds.
+
+**Fixed: the count.** ROADMAP.md and § 17 said 28 dimensions have a CI cadence, 5 of them
+nightly. The registry has 27, 4 nightly (supply-chain, tech-debt-freshness, flake-detection,
+model-cost-drift): licence-compliance moved from nightly to per-phase in § 31. The registry is
+right; § 17's count was right on the day it was written and now carries a note.
+
+**Lens 3, declared.** The scheduled file is GitHub Actions only, like the per-pr file (§§ 17,
+34), and adds one more GitHub mechanic, the `schedule` event. The record step is plain git: any
+CI that can push a branch, or a person, can run it (`readings-record.sh --date <today> --run
+manual-1 ...`), because `sparkle-readings` is not protected.
+
+**Tamper, said plainly.** Anyone with write access can push a made-up reading; nobody reviews it.
+A ruleset on the branch can stop history being rewritten or the branch deleted ("Block force
+pushes", "Restrict deletions";
+[ruleset rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)),
+but must not use "Restrict updates", which lets only bypass users push at all. Sparkle does not
+set that up or check it. The run id on each line lets a reader trace a reading to its run.
+
+**Not built here.** § 8's GitHub issue per failing scheduled dimension; flake detection, the
+tech-debt trend and the mutation sweep, which now have a home to write to (ROADMAP.md Phase 87
+Waves 3a and 4); and judging release readings.
+
+**Tested in real repos with a bare origin**: `tests/scripts/readings-record.test.sh` (append,
+orphan branch, exit codes, refusals, a push race through a pre-push hook) and
+`tests/scripts/readings-branch.test.sh` (`--as-of`, fresh and stale per cadence, replay, same
+bytes, a bad line, QT11, the scheduled file and QC1, QC8, QC9 and QC11, the verdict, Q10).
+`tests/mutants/readings-branch.tsv` breaks each rule.

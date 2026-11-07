@@ -48,6 +48,12 @@
 #       defaults and the file's overrides are merged here and nowhere else. A row whose mode is
 #       enforce and whose default_mode is not is a dimension the project raised; T-005 wants a
 #       criterion naming it in every spec.
+#   quality-topology-check.sh --ci-rows [quality.md]
+#       The --effective rows, for scripts/quality-ci.sh alone: every rule but QT11 applies.
+#       QT11 asks whether the generated scheduled workflow exists and passes quality-ci.sh
+#       --check, and quality-ci.sh is what writes that workflow from these rows, so it cannot
+#       wait for QT11 (it would never write the file QT11 needs), and its --check cannot run
+#       QT11 (QT11 runs its --check). Every other reader asks --effective, where QT11 holds.
 #   quality-topology-check.sh --standard <id> [quality.md]
 #       The same check; on a pass, one line: <id>'s effective standard, the file's when it
 #       names one, else the registry's default_standard. scripts/licence-scan.sh reads
@@ -72,11 +78,18 @@
 #   QT10 apdex T  latency, when enforce or advise, has an effective standard that names its
 #                 Apdex target once, as T=<whole number>ms (scripts/lib/apdex.sh;
 #                 docs/quality-programme-design.md § 35)
-#   QT11 scheduled a dimension the registry runs nightly, weekly or at release is not
-#                 enforced, whatever cadence the file gives it: nothing stores a scheduled
-#                 reading until ROADMAP.md Phase 87 Wave 3b item 1b, so scripts/quality-profile.sh
-#                 would count it hollow and --verdict would fail every run. advise reports it
-#                 (docs/quality-programme-design.md § 38). Remove this rule when 1b lands
+#   QT11 scheduled a dimension the registry runs nightly, weekly or at release is enforced only
+#                 when a generated scheduled workflow runs it and records its reading: the file
+#                 for its effective cadence, .github/workflows/sparkle-quality-<cadence>.yml under
+#                 the current directory, lists it (`#   runs: <id> (`), and
+#                 `scripts/quality-ci.sh --check` passes over the folder. Otherwise its readings
+#                 would never reach the sparkle-readings branch, scripts/quality-profile.sh would
+#                 count it hollow, and --verdict would fail every run. advise is always allowed:
+#                 it is reported, never counted. The registry's cadence decides whether the rule
+#                 applies, so a per-phase override does not get round it (nothing reads it per
+#                 phase, and no scheduled job is generated for it). Release has no generated job,
+#                 so an enforced release dimension is always refused
+#                 (docs/quality-programme-design.md §§ 38 and 45)
 #
 # On a pass it prints the effective topology: the enforce, advise and n/a dimensions, in
 # registry order, after the file's entries are applied to the defaults.
@@ -94,11 +107,12 @@ REGISTRY="$ROOT/context/quality-registry.yaml"
 TAXONOMY="$ROOT/context/canonical-taxonomy.md"
 PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
 
-FILE="" NAMED=0 PROPOSE="" PROPOSING=0 PROPOSED=0 EFFECTIVE=0 COVERED="" COVERING=0 STD_ID=""
+FILE="" NAMED=0 PROPOSE="" PROPOSING=0 PROPOSED=0 EFFECTIVE=0 CIROWS=0 COVERED="" COVERING=0 STD_ID=""
 COVERED_USAGE="--covered takes the probe's output file or <id>=<path>[,<id>=<path>...]"
 while [ $# -gt 0 ]; do
   case "$1" in
     --effective) EFFECTIVE=1; shift ;;
+    --ci-rows) EFFECTIVE=1; CIROWS=1; shift ;;
     --covered)
       [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || die "$COVERED_USAGE"
       COVERED="$2"; COVERING=1; PROPOSING=1; shift 2 ;;
@@ -109,12 +123,12 @@ while [ $# -gt 0 ]; do
     --standard)
       [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || die "--standard takes a dimension id"
       STD_ID="$2"; shift 2 ;;
-    -*) die "unknown flag '$1' — this check takes a quality.md path, --propose, --covered, --effective or --standard, and has no override flags" ;;
+    -*) die "unknown flag '$1' — this check takes a quality.md path, --propose, --covered, --effective, --ci-rows or --standard, and has no override flags" ;;
     *) [ -z "$FILE" ] || die "one file only (got '$FILE' and '$1')"; FILE="$1"; NAMED=1; shift ;;
   esac
 done
 [ "$PROPOSING" = 0 ] || [ -z "$FILE" ] || die "--propose and --covered read no quality.md (got '$FILE')"
-[ "$PROPOSING" = 0 ] || [ "$EFFECTIVE" = 0 ] || die "--propose (or --covered) and --effective are two different questions; ask one"
+[ "$PROPOSING" = 0 ] || [ "$EFFECTIVE" = 0 ] || die "--propose (or --covered) and --effective (or --ci-rows) are two different questions; ask one"
 [ -z "$STD_ID" ] || { [ "$PROPOSING" = 0 ] && [ "$EFFECTIVE" = 0 ]; } \
   || die "--standard is a question of its own; ask it without --propose, --covered or --effective"
 [ -f "$REGISTRY" ] || die "registry not found: $REGISTRY"
@@ -247,6 +261,7 @@ fi
 
 declare -A MODE_OF THR_OF CAD_OF STD_OF NAMED_ID
 N=0
+SCHED_ENF=()
 FAILS=()
 fail() { FAILS+=("$1"); }
 
@@ -352,12 +367,12 @@ else
     # QT8: enforce needs a checker
     if [ "$known" = 1 ] && [ "$base" = enforce ] && ! has_checker "$id"; then
       fail "QT8 enforce   $id: mode is enforce, and nothing checks it yet (the registry lists no checker) — set it to advise or off until one lands"
-    # QT11: a scheduled dimension's readings have no home yet (§ 38); the registry's cadence,
-    # so a per-phase override does not get round it (nothing reads it per phase either)
+    # QT11: an enforced scheduled dimension needs a generated job that records its reading
+    # (§ 45). The registry's cadence decides whether it applies; the check itself runs once,
+    # after the loop, when the file's cadences are all read.
     elif [ "$known" = 1 ] && [ "$base" = enforce ]; then
       case "${REG_CAD[$id]}" in
-        nightly|weekly|release)
-          fail "QT11 scheduled $id: mode is enforce, and the registry runs it ${REG_CAD[$id]}: nothing stores a scheduled reading until ROADMAP.md Phase 87 Wave 3b item 1b, so the profile would count it hollow and --verdict would fail every run — set it to advise (reported, never blocks) or off" ;;
+        nightly|weekly|release) SCHED_ENF+=("$id") ;;
       esac
     fi
 
@@ -370,6 +385,30 @@ else
     if [ "$known" = 1 ] && [ "$id" = latency ] && { [ "$base" = enforce ] || [ "$base" = advise ]; } \
        && ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then
       fail "QT10 apdex T  $id: $APDEX_T_ERR"
+    fi
+  done
+fi
+
+# --- QT11: the scheduled workflow that records an enforced scheduled dimension (§ 45) -------
+# Not under --ci-rows: quality-ci.sh writes and checks that workflow from those rows.
+if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then
+  QT11_ADV="set it to advise (reported, never blocks) or off"
+  ci_out=$(bash "$SCRIPT_DIR/quality-ci.sh" --check ${FILE:+--quality "$FILE"} 2>&1 < /dev/null); ci_rc=$?
+  ci_first=$(printf '%s\n' "$ci_out" | tr -d '\r' | grep -m 1 -E '^FAIL|^quality-ci:' | sed 's/^FAIL  //')
+  for id in "${SCHED_ENF[@]}"; do
+    cad=${CAD_OF[$id]:-${REG_CAD[$id]}}
+    wf=".github/workflows/sparkle-quality-$cad.yml"
+    case "$cad" in
+      nightly|weekly) ;;
+      *) fail "QT11 scheduled $id: mode is enforce, the registry runs it ${REG_CAD[$id]}, and its cadence here is $cad: Sparkle generates a job that records a reading only at nightly and weekly, so no reading would ever reach the sparkle-readings branch and --verdict would fail every run — $QT11_ADV"
+         continue ;;
+    esac
+    if [ ! -f "$wf" ]; then
+      fail "QT11 scheduled $id: mode is enforce at $cad, and there is no $wf to run it and record its reading — run scripts/quality-ci.sh to generate it, or $QT11_ADV"
+    elif ! tr -d '\r' < "$wf" | grep -qF "#   runs: $id ("; then
+      fail "QT11 scheduled $id: mode is enforce at $cad, and $wf does not run it: Sparkle has no script that reads $id on a schedule yet, so no reading would be recorded — $QT11_ADV"
+    elif [ "$ci_rc" != 0 ]; then
+      fail "QT11 scheduled $id: mode is enforce at $cad, and scripts/quality-ci.sh --check does not pass, so the workflow that records it is not the one this topology asks for (${ci_first:-exit $ci_rc}) — run scripts/quality-ci.sh again, or $QT11_ADV"
     fi
   done
 fi

@@ -24,9 +24,19 @@
 # with no line, or only `not covered` / `pending` lines, is a miss. The first task with a
 # reading supplies it; two or more misses after it make it stale. No reading at all, with only
 # skips behind it, is `not-applied` ("did not apply lately") and is not counted; with any miss,
-# it is hollow. A dimension whose cadence is nightly, weekly or release is hollow until a
-# scheduled readings file exists (Wave 3b item 1b). A human-attested one is hollow until an
-# attestation record exists (§ 22 D7).
+# it is hollow. A human-attested one is hollow until an attestation record exists (§ 22 D7).
+#
+# Scheduled readings (Wave 3b item 1b, § 45). A dimension whose effective cadence is nightly or
+# weekly is read from the sparkle-readings branch instead, with plain git like the task files:
+# readings/<id>.tsv on origin/sparkle-readings (or the local branch when there is no origin
+# copy), in scripts/lib/readings.sh's format. Lines dated after --as-of are left out, so a past
+# verdict can be replayed; of the rest, the last whose result is pass or fail is the reading.
+# It is stale, and hollow, when it is older than the registry's stale_after limit for its
+# cadence, counted in days back from --as-of (nightly 2, weekly 14). No branch, no file, or no
+# pass or fail line is hollow. A release dimension is hollow: release readings are counted in
+# releases, and no release checker records one yet. --as-of is required whenever the topology
+# chooses a nightly or weekly dimension, and the script never reads a clock, so the same
+# inputs give the same bytes.
 #
 # Distance (§ 22 D3), from the reading's measured value and TODAY's effective threshold (D6):
 #   yes/no                       1 when measured equals the target, else 0
@@ -36,8 +46,13 @@
 # capped at 1, and cut (never rounded) to two places, so 1.00 always means met.
 #
 # Usage (from the project root, like scripts/quality-topology-check.sh):
-#   quality-profile.sh --ref <metadata_branch> [--quality <quality.md>] [--task <task-file>] [--rows | --verdict]
-#     --rows     the machine rows below, for item 1b's drawing (stable; § 22 says what each is)
+#   quality-profile.sh --ref <metadata_branch> [--quality <quality.md>] [--task <task-file>] [--as-of <YYYY-MM-DD>] [--rows | --verdict]
+#     --as-of    the UTC date scheduled readings are judged against, passed by the caller (the
+#                CI verdict step passes the run's date; /sparkle:go and the trust package pass
+#                today's). Printed in the text table's first line and the verdict's last line.
+#                Required when a chosen dimension is nightly or weekly; without one the script
+#                exits 2 rather than read a clock
+#     --rows    the machine rows below, for item 1b's drawing (stable; § 22 says what each is)
 #     --verdict  does the project sparkle? (§ 25) Exit 0 when every counted dimension is met;
 #                exit 1 otherwise, with one line per counted dimension that is below or hollow:
 #                  FAIL <family> <id> <state> <distance> <note>   (tab-separated)
@@ -46,7 +61,8 @@
 #                any other hollow one. A below dimension with no note says what was measured
 #                against what target. No count of dimensions, no score. Usable as a CI step.
 #                Nothing measured yet (§ 30): when neither <ref> nor --task holds an evidence
-#                line, of any result, it prints only `quality-profile: nothing measured yet —
+#                line, of any result, and sparkle-readings holds no line up to --as-of for a
+#                chosen scheduled dimension, it prints only `quality-profile: nothing measured yet —
 #                verdict not applied` and exits 0, whatever the dimensions say.
 #     default    the text table for the trust package and /sparkle:go (the same data)
 #
@@ -57,7 +73,7 @@
 #   dimension  <family> <id> <mode> <state> <distance> <measured> <threshold> <flags> <from> <note>
 #              state: met | below | hollow | not-applied; flags: comma list of advise,
 #              human-attested, overridden:<registry default>, threshold-was:<line's threshold>
-#              (or -); from: <slug>:phase-<n> | <slug>:no-spec | -
+#              (or -); from: <slug>:phase-<n> | <slug>:no-spec | readings:<date>:<run> | -
 #   na         <family> <id> <reason>
 # An empty value is `-`. No row counts, ranks or averages anything: there is no composite score.
 #
@@ -79,9 +95,13 @@ PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
 LINES_AWK="$SCRIPT_DIR/lib/evidence-lines.awk"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 EVID="$SCRIPT_DIR/quality-evidence.sh"
+# shellcheck source=lib/readings.sh
+. "$SCRIPT_DIR/lib/readings.sh"
+# shellcheck source=lib/metadata-branch.sh
+. "$SCRIPT_DIR/lib/metadata-branch.sh"
 
-USAGE="usage: quality-profile.sh --ref <metadata_branch> [--quality <quality.md>] [--task <task-file>] [--rows | --verdict]"
-REF="" QUALITY="" TASKF="" ROWS=0 VERDICT=0
+USAGE="usage: quality-profile.sh --ref <metadata_branch> [--quality <quality.md>] [--task <task-file>] [--as-of <YYYY-MM-DD>] [--rows | --verdict]"
+REF="" QUALITY="" TASKF="" ROWS=0 VERDICT=0 AS_OF=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref) [ $# -ge 2 ] || die "--ref takes a branch"; REF="$2"; shift 2 ;;
@@ -89,7 +109,8 @@ while [ $# -gt 0 ]; do
     --task) [ $# -ge 2 ] || die "--task takes a task file"; TASKF="$2"; shift 2 ;;
     --rows) ROWS=1; shift ;;
     --verdict) VERDICT=1; shift ;;
-    *) die "unknown argument '$1' — the flags are --ref, --quality, --task, --rows and --verdict; there is no override. $USAGE" ;;
+    --as-of) [ $# -ge 2 ] || die "--as-of takes a date, YYYY-MM-DD"; AS_OF="$2"; shift 2 ;;
+    *) die "unknown argument '$1' — the flags are --ref, --quality, --task, --as-of, --rows and --verdict; there is no override. $USAGE" ;;
   esac
 done
 [ -n "$REF" ] || die "$USAGE"
@@ -101,6 +122,7 @@ git rev-parse --verify -q "$REF^{commit}" > /dev/null 2>&1 || die "ref '$REF' no
 [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" != true ] \
   || die "this clone is shallow, so the order of the task files on '$REF' cannot be read: the profile needs the full history of the metadata branch. Fetch it with git fetch --unshallow (in CI, actions/checkout with fetch-depth: 0)"
 [ -z "$TASKF" ] || [ -f "$TASKF" ] || die "task file not found: $TASKF"
+[ -z "$AS_OF" ] || readings_date_ok "$AS_OF" || die "--as-of '$AS_OF' is not a real date written YYYY-MM-DD"
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/quality-profile.XXXXXX") || die "cannot make a temporary folder"
 trap 'rm -rf "$TMP"' EXIT
@@ -135,6 +157,51 @@ while IFS=$'\t' read -r id mode _ thr _ _ cad; do
   [ -n "$id" ] || continue
   MODE[$id]="$mode"; THR[$id]="$thr"; CAD[$id]="$cad"
 done <<< "$(printf '%s\n' "$eff" | tr -d '\r')"
+
+# --- scheduled readings, from the sparkle-readings branch (§ 45) ----------------------------
+# SREAL[id] = "<measured>\x1f<line threshold>\x1f<result>\x1f<from>\x1f<date>" (the last pass or
+# fail line dated on or before --as-of); SNOTE[id] = why there is none.
+declare -A SREAL=() SNOTE=()
+SCHED=()
+for id in "${IDS[@]}"; do
+  case "${MODE[$id]:-off}" in enforce|advise) ;; *) continue ;; esac
+  [ "${EVI[$id]}" != human-attested ] || continue
+  case "${CAD[$id]:-per-phase}" in nightly|weekly) SCHED+=("$id") ;; esac
+done
+SANY=0 # 1 once a chosen scheduled dimension has any line on the branch up to --as-of (§ 30)
+if [ "${#SCHED[@]}" -gt 0 ]; then
+  [ -n "$AS_OF" ] || die "--as-of <YYYY-MM-DD> is needed: ${SCHED[*]} run(s) on a schedule, and a scheduled reading is judged by its age, counted back from a date the caller gives. The profile never reads a clock: pass the run's UTC date in CI, or today's (date -u +%Y-%m-%d) by hand"
+  AS_DAY=$(readings_days "$AS_OF")
+  RID=$(mb_commit . "$READINGS_BRANCH") || RID=""
+  for id in "${SCHED[@]}"; do
+    if [ -z "$RID" ]; then SNOTE[$id]="no $READINGS_BRANCH branch"; continue; fi
+    if ! body=$(git show "$RID:$READINGS_DIR/$id.tsv" 2>/dev/null); then
+      SNOTE[$id]="no reading on $READINGS_BRANCH"; continue
+    fi
+    n=0
+    while IFS= read -r l; do
+      n=$((n + 1))
+      l="${l%$'\r'}"
+      [ -n "$l" ] || continue
+      if ! readings_split "$l"; then
+        printf 'FAIL  %s:%s/%s.tsv line %s: %s\n' "$READINGS_BRANCH" "$READINGS_DIR" "$id" "$n" "$RL_WHY"
+        printf 'quality-profile: FAIL — a line on the %s branch cannot be read\n' "$READINGS_BRANCH"
+        exit 1
+      fi
+      if [ "$RL_ID" != "$id" ]; then
+        printf 'FAIL  %s:%s/%s.tsv line %s: the line is for %s\n' "$READINGS_BRANCH" "$READINGS_DIR" "$id" "$n" "$RL_ID"
+        printf 'quality-profile: FAIL — a line on the %s branch cannot be read\n' "$READINGS_BRANCH"
+        exit 1
+      fi
+      [[ "$RL_DATE" > "$AS_OF" ]] && continue
+      SANY=1
+      case "$RL_RES" in
+        pass|fail) SREAL[$id]="$RL_MEAS"$'\x1f'"$RL_THR"$'\x1f'"$RL_RES"$'\x1f'"readings:$RL_DATE:$RL_RUN"$'\x1f'"$RL_DATE" ;;
+      esac
+    done <<< "$body"
+    [ -n "${SREAL[$id]+x}" ] || SNOTE[$id]="no reading on $READINGS_BRANCH as of $AS_OF"
+  done
+fi
 
 # --- the tasks, oldest first ----------------------------------------------------------------
 declare -A RANK=()
@@ -216,6 +283,28 @@ looser() {
   }'
 }
 
+# sched_state <id> -- state, dist, meas, from and note (and a threshold-was flag) for a nightly
+# or weekly dimension, from its reading on the sparkle-readings branch, judged as of --as-of.
+# Sets the caller's variables, as the per-phase branch below does.
+sched_state() {
+  local id="$1" rthr rres date age lim
+  if [ -z "${SREAL[$id]+x}" ]; then state=hollow note="${SNOTE[$id]}"; return; fi
+  IFS=$'\x1f' read -r meas rthr rres from date <<< "${SREAL[$id]}"
+  [ "$rthr" = "$thr" ] || flags+=("threshold-was:$rthr")
+  lim=$(readings_stale_after "$REGISTRY" "${CAD[$id]}") \
+    || die "the registry's stale_after block has no ${CAD[$id]} row — run scripts/quality-registry-check.sh"
+  lim="${lim%%$'\t'*}"
+  age=$(( AS_DAY - $(readings_days "$date") ))
+  if [ "$age" -gt "$lim" ]; then
+    state=hollow note="stale: read $date, $age day(s) before $AS_OF; a ${CAD[$id]} reading counts for $lim"
+    return
+  fi
+  dist=$(distance "$meas" "$thr" "$unit" "$dir" "$rres")
+  if [ "$dist" = ERR ]; then dist=- state=hollow note="the reading '$meas' is not a number"
+  elif [ "$dist" = 1.00 ]; then state=met
+  else state=below; fi
+}
+
 # --- one row per chosen dimension, per family -----------------------------------------------
 OUTROWS=()
 for fam in "${FAMS[@]}"; do
@@ -239,7 +328,8 @@ for fam in "${FAMS[@]}"; do
       state=hollow note="no attestation record yet"
     else
       case "${CAD[$id]:-per-phase}" in
-        nightly|weekly|release) state=hollow note="no scheduled readings file yet" ;;
+        release) state=hollow note="no release reading: release readings are counted in releases, and no release checker records one yet" ;;
+        nightly|weekly) sched_state "$id" ;;
       esac
     fi
     if [ -z "$state" ]; then
@@ -293,12 +383,13 @@ fi
 # --- the verdict: does the project sparkle? (§ 25) ------------------------------------------
 # Only its own lines are printed: one FAIL line per counted dimension that is not met, then one
 # closing line. Nothing is counted or scored; one failing dimension is never hidden by others.
+ASOF_NOTE=""; [ -z "$AS_OF" ] || ASOF_NOTE=" (as of $AS_OF)"
 if [ "$VERDICT" = 1 ]; then
   # Nothing measured yet (§ 30 D1): no evidence line anywhere, so the verdict is not applied.
   # Not "nothing was counted" below, which is a project with lines but no enforced dimension
   # that applies. A CI step would otherwise fail every pull request until the first task closed.
-  if [ "$ANY_LINE" = 0 ]; then
-    printf 'quality-profile: nothing measured yet — verdict not applied\n'; exit 0
+  if [ "$ANY_LINE" = 0 ] && [ "$SANY" = 0 ]; then
+    printf 'quality-profile: nothing measured yet — verdict not applied%s\n' "$ASOF_NOTE"; exit 0
   fi
   vcounted=0 vfailed=0
   for r in "${OUTROWS[@]}"; do
@@ -313,12 +404,12 @@ if [ "$VERDICT" = 1 ]; then
     vfailed=1
   done
   if [ "$vfailed" = 1 ]; then
-    printf 'quality-profile: does not sparkle — each FAIL line is an enforced dimension below its target or with no fresh reading\n'; exit 1
+    printf 'quality-profile: does not sparkle — each FAIL line is an enforced dimension below its target or with no fresh reading%s\n' "$ASOF_NOTE"; exit 1
   fi
   if [ "$vcounted" = 0 ]; then
-    printf 'quality-profile: sparkles — no enforced dimension applies, so nothing was counted\n'
+    printf 'quality-profile: sparkles — no enforced dimension applies, so nothing was counted%s\n' "$ASOF_NOTE"
   else
-    printf 'quality-profile: sparkles — every enforced dimension is at its target, and fresh\n'
+    printf 'quality-profile: sparkles — every enforced dimension is at its target, and fresh%s\n' "$ASOF_NOTE"
   fi
   exit 0
 fi
@@ -326,10 +417,11 @@ fi
 # --- the text table: the same rows, in words ------------------------------------------------
 cell() { local v="${1//|/\\|}"; printf '%s' "${v:--}"; }
 words() { case "$1" in none-chosen) printf 'none chosen' ;; advise-only) printf 'advise only' ;; not-applied) printf 'not applied' ;; *) printf '%s' "$1" ;; esac; }
-from_words() { case "$1" in -) printf -- '-' ;; *:no-spec) printf '%s no-spec' "${1%:no-spec}" ;; *) printf '%s phase %s' "${1%:phase-*}" "${1##*:phase-}" ;; esac; }
+from_words() { case "$1" in -) printf -- '-' ;; readings:*) local r="${1#readings:}"; printf '%s run %s' "${r%%:*}" "${r#*:}" ;; *:no-spec) printf '%s no-spec' "${1%:no-spec}" ;; *) printf '%s phase %s' "${1%:phase-*}" "${1##*:phase-}" ;; esac; }
 
 src="$nbranch task file(s) on $REF"
 [ -z "$TASKF" ] || src+=", and the working copy of $TASKF"
+[ -z "$AS_OF" ] || src+=", and the $READINGS_BRANCH branch, as of $AS_OF"
 printf 'SPARKLE PROFILE\n'
 printf 'Readings from %s. A distance of 1.00 means the target is met; hollow means no fresh reading, which counts as not met. Advise dimensions are shown, not counted.\n\n' "$src"
 printf '| Family | State | Distance | Decided by |\n|---|---|---|---|\n'

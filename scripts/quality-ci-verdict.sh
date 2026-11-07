@@ -17,12 +17,17 @@
 #      when it has none) and passes them as --quality, so the pull request is never judged by
 #      its own copy (bug hunt 2026-11-07, BUG-271).
 # Then it runs scripts/quality-profile.sh --verdict and exits with its code: 0 sparkles,
-# 1 does not (or the evidence fails its check), 2 could not run.
+# 1 does not (or the evidence fails its check), 2 could not run. It passes --as-of on, so a
+# nightly or weekly reading on the sparkle-readings branch is judged against the run's own
+# date (docs/quality-programme-design.md § 45).
 #
 # Usage, from the project root:
-#   quality-ci-verdict.sh --ref <metadata_branch> --base <base_branch>
-#     --ref   the metadata branch, written into the workflow from .sparkle/sparkle-config.md
-#     --base  the pull request's base branch (github.base_ref)
+#   quality-ci-verdict.sh --ref <metadata_branch> --base <base_branch> --as-of <YYYY-MM-DD>
+#     --ref    the metadata branch, written into the workflow from .sparkle/sparkle-config.md
+#     --base   the pull request's base branch (github.base_ref)
+#     --as-of  the run's UTC date: the generated step passes `date -u +%Y-%m-%d`, read on the
+#              runner when the step starts. Required: no script here reads a clock, and the
+#              pull request's head commit date is never used, because its author sets it
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = it sparkles, 1 = it does not, 2 = usage/error.
@@ -34,20 +39,26 @@ die() { printf 'quality-ci-verdict: %s\n' "$1" >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/metadata-branch.sh
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
+# shellcheck source=lib/readings.sh
+. "$SCRIPT_DIR/lib/readings.sh"
 
-USAGE="usage: quality-ci-verdict.sh --ref <metadata_branch> --base <base_branch>"
-REF="" BASE=""
+USAGE="usage: quality-ci-verdict.sh --ref <metadata_branch> --base <base_branch> --as-of <YYYY-MM-DD>"
+REF="" BASE="" AS_OF=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref|--base)
       [ $# -ge 2 ] && [ -n "$2" ] || die "$1 takes a branch"
       if [ "$1" = --ref ]; then REF="$2"; else BASE="$2"; fi
       shift 2 ;;
-    -*) die "unknown flag '$1' — this script takes --ref and --base, and has no override flags" ;;
+    --as-of)
+      [ $# -ge 2 ] && [ -n "$2" ] || die "--as-of takes the run's UTC date, YYYY-MM-DD"
+      AS_OF="$2"; shift 2 ;;
+    -*) die "unknown flag '$1' — this script takes --ref, --base and --as-of, and has no override flags" ;;
     *) die "unexpected argument '$1'" ;;
   esac
 done
-[ -n "$REF" ] && [ -n "$BASE" ] || die "$USAGE"
+[ -n "$REF" ] && [ -n "$BASE" ] && [ -n "$AS_OF" ] || die "$USAGE"
+readings_date_ok "$AS_OF" || die "--as-of '$AS_OF' is not a real date written YYYY-MM-DD"
 git rev-parse --is-inside-work-tree > /dev/null 2>&1 || die "not a git checkout — run from the project root"
 
 ref_id=$(mb_commit . "$REF") \
@@ -62,6 +73,7 @@ n=0
 [ -z "$tasks" ] || n=$(printf '%s\n' "$tasks" | grep -c .)
 
 printf 'quality-ci-verdict: metadata branch %s at %s\n' "$REF" "$ref_id"
+printf "quality-ci-verdict: as of %s, the run's UTC date\n" "$AS_OF"
 TASK=()
 case "$n" in
   0) printf 'quality-ci-verdict: this pull request adds or changes no task file — the verdict reads the metadata branch alone\n' ;;
@@ -85,5 +97,5 @@ else
   printf 'quality-ci-verdict: %s has no .sparkle/quality.md — every dimension keeps its registry default\n' "$BASE"
 fi
 
-bash "$SCRIPT_DIR/quality-profile.sh" --ref "$ref_id" --verdict ${TASK[@]+"${TASK[@]}"} --quality "$BASE_QUALITY"
+bash "$SCRIPT_DIR/quality-profile.sh" --ref "$ref_id" --verdict ${TASK[@]+"${TASK[@]}"} --quality "$BASE_QUALITY" --as-of "$AS_OF"
 exit $?

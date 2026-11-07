@@ -22,7 +22,8 @@
 #   test-effectiveness      `no` against `yes`: 0.00, below
 #   process-integrity       pending in task-c (one miss, not stale), so task-b's yes stands
 #   solves-real-problem     advise, human-attested: hollow, no attestation record yet
-#   supply-chain            advise, nightly: hollow, no scheduled readings file yet
+#   supply-chain            advise, nightly: hollow, no sparkle-readings branch (§ 45; the readings
+#                           branch itself is tests/scripts/readings-branch.test.sh)
 #   accessibility           advise only in its family: the family is advise-only
 #   privacy                 n/a, listed with its reason
 #   fits-surroundings, ai-specific   none chosen
@@ -33,8 +34,9 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 QP="$REPO_ROOT/scripts/quality-profile.sh"
 
-# run_qp <repo> <args>... -- run from the project root, as /sparkle:go and the trust package do.
-run_qp() { local r="$1"; shift; OUTPUT=$(cd "$r" && bash "$QP" "$@" 2>&1); STATUS=$?; }
+# run_qp <repo> <args>... -- run from the project root, as /sparkle:go and the trust package do,
+# with --as-of: the fixture chooses supply-chain, a nightly dimension, which needs one (§ 45).
+run_qp() { local r="$1"; shift; OUTPUT=$(cd "$r" && bash "$QP" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
 
 # row <prefix> -- 0 when OUTPUT holds a line that starts with <prefix> (a tab-separated row).
 expect_row() {
@@ -173,7 +175,7 @@ t "D9: one task with no reading (pending) is not stale: the earlier reading stan
 expect_row "dimension${TAB}evidence-quality${TAB}process-integrity${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-b:phase-1${TAB}"
 
 t "D10: within a task, the later phase's reading wins"
-OUTPUT=$(cd "$r" && git checkout -q dev && git rm -q .sparkle/tasks/task-c.md && git commit -qm "drop c" && bash "$QP" --ref dev --rows 2>&1; git checkout -q -)
+OUTPUT=$(cd "$r" && git checkout -q dev && git rm -q .sparkle/tasks/task-c.md && git commit -qm "drop c" && bash "$QP" --ref dev --rows --as-of 2026-11-07 2>&1; git checkout -q -)
 expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-b:phase-2${TAB}"
 r=$(mk_profile_repo)
 
@@ -181,8 +183,8 @@ OUTPUT="$ROWS"
 t "D11: a human-attested dimension stays hollow: no attestation record yet"
 expect_row "dimension${TAB}behaves-correctly${TAB}solves-real-problem${TAB}advise${TAB}hollow${TAB}-${TAB}-${TAB}-${TAB}advise,human-attested${TAB}-${TAB}no attestation record yet"
 
-t "D12: a nightly dimension is hollow until scheduled readings exist"
-expect_row "dimension${TAB}protects-people-and-data${TAB}supply-chain${TAB}advise${TAB}hollow${TAB}-${TAB}-${TAB}0${TAB}advise${TAB}-${TAB}no scheduled readings file yet"
+t "D12: a nightly dimension is hollow while the project has no sparkle-readings branch"
+expect_row "dimension${TAB}protects-people-and-data${TAB}supply-chain${TAB}advise${TAB}hollow${TAB}-${TAB}-${TAB}0${TAB}advise${TAB}-${TAB}no sparkle-readings branch"
 
 t "D13: a chosen dimension no task ever measured is hollow"
 expect_row "dimension${TAB}behaves-correctly${TAB}regression-safety${TAB}enforce${TAB}hollow${TAB}-${TAB}-${TAB}0${TAB}-${TAB}-${TAB}no reading"
@@ -377,7 +379,7 @@ t "V10: a dimension hollow by design still fails, with its reason (a nightly cad
 only_fc_quality "$r/.sparkle/quality.md" enforce "    cadence: nightly"
 run_qp "$r" --ref dev --verdict
 expect_exit 1
-expect_row "FAIL${TAB}behaves-correctly${TAB}functional-correctness${TAB}hollow${TAB}-${TAB}no scheduled readings file yet"
+expect_row "FAIL${TAB}behaves-correctly${TAB}functional-correctness${TAB}hollow${TAB}-${TAB}no sparkle-readings branch"
 
 t "V11: nothing enforced applies: it sparkles, and says nothing was counted"
 only_fc_quality "$r/.sparkle/quality.md" advise
