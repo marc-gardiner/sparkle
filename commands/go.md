@@ -49,7 +49,7 @@ not restate them, so they cannot drift apart.
    ```bash
    git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> \
-     --base origin/<pr_target> "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
+     --base origin/<pr_target> --checks "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
    ```
 
    Print the task's row. Its seventh column is the step (columns are only ever
@@ -61,6 +61,13 @@ not restate them, so they cannot drift apart.
      (`phase-gates.md` § build, check 4).
    - `build changes-requested <n>` — the human said no at phase `n`'s gate. Say so
      and ask what they want changed before running `/sparkle:build`.
+
+   The row's eleventh column (filled because of `--checks`, which asks GitHub through `gh`,
+   once per in-progress task) is what the branch's pull request checks say: `passing`,
+   `failing: <check names>`, `pending`, or `unknown — <why>` (the script's header says
+   when each is printed). Show it as `checks: <value>` under the row; `-` (no pull
+   request yet) shows nothing. It is a fact for the human, not a step: it does not change
+   which command runs, and `go` never says checks pass from anything but that column.
 
 3. **The task is in no feature's graph** (it was started before Scout, or outside
    Sparkle) → fall back to team status and say why. Do not infer a step from prose.
@@ -92,8 +99,8 @@ Also the default display when there is no in-flight context. Format (spec §8):
 
 In-flight features:
   feature/newsletter-distribution     @Sarah   build phase 2/3   updated 2h ago
-  feature/payment-integration         @Kevin   build gate 1      updated 4h ago
-  feature/fix-auth-null-pointer       @you     reflect           updated 12m ago
+  feature/payment-integration         @Kevin   build gate 1      updated 4h ago   checks: failing: tests, lint
+  feature/fix-auth-null-pointer       @you     close             updated 12m ago  checks: passing
 
 Pending review:
   [sparkle:feature] feature/payment-integration #234   awaiting review
@@ -111,7 +118,7 @@ Sparkle profile:
 Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
 ```
 
-- **In-flight features**: from the discovery index — every `feature/*`/`task/*` branch (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution, roster name included); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date.
+- **In-flight features**: from the discovery index — every `feature/*`/`task/*` branch (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution, roster name included); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
 - **Pending review**: open sparkle PRs via the provider CLI, e.g. `gh pr list --state open --search "[sparkle:" --json number,title,headRefName`. For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
