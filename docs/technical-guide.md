@@ -229,7 +229,7 @@ sibling agent it happened to be copied from.
 §3 answers *who dispatches whom*. It cannot answer *do any two of these do the same job*,
 because the roster is named after callers: an agent is `e2e-`something because `/sparkle:verify`
 needed it first, not because walking a live app is an E2E-specific act. Sort by owning command
-and duplication hides in plain sight — `research` owns 10 agents, `c4` owns 9, and
+and duplication hides in plain sight — `research` and `c4` own the most agents, and
 `go`/`doctor`/`roadmap`/`rules-index` own none, which is a fact you can already get from `ls`.
 
 So the map is keyed on **capability shape**, with the owning command demoted to a column.
@@ -322,8 +322,8 @@ usage data exists. Marc's standing call is **no action** on this until the map e
 now exists and hands back no shape argument plus a missing measurement, not a verdict.
 
 **(c) Is the command surface cohesive enough for `/sparkle:go` to sit at the top of it?** By
-ownership, yes with one visible seam: 6 of 15 commands own no agents (`go`, `doctor`, `roadmap`,
-`rules-index`, `brainstorm`, `close`). The nine that do are the multi-agent fan-outs of §3
+ownership, yes with one visible seam: some commands own no agents (`go`, `doctor`, `roadmap`,
+`rules-index`, `brainstorm`, `close`). The ones that do are the multi-agent fan-outs of §3
 (`build`, `c4`, `research`, `design`, `verify`), `task` (which shares build's verifier,
 standards and adversarial agents), and single-agent `spec`, `reflect` and `ignite`.
 `scout-agent` declares no owning command; `task`, `brainstorm` and `roadmap` reach it through

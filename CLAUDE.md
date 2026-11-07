@@ -123,7 +123,7 @@ sparkle/
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
 │   ├── preflight.md             # THE prologue every command runs — authored once, not restated
-│   ├── glossary-loader.md       # THE glossary-excerpt procedure five commands run before dispatch
+│   ├── glossary-loader.md       # THE glossary-excerpt procedure commands run before dispatch
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
@@ -230,7 +230,8 @@ sparkle/
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, and no agent .md in a subfolder; --map prints the capability map
 │   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
-│   ├── command-table-check.sh   # CLAUDE.md's command table vs. commands/*.md: a row per command, Purpose equal to its description:
+│   ├── command-table-check.sh   # the command tables in CLAUDE.md, README.md and the CLAUDE template vs. commands/*.md: a row per command, Purpose equal to its description:
+│   ├── version-stamp-check.sh   # a doc's "Covers ... Sparkle x.y.z" stamp vs. plugin.json's version (Phase 94)
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q10 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback; Q10 the stale_after block
@@ -305,10 +306,12 @@ sparkle/
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
 menu actually renders — this table is a copy, and copies drift.** It had already lost
 `c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
-first, then this table. `scripts/command-table-check.sh` now fails (and CI runs it, through
-`tests/scripts/command-table-check.test.sh`) when a command file has no row, a row names no
-command file, or a Purpose differs from its `description:` (backticks aside). The Tasks column
-has no home in the frontmatter and is not checked.
+first, then this table, `README.md`'s and `templates/CLAUDE-template.md`'s.
+`scripts/command-table-check.sh` fails (and CI runs it, through
+`tests/scripts/command-table-check.test.sh`) when a command file has no row in any of the three,
+a row names no command file, or a Purpose differs from its `description:` (backticks aside). A
+subcommand row (`/sparkle:ignite e2e`) needs only its command's file. The Tasks column has no
+home in the frontmatter and is not checked.
 
 ## Scout and Steps
 
@@ -572,7 +575,7 @@ command → agent → worktree → commit → PR-gate chain end to end.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
-2. Add its row to the `## Commands` table above, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
+2. Add its row to the `## Commands` table above, to `README.md`'s and to `templates/CLAUDE-template.md`'s, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
 3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`". The command's own
    file carries only what is true of that command and not the others: which preflight steps do
    not apply to it and why (when the reason is not preflight's own table), its argument shape and
@@ -601,6 +604,8 @@ When a claim in `commands/`, `agents/`, `context/`, `docs/`, or `ROADMAP.md` res
 Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-marketplace`, see Installation above). Claude Code's native update check compares the `version` field in `.claude-plugin/plugin.json` against what's installed — it does **not** diff commits ([docs](https://code.claude.com/docs/en/plugins/loading#versions-and-updates)). A merge to `main` is invisible to every installed copy until that field moves.
 
 **Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins` ([docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-marketplace-update), [docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)).
+
+**A version bump moves the docs' version stamps too.** A doc that says it covers a Sparkle version (`**Covers:** Sparkle` and the number, or the field guide's footer) must name the version `plugin.json` ships; `scripts/version-stamp-check.sh` fails otherwise, in CI through `tests/scripts/version-stamp-check.test.sh`. It runs on every PR, and only a PR that moves the version or writes a stamp can make it fail. Moving the number is the cue to re-read that doc against the release, which the check cannot do for you.
 
 ### PRs opened against this repo
 
