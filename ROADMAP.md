@@ -1705,7 +1705,7 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
 
 The 2026-08-28 sweep's 30 defects and 25 Windows failures (6.0.4) are fixed, its cases sit
 beside their siblings in `tests/`, and CI runs a `shellcheck` gate; see `CHANGELOG.md`.
-Running the suite on Windows in CI moved to Phase 104. **For the next hunt:** three of this
+Running the suite on Windows in CI moved to Phase 104, which added a Windows job. **For the next hunt:** three of this
 one's proposed fixes were wrong, each checked against its defect but not against the tests
 around it, so treat a proposed fix as a hypothesis. The sweep did not cover
 `scripts/lib/*.awk`, `templates/claude_transcript_to_md.py`, `taxonomy-lint.sh`'s rule bodies,
@@ -4027,21 +4027,22 @@ key `sparkle_exists`. See `CHANGELOG.md` 18.1.0.
 
 ---
 
-## Phase 104 — Windows in CI: run the suite on Windows, or accept that nothing does
+## Phase 104 — Windows in CI: confirm the first runs
 
-Moved out of Phase 54 on 2026-11-03 (Marc): not a problem yet, so it waits at the back of the
-queue.
+`.github/workflows/tests-windows.yml` runs a subset of the suite on `windows-latest` on every
+PR, and the whole suite in four shards when started by hand; see `CHANGELOG.md` [Unreleased].
+The subset passed locally under Git Bash, but GitHub's image is not a developer's machine.
 
-- [ ] **Run the suite on Windows in CI, or accept that nothing does.** Phase 54 fixed 25
-      Windows failures and made the suite green on Windows *then*; nothing keeps it that
-      way. Every one of those failures existed because `.github/workflows/tests.yml` runs
-      `ubuntu-latest` and nothing else. GitHub's Windows image is a different layout again
-      from a developer's Git Bash (its `jq`, its Git Bash, its Python), so a job added blind
-      would likely land red — and a CI job people learn to ignore is worse than none. Verify
-      the suite against that image first, then add the job. The full suite takes about 3
-      hours on Windows, so the options are a manual or nightly job, a fast subset on PRs, or
-      accepting that CI covers POSIX only. Until then `tests/README.md` states plainly that
-      Windows is unverified by CI.
+- [ ] **Watch the first Windows runs, and keep the job green or out.** The PR that adds the
+      workflow runs the subset for the first time; once it is merged, start the full run once
+      (`gh workflow run tests-windows.yml`, which only works from the default branch). A break
+      the runner shows that local Git Bash did not (its own `jq`, Python or temp-folder path
+      are the likely suspects) is fixed in the script or the test. If one cannot be fixed quickly,
+      take that file out of the subset with a comment saying why, rather than leave the job
+      red: a CI job people learn to ignore is worse than none. The full run's timings then
+      say whether `secrets-scan-guard` and `dispatch-record` (not timed on Windows yet) fit
+      in the subset; `protected-branch-guard` ran over 10 minutes locally and does not. Then
+      fold this phase into a one-line summary.
 
 ---
 

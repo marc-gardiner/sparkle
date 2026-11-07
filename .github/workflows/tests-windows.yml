@@ -16,9 +16,9 @@ name: tests-windows
 # `shell: bash` on Windows is that Git for Windows bash:
 # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
 
+# No `push: main`, unlike tests.yml: the pull request run already tested the merge
+# result, and a second Windows run per merge doubles the minutes for little.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -46,6 +46,9 @@ jobs:
           jq --version
           python --version
           git config --show-origin --get core.autocrlf || true
+          # run.sh needs Git Bash's find, not the Windows find.exe in System32.
+          command -v find sort awk
+          find --version | sed -n 1p
       # pip puts pytest.exe in the interpreter's Scripts folder; put that on PATH so
       # tests/run.sh finds `pytest` (its fallback asks `python3`, which Windows may not have).
       - run: |
@@ -61,21 +64,20 @@ jobs:
           # The harness. If run.sh or assert.sh misreports here, no other result means anything.
           tests/lib/assert.test.sh
           tests/lib/run.test.sh
-          # The hooks. hook-common: backslash paths (9.3.3). auto-approve: Git Bash
-          # rewrote a /plugin/root argument into a C:/ path. dispatch-record: CRLF lens
-          # files and Windows' command-line length limit.
+          # Hooks. hook-common: the input reader three of the four hooks share; it gained
+          # backslash-path handling in 9.3.3. auto-approve: Git Bash rewrote a
+          # /plugin/root argument into a C:/ path. The other three hook files run in the
+          # full job only: protected-branch-guard alone ran over 10 minutes locally, and
+          # secrets-scan-guard and dispatch-record were not timed on Windows yet.
           tests/hooks/hook-common.test.sh
           tests/hooks/auto-approve-plugin-reads.test.sh
-          tests/hooks/dispatch-record.test.sh
-          tests/hooks/protected-branch-guard.test.sh
-          tests/hooks/secrets-scan-guard.test.sh
           # Files that failed on Windows before. session-end: BUG-256/259/263 (Store
           # python3 alias, hard links without Developer Mode, same-minute rename).
-          # status-helper: jq's CRLF output. glossary-hash: copied tools missing their
-          # DLLs. closeout-usage: BUG-204, the python3 alias.
+          # status-helper: jq's CRLF output. closeout-usage: BUG-204, the python3 alias.
+          # Not here: glossary-hash (its Windows break was in the test's own fixture, not
+          # shipped code, and it takes over 4 minutes); the full run covers it.
           tests/templates/claude_hook_session_end.test.sh
           tests/tools/context-status-line/status-helper.test.sh
-          tests/scripts/glossary-hash.test.sh
           tests/scripts/closeout-usage.test.sh
           # pytest: Phase 54's python3 failure and the cp1252 decoding crash.
           python
