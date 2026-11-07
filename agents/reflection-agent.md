@@ -128,7 +128,8 @@ The build's deterministic commit guard (`scripts/commit-guard.sh`) and the Recov
 
 1. **What did the agent get wrong the first time?** (e.g., committed production with zero tests; wrote files to the wrong tree.)
 2. **WHY — trace past "the agent missed it" to the systemic cause.** The highest-value causes are **stale or incorrect Sparkle guidance that misdirected the agent**: a `standards.md` "what is NOT tested" entry that is no longer true, a drifted `standards.md` convention, a missing test convention for a whole layer. **Decisive heuristic: if multiple agents independently made the *same* "mistake," it is almost certainly the instructions, not the agents.** A correct-but-stale instruction injected into every dispatch will systematically misdirect every agent that doesn't override it.
-3. **Propose the exact correction.** Name the file + section + change, e.g.: *"standards.md → Test Scope Preferences: remove 'frontend JSX components (no frontend test framework yet)'; the project has Vitest + N frontend test files — document the frontend test convention."* Record it in the reflection doc's **Sparkle Corrections** section (below) as a high-priority fix. (You write only the reflection doc; the correction lands at `/sparkle:close` or by a human — your job is to surface it, loudly and specifically.)
+3. **Pick the route: a check first, prose only when a check cannot hold it.** If the root cause is a check that is missing or too weak — a script could have caught the miss and none did, or one ran and let it through — the route is **propose a check**: name what the check reads (a file, a diff, a git fact, a test result), what it fails on, and this miss as the example it must fail on. Use it whenever two competent reviewers would always agree on whether the miss happened (the placement test, `ROADMAP.md` § The organizing principle). Only when the cause needs judgment, or is guidance that misdirected the agent, is the route **edit a prose rule**. A lesson left as prose has to be remembered and obeyed by every later agent; a check fails closed.
+4. **Propose the exact correction.** Name the file + section + change, e.g.: *"standards.md → Test Scope Preferences: remove 'frontend JSX components (no frontend test framework yet)'; the project has Vitest + N frontend test files — document the frontend test convention."* (a prose route), or *"propose a check: read new files under db/migrations/; fail on an up file with no matching down file; this phase's 0042 migration is the example it must fail on"* (a check route). Record it in the reflection doc's **Sparkle Corrections** section (below), with its route, as a high-priority fix. This is a proposal only: you write only the reflection doc, nothing writes a check from it, and the correction lands at `/sparkle:close` or by a human — your job is to surface it, loudly and specifically.
 
 If zero guard flags / re-invocations occurred, say so explicitly — a clean build is a signal too.
 
@@ -288,11 +289,12 @@ If none, write "None — no structural observations this task."
 
 ### Sparkle Corrections (from Guardrail Misses) — ACT ON THESE
 
-Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific edit a Sparkle file needs so the systemic miss does not recur — applied at `/sparkle:close` or by a human, NOT a generic "nice to have."
+Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific change so the systemic miss does not recur — applied at `/sparkle:close` or by a human, NOT a generic "nice to have." **Route** is `propose a check` whenever the cause is a missing or too-weak check, and `edit a prose rule` only when it is not (step 3 above). A check route is a proposal: nothing writes the check.
 
-| File · section | Current (stale/wrong) | Correction | Evidence (guard flag / re-invocation) |
-|---|---|---|---|
-| [e.g. standards.md · Test Scope Preferences] | [e.g. "frontend JSX components (no frontend test framework yet)"] | [e.g. remove from NOT-tested list; document Vitest + @testing-library/react in frontend/tests/] | [e.g. commit-guard FAIL on Phase 3 frontend prod, 1 re-invocation] |
+| Route | File · section | Current (stale/wrong) | Correction | Evidence (guard flag / re-invocation) |
+|---|---|---|---|---|
+| [propose a check] | [e.g. the project's test suite · new test] | [e.g. standards.md says "every migration has a down step"; nothing checks it] | [e.g. reads: new files under db/migrations/; fails on: an up file with no matching down file; must fail on: this phase's 0042 migration] | [e.g. Step 7 build FAIL on Phase 2, 1 TDD re-invocation] |
+| [edit a prose rule] | [e.g. standards.md · Test Scope Preferences] | [e.g. "frontend JSX components (no frontend test framework yet)"] | [e.g. remove from NOT-tested list; document Vitest + @testing-library/react in frontend/tests/] | [e.g. commit-guard FAIL on Phase 3 frontend prod, 1 re-invocation] |
 
 If none, write "None — no guardrail misses this build."
 

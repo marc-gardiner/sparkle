@@ -123,6 +123,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.22.0] - 2026-11-07
+
+Every close now writes down what the task says about Sparkle itself, from records only: a guard
+that failed, a fix loop, an agent dispatched again, a kept step with no agent on record, a Scout
+miss, each line stamped with the Sparkle version. Until now every lesson landed in the project and
+none in Sparkle. And learned rules are now sorted into "a script could decide this" and "this is
+judgment", so the ones that should become checks can be found; the close-out counts them.
+
+### Added
+
+- **`scripts/sparkle-findings.sh`, and `.sparkle/completed/<slug>-sparkle-findings.md` at every
+  close** (ROADMAP.md Phase 55). One line per finding, `- sparkle <version> | <step or file> |
+  <kind> | <fact>`, the version read from the running plugin's `.claude-plugin/plugin.json`. It
+  reads the task file's Guard & Recovery Log (only the phase, the commit-guard check ids and the
+  ladder rung; the prose is not copied), the fix-loop iteration logs, the dispatch log (the four
+  build workers dispatched more than once per phase built, the spec writer or reflection agent
+  more than once; a quality step Scout's graph keeps with no dispatch on record), and
+  `scripts/scout-misses.sh` on the close-out. A source it cannot read is listed under "Not
+  checked", never read as "nothing found"; a task with no findings gets a `- none` line. The file
+  is committed beside the close-out, so it reaches the metadata branch (Core State, like
+  `completed/<slug>-closeout.md`); it is sent nowhere, and how it reaches this repo is still open.
+  `.sparkle/reflection/` was not used because it is Work-Specific: when `pr_target` is not the
+  metadata branch it would land on `pr_target` instead. Left out, because nothing records them:
+  token use per agent, the exits of the guards other than commit-guard, why an agent ran again,
+  and a step dropped late. `tests/scripts/sparkle-findings.test.sh`.
+- **`scripts/learned-rules-ratio.sh` and the close-out's `- Learned rules:` line** (ROADMAP.md
+  Phase 88). Active learned rules by `kind`, checks landed this task and rules retired for a
+  check this task, counted from the rule files against the metadata branch. The last two read
+  `superseded_by: check:<path>`, which no Sparkle step sets yet, so they are 0, and the line says
+  so. `tests/scripts/learned-rules-ratio.test.sh`.
+- **`kind: checkable | judgment` on learned rules** (ROADMAP.md Phase 88). `/sparkle:close` §
+  Rule extraction sets it by the placement test, with a one-line `kind_reason` naming what a
+  script would read for a `checkable` rule. A rule with no `kind` reads as `judgment`. It is set
+  when the rule is written and again only when the rule's own text changes, never because
+  `evidence_count` moved: decision D3, a default for Marc to confirm. Nothing else reads `kind`
+  yet; the check proposal and retirement flow waits for a real corpus of rules.
+- **`tests/mutants/rules-findings.tsv`**: 22 breaks of the two scripts and the shared reader.
+
+### Changed
+
+- **The reflection agent proposes a check before a prose edit** (ROADMAP.md Phase 88). When a
+  guard FAIL's root cause is a missing or too-weak check, its Sparkle Corrections row takes the
+  route `propose a check` (what it reads, what it fails on, this miss as the example), ahead of
+  `edit a prose rule`. Report only: nothing writes the check. The capture's Guardrail Misses
+  heading asks for the route too.
+- **`scripts/capture-facts.sh` and `scripts/rules-index.sh` read through shared libraries.** The
+  Trust Ledger, Guard & Recovery Log and fix-loop readers moved to `scripts/lib/task-records.sh`
+  (shared with `sparkle-findings.sh`), and the frontmatter readers to
+  `scripts/lib/rule-frontmatter.sh` (shared with `learned-rules-ratio.sh`), so no record is read
+  two ways. Their output is unchanged. Three rows of `tests/mutants/bughunt-2026-11-06-c.tsv` now
+  name the library.
+
 ## [19.21.0] - 2026-11-07
 
 Sparkle now says plainly which stacks it supports: .NET/C#, TypeScript/JavaScript on Node and Bun
