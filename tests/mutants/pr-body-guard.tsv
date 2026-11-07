@@ -9,5 +9,5 @@ b5-lost-body-line-ignored	scripts/pr-body-guard.sh	for (b in obody) if (nbody[b]
 b5-frontmatter-ignored	scripts/pr-body-guard.sh	if (nfm[e] < ofm[e]) { print "changed frontmatter " (kv[1] == "" ? "line" : kv[1]); exit }	<EMPTY>	tests/scripts/pr-body-guard
 b5-globs-counted-as-evidence	scripts/pr-body-guard.sh	additive["priority"]; additive["kind"]; additive["kind_reason"]	additive["priority"]; additive["kind"]; additive["kind_reason"]; additive["globs"]	tests/scripts/pr-body-guard
 b5-derived-from-counted-as-mutating	scripts/pr-body-guard.sh	additive["derived_from"]; additive["evidence_count"]; additive["last_validated"]	additive["evidence_count"]; additive["last_validated"]	tests/scripts/pr-body-guard
-b5-unreadable-diff-passes	scripts/pr-body-guard.sh	  || die "B5 cannot read the branch's diff of $LEARNED_DIR against $BASE"	  || true	tests/scripts/pr-body-guard
+b5-unreadable-diff-passes	scripts/pr-body-guard.sh	  || die "B5 cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"	  || lr_base="$BASE"	tests/scripts/pr-body-guard
 b5-missing-line-passes	scripts/pr-body-guard.sh	fail B5 "learned rules merged, retired, expired or pruned	pass B5 "learned rules merged, retired, expired or pruned	tests/scripts/pr-body-guard
