@@ -215,7 +215,8 @@ t "small-cli: platform-support, off in quality.md, is not covered in the evidenc
 t "ui-api: api-compatibility and ux-consistency, off in quality.md, are not covered"
   evidence "$TOPOS/ui-api.quality.md"
   expect_exit 0
-  expect_out "  - api-compatibility | off | none | - | - | not covered — off in quality.md"
+  # api-compatibility has a checker since Phase 91 (scripts/api-breaking.sh), so its off line names it.
+  expect_out "  - api-compatibility | off | scripts/api-breaking.sh | - | 0 | not covered — off in quality.md"
   expect_out "- \`api-compatibility\` — off in quality.md."
   expect_out "- \`ux-consistency\` — off in quality.md."
   expect_out "  - accessibility | enforce |"
