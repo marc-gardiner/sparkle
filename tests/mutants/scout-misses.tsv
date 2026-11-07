@@ -18,7 +18,7 @@ shown-bound-raised	scripts/scout-misses.sh	MAX_SHOWN=5	MAX_SHOWN=6	tests/scripts
 read-bound-raised	scripts/scout-misses.sh	MAX_READ=30	MAX_READ=31	tests/scripts/scout-misses
 report-no-longer-silent-with-no-misses	scripts/scout-misses.sh	[ "$missed" -gt 0 ] || exit 0	:	tests/scripts/scout-misses
 close-outs-no-graph-lists-are-counted	scripts/scout-misses.sh	budget_for "$slug" "$feature" || continue	budget_for "$slug" "$feature" || true	tests/scripts/scout-misses
-config-budget-ignored	scripts/scout-misses.sh	| mb_config_count "context_budget_$1" "$DEFAULT_BUDGET"	| mb_config_count "no_such_key" "$DEFAULT_BUDGET"	tests/scripts/scout-misses
+config-budget-ignored	scripts/scout-misses.sh	if mb_budget "$ROOT" "$MODEL" "$DEFAULT_BUDGET"; then	if mb_budget "$ROOT" "no-such-model" "$DEFAULT_BUDGET"; then	tests/scripts/scout-misses
 report-reads-head-not-ref	scripts/scout-misses.sh	--diff-filter=A "$REF" --	--diff-filter=A HEAD --	tests/scripts/scout-misses
 oldest-first	scripts/scout-misses.sh	!seen[$0]++')	!seen[$0]++' | sort)	tests/scripts/scout-misses
 warning-exits-non-zero-on-a-miss	scripts/scout-misses.sh	The close carries on.\n' "$target"	The close carries on.\n' "$target"; exit 1	tests/scripts/scout-misses

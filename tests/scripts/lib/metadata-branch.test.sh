@@ -161,3 +161,71 @@ t "§ 29: a remote-tracking origin/HEAD (a real clone's) is read the same way"
   expect_exit 0
   expect_out "dev"
   expect_no_out "other"
+
+# --- § 39: the context budget comes from origin/HEAD too ------------------------------------
+# scout-graph-check.sh G8 and scout-misses.sh read context_budget_<model> from the commit under
+# check (or its working tree), so a task branch could raise its own budget. mb_budget reads
+# origin/HEAD's config instead (docs/quality-programme-design.md § 39).
+
+# budget_in <repo> -- runs mb_budget for sonnet with default 400000, printing what it set.
+budget_in() {
+  # shellcheck source=/dev/null
+  OUTPUT=$(. "$LIB"; mb_budget "$1" sonnet 400000; rc=$?
+    printf 'budget=%s\nfrom=%s\nwhy=%s\n' "$MB_BUDGET" "$MB_BUDGET_FROM" "$MB_WHY"; exit "$rc")
+  STATUS=$?
+}
+
+t "§ 39: the budget is origin/HEAD's, not the checked-out branch's"
+  name_of 'context_budget_sonnet: 200000'
+  git -C "$NR" checkout -qb task/x
+  printf 'context_budget_sonnet: 900000\n' > "$NR/.sparkle/sparkle-config.md"
+  git -C "$NR" commit -qam raise
+  budget_in "$NR"
+  expect_exit 0
+  expect_out "budget=200000"
+  expect_out "from=read from origin/HEAD ("
+  expect_no_out "900000"
+
+t "§ 39: origin/HEAD with no sparkle-config.md is the default"
+  r=$(mk_repo mb)
+  set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
+  budget_in "$r"
+  expect_exit 0
+  expect_out "budget=400000"
+  expect_out "has no .sparkle/sparkle-config.md"
+
+t "§ 39: no origin remote and no origin/HEAD is the default, and says why"
+  r=$(mk_repo mb)
+  budget_in "$r"
+  expect_exit 0
+  expect_out "budget=400000"
+  expect_out "there is no origin remote"
+
+t "§ 39: an origin remote with no origin/HEAD is exit 2, with the fix"
+  r=$(mk_repo mb)
+  git -C "$r" remote add origin "https://example.invalid/project.git"
+  budget_in "$r"
+  expect_exit 2
+  expect_out "budget="$'\n'
+  expect_out "origin/HEAD is not set"
+  expect_out "git remote set-head origin --auto"
+
+t "§ 39: a malformed budget on origin/HEAD is exit 1, not the default"
+  name_of 'context_budget_sonnet: lots'
+  budget_in "$NR"
+  expect_exit 1
+  expect_out "in origin/HEAD's .sparkle/sparkle-config.md is set but is not a whole number"
+  expect_no_out "budget=400000"
+
+t "§ 39: a remote-tracking origin/HEAD (a real clone's) is read the same way"
+  r=$(mk_repo mb)
+  mkdir -p "$r/.sparkle"
+  printf 'context_budget_sonnet: 250000\n' > "$r/.sparkle/sparkle-config.md"
+  git -C "$r" add -A && git -C "$r" commit -qm cfg
+  git -C "$r" update-ref refs/remotes/origin/main HEAD
+  git -C "$r" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+  printf 'context_budget_sonnet: 900000\n' > "$r/.sparkle/sparkle-config.md"
+  git -C "$r" commit -qam local
+  budget_in "$r"
+  expect_exit 0
+  expect_out "budget=250000"

@@ -1,7 +1,7 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-38; § 28 keeps the report and § 32 checks it). What
+the At a glance table below (§§ 14-39; § 28 keeps the report and § 32 checks it). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -55,6 +55,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 36 | Diff coverage per phase (Wave 3a, decided 2026-11-06) | With `diff-coverage` on, Step 7's test command is the project's coverage command, run through `scripts/diff-coverage.sh`, which reads its LCOV or Cobertura report against the phase's changed lines and keeps the reading; the evidence line reads it from there. A ratio, default 0.8, off by default (§ 36) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 | 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refuses `enforce` on a scheduled dimension until Wave 3b item 1b gives its readings a home (§ 38) |
+| 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
 
 ---
 
@@ -1461,6 +1462,7 @@ Not fixed here:
 - **The same hole, another key.** `scripts/scout-graph-check.sh` G8 reads the context budget
   from the working tree's `sparkle-config.md`, so a task branch could raise its own budget the
   same way. It is a different key and a different reader, so it is a ROADMAP.md item of its own.
+  Fixed in § 39.
 - **CI.** `actions/checkout` may not set `origin/HEAD` on a runner. None of these scripts runs in
   CI today; if one does, it fails closed as above until the job runs
   `git remote set-head origin --auto`. The verdict step in the generated CI (§ 30) does not need
@@ -2354,3 +2356,79 @@ Further calls, not on the list above:
   the output page's shape for a Bun project and a NuGet `packages.lock.json` project, stubbed
   deps.dev answers, the not-covered cases, QT11 and `--propose`);
   `tests/mutants/dependency-audit.tsv` breaks each rule above.
+
+## 39. Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06)
+
+§ 29 closed the hole in the metadata branch's name and named the same hole in another key.
+`scripts/scout-graph-check.sh` G8 read `context_budget_<model>` from the working tree's
+`.sparkle/sparkle-config.md`, or from any file handed to it with `--config`. A task branch could
+raise its own budget there, and G8 would pass a task the project's budget refuses.
+`scripts/scout-misses.sh` read the same key from its `--ref` (the metadata branch), and the two
+must agree (BUG-202), so both move.
+
+- **D1. The budget comes from the remote's default branch.** A new reader,
+  `mb_budget` in `scripts/lib/metadata-branch.sh`, reads `context_budget_<model>` from the
+  `.sparkle/sparkle-config.md` on `origin/HEAD`, resolved to a commit id first, as § 29 D1 does
+  for `metadata_branch:` (the resolution is now one function, `mb_origin_head`, which `mb_name`
+  uses too). The value is still parsed by `mb_config_count`, so `200,000` and a quoted
+  `"200000"` read as before. G8 and `scout-misses.sh` both call `mb_budget`, so they cannot
+  disagree. The working tree and the commit under check are never read. *Why:* changing the
+  default branch's config takes a merged PR, as in § 29.
+- **D2. `--config` is gone.** No command or context file passes it; only tests did. A caller
+  that passed the working tree's file would reopen the hole, and the gate's rule is that it has
+  no flag a caller can use to waive it. `--config` is now an unknown flag (exit 2). The tests
+  commit their config on a branch and point `origin/HEAD` at it with `set_origin_head`.
+- **D3. The gate says where its budgets came from.** G8 prints one line, `budgets   <where>`,
+  on a pass and on a fail: `read from origin/HEAD (<id>)'s .sparkle/sparkle-config.md`, or the
+  default and why. A human whose working-tree edit seems ignored can see that it is.
+
+What each case is now:
+
+| Case | G8 (`scout-graph-check.sh`) | `scout-misses.sh` |
+|---|---|---|
+| `origin/HEAD`'s config sets the key | That value | That value |
+| `origin/HEAD`'s config does not set the key | The default, 400000 | The default |
+| `origin/HEAD` has no `.sparkle/sparkle-config.md` | The default | The default |
+| No `origin` remote at all | The default, and the `budgets` line says there is no remote | The default |
+| An `origin` remote, but `origin/HEAD` is not set | Exit 2: `origin/HEAD is not set ... -- run: git remote set-head origin --auto` | The warning says `budget not checked:` with the same reason and fix; the report shows `budget=-`; the estimate is still judged |
+| The key is set on `origin/HEAD` but is not a whole number | Exit 2, as BUG-202 decided | `budget not checked:`, as BUG-202 decided |
+| The working tree or the task branch sets the key | Not read | Not read |
+
+- **D4. Mutants.** `tests/mutants/budget-origin-head.tsv` breaks each rule above; the tests that
+  must go red are `tests/scripts/scout-graph-check.test.sh`,
+  `tests/scripts/scout-misses.test.sh` and `tests/scripts/lib/metadata-branch.test.sh`.
+
+Further calls, not settled by the item:
+
+- **My call; flagged.** No config on `origin/HEAD`, or no key in it, is the default, not a
+  refusal. § 29 D2 refuses a missing `metadata_branch:` because a branch name cannot be guessed.
+  A budget has a documented default, and the hole is a branch *raising* its budget. A task commit
+  cannot take the config off the default branch, so the default is a cap it cannot lift.
+- **My call; flagged.** No `origin` remote at all is the default too. A brand-new project with no
+  remote still has to be able to scout. A remote is set in `.git/config`, which no commit
+  carries, so a task branch cannot remove one to get the default.
+- **My call; flagged.** An `origin` remote with no `origin/HEAD` is exit 2, not the default. The
+  remote's default branch may set a budget lower than 400000, and the default would loosen it.
+  It is also the setup every § 29 reader already needs, with the same one-line fix. A remote
+  added by hand can lack it ([docs](https://git-scm.com/docs/git-remote): `set-head`, "not
+  required"). `context/scout.md` S4 now says what exit 2 means: print the line and stop; the fix
+  is the human's to run.
+- **My call; flagged.** The working tree cannot *lower* the budget either. Taking the lower of the
+  two would keep a second source, and the gate's answer would then change with an edit nobody
+  committed. A lower budget is merged to the default branch, like a higher one.
+- **My call; flagged.** `scout-misses.sh` no longer reads the budget from its `--ref`. When the
+  metadata branch is not the default branch (a `dev` setup), a budget merged to `dev` but not yet
+  to `main` stops counting there too. Agreeing with G8 is the rule (BUG-202), and G8 can only read
+  `origin/HEAD`. Close-outs and graphs are still read from `--ref`.
+- **My call; flagged.** With an `origin` remote but no `origin/HEAD`, the scouting report says
+  nothing beyond `budget=-` in a row. The report goes into Scout's prompt, and the same run's G8
+  stops with the fix anyway.
+- **My call; flagged.** `--drift` reads no budget, so it is unchanged.
+
+Not fixed here:
+
+- **G16 reads `quality.md` from the working tree.** `scout-graph-check.sh` G16 checks
+  `<root>/.sparkle/quality.md`, so a branch's own topology is what G16 sees. Whether that is the
+  same hole depends on which copy of the topology a task should be held to, which is § 4's
+  question and not this item's. Marc, 2026-11-07: treat it as the same hole; it is a ROADMAP.md
+  Phase 87 Wave 3a item.

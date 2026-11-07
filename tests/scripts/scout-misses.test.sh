@@ -39,6 +39,10 @@ closeout() {
 
 save() { git -C "$1" add -A && git -C "$1" commit -qm "${2:-save}"; }
 
+# oh <repo> -- makes the checked-out branch origin/HEAD. The budgets are read from the
+# sparkle-config.md there, as G8 reads them (docs/quality-programme-design.md § 39).
+oh() { set_origin_head "$1" "$(git -C "$1" symbolic-ref --short HEAD)"; }
+
 # warn <peak> <estimate> [<not-found>] -- a fresh repo; runs the warning mode on task `t1`.
 warn() {
   local r; r=$(mk_repo)
@@ -203,7 +207,7 @@ for cfg_line in '- **context_budget_sonnet**: 250000' 'context_budget_sonnet: 25
   read -r mt md mc <<< "$m"
   printf -- '---\nversion: next\nstatus: planned\npriority: medium\ncreated: 2026-11-01\ntasks:\n  - slug: t1\n    goal: g\n    blocked_by: []\n    steps: [spec, design, build, tests-first, verifier, standards, adversarial, verify, close]\n    dropped: []\n    model: sonnet\n    effort: medium\n    est_context_tokens: 250001\n    files: [a.txt]\n    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n---\n' \
     "$mt" "$md" "$mc" > "$r/.sparkle/roadmap/feat.md"
-  save "$r"
+  save "$r"; oh "$r"
   bash "$REPO_ROOT/scripts/scout-graph-check.sh" --root "$r" "$r/.sparkle/roadmap/feat.md" > "$TEST_TMP/g8.out" 2>&1
   t "B1: gate fails at one over the configured budget ($cfg_line)"
   if grep -q 'G8' "$TEST_TMP/g8.out"; then _ok; else _no "G8 did not fire: $(cat "$TEST_TMP/g8.out")"; fi
@@ -221,16 +225,16 @@ done
 # gate. The gate now refuses it (exit 2), so the warning says it could not check the budget.
 t "B2: a malformed budget is not checked, and the warning says why (BUG-202)"
 r=$(mk_repo); graph "$r" feat t1
-printf 'context_budget_sonnet: lots\n' > "$r/.sparkle/sparkle-config.md"; save "$r"
+printf 'context_budget_sonnet: lots\n' > "$r/.sparkle/sparkle-config.md"; save "$r"; oh "$r"
 closeout "$r" t1 400001 400000
 run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
 expect_exit 0
-expect_out "t1 budget not checked: context_budget_sonnet in sparkle-config.md is set but is not a whole number"
+expect_out "t1 budget not checked: context_budget_sonnet in origin/HEAD's .sparkle/sparkle-config.md is set but is not a whole number"
 expect_no_out "over the 400000 budget"
 
 t "B2 control: an absent budget means the default, as in the gate"
 r=$(mk_repo); graph "$r" feat t1
-printf 'nothing here\n' > "$r/.sparkle/sparkle-config.md"; save "$r"
+printf 'nothing here\n' > "$r/.sparkle/sparkle-config.md"; save "$r"; oh "$r"
 closeout "$r" t1 400001 400000
 run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
 expect_out "over the 400000 budget"
@@ -238,11 +242,52 @@ expect_out "over the 400000 budget"
 t "B3: a budget written 200,000 or quoted is read, as in the gate (BUG-202)"
 for cfg_line in 'context_budget_sonnet: 200,000' 'context_budget_sonnet: "200000"'; do
   r=$(mk_repo); graph "$r" feat t1
-  printf '%s\n' "$cfg_line" > "$r/.sparkle/sparkle-config.md"; save "$r"
+  printf '%s\n' "$cfg_line" > "$r/.sparkle/sparkle-config.md"; save "$r"; oh "$r"
   closeout "$r" t1 200001 200000
   run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
   expect_out "is 1 over the 200000 budget"
 done
+
+# § 39: the budget comes from origin/HEAD, the same config G8 reads, and not from --ref. A
+# task branch could raise its own budget in its own config; the warning must not believe it.
+t "B4: the budget is origin/HEAD's, not the --ref branch's own"
+r=$(mk_repo); graph "$r" feat t1
+printf 'context_budget_sonnet: 250000\n' > "$r/.sparkle/sparkle-config.md"; save "$r"; oh "$r"
+git -C "$r" checkout -qb dev
+printf 'context_budget_sonnet: 900000\n' > "$r/.sparkle/sparkle-config.md"; save "$r"
+closeout "$r" t1 250001 250000
+run_guard --root "$r" --ref dev --closeout "$r/.sparkle/completed/t1-closeout.md"
+expect_out "is 1 over the 250000 budget"
+expect_no_out "900000"
+closeout "$r" t1 300000 100000; save "$r"
+run_guard --root "$r" --ref dev
+expect_out "budget=250000"
+expect_no_out "budget=900000"
+
+t "B5: an origin remote with no origin/HEAD leaves the budget not checked, with the fix"
+r=$(mk_repo); graph "$r" feat t1
+printf 'context_budget_sonnet: 900000\n' > "$r/.sparkle/sparkle-config.md"; save "$r"
+git -C "$r" remote add origin "https://example.invalid/project.git"
+closeout "$r" t1 950000 300000
+run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
+expect_exit 0
+expect_out "t1 budget not checked: origin/HEAD is not set"
+expect_out "git remote set-head origin --auto"
+expect_out "used more than Scout estimated"
+expect_no_out "over budget"
+expect_no_out "900000 budget"
+
+t "B5: the report shows that budget as -, and still judges the estimate"
+save "$r"
+run_guard --root "$r"
+expect_out "slug=t1 miss=under-estimate peak=950000 estimate=300000 ratio=3.17 measured=4200 budget=-"
+
+t "B6: no origin remote at all is the default budget, as in the gate"
+r=$(mk_repo); graph "$r" feat t1
+printf 'context_budget_sonnet: 900000\n' > "$r/.sparkle/sparkle-config.md"; save "$r"
+closeout "$r" t1 400001 400000
+run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
+expect_out "is 1 over the 400000 budget"
 
 t "R1: no history at all prints nothing, so Scout's prompt is unchanged"
 r=$(mk_repo)
@@ -318,7 +363,7 @@ printf 'context_budget_sonnet: 250000\r\n' > "$r/.sparkle/sparkle-config.md"
 closeout "$r" t1 300000 100000
 p="$r/.sparkle/completed/t1-closeout.md"; sed 's/$/\r/' "$p" > "$p.tmp" && mv "$p.tmp" "$p"
 p="$r/.sparkle/roadmap/feat.md"; sed 's/$/\r/' "$p" > "$p.tmp" && mv "$p.tmp" "$p"
-save "$r"
+save "$r"; oh "$r"
 run_guard --root "$r"
 expect_out "slug=t1 miss=over-budget,under-estimate peak=300000 estimate=100000 ratio=3.00 measured=4200 budget=250000"
 run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"

@@ -165,19 +165,29 @@ f=$(graph "$r" "$(task login-form '[]' '[src/login.ts]' "$r" sonnet 400000)
 run_guard --root "$r" "$f"
 expect_exit 0
 
-t "G8: context_budget_opus in sparkle-config.md sets the opus budget"
-printf '%s\n' "## Scout" "" "- **context_budget_opus**: 100000" > "$r/.sparkle/sparkle-config.md"
-f=$(graph "$r" "$(task login-form '[]' '[src/login.ts]' "$r" opus 150000)
+# origin_cfg <repo> <config-line>... -- commits a .sparkle/sparkle-config.md holding the lines on
+# the checked-out branch and makes that branch origin/HEAD, where G8 reads its budgets (§ 39).
+origin_cfg() {
+  local r="$1"; shift
+  mkdir -p "$r/.sparkle"
+  printf '%s\n' "$@" > "$r/.sparkle/sparkle-config.md"
+  git -C "$r" add .sparkle/sparkle-config.md && git -C "$r" commit -qm "config"
+  set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
+}
+
+t "G8: context_budget_opus in origin/HEAD's sparkle-config.md sets the opus budget"
+rb=$(mk_project)
+origin_cfg "$rb" "## Scout" "" "- **context_budget_opus**: 100000"
+f=$(graph "$rb" "$(task login-form '[]' '[src/login.ts]' "$rb" opus 150000)
 ")
-run_guard --root "$r" "$f"
+run_guard --root "$rb" "$f"
 expect_exit 1
 expect_out "over the opus budget of 100000"
 t "G8: the opus key leaves the sonnet budget at its default"
-f=$(graph "$r" "$(task login-form '[]' '[src/login.ts]' "$r" sonnet 150000)
+f=$(graph "$rb" "$(task login-form '[]' '[src/login.ts]' "$rb" sonnet 150000)
 ")
-run_guard --root "$r" "$f"
+run_guard --root "$rb" "$f"
 expect_exit 0
-rm -f "$r/.sparkle/sparkle-config.md"
 
 t "G9: an estimate under the measured size fails"
 f=$(graph "$r" "$(task login-form '[]' '[src/login.ts]' "$r" sonnet 1)
@@ -663,37 +673,135 @@ t "BUG-200: a directory in files fails G10 as a measurement that could not be ma
 # BUG-202: config_budget kept the value only when it was all digits and otherwise fell back
 # to the 400000 default without a word, so `200,000` or a quoted "200000" let a 300000-token
 # sonnet task through a gate set to 200000. A set budget is now read (quotes, comment and
-# digit separators allowed) or refused with exit 2.
+# digit separators allowed) or refused with exit 2. The budget is origin/HEAD's (§ 39), so
+# each case commits its config there.
 r202=$(bh_project)
 read -r t202 d202 c202 < <(measured "$r202" src/auth/login.ts)
 g202=$(bh_graph "$r202" '[src/auth/login.ts]' "$t202" "$d202" "$c202" sonnet 300000)
 
 t "BUG-202: a budget written 200,000 is read, and the 300000 task fails G8"
-  printf -- '## Scout\n\n- **context_budget_sonnet**: 200,000\n' > "$TEST_TMP/cfg-comma.md"
-  run_guard --root "$r202" --config "$TEST_TMP/cfg-comma.md" "$g202"
+  origin_cfg "$r202" '## Scout' '' '- **context_budget_sonnet**: 200,000'
+  run_guard --root "$r202" "$g202"
   expect_exit 1
   expect_out "G8 budget     login: est_context_tokens 300000 is over the sonnet budget of 200000"
 
 t "BUG-202: a quoted budget \"200000\" with a comment is read, and the task fails G8"
-  printf -- '## Scout\n\n- **context_budget_sonnet**: "200000"   # lowered\n' > "$TEST_TMP/cfg-quoted.md"
-  run_guard --root "$r202" --config "$TEST_TMP/cfg-quoted.md" "$g202"
+  origin_cfg "$r202" '## Scout' '' '- **context_budget_sonnet**: "200000"   # lowered'
+  run_guard --root "$r202" "$g202"
   expect_exit 1
   expect_out "over the sonnet budget of 200000"
 
 t "BUG-202: a budget that is set but not a whole number is refused, not the default"
-  printf -- '## Scout\n\n- **context_budget_sonnet**: lots\n' > "$TEST_TMP/cfg-bad.md"
-  run_guard --root "$r202" --config "$TEST_TMP/cfg-bad.md" "$g202"
+  origin_cfg "$r202" '## Scout' '' '- **context_budget_sonnet**: lots'
+  run_guard --root "$r202" "$g202"
   expect_exit 2
-  expect_out "context_budget_sonnet in $TEST_TMP/cfg-bad.md is set but is not a whole number"
+  expect_out "context_budget_sonnet in origin/HEAD's .sparkle/sparkle-config.md is set but is not a whole number"
   expect_no_out "VERDICT: PASS"
 
 t "BUG-202 control: a plain 200000 budget fails the 300000 task at G8"
-  printf -- '## Scout\n\n- **context_budget_sonnet**: 200000\n' > "$TEST_TMP/cfg-plain.md"
-  run_guard --root "$r202" --config "$TEST_TMP/cfg-plain.md" "$g202"
+  origin_cfg "$r202" '## Scout' '' '- **context_budget_sonnet**: 200000'
+  run_guard --root "$r202" "$g202"
   expect_exit 1
   expect_out "G8 budget"
 
 t "BUG-202 control: no budget line means the 400000 default, and the task passes"
-  printf -- '## Scout\n\nnothing set\n' > "$TEST_TMP/cfg-none.md"
-  run_guard --root "$r202" --config "$TEST_TMP/cfg-none.md" "$g202"
+  origin_cfg "$r202" '## Scout' '' 'nothing set'
+  run_guard --root "$r202" "$g202"
   expect_exit 0
+
+# --- § 39: the budget comes from origin/HEAD ----------------------------------------------
+# G8 read context_budget_<model> from the working tree's sparkle-config.md, so a task branch
+# could raise its own budget and pass a graph the project's budget refuses. It now reads the
+# config on origin/HEAD, the remote's default branch (docs/quality-programme-design.md § 39).
+
+# b38 <est> -- a fresh project and a one-task sonnet graph estimated at <est>. Sets R38, G38.
+b38() {
+  local t d c
+  R38=$(bh_project)
+  read -r t d c < <(measured "$R38" src/auth/login.ts)
+  G38=$(bh_graph "$R38" '[src/auth/login.ts]' "$t" "$d" "$c" sonnet "$1")
+}
+
+t "§ 39: a task branch that raises its own budget does not raise it"
+  b38 300000
+  origin_cfg "$R38" '- **context_budget_sonnet**: 200000'
+  git -C "$R38" checkout -qb task/login
+  printf -- '- **context_budget_sonnet**: 900000\n' > "$R38/.sparkle/sparkle-config.md"
+  git -C "$R38" commit -qam "raise my own budget"
+  printf -- '- **context_budget_sonnet**: 950000\n' > "$R38/.sparkle/sparkle-config.md"
+  run_guard --root "$R38" "$G38"
+  expect_exit 1
+  expect_out "G8 budget     login: est_context_tokens 300000 is over the sonnet budget of 200000"
+  expect_out "budgets   read from origin/HEAD ("
+  expect_no_out "900000"
+  expect_no_out "950000"
+
+t "§ 39: with no config on origin/HEAD, a branch's raised budget is still the default"
+  b38 500000
+  set_origin_head "$R38" "$(git -C "$R38" symbolic-ref --short HEAD)"
+  git -C "$R38" checkout -qb task/login
+  mkdir -p "$R38/.sparkle"
+  printf -- '- **context_budget_sonnet**: 900000\n' > "$R38/.sparkle/sparkle-config.md"
+  git -C "$R38" add .sparkle/sparkle-config.md && git -C "$R38" commit -qm "raise my own budget"
+  run_guard --root "$R38" "$G38"
+  expect_exit 1
+  expect_out "over the sonnet budget of 400000"
+  expect_out "budgets   the default 400000: origin/HEAD ("
+  expect_out "has no .sparkle/sparkle-config.md"
+
+t "§ 39: origin/HEAD's budget is used, one token over fails"
+  b38 250001
+  origin_cfg "$R38" 'context_budget_sonnet: 250000'
+  run_guard --root "$R38" "$G38"
+  expect_exit 1
+  expect_out "over the sonnet budget of 250000"
+
+t "§ 39 control: origin/HEAD's budget is used, exactly on it passes"
+  b38 250000
+  origin_cfg "$R38" 'context_budget_sonnet: 250000'
+  run_guard --root "$R38" "$G38"
+  expect_exit 0
+  expect_out "budgets   read from origin/HEAD ("
+  expect_out "VERDICT: PASS"
+
+t "§ 39: a key origin/HEAD's config does not set is the default"
+  b38 400001
+  origin_cfg "$R38" 'context_budget_opus: 900000'
+  run_guard --root "$R38" "$G38"
+  expect_exit 1
+  expect_out "over the sonnet budget of 400000"
+
+t "§ 39: the working tree cannot lower the budget either; only origin/HEAD sets it"
+  b38 150000
+  origin_cfg "$R38" 'pr_target: main'
+  printf -- 'context_budget_sonnet: 100000\n' > "$R38/.sparkle/sparkle-config.md"
+  run_guard --root "$R38" "$G38"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "§ 39: an origin remote with no origin/HEAD is exit 2, with the fix"
+  b38 50000
+  git -C "$R38" remote add origin "https://example.invalid/project.git"
+  run_guard --root "$R38" "$G38"
+  expect_exit 2
+  expect_out "origin/HEAD is not set"
+  expect_out "git remote set-head origin --auto"
+  expect_no_out "VERDICT"
+
+t "§ 39: no origin remote at all is the default budget, and the gate says so"
+  b38 400000
+  run_guard --root "$R38" "$G38"
+  expect_exit 0
+  expect_out "budgets   the default 400000: there is no origin remote"
+  b38 400001
+  run_guard --root "$R38" "$G38"
+  expect_exit 1
+  expect_out "over the sonnet budget of 400000"
+
+t "§ 39: --config is gone, so a caller cannot hand the gate the working tree's file"
+  b38 50000
+  printf -- 'context_budget_sonnet: 900000\n' > "$TEST_TMP/cfg-wt.md"
+  run_guard --root "$R38" --config "$TEST_TMP/cfg-wt.md" "$G38"
+  expect_exit 2
+  expect_out "unknown flag '--config'"
+  expect_no_out 'VERDICT'
