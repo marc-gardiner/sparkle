@@ -264,6 +264,31 @@ t "SR5: a key for a lens the dispatch did not carry fails"
   expect_exit 1
   expect_out "SR5 keys: \`Lens results:\` gives functional_completeness, which names no lens the dispatch carried"
 
+# A dispatch that carried no lens block logs an empty `lenses=` field, so the check's lens list
+# is an empty file. The check used to tell its two inputs apart by FNR == NR, which an empty
+# first file makes true for the report's own lines: the report was read as lens lines and the
+# check said it had no `Lens results:` line. It is judged against what was carried, which is
+# nothing: `{}` passes, and a key or a lens tag fails as for any lens not carried (§ 41).
+# Whether no lens was right is C7's question, not this check's.
+t "a dispatch that carried no lens: a report reading Lens results: {} passes"
+  mk_sr
+  report "" "- Lens results: {}"
+  put_report "$R" "$TEST_TMP/r.md" "" "lenses="
+  run_sr "$R" demo
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+  expect_no_out "SR2"
+
+t "a dispatch that carried no lens: a lens key fails SR5 and a lens tag fails SR4, the report is still read"
+  mk_sr
+  report '### Major · code-security · hello.py:2 — eval on input' "- Lens results: {code_security: pass}"
+  put_report "$R" "$TEST_TMP/r.md" "" "lenses="
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR5 keys: \`Lens results:\` gives code_security, which names no lens the dispatch carried"
+  expect_out "SR4 tag: line 6 files a Major under code-security, a lens the dispatch did not carry"
+  expect_no_out "SR2"
+
 # ---------------------------------------------------------------------------
 # Parsing (SR2) and headings (SR3)
 # ---------------------------------------------------------------------------

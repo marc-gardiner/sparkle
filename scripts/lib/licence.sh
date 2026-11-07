@@ -14,7 +14,7 @@
 #   licence_matches <path> <name>...
 #       0 when the file's own name (what follows its last `/`) is one of the names. A name with
 #       a `*` in it is a pattern: `*.csproj` names every project file (the .NET row,
-#       docs/quality-programme-design.md § 41). The other rows' names are literal file names.
+#       docs/quality-programme-design.md § 40). The other rows' names are literal file names.
 #
 #   licence_allow_parse <standard>
 #       licence-compliance's standard: field in .sparkle/quality.md:

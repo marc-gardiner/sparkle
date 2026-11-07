@@ -106,7 +106,7 @@ From Discovery's `ECOSYSTEM ===` manifests, map to the ecosystem's own SBOM tool
 **Not covered: Bun.** No tool builds a CycloneDX SBOM from Bun's lockfile, so `bun.lock` is in
 no column and a change to it alone is not a dependency change. A Bun project's `package.json`
 still matches the Node row; what that row's `npm sbom` reads from a Bun project has not been
-checked (`docs/quality-programme-design.md` § 41).
+checked (`docs/quality-programme-design.md` § 40).
 
 **The .NET names are patterns.** A `*` stands for any run of characters in a file's own name
 (`*.csproj` is every C# project file, `packages.*.lock.json` every per-project lockfile),

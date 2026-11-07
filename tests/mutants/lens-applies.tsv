@@ -9,9 +9,9 @@ condition-uncertain-loads	scripts/quality-lenses.sh	            kind=skip why="t
 c7-follows-condition	scripts/quality-lenses.sh	    context/lenses/functional-completeness.md) echo journey ;;	<EMPTY>	tests/scripts/commit-guard
 c7-owes-skipped-lenses	scripts/commit-guard.sh	    [ "$kind" = load ] || continue	    [ -n "$kind" ] || continue	tests/scripts/commit-guard
 evidence-skip-pass-trusted	scripts/quality-evidence.sh	        if [ "$R" = pass ] && [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then M=- R="skipped — $LENS_WHY"	        if false; then M=- R="skipped — $LENS_WHY"	tests/scripts/quality-evidence
-evidence-missing-not-skipped	scripts/quality-evidence.sh	    if [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi	<EMPTY>	tests/scripts/quality-evidence
-evidence-na-always-skipped	scripts/quality-evidence.sh	              if loader_skips "$C"; then R="skipped — $LENS_WHY"	              if true; then R="skipped — $LENS_WHY"	tests/scripts/quality-evidence
-evidence-agent-reason-kept	scripts/quality-evidence.sh	              if loader_skips "$C"; then R="skipped — $LENS_WHY"	              if loader_skips "$C"; then R="skipped — $(skip_reason "$v" "$LENS_WHY")"	tests/scripts/quality-evidence
+evidence-missing-not-skipped	scripts/quality-evidence.sh	      if loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi	<EMPTY>	tests/scripts/quality-evidence.test
+evidence-na-always-skipped	scripts/quality-evidence.sh	      if loader_skips "$C"; then R="skipped — $LENS_WHY"; else R=	      if true; then R="skipped — $LENS_WHY"; else R=	tests/scripts/quality-evidence.test
+evidence-agent-reason-kept	scripts/quality-evidence.sh	      if loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi	      if loader_skips "$C"; then R="skipped — n/a"; return 0; fi	tests/scripts/quality-evidence.test
 evidence-no-changed-files	scripts/quality-evidence.sh	      [ -n "$f" ] && files+=("$PHASE_ROOT/$f")	      :	tests/scripts/quality-evidence
-checker-observability-old	scripts/quality-evidence.sh	    observability) C=context/lenses/observability.md;	    observability) C=context/observability-checklist.md;	tests/scripts/quality-evidence
-checker-code-security-old	scripts/quality-evidence.sh	    code-security) C=context/lenses/code-security.md;	    code-security) C=agents/build-standards-agent.md;	tests/scripts/quality-evidence
+checker-observability-old	scripts/quality-evidence.sh	    observability|code-security) C="context/lenses/$id.md";	    observability) C=context/observability-checklist.md; step=standards ;; code-security) C="context/lenses/$id.md";	tests/scripts/quality-evidence.test
+checker-code-security-old	scripts/quality-evidence.sh	    observability|code-security) C="context/lenses/$id.md";	    code-security) C=agents/build-standards-agent.md; step=standards ;; observability) C="context/lenses/$id.md";	tests/scripts/quality-evidence.test

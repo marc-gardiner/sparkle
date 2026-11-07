@@ -1,0 +1,17 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a, docs/quality-programme-design.md section 41: scripts/quality-evidence.sh reads each lens dimension's value from the standards report the hook kept for the phase's last standards dispatch (found as commit-guard C8 finds it), only once scripts/standards-report-check.sh passes it, and never from the Trust Ledger. Each break switches off one part of that; tests/scripts/quality-evidence-report.test.sh must go red. The ledger-preferred break puts back a ledger field read and prefers it over the report.
+value-not-from-report	scripts/quality-evidence.sh	    v="${RPT[$key]}"	    v=pass	tests/scripts/quality-evidence-report
+key-not-mapped	scripts/quality-evidence.sh	    key="${id//-/_}"	    key="$id"	tests/scripts/quality-evidence-report
+ledger-preferred	scripts/quality-evidence.sh	# The lens fields on the standards line are not read: the lens values come from the kept report (section 41).	/standards:/ { put("standards.fault_tolerance", kv($0, "fault_tolerance")) }	tests/scripts/quality-evidence-report
+ledger-preferred	scripts/quality-evidence.sh	    v="${RPT[$key]}"	    v="${F[standards.$key]:-${RPT[$key]}}"	tests/scripts/quality-evidence-report
+phase-start-ignored	scripts/quality-evidence.sh	  LOG_SINCE=$(git -C "$dir" log -1 --format=%ct HEAD 2>/dev/null) || LOG_SINCE=0	  LOG_SINCE=0	tests/scripts/quality-evidence-report
+no-dispatch-unnamed	scripts/quality-evidence.sh	  if ! lens_last_standards "$log" "$LOG_SLUG" "$LOG_SINCE" >/dev/null; then	  if false; then	tests/scripts/quality-evidence-report
+no-report-field-unnamed	scripts/quality-evidence.sh	  if [ -z "$id" ]; then	  if false; then	tests/scripts/quality-evidence-report
+empty-report-read	scripts/quality-evidence.sh	  if [ -z "$file" ] || [ ! -s "$file" ]; then	  if [ -z "$file" ]; then	tests/scripts/quality-evidence-report
+check-not-run	scripts/quality-evidence.sh	  out=$(bash "$SCRIPT_DIR/standards-report-check.sh" "$PHASE_ROOT" "$LOG_SLUG" 2>&1 < /dev/null); rc=$?	  out=""; rc=0	tests/scripts/quality-evidence-report
+check-fail-read	scripts/quality-evidence.sh	    0) ;;	    0|1) ;;	tests/scripts/quality-evidence-report
+check-rules-unnamed	scripts/quality-evidence.sh	(${rules:-no rule named})	(no rule named)	tests/scripts/quality-evidence-report
+report-line-unread	scripts/quality-evidence.sh	  line=$(tr -d '\r' < "$file" | grep -E	  line=$(: | grep -E	tests/scripts/quality-evidence-report
+bad-report-skip-lost	scripts/quality-evidence.sh	      if loader_skips "$C"; then R="skipped — $LENS_WHY"; else R="not covered — $RPT_WHY"; fi	      R="not covered — $RPT_WHY"	tests/scripts/quality-evidence-report
+undelivered-unnamed	scripts/quality-evidence.sh	      if ! lens_given "$C"; then R="not covered — lens not delivered to the agent"	      if false; then R="not covered — lens not delivered to the agent"	tests/scripts/quality-evidence-report
+# no-lens-report-misread: a dispatch that carried no lens leaves standards-report-check.sh an empty lens list, and FNR == NR then reads the report as lens lines (section 41).
+no-lens-report-misread	scripts/standards-report-check.sh	FILENAME == ARGV[1] { if ($1 != "")	FNR == NR { if ($1 != "")	tests/scripts/standards-report-check

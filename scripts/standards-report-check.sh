@@ -136,8 +136,10 @@ if [ "$rc" -ne 0 ]; then
 fi
 printf '%s\n' "$LISTED" | tr -d '\r' > "$TMPD/listed"
 printf '%s' "$CARRIED" | tr ',' '\n' | awk -F: 'NF { print $1 }' > "$TMPD/carried-ids"
+# Each awk below tells its two files apart by name, not by FNR == NR: that is also true on the
+# second file when the first is empty, as the lens list is for a dispatch that carried no lens.
 awk -F'\t' '
-  FNR == NR { id = $2; sub(/^.*\//, "", id); sub(/\.md$/, "", id)
+  FILENAME == ARGV[1] { id = $2; sub(/^.*\//, "", id); sub(/\.md$/, "", id)
               if (!(id in mode) || $1 == "load") mode[id] = $4; next }
   !($1 in done) { done[$1] = 1; m = ($1 in mode) ? mode[$1] : "unlisted"; sub(/[[:space:]].*$/, "", m); print $1 "\t" m }
 ' "$TMPD/listed" "$TMPD/carried-ids" > "$TMPD/lenses"
@@ -175,7 +177,7 @@ function fail(s) { print s }
 function short(s) { return length(s) > 120 ? substr(s, 1, 117) "..." : s }
 function isnum(v) { return v ~ /^(0|[1-9][0-9]*)$/ }
 BEGIN { FS = "\t"; cl["readability-complexity"]; cl["code-smells"]; cl["process-integrity"]; cl["naming-glossary"] }
-FNR == NR { if ($1 != "") { mode[$1] = $2; ids[++nc] = $1; k = $1; gsub(/-/, "_", k); keyof[$1] = k; idof[k] = $1 }; next }
+FILENAME == ARGV[1] { if ($1 != "") { mode[$1] = $2; ids[++nc] = $1; k = $1; gsub(/-/, "_", k); keyof[$1] = k; idof[k] = $1 }; next }
 { sub(/\r$/, ""); line = $0 }
 substr(line, 1, 4) == "### " {
   w = substr(line, 5); sub(/^[*_[:space:]]+/, "", w); sub(/[^A-Za-z].*$/, "", w); w = tolower(w)

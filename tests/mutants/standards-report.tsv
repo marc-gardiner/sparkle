@@ -12,5 +12,5 @@ no-report-field	hooks/dispatch-record.sh	  [ -z "$report" ] || printf '\treport=
 text-blocks-run-together	hooks/lib/hook-common.sh	| .text | tostring] | join("\n")	| .text | tostring] | join("")	tests/hooks/dispatch-record
 lenses-by-position	scripts/lib/lens-block.sh	{ seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	{ seen = 1; l = $5 }	tests/hooks/dispatch-record
 advise-count-refused	scripts/quality-evidence.sh	      if [ "$mode" = advise ] && [[ "$v" =~ ^[0-9]+$ ]]; then M="$v"	      if false; then M="$v"	tests/scripts/quality-evidence
-advise-pass-accepted	scripts/quality-evidence.sh	      elif [ "$mode" = advise ] && [[ "$v" == pass || "$v" == blocking-* ]]; then	      elif false; then	tests/scripts/quality-evidence
+advise-pass-accepted	scripts/quality-evidence.sh	      elif [ "$mode" != advise ] && [ "$v" = pass ]; then M=0	      elif [ "$v" = pass ]; then M=0	tests/scripts/quality-evidence-report
 mode-not-passed	scripts/quality-evidence.sh	        if ! measure "$id" "$thr" "$base"; then	        if ! measure "$id" "$thr"; then	tests/scripts/quality-evidence
