@@ -569,12 +569,18 @@ dimensions:
     threshold:
     direction:
 
+  # Two halves (§ 42). The reading is scripts/doc-accuracy.sh's count, run by
+  # scripts/quality-evidence.sh: the paths, anchors and package scripts the project's README,
+  # CONTRIBUTING and docs/ name that do not resolve after the change. The lens is the half a
+  # script cannot judge, whether the prose still describes the code, on API work only; its value
+  # on the report is no longer the reading. Citation staleness (Phase 82), API spec against code
+  # (Phase 91) and a "covers X.Y.Z" stamp have no checker yet.
   - id: documentation-accuracy
     family: easy-to-change
     asks: "Do the project's docs still match what the code does?"
     applies_when: [always]
-    evidence: agent-lens
-    checker: [context/lenses/documentation-accuracy.md]
+    evidence: tier0
+    checker: [context/lenses/documentation-accuracy.md, scripts/doc-accuracy.sh]
     default_standard: "none — Sparkle's own checklist, in its lens"
     default_mode: enforce
     cadence: per-phase

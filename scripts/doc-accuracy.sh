@@ -18,7 +18,7 @@
 #   - a doc the change added or edited is checked whole: every reference in it must resolve
 #   - a doc the change did not touch is checked only for the references the change broke: one
 #     that does not resolve now and did at <base>. That is how a doc goes stale: a file it
-#     names is deleted or renamed (git diff --no-renames shows a rename as a delete), a heading
+#     names is deleted or renamed (the old path is gone either way), a heading
 #     it links to is reworded, a package.json script it names is removed. A reference that was
 #     already broken at <base> is not this change's doing; it is counted on a `not counted:`
 #     line and not in the reading.
@@ -43,8 +43,8 @@
 #            counts only when its first segment exists, now or at <base>, at the repo root or
 #            beside the doc. So `text/html` or `origin/main` is not read as a path, and a
 #            typo in a path's first segment is not caught.
-#   command  in an inline code span, or on a line of a fenced block tagged bash, sh, shell,
-#            console, zsh, terminal or nothing. A line is split at && || ; and |, a leading
+#   command  in an inline code span with a space in it, or on a line of a fenced block tagged
+#            bash, sh, shell, console, zsh, terminal or nothing. A line is split at && || ; and |, a leading
 #            $ % or > prompt and VAR=value assignments are dropped, and a `cd <dir>` earlier on
 #            the line (or in the block) adds <dir> as a place to look. The shapes:
 #              npm run <script>, npm run-script <script>   a key of "scripts" in a package.json
@@ -253,7 +253,8 @@ function commands(s,   n, parts, i, got) {
 function span(s,   p) {
   s = trim(s)
   CD = ""
-  if (commands(s)) return
+  # A span with a space is a command line; one without is a path or nothing.
+  if (s ~ /[ \t]/) { commands(s); return }
   if (s !~ /^[A-Za-z0-9._@+*\/-]+$/ || index(s, "/") == 0 || s ~ /^\// || index(s, "//")) return
   p = s
   sub(/#L[0-9].*$/, "", p)
@@ -464,7 +465,7 @@ places() {
   local doc="$1" cd="$2" dir b c p
   PLACES=()
   dir="${doc%/*}"; [ "$dir" = "$doc" ] && dir=""
-  for b in "" "$dir"; do
+  for b in "$dir" ""; do
     for c in "$b" ${cd:+"$b/$cd"}; do
       norm_path "$c" || continue
       for p in "${PLACES[@]+"${PLACES[@]}"}"; do [ "$p" = "$NP" ] && continue 2; done

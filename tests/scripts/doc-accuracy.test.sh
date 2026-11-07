@@ -1,0 +1,444 @@
+#!/usr/bin/env bash
+# Tests for scripts/doc-accuracy.sh, documentation-accuracy's reading (ROADMAP.md Phase 87 Wave 4;
+# docs/quality-programme-design.md § 42): the references in a project's README, CONTRIBUTING and
+# docs/ Markdown that do not resolve after a change.
+#
+# Each case is a fresh repo D: files written with put, committed as the base with base, then
+# changed in the working tree as a phase changes it before its commit. Every case that counts a
+# broken reference has a control beside it: a reference of the same kind that resolves, in the
+# same run, which must not be named.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+DA="$REPO_ROOT/scripts/doc-accuracy.sh"
+
+gc() { git -C "$1" -c user.name=t -c user.email=t@example.com "${@:2}"; }
+# mk_d -- D, a fresh repo with no commit yet.
+mk_d() { D=$(mktemp -d "$TEST_TMP/d.XXXXXX"); git -C "$D" init -q; git -C "$D" config core.autocrlf false; }
+# put <path> <text> -- write <text> and a newline to D/<path>.
+put() { mkdir -p "$(dirname "$D/$1")"; printf '%s\n' "$2" > "$D/$1"; }
+base() { gc "$D" add -A && gc "$D" commit -qm base; }
+run_da() { OUTPUT=$(bash "$DA" "$@" "$D" 2>&1); STATUS=$?; }
+
+# ---------------------------------------------------------------------------
+# Usage and the missing cases
+# ---------------------------------------------------------------------------
+
+t "usage: no repo exits 2 with no docs: line"
+  OUTPUT=$(bash "$DA" 2>&1); STATUS=$?
+  expect_exit 2
+  expect_out "usage"
+  expect_no_out "docs:"
+
+t "usage: an override flag is refused"
+  mk_d; put README.md '# R'; base
+  run_da --force
+  expect_exit 2
+  expect_out "there is no override"
+
+t "not covered: a directory that is no git repository"
+  D=$(mktemp -d "$TEST_TMP/plain.XXXXXX")
+  run_da
+  expect_exit 2
+  expect_out "docs: not covered — not a git repository"
+
+t "not covered: a base that is not a commit"
+  mk_d; put README.md '# R'; base
+  run_da --base no-such-ref
+  expect_exit 2
+  expect_out "docs: not covered — the base 'no-such-ref' is not a commit"
+
+t "not covered: a doc in scope it cannot read"
+  mk_d; put README.md '# R'; base
+  put README.md '[x](gone.md)'; chmod 000 "$D/README.md"
+  if [ -r "$D/README.md" ]; then
+    echo 'skip  unreadable doc: chmod 000 leaves the file readable here (Windows, or root)'
+  else
+    run_da
+    expect_exit 2
+    expect_out "docs: not covered — could not read README.md"
+  fi
+  chmod 644 "$D/README.md"
+
+t "skipped: no README, CONTRIBUTING or docs/ Markdown in the repo"
+  mk_d; put notes.md '[x](gone.md)'; put src/a.py 'x'; base
+  run_da
+  expect_exit 0
+  expect_out "docs: skipped — no README, CONTRIBUTING or docs/ Markdown in the repo"
+
+t "skipped control: a README makes it a reading"
+  mk_d; put README.md '# R'; base
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved reference(s) in 1 doc(s)"
+
+# ---------------------------------------------------------------------------
+# Links in a changed doc
+# ---------------------------------------------------------------------------
+
+t "link: a broken link in a changed README counts; the valid one beside it does not"
+  mk_d; put src/a.py 'x'; put README.md '# R'; base
+  put README.md 'See [a](src/a.py) and [b](src/b.py) and ![img](docs/pic.png).'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:1: link src/b.py — no such file or directory: src/b.py"
+  expect_out "unresolved: README.md:1: link docs/pic.png"
+  expect_no_out "link src/a.py"
+  expect_out "docs: 2 unresolved reference(s) in 1 doc(s)"
+
+t "link: relative to the doc's own directory; a leading / is the repo root"
+  mk_d; put src/a.py 'x'; put docs/b.md '# B'; put docs/guide.md '# G'; base
+  put docs/guide.md '[up](../src/a.py) [here](b.md) [root](/src/a.py) [wrong](src/a.py)'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: docs/guide.md:1: link src/a.py — no such file or directory: docs/src/a.py"
+  expect_out "docs: 1 unresolved reference(s)"
+
+t "link: a reference definition is checked like a link"
+  mk_d; put README.md '# R'; put src/a.py 'x'; base
+  put README.md '[a]: src/a.py
+[b]: <src/b.py> "title"'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:2: link src/b.py"
+  expect_no_out "link src/a.py"
+
+t "link: a ?query is dropped and %20 decoded"
+  mk_d; put "docs/my file.md" '# M'; put README.md '# R'; base
+  put README.md '[a](docs/my%20file.md?raw=1) [b](docs/no%20file.md)'
+  run_da
+  expect_exit 1
+  expect_out "no such file or directory: docs/no file.md"
+  expect_out "docs: 1 unresolved"
+
+t "fail closed: a link that climbs out of the repo, a template and a machine path count as unclassified"
+  mk_d; put README.md '# R'; put src/a.py 'x'; base
+  put README.md '[out](../../outside.md) [tpl]({{site}}/a.md) [win](C:/x/a.md) [ok](src/a.py)'
+  run_da
+  expect_exit 1
+  expect_out "unclassified ../../outside.md — climbs out of the repository"
+  expect_out "unclassified {{site}}/a.md — a template or placeholder"
+  expect_out "unclassified C:/x/a.md — a machine path"
+  expect_out "docs: 3 unresolved"
+
+# ---------------------------------------------------------------------------
+# External URLs are left alone
+# ---------------------------------------------------------------------------
+
+t "url: an external link is never fetched and never counted; it is listed as not checked"
+  mk_d; put README.md '# R'; base
+  put README.md '[a](https://example.invalid/nope) [b](mailto:x@example.invalid) [c](//cdn.example.invalid/x.js)'
+  run_da
+  expect_exit 0
+  expect_out "not checked: 3 external URL(s) (not fetched per phase)"
+  expect_out "docs: 0 unresolved"
+
+# ---------------------------------------------------------------------------
+# Which docs are in scope
+# ---------------------------------------------------------------------------
+
+t "scope: a doc outside scope is not read; the same link under docs/ counts"
+  mk_d; put README.md '# R'; base
+  put notes.md '[x](gone.md)'
+  put src/NOTES.md '[x](gone.md)'
+  put .sparkle/tasks/t.md '[x](gone.md)'
+  put CLAUDE.md '[x](gone.md)'
+  put docs/guide.md '[x](gone.md)'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: docs/guide.md:1: link gone.md"
+  expect_no_out "notes.md"
+  expect_no_out "NOTES.md"
+  expect_no_out ".sparkle"
+  expect_no_out "CLAUDE.md"
+  expect_out "docs: 1 unresolved reference(s) in 2 doc(s)"
+
+t "scope: a package README and a CONTRIBUTING file in any directory are read"
+  mk_d; put README.md '# R'; base
+  put packages/a/README.md '[x](gone.md)'
+  put packages/a/CONTRIBUTING.md '[y](gone.md)'
+  put node_modules/z/README.md '[z](gone.md)'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: packages/a/README.md:1: link gone.md"
+  expect_out "unresolved: packages/a/CONTRIBUTING.md:1: link gone.md"
+  expect_no_out "node_modules"
+
+# ---------------------------------------------------------------------------
+# A doc the change did not touch: only what the change broke
+# ---------------------------------------------------------------------------
+
+t "stale: a renamed file the untouched README still names counts"
+  mk_d; put src/a.py 'x'; put src/keep.py 'x'; put README.md '[a](src/a.py) [k](src/keep.py)'; base
+  gc "$D" mv src/a.py src/c.py
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:1: link src/a.py — no such file or directory: src/a.py (it resolved at HEAD)"
+  expect_no_out "src/keep.py"
+  expect_out "docs_checked: 1 (0 changed"
+
+t "stale control: a rename no doc names counts nothing"
+  mk_d; put src/a.py 'x'; put src/b.py 'x'; put README.md '[b](src/b.py)'; base
+  gc "$D" mv src/a.py src/c.py
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved"
+
+t "stale: a file deleted on disk, not staged, still counts"
+  mk_d; put scripts/run.sh 'x'; put docs/guide.md 'Run `bash scripts/run.sh`.'; base
+  rm "$D/scripts/run.sh"
+  run_da
+  expect_exit 1
+  expect_out "unresolved: docs/guide.md:1: command scripts/run.sh — no such file: scripts/run.sh (it resolved at HEAD)"
+
+t "stale: a reference already broken at the base, in an untouched doc, is not counted"
+  mk_d; put src/a.py 'x'; put README.md '[old](src/never.py) [a](src/a.py)'; base
+  rm "$D/src/a.py"
+  run_da
+  expect_exit 1
+  expect_out "link src/a.py"
+  expect_no_out "src/never.py —"
+  expect_out "not counted: 1 reference(s) already broken at HEAD"
+  expect_out "docs: 1 unresolved"
+
+t "stale control: the same old break in a changed doc counts: a changed doc is checked whole"
+  mk_d; put README.md '[old](src/never.py)'; base
+  printf 'more\n' >> "$D/README.md"
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:1: link src/never.py"
+  expect_out "not counted: 0"
+
+t "--base: a committed change is measured from an older base"
+  mk_d; put src/a.py 'x'; put README.md '[a](src/a.py)'; base
+  first=$(git -C "$D" rev-parse HEAD)
+  gc "$D" rm -q src/a.py && gc "$D" commit -qm gone
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved"
+  run_da --base "$first"
+  expect_exit 1
+  expect_out "link src/a.py — no such file or directory: src/a.py (it resolved at $first)"
+
+# ---------------------------------------------------------------------------
+# Anchors
+# ---------------------------------------------------------------------------
+
+t "anchor: a same-file anchor that matches a heading passes; one that does not counts"
+  mk_d; put README.md '# R'; base
+  put README.md '# My Project
+
+## Install it (fast)
+
+[ok](#install-it-fast) [bad](#install)'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:5: anchor #install — no heading or id 'install' in README.md"
+  expect_no_out "#install-it-fast —"
+  expect_out "docs: 1 unresolved"
+
+t "anchor: a reworded heading breaks an untouched doc's link to it"
+  mk_d; put docs/guide.md '# Guide
+
+## Setup'; put README.md '[s](docs/guide.md#setup) [g](docs/guide.md#guide)'; base
+  put docs/guide.md '# Guide
+
+## Set up'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:1: anchor docs/guide.md#setup — no heading or id 'setup' in docs/guide.md (it resolved at HEAD)"
+  expect_no_out "#guide —"
+
+t "anchor: duplicate headings get -1, an HTML id counts, a setext heading counts, fenced # lines do not"
+  mk_d; put README.md '# R'; base
+  put README.md '# Notes
+
+## Notes
+
+<a id="custom-spot"></a>
+
+Usage
+-----
+
+```bash
+# not-a-heading
+```
+
+[a](#notes) [b](#notes-1) [c](#custom-spot) [d](#usage) [e](#not-a-heading) [f](#notes-2)'
+  run_da
+  expect_exit 1
+  expect_out "anchor #not-a-heading"
+  expect_out "anchor #notes-2"
+  expect_out "docs: 2 unresolved"
+
+t "anchor: a fragment on a link to a source file is not checked; its path is"
+  mk_d; put src/a.py 'x'; put README.md '# R'; base
+  put README.md '[a](src/a.py#L10) [b](src/b.py#L1)'
+  run_da
+  expect_exit 1
+  expect_out "link src/b.py#L1"
+  expect_out "docs: 1 unresolved"
+
+# ---------------------------------------------------------------------------
+# Paths in code spans
+# ---------------------------------------------------------------------------
+
+t "path: a backticked path that is gone counts; one that is there, with a :line, does not"
+  mk_d; put src/a.py 'x'; put README.md '# R'; base
+  put README.md 'Edit `src/a.py:12` and `src/b.py`; the dir `src/` is there.'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:1: path src/b.py — no such file or directory"
+  expect_out "docs: 1 unresolved"
+
+t "path: a span whose first segment is nowhere is not read as a path"
+  mk_d; put src/a.py 'x'; put README.md '# R'; base
+  put README.md 'Send `text/html` from `origin/main` to `@scope/pkg`, see `/etc/hosts`.'
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved"
+
+t "path: a ./ span is always a path, relative to the doc"
+  mk_d; put docs/x.md '# X'; put docs/guide.md '# G'; base
+  put docs/guide.md 'See `./x.md` and `./y.md`.'
+  run_da
+  expect_exit 1
+  expect_out "path ./y.md"
+  expect_no_out "path ./x.md"
+
+t "path: a glob passes when anything matches it"
+  mk_d; put scripts/a.sh 'x'; put README.md '# R'; base
+  put README.md 'All of `scripts/*.sh`, none of `scripts/*.py`.'
+  run_da
+  expect_exit 1
+  expect_out "path scripts/*.py"
+  expect_out "docs: 1 unresolved"
+
+t "path: a path in a fenced block (a tree, sample output) is not read"
+  mk_d; put src/a.py 'x'; put README.md '# R'; base
+  put README.md '```text
+src/gone.py
+```
+
+```bash
+cat src/gone.py
+```'
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved"
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+PKG='{"name": "p", "scripts": {"build": "tsc", "lint": "eslint ."}}'
+
+t "command: npm run names a package.json script; a missing one counts"
+  mk_d; put package.json "$PKG"; put README.md '# R'; base
+  put README.md 'Run `npm run build`, then `npm run deploy`.'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:1: command deploy — no script 'deploy' in package.json"
+  expect_no_out "command build"
+
+t "command: a shell fence is read line by line, with a prompt, && and run-script"
+  mk_d; put package.json "$PKG"; put README.md '# R'; base
+  put README.md '```console
+$ npm run lint && npm run-script tests
+pnpm run build; pnpm run nope
+```
+
+```python
+npm run fake
+```'
+  run_da
+  expect_exit 1
+  expect_out "command tests — no script 'tests'"
+  expect_out "command nope — no script 'nope'"
+  expect_no_out "command fake"
+  expect_out "docs: 2 unresolved"
+
+t "command: a doc in a package looks at its own package.json and up"
+  mk_d; put package.json "$PKG"; put packages/a/package.json '{"scripts": {"serve": "x"}}'; put packages/a/README.md '# A'; base
+  put packages/a/README.md '`npm run serve` and `npm run build` and `npm run nope`'
+  run_da
+  expect_exit 1
+  expect_out "command nope — no script 'nope' in packages/a/package.json, package.json"
+  expect_out "docs: 1 unresolved"
+
+t "command: a workspace option looks in every package.json"
+  mk_d; put package.json '{"scripts": {}}'; put packages/a/package.json '{"scripts": {"serve": "x"}}'; put README.md '# R'; base
+  put README.md '`npm run serve -w packages/a` and `npm run nope --workspace packages/a`'
+  run_da
+  expect_exit 1
+  expect_out "command nope"
+  expect_out "docs: 1 unresolved"
+
+t "fail closed: a package.json that does not parse resolves no script, and says so"
+  mk_d; put package.json '{"scripts": {"build": '; put README.md '# R'; base
+  put README.md '`npm run build`'
+  run_da
+  expect_exit 1
+  expect_out "command build — no script 'build' found, and package.json could not be parsed"
+
+t "command: a placeholder is not a reference; it is listed as not checked"
+  mk_d; put package.json "$PKG"; put README.md '# R'; base
+  put README.md 'Run `npm run <script>` or `bash $SCRIPT`.'
+  run_da
+  expect_exit 0
+  expect_out "not checked: 0 external URL(s) (not fetched per phase), 2 placeholder(s)"
+
+t "command: npm run with no script name lists scripts, and is no reference"
+  mk_d; put package.json "$PKG"; put README.md '# R'; base
+  put README.md '`npm run`'
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved"
+
+t "command: bash, sh, python, node and ./ name files; a missing one counts"
+  mk_d; put scripts/run.sh 'x'; put tools/gen.py 'x'; put app.js 'x'; put bin/go 'x'; put README.md '# R'; base
+  put README.md '```bash
+bash scripts/run.sh
+sh -e scripts/run.sh
+python3 tools/gen.py --flag
+node app
+./bin/go
+bash scripts/gone.sh
+python -m tools.gen
+node -e "x"
+bash -c "echo"
+```'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:7: command scripts/gone.sh — no such file: scripts/gone.sh"
+  expect_out "docs: 1 unresolved"
+
+t "command: a cd earlier in the block is a place to look"
+  mk_d; put tools/run.sh 'x'; put README.md '# R'; base
+  put README.md '```sh
+cd tools
+bash run.sh
+```
+
+`bash run.sh`'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:6: command run.sh"
+  expect_out "docs: 1 unresolved"
+
+t "not covered: no jq when a script reference needs one"
+  mk_d; put package.json "$PKG"; put README.md '# R'; base
+  put README.md '`npm run build`'
+  jqdir=$(bin_dir_of jq) dirs=""
+  for c in bash git awk sed sort tr grep head tail mktemp dirname cat xargs rm; do
+    d=$(bin_dir_of "$c"); case ":$dirs:" in *":$d:"*) ;; *) dirs="$dirs${dirs:+:}$d" ;; esac
+  done
+  case ":$dirs:" in
+    *":$jqdir:"*) printf 'skip  no jq: jq sits beside bash and git here (%s), so it cannot be left off PATH\n' "$jqdir" ;;
+    *)
+      OUTPUT=$(PATH="$dirs" bash "$DA" "$D" 2>&1); STATUS=$?
+      expect_exit 2
+      expect_out "docs: not covered — jq not found" ;;
+  esac

@@ -67,6 +67,7 @@ llm-security	scripts/llm-surface.sh	referenced	scripts/quality-lenses.sh	the LLM
 code-security	hooks/secrets-scan-guard.sh	registered	PreToolUse:Bash	every Bash call: blocks a commit or push carrying a credential
 structure-drift	context/lenses/structure-drift.md	loaded	context/build-steps/step8a-standards-check.md	build Step 8a: the Guiding Principles, the architecture, file organization
 documentation-accuracy	context/lenses/documentation-accuracy.md	loaded	context/build-steps/step8a-standards-check.md	build Step 8a: API docs and integration tests, when the phase has API work
+documentation-accuracy	scripts/doc-accuracy.sh	referenced	scripts/quality-evidence.sh	build Step 10 and the no-spec path: the evidence line reads its count (docs/quality-programme-design.md § 42)
 naming-glossary	context/lenses/naming-glossary.md	loaded	context/build-steps/step8a-standards-check.md	build Step 8a: the standards agent reads the naming lens
 naming-glossary	scripts/glossary-lint.sh	invoked	context/lenses/naming-glossary.md	build Step 8a (the naming lens's Step 1), when c4-glossary.md exists
 test-effectiveness	agents/build-adversarial-verifier-agent.md	dispatched	context/build-steps/step8b-adversarial-verification.md	build Step 8b: mutation and edge-case tests
