@@ -31,17 +31,20 @@ api_spec_is_doc() {
   head -c 4096 "$1" 2>/dev/null | grep -qE "$API_SPEC_OAS_ERE"
 }
 
+# api_spec_candidate <path> -- true for a JSON or YAML file outside node_modules, vendor and
+# .venv: the files whose first 4 KB are worth reading.
+api_spec_candidate() {
+  case "$1" in *.json|*.yaml|*.yml) ;; *) return 1 ;; esac
+  case "/$1" in */node_modules/*|*/vendor/*|*/.venv/*) return 1 ;; esac
+}
+
 # api_spec_docs <root> -- every OpenAPI document in the working tree of <root>, tracked or not
 # ignored, one path per line relative to <root>, sorted. node_modules, vendor and .venv are
 # skipped, as the probe skips them, even when the project does not ignore them.
 api_spec_docs() {
   local root="$1" f
   while IFS= read -r -d '' f; do
-    case "$f" in
-      *.json|*.yaml|*.yml) ;;
-      *) continue ;;
-    esac
-    case "/$f" in */node_modules/*|*/vendor/*|*/.venv/*) continue ;; esac
+    api_spec_candidate "$f" || continue
     [ -f "$root/$f" ] || continue
     api_spec_is_doc "$root/$f" && printf '%s\n' "$f"
   done < <({ git -C "$root" ls-files -z --cached 2>/dev/null
@@ -52,11 +55,7 @@ api_spec_docs() {
 api_spec_head_docs() {
   local root="$1" f
   while IFS= read -r -d '' f; do
-    case "$f" in
-      *.json|*.yaml|*.yml) ;;
-      *) continue ;;
-    esac
-    case "/$f" in */node_modules/*|*/vendor/*|*/.venv/*) continue ;; esac
+    api_spec_candidate "$f" || continue
     git -C "$root" show "HEAD:$f" 2>/dev/null | head -c 4096 | grep -qE "$API_SPEC_OAS_ERE" && printf '%s\n' "$f"
   done < <(git -C "$root" ls-tree -r -z --name-only HEAD 2>/dev/null)
 }

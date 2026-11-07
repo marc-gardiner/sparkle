@@ -3707,73 +3707,37 @@ Scout splits each request into a graph of session-sized tasks with measured budg
 
 ---
 
-## Phase 91 — API design conformance: a ruleset, the ten basic rules, and spec-versus-code drift
+## Phase 91 — API design conformance: spec-versus-code drift (the rest shipped)
 
-Added 2026-10-22 (Marc). Becomes a Phase 87 registry entry (`api-design`, family 6). **Related to
-Phase 64** (OWASP API Security Top 10, which is about security, not design) and **Phase 63**
-(contract testing).
+Added 2026-10-22 (Marc). **Related to Phase 64** (OWASP API Security Top 10) and **Phase 63**
+(contract testing). The linter, the ruleset, the missing rules and breaking-change detection
+shipped in 19.25.0 (`docs/quality-programme-design.md` § 42): Spectral against the project's
+`.spectral.yaml` reads `interoperability`, oasdiff reads `api-compatibility`, both per phase and
+in the generated CI.
 
-**Intent.** After this phase an API change is checked against a written set of design rules by a
-linter, not only by an agent reading a checklist, and a spec that has drifted from the code is
-caught by a test.
+- [ ] **Spec-versus-code drift as a test, not a checklist line.** The Standards Agent's checklist
+      line "OpenAPI spec matches implementation" (`context/api-rest-requirements.md`) is still an
+      agent's reading. Not built in 19.25.0 because no one tool for the supported stacks does it
+      deterministically without running the service: Prism's proxy, Schemathesis and Dredd all
+      send HTTP to a running app. The deterministic route is for code-first projects: regenerate
+      the document from the code and `git diff --exit-code` it. ASP.NET Core does it at build time
+      with `Microsoft.Extensions.ApiDescription.Server`
+      ([Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi)),
+      FastAPI's `app.openapi()` returns it ([FastAPI](https://fastapi.tiangolo.com/how-to/extending-openapi/)),
+      NestJS's `SwaggerModule.createDocument()` builds it ([NestJS](https://docs.nestjs.com/openapi/introduction)).
+      It needs a command the project declares (as latency's is, in `technology.md`) and a script
+      that runs it and diffs the document. Spec-first projects stay with the contract test
+      `scripts/adversarial-techniques.sh` already triggers (Phase 63, 18.8.0). Build it with that
+      item rather than twice.
 
-**Today's gap, checked 2026-10-22.** `context/api-rest-requirements.md` mandates an OpenAPI file
-and has a checklist line "OpenAPI spec validates" (line 355) and "matches implementation" (line
-367), both read by an agent. It has no wording on versioning, status codes, idempotency, or rate
-limiting (a search for those terms returned nothing), and mentions pagination only in a test table.
+**Open decision.** D1: Spectral or [OpenLint](https://github.com/openlint), a community fork of
+Spectral (read 2026-10-22: Apache-2.0, early, no release a project could pin). Spectral shipped.
+Before switching, check whether `templates/spectral-template.yaml` loads unchanged in OpenLint; if
+it does, the choice stays reversible.
 
-The ten rules Marc pasted, sorted by the determinism ladder's placement test (could two reviewers
-disagree?):
-
-| Rule | Checkable from the spec | Where it goes |
-|---|---|---|
-| Predictable endpoints | Yes: naming and path-shape rules | Linter ruleset |
-| Version your APIs | Yes: a version in the path or server URL | Linter ruleset |
-| Proper HTTP status codes | Partly: each operation declares its success and error codes | Linter ruleset |
-| Paginate large responses | Partly: list operations declare page parameters | Linter ruleset |
-| Rate-limit sensitive operations | Partly: a `429` response is declared | Linter ruleset; which operations are "sensitive" stays a judgment |
-| Document your API contracts | Yes: descriptions, examples, schemas present | Linter ruleset |
-| Make critical operations idempotent | Partly: an idempotency key on unsafe `POST`s | Custom rule; "critical" is judgment |
-| Validate every input | Partly: schema constraints exist | Linter checks the schema; the code is the standards agent's |
-| Log important requests | No | Existing observability checklist |
-| Never trust the client | No | Phase 64's ASVS and API Top 10 text |
-
-- [ ] **A spec linter in build Step 7 and in CI.** Spectral is the established OpenAPI linter: rules
-      are YAML, there is a built-in `oas` ruleset, and custom rules are supported
-      ([Spectral intro](https://blog.stoplight.io/introducing-spectral)). Run it when the diff
-      touches an API surface and a spec exists. It checks design; the checklist's validity line
-      does not. Output goes to the Phase 87 evidence line.
-- [ ] **Write the ruleset once, project-owned.** The ten rules above as a `.spectral.yaml` that
-      `/sparkle:ignite` offers to add. It lives in the project, so it works without Sparkle
-      installed (Phase 88's D2 reasons the same way).
-- [ ] **Put the missing rules into `context/api-rest-requirements.md`** for the parts no linter can
-      read: which operations are sensitive or critical, and server-side validation.
-- [ ] **Spec-versus-code drift as a test, not a checklist line.** Replace "matches implementation"
-      with the contract test the file already describes (Prism proxy, lines 341-342). Build it
-      with Phase 63's contract-testing item rather than twice. That item shipped in 18.8.0:
-      `scripts/adversarial-techniques.sh` already notices a changed spec file (`openapi*`,
-      `.proto`, `.graphql`) and names it in a `why: contract:` line, and the adversarial
-      verifier's Step 2b uses that file as the oracle for the phase's own diff. This item makes
-      the same check a standing test.
-- [ ] **Breaking-change detection between two versions of the spec.** Name the tool in the phase's
-      first PR; do not pick one here.
-- [ ] **Say what is deliberately out of scope.** GraphQL (Spectral reads OpenAPI and AsyncAPI, so
-      GraphQL needs a different tool, to be named separately). Security rules (Phase 64).
-
-**Drift in Sparkle's own docs is a different problem** and stays with Phase 39 (citation
-staleness) and Phase 49 (generated reference). This phase is about the APIs of projects Sparkle
-builds.
-
-**Open decisions.** D1: Spectral or [OpenLint](https://github.com/openlint). OpenLint is a
-community fork of Spectral run as an API Commons effort: a linter for JSON/YAML (OpenAPI 3.2 to
-2.0, Arazzo 1.0, AsyncAPI 2.x), plus a normative ruleset specification with a JSON Schema, and a
-`ruleset-documentation` ruleset for documentation quality. Read 2026-10-22: Apache-2.0, 11 stars on
-the main repo, active that month, so early. Spectral is the default today because it is the
-established tool with the larger rule ecosystem (for example the Dutch government's API design
-rules linter is built on it). Before choosing, check whether a Spectral ruleset loads unchanged
-in OpenLint; if it does, write the ten rules once and the choice stays reversible. Revisit when
-OpenLint has a release a project could pin. D2: does a ruleset violation block or advise (Phase
-87's D2).
+**Out of scope:** GraphQL (Spectral reads OpenAPI and AsyncAPI; GraphQL needs a different tool,
+named separately), and security rules (Phase 64). Drift in Sparkle's own docs stays with Phase 39
+and Phase 49.
 
 ---
 

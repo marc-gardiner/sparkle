@@ -38,7 +38,7 @@ dimensions:
     mode: "n/a — the product makes no model calls"
 
   # Named off, so the trust package says so: the API has no outside consumers yet, and
-  # versioning starts at 1.0. Nothing checks it yet.
+  # versioning starts at 1.0.
   - id: api-compatibility
     mode: off
 

@@ -297,6 +297,27 @@ line. **It is report-only**: it never changes the verdict and starts no fix loop
 evidence line recomputes the score from that record (`scripts/quality-evidence.sh`); a
 `not covered — <why>` there is never a pass. Show the human the line at Step 12.
 
+#### Step 7.4d: API design and breaking changes (report-only)
+
+A project that turns `interoperability` or `api-compatibility` on has its OpenAPI documents
+checked here (ROADMAP.md Phase 91; `docs/quality-programme-design.md` § 42). The verifier gets
+the same materialized `quality.md` and task file as Step 7.4c, and after build and lint runs:
+
+- `scripts/api-spec-lint.sh`: Spectral lints every OpenAPI document in the repository against
+  the project's own `.spectral.yaml` (which `/sparkle:ignite` writes from
+  `templates/spectral-template.yaml`). Its `api-lint:` line counts the errors.
+- `scripts/api-breaking.sh`: oasdiff compares each OpenAPI document the phase changed with
+  HEAD's. Its `api-break:` line counts the ERR-level breaking changes.
+
+Each script decides everything itself: whether its dimension is on, whether the phase is API
+work (`scripts/api-surface.sh`), which files are OpenAPI documents (by their root `openapi` or
+`swagger` field, not their name), and the run. A missing tool, document or ruleset reads
+`not covered — <why>`, never a pass. **Both are report-only**: neither changes the verdict nor
+starts a fix loop. Step 10's evidence lines run the same scripts again
+(`scripts/quality-evidence.sh`), so the reading is the script's, not a copy. Show the human
+both lines at Step 12; a Spectral error or a breaking change in an enforced dimension reads
+`fail` there.
+
 #### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
 
 **For user-facing features (a task that keeps spec)**, verify that acceptance criteria from the user journey document actually pass.
@@ -379,6 +400,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | CI parity | any | Report-only (Step 7.4a) |
 | SBOM | any | Report-only (Step 7.4b); read at Step 10 |
 | Latency | any | Report-only (Step 7.4c); read at Step 10 |
+| API lint, breaking changes | any | Report-only (Step 7.4d); run again at Step 10 |
 | Coverage | any | Report-only here; Step 10's evidence line (Step 7.1) |
 | Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 
