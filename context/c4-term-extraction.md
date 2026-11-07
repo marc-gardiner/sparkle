@@ -97,6 +97,8 @@ For each detected term:
 
 ## Per-language extraction patterns
 
+Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
+
 ### Python
 
 **Entities:**
@@ -148,6 +150,36 @@ For each detected term:
 **Events:**
 - Reuse Step 3.8.4 captures
 - Class names ending in `Event`
+
+**Vue single-file components (`.vue`, Vue 3):** read the `<script setup>` block with the rules above, plus:
+- `defineEmits(['change', 'delete'])`, or the typed `defineEmits<{ change: [id: number] }>()` — capture each emitted name as an `event` ([docs](https://vuejs.org/api/sfc-script-setup.html))
+- Pinia `defineStore('cart', ...)` — the first argument is the store's unique id: capture it as an `entity`; the functions under `actions` (or returned from a setup store) as `action`s ([docs](https://pinia.vuejs.org/core-concepts/))
+
+### C# (.NET)
+
+**Entities:**
+- `class X` / `record X` / `record struct X` / `struct X` / `interface IX` (strip the `I` per Layer 3) — capture `X` ([records](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record))
+- EF Core entities — already captured by Step 3.7 entity extraction; cross-reference
+
+**Actions:**
+- Method declarations — capture the name. Strip a trailing `Async` first: by .NET convention it marks an awaitable method, not a different action (`CancelOrderAsync` → `CancelOrder`; [TAP naming](https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/task-based-asynchronous-pattern-tap))
+- ASP.NET Core minimal APIs: `app.MapGet("/path", HandlerName)` (also `MapPost`, `MapPut`, `MapDelete`) — capture the handler name, or the endpoint name given by `.WithName("...")` ([docs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis))
+- Controllers: action methods marked `[HttpGet]`, `[HttpPost("...")]` and the like — capture the method name ([docs](https://learn.microsoft.com/en-us/aspnet/core/mvc/controllers/routing))
+- CQRS: classes or records whose name ends with `Command` or `Query`
+
+**Qualifiers:**
+- `enum X { A, B }` — capture the members
+- Boolean properties matching `^(Is|Has|Can|Should|Was)[A-Z]`
+- Status literals (same heuristic as Python)
+
+**Roles:**
+- `[Authorize(Roles = "Admin, SuperUser")]` — capture each comma-separated role
+- `[Authorize(Policy = "RequireAdminRole")]` — capture the policy name; `policy.RequireRole("Admin")` and `User.IsInRole("Admin")` — capture the role string ([docs](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/roles))
+- Constants matching the same regex as Python
+
+**Events:**
+- Reuse Step 3.8.4 captures
+- Class or record names ending in `Event`, `DomainEvent`, `IntegrationEvent`
 
 ### Go
 
