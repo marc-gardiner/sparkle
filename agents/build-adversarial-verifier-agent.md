@@ -59,7 +59,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 | Java | PIT (`pitest`) | the `pitest-maven` plugin in `pom.xml`, or `info.solidsoft.pitest` in `build.gradle(.kts)` |
 | Rust | `cargo-mutants` | `.cargo/mutants.toml` |
 | Go | `go-mutesting` or `gremlins` | `.gremlins.yaml` (`go-mutesting` has no default file) |
-| C# / .NET | Stryker.NET (`dotnet stryker`, run from the test project folder; `--since:<committish>` mutates only code changed since that commit, which fits a phase diff) ([docs](https://stryker-mutator.io/docs/stryker-net/configuration/)) | `stryker-config.json` in the test project (same page) |
+| C# / .NET | Stryker.NET (`dotnet stryker`, run from the test project folder; `--since:<committish>` tests and reports only the code changed since that commit, which fits a phase diff) ([docs](https://stryker-mutator.io/docs/stryker-net/configuration/)) | `stryker-config.json` in the test project (same page) |
 | Scala | Stryker4s (`sbt stryker`) | `stryker4s.conf` at the project root |
 | PHP | Infection | `infection.json5` or `infection.json` (each may end `.dist`) |
 | Ruby | `mutant` (free for open source; commercial use needs a paid licence) | `.mutant.yml`, `mutant.yml` or `config/mutant.yml` |
