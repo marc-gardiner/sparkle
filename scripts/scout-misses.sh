@@ -3,7 +3,9 @@
 #
 # It reads numbers already recorded and adds no telemetry path: the usage lines
 # scripts/closeout-usage.sh put in a close-out's ## Metadata, the task's `model` in Scout's
-# graph, and context_budget_<model> in sparkle-config.md. No model decides anything here.
+# graph, and context_budget_<model> in the sparkle-config.md on origin/HEAD, read as
+# scripts/scout-graph-check.sh's G8 reads it (docs/quality-programme-design.md § 39). No model
+# decides anything here.
 #
 # Two modes, one decision:
 #
@@ -17,8 +19,10 @@
 #     The instructions travel with the data, in the first lines of the output.
 #
 #     --root <dir>  the repository (default: git top level of the current directory)
-#     --ref <ref>   where close-outs, graphs and the config are read from (default: HEAD).
-#                   Callers pass the metadata branch. The working tree is not read.
+#     --ref <ref>   where close-outs and graphs are read from (default: HEAD). Callers pass
+#                   the metadata branch. The working tree is not read. The budgets are not
+#                   read from it either: they come from origin/HEAD, as in the gate, so the
+#                   warning and G8 cannot disagree about a task's budget (BUG-202).
 #
 # What counts as a miss. The 2x, the 100000 and the budget's "over, not at" are judgment, set
 # before any real task ran:
@@ -89,14 +93,8 @@ show_at() {
   [ -n "$oid" ] && git -C "$ROOT" cat-file blob "$oid"
 }
 
-CONFIG_TEXT=$(show_at .sparkle/sparkle-config.md)
-
-# budget_of <model> — the config at REF, read by lib/metadata-branch.sh's mb_config_count: the
-# reader scripts/scout-graph-check.sh's G8 uses. tests/scripts/scout-misses.test.sh pins the two
-# together. Exits 1 when the budget is set but is not a whole number (BUG-202).
-budget_of() {
-  printf '%s\n' "$CONFIG_TEXT" | mb_config_count "context_budget_$1" "$DEFAULT_BUDGET"
-}
+# The budget is lib/metadata-branch.sh's mb_budget: the reader scripts/scout-graph-check.sh's G8
+# uses, from origin/HEAD's config. tests/scripts/scout-misses.test.sh pins the two together.
 
 # read_metadata — stdin: a close-out. Prints, tab-separated: feature, peak, estimate, measured,
 # complete. peak is a number, `unknown`, `none` (no such line) or `bad`; feature, estimate and
@@ -154,13 +152,15 @@ ratio() {
 }
 
 # budget_for <slug> <feature> — sets MODEL and BUDGET from the task's graph entry, or returns 1.
-# A budget that is set but is not a whole number leaves BUDGET at - and sets BUDGET_BAD=1.
+# A budget that could not be read (set but not a whole number, or origin/HEAD not set while an
+# origin remote is) leaves BUDGET at - and sets BUDGET_BAD=1 and BUDGET_WHY to mb_budget's reason.
+# It is never the default then: G8 refuses the same graph, so the warning says it did not check.
 budget_for() {
-  MODEL=""; BUDGET="-"; BUDGET_BAD=0
+  MODEL=""; BUDGET="-"; BUDGET_BAD=0; BUDGET_WHY=""
   [ "$2" != "-" ] || return 1
   MODEL=$(ag_approved_field "$1" "$2" model 2>/dev/null) || { MODEL=""; return 1; }
   case "$MODEL" in ""|*[!a-z0-9-]*) MODEL=""; return 1 ;; esac
-  BUDGET=$(budget_of "$MODEL") || { BUDGET="-"; BUDGET_BAD=1; }
+  if mb_budget "$ROOT" "$MODEL" "$DEFAULT_BUDGET"; then BUDGET=$MB_BUDGET; else BUDGET_BAD=1; BUDGET_WHY=$MB_WHY; fi
 }
 
 LIMITS="Limits: peak context counts this clone's sessions only, and a session shared with another task counts in full for both."
@@ -196,7 +196,7 @@ if [ -n "$CLOSEOUT" ]; then
       "$slug" "$peak" "$(ratio "$peak" "$est")" "$est" ;;
   esac
   if [ "$BUDGET_BAD" = 1 ]; then
-    printf 'Overrun check: %s budget not checked: context_budget_%s in sparkle-config.md is set but is not a whole number.\n' "$slug" "$MODEL"
+    printf 'Overrun check: %s budget not checked: %s.\n' "$slug" "$BUDGET_WHY"
   elif [ "$BUDGET" = "-" ]; then
     printf 'Overrun check: %s budget not checked: no graph lists this task under the feature its close-out names.\n' "$slug"
   fi

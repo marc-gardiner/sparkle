@@ -120,7 +120,11 @@ Run it here, when Scout writes or changes `tasks:`, and nowhere else: G10 compar
 numbers with the code as it is now, and once a task has started, its files have moved.
 `/sparkle:close` sets the file's `status` line and does not run the gate.
 
-Exit 1 means fix and re-run; never show a failing graph to the human, and never save one. An over-budget task (G8)
+Exit 1 means fix and re-run; never show a failing graph to the human, and never save one. Exit 2
+is a setup or usage problem the graph cannot fix: print the script's line and stop. When it says
+`origin/HEAD is not set`, the fix it names, `git remote set-head origin --auto`, is the human's to
+run. The budgets G8 uses come from the default branch's `sparkle-config.md`, not the working tree's
+(`docs/quality-programme-design.md` § 39); the gate's `budgets` line says where. An over-budget task (G8)
 is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
 step in neither list (G14) are fixed the same way. There is no override flag.
 

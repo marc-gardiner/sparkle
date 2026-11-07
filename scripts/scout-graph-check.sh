@@ -8,15 +8,13 @@
 # the measured numbers really measured, and the graph free of loops.
 #
 # Usage:
-#   scout-graph-check.sh [--root <dir>] [--config <file>] [--quality <file>] <graph-file>
+#   scout-graph-check.sh [--root <dir>] [--quality <file>] <graph-file>
 #   scout-graph-check.sh [--root <dir>] --drift <slug> <graph-file>
 #
 #     --root <dir>     the repository the task files live in (default: the git
 #                      top level of the current directory). Needed because the
 #                      graph file may be a copy materialized from a branch tip
 #                      (`git show <metadata_branch>:.sparkle/roadmap/<feat>.md`).
-#     --config <file>  read the context budgets from this file instead of
-#                      <root>/.sparkle/sparkle-config.md
 #     --quality <file> check this quality topology instead of
 #                      <root>/.sparkle/quality.md (G16)
 #     --drift <slug>   MODE SELECTION, not an override: re-measure one task and
@@ -37,10 +35,17 @@
 #   G6 blocked-by    every blocked_by entry names another task in this file
 #   G7 loop          no task is blocked, directly or indirectly, by itself
 #   G8 budget        est_context_tokens is at or under the model's budget:
-#                    `context_budget_<model>` in sparkle-config.md, default
-#                    400000 (40% of the 1M window every 5.5 model has —
+#                    `context_budget_<model>` in the .sparkle/sparkle-config.md on
+#                    origin/HEAD, the remote's default branch, default 400000 (40% of
+#                    the 1M window every 5.5 model has —
 #                    https://platform.claude.com/docs/en/about-claude/models/overview).
-#                    A budget that is set but is not a whole number is exit 2
+#                    Never the working tree's or the branch's own copy: a task branch
+#                    could raise its own budget there (docs/quality-programme-design.md
+#                    § 39). No config on origin/HEAD, or no origin remote at all, is the
+#                    default. An origin remote with no origin/HEAD is exit 2, with the
+#                    fix `git remote set-head origin --auto`. A budget that is set but
+#                    is not a whole number is exit 2. The `budgets` line says where the
+#                    budgets were read from
 #   G9 floor         est_context_tokens is at least measured_tokens; a session
 #                    that must read its files cannot use less than their size
 #   G10 measured     measured_tokens, dependents and covering_tests equal what
@@ -106,29 +111,23 @@ MEASURE="$SCRIPT_DIR/scout-measure.sh"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 DEFAULT_BUDGET=400000
 
-ROOT=""; CONFIG=""; DRIFT=""; GRAPH=""; QUALITY=""
+ROOT=""; DRIFT=""; GRAPH=""; QUALITY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)   [ $# -ge 2 ] || die "--root requires a directory"; ROOT="$2"; shift 2 ;;
-    --config) [ $# -ge 2 ] || die "--config requires a file"; CONFIG="$2"; shift 2 ;;
     --drift)  [ $# -ge 2 ] || die "--drift requires a task slug"; DRIFT="$2"; shift 2 ;;
     --quality) [ $# -ge 2 ] || die "--quality requires a file"; QUALITY="$2"; shift 2 ;;
-    --*) die "unknown flag '$1' — the flags are --root, --config, --quality and --drift, and this gate has no override flags" ;;
+    --*) die "unknown flag '$1' — the flags are --root, --quality and --drift, and this gate has no override flags (the context budgets are read from origin/HEAD, so there is no --config)" ;;
     *) [ -z "$GRAPH" ] || die "one graph file only (got '$GRAPH' and '$1')"; GRAPH="$1"; shift ;;
   esac
 done
 
-[ -n "$GRAPH" ] || die "usage: scout-graph-check.sh [--root <dir>] [--config <file>] [--quality <file>] [--drift <slug>] <graph-file>"
+[ -n "$GRAPH" ] || die "usage: scout-graph-check.sh [--root <dir>] [--quality <file>] [--drift <slug>] <graph-file>"
 [ -f "$GRAPH" ] || die "graph file not found: $GRAPH"
 if [ -z "$ROOT" ]; then
   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository; pass --root"
 fi
 [ -d "$ROOT" ] || die "--root is not a directory: $ROOT"
-if [ -n "$CONFIG" ]; then
-  [ -f "$CONFIG" ] || die "--config file does not exist: $CONFIG"
-else
-  CONFIG="$ROOT/.sparkle/sparkle-config.md"
-fi
 if [ -n "$QUALITY" ]; then
   [ -f "$QUALITY" ] || die "--quality file does not exist: $QUALITY"
 else
@@ -199,13 +198,15 @@ trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[
 
 slug_of() { printf '%s' "${VAL[$1:slug]:-task $1}"; }
 
-# config_budget <model> — context_budget_<model> from the config, read by
-# lib/metadata-branch.sh's mb_config_count (the template's `- **key**: value` or a
-# plain `key: value`; quotes, a comment and `,`/`_` separators allowed). Default
-# when absent; exits 1 when it is set but is not a whole number (BUG-202).
+# config_budget <model> — sets MB_BUDGET to context_budget_<model> from origin/HEAD's
+# sparkle-config.md, read by lib/metadata-branch.sh's mb_budget (the template's
+# `- **key**: value` or a plain `key: value`; quotes, a comment and `,`/`_` separators
+# allowed), and BUDGETS_FROM to where it came from. Dies (exit 2) when it is set but is not
+# a whole number (BUG-202), or when there is an origin remote but no origin/HEAD (§ 39).
+BUDGETS_FROM=""
 config_budget() {
-  [ -f "$CONFIG" ] || { printf '%s' "$DEFAULT_BUDGET"; return 0; }
-  mb_config_count "context_budget_$1" "$DEFAULT_BUDGET" < "$CONFIG"
+  mb_budget "$ROOT" "$1" "$DEFAULT_BUDGET" || die "$MB_WHY"
+  BUDGETS_FROM=$MB_BUDGET_FROM
 }
 
 # measure_total <task-index> — "tokens dependents tests" from scout-measure.sh.
@@ -286,7 +287,7 @@ for ((i = 1; i <= N; i++)); do
   # G8 / G9: budget and floor.
   est="${VAL[$i:est_context_tokens]:-}"
   if is_int "$est" && taxonomy_in_list "${VAL[$i:model]:-}" SCOUT_MODELS; then
-    budget=$(config_budget "${VAL[$i:model]}")       || die "context_budget_${VAL[$i:model]} in $CONFIG is set but is not a whole number"
+    config_budget "${VAL[$i:model]}"; budget=$MB_BUDGET
     [ "$est" -le "$budget" ] \
       || fail "G8 budget     $s: est_context_tokens $est is over the ${VAL[$i:model]} budget of $budget — split the task"
   fi
@@ -450,6 +451,7 @@ fi
 
 # --- report -----------------------------------------------------------------
 
+[ -z "$BUDGETS_FROM" ] || printf 'budgets   %s\n' "$BUDGETS_FROM"
 if [ "${#FAILS[@]}" -eq 0 ]; then
   printf 'ok    %s task(s): fields, steps, budgets, blocked_by and measurements all check\n' "$N"
   [ "${#NOTES[@]}" -eq 0 ] || printf '%s\n' "${NOTES[@]}"

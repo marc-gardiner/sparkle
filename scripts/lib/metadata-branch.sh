@@ -4,7 +4,7 @@
 # scripts/quality-evidence.sh (the glossary behind naming-glossary's reading,
 # docs/quality-programme-design.md § 27), so they cannot disagree about which branch it
 # is or how a file is read from it. scripts/scout-graph-check.sh and scripts/scout-misses.sh
-# read their context budgets with mb_config_count, the one sparkle-config.md key reader.
+# read their context budgets with mb_budget, from the same origin/HEAD config (§ 39).
 
 # mb_name <checkout> -- the `metadata_branch:` value in the .sparkle/sparkle-config.md on
 # origin/HEAD, the remote's default branch (docs/quality-programme-design.md § 29). Never the
@@ -33,7 +33,7 @@ mb_why() {
 _mb_lookup() {
   local id cfg fix="run: git remote set-head origin --auto"
   MB_NAME=""; MB_WHY=""
-  if ! id=$(git -C "$1" rev-parse --verify --quiet "refs/remotes/origin/HEAD^{commit}" 2>/dev/null); then
+  if ! id=$(mb_origin_head "$1"); then
     MB_WHY="origin/HEAD is not set, so the metadata branch cannot be named -- $fix"; return 1
   fi
   if ! cfg=$(git -C "$1" show "$id:.sparkle/sparkle-config.md" 2>/dev/null); then
@@ -44,6 +44,52 @@ _mb_lookup() {
     "") MB_WHY="origin/HEAD's .sparkle/sparkle-config.md has no metadata_branch key, so the metadata branch cannot be named -- $fix, or merge a config that names it"; return 1 ;;
     *[!A-Za-z0-9._/-]*) MB_NAME=""; MB_WHY="origin/HEAD's metadata_branch is not a plain branch name, so the metadata branch cannot be named -- fix it on the default branch"; return 1 ;;
   esac
+  return 0
+}
+
+# mb_origin_head <checkout> -- the commit id origin/HEAD points at, or exit 1 when it is not
+# set. The full ref name, so a local branch called `origin/HEAD` cannot stand in for it.
+mb_origin_head() {
+  git -C "$1" rev-parse --verify --quiet "refs/remotes/origin/HEAD^{commit}" 2>/dev/null
+}
+
+# mb_budget <checkout> <model> <default> -- context_budget_<model> from the
+# .sparkle/sparkle-config.md on origin/HEAD, never the commit under check's own copy: a task
+# branch could raise its own budget there and pass G8 (docs/quality-programme-design.md § 39).
+# Sets MB_BUDGET and MB_BUDGET_FROM (where it came from: the gate prints it as its `budgets` line) and
+# exits 0; or sets MB_WHY and exits 1 when origin/HEAD's value is set but is not a whole number
+# (BUG-202), or 2 when there is an `origin` remote but origin/HEAD is not set. Run it in the
+# caller's shell, not in $( ), or the variables are lost.
+#   origin/HEAD has the config      its value, or <default> when the key is absent
+#   origin/HEAD has no config       <default>: nothing on the default branch sets a budget
+#   no origin remote at all         <default>: a new project with no remote has no default
+#                                   branch to read, and the default is the documented cap
+#   origin remote, no origin/HEAD   exit 2 with the fix, the § 29 way: a remote exists, so its
+#                                   config may set a lower budget the default would loosen
+# scripts/scout-graph-check.sh (G8) and scripts/scout-misses.sh both read through it, so they
+# agree (BUG-202).
+# shellcheck disable=SC2034  # MB_BUDGET and MB_BUDGET_FROM are read by the scripts that source this
+mb_budget() {
+  local id
+  MB_BUDGET=""; MB_BUDGET_FROM=""; MB_WHY=""
+  if ! id=$(mb_origin_head "$1"); then
+    if git -C "$1" remote get-url origin >/dev/null 2>&1; then
+      MB_WHY="origin/HEAD is not set, so the context budgets cannot be read from the default branch -- run: git remote set-head origin --auto"
+      return 2
+    fi
+    MB_BUDGET=$3; MB_BUDGET_FROM="the default $3: there is no origin remote, so there is no default branch to read them from"
+    return 0
+  fi
+  if ! git -C "$1" cat-file -e "$id:.sparkle/sparkle-config.md" 2>/dev/null; then
+    MB_BUDGET=$3; MB_BUDGET_FROM="the default $3: origin/HEAD (${id:0:12}) has no .sparkle/sparkle-config.md"
+    return 0
+  fi
+  if ! MB_BUDGET=$(git -C "$1" show "$id:.sparkle/sparkle-config.md" | mb_config_count "context_budget_$2" "$3"); then
+    MB_BUDGET=""
+    MB_WHY="context_budget_$2 in origin/HEAD's .sparkle/sparkle-config.md is set but is not a whole number"
+    return 1
+  fi
+  MB_BUDGET_FROM="read from origin/HEAD (${id:0:12})'s .sparkle/sparkle-config.md; a model it sets no budget for gets $3"
   return 0
 }
 
@@ -83,8 +129,9 @@ mb_config_key() {
 # mb_config_key, as a whole number: `200000`, `200,000`, `200_000` and `"200000"` are all
 # 200000. Prints <default> when the key is absent or empty. Prints nothing and exits 1 when it
 # is set to anything else, or to more than 15 digits: a budget written `200,000` used to become
-# the default without a word (bug hunt 2026-11-06, BUG-202). scripts/scout-graph-check.sh (G8)
-# and scripts/scout-misses.sh both read context_budget_<model> through it, so they agree.
+# the default without a word (bug hunt 2026-11-06, BUG-202). mb_budget above reads
+# context_budget_<model> through it, for scripts/scout-graph-check.sh (G8) and
+# scripts/scout-misses.sh both.
 mb_config_count() {
   local v
   v=$(mb_config_key "$1")
