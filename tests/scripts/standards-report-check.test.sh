@@ -589,6 +589,32 @@ t "BUG-274 control: other headings, with or without a ' · ', are still not find
   run_sr "$R" demo
   expect_exit 0
 
+# A bolded severity word, with no lens tag to give it away: only stripping the `**` finds the
+# severity. Without the strip the first word reads as empty, and the heading is skipped.
+t "BUG-274: '#### **Blocker** — …' (bold severity, no ' · ') does not pass"
+  mk_sr
+  report '#### **Blocker** — eval() on request input in hello.py:2' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading: line 6"
+
+t "BUG-274: '### **Critical** · <not a tag> · …' (bold severity, unknown tag) does not pass"
+  mk_sr
+  report '### **Critical** · injection · hello.py:2 — eval() on request input' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading: line 6"
+
+t "BUG-274 control: a bolded heading that is not a severity is still not a finding"
+  mk_sr
+  report '#### **Summary** — one file reviewed
+### **Notes** · scope · hello.py — one' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
 t "BUG-274: every severity heading in agents/build-standards-agent.md has the strict finding shape"
   # The agent copies its file's examples. A heading there that the check would read as a
   # finding must pass SR3, or the agent is taught a shape the check refuses. The one
