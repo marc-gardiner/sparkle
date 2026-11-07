@@ -123,6 +123,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.21.0] - 2026-11-07
+
+Sparkle now says plainly which stacks it supports: .NET/C#, TypeScript/JavaScript on Node and Bun
+(Vue 3, Vite, Vitest, Playwright), and Python. The per-language tables keep their rows for other
+stacks, marked not supported, and `/sparkle:ignite` says so once when a project's main language is
+one of them. The supported stacks' gaps in those tables are filled, each with a link to the
+tool's own docs.
+
+### Added
+
+- **A "supported stacks" statement.** `README.md` § Honest Limits names the three stacks and says
+  the other rows are kept as a starting point, untested and never run on a real project. The same
+  one-line note sits above every per-language table: the SBOM table, brownfield detection, Step 7's
+  test, build, lint and E2E blocks, the C4 entity and term tables, affected-test selection, the
+  mutation-tool table, `agents/c4-code-agent.md`'s include patterns, and a comment above
+  `SDK_IMPORT` in `scripts/llm-surface.sh`.
+- **Ignite's one-line warning.** `context/ignite/ignite-flow.md` § Finalize and Display Summary
+  adds a line when the main language is not a supported stack: Sparkle runs, but its rows for that
+  language are not supported.
+- **.NET, Bun and Vue in Step 7.** Fallback test commands `bun test` and `dotnet test`; build rows
+  for Vue 3 (`vite build`), Bun (`bun run build`) and .NET (`dotnet build`); lint rows for
+  `vue-tsc --noEmit`, `dotnet format --verify-no-changes` and `ruff format --check`; `dotnet test`
+  for Playwright for .NET E2E tests.
+- **Affected-test rows** for Bun (`bun test ./<path>`), .NET (`dotnet test <project>` with
+  `--filter`; a filter that matches nothing still exits 0) and Playwright (`--only-changed`).
+  The Vitest row adds `--run`, since Vitest watches by default.
+- **C# in C4 extraction.** `context/c4-term-extraction.md` gains a C# section (records, the
+  `Async` suffix, minimal API and controller actions, `[Authorize]` roles and policies) and Vue
+  rules (`defineEmits` events, Pinia store ids and actions). `context/c4-entity-extraction.md`
+  gains EF Core's `modelBuilder.Entity<T>()`, `IEntityTypeConfiguration<T>`, `[Table]`, `[Key]` and
+  `[NotMapped]`, and the Stateless state machine.
+- **Mutation tools.** A Vue/Vitest row (Stryker's Vitest runner), a Bun row saying no Stryker
+  runner covers `bun test`, and Stryker.NET's `--since:<committish>`.
+- **LLM SDK patterns** in `scripts/llm-surface.sh`: C# `global using`, `using static` and alias
+  forms, `Microsoft.Agents.AI`, `Amazon.BedrockRuntime` and `Amazon.BedrockAgentCore`; TypeScript
+  `@aws-sdk/client-bedrock-agentcore` and `bedrock-agentcore`; Python `bedrock_agentcore` and
+  `agent_framework`; the AgentCore data-plane host. AgentCore's control plane is left out on
+  purpose. 30 new cases in `tests/scripts/llm-surface.test.sh` and 14 new rows in
+  `tests/mutants/llm-surface.tsv`.
+
+### Changed
+
+- **`tests/mutants/llm-surface.tsv`'s `csharp-pattern-dropped` row** names text that still exists
+  after the C# pattern grew its `global`, `static` and alias parts.
+- **`agents/c4-code-agent.md`** reads a .NET package's version from its `.csproj`, or the nearest
+  `Directory.Packages.props`, and skips `bin/` and `obj/`.
+- **`templates/standards-template.md`** examples name `*Tests.cs`, xUnit, `bun test` and
+  `dotnet test`.
+
+### Fixed
+
+- **Brownfield detection missed .NET and Vue code.** The commands in
+  `context/ignite/brownfield-exploration.md` counted no `*.cs` or `*.vue` file and did count build
+  output (ignite reuses the probe's count when it has one; the probe was fixed in 19.19.0). The
+  count now adds both and skips `bin/`, `obj/` and `.venv/`; the manifest check
+  adds `bun.lock` and finds `.sln`, `.slnx`, `.csproj`, `Directory.Packages.props` and
+  `global.json` up to four folders down, as `templates/sparkle-probe.sh` has since 19.19.0. The
+  explorer prompts name the .NET and Bun files, and the config check adds `eslint.config.*`,
+  `vite.config.*`, `playwright.config.*` and `.editorconfig`.
+
 ## [19.20.0] - 2026-11-07
 
 The evidence lines for the standards agent's lenses now come from the agent's own report, which
