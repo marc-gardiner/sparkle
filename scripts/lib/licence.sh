@@ -12,7 +12,7 @@
 #       order, and LIC_ECO_NC holds, at the same index, why that ecosystem cannot be read (the
 #       text after `not covered:` in its Tool column, `bun`'s), or nothing. LIC_NAMES,
 #       LIC_NAME_ECO and LIC_NAME_KIND (M or L) are every name with its row's id and column
-#       (docs/quality-programme-design.md § 42). Returns 1, with LIC_ERR, when the file or a
+#       (docs/quality-programme-design.md § 43). Returns 1, with LIC_ERR, when the file or a
 #       `| Manifest | Lockfiles | Ecosystem | Tool |` table is not there, or a row names no
 #       ecosystem id, so a reshaped table is an error, never an empty list.
 #

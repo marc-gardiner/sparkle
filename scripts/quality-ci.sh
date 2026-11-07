@@ -15,7 +15,7 @@
 #     command reads `n/a`, as the verifier marks it. So a project with no quality.md gets
 #     one per-pr job running today's checks, and nothing else.
 #   - When interoperability or api-compatibility is enforce or advise (ROADMAP.md Phase 91,
-#     § 42), project-checks also runs the API checks Step 7 runs, from tools the project does
+#     § 45), project-checks also runs the API checks Step 7 runs, from tools the project does
 #     not need Sparkle for: Spectral over the OpenAPI documents with the project's .spectral.yaml
 #     (api-spec-lint), and oasdiff's breaking changes against the base branch (api-breaking).
 #     The documents and the ruleset are found when the file is written (QC10 re-checks them);
@@ -36,9 +36,9 @@
 #     file is generated, from .sparkle/sparkle-config.md in the working tree (ignite generates
 #     before its init commit), and written into the step. The step passes --as-of, the UTC date
 #     the runner reads when the step starts, so the profile judges scheduled readings against the
-#     run's own date, never a clock inside a script (§ 45).
+#     run's own date, never a clock inside a script (§ 46).
 #
-# The scheduled files (Wave 3b item 1b, § 45). For each of nightly and weekly, when an enforce
+# The scheduled files (Wave 3b item 1b, § 46). For each of nightly and weekly, when an enforce
 # or advise dimension at that effective cadence has a script that reads it on a schedule (the
 # table in scheduled_runner below; today scripts/dependency-audit.sh, for supply-chain and
 # tech-debt-freshness), sparkle-quality-<cadence>.yml: on a cron schedule and by hand, one job
@@ -77,7 +77,7 @@
 #                 Sparkle runs that older Sparkle's verdict
 #   QC10 api      the project-checks job lints and compares the OpenAPI documents in the working
 #                 tree today, with the ruleset there today, as interoperability's and
-#                 api-compatibility's modes ask (§ 42): a document added, moved or deleted since
+#                 api-compatibility's modes ask (§ 45): a document added, moved or deleted since
 #                 the file was written is caught here
 #   QC11 scheduled each scheduled file has the generated header (QC2), is unedited (QC3) and
 #                 current (QC4), and its body is byte for byte what this Sparkle generates for
@@ -169,7 +169,7 @@ MB=$(metadata_branch) \
 
 # --- the effective topology ------------------------------------------------------
 
-# --ci-rows: every rule but QT11, which asks for the scheduled files this script writes (§ 45).
+# --ci-rows: every rule but QT11, which asks for the scheduled files this script writes (§ 46).
 eff=$(bash "$TOPO" --ci-rows ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
 if [ "$rc" = 2 ]; then die "scripts/quality-topology-check.sh could not run: $eff"; fi
 if [ "$rc" != 0 ]; then
@@ -183,7 +183,7 @@ if [ -n "$QUALITY" ]; then SOURCE="$QUALITY"
 elif [ -f .sparkle/quality.md ]; then SOURCE=".sparkle/quality.md"
 fi
 
-# --- scheduled readings (Wave 3b item 1b, § 45) ------------------------------------
+# --- scheduled readings (Wave 3b item 1b, § 46) ------------------------------------
 # Kept in this one section, apart from the per-pr file's code: the per-pr file only stops
 # listing a dimension a scheduled file runs (sched_take, in the loop below).
 
@@ -238,7 +238,7 @@ sched_take() {
 # sched_body <cadence> -- the scheduled file's body, below the header.
 sched_body() {
   local cad="$1" l id r out froms="" runners=()
-  printf '#\n# The %s readings (Sparkle'"'"'s docs/quality-programme-design.md § 45). Each run measures\n' "$cad"
+  printf '#\n# The %s readings (Sparkle'"'"'s docs/quality-programme-design.md § 46). Each run measures\n' "$cad"
   printf '# the dimensions below with the script named, then %s appends one\n' "$READINGS_RECORD"
   printf '# reading per dimension to the sparkle-readings branch, where scripts/quality-profile.sh\n'
   printf '# reads it. A reading older than the registry'"'"'s stale_after limit for %s counts as\n' "$cad"
@@ -445,7 +445,7 @@ EOF
   verdict_job
 }
 
-# api_steps -- the API steps for project-checks (§ 42), from the modes in the effective topology
+# api_steps -- the API steps for project-checks (§ 45), from the modes in the effective topology
 # and the OpenAPI documents and Spectral ruleset in the working tree. Prints nothing when both
 # dimensions are off or n/a.
 #   Spectral: npx's second form, `npx --package=<pkg>@<version> -- <cmd> [args]`
@@ -623,7 +623,7 @@ else
     fail "QC7 job       $F's project-checks job runs no test, build or lint command"
   fi
 
-  # QC10: the API steps, as they would be written today (§ 42).
+  # QC10: the API steps, as they would be written today (§ 45).
   exp=$(api_steps)
   if [ -n "$exp" ] && [[ "$text" != *"$exp"* ]]; then
     fail "QC10 api      $F does not run the API checks the topology and the working tree ask for today (an OpenAPI document or the Spectral ruleset was added, moved or deleted since it was written) — run scripts/quality-ci.sh again"

@@ -140,7 +140,7 @@ The name mirrors the folder, so no two folders write the same file:
 A lockfile adds no folder: one in a folder with no manifest of its ecosystem gets no SBOM of its
 own (its change is still a dependency change). A manifest in an ignored or deleted folder gets
 none either. `cannot build: <ecosystem>: <why>` is printed for an ecosystem it cannot list: Bun,
-or lockfiles with no manifest anywhere (`docs/quality-programme-design.md` § 42).
+or lockfiles with no manifest anywhere (`docs/quality-programme-design.md` § 43).
 
 **npm workspaces.** A workspace root and each member folder get an SBOM each. npm's docs do not
 say whether `npm sbom` at a workspace root lists its members' packages: the [`npm sbom`

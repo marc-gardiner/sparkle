@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # What scripts/api-spec-lint.sh, scripts/api-breaking.sh and scripts/quality-ci.sh share about a
-# project's OpenAPI documents (ROADMAP.md Phase 91; docs/quality-programme-design.md § 42).
+# project's OpenAPI documents (ROADMAP.md Phase 91; docs/quality-programme-design.md § 45).
 # Sourced, not run.
 #
 # An OpenAPI document is found by the root field the specification requires, never by its name:

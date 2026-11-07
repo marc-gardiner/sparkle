@@ -9,7 +9,7 @@
 
 ## What the script checks, and what you check
 
-documentation-accuracy has two halves (docs/quality-programme-design.md § 42):
+documentation-accuracy has two halves (docs/quality-programme-design.md § 44):
 
 - **The script's half is the reading.** `scripts/doc-accuracy.sh`, run by
   `scripts/quality-evidence.sh` for every phase, counts the references in the project's README,

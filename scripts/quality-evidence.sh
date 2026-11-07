@@ -67,11 +67,11 @@
 #   compared higher-is-better; its skipped and not-covered lines are copied as they are; the
 #   changed source files its report left out are named on one `quality_note:` line after
 #   `quality_off_by_default:`. Scout dropping the verifier skips it.
-#   documentation-accuracy is read the same way (§ 42): this script runs scripts/doc-accuracy.sh
+#   documentation-accuracy is read the same way (§ 44): this script runs scripts/doc-accuracy.sh
 #   over the task file's repo, and the reading is its count of doc references the change leaves
 #   unresolved. Its skipped and not-covered lines are copied as they are; an exit code that
 #   disagrees with its count is `not covered`. The lens's value on the report is not the reading.
-#   interoperability and api-compatibility are read the same way as licence-compliance (§ 42):
+#   interoperability and api-compatibility are read the same way as licence-compliance (§ 45):
 #   this script runs scripts/api-spec-lint.sh (Spectral's error count) or scripts/api-breaking.sh
 #   (oasdiff's breaking-change count) itself; their skipped and not-covered lines are copied.
 #
@@ -438,7 +438,7 @@ licence_reading() {
   M="$n"
 }
 
-# api_spec_reading -- interoperability's or api-compatibility's reading (§ 42): $C
+# api_spec_reading -- interoperability's or api-compatibility's reading (§ 45): $C
 # (scripts/api-spec-lint.sh or scripts/api-breaking.sh) run here over the task file's repo with
 # the same --quality, as licence_reading runs its scan. Sets M to its error or breaking-change
 # count and leaves R empty, or sets R to its `skipped — …` / `not covered — …`. An exit code
@@ -487,7 +487,7 @@ structure_reading() {
 }
 
 # docs_reading -- documentation-accuracy's reading, from scripts/doc-accuracy.sh run here over the
-# task file's repo (§ 42): its count of doc references this change leaves unresolved. Sets M and
+# task file's repo (§ 44): its count of doc references this change leaves unresolved. Sets M and
 # leaves R empty, or sets R to its `skipped — …` / `not covered — …`. The lens's own value on the
 # standards report is not read: its findings stay in the report. Like the naming reading, Scout
 # dropping the standards step does not skip it.

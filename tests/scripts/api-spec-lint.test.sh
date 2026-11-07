@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for ROADMAP.md Phase 91 (docs/quality-programme-design.md § 42): the API's OpenAPI
+# Tests for ROADMAP.md Phase 91 (docs/quality-programme-design.md § 45): the API's OpenAPI
 # documents, checked per phase and in the generated CI.
 #
 #   scripts/api-spec-lint.sh   interoperability: Spectral's error count, project's .spectral.yaml

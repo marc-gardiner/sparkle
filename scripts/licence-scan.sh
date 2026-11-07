@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # licence-compliance's reading: how many of the project's dependencies carry a licence its
 # allow-list does not allow (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 31,
-# and § 42 for several ecosystems in one repo).
+# and § 43 for several ecosystems in one repo).
 #
 # The allow-list is licence-compliance's `standard:` in .sparkle/quality.md, read through
 # scripts/quality-topology-check.sh --standard, which checks it first (QT9):
@@ -40,7 +40,7 @@
 # untracked, as scripts/quality-evidence.sh's phase files are). A name there with a `*` is a
 # pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 40).
 #
-# Fail closed (§ 42): an ecosystem the scan could not read is never a pass for the repo. That is
+# Fail closed (§ 43): an ecosystem the scan could not read is never a pass for the repo. That is
 # an ecosystem with no SBOM tool (Bun), lockfiles and no manifest, or for any one folder a
 # missing SBOM, one older than a changed dependency file (of any ecosystem: every SBOM is rebuilt
 # at each dependency change), or one that is not CycloneDX; or SBOMs that list no component. Any
@@ -113,7 +113,7 @@ done < <({ git -C "$ROOT" diff -z --name-only HEAD 2>/dev/null
 
 joined() { local IFS=,; printf '%s' "$*" | sed 's/,/, /g'; }
 
-# --- the SBOMs the repo needs, one per folder of an ecosystem (§ 42) ---------------------
+# --- the SBOMs the repo needs, one per folder of an ecosystem (§ 43) ---------------------
 # plan_sources -- SRC_ECO, SRC_FROM (the folder the tool runs in, or .NET's file), SRC_NAME (the
 # SBOM's name under SBOM_DIR) and SRC_LABEL per SBOM; GAPS, each ecosystem no SBOM can be built for.
 # A lockfile adds no folder: one in a folder with no manifest of its ecosystem builds nothing (it
@@ -343,7 +343,7 @@ while IFS=$'\x1e' read -r eco grp name ver lics; do
   printf 'violation: %s — %s\n' "$who" "$WHY"
 done <<< "$rows"
 
-# --- the verdict: a partial read is never a pass (§ 42) --------------------------------
+# --- the verdict: a partial read is never a pass (§ 43) --------------------------------
 SUMMARY=""
 for k in "${!READ[@]}"; do
   e="${READ[k]}"

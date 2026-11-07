@@ -368,7 +368,7 @@ else
     if [ "$known" = 1 ] && [ "$base" = enforce ] && ! has_checker "$id"; then
       fail "QT8 enforce   $id: mode is enforce, and nothing checks it yet (the registry lists no checker) — set it to advise or off until one lands"
     # QT11: an enforced scheduled dimension needs a generated job that records its reading
-    # (§ 45). The registry's cadence decides whether it applies; the check itself runs once,
+    # (§ 46). The registry's cadence decides whether it applies; the check itself runs once,
     # after the loop, when the file's cadences are all read.
     elif [ "$known" = 1 ] && [ "$base" = enforce ]; then
       case "${REG_CAD[$id]}" in
@@ -389,7 +389,7 @@ else
   done
 fi
 
-# --- QT11: the scheduled workflow that records an enforced scheduled dimension (§ 45) -------
+# --- QT11: the scheduled workflow that records an enforced scheduled dimension (§ 46) -------
 # Not under --ci-rows: quality-ci.sh writes and checks that workflow from those rows.
 if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then
   QT11_ADV="set it to advise (reported, never blocks) or off"
