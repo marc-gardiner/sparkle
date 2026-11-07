@@ -45,7 +45,7 @@ Six lenses keep that honest:
 | Idea | The question it keeps asking | What it means for you |
 |------|------------------------------|-----------------------|
 | **Context economy** | Does the model hold only what it needs right now? | Commands load small files on demand and work goes to fresh-context subagents, so bills stay lower and agents stay on the problem in front of them |
-| **Agent security** | Is any agent trusted with more than its job needs? | Each agent is granted only the tools its job requires (the standards checker can read but not edit), and a check a script can answer runs as a script that fails closed |
+| **Agent security** | Is any agent trusted with more than its job needs? | Each agent is granted only the tools its job requires (the standards checker has no Edit or Write tool, though its Bash could still write a file), and a check a script can answer runs as a script that fails closed |
 | **Vendor neutrality** | Where do we lean on one vendor's quirks, and have we said so? | The Claude Code dependencies are named and kept behind a few seams, so a future change is a read, not a rediscovery |
 | **Reviewer load** | What does this make a person check that a script could have checked? | A claim should arrive with the command that settles it, and the PR trust package is held to one screen so it actually gets read |
 | **Prose craft** | Does every sentence in a prompt earn its place? | Instructions are shorter and sharper, which is what makes a model follow them (mostly of interest if you contribute) |
@@ -60,7 +60,7 @@ A discipline that hides where it is weak isn't one. What Sparkle does not do:
 - **It works with Claude Code only.** The plugin loader, hooks, and marketplace are Claude Code's own. The dependency is a deliberate trade, named in [`CLAUDE.md`](CLAUDE.md#claude-code-coupling-the-vendor-seam), not an accident.
 - **Tests-first doesn't prove the tests are good.** It proves they exist and failed before the code. The adversarial verifier's mutation checks close part of that gap; the rest is in [`docs/quality-engineering-strategy.md`](docs/quality-engineering-strategy.md).
 - **Deciding what to build, and whether it worked, leans on model judgment.** The gates around running code (tests fail, then pass; build; lint; commit integrity) rest on something that actually ran. Splitting work into tasks is half script now — Scout's token budgets are measured, not guessed — but judging a spec mostly isn't yet. [Lens 6](docs/guiding-principles.md#lens-6--compounding-ground-close-label) tracks the gap.
-- **CI checks POSIX only.** A Windows-only break can stay invisible until someone runs the suite under Git Bash by hand.
+- **CI runs the whole suite on Linux only.** On Windows each pull request runs a subset (the test harness and the files that broke there before); the whole suite runs there only when started by hand, so a Windows-only break elsewhere can stay invisible until then.
 - **It supports three stacks.** They are .NET/C# (NuGet, xUnit, `.sln`/`.csproj`), TypeScript/JavaScript on Node and Bun (Vue 3, Vite, Vitest, Playwright), and Python. The per-language tables (test, build and lint commands, mutation tools, SBOM tools, C4 extraction, LLM SDK patterns) also keep rows for other stacks, such as Go, Rust, Ruby, PHP, Java/Kotlin and Swift, as a starting point. Those rows are not supported: no Sparkle test covers them (a few LLM SDK pattern checks aside), and none has run on a real project. `/sparkle:ignite` says so when the project's main language is one of them.
 
 ## How It Works
@@ -569,9 +569,8 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 #### `/sparkle:reflect`
 Optional deeper look after all build phases complete. `/sparkle:verify` already writes a short capture of how the task went; reflect goes further:
 - Task implementation quality evaluation
-- Claude Code ecosystem effectiveness review
-- Learnings and improvement suggestions
-- Build session metrics from task-scoped agent logs (`.untracked/agent-logs/claude/by-task/<slug>/`)
+- Each guardrail miss traced to its cause and a proposed correction (Sparkle Corrections)
+- Learnings and structural observations, read from the task file, the E2E report and task-scoped agent logs (`.untracked/agent-logs/claude/by-task/<slug>/`)
 
 Output: `.sparkle/reflection/<slug>-reflection.md`. It does not touch the learned rules; `/sparkle:close` reads the reflection (when there is one) alongside the capture and turns both into rules.
 
@@ -825,8 +824,9 @@ not restated per command.
 3. Reference context files with: `Read: ${CLAUDE_PLUGIN_ROOT}/context/[file].md`
 4. Do not add a status field or a position record for it: where a task is comes from
    git (`scripts/scout-ready.sh`).
-5. Add its row to `CLAUDE.md`'s Commands table, with Purpose equal to its `description:`
-   (`scripts/command-table-check.sh` fails otherwise), and to `templates/CLAUDE-template.md`'s
+5. Add its row to the Commands tables in `CLAUDE.md`, this README and
+   `templates/CLAUDE-template.md`, with Purpose equal to its `description:`
+   (`scripts/command-table-check.sh` fails otherwise).
 
 ### Adding Context Files
 

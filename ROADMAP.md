@@ -1705,7 +1705,7 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
 
 The 2026-08-28 sweep's 30 defects and 25 Windows failures (6.0.4) are fixed, its cases sit
 beside their siblings in `tests/`, and CI runs a `shellcheck` gate; see `CHANGELOG.md`.
-Running the suite on Windows in CI moved to Phase 104. **For the next hunt:** three of this
+Running the suite on Windows in CI moved to Phase 104, which added a Windows job. **For the next hunt:** three of this
 one's proposed fixes were wrong, each checked against its defect but not against the tests
 around it, so treat a proposed fix as a hypothesis. The sweep did not cover
 `scripts/lib/*.awk`, `templates/claude_transcript_to_md.py`, `taxonomy-lint.sh`'s rule bodies,
@@ -1721,7 +1721,7 @@ inference. **This phase shares Phase 22 — Outcome-based evidence's thesis (the
 gate's verdict, the better) and its metric (the grounding ratio).** Phase 22 named the two
 ungrounded ends — *deciding what to build* and *learning whether it worked* — and the cheap
 signals the system already generates and discards. This phase is the structural companion: it
-changes *when* the grounded signals become available, and wires the two loops Phase 22 did not
+changes *when* the grounded signals become available, and wires loops Phase 22 did not
 cover.
 
 **Do Phase 22's two cheapest items first** — capture the human phase-gate verdict, and delete
@@ -1769,18 +1769,12 @@ faster. It shrinks the distance between a decision and the evidence that it was 
 `replan` signal, which `docs/workflow-graph-design.md` calls "a learning event about the
 planner… [that] fires mid-flight when the evidence is freshest", gets cheaper and earlier.
 
-### The two loops Phase 22 did not cover
+### Loops Phase 22 did not cover
 
 - [ ] **A `verify` → `spec` channel.** A `/sparkle:verify` failure that is a *spec* defect — an
       untestable AC, a wrong success criterion — has nowhere to go but a manual re-spec. Let
       `verify` emit a structured "spec defect, not code defect" signal that sends the task back to
       `/sparkle:spec`, recorded as a deviation with the lesson captured.
-- [ ] **Promote the reflection's ecosystem dimension.** Every reflection rates "Claude Code
-      ecosystem effectiveness" (Dimension 2, `agents/reflection-agent.md`) into a document with
-      no promotion path — Dimension 1's task learnings flow to `agent-rules/_learned/`,
-      Dimension 2 flows nowhere. Aggregate Dimension 2 across tasks (a `git log` over
-      `.sparkle/reflection/`, the same proxy style as Phase 22's git archaeology) so a recurring
-      ecosystem complaint surfaces as a roadmap item instead of dying one reflection at a time.
 - [ ] **Sparkle finds its own inefficiencies and workarounds, and they reach Sparkle: what is
       left** (Marc, 2026-11-06; accepted 2026-11-07, a read of how Sparkle improves itself,
       recommendation 4). The script half is built (19.22.0, see `CHANGELOG.md`):
@@ -1800,10 +1794,6 @@ planner… [that] fires mid-flight when the evidence is freshest", gets cheaper 
       - **Workarounds no record shows**: a session doing by hand what a step should have done,
         a gate re-run until it passed, a script's output edited instead of the script fixed.
         Each needs a record before a script can name it.
-      - **Retire what the script now covers.** `agents/reflection-agent.md`'s Sparkle
-        Corrections table and the capture's `### Guardrail Misses` restate the Guard & Recovery
-        Log by hand; the findings file lists the same entries from the record. Their
-        root-cause and correction columns are judgment and stay; the listing could go.
 
 ### Standing rule
 
@@ -2067,43 +2057,43 @@ This is not a new bet for Sparkle so much as a name for one it already made. § 
 default operating assumption going forward is a human in the loop, not unattended
 autonomy."* Sparkle already spends real design effort protecting that human's attention —
 progressive context loading, subagent delegation to keep the parent context clean, "One
-Prologue, Not Fifteen," synchronous dispatch discipline, interruption recovery — all of it
+Prologue, Not Fifteen," synchronous dispatch discipline, the plan view — all of it
 Efficiency/Flow work, done without ever naming it that or measuring whether it holds. This
 phase gives the existing bet an instrument.
 
 - [ ] **A human-load ledger, sibling to `scripts/futures-ledger.sh`.** Count mandatory human
-      touchpoints per task — clean-tree gate halts, the `gh`-missing/unauthenticated halt
-      (`context/branch-routing.md`), `AskUserQuestion`-style confirmations, guard FAILs that
-      require manual resolution. Roughly ten context files already name these halt points
-      individually; none of them counts them. Append one reading per archived task, read
-      straight from data the ledger's sibling already reads — the task's `## Workflow
-      Provenance` entries and `## Guard & Recovery Log` (`agents/reflection-agent.md`) — no new
-      instrumentation, same append-only / threshold-not-severity shape as Phase 5. This is the
-      direct Efficiency/Flow instrument: it catches a task that is technically fast but keeps
-      pulling the human back in at bad moments, which no DORA-shaped metric can see.
-- [ ] **A satisfaction pulse in `/sparkle:reflect`.** `agents/reflection-agent.md` Dimension 2
-      ("Claude Code Ecosystem Effectiveness") is entirely third-person — an agent grading its
-      own tool-call logs — and never asks the human who ran the task whether it felt like flow
-      or overhead. SPACE's own point is that this can't be inferred from the logs Dimension 2
-      already reads. Add one optional, cheap capture — a 1-5 rating plus free text, "did this
-      feel like flow or overhead, and where" — stored alongside Dimension 2 in the reflection
-      doc. **This is the one SPACE dimension nothing in Sparkle touches today.**
-- [ ] **Wire the pulse into Phase 55's existing promotion gap; don't duplicate it.** Phase 55
-      already flags that Dimension 2 "flows nowhere" and plans to aggregate it across tasks so
-      a recurring complaint becomes a roadmap item — but Dimension 2 today is agent-graded log
-      analysis, not human self-report. The satisfaction pulse above is the missing subjective
-      input that aggregation assumes exists; land this item before or alongside Phase 55's
-      aggregation, or Phase 55 promotes a proxy instead of the real signal.
+      touchpoints per task — clean-tree gate halts (`context/preflight.md`), the
+      `gh`-missing/unauthenticated halt (`context/branch-routing.md`), `AskUserQuestion`
+      confirmations (`commands/build.md`), guard FAILs that require manual resolution. Roughly
+      ten context files already name these halt points individually; none of them counts them.
+      Append one reading per closed task, with the same append-only / threshold-not-severity
+      shape as the futures ledger (Phase 5). Two of the sources are already on record in the
+      task file: the `## Trust Ledger`'s `phase_gate` entries (each one a human answer) and the
+      `## Guard & Recovery Log` (`commands/build.md` § Guard & Recovery Log). The halts are not:
+      a clean-tree or `gh` halt leaves no record today, so each needs one before a script can
+      count it. This is the direct Efficiency/Flow instrument: it catches a task that is
+      technically fast but keeps pulling the human back in at bad moments, which no DORA-shaped
+      metric can see.
+- [ ] **A satisfaction pulse, landed with its reader.** SPACE's own point is that Satisfaction
+      can't be inferred from logs; it has to be asked — a 1-5 rating plus free text, "did this
+      feel like flow or overhead, and where". The capture asked exactly that from 12.0.0
+      (`context/verify/capture.md`), but nothing read the answer, so 19.23.0 removed the
+      question rather than ask the human for a number on every task that went nowhere
+      (`docs/guiding-principles.md` Lens 6, Close). Bring it back only with what reads it: a
+      script that collects the answers across close-outs, so a recurring complaint becomes a
+      roadmap item, beside the human-load ledger above. The reflection's agent-graded ecosystem
+      rating, which Phase 55 once planned to aggregate the same way, went in the same release;
+      what Sparkle did on a task is now listed from records by `scripts/sparkle-findings.sh`
+      (Phase 55), which is the record half of this and not a substitute for asking.
 - [ ] **Don't let Activity stand in for Performance on the agent side either.** Standards Agent
       and Adversarial Verifier findings are Activity (agent output) Sparkle currently treats as
       self-evidently good. Track the ratio of findings that resolve automatically against
       findings that require human triage, per task — a high triage ratio means the agents are
       generating review burden, not removing it, a distinction DORA has no vocabulary for.
 
-No dependency on Phase 14's harness or the workflow graph — the ledger item reads git/task-file
-history the same way Phase 5 and Phase 22's "git archaeology" already do, and the reflection
-pulse is one added field. Independent of Phase 22 and Phase 55's own items, though it feeds
-Phase 55 per the third bullet above.
+No dependency on Phase 14's harness — the ledger item reads git/task-file history the same way
+Phase 5 and Phase 22's "git archaeology" already do, and the pulse is one question plus the
+script that reads it. Independent of Phase 22 and Phase 55's own items.
 
 Product framing: Sparkle's own stated bet is that the human, not the pipeline, is the scarce
 resource. DORA measures the pipeline. This phase measures the thing Sparkle actually claims to
@@ -3467,20 +3457,25 @@ Precondition: Wave 2.
 
 - [ ] **Flake detection (was Phase 63).** `nightly`, because it re-runs the suite many times. It
       sits beside `build-verifier-agent` or in a script gate, not in the adversarial agent. Its
-      other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). **Waits for
-      Wave 3b item 1b** (order agreed 2026-11-06: the dependency audit first, then 1b, then flake
-      detection).
+      other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). Wave 3b item
+      1b is done (19.23.0, § 46), so it is next (order agreed 2026-11-06: the dependency audit,
+      then 1b, then flake detection): its runner goes in `scripts/quality-ci.sh`'s
+      `scheduled_runner`, and its readings on the `sparkle-readings` branch.
 - [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
       shrinking": the TODO/FIXME count and the files over the size limit, read as a trend. Its
       first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`
       (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
-      dimension's checker today; the trend adds its own. It waits for Wave 3b item 1b, which
-      gives a nightly reading a home.
+      dimension's checker today; the trend adds its own. A nightly reading has a home since
+      19.23.0 (§ 46), the `sparkle-readings` branch.
 - [ ] **Scout's G16 still reads `quality.md` from the working tree.** `scripts/scout-graph-check.sh`
       G16 checks `<root>/.sparkle/quality.md`, so a task branch that switches a dimension off in
       its own copy is checked against that copy. Same hole as the budget, another file
       (`docs/quality-programme-design.md` § 39 "Not fixed here"); read it from `origin/HEAD` the
       same way (Marc, 2026-11-07).
+- [ ] **The evidence line names the ecosystems a full read covered.** A partial read already
+      names each ecosystem read and not read; a full read's line is the bare count, because
+      `scripts/quality-evidence.sh` reads a count line only in its exact form (§ 43). Let it read
+      `licence: <N> violation(s) among <M> component(s) — read: <ecosystems>` and carry the list.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 
@@ -3491,32 +3486,16 @@ and carries the topology hash; `--check` is its validator (QC1-QC7). 1c is done 
 `/sparkle:ignite` runs the script, with Step 7's commands, every time its topology step runs,
 and writes the workflow only after a human says yes (§ 18). Drift and parity are done
 (18.17.0, § 19): `/sparkle:doctor` C18 runs `--check`, and the verifier lists the workflow
-`run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only).
+`run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only). 1b is done (19.23.0,
+§ 46): a generated nightly or weekly workflow runs each scheduled dimension a script can run and
+appends its reading to the orphan `sparkle-readings` branch, the profile reads it against
+`--as-of`, and QT11 allows `enforce` once that workflow exists and passes `--check`.
 
-- [ ] **1b. A job per dimension, a file per cadence. Deferred (Marc, 2026-11-05).** 28
-      dimensions have a CI cadence (10 `per-pr`, 5 `nightly`, 1 `weekly`, 12 `release`), all
-      default to `off`, and only one, `accessibility`, has any checker (the e2e walker agent
-      and `context/wcag-criteria.md`), so 1b would build CI machinery with nothing to run. The
-      generated file keeps its "not covered" lines. **Reopen when** the first CI-cadence
-      dimension gets a script checker, and design 1b against that checker
-      (`docs/quality-programme-design.md` § 17). **That condition is met (19.17.0, § 38):**
-      `scripts/dependency-audit.sh` reads supply-chain and tech-debt-freshness, both `nightly`,
-      from one OSV-Scanner run, and prints their evidence lines without storing them. 1b decides
-      where a scheduled reading is kept (§ 9: a readings file on the metadata branch) and how
-      the profile reads it; until then QT11 refuses `enforce` on a scheduled dimension, and 1b
-      removes QT11 when it lands. The plan, when it reopens: one job per
-      `enforce` or `advise` dimension at a CI cadence, each calling the same script or project
-      command the build already runs; the "not covered" lines go. First settle how a checker
-      runs from CI: Sparkle at the pinned version on the runner (settled 2026-11-06: a second
-      `actions/checkout` at the release tag, with the `SPARKLE_TOKEN` secret, as the verdict job
-      does, `docs/quality-programme-design.md` § 34), each script's arguments from
-      the pull request or the schedule, an agent or lens through a model. One file per cadence
-      (`sparkle-quality-<cadence>.yml`), with its trigger; an `advise` job never fails the run.
-      QC1 and QC6 then expect jobs. Scheduled runs use the
-      [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
-      which runs on the default branch only and is turned off after 60 days without activity in
-      a public repo, so a nightly job on a quiet repo has to allow for that. A failed scheduled
-      run reports where Wave 0 decided (§ 8: a GitHub issue per failing dimension).
+- [ ] **1d. Report a failed scheduled run where Wave 0 decided** (§ 8: a GitHub issue per
+      failing dimension). 1b (19.23.0, `docs/quality-programme-design.md` § 46) made the scheduled
+      workflow exit red when an enforced reading fails or is not covered, and stores every
+      reading on the `sparkle-readings` branch; it opens no issue, which needs `issues: write`
+      beside the workflow's `contents: write`.
 
 ### Wave 3c — The sparkle profile (was Phase 92)
 
@@ -3561,11 +3540,12 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
       SPDX 3, extending Phase 71's SBOM. Add a small fixture agent app with a checkpointer and one
       human interrupt to test against (LangGraph is the likely stack; § Dropped records why it is a
       test subject and not Sparkle's engine).
-- [ ] **Documentation accuracy (family 7), `per-pr`.** The paths, commands and links a project's
-      README or guides name must resolve (the project-side twin of `scripts/reference-guard.sh`);
-      Phase 82's citation staleness check runs over the project's docs; API spec against code
-      (Phase 91); and a "covers X.Y.Z" stamp must equal the released version. A part whose phase
-      has not landed reads "not covered". Sparkle's own docs are Phase 94.
+- [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.23.0
+      (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44): paths, links, anchors
+      and package scripts the project's README, CONTRIBUTING and `docs/` name must resolve. Still
+      to do: Phase 82's citation staleness check runs over the project's docs; API spec against
+      code (Phase 91); and a "covers X.Y.Z" stamp must equal the released version. Each gets its
+      own checker when its phase lands. Sparkle's own docs are Phase 94.
 - [ ] **Gaps ordered by cost, the release rollup, and Core Web Vitals.** The profile orders gaps by
       what they cost to close, not by how far below target they are. One markdown table per
       version boundary rolls up the per-task evidence, kept separate from Phase 29's structural
@@ -3707,73 +3687,37 @@ Scout splits each request into a graph of session-sized tasks with measured budg
 
 ---
 
-## Phase 91 — API design conformance: a ruleset, the ten basic rules, and spec-versus-code drift
+## Phase 91 — API design conformance: spec-versus-code drift (the rest shipped)
 
-Added 2026-10-22 (Marc). Becomes a Phase 87 registry entry (`api-design`, family 6). **Related to
-Phase 64** (OWASP API Security Top 10, which is about security, not design) and **Phase 63**
-(contract testing).
+Added 2026-10-22 (Marc). **Related to Phase 64** (OWASP API Security Top 10) and **Phase 63**
+(contract testing). The linter, the ruleset, the missing rules and breaking-change detection
+shipped in 19.23.0 (`docs/quality-programme-design.md` § 45): Spectral against the project's
+`.spectral.yaml` reads `interoperability`, oasdiff reads `api-compatibility`, both per phase and
+in the generated CI.
 
-**Intent.** After this phase an API change is checked against a written set of design rules by a
-linter, not only by an agent reading a checklist, and a spec that has drifted from the code is
-caught by a test.
+- [ ] **Spec-versus-code drift as a test, not a checklist line.** The Standards Agent's checklist
+      line "OpenAPI spec matches implementation" (`context/api-rest-requirements.md`) is still an
+      agent's reading. Not built in 19.23.0 because no one tool for the supported stacks does it
+      deterministically without running the service: Prism's proxy, Schemathesis and Dredd all
+      send HTTP to a running app. The deterministic route is for code-first projects: regenerate
+      the document from the code and `git diff --exit-code` it. ASP.NET Core does it at build time
+      with `Microsoft.Extensions.ApiDescription.Server`
+      ([Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi)),
+      FastAPI's `app.openapi()` returns it ([FastAPI](https://fastapi.tiangolo.com/how-to/extending-openapi/)),
+      NestJS's `SwaggerModule.createDocument()` builds it ([NestJS](https://docs.nestjs.com/openapi/introduction)).
+      It needs a command the project declares (as latency's is, in `technology.md`) and a script
+      that runs it and diffs the document. Spec-first projects stay with the contract test
+      `scripts/adversarial-techniques.sh` already triggers (Phase 63, 18.8.0). Build it with that
+      item rather than twice.
 
-**Today's gap, checked 2026-10-22.** `context/api-rest-requirements.md` mandates an OpenAPI file
-and has a checklist line "OpenAPI spec validates" (line 355) and "matches implementation" (line
-367), both read by an agent. It has no wording on versioning, status codes, idempotency, or rate
-limiting (a search for those terms returned nothing), and mentions pagination only in a test table.
+**Open decision.** D1: Spectral or [OpenLint](https://github.com/openlint), a community fork of
+Spectral (read 2026-10-22: Apache-2.0, early, no release a project could pin). Spectral shipped.
+Before switching, check whether `templates/spectral-template.yaml` loads unchanged in OpenLint; if
+it does, the choice stays reversible.
 
-The ten rules Marc pasted, sorted by the determinism ladder's placement test (could two reviewers
-disagree?):
-
-| Rule | Checkable from the spec | Where it goes |
-|---|---|---|
-| Predictable endpoints | Yes: naming and path-shape rules | Linter ruleset |
-| Version your APIs | Yes: a version in the path or server URL | Linter ruleset |
-| Proper HTTP status codes | Partly: each operation declares its success and error codes | Linter ruleset |
-| Paginate large responses | Partly: list operations declare page parameters | Linter ruleset |
-| Rate-limit sensitive operations | Partly: a `429` response is declared | Linter ruleset; which operations are "sensitive" stays a judgment |
-| Document your API contracts | Yes: descriptions, examples, schemas present | Linter ruleset |
-| Make critical operations idempotent | Partly: an idempotency key on unsafe `POST`s | Custom rule; "critical" is judgment |
-| Validate every input | Partly: schema constraints exist | Linter checks the schema; the code is the standards agent's |
-| Log important requests | No | Existing observability checklist |
-| Never trust the client | No | Phase 64's ASVS and API Top 10 text |
-
-- [ ] **A spec linter in build Step 7 and in CI.** Spectral is the established OpenAPI linter: rules
-      are YAML, there is a built-in `oas` ruleset, and custom rules are supported
-      ([Spectral intro](https://blog.stoplight.io/introducing-spectral)). Run it when the diff
-      touches an API surface and a spec exists. It checks design; the checklist's validity line
-      does not. Output goes to the Phase 87 evidence line.
-- [ ] **Write the ruleset once, project-owned.** The ten rules above as a `.spectral.yaml` that
-      `/sparkle:ignite` offers to add. It lives in the project, so it works without Sparkle
-      installed (Phase 88's D2 reasons the same way).
-- [ ] **Put the missing rules into `context/api-rest-requirements.md`** for the parts no linter can
-      read: which operations are sensitive or critical, and server-side validation.
-- [ ] **Spec-versus-code drift as a test, not a checklist line.** Replace "matches implementation"
-      with the contract test the file already describes (Prism proxy, lines 341-342). Build it
-      with Phase 63's contract-testing item rather than twice. That item shipped in 18.8.0:
-      `scripts/adversarial-techniques.sh` already notices a changed spec file (`openapi*`,
-      `.proto`, `.graphql`) and names it in a `why: contract:` line, and the adversarial
-      verifier's Step 2b uses that file as the oracle for the phase's own diff. This item makes
-      the same check a standing test.
-- [ ] **Breaking-change detection between two versions of the spec.** Name the tool in the phase's
-      first PR; do not pick one here.
-- [ ] **Say what is deliberately out of scope.** GraphQL (Spectral reads OpenAPI and AsyncAPI, so
-      GraphQL needs a different tool, to be named separately). Security rules (Phase 64).
-
-**Drift in Sparkle's own docs is a different problem** and stays with Phase 39 (citation
-staleness) and Phase 49 (generated reference). This phase is about the APIs of projects Sparkle
-builds.
-
-**Open decisions.** D1: Spectral or [OpenLint](https://github.com/openlint). OpenLint is a
-community fork of Spectral run as an API Commons effort: a linter for JSON/YAML (OpenAPI 3.2 to
-2.0, Arazzo 1.0, AsyncAPI 2.x), plus a normative ruleset specification with a JSON Schema, and a
-`ruleset-documentation` ruleset for documentation quality. Read 2026-10-22: Apache-2.0, 11 stars on
-the main repo, active that month, so early. Spectral is the default today because it is the
-established tool with the larger rule ecosystem (for example the Dutch government's API design
-rules linter is built on it). Before choosing, check whether a Spectral ruleset loads unchanged
-in OpenLint; if it does, write the ten rules once and the choice stays reversible. Revisit when
-OpenLint has a release a project could pin. D2: does a ruleset violation block or advise (Phase
-87's D2).
+**Out of scope:** GraphQL (Spectral reads OpenAPI and AsyncAPI; GraphQL needs a different tool,
+named separately), and security rules (Phase 64). Drift in Sparkle's own docs stays with Phase 39
+and Phase 49.
 
 ---
 
@@ -3797,9 +3741,6 @@ background watcher (`context/subagent-dispatch.md` forbids polling; the human ru
 after pushing, or uses `/loop`). It is one Tier 0 fact on an in-progress task's row in the plan view (restated 2026-10-30,
 Phase 97) and a route into the existing Iron Law fix loop.
 
-- [ ] **Report the PR's check state in `/sparkle:go`.** One read-only line: passing, failing (which
-      checks), or pending. Read from the PR of the task's branch and shown on the task's row from
-      `scripts/scout-ready.sh`, so the fact has one source.
 - [ ] **Route a failure into the existing fix loop, capped at three attempts.** Each attempt cites
       the failing check and its log evidence and records a root cause first, under the same
       investigation guard as Steps 6-8. Same cap as every other bounded loop in the build.
@@ -3856,8 +3797,8 @@ The classes, most common first:
   Two were wrong (project MCP servers live in `.mcp.json`; there is no `/plugin update`), and
   a test on 2.1.317 showed `plugin enable` reports success for a plugin that is not installed.
 
-So the check worth building first is names and stamps (the next two items); counts are better
-dropped from prose than checked.
+So the checks worth building first were names and stamps (both shipped in 19.23.0); counts are
+better dropped from prose than checked.
 
 - [ ] **Leftovers in shipped files** (they need a version bump, so the docs PR left them):
       `commands/spec.md:8,126` ("a `full` task"); `agents/e2e-spec-writer-agent.md:13` (says the
@@ -3872,13 +3813,6 @@ dropped from prose than checked.
       today's four stages; whether `tools/context-status-line` needs WSL or works under Git Bash;
       the Story Complete guide's build diagram numbering its boxes 1–8 instead of the real steps;
       the Claude Code claims no fetched page supported (listed in the docs PR).
-- [ ] **Generate a copy rather than check it.** `scripts/command-table-check.sh` now fails when
-      `CLAUDE.md`'s command table drifts from the commands' frontmatter; `README.md`'s table and
-      typed counts are still unchecked. Either generate them (Phase 49's generator) or extend the
-      check; do it once.
-- [ ] **Version-stamp check.** A doc that says "covers X.Y.Z" must equal `plugin.json` when a
-      version is released. This turns the stored preference "a major bump gets a full docs pass"
-      into a failing check instead of a memory.
 - [ ] **Reuse Phase 39 for citations.** Run its staleness check over `docs/` as well as
       `ROADMAP.md`; do not build a second one.
 - [ ] **Spike: run `agnix` over this repo.** It is a linter for agent configuration files
@@ -3890,8 +3824,11 @@ dropped from prose than checked.
 - [ ] **Say what is deliberately out of scope.** Prose quality (Phases 26 and 44 own that). The
       docs of projects Sparkle builds (Phase 87).
 
+Done in 19.23.0: the command-table check reads all three tables and the version-stamp check
+(see `CHANGELOG.md`).
+
 **Open decisions.** D1: does the check run in `.github/workflows/tests.yml`, or only in
-`/sparkle:doctor`. D2: who fixes a flagged claim, the author of the change that made it stale or
+`/sparkle:doctor` (the two checks 19.23.0 shipped run in CI, through their tests). D2: who fixes a flagged claim, the author of the change that made it stale or
 a periodic sweep.
 
 ---
@@ -4027,21 +3964,22 @@ key `sparkle_exists`. See `CHANGELOG.md` 18.1.0.
 
 ---
 
-## Phase 104 — Windows in CI: run the suite on Windows, or accept that nothing does
+## Phase 104 — Windows in CI: confirm the first runs
 
-Moved out of Phase 54 on 2026-11-03 (Marc): not a problem yet, so it waits at the back of the
-queue.
+`.github/workflows/tests-windows.yml` runs a subset of the suite on `windows-latest` on every
+PR, and the whole suite in four shards when started by hand; see `CHANGELOG.md` [Unreleased].
+The subset passed locally under Git Bash, but GitHub's image is not a developer's machine.
 
-- [ ] **Run the suite on Windows in CI, or accept that nothing does.** Phase 54 fixed 25
-      Windows failures and made the suite green on Windows *then*; nothing keeps it that
-      way. Every one of those failures existed because `.github/workflows/tests.yml` runs
-      `ubuntu-latest` and nothing else. GitHub's Windows image is a different layout again
-      from a developer's Git Bash (its `jq`, its Git Bash, its Python), so a job added blind
-      would likely land red — and a CI job people learn to ignore is worse than none. Verify
-      the suite against that image first, then add the job. The full suite takes about 3
-      hours on Windows, so the options are a manual or nightly job, a fast subset on PRs, or
-      accepting that CI covers POSIX only. Until then `tests/README.md` states plainly that
-      Windows is unverified by CI.
+- [ ] **Watch the first Windows runs, and keep the job green or out.** The PR that adds the
+      workflow runs the subset for the first time; once it is merged, start the full run once
+      (`gh workflow run tests-windows.yml`, which only works from the default branch). A break
+      the runner shows that local Git Bash did not (its own `jq`, Python or temp-folder path
+      are the likely suspects) is fixed in the script or the test. If one cannot be fixed quickly,
+      take that file out of the subset with a comment saying why, rather than leave the job
+      red: a CI job people learn to ignore is worse than none. The full run's timings then
+      say whether `secrets-scan-guard` and `dispatch-record` (not timed on Windows yet) fit
+      in the subset; `protected-branch-guard` ran over 10 minutes locally and does not. Then
+      fold this phase into a one-line summary.
 
 ---
 

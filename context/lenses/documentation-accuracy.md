@@ -7,6 +7,19 @@
 > when `scripts/quality-lenses.sh` lists it. Under `enforce`, findings take the severity
 > below. Under `advise`, report them at Major at most: advise never blocks.
 
+## What the script checks, and what you check
+
+documentation-accuracy has two halves (docs/quality-programme-design.md § 44):
+
+- **The script's half is the reading.** `scripts/doc-accuracy.sh`, run by
+  `scripts/quality-evidence.sh` for every phase, counts the references in the project's README,
+  CONTRIBUTING and `docs/` Markdown that do not resolve after the change: repo paths, links,
+  anchors, `npm run` / `pnpm run` scripts and `bash`/`python`/`node` file arguments. That count
+  is the dimension's evidence line. Do not re-check those references, and do not count them.
+- **Your half is what a script cannot judge:** whether the docs still say what the code does.
+  Here that means the API work below: is the API documented, and does the documentation match
+  the code. A finding you raise still blocks under `enforce`, at Step 8a.
+
 ## When it applies
 
 Only when the phase is API work. A script decides that, not you: `scripts/quality-lenses.sh`
@@ -76,6 +89,7 @@ API Review Summary:
 
 The completion signal's `Lens results:` line gives `documentation_accuracy: pass` or
 `blocking-<N>` (its Blockers) under `enforce`, and `documentation_accuracy: <N>`, the number of
-findings tagged `documentation-accuracy`, under `advise`; `scripts/quality-evidence.sh` reads it
-from the report the hook keeps. Never `n/a`: the script already found API
+findings tagged `documentation-accuracy`, under `advise`; `scripts/standards-report-check.sh`
+checks it against your findings. It is not the evidence line's reading: that is
+`scripts/doc-accuracy.sh`'s count (above). Never `n/a`: the script already found API
 work. When it found none, this lens was not handed to you, and you leave the field out.

@@ -1,0 +1,30 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 91 (docs/quality-programme-design.md § 45): each break switches off one rule of the API checks: the Spectral lint (interoperability), the oasdiff comparison (api-compatibility), their evidence lines, the CI steps and QC10, and the probe no longer calling an OpenAPI document coverage.
+lint-off-runs	scripts/api-spec-lint.sh	*) answer 0 "skipped — interoperability is $mode in quality.md" ;;	*) ;;	tests/scripts/api-spec-lint
+lint-no-surface-runs	scripts/api-spec-lint.sh	1) answer 0 "skipped — the phase touches no API surface (${surf#api-surface: no — })" ;;	1) ;;	tests/scripts/api-spec-lint
+lint-no-docs-passes	scripts/api-spec-lint.sh	[ "${#DOCS[@]}" -gt 0 ] \	true \	tests/scripts/api-spec-lint
+lint-no-ruleset-runs	scripts/api-spec-lint.sh	RULESET=$(api_spec_ruleset "$ROOT") \	RULESET=.spectral.yaml; true \	tests/scripts/api-spec-lint
+lint-ruleset-not-passed	scripts/api-spec-lint.sh	"$SPECTRAL" lint --ruleset "$RULESET" --format text	"$SPECTRAL" lint --format text	tests/scripts/api-spec-lint
+lint-warning-counted	scripts/api-spec-lint.sh	n_err=$(printf '%s\n' "$out" | grep -cE '^.+:[0-9]+:[0-9]+ error ')	n_err=$(printf '%s\n' "$out" | grep -cE '^.+:[0-9]+:[0-9]+ (error|warning) ')	tests/scripts/api-spec-lint
+lint-exit2-read	scripts/api-spec-lint.sh	if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then	if false; then	tests/scripts/api-spec-lint
+lint-disagree-read	scripts/api-spec-lint.sh	if { [ "$rc" -eq 1 ] && [ "$n_err" -eq 0 ]; } || { [ "$rc" -eq 0 ] && [ "$n_err" -ne 0 ]; }; then	if false; then	tests/scripts/api-spec-lint
+lint-no-node-modules-bin	scripts/api-spec-lint.sh	elif [ -f "$ROOT/node_modules/.bin/spectral" ]; then	elif false; then	tests/scripts/api-spec-lint
+lib-found-by-name	scripts/lib/api-spec.sh	head -c 4096 "$1" 2>/dev/null | grep -qE "$API_SPEC_OAS_ERE"	case "${1##*/}" in openapi*) true ;; *) false ;; esac	tests/scripts/api-spec-lint
+lib-reads-node-modules	scripts/lib/api-spec.sh	  case "/$1" in */node_modules/*|*/vendor/*|*/.venv/*) return 1 ;; esac	  :	tests/scripts/api-spec-lint
+lib-pattern-drifts	scripts/lib/api-spec.sh	API_SPEC_OAS_ERE="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"	API_SPEC_OAS_ERE="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.[0-9])"	tests/scripts/api-spec-lint
+break-off-runs	scripts/api-breaking.sh	*) answer 0 "skipped — api-compatibility is $mode in quality.md" ;;	*) ;;	tests/scripts/api-spec-lint
+break-deleted-passes	scripts/api-breaking.sh	[ "${#GONE[@]}" -eq 0 ] \	true \	tests/scripts/api-spec-lint
+break-unchanged-compared	scripts/api-breaking.sh	elif ! git -C "$ROOT" diff --quiet HEAD -- "$f" 2>/dev/null; then CHANGED+=("$f")	else CHANGED+=("$f")	tests/scripts/api-spec-lint
+break-failed-run-read	scripts/api-breaking.sh	[ "$rc" -eq 0 ] || uncovered "oasdiff could not compare $f (exit $rc): ${first:-no output}"	:	tests/scripts/api-spec-lint
+break-no-count-is-zero	scripts/api-breaking.sh	uncovered "oasdiff gave no count for $f: ${first:-no output}"	e=0 w=0	tests/scripts/api-spec-lint
+break-warn-for-err	scripts/api-breaking.sh	e="${BASH_REMATCH[1]}" w="${BASH_REMATCH[2]}"	e="${BASH_REMATCH[2]}" w="${BASH_REMATCH[1]}"	tests/scripts/api-spec-lint
+break-no-tool-check	scripts/api-breaking.sh	command -v oasdiff > /dev/null 2>&1 \	true \	tests/scripts/api-spec-lint
+qe-interoperability-row	scripts/quality-evidence.sh	    interoperability) C=scripts/api-spec-lint.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;	<EMPTY>	tests/scripts/api-spec-lint
+qe-api-compatibility-row	scripts/quality-evidence.sh	    api-compatibility) C=scripts/api-breaking.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;	<EMPTY>	tests/scripts/api-spec-lint
+qe-not-covered-uncopied	scripts/quality-evidence.sh	"3:api-lint: not covered — "?*|"3:api-break: not covered — "?*) R="not covered — ${last#*: not covered — }"; return 0 ;;	"3:nothing") ;;	tests/scripts/api-spec-lint
+ci-advise-blocks	scripts/quality-ci.sh	[ "$lm" = enforce ] || printf '        continue-on-error: true\n'	:	tests/scripts/api-spec-lint
+ci-no-ruleset-step	scripts/quality-ci.sh	elif ! rs=$(api_spec_ruleset .); then	elif ! rs=.spectral.yaml; then	tests/scripts/api-spec-lint
+ci-qc10-off	scripts/quality-ci.sh	if [ -n "$exp" ] && [[ "$text" != *"$exp"* ]]; then	if false; then	tests/scripts/api-spec-lint
+ci-no-fail-on	scripts/quality-ci.sh	"$f" --fail-on ERR || rc=1' \	"$f" || rc=1' \	tests/scripts/api-spec-lint
+registry-lint-unchecked	context/quality-registry.yaml	    checker: [scripts/api-spec-lint.sh]	    checker: []	tests/scripts/api-spec-lint
+template-no-oas	templates/spectral-template.yaml	extends: ["spectral:oas"]	extends: []	tests/scripts/api-spec-lint
+probe-covers-again	templates/sparkle-probe.sh	    echo "surface: api $f"	    echo "surface: api $f"; covered api-compatibility "$f"	tests/templates/sparkle-probe

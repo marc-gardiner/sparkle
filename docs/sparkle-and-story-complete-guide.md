@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 19.5.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 19.23.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Updated:** 2026-11-05 for Sparkle; the Story Complete parts as of 2026-11-03
 
 This guide explains the main features of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -963,7 +963,7 @@ Ask an AI to "just build it" and it forgets earlier decisions, loses track of wh
 - **Claude Code only.** The plugin loader, hooks, and marketplace are Claude Code's own.
 - **Tests-first does not prove the tests are good.** It proves they exist and failed first. The adversarial verifier's mutation checks close part of that gap.
 - **Choosing what to build leans on model judgment.** The gates around *running code* rest on something that actually ran. The gates that size a task or judge a spec mostly do not yet.
-- **CI checks POSIX only.** A Windows-only break can stay hidden until someone runs the suite under Git Bash.
+- **CI runs the whole suite on Linux only.** On Windows each pull request runs a subset; the whole suite runs there only when started by hand, so a Windows-only break elsewhere can stay hidden until then.
 
 ### Five ideas to know before you start
 
@@ -1582,7 +1582,8 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `critique-paste-guard.sh` | Does pasted outside critique use tokens outside the canonical vocabulary? |
 | `agent-registry-guard.sh` | Do each agent's declared tools match where it is dispatched? |
 | `model-tier-lint.sh` | Do an agent's frontmatter, its table row and its dispatch sites agree on its model? |
-| `command-table-check.sh` | Does the plugin's command table match `commands/*.md`? (plugin development) |
+| `command-table-check.sh` | Do the plugin's command tables (CLAUDE.md, README, the CLAUDE template) match `commands/*.md`? (plugin development) |
+| `version-stamp-check.sh` | Does every doc that says which Sparkle version it covers name the one `plugin.json` ships? (plugin development) |
 | `task-model.sh` | What model and effort did Scout set for this task, and does a user setting override them? |
 | `reference-guard.sh` | Does every path the plugin's prose points at exist? |
 | `glossary-lint.sh`, `glossary-hash.sh` | Naming drift against the C4 glossary |
@@ -1932,7 +1933,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | Story Complete signatures | `nsm-ratify` records them. Checking them is disabled |
 | Hosted validation | Shelved. Validation is local plus CI |
 | Warn handling in the gate | The gate is binary. A spec WARN passes as "PASS with warnings". A distinct WARN state is on the roadmap |
-| Platform | Claude Code only for Sparkle. CI tests POSIX only |
+| Platform | Claude Code only for Sparkle. CI runs the whole suite on Linux, a subset on Windows |
 | Model judgment | The gates that run code rest on something that ran. Sizing a task and judging a spec still lean on the model |
 | Quality dimensions | A registry of 53 dimensions; a project picks its own in `.sparkle/quality.md` (14 enforced and 3 advised by default). Many dimensions have no checker yet, so they cannot be set to `enforce`. The 2026-09-30 assessment that started this is `docs/quality-dimensions-coverage.md` |
 

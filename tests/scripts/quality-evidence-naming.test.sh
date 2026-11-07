@@ -151,10 +151,17 @@ t "a phase that changed only .sparkle/ files has nothing to check"
   expect_ng '  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | skipped — no changed file to check (.sparkle/ files are not linted)'
 
 t "a standards step Scout dropped does not skip it: the reading needs no agent"
+  # Since BUG-270 the task file's `skipped` line alone drops nothing: the drop is Scout's,
+  # from the approved graph or (no graph entry) the frontmatter's `dropped:`. Without it the
+  # drop never happens and this case cannot tell a skip-on-drop from no skip at all.
   STEPS='- standards: skipped — docs only' mk_grepo
+  sed -i 's/^slug: g$/slug: g\ndropped: [standards: docs only]/' "$T"
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_ng "$NG_FAIL1"
+  # ...and the drop did take: the lens dimensions read skipped.
+  OUTPUT=$(tr -d '\r' < "$T")
+  expect_out "skipped — standards dropped: docs only"
 
 # ---------------------------------------------------------------------------
 # One setting: quality.md's mode (§ 37)

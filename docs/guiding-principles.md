@@ -134,7 +134,7 @@ Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate
 
 **Principle**: A string that names something about the vendor or host — a model tier (`"sonnet"`, `"opus"`, `"haiku"`), a plugin-root path variable (`${CLAUDE_PLUGIN_ROOT}`), a hook event name — has exactly one canonical mapping the rest of the plugin reads, the same discipline Lens 1's "Reduce" principle already requires for behavioral facts, applied here specifically to vendor-identifying literals.
 
-**Why**: `context/model-selection-strategy.md` is the stated canonical source for model-tier rationale, but the literals themselves — `sonnet`, `opus`, `haiku` — are hardcoded directly in all 35 agents' frontmatter and referenced as bare strings roughly 90 times across 51 files, not read from that table. `${CLAUDE_PLUGIN_ROOT}` appears as a raw literal 503 times across 91 files (counts from 2026-11-03, over `commands/`, `agents/`, `context/`, `scripts/`, `hooks/`, `templates/`, `skills/` and `tools/`). Neither is wrong to use, but a plugin with one lookup for "which vendor tier does this agent run at" swaps vendors by editing one table; a plugin with the literal copied 90 times swaps vendors by finding and judging each of the 90 individually — the same distinction Lens 1 draws between a fact with one source and a fact restated everywhere, just for identifiers that name the vendor instead of identifiers that name behavior.
+**Why**: `context/model-selection-strategy.md` is the stated canonical source for model-tier rationale, but the literals themselves — `sonnet`, `opus`, `haiku` — are hardcoded directly in every agent's frontmatter and referenced as bare strings roughly 90 times across 51 files, not read from that table. `${CLAUDE_PLUGIN_ROOT}` appears as a raw literal 546 times across 103 files (`git grep -o`, 2026-11-07, over `commands/`, `agents/`, `context/`, `scripts/`, `hooks/`, `templates/`, `skills/` and `tools/`). Neither is wrong to use, but a plugin with one lookup for "which vendor tier does this agent run at" swaps vendors by editing one table; a plugin with the literal copied 90 times swaps vendors by finding and judging each of the 90 individually — the same distinction Lens 1 draws between a fact with one source and a fact restated everywhere, just for identifiers that name the vendor instead of identifiers that name behavior.
 
 **How to check it holds**: Grep for a vendor-tier literal or a host-specific template variable; count files touched outside its canonical source. A high, unrouted count is the finding — it does not have to be zero to be sound, but every hit should be traceable to "read from the table" rather than "typed here independently."
 
@@ -354,11 +354,13 @@ wired up or removed, not left standing as evidence of a loop that does not close
 
 **Why**: `context/observability-requirements.md` is a large context file loaded across the
 plugin that makes a task name its Observable Location — the exact dashboard or log, not "in
-metrics" — and nothing ever reads that field back (Phase 22). `agents/reflection-agent.md`'s
-Dimension 2 rates Claude Code ecosystem effectiveness on every task and flows nowhere,
-while Dimension 1's task learnings flow to `_learned/` (Phase 55). Each looks like a
-working feedback loop until the reader is traced, and each costs load on every run to
-maintain a connection that was never made. (Phase 22's own worked example of this
+metrics" — and nothing ever reads that field back (Phase 22). `agents/reflection-agent.md`
+used to rate Claude Code ecosystem effectiveness on every task (its "Dimension 2") and that
+rating flowed nowhere, while the task learnings beside it flowed to `_learned/` (Phase 55).
+Each looks like a working feedback loop until the reader is traced, and each costs load on
+every run to maintain a connection that was never made. The rating was removed in 19.23.0,
+with the reflection's "Learned Rules Applied" section and the capture's satisfaction
+question, after a grep found no reader for any of them. (Phase 22's own worked example of this
 principle — the E2E learning exclusion — is fixed: `commands/reflect.md` now reads the
 E2E report back and `agents/reflection-agent.md` treats its findings as eligible
 Extractable Learnings source material.)

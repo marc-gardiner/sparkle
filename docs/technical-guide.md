@@ -229,7 +229,7 @@ sibling agent it happened to be copied from.
 §3 answers *who dispatches whom*. It cannot answer *do any two of these do the same job*,
 because the roster is named after callers: an agent is `e2e-`something because `/sparkle:verify`
 needed it first, not because walking a live app is an E2E-specific act. Sort by owning command
-and duplication hides in plain sight — `research` owns 10 agents, `c4` owns 9, and
+and duplication hides in plain sight — `research` and `c4` own the most agents, and
 `go`/`doctor`/`roadmap`/`rules-index` own none, which is a fact you can already get from `ls`.
 
 So the map is keyed on **capability shape**, with the owning command demoted to a column.
@@ -322,8 +322,8 @@ usage data exists. Marc's standing call is **no action** on this until the map e
 now exists and hands back no shape argument plus a missing measurement, not a verdict.
 
 **(c) Is the command surface cohesive enough for `/sparkle:go` to sit at the top of it?** By
-ownership, yes with one visible seam: 6 of 15 commands own no agents (`go`, `doctor`, `roadmap`,
-`rules-index`, `brainstorm`, `close`). The nine that do are the multi-agent fan-outs of §3
+ownership, yes with one visible seam: some commands own no agents (`go`, `doctor`, `roadmap`,
+`rules-index`, `brainstorm`, `close`). The ones that do are the multi-agent fan-outs of §3
 (`build`, `c4`, `research`, `design`, `verify`), `task` (which shares build's verifier,
 standards and adversarial agents), and single-agent `spec`, `reflect` and `ignite`.
 `scout-agent` declares no owning command; `task`, `brainstorm` and `roadmap` reach it through
@@ -420,9 +420,9 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps); the last standards dispatch carried every lens the loader lists, unedited (C7), and its kept report agrees with itself (C8, `scripts/standards-report-check.sh`) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
-| `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
-| `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am` or merge-creating pull on a protected branch, a rewrite of the rolling branch, and any PR merge |
-| `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential |
+| `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1; carries a `REVIEW: mutating change` line when the branch's diff merges, retires, expires or prunes a learned rule (B5); and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
+| `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am`, merge-creating pull, or pull of another branch (`--ff-only` and `--rebase` included) on a protected branch, a rewrite of the rolling branch, and any PR merge |
+| `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential; for `git add … && git commit` it also scans what the add will stage |
 | `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
 
 The same line governs work that *builds* something rather than checking it.
@@ -468,6 +468,9 @@ flowchart LR
     Eff --> Ev["quality-evidence.sh<br/>one evidence line per dimension per phase"]
     Eff --> CI["quality-ci.sh<br/>.github/workflows/sparkle-quality-per-pr.yml"]
     CI --> CIV["sparkle-verdict job<br/>Sparkle at its release tag runs --verdict"]
+    CI --> Sched["sparkle-quality-nightly.yml / -weekly.yml<br/>the scheduled checker, then readings-record.sh"]
+    Sched --> RB["sparkle-readings branch<br/>readings/&lt;id&gt;.tsv, orphan, append-only"]
+    RB --> Prof
 
     Lens --> C7["commit-guard.sh C7<br/>every lens was sent"]
     Lens --> C8["commit-guard.sh C8<br/>the report agrees with itself"]
@@ -502,7 +505,7 @@ from that run's record. `quality-profile-svg.sh` writes its pictures to
 
 On an existing codebase the probe's
 `=== QUALITY ===` section lists config files that already cover a dimension (a coverage config,
-Dependabot or Renovate, a linter, an OpenAPI document); `--propose --covered` leaves those out of
+Dependabot or Renovate, a linter); `--propose --covered` leaves those out of
 what ignite proposes. Ignite's last step shows the first profile with that list beside it. A
 config file is never a reading, so it marks nothing as met. `quality-profile.sh --verdict` is the one
 yes-or-no answer: exit 0 when every counted `enforce` dimension meets its target with a fresh

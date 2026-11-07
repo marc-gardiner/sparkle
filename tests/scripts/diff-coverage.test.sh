@@ -460,9 +460,17 @@ t "evidence: the files left out of the reading are named on a note line"
 
 t "evidence: Scout dropping the verifier skips it"
   mk_crepo; change_a; mk_qtask '- verifier: skipped — docs only'; mk_q enforce
+  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  sed -i 's/^slug: g$/slug: g\ndropped: [verifier: docs only]/' "$T"
   keep_run 2,1 5,1
   run_qe --quality "$Q" "$T" --no-spec
   expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | skipped — verifier dropped: docs only"
+
+t "BUG-270: a verifier step the task file calls skipped, with no drop approved, is not covered"
+  mk_crepo; change_a; mk_qtask '- verifier: skipped — docs only'; mk_q enforce
+  keep_run 2,1 5,1
+  run_qe --quality "$Q" "$T" --no-spec
+  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — verifier was not run and Scout did not drop it"
 
 t "evidence: off by default, diff-coverage has no line and nothing runs"
   mk_crepo; change_a; mk_qtask

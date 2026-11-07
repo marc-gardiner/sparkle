@@ -151,6 +151,10 @@ hook_words() {
 #   HG_DASHC  the directory the global `-C` options name, each relative to the one
 #             before, as git joins them; empty when there is none
 #   HG_ARGS   the words after the subcommand
+#   HG_GITDIR / HG_WORKTREE  the repository and work tree the segment names some
+#             other way: a `GIT_DIR=`/`GIT_WORK_TREE=` word before `git` (also
+#             after `env`), then `--git-dir`/`--work-tree`, which win, as git's
+#             own options override its environment. Unresolved; empty when none.
 # Returns 1 when no word of the segment is `git`.
 #
 # It used to be a regex, `git (<any token>)* <verb>`, taking the verb as the last
@@ -159,14 +163,22 @@ hook_words() {
 # protected-branch check and the staged-content secret scan never ran; and the
 # first `-C` anywhere in the segment was taken as the directory, so
 # `git commit -C HEAD` (reuse a message) was judged in `<cwd>/HEAD`, not a repo,
-# and allowed (bug hunt 2026-11-06, BUG-100 and BUG-102).
+# and allowed (bug hunt 2026-11-06, BUG-100 and BUG-102). `--git-dir` and
+# `--work-tree` were skipped with their values and never used, and a `GIT_DIR=`
+# prefix was never read, so `git --git-dir=<main>/.git --work-tree=<main> commit`
+# from a feature worktree was judged on the feature branch (bug hunt 2026-11-07,
+# BUG-273).
 hook_git_parse() {
   local i=0 n w v
-  HG_VERB=""; HG_DASHC=""; HG_ARGS=()
+  HG_VERB=""; HG_DASHC=""; HG_ARGS=(); HG_GITDIR=""; HG_WORKTREE=""
   hook_words "$1"
   n=${#HOOK_WORDS[@]}
   while [ "$i" -lt "$n" ]; do
-    case ${HOOK_WORDS[$i]} in git|*/git|git.exe|*/git.exe) break ;; esac
+    case ${HOOK_WORDS[$i]} in
+      git|*/git|git.exe|*/git.exe) break ;;
+      GIT_DIR=*) HG_GITDIR=${HOOK_WORDS[$i]#GIT_DIR=} ;;
+      GIT_WORK_TREE=*) HG_WORKTREE=${HOOK_WORDS[$i]#GIT_WORK_TREE=} ;;
+    esac
     i=$((i + 1))
   done
   [ "$i" -lt "$n" ] || return 1
@@ -183,7 +195,11 @@ hook_git_parse() {
           /*|[A-Za-z]:[\\/]*) HG_DASHC=$v ;;
           *) HG_DASHC=${HG_DASHC:+${HG_DASHC%/}/}$v ;;
         esac ;;
-      -c|--git-dir|--work-tree|--namespace|--super-prefix|--config-env|--attr-source) i=$((i + 1)) ;;
+      --git-dir) i=$((i + 1)); HG_GITDIR=${HOOK_WORDS[$i]-} ;;
+      --git-dir=*) HG_GITDIR=${w#--git-dir=} ;;
+      --work-tree) i=$((i + 1)); HG_WORKTREE=${HOOK_WORDS[$i]-} ;;
+      --work-tree=*) HG_WORKTREE=${w#--work-tree=} ;;
+      -c|--namespace|--super-prefix|--config-env|--attr-source) i=$((i + 1)) ;;
       -*) ;;
       *) HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}"); return 0 ;;
     esac
@@ -207,6 +223,46 @@ _hook_join() {
     /*|[A-Za-z]:[\\/]*) printf '%s' "$2" ;;
     *) printf '%s/%s' "${1%/}" "$2" ;;
   esac
+}
+
+# _hook_tilde <path> — <path> with a leading `~` or `~/` expanded, as the shell would.
+_hook_tilde() {
+  # shellcheck disable=SC2088  # matching a literal "~" word, to expand it
+  case $1 in "~") printf '%s' "$HOME" ;; "~/"*) printf '%s/%s' "$HOME" "${1#\~/}" ;; *) printf '%s' "$1" ;; esac
+}
+
+# _hook_repo_env <dir> — after hook_git_parse read a segment run from <dir>, the
+# repository it really acts on, into HG_ENV_GITDIR and HG_ENV_WORKTREE (absolute,
+# or empty): HG_GITDIR and HG_WORKTREE resolved against <dir>, as git resolves
+# them after its `-C`. A work tree with no git dir keeps the repository git would
+# find from <dir>. A path that does not exist is dropped, and the segment is
+# judged where it runs, as the hook always did (bug hunt 2026-11-07, BUG-273).
+_hook_repo_env() {
+  HG_ENV_GITDIR=""; HG_ENV_WORKTREE=""
+  if [ -n "$HG_GITDIR" ]; then
+    HG_ENV_GITDIR=$(_hook_join "$1" "$(_hook_tilde "$HG_GITDIR")")
+    [ -e "$HG_ENV_GITDIR" ] || HG_ENV_GITDIR=""
+  fi
+  if [ -n "$HG_WORKTREE" ]; then
+    HG_ENV_WORKTREE=$(_hook_join "$1" "$(_hook_tilde "$HG_WORKTREE")")
+    [ -d "$HG_ENV_WORKTREE" ] || HG_ENV_WORKTREE=""
+  fi
+  if [ -z "$HG_ENV_GITDIR" ] && [ -n "$HG_ENV_WORKTREE" ]; then
+    HG_ENV_GITDIR=$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null)
+    [ -n "$HG_ENV_GITDIR" ] || HG_ENV_WORKTREE=""
+  fi
+  return 0
+}
+
+# hook_in_repo <command>... — runs <command> with GIT_DIR and GIT_WORK_TREE set
+# to the repository _hook_repo_env found, so every git call inside it (HEAD, the
+# index, the config) reads the repository the segment acts on. Without one it
+# runs <command> as it is.
+hook_in_repo() {
+  if [ -z "${HG_ENV_GITDIR:-}" ]; then "$@"
+  elif [ -z "${HG_ENV_WORKTREE:-}" ]; then GIT_DIR=$HG_ENV_GITDIR "$@"
+  else GIT_DIR=$HG_ENV_GITDIR GIT_WORK_TREE=$HG_ENV_WORKTREE "$@"
+  fi
 }
 
 # hook_cd_target <segment> — the directory a bare `cd <dir>` segment moves to,
@@ -278,6 +334,10 @@ _hook_switch_target() {
 #                the command STARTS on, and `git checkout main && git commit`
 #                from a feature branch was judged on the feature branch
 #                (bug hunt 2026-11-06, BUG-101).
+#   GIT_DIR / GIT_WORK_TREE  exported to the callback when the segment names its
+#                repository with `--git-dir`, `--work-tree` or a `GIT_DIR=` prefix
+#                (hook_in_repo), so its `git -C <dir>` calls read that repository
+#                and not the one the command was typed in (BUG-273).
 # Sets HOOK_GIT_SEEN to the number of segments that ran git at all, whatever the
 # subcommand. Stops early, with the callback's status, if a callback returns
 # non-zero.
@@ -305,20 +365,25 @@ hook_each_git_segment() {
     HOOK_GIT_SEEN=$((HOOK_GIT_SEEN + 1))
     dir="$base"
     [ -n "$HG_DASHC" ] && dir=$(_hook_join "$base" "$HG_DASHC")
+    HG_ENV_GITDIR=""; HG_ENV_WORKTREE=""
+    if [ -n "$HG_GITDIR$HG_WORKTREE" ]; then
+      _hook_repo_env "$dir"
+      [ -n "$HG_ENV_WORKTREE" ] && dir=$HG_ENV_WORKTREE
+    fi
     case $HG_VERB in
       checkout|switch)
-        c=$(_hook_switch_target "$dir")
+        c=$(hook_in_repo _hook_switch_target "$dir")
         if [ -n "$c" ]; then
-          k=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)
+          k=$(hook_in_repo git -C "$dir" rev-parse --show-toplevel 2>/dev/null)
           [ -n "$k" ] && { btop=$k; br=$c; }
         fi ;;
     esac
     [[ $HG_VERB =~ $re ]] || continue
     HOOK_BRANCH=""
-    if [ -n "$br" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$btop" ]; then
+    if [ -n "$br" ] && [ "$(hook_in_repo git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$btop" ]; then
       HOOK_BRANCH=$br
     fi
-    "$cb" "$HG_VERB" "$dir" "$seg"; rc=$?
+    hook_in_repo "$cb" "$HG_VERB" "$dir" "$seg"; rc=$?
     [ "$rc" -eq 0 ] || return "$rc"
   done < <(hook_segments "$HOOK_COMMAND")
   return 0

@@ -5,7 +5,7 @@ argument-hint: <slug> [--offline]
 
 # REFLECT Command - Task Reflection
 
-Creates a comprehensive reflection document analyzing the completed task implementation and Claude Code ecosystem effectiveness. Run this command after all `/sparkle:build` phases are complete.
+Creates a reflection document analyzing the completed task implementation. Run this command after all `/sparkle:build` phases are complete.
 
 ## Entry
 
@@ -41,7 +41,7 @@ reflect. Deltas for this command:
     │
     ├─── Step 3: Reflection Agent
     │    └── Analyze implementation quality
-    │    └── Evaluate Claude Code ecosystem
+    │    └── Trace guardrail misses to Sparkle Corrections
     │    └── Create reflection document (incl. Extractable Learnings and
     │        Technical Debt & Future Work — both promoted at /sparkle:close)
     │
@@ -58,11 +58,10 @@ reflect. Deltas for this command:
 
 **MANDATORY BEHAVIORS:**
 1. **PREREQUISITES** - All implementation phases must be complete before reflection
-2. **DUAL EVALUATION** - Must evaluate both task quality AND Claude Code ecosystem
-3. **DOCUMENTATION** - Reflection document must be created
-4. **NO IMPLEMENTATION** - Do NOT implement ecosystem improvement suggestions
-5. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:close` (spec §2)
-6. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:close`'s close-out § Promote Structural Observations. Reflection writes nothing outside its own document.
+2. **DOCUMENTATION** - Reflection document must be created
+3. **NO IMPLEMENTATION** - Do NOT apply the Sparkle Corrections the reflection proposes
+4. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:close` (spec §2)
+5. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:close`'s close-out § Promote Structural Observations. Reflection writes nothing outside its own document.
 
 ## Sparkle Integration
 
@@ -71,7 +70,7 @@ reflect. Deltas for this command:
 - `git show feature/<slug>:.sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree feature/<slug> .sparkle/design/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
 - `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
-- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not Sparkle files; if available)
+- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs: what went wrong and how it was recovered (local logs, not Sparkle files; if available)
 
 **Creates (in the active feature-branch checkout):**
 - `.sparkle/reflection/<slug>-reflection.md`
@@ -174,8 +173,8 @@ git show <task_branch>:.sparkle/e2e/e2e-<slug>.md]:
   axe-core violations); a well-evidenced, high-confidence finding is eligible
   source material the same as anything else in this prompt (ROADMAP.md Phase 22)
 
-## Build Session Analysis (if available)
-Analyze task-specific agent logs using this priority:
+## Session Logs (if available)
+Read task-specific agent logs for what went wrong and how it was recovered, using this priority:
 
 1. **Primary**: Check .untracked/agent-logs/claude/by-task/<slug>/ directory
    - If this directory exists and contains files, use ONLY these logs
@@ -186,13 +185,7 @@ Analyze task-specific agent logs using this priority:
    - Search log content for the task slug to confirm relevance
    - Warn: "Note: by-task log index not available. Run /sparkle:ignite to upgrade session logging."
 
-Extract metrics from whichever source is used:
-  - Total tool calls by type
-  - Subagent invocations and outcomes
-  - Errors encountered and recovery actions
-  - Build session counts
-
-Generate build session summary if logs exist.
+Do not tally tool calls or subagent counts: nothing reads a tally.
 
 ## Startup Reads (batch — one parallel turn)
 Your methodology is your **system prompt** (dispatched as `sparkle:reflection-agent`) —
@@ -200,36 +193,24 @@ already loaded; do NOT read it from disk. Batch any independent reads — the
 design docs, build-session logs, the E2E report (if any), and task file — into ONE parallel turn
 (per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1), never one-per-turn.
 
-## Two-Dimensional Evaluation
-
-Your reflection must evaluate BOTH dimensions:
-
-### Dimension 1: Task Implementation Quality
+## What to Evaluate
 - Were all requirements met?
 - Were success criteria achieved?
 - Code quality and maintainability
 - Test coverage and reliability
 - Technical decisions and trade-offs
-
-### Dimension 2: Claude Code Ecosystem Effectiveness
-- Command workflow efficiency
-- Context file usefulness
-- Subagent performance
-- Tool effectiveness
-- Sparkle file organization
-- Suggested improvements to the Claude Code system itself
+- Each guardrail miss traced to its cause and a correction (Sparkle Corrections)
 
 ## Output Requirements
 1. Create reflection document: `.sparkle/reflection/<slug>-reflection.md`
    (write it in the active feature-branch checkout: [worktree_path])
 2. Follow the reflection template structure from your methodology
-3. Provide specific, actionable insights for both dimensions
-4. Include build session metrics if available
-5. Include the Extractable Learnings section per your methodology — these
+3. Provide specific, actionable insights
+4. Include the Extractable Learnings section per your methodology — these
    learnings stay in the reflection document; /sparkle:close consolidates
    them into .sparkle/agent-rules/_learned/ later. Do NOT modify
    _learned/ files yourself.
-6. Include the Technical Debt & Future Work section per your methodology, with
+5. Include the Technical Debt & Future Work section per your methodology, with
    every item naming a future cost rather than a code smell — /sparkle:close
    promotes these to .sparkle/roadmap/ as status: proposed, and drops any item
    that names no cost. Do NOT write to roadmap/ yourself.
@@ -284,7 +265,6 @@ Read the task file header for **Worktree** path and **Branch** info.
 
    ## Evaluation
    - Task Quality: [rating from reflection]
-   - Ecosystem Effectiveness: [rating from reflection]
 
    ## Documentation
    Reflection: .sparkle/reflection/<slug>-reflection.md
@@ -334,7 +314,6 @@ Reflection Document:
 
 Evaluation Summary:
   Task Quality: [rating]
-  Ecosystem Effectiveness: [rating]
 
 Git Status:
   Branch: [current_branch]
@@ -356,7 +335,6 @@ Reflection Document:
 
 Evaluation Summary:
   Task Quality: [rating]
-  Ecosystem Effectiveness: [rating]
 
 Next likely: /sparkle:close <slug>
 ```

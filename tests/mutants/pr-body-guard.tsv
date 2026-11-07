@@ -1,0 +1,13 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/pr-body-guard.sh B5, the review line on a learned-rule merge, expiry or prune (19.23.0).
+b5-review-line-always-found	scripts/pr-body-guard.sh	lr_review=0	lr_review=1	tests/scripts/pr-body-guard
+b5-review-line-read-from-comments	scripts/pr-body-guard.sh	lr_review=1; break; }; done <<< "$VISIBLE"	lr_review=1; break; }; done <<< "$TEXT"	tests/scripts/pr-body-guard
+b5-review-line-anywhere-on-a-line	scripts/pr-body-guard.sh	[[ $line == "REVIEW: mutating change"* ]]	[[ $line == *"REVIEW: mutating change"* ]]	tests/scripts/pr-body-guard
+b5-deletion-not-mutating	scripts/pr-body-guard.sh	D) lr_mutating+="${lr_path##*/} deleted; " ;;	D) ;;	tests/scripts/pr-body-guard
+b5-renames-detected	scripts/pr-body-guard.sh	--no-renames --name-status	--find-renames --name-status	tests/scripts/pr-body-guard
+b5-superseded-by-ignored	scripts/pr-body-guard.sh	if (nsup[1] != "" && nsup[1] != osup[1]) { print "retired (superseded_by: " nsup[1] ")"; exit }	<EMPTY>	tests/scripts/pr-body-guard
+b5-lost-body-line-ignored	scripts/pr-body-guard.sh	for (b in obody) if (nbody[b] < obody[b]) { print "lost a body line"; exit }	<EMPTY>	tests/scripts/pr-body-guard
+b5-frontmatter-ignored	scripts/pr-body-guard.sh	if (nfm[e] < ofm[e]) { print "changed frontmatter " (kv[1] == "" ? "line" : kv[1]); exit }	<EMPTY>	tests/scripts/pr-body-guard
+b5-globs-counted-as-evidence	scripts/pr-body-guard.sh	additive["priority"]; additive["kind"]; additive["kind_reason"]	additive["priority"]; additive["kind"]; additive["kind_reason"]; additive["globs"]	tests/scripts/pr-body-guard
+b5-derived-from-counted-as-mutating	scripts/pr-body-guard.sh	additive["derived_from"]; additive["evidence_count"]; additive["last_validated"]	additive["evidence_count"]; additive["last_validated"]	tests/scripts/pr-body-guard
+b5-unreadable-diff-passes	scripts/pr-body-guard.sh	  || die "B5 cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"	  || lr_base="$BASE"	tests/scripts/pr-body-guard
+b5-missing-line-passes	scripts/pr-body-guard.sh	fail B5 "learned rules merged, retired, expired or pruned	pass B5 "learned rules merged, retired, expired or pruned	tests/scripts/pr-body-guard

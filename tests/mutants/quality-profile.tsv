@@ -6,7 +6,7 @@ no-line-not-a-miss	scripts/quality-profile.sh	if [ -z "${TSEEN[$t:$id]+x}" ] || 
 earlier-phase-wins	scripts/quality-profile.sh	[ "$key" -ge "${TKEY[$t:$id]}" ]	[ "$key" -le "${TKEY[$t:$id]}" ]	tests/scripts/quality-profile
 no-not-applied	scripts/quality-profile.sh	elif [ "$nt" -gt 0 ] && [ "$misses" -eq 0 ]; then	elif false; then	tests/scripts/quality-profile
 attested-not-hollow	scripts/quality-profile.sh	      state=hollow note="no attestation record yet"	      :	tests/scripts/quality-profile
-scheduled-not-hollow	scripts/quality-profile.sh	        nightly|weekly|release) state=hollow note="no scheduled readings file yet" ;;	        never) state=hollow ;;	tests/scripts/quality-profile
+scheduled-not-hollow	scripts/quality-profile.sh	        nightly|weekly) sched_state "$id" ;;	        never) sched_state "$id" ;;	tests/scripts/quality-profile
 distance-rounded	scripts/quality-profile.sh	int(x * 100 + 1e-9) / 100	x	tests/scripts/quality-profile
 lower-formula	scripts/quality-profile.sh	x = (t == 0) ? 0 : t / m	x = (t == 0) ? 0 : (t + 1) / (m + 1)	tests/scripts/quality-profile
 higher-formula	scripts/quality-profile.sh	x = (t == 0) ? 1 : m / t	x = (t == 0) ? 1 : t / m	tests/scripts/quality-profile

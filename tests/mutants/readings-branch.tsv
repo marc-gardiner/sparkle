@@ -1,0 +1,49 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b item 1b (docs/quality-programme-design.md § 46): each break switches off one rule of the scheduled readings: the record step's append, refusals and push retry, the profile's --as-of and staleness, QT11 narrowed, the scheduled workflow and its --check, the verdict step's date, and the registry's stale_after block (Q10)
+rec-old-date-accepted	scripts/readings-record.sh	      [[ ! "$DATE" < "$RL_DATE" ]] \	      true \	tests/scripts/readings-record
+rec-two-lines-accepted	scripts/readings-record.sh	  [ -z "${LINE_OF[$first]+x}" ] || die "two lines	  true || die "two lines	tests/scripts/readings-record
+rec-missing-line-accepted	scripts/readings-record.sh	  [ -n "${LINE_OF[$id]+x}" ] || die "no evidence line	  true || die "no evidence line	tests/scripts/readings-record
+rec-shape-not-checked	scripts/readings-record.sh	  readings_evidence_split "$l" || die "the line for $first	  true || die "the line for $first	tests/scripts/readings-record
+rec-no-retry	scripts/readings-record.sh	while [ "$tries" -lt 5 ]; do	while [ "$tries" -lt 1 ]; do	tests/scripts/readings-record
+rec-force-push	scripts/readings-record.sh	if git push --quiet origin "$new:$REF"	if git push --quiet --force origin "$new:$REF"	tests/scripts/readings-record
+rec-not-orphan	scripts/readings-record.sh	    git commit-tree "$tree" -m "readings:	    git commit-tree "$tree" -p "$COMMIT" -m "readings:	tests/scripts/readings-record
+rec-advise-turns-red	scripts/readings-record.sh	  if [ "$RL_MODE" = enforce ]; then	  if true; then	tests/scripts/readings-record
+rec-not-covered-green	scripts/readings-record.sh	    case "$RL_RES" in fail|"not covered — "*) ex=1 ;; esac	    case "$RL_RES" in fail) ex=1 ;; esac	tests/scripts/readings-record
+rec-no-origin-ok	scripts/readings-record.sh	git remote get-url origin > /dev/null 2>&1 || die "no origin remote	true || die "no origin remote	tests/scripts/readings-record
+rec-override-flag	scripts/readings-record.sh	    --date|--run|--from)	    --date|--run|--from|--force)	tests/scripts/readings-record
+lib-day-of-month-unchecked	scripts/lib/readings.sh	  [ "$d" -le "$dim" ]	  [ "$d" -le 31 ]	tests/scripts/readings-record
+lib-run-id-anything	scripts/lib/readings.sh	readings_run_ok() { [[ "$1" =~ ^[A-Za-z0-9._-]{1,64}$ ]]; }	readings_run_ok() { [[ "$1" =~ ^.{1,64}$ ]]; }	tests/scripts/readings-record
+lib-commit-anything	scripts/lib/readings.sh	[[ "$RL_COMMIT" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]	[[ "$RL_COMMIT" =~ ^.+$ ]]	tests/scripts/readings-branch
+lib-five-fields-ok	scripts/lib/readings.sh	  if [ "${#f[@]}" -ne 6 ]; then	  if [ "${#f[@]}" -lt 5 ]; then	tests/scripts/readings-record
+lib-stale-days-unit	scripts/lib/readings.sh	    if [[ "$v" =~ ^([1-9][0-9]{0,3})\ (days|releases)$ ]]; then	    if [[ "$v" =~ ^([1-9][0-9]{0,3})\ (days|releases)$ ]] && false; then	tests/scripts/readings-branch
+prof-no-as-of-ok	scripts/quality-profile.sh	  [ -n "$AS_OF" ] || die "--as-of <YYYY-MM-DD> is needed	  true || die "--as-of <YYYY-MM-DD> is needed	tests/scripts/readings-branch
+prof-bad-as-of-ok	scripts/quality-profile.sh	[ -z "$AS_OF" ] || readings_date_ok "$AS_OF" || die	[ -z "$AS_OF" ] || true || die	tests/scripts/readings-branch
+prof-future-lines-counted	scripts/quality-profile.sh	      [[ "$RL_DATE" > "$AS_OF" ]] && continue	<EMPTY>	tests/scripts/readings-branch
+prof-never-stale	scripts/quality-profile.sh	  if [ "$age" -gt "$lim" ]; then	  if false; then	tests/scripts/readings-branch
+prof-stale-a-day-early	scripts/quality-profile.sh	  if [ "$age" -gt "$lim" ]; then	  if [ "$age" -ge "$lim" ]; then	tests/scripts/readings-branch
+prof-limit-not-from-registry	scripts/quality-profile.sh	  lim="${lim%%$'\t'*}"	  lim=99	tests/scripts/readings-branch
+prof-not-covered-is-a-reading	scripts/quality-profile.sh	        pass|fail) SREAL[$id]=	        *) SREAL[$id]=	tests/scripts/readings-branch
+prof-reading-not-measured	scripts/quality-profile.sh	      SANY=1	      :	tests/scripts/readings-branch
+prof-wrong-id-line-read	scripts/quality-profile.sh	      if [ "$RL_ID" != "$id" ]; then	      if false; then	tests/scripts/readings-branch
+prof-bad-line-skipped	scripts/quality-profile.sh	      if ! readings_split "$l"; then	      if ! readings_split "$l"; then continue; fi; if false; then	tests/scripts/readings-branch
+prof-release-not-hollow	scripts/quality-profile.sh	        release) state=hollow note="no release reading	        never) state=hollow note="no release reading	tests/scripts/readings-branch
+prof-no-branch-note	scripts/quality-profile.sh	    if [ -z "$RID" ]; then SNOTE[$id]="no $READINGS_BRANCH branch"; continue; fi	    if [ -z "$RID" ]; then SNOTE[$id]="no reading"; continue; fi	tests/scripts/readings-branch
+qt11-gone	scripts/quality-topology-check.sh	if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then	if false; then	tests/scripts/readings-branch
+qt11-no-file-ok	scripts/quality-topology-check.sh	    if [ ! -f "$wf" ]; then	    if false; then	tests/scripts/readings-branch
+qt11-check-not-asked	scripts/quality-topology-check.sh	    elif [ "$ci_rc" != 0 ]; then	    elif false; then	tests/scripts/readings-branch
+qt11-per-phase-ok	scripts/quality-topology-check.sh	      nightly|weekly) ;;	      nightly|weekly|per-phase) ;;	tests/scripts/readings-branch
+sched-not-taken	scripts/quality-ci.sh	  sched_take "$id" "$mode" "$cad" && continue	<EMPTY>	tests/scripts/readings-branch
+sched-no-runs-lines	scripts/quality-ci.sh	  while IFS= read -r l; do printf '#   runs: %s\n' "$l"; done <<< "${SC_RUNS[$cad]}"	<EMPTY>	tests/scripts/readings-branch
+sched-wider-permission	scripts/quality-ci.sh	  contents: write	  contents: write-all	tests/scripts/readings-branch
+qc10-ignored	scripts/quality-ci.sh	    [ "$got" != "$want" ] || continue	    continue	tests/scripts/readings-branch
+qc1-sched-missing-ok	scripts/quality-ci.sh	      fail "QC1 files     $f not found:	      true "QC1 files     $f not found:	tests/scripts/readings-branch
+qc1-sched-stray-ok	scripts/quality-ci.sh	      [ ! -f "$f" ] || fail "QC1 files     $f: no enforce or advise	      [ ! -f "$f" ] || true "QC1 files     $f: no enforce or advise	tests/scripts/readings-branch
+qc1-other-cadence-ok	scripts/quality-ci.sh	  fail "QC1 files     $g: Sparkle generates no file	  true "QC1 files     $g: Sparkle generates no file	tests/scripts/readings-branch
+qc8-as-of-unchecked	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not pass --as-of	      || true "QC8 verdict   the sparkle-verdict job does not pass --as-of	tests/scripts/readings-branch
+gen-verdict-no-as-of	scripts/quality-ci.sh	--base "\$BASE_REF" --as-of "\$(date -u +%Y-%m-%d)"	--base "\$BASE_REF"	tests/scripts/readings-branch
+verdict-as-of-optional	scripts/quality-ci-verdict.sh	[ -n "$REF" ] && [ -n "$BASE" ] && [ -n "$AS_OF" ] || die "$USAGE"	[ -n "$REF" ] && [ -n "$BASE" ] || die "$USAGE"	tests/scripts/quality-ci-verdict
+verdict-bad-as-of-ok	scripts/quality-ci-verdict.sh	readings_date_ok "$AS_OF" || die "--as-of	true || die "--as-of	tests/scripts/quality-ci-verdict
+verdict-as-of-not-passed	scripts/quality-ci-verdict.sh	--quality "$BASE_QUALITY" --as-of "$AS_OF"	--quality "$BASE_QUALITY"	tests/scripts/quality-ci-verdict
+q10-no-block-ok	scripts/quality-registry-check.sh	    NONE) fail "Q10 stale    no	    NONE) true "Q10 stale    no	tests/scripts/readings-branch
+q10-unit-unchecked	scripts/quality-registry-check.sh	      [[ "$c" =~ ^[1-9][0-9]{0,3}\ $unit$ ]] || fail "Q10 stale	      true || fail "Q10 stale	tests/scripts/readings-branch
+q10-missing-row-ok	scripts/quality-registry-check.sh	    fail "Q10 stale    the stale_after block has no $cad row"	    true "Q10 stale    the stale_after block has no $cad row"	tests/scripts/readings-branch
+q10-other-cadence-ok	scripts/quality-registry-check.sh	        *) fail "Q10 stale    line $a: '$b' — only	        *) true "Q10 stale    line $a: '$b' — only	tests/scripts/readings-branch

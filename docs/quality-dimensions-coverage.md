@@ -123,7 +123,7 @@ Family names follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html
 | Structure and drift | ◐ | Architecture-compliance check, plus `structure-scan.sh` (advisory, no gate) | — |
 | Code smells | ◐ | Dead code and magic numbers, “Major” not “Blocker” | — |
 | Testability | ◐ | TDD forces it. Nothing measures it | — |
-| Documentation accuracy | ◐ | Sparkle docs and C4 are verified. The project's own user docs are not | — |
+| Documentation accuracy | ◐ | Sparkle docs and C4 are verified. Since 19.23.0 the per-phase reading is `doc-accuracy.sh`: paths, links, anchors and package scripts in the project's README, CONTRIBUTING and `docs/` that the change leaves unresolved (`docs/quality-programme-design.md` § 44). Whether the prose still matches the code is judged only on API work | Phase 82, 91 |
 | Tech debt and dependency freshness | ◐ | Upgrade recommendations | — |
 | Naming and glossary consistency | ● | `glossary-lint.sh` | shipped |
 | Team comprehension | ✕ | Learner Loop is design only | Phase 71 |

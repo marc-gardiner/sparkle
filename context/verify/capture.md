@@ -1,18 +1,21 @@
 # Verify — the capture
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/verify.md` as the last step of every verify
-run (`e2e.md` Step 8, `entry-point.md` Step 6), and on its own when the task's verify was
+run (`e2e.md` Step 9, `entry-point.md` Step 6), and on its own when the task's verify was
 dropped with a reason. It writes one short record of how the task went, so learning does not
 depend on someone remembering to run `/sparkle:reflect` after the details have gone cold
 (ROADMAP.md Phase 101).
 
-The record has three parts, in this order of trust:
+The record has two parts, in this order of trust:
 
 1. **Numbers** — printed by `scripts/capture-facts.sh` from records that already exist.
    Pasted unchanged.
 2. **Questions** — the ones `agents/reflection-agent.md` asks that feed learned rules and
    structural observations, answered from those records.
-3. **Satisfaction** — what the human says. Nothing in the logs can say it for them.
+
+It asks the human nothing. It used to ask for a 1-5 rating of how the task felt; nothing read
+the answer, so the question was removed (ROADMAP.md Phase 66 keeps the idea, for when something
+reads it).
 
 It is not a reflection. `/sparkle:reflect` stays as the optional deeper look; this is the
 short version that always happens.
@@ -52,14 +55,15 @@ only, not the whole file:
 
 | Heading in the capture | Format and test, from `reflection-agent.md` | Source here |
 |---|---|---|
-| `### Guardrail Misses` | § Guardrail Misses & Root-Cause Analysis, and the Sparkle Corrections table | each Guard & Recovery Log entry: what the agent got wrong, the systemic cause, the route (`propose a check` when the cause is a missing or too-weak check, else `edit a prose rule`), and the exact file + section to correct |
+| `### Sparkle Corrections` | § Guardrail Misses & Root-Cause Analysis, and the Sparkle Corrections table | the Guard & Recovery Log entries, read for their cause: one row per cause with its route (`propose a check` when the cause is a missing or too-weak check, else `edit a prose rule`), the exact file + section, the root cause and the correction. Do not list the entries themselves: `/sparkle:close` lists each one from the record (`scripts/sparkle-findings.sh`) |
 | `### Extractable Learnings` | § Extractable Learnings — the one-line `- **[category]** ([scope])[ high-stakes]: directive` format. At most 3. | a root cause from an iteration log, a surviving mutant, a verify finding |
 | `### Technical Debt & Future Work` | § Technical Debt & Future Work — every item names a **future cost**, not a smell. At most 3. | a surviving mutant, a `deliberately_not_tested` entry, a Major finding |
 
 Two rules that keep this honest:
 
 - **Each item names its source** in brackets at the end: `[iter-log batch-2-iter-3]`,
-  `[mutant a.py:3]`, `[finding E2E-MAJ-01]`. An item with no source is dropped.
+  `[mutant a.py:3]`, `[finding E2E-MAJ-01]`, `[guard-log phase 2]`. An item with no source is
+  dropped.
 - **An empty answer is a good answer.** Write `None — <why>` (for example `None — the guard
   passed every phase first try`). Do not invent a lesson to fill the heading. A capture that
   is mostly `None` on a clean task is correct.
@@ -67,20 +71,7 @@ Two rules that keep this honest:
 `/sparkle:close` reads the last two headings the same way it reads a reflection's, so the
 format has to match.
 
-## Step 3: The satisfaction question
-
-Ask the human once, in one message, and wait:
-
-```
-One question before this closes out (skip it by saying "skip"):
-  1-5, did <slug> feel like flow or overhead?  And where did it drag, if it did?
-```
-
-Record the number and their words as given. `skip`, or no answer, is recorded as
-`not given`. Do not infer a rating from the logs or the tone of the session, and do not ask
-twice.
-
-## Step 4: Write and commit
+## Step 3: Write and commit
 
 Write `.sparkle/reflection/<slug>-capture.md` in the task's worktree (or checkout):
 
@@ -96,7 +87,7 @@ Write `.sparkle/reflection/<slug>-capture.md` in the task's worktree (or checkou
 
 ## Questions
 
-### Guardrail Misses
+### Sparkle Corrections
 <table, or "None — …">
 
 ### Extractable Learnings
@@ -104,10 +95,6 @@ Write `.sparkle/reflection/<slug>-capture.md` in the task's worktree (or checkou
 
 ### Technical Debt & Future Work
 <up to 3, or "None — …">
-
-## Satisfaction
-**Rating**: <1-5 | not given>
-**Flow or overhead, and where**: <their words | not given>
 ```
 
 Commit it on the task's branch with the message `capture: <slug>`. Do NOT push; pushing

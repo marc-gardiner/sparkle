@@ -32,6 +32,10 @@
 #   Q7 shared   no checker path is listed by two dimensions
 #   Q8 fallback at most one entry claims `fallback: true`
 #   Q9 enforce  a dimension enforced by default names at least one checker
+#   Q10 stale   the `stale_after:` block names how old a scheduled reading may be, once each for
+#               nightly and weekly (`<n> days`) and release (`<n> releases`), n a whole number
+#               from 1, and nothing else (scripts/lib/readings.sh reads it for the profile;
+#               docs/quality-programme-design.md § 46)
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = PASS, 1 = FAIL, 2 = usage/error.
@@ -222,6 +226,32 @@ fi
 if [ "${#FALLBACKS[@]}" -gt 1 ]; then
   fail "Q8 fallback  ${#FALLBACKS[@]} entries claim to be the fallback: ${FALLBACKS[*]} — only one may"
 fi
+
+# Q10: how old a scheduled reading may be (§ 46). Its own block, read by the readings library,
+# so the profile and this check read it one way.
+# shellcheck source=lib/readings.sh
+. "$SCRIPT_DIR/lib/readings.sh"
+declare -A STALE_AT=()
+while IFS=$'	' read -r kind a b c; do
+  case "$kind" in
+    NONE) fail "Q10 stale    no 'stale_after:' block — it says how old a nightly, weekly or release reading may be" ;;
+    BAD) fail "Q10 stale    line $a: cannot read '$b' (expected '  <cadence>: <n> days' or '  release: <n> releases')" ;;
+    S)
+      case "$b" in
+        nightly|weekly) unit=days ;;
+        release) unit=releases ;;
+        *) fail "Q10 stale    line $a: '$b' — only nightly, weekly and release readings are kept on a schedule"; continue ;;
+      esac
+      if [ -n "${STALE_AT[$b]+x}" ]; then fail "Q10 stale    $b appears twice (lines ${STALE_AT[$b]} and $a)"; continue; fi
+      STALE_AT[$b]="$a"
+      [[ "$c" =~ ^[1-9][0-9]{0,3}\ $unit$ ]] || fail "Q10 stale    $b: '$c' — write it as '<n> $unit', n a whole number from 1" ;;
+  esac
+done < <(readings_stale_rows "$REGISTRY")
+for cad in nightly weekly release; do
+  if [ -z "${STALE_AT[$cad]+x}" ] && [ "${#STALE_AT[@]}" -gt 0 ]; then
+    fail "Q10 stale    the stale_after block has no $cad row"
+  fi
+done
 
 # --- report -----------------------------------------------------------------
 
