@@ -34,13 +34,14 @@ below after the fact.
 **Reads:**
 - The Discovery probe's `ECOSYSTEM ===` section (`manifest:` lines) — whether any package
   manifest exists at all.
-- `scripts/licence-scan.sh --sources` — the SBOMs to build, one per ecosystem the repo holds.
+- `scripts/licence-scan.sh --sources` — the SBOMs to build, one per folder that holds an
+  ecosystem's manifest.
 - `.sparkle/product.md` and `.sparkle/architecture.md` — not required, but scanned for an
   existing roadmap item that names a not-yet-adopted dependency (feeds `future_arms`, § 3.5).
 
 **Creates:**
-- `.sparkle/.local/learning/sbom/` — one SBOM per ecosystem (and per .NET project), generated,
-  never hand-edited.
+- `.sparkle/.local/learning/sbom/` — one SBOM per folder of each ecosystem (and per .NET
+  project), generated, never hand-edited.
 - `.sparkle/.local/learning/toolchain.yaml` — from `templates/toolchain-template.yaml`.
 - `.sparkle/.local/learning/skill-map.yaml` — from `templates/skill-map-template.yaml`.
 - `.sparkle/.local/learning/log/` and `.sparkle/.local/learning/digest/` — created empty
@@ -74,7 +75,7 @@ what this project is actually built from (an SBOM), not a hand-written list —
 that /sparkle:spec, /sparkle:build, and /sparkle:reflect can use later to spot
 which arms a task touches and suggest a hands-on phase.
 
-This step is entirely local: it writes generated SBOMs (one per ecosystem), a
+This step is entirely local: it writes generated SBOMs (one per project folder), a
 short hand-kept toolchain file, and the first skill map to
 .sparkle/.local/learning/ — gitignored, never shared, never read by an agent.
 
@@ -120,15 +121,36 @@ matches the Node row; what that row's `npm sbom` reads from a Bun project has no
 (`*.csproj` is every C# project file, `packages.*.lock.json` every per-project lockfile),
 anywhere in the repo; every other name is a literal file name.
 
-**One SBOM per ecosystem, and .NET's per project.** `scripts/licence-scan.sh --sources <repo>`
+**One SBOM per folder, and .NET's per project.** `scripts/licence-scan.sh --sources <repo>`
 lists the SBOMs a repo needs, from this table and the files the repo holds (tracked, or
-untracked and not ignored): one `build: <ecosystem> <folder> — <name>` line per ecosystem, run in
-the one folder that holds its manifests, and for .NET one `build: dotnet <file> — <name>` line
-per project file and `packages.config`, since its tool reads one file ([CycloneDX .NET
-README](https://github.com/CycloneDX/cyclonedx-dotnet): "The path to a .sln, .slnf, .slnx,
-.csproj, .fsproj, .vbproj, .xsproj, or packages.config file"). It prints `cannot build:
-<ecosystem>: <why>` for an ecosystem it cannot list: Bun, manifests of one ecosystem in more
-than one folder, or a lockfile with no manifest (`docs/quality-programme-design.md` § 42).
+untracked and not ignored): one `build: <ecosystem> <folder> — <name>` line per folder that holds
+a manifest of that ecosystem, the tool run in that folder (`.` is the repo root), and for .NET
+one `build: dotnet <file> — <name>` line per project file and `packages.config`, since its tool
+reads one file ([CycloneDX .NET README](https://github.com/CycloneDX/cyclonedx-dotnet): "The
+path to a .sln, .slnf, .slnx, .csproj, .fsproj, .vbproj, .xsproj, or packages.config file").
+The name mirrors the folder, so no two folders write the same file:
+
+| Manifest | SBOM name |
+|---|---|
+| `package.json` (repo root) | `node.cdx.json` |
+| `e2e/package.json` | `node/e2e.cdx.json` |
+| `docs/requirements.txt` | `python/docs.cdx.json` |
+| `src/Api/Api.csproj` | `dotnet/src/Api/Api.csproj.cdx.json` |
+
+A lockfile adds no folder: one in a folder with no manifest of its ecosystem gets no SBOM of its
+own (its change is still a dependency change). A manifest in an ignored or deleted folder gets
+none either. `cannot build: <ecosystem>: <why>` is printed for an ecosystem it cannot list: Bun,
+or lockfiles with no manifest anywhere (`docs/quality-programme-design.md` § 42).
+
+**npm workspaces.** A workspace root and each member folder get an SBOM each. npm's docs do not
+say whether `npm sbom` at a workspace root lists its members' packages: the [`npm sbom`
+page](https://docs.npmjs.com/cli/v11/commands/npm-sbom) says only that it lists "the
+dependencies for the current project", and documents the `workspace` and `workspaces` configs.
+Nothing here relies on either answer: a package that two SBOMs of one ecosystem both list is
+counted once. Run in a member's folder, npm treats that member as the workspace in scope: "if
+your current directory is in a workspace, the `workspace` configuration is implicitly set, and
+`prefix` is set to the root workspace" ([npm workspaces
+docs](https://docs.npmjs.com/cli/v11/using-npm/workspaces)).
 
 **This table is read by more than this step.** `build-verifier-agent` builds licence-compliance's
 SBOMs with the same Tool and Run columns, one per `build:` line `licence-scan.sh --needs-sbom`
@@ -160,10 +182,10 @@ optional step.
 
 For each `build:` line, run the tool's command from the table above, in the folder the line
 names (for .NET, on the file it names). Write (or move) the result to
-`.sparkle/.local/learning/sbom/<name>`, `<name>` being the one the line gives, creating the
-directory tree first.
+`.sparkle/.local/learning/sbom/<name>`, `<name>` being the one the line gives (`node/e2e.cdx.json`
+for an `e2e/` folder), creating the directory tree first.
 
-If a command errors, print the error and leave that ecosystem out, as for a missing tool.
+If a command errors, print the error and leave that folder out, as for a missing tool.
 
 ### Toolchain Interview (a handful of entries)
 
@@ -275,7 +297,7 @@ after declining it, re-run `/sparkle:ignite` (that section re-offers it as long 
 | SBOM tool not installed, user declines install | Leave that ecosystem out; with none left, skip the rest of this file and write nothing |
 | SBOM generation command errors | Print the error and leave that ecosystem out, as above |
 | Gradle project (`build.gradle`) | Print the one-time plugin snippet and skip; no auto-edit of `build.gradle` |
-| Several ecosystems | One SBOM each (one per project for .NET), as `licence-scan.sh --sources` lists; the skill map pools their direct components |
+| Several ecosystems, or one ecosystem in several folders | One SBOM per folder (one per project for .NET), as `licence-scan.sh --sources` lists; the skill map pools their direct components |
 | An ecosystem with no SBOM (`cannot build:`, a declined tool, a failed command) | Left out, and named in the summary; the rest still build |
 | User declines the skill-map proposal (`n`) | Discard; `skill-map.yaml` is not written, so `/sparkle:ignite`'s next re-run offers this step again |
 | `product.md`/`architecture.md` missing or has no roadmap hints | `future_arms: {}` — never fabricated |

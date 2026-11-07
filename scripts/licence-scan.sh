@@ -8,18 +8,20 @@
 #
 #   standard: "allow-list: MIT, Apache-2.0, BSD-3-Clause; except left-pad@1.3.0 — vendored, MIT text in repo"
 #
-# The licences come from CycloneDX JSON SBOMs under <repo>/.sparkle/.local/licence/, one per
-# ecosystem the repo holds, which build-verifier-agent writes at Step 7 with the tool
-# context/ignite/sbom-init.md's table names for that ecosystem. An ecosystem is a row of that
-# table, named by the id in its Ecosystem column; it is in the repo when any file its first two
-# columns name is on disk, tracked or untracked and not ignored. Its SBOM is <id>.cdx.json,
-# built in the one folder that holds its manifests. .NET's tool reads one file
+# The licences come from CycloneDX JSON SBOMs under <repo>/.sparkle/.local/licence/, which
+# build-verifier-agent writes at Step 7 with the tool context/ignite/sbom-init.md's table names
+# for each ecosystem. An ecosystem is a row of that table, named by the id in its Ecosystem
+# column; it is in the repo when any file its first two columns name is on disk, tracked or
+# untracked and not ignored. Each folder that holds a manifest of it gets its own SBOM, built in
+# that folder: <id>.cdx.json for the repo root, <id>/<folder>.cdx.json for any other folder
+# (node/e2e.cdx.json for e2e/package.json). .NET's tool reads one file
 # (https://github.com/CycloneDX/cyclonedx-dotnet), so .NET has one SBOM per project file and per
-# packages.config, at dotnet/<that file's path>.cdx.json. `--sources` lists them.
+# packages.config, at dotnet/<that file's path>.cdx.json. `--sources` lists them. A manifest in an
+# ignored folder, or one deleted, builds no SBOM, and an SBOM left over from it is not read.
 #
 # Every entry of an SBOM's `components`, nested ones included, is a dependency;
 # metadata.component, the project itself, is not. The same component in two SBOMs of one
-# ecosystem is counted once. A component's `licenses` is
+# ecosystem is counted once (an npm workspace root's SBOM may list its members' packages too). A component's `licenses` is
 # either one SPDX expression or a list of licences (https://cyclonedx.org/docs/1.6/json/,
 # components[].licenses). The rules (SPDX 2.3.1 Annex D,
 # https://spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions/):
@@ -39,10 +41,11 @@
 # pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 40).
 #
 # Fail closed (§ 42): an ecosystem the scan could not read is never a pass for the repo. That is
-# an ecosystem with no SBOM tool (Bun), manifests in more than one folder, a missing SBOM, one
-# older than a changed dependency file (of any ecosystem: every SBOM is rebuilt at each
-# dependency change), one that is not CycloneDX, or SBOMs that list no component. Any of these
-# makes the whole reading `not covered`, naming each and what was read.
+# an ecosystem with no SBOM tool (Bun), lockfiles and no manifest, or for any one folder a
+# missing SBOM, one older than a changed dependency file (of any ecosystem: every SBOM is rebuilt
+# at each dependency change), or one that is not CycloneDX; or SBOMs that list no component. Any
+# of these makes the whole reading `not covered`, naming each ecosystem and folder and what was
+# read.
 #
 # Usage:
 #   licence-scan.sh [--quality <quality.md>] <repo>
@@ -64,7 +67,7 @@
 #       Exit 0 either way.
 #   licence-scan.sh --sources <repo>
 #       One `build: <ecosystem> <folder or file> — <name>` line per SBOM the repo needs (the
-#       folder to run the tool in, or for .NET the file to give it), and one
+#       folder to run the tool in, `.` for the repo root, or for .NET the file to give it), and one
 #       `cannot build: <ecosystem>: <why>` line per ecosystem no SBOM can be built for. Read by
 #       ignite's Learner Loop (context/ignite/sbom-init.md). Exit 0.
 #   --quality is the project's quality.md, as scripts/quality-evidence.sh takes it (left out:
@@ -110,16 +113,18 @@ done < <({ git -C "$ROOT" diff -z --name-only HEAD 2>/dev/null
 
 joined() { local IFS=,; printf '%s' "$*" | sed 's/,/, /g'; }
 
-# --- the SBOMs the repo needs, one per ecosystem (§ 42) ---------------------------------
+# --- the SBOMs the repo needs, one per folder of an ecosystem (§ 42) ---------------------
 # plan_sources -- SRC_ECO, SRC_FROM (the folder the tool runs in, or .NET's file), SRC_NAME (the
 # SBOM's name under SBOM_DIR) and SRC_LABEL per SBOM; GAPS, each ecosystem no SBOM can be built for.
+# A lockfile adds no folder: one in a folder with no manifest of its ecosystem builds nothing (it
+# is still a dependency change), and an ecosystem with lockfiles only is a GAP.
 plan_sources() {
   local f i j eco nc d n seen
   local -a files=() fecos=() fkinds=() mine=() dirs=()
   while IFS= read -r -d '' f; do
     [ -n "$f" ] && [ -f "$ROOT/$f" ] && licence_eco_of "$f" || continue
     files+=("$f") fecos+=("$LE") fkinds+=("$LK")
-  done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard 2>/dev/null | sort -zu)
+  done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard 2>/dev/null | LC_ALL=C sort -zu)
   SRC_ECO=() SRC_FROM=() SRC_NAME=() SRC_LABEL=() GAPS=()
   for i in "${!LIC_ECOS[@]}"; do
     eco="${LIC_ECOS[i]}" nc="${LIC_ECO_NC[i]}" mine=() dirs=()
@@ -129,7 +134,9 @@ plan_sources() {
       [ "${fkinds[j]}" = M ] || continue
       d="${files[j]%/*}"; [ "$d" != "${files[j]}" ] || d=.
       seen=0; for f in ${dirs[@]+"${dirs[@]}"}; do [ "$f" = "$d" ] && seen=1; done
-      [ "$seen" = 1 ] || dirs+=("$d")
+      [ "$seen" = 1 ] && continue
+      # The repo root first, then the other folders in path order.
+      if [ "$d" = . ]; then dirs=(. ${dirs[@]+"${dirs[@]}"}); else dirs+=("$d"); fi
     done
     [ "${#mine[@]}" -gt 0 ] || continue
     if [ -n "$nc" ]; then GAPS+=("$eco: $nc ($(joined "${mine[@]}"))"); continue; fi
@@ -143,11 +150,14 @@ plan_sources() {
       [ "$n" -gt 0 ] || GAPS+=("dotnet: no project file or packages.config to build an SBOM from")
       continue
     fi
-    case "${#dirs[@]}" in
-      0) GAPS+=("$eco: no manifest to build an SBOM from, only $(joined "${mine[@]}")") ;;
-      1) SRC_ECO+=("$eco") SRC_FROM+=("${dirs[0]}") SRC_NAME+=("$eco.cdx.json") SRC_LABEL+=("$eco") ;;
-      *) GAPS+=("$eco: manifests in ${#dirs[@]} folders ($(joined "${dirs[@]}")), and one SBOM per ecosystem reads one") ;;
-    esac
+    [ "${#dirs[@]}" -gt 0 ] || { GAPS+=("$eco: no manifest to build an SBOM from, only $(joined "${mine[@]}")"); continue; }
+    # One SBOM per folder that holds a manifest: the repo root's is <eco>.cdx.json, any other
+    # folder's mirrors its path under <eco>/, so no two folders share a file.
+    for d in "${dirs[@]}"; do
+      SRC_ECO+=("$eco") SRC_FROM+=("$d")
+      if [ "$d" = . ]; then SRC_NAME+=("$eco.cdx.json") SRC_LABEL+=("$eco")
+      else SRC_NAME+=("$eco/$d.cdx.json") SRC_LABEL+=("$eco $d"); fi
+    done
   done
 }
 

@@ -105,8 +105,9 @@ Learner Loop (`context/ignite/sbom-init.md`) is unaffected.
 
 **1. Regenerate the SBOMs.** Re-run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/licence-scan.sh --sources .`
 and, for each `build:` line, the tool `context/ignite/sbom-init.md § Pick the Ecosystem and SBOM Tool`
-names for that ecosystem, overwriting `.sparkle/.local/learning/sbom/<name>`. If any tool is
-missing or any command errors, report `Learner Loop: SBOM refresh skipped (<ecosystem>: <reason>)`
+names for that ecosystem, run in the folder the line names, overwriting
+`.sparkle/.local/learning/sbom/<name>`. If any tool is missing or any command errors, report
+`Learner Loop: SBOM refresh skipped (<ecosystem> <folder or file>: <reason>)`
 in the refresh summary and stop here — leave `skill-map.yaml` untouched rather than diffing
 against a stale or partial set of SBOMs.
 
