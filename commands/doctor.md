@@ -270,8 +270,9 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh
 
 ### C18: generated CI drift
 
-Checks the CI file Sparkle generates from the topology (ROADMAP.md Phase 87, Wave 3b; the
-design record's sections 17 and 18, `docs/quality-programme-design.md`).
+Checks the CI files Sparkle generates from the topology: the per-pr file, and a nightly or weekly
+one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
+`docs/quality-programme-design.md`).
 
 - Use Glob for `.github/workflows/sparkle-quality-*.yml`. None → **ℹ INFO**, `no generated CI
   yet — /sparkle:ignite offers it`. No file is not drift: ignite writes it only after a human
@@ -282,13 +283,15 @@ design record's sections 17 and 18, `docs/quality-programme-design.md`).
   ```
   - Exit 0 → **GREEN**.
   - Exit 1 → **YELLOW**: the pull request's CI no longer matches the topology, but no Sparkle
-    command reads the file. Name each `FAIL` line's code (QC1-QC9); fix: `regenerate it —
+    command reads the file. Name each `FAIL` line's code (QC1-QC10); fix: `regenerate it —
     bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh` with `--test`, `--build`, `--lint` (and
     `--setup`) set to the commands Step 7 uses, from the Test Execution Strategy section of
     `standards.md` and the Development Commands section of `technology.md`.
     For a QC3 (hand edit), add: `the regenerated file drops the hand edit; move it into the
     topology or those commands first`. For a QC9 (the file pins an older Sparkle, as after an
-    upgrade), add: `the regenerated file pins this Sparkle's release tag`.
+    upgrade), add: `the regenerated file pins this Sparkle's release tag`. For a QC10 (a
+    scheduled file differs from what this Sparkle writes), add: `QT11 refuses enforce on its
+    dimensions until it is regenerated`.
   - Exit 2 → **YELLOW**, `could not run the CI check — <its message>`.
 
 ---

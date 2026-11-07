@@ -3467,15 +3467,16 @@ Precondition: Wave 2.
 
 - [ ] **Flake detection (was Phase 63).** `nightly`, because it re-runs the suite many times. It
       sits beside `build-verifier-agent` or in a script gate, not in the adversarial agent. Its
-      other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). **Waits for
-      Wave 3b item 1b** (order agreed 2026-11-06: the dependency audit first, then 1b, then flake
-      detection).
+      other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). Wave 3b item
+      1b is done (19.27.0, § 45), so it is next (order agreed 2026-11-06: the dependency audit,
+      then 1b, then flake detection): its runner goes in `scripts/quality-ci.sh`'s
+      `scheduled_runner`, and its readings on the `sparkle-readings` branch.
 - [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
       shrinking": the TODO/FIXME count and the files over the size limit, read as a trend. Its
       first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`
       (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
-      dimension's checker today; the trend adds its own. It waits for Wave 3b item 1b, which
-      gives a nightly reading a home.
+      dimension's checker today; the trend adds its own. A nightly reading has a home since
+      19.27.0 (§ 45), the `sparkle-readings` branch.
 - [ ] **Scout's G16 still reads `quality.md` from the working tree.** `scripts/scout-graph-check.sh`
       G16 checks `<root>/.sparkle/quality.md`, so a task branch that switches a dimension off in
       its own copy is checked against that copy. Same hole as the budget, another file
@@ -3491,32 +3492,16 @@ and carries the topology hash; `--check` is its validator (QC1-QC7). 1c is done 
 `/sparkle:ignite` runs the script, with Step 7's commands, every time its topology step runs,
 and writes the workflow only after a human says yes (§ 18). Drift and parity are done
 (18.17.0, § 19): `/sparkle:doctor` C18 runs `--check`, and the verifier lists the workflow
-`run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only).
+`run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only). 1b is done (19.27.0,
+§ 45): a generated nightly or weekly workflow runs each scheduled dimension a script can run and
+appends its reading to the orphan `sparkle-readings` branch, the profile reads it against
+`--as-of`, and QT11 allows `enforce` once that workflow exists and passes `--check`.
 
-- [ ] **1b. A job per dimension, a file per cadence. Deferred (Marc, 2026-11-05).** 28
-      dimensions have a CI cadence (10 `per-pr`, 5 `nightly`, 1 `weekly`, 12 `release`), all
-      default to `off`, and only one, `accessibility`, has any checker (the e2e walker agent
-      and `context/wcag-criteria.md`), so 1b would build CI machinery with nothing to run. The
-      generated file keeps its "not covered" lines. **Reopen when** the first CI-cadence
-      dimension gets a script checker, and design 1b against that checker
-      (`docs/quality-programme-design.md` § 17). **That condition is met (19.17.0, § 38):**
-      `scripts/dependency-audit.sh` reads supply-chain and tech-debt-freshness, both `nightly`,
-      from one OSV-Scanner run, and prints their evidence lines without storing them. 1b decides
-      where a scheduled reading is kept (§ 9: a readings file on the metadata branch) and how
-      the profile reads it; until then QT11 refuses `enforce` on a scheduled dimension, and 1b
-      removes QT11 when it lands. The plan, when it reopens: one job per
-      `enforce` or `advise` dimension at a CI cadence, each calling the same script or project
-      command the build already runs; the "not covered" lines go. First settle how a checker
-      runs from CI: Sparkle at the pinned version on the runner (settled 2026-11-06: a second
-      `actions/checkout` at the release tag, with the `SPARKLE_TOKEN` secret, as the verdict job
-      does, `docs/quality-programme-design.md` § 34), each script's arguments from
-      the pull request or the schedule, an agent or lens through a model. One file per cadence
-      (`sparkle-quality-<cadence>.yml`), with its trigger; an `advise` job never fails the run.
-      QC1 and QC6 then expect jobs. Scheduled runs use the
-      [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
-      which runs on the default branch only and is turned off after 60 days without activity in
-      a public repo, so a nightly job on a quiet repo has to allow for that. A failed scheduled
-      run reports where Wave 0 decided (§ 8: a GitHub issue per failing dimension).
+- [ ] **1d. Report a failed scheduled run where Wave 0 decided** (§ 8: a GitHub issue per
+      failing dimension). 1b (19.27.0, `docs/quality-programme-design.md` § 45) made the scheduled
+      workflow exit red when an enforced reading fails or is not covered, and stores every
+      reading on the `sparkle-readings` branch; it opens no issue, which needs `issues: write`
+      beside the workflow's `contents: write`.
 
 ### Wave 3c — The sparkle profile (was Phase 92)
 

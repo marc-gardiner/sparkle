@@ -19,6 +19,7 @@ SP=$(mktemp -d "$TEST_TMP/sparkle.XXXXXX")
 mkdir -p "$SP/scripts/lib"
 cp "$REPO_ROOT/scripts/quality-ci-verdict.sh" "$SP/scripts/"
 cp "$REPO_ROOT/scripts/lib/metadata-branch.sh" "$SP/scripts/lib/"
+cp "$REPO_ROOT/scripts/lib/readings.sh" "$SP/scripts/lib/"
 cat > "$SP/scripts/quality-profile.sh" <<'EOF'
 printf 'profile:'; printf ' %s' "$@"; printf '\n'
 exit "${STUB_EXIT:-0}"
@@ -54,8 +55,10 @@ runner() {
   git -C "$PR" branch -qD pr main
 }
 
-# run_v <args>... -- run the script from the PR clone's root.
-run_v() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" 2>&1); STATUS=$?; }
+# run_v <args>... -- run the script from the PR clone's root, with the run's date as the
+# generated step passes it (§ 45). run_v_bare passes only what it is given.
+run_v() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
+run_v_bare() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" 2>&1); STATUS=$?; }
 
 main_id() { git -C "$UP" rev-parse main; }
 
@@ -140,6 +143,30 @@ t "task file: only the pull request's own changes count, not what moved on the b
   expect_out "--task .sparkle/tasks/mine.md"
 
 # ---------------------------------------------------------------------------
+# --as-of: the run's date, required and passed on (docs/quality-programme-design.md § 45)
+# ---------------------------------------------------------------------------
+
+t "as-of: without --as-of the step cannot run, rather than read a clock"
+  new_pr; runner
+  run_v_bare --ref main --base main
+  expect_exit 2
+  expect_out "usage:"
+  expect_out "--as-of <YYYY-MM-DD>"
+
+t "as-of: a date that is not real is refused"
+  new_pr; runner
+  run_v_bare --ref main --base main --as-of 2026-02-30
+  expect_exit 2
+  expect_out "is not a real date"
+
+t "as-of control: the date is printed and handed to the profile as given"
+  new_pr; runner
+  run_v --ref main --base main
+  expect_exit 0
+  expect_out "as of 2026-11-07, the run's UTC date"
+  expect_out "--verdict --as-of 2026-11-07"
+
+# ---------------------------------------------------------------------------
 # The metadata branch, and the verdict's exit code
 # ---------------------------------------------------------------------------
 
@@ -154,12 +181,12 @@ t "metadata branch: a metadata branch other than the base is read from origin"
 
 t "exit: the verdict's 1 is the step's 1"
   new_pr; runner
-  OUTPUT=$(cd "$PR" && STUB_EXIT=1 bash "$VERDICT" --ref main --base main 2>&1); STATUS=$?
+  OUTPUT=$(cd "$PR" && STUB_EXIT=1 bash "$VERDICT" --ref main --base main --as-of 2026-11-07 2>&1); STATUS=$?
   expect_exit 1
 
 t "exit: the verdict's 2 is the step's 2"
   new_pr; runner
-  OUTPUT=$(cd "$PR" && STUB_EXIT=2 bash "$VERDICT" --ref main --base main 2>&1); STATUS=$?
+  OUTPUT=$(cd "$PR" && STUB_EXIT=2 bash "$VERDICT" --ref main --base main --as-of 2026-11-07 2>&1); STATUS=$?
   expect_exit 2
 
 # ---------------------------------------------------------------------------
@@ -168,6 +195,6 @@ t "exit: the verdict's 2 is the step's 2"
 
 t "real profile: the commit id it is given as --ref is one quality-profile.sh accepts"
   new_pr; pr_commit src/app.js; runner
-  OUTPUT=$(cd "$PR" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" --ref main --base main 2>&1); STATUS=$?
+  OUTPUT=$(cd "$PR" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" --ref main --base main --as-of 2026-11-07 2>&1); STATUS=$?
   [ "$STATUS" != 2 ] && _ok || _no "quality-profile.sh could not run (exit 2)" "$OUTPUT"
   expect_out "quality-profile:"

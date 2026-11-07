@@ -468,6 +468,9 @@ flowchart LR
     Eff --> Ev["quality-evidence.sh<br/>one evidence line per dimension per phase"]
     Eff --> CI["quality-ci.sh<br/>.github/workflows/sparkle-quality-per-pr.yml"]
     CI --> CIV["sparkle-verdict job<br/>Sparkle at its release tag runs --verdict"]
+    CI --> Sched["sparkle-quality-nightly.yml / -weekly.yml<br/>the scheduled checker, then readings-record.sh"]
+    Sched --> RB["sparkle-readings branch<br/>readings/&lt;id&gt;.tsv, orphan, append-only"]
+    RB --> Prof
 
     Lens --> C7["commit-guard.sh C7<br/>every lens was sent"]
     Lens --> C8["commit-guard.sh C8<br/>the report agrees with itself"]
