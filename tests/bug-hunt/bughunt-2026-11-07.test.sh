@@ -377,10 +377,9 @@ mk_unstaged_leak() {
   printf 'key = "%s"\n' "$FAKE_AWS_KEY" > "$ULR/leak.txt"
 }
 
-t "BUG-276 control: 'git commit -am x' over a tracked file holding a credential is blocked"
-  mk_unstaged_leak
-  git -C "$ULR" add leak.txt && git -C "$ULR" commit -qm "clean first" --no-verify 2>/dev/null
-  printf 'key2 = "%s"\n' "$FAKE_AWS_KEY" >> "$ULR/.baseline"
+t "BUG-276 control: 'git commit -am x' over a tracked file now holding a credential is blocked"
+  ULR=$(mk_repo uleak)
+  printf 'key = "%s"\n' "$FAKE_AWS_KEY" >> "$ULR/.baseline"   # .baseline is tracked by mk_repo
   run_hook "$SSG" "git commit -am x" "$ULR"
   expect_exit 2
 
@@ -395,5 +394,59 @@ t "BUG-276: 'git add -A; git commit -m x' with a credential in an untracked file
 if ! bug_gate BUG-276; then
   mk_unstaged_leak
   run_hook "$SSG" "git add -A; git commit -m x" "$ULR"
+  expect_exit 2
+fi
+
+# ---------------------------------------------------------------------------
+# BUG-277  hooks/protected-branch-guard.sh pull_can_merge() (~lines 318-359) and judge()
+#
+# On a protected branch the hook blocks `git merge --ff-only feature/x`: a fast-forward
+# is still a merge that lands another branch's commits. But for `git pull` it asks only
+# "can this create a merge COMMIT?" (BUG-108). `--ff-only`, `--rebase`, or a source that
+# happens to fast-forward all answer no, whatever the source is. So
+# `git pull --ff-only origin feature/x` on main -- fetch, then exactly the merge --ff-only
+# the hook blocks -- lands feature/x on main, and so does a plain
+# `git pull origin feature/x` when main has nothing of its own. The allowance exists for
+# "get latest" (pulling the branch's own upstream); it should not cover another branch.
+# ---------------------------------------------------------------------------
+
+# mk_pull_main -- an upstream whose feature/x is one commit ahead of main, and a clone on
+# main with main protected. Sets PLC.
+mk_pull_main() {
+  local up
+  up=$(mk_repo pullup)
+  git -C "$up" branch -qM main
+  git -C "$up" checkout -qb feature/x
+  printf 'feature\n' > "$up/f.txt"; git -C "$up" add -A; git -C "$up" commit -qm feature
+  git -C "$up" checkout -q main
+  PLC=$(mktemp -d "$TEST_TMP/plc.XXXXXX")
+  git clone -q -c core.autocrlf=false "$up" "$PLC"
+  git -C "$PLC" config user.email t@example.invalid; git -C "$PLC" config user.name t
+  mkdir -p "$PLC/.sparkle"
+  printf 'metadata_branch: main\nprotected_branches: [main]\n' > "$PLC/.sparkle/sparkle-config.md"
+  git -C "$PLC" fetch -q origin
+}
+
+t "BUG-277 control: 'git merge --ff-only origin/feature/x' on protected main is blocked"
+  mk_pull_main
+  run_hook "$PBG" "git merge --ff-only origin/feature/x" "$PLC"
+  expect_exit 2
+
+t "BUG-277 control: 'git pull --ff-only' of main's own upstream is allowed (get latest)"
+  mk_pull_main
+  run_hook "$PBG" "git pull --ff-only" "$PLC"
+  expect_exit 0
+
+t "BUG-277: 'git pull --ff-only origin feature/x' on protected main is blocked"
+if ! bug_gate BUG-277; then
+  mk_pull_main
+  run_hook "$PBG" "git pull --ff-only origin feature/x" "$PLC"
+  expect_exit 2
+fi
+
+t "BUG-277: 'git pull origin feature/x' that would fast-forward protected main is blocked"
+if ! bug_gate BUG-277; then
+  mk_pull_main
+  run_hook "$PBG" "git pull origin feature/x" "$PLC"
   expect_exit 2
 fi
