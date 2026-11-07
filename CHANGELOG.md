@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tests run on Windows in CI.** Until now CI ran only on Linux, which is how 25 Windows
+  failures once piled up unseen (6.0.4). A new `.github/workflows/tests-windows.yml` runs on
+  `windows-latest`, under Git for Windows' bash. Every pull request runs a subset: the test
+  harness, the hooks, the four test files whose areas broke on Windows before, and pytest. The
+  whole suite, about 3 hours under Git Bash, runs on Windows only when started by hand
+  (`gh workflow run tests-windows.yml`), split into four jobs that run at once; no schedule,
+  because Windows minutes cost more than Linux ones on a private repository. A separate file
+  from `tests.yml`, so the full run does not re-run the Linux jobs and the Windows workflow can
+  be switched off on its own. `tests/README.md` § Platforms says what each covers. CI only; no
+  shipped file changes. ROADMAP.md Phase 104.
+
 - **A `shellcheck` gate in CI.** A second job in `.github/workflows/tests.yml` runs
   `shellcheck -S warning` over every tracked `.sh` file, using the copy preinstalled on
   `ubuntu-latest`. Every current finding is fixed or marked on its own line with a reason;
