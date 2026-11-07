@@ -3800,8 +3800,8 @@ The classes, most common first:
   Two were wrong (project MCP servers live in `.mcp.json`; there is no `/plugin update`), and
   a test on 2.1.317 showed `plugin enable` reports success for a plugin that is not installed.
 
-So the check worth building first is names and stamps (the next two items); counts are better
-dropped from prose than checked.
+So the checks worth building first were names and stamps (both shipped in 19.29.0); counts are
+better dropped from prose than checked.
 
 - [ ] **Leftovers in shipped files** (they need a version bump, so the docs PR left them):
       `commands/spec.md:8,126` ("a `full` task"); `agents/e2e-spec-writer-agent.md:13` (says the
@@ -3816,13 +3816,6 @@ dropped from prose than checked.
       today's four stages; whether `tools/context-status-line` needs WSL or works under Git Bash;
       the Story Complete guide's build diagram numbering its boxes 1–8 instead of the real steps;
       the Claude Code claims no fetched page supported (listed in the docs PR).
-- [ ] **Generate a copy rather than check it.** `scripts/command-table-check.sh` now fails when
-      `CLAUDE.md`'s command table drifts from the commands' frontmatter; `README.md`'s table and
-      typed counts are still unchecked. Either generate them (Phase 49's generator) or extend the
-      check; do it once.
-- [ ] **Version-stamp check.** A doc that says "covers X.Y.Z" must equal `plugin.json` when a
-      version is released. This turns the stored preference "a major bump gets a full docs pass"
-      into a failing check instead of a memory.
 - [ ] **Reuse Phase 39 for citations.** Run its staleness check over `docs/` as well as
       `ROADMAP.md`; do not build a second one.
 - [ ] **Spike: run `agnix` over this repo.** It is a linter for agent configuration files
@@ -3834,8 +3827,11 @@ dropped from prose than checked.
 - [ ] **Say what is deliberately out of scope.** Prose quality (Phases 26 and 44 own that). The
       docs of projects Sparkle builds (Phase 87).
 
+Done in 19.29.0: the command-table check reads all three tables and the version-stamp check
+(see `CHANGELOG.md`).
+
 **Open decisions.** D1: does the check run in `.github/workflows/tests.yml`, or only in
-`/sparkle:doctor`. D2: who fixes a flagged claim, the author of the change that made it stale or
+`/sparkle:doctor` (the two checks 19.29.0 shipped run in CI, through their tests). D2: who fixes a flagged claim, the author of the change that made it stale or
 a periodic sweep.
 
 ---

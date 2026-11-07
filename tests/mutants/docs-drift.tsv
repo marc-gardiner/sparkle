@@ -1,0 +1,19 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of the Phase 94 docs-drift checks: scripts/command-table-check.sh reading three tables, and scripts/version-stamp-check.sh.
+# not-a-repo-passes is two rows: the git grep exit check alone is a backstop the rev-parse check already covers, so it is broken together with it.
+readme-not-checked	scripts/command-table-check.sh	DOCS=(CLAUDE.md README.md templates/CLAUDE-template.md)	DOCS=(CLAUDE.md templates/CLAUDE-template.md)	tests/scripts/command-table-check
+template-not-checked	scripts/command-table-check.sh	DOCS=(CLAUDE.md README.md templates/CLAUDE-template.md)	DOCS=(CLAUDE.md README.md)	tests/scripts/command-table-check
+only-level-two-commands-heading	scripts/command-table-check.sh	/^#+ Commands[ ]*$/ { on = 1; next }	/^## Commands[ ]*$/ { on = 1; next }	tests/scripts/command-table-check
+purpose-keeps-trailing-space	scripts/command-table-check.sh	purpose = $3; sub(/^ +/, "", purpose); sub(/ +$/, "", purpose)	purpose = $3; sub(/^ +/, "", purpose)	tests/scripts/command-table-check
+subcommand-row-read-as-command	scripts/command-table-check.sh	if [ "${name#* }" != "$name" ]; then	if false; then	tests/scripts/command-table-check
+subcommand-base-never-checked	scripts/command-table-check.sh	[ -n "${DESC[$base]+x}" ] || report	true || report	tests/scripts/command-table-check
+rows-seen-shared-across-tables	scripts/command-table-check.sh	local -A SEEN=()	declare -gA SEEN	tests/scripts/command-table-check
+stamp-compared-by-prefix	scripts/version-stamp-check.sh	if [ "$found" != "$VERSION" ]; then	if [ "${found:0:4}" != "${VERSION:0:4}" ]; then	tests/scripts/version-stamp-check
+stamp-never-compared	scripts/version-stamp-check.sh	if [ "$found" != "$VERSION" ]; then	if false; then	tests/scripts/version-stamp-check
+changelog-roadmap-scanned	scripts/version-stamp-check.sh	-- '*.md' '*.html' ':!CHANGELOG.md' ':!ROADMAP.md')	-- '*.md' '*.html')	tests/scripts/version-stamp-check
+html-not-scanned	scripts/version-stamp-check.sh	-- '*.md' '*.html' ':!CHANGELOG.md'	-- '*.md' ':!CHANGELOG.md'	tests/scripts/version-stamp-check
+untracked-files-read	scripts/version-stamp-check.sh	grep -I -n -o -E	grep --untracked -I -n -o -E	tests/scripts/version-stamp-check
+v-prefix-kept	scripts/version-stamp-check.sh	found=${found#v}	found=$found	tests/scripts/version-stamp-check
+no-version-passes	scripts/version-stamp-check.sh	[ -n "$VERSION" ] ||	true ||	tests/scripts/version-stamp-check
+one-line-manifest-unread	scripts/version-stamp-check.sh	sed -n 's/.*"version"	sed -n 's/^[[:space:]]*"version"	tests/scripts/version-stamp-check
+not-a-repo-passes	scripts/version-stamp-check.sh	git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 ||	true ||	tests/scripts/version-stamp-check
+not-a-repo-passes	scripts/version-stamp-check.sh	[ "$rc" -le 1 ] ||	true ||	tests/scripts/version-stamp-check
