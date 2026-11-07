@@ -1,0 +1,598 @@
+#!/usr/bin/env bash
+# documentation-accuracy's reading: how many references in the project's docs do not resolve,
+# after this change (ROADMAP.md Phase 87 Wave 4; docs/quality-programme-design.md § 42). The
+# project-side twin of scripts/reference-guard.sh, which checks Sparkle's own prose.
+#
+# THE DOCS. Markdown (.md, .markdown) the repo tracks or would track (untracked, not ignored):
+#   - a README or CONTRIBUTING file in any directory (a monorepo's packages have their own)
+#   - every Markdown file under a top-level docs/ or doc/ directory: the project's guides
+# Left out: .sparkle/ (Sparkle's own task files and roadmap name planned and finished paths by
+# design), anything under a node_modules/ or vendor/ directory (someone else's docs), and every
+# other Markdown file. CLAUDE.md is left out on purpose: Sparkle's template writes it, and it
+# names plugin paths (${CLAUDE_PLUGIN_ROOT}/...) and placeholders that are not in the project.
+# CHANGELOG and ROADMAP files at the root are left out as reference-guard leaves Sparkle's out:
+# naming paths that are gone or not built yet is their job.
+#
+# THE PHASE. What changed between <base> (default HEAD) and the working tree, tracked or
+# untracked, as scripts/quality-evidence.sh reads a phase before it is committed:
+#   - a doc the change added or edited is checked whole: every reference in it must resolve
+#   - a doc the change did not touch is checked only for the references the change broke: one
+#     that does not resolve now and did at <base>. That is how a doc goes stale: a file it
+#     names is deleted or renamed (the old path is gone either way), a heading
+#     it links to is reworded, a package.json script it names is removed. A reference that was
+#     already broken at <base> is not this change's doing; it is counted on a `not counted:`
+#     line and not in the reading.
+#
+# THE REFERENCES. Read outside fenced code blocks unless said otherwise.
+#   link     a Markdown link or image target, [t](x) or ![a](x), or a reference definition
+#            [id]: x. Relative to the doc's own directory; a leading / is relative to the repo
+#            root, as GitHub resolves it ("Links starting with / will be relative to the
+#            repository root",
+#            https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#relative-links).
+#            A query (?x) is dropped and %XX is decoded.
+#   anchor   the #fragment of a link to a Markdown file (or to the doc itself). It must equal
+#            a heading's anchor or an HTML id= / name= in that file. Heading anchors follow
+#            GitHub's rule on the same page (#section-links): lower case, spaces to hyphens,
+#            other punctuation removed, markup removed, and a duplicate heading gets -1, -2...
+#            The fragment is compared exactly, after %XX decoding. A fragment on a link to any
+#            other kind of file (src/a.py#L10) is not checked; its path is.
+#   path     an inline code span that is one path: no spaces, only letters, digits and
+#            . _ - @ + * /, at least one /, not starting with / or ~. Relative to the repo root
+#            or to the doc's directory, either. A trailing :<line> or #L<line> is dropped, and a
+#            * matches as a glob. A span that starts ./ or ../ is always a path; any other
+#            counts only when its first segment exists, now or at <base>, at the repo root or
+#            beside the doc. So `text/html` or `origin/main` is not read as a path, and a
+#            typo in a path's first segment is not caught.
+#   command  in an inline code span with a space in it, or on a line of a fenced block tagged
+#            bash, sh, shell, console, zsh, terminal or nothing. A line is split at && || ; and |, a leading
+#            $ % or > prompt and VAR=value assignments are dropped, and a `cd <dir>` earlier on
+#            the line (or in the block) adds <dir> as a place to look. The shapes:
+#              npm run <script>, npm run-script <script>   a key of "scripts" in a package.json
+#                ("This runs an arbitrary command from a package's "scripts" object",
+#                https://docs.npmjs.com/cli/v10/commands/npm-run-script)
+#              pnpm run <script>, pnpm run-script <script>  the same ("Runs a script defined in
+#                the package's manifest file", https://pnpm.io/cli/run)
+#                The package.json is the doc's directory's, or a parent's up to the root, or a
+#                cd target's. With a workspace option (-w, --workspace, --workspaces, -ws,
+#                --prefix, -C, --dir, --filter, -F, -r, --recursive) any package.json in the
+#                repo will do. `npm run` with no script name lists scripts: not a reference.
+#              bash <file>, sh <file>   the first argument after options is "the name of a file
+#                containing shell commands"
+#                (https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html);
+#                `-c` means no file
+#              python <file>, python3 <file>   "a filesystem path (absolute or relative)
+#                referring to either a Python file, a directory containing a __main__.py file,
+#                or a zipfile" (https://docs.python.org/3/using/cmdline.html); -m and -c mean
+#                no file
+#              node <file>   the program entry point, "resolved as a relative path from the
+#                current working directory" and then as require() would
+#                (https://nodejs.org/api/cli.html#program-entry-point); -e, --eval, -p and
+#                --print mean no file. The file, or it with .js, .mjs or .cjs added, will do
+#              ./<file>, ../<file>   a command name with a slash runs that file
+#                (https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html,
+#                2.9.1.4)
+#            A file is looked for at the repo root, beside the doc, and under each cd target.
+#
+# NOT COVERED, and why:
+#   - External URLs (http:, https:, mailto:, any scheme, //host). Fetching them per phase is
+#     slow, flaky and needs the network. They are counted on the `not checked:` line, never as
+#     resolved and never as unresolved.
+#   - yarn run and bun run: both fall back to something other than a package.json script when
+#     no script matches (a binary, https://yarnpkg.com/cli/run; a file, a binary or a system
+#     command, https://bun.com/docs/cli/run), so a missing script is not a broken reference.
+#   - npm test, npm start, make targets, dotnet run, and any other command shape.
+#   - A placeholder (<x>, $X, ${X}, {x}, ~) in a command's argument: a template, not a name. It
+#     is counted on the `not checked:` line.
+#   - Paths in fenced code blocks (trees, sample output); commands there are read.
+#   - Bare URLs, autolinks and HTML href/src attributes.
+#   - Whether the prose still describes what the code does. That is a model's judgment: the
+#     documentation-accuracy lens (context/lenses/documentation-accuracy.md).
+#
+# FAIL CLOSED. Nothing it could not check counts as resolved:
+#   - A link target it cannot classify counts as unresolved, kind `unclassified`: a template
+#     ({{ x }}, <x>, $X), a machine path (C:/x), or a path that climbs out of the repo.
+#   - A package.json that is there and cannot be parsed resolves no script: the reference
+#     counts, and says so.
+#   - A doc in scope it cannot read, git failing, a <base> that is not a commit, or no jq when
+#     a script reference needs one: no reading at all, `docs: not covered — <why>`, exit 2.
+#
+# Usage:
+#   doc-accuracy.sh [--base <rev>] <repo>
+#     The last line is one of:
+#       docs: <N> unresolved reference(s) in <D> doc(s)   exit 0 when N is 0, else 1
+#       docs: skipped — <why>                             exit 0 (no doc in scope in the repo)
+#       docs: not covered — <why>                         exit 2
+#     Above it, one `unresolved: <doc>:<line>: <kind> <ref> — <why>` line per reference that
+#     counts, and the `docs_checked:`, `not checked:` and `not counted:` lines.
+#     --base: the commit the change is measured from. scripts/quality-evidence.sh leaves it
+#     out (HEAD: the phase is not committed yet); a per-PR run passes the PR's base.
+#
+# There is deliberately NO override flag, per scripts/commit-guard.sh.
+# Exit 2 on a usage error too, with no `docs:` line.
+
+set -uo pipefail
+
+die() { printf 'doc-accuracy: %s\n' "$1" >&2; exit 2; }
+nc() { printf 'docs: not covered — %s\n' "$1"; exit 2; }
+
+[ "${BASH_VERSINFO[0]:-0}" -ge 4 ] || die "needs bash 4 or later (this is bash ${BASH_VERSION:-unknown})"
+
+USAGE="usage: doc-accuracy.sh [--base <rev>] <repo>"
+BASE=HEAD ROOT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --base) [ $# -ge 2 ] && [ -n "$2" ] || die "--base takes a commit"; BASE="$2"; shift 2 ;;
+    -*) die "unknown flag '$1' — the only flag is --base; there is no override" ;;
+    *) [ -z "$ROOT" ] || die "one repo only — $USAGE"; ROOT="$1"; shift ;;
+  esac
+done
+[ -n "$ROOT" ] || die "$USAGE"
+[ -d "$ROOT" ] || die "not a directory: $ROOT"
+ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || nc "not a git repository: $ROOT"
+BASE_ID=$(git -C "$ROOT" rev-parse --verify -q "$BASE^{commit}" 2>/dev/null) ||
+  nc "the base '$BASE' is not a commit in this repository"
+
+# --- the docs ---------------------------------------------------------------------------
+in_scope() {
+  local p="$1" lc
+  case "/$p" in */.sparkle/*|*/node_modules/*|*/vendor/*) return 1 ;; esac
+  lc="${p##*/}"; lc="${lc,,}"
+  case "$lc" in *.md|*.markdown) ;; *) return 1 ;; esac
+  case "$lc" in readme.md|readme.markdown|contributing.md|contributing.markdown) return 0 ;; esac
+  case "$p" in docs/*|doc/*) return 0 ;; esac
+  return 1
+}
+
+LIST=$(mktemp "${TMPDIR:-/tmp}/doc-accuracy.XXXXXX") || die "cannot make a temp file"
+trap 'rm -f "$LIST" "$LIST".*' EXIT
+{ git -C "$ROOT" ls-files -z --cached && git -C "$ROOT" ls-files -z --others --exclude-standard; } > "$LIST.all" ||
+  nc "git ls-files failed in $ROOT"
+{ git -C "$ROOT" diff -z --name-only --no-renames "$BASE_ID" && git -C "$ROOT" ls-files -z --others --exclude-standard; } > "$LIST.changed" ||
+  nc "git diff against $BASE failed in $ROOT"
+
+DOCS=()
+declare -A CHANGED=() SEEN_DOC=()
+while IFS= read -r -d '' f; do
+  [ -n "$f" ] && CHANGED[$f]=1
+done < "$LIST.changed"
+while IFS= read -r -d '' f; do
+  [ -n "$f" ] && [ -z "${SEEN_DOC[$f]+x}" ] || continue
+  SEEN_DOC[$f]=1
+  in_scope "$f" && [ -f "$ROOT/$f" ] && DOCS+=("$f")
+done < "$LIST.all"
+
+if [ "${#DOCS[@]}" -eq 0 ]; then
+  echo "docs: skipped — no README, CONTRIBUTING or docs/ Markdown in the repo"
+  exit 0
+fi
+for f in "${DOCS[@]}"; do
+  [ -r "$ROOT/$f" ] || nc "could not read $f"
+done
+
+# --- extraction: one awk pass over every doc --------------------------------------------
+# Records, fields split by \037 (a tab is IFS white space: read would merge two empty fields):
+#   <doc> <line> <kind> <ref> <cd> <extra>
+#   L  a link target, raw          P  a code-span path
+#   S  a package script (extra: npm or pnpm, then `any` for a workspace option)
+#   F  a command's file (extra: sh, python, node or exec)
+#   X  a placeholder in a command (not checked)
+# shellcheck disable=SC2016  # an awk program, not a shell string
+EXTRACT_AWK='
+function emit(kind, ref, cd, extra) { printf "%s\037%d\037%s\037%s\037%s\037%s\n", FILENAME, FNR, kind, ref, cd, extra }
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+function unq(s) { if (s ~ /^".*"$/ || s ~ /^\047.*\047$/) s = substr(s, 2, length(s) - 2); return s }
+function placeholder(s) { return (s ~ /[<>${}~]/ || s ~ /^\//) }
+function indent(s) { return match(s, /[^ ]/) ? RSTART - 1 : length(s) }
+function links(s,   i, j, t) {
+  while ((i = index(s, "](")) > 0) {
+    s = substr(s, i + 2)
+    if (substr(s, 1, 1) == "<") {
+      j = index(s, ">"); if (!j) return
+      t = substr(s, 2, j - 2); s = substr(s, j + 1)
+    } else {
+      match(s, /^[^ \t)]*/); t = substr(s, 1, RLENGTH); s = substr(s, RLENGTH + 1)
+    }
+    if (t != "") emit("L", t, "", "")
+  }
+}
+# One command segment. Sets CD on `cd <dir>`; returns 1 when it emitted a command reference.
+function seg(s,   n, a, i, w, k, name, any, tool, file, skipnext) {
+  s = trim(s); sub(/^[$%>][ \t]+/, "", s)
+  n = split(s, a, /[ \t]+/)
+  i = 1; while (i <= n && a[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/) i++
+  if (i > n) return 0
+  w = unq(a[i])
+  if (w == "cd") { CD = (i + 1 <= n && !placeholder(unq(a[i + 1]))) ? unq(a[i + 1]) : ""; return 0 }
+  if ((w == "npm" || w == "pnpm") && (a[i + 1] == "run" || a[i + 1] == "run-script")) {
+    name = ""; any = ""
+    for (k = i + 2; k <= n; k++) {
+      if (a[k] == "--") break
+      if (a[k] ~ /^-/) {
+        if (a[k] ~ /^(-w|--workspace|-C|--dir|--prefix|--filter|-F)$/) { any = "any"; k++; continue }
+        if (a[k] ~ /^(--workspace=|--dir=|--prefix=|--filter=)/ || a[k] ~ /^(-ws|--workspaces|-r|--recursive)$/) any = "any"
+        continue
+      }
+      if (name == "") name = unq(a[k])
+    }
+    if (name == "") return 0
+    if (placeholder(name)) { emit("X", name, "", ""); return 1 }
+    emit("S", name, CD, w (any != "" ? " any" : "")); return 1
+  }
+  tool = ""
+  if (w == "bash" || w == "sh") tool = "sh"
+  else if (w == "python" || w == "python3") tool = "python"
+  else if (w == "node") tool = "node"
+  else if (w ~ /^\.\.?\//) { file = w; tool = "exec" }
+  if (tool == "") return 0
+  if (tool != "exec") {
+    file = ""
+    for (k = i + 1; k <= n; k++) {
+      if (a[k] == "--") { file = (k + 1 <= n) ? unq(a[k + 1]) : ""; break }
+      if (a[k] ~ /^-/) {
+        if (tool == "sh" && a[k] ~ /^-[a-z]*c/) return 0
+        if (tool == "python" && a[k] ~ /^-(m|c)/) return 0
+        if (tool == "node" && a[k] ~ /^(-e|--eval|-p|--print)/) return 0
+        if (tool == "python" && a[k] ~ /^-(W|X)$/) k++
+        if (tool == "node" && a[k] ~ /^(-r|--require|--import|--loader|--experimental-loader)$/) k++
+        continue
+      }
+      file = unq(a[k]); break
+    }
+    if (file == "") return 0
+  }
+  if (placeholder(file)) { emit("X", file, "", ""); return 1 }
+  emit("F", file, CD, tool); return 1
+}
+# Every command segment on a line; 1 when any was a command reference.
+function commands(s,   n, parts, i, got) {
+  gsub(/&&|\|\||;|\|/, "\n", s)
+  n = split(s, parts, "\n"); got = 0
+  for (i = 1; i <= n; i++) if (seg(parts[i])) got = 1
+  return got
+}
+function span(s,   p) {
+  s = trim(s)
+  CD = ""
+  # A span with a space is a command line; one without is a path or nothing.
+  if (s ~ /[ \t]/) { commands(s); return }
+  # A trailing :<line> or #L<line> comes off first, then the rest must be one path.
+  p = s
+  sub(/#L[0-9].*$/, "", p)
+  sub(/:[0-9]+(-[0-9]+)?(:[0-9]+)?$/, "", p)
+  if (p !~ /^[A-Za-z0-9._@+*\/-]+$/ || index(p, "/") == 0 || p ~ /^\// || index(p, "//")) return
+  emit("P", p, "", "")
+}
+FNR == 1 { infence = 0; shell = 0 }
+{ sub(/\r$/, ""); line = $0 }
+infence {
+  t = line; sub(/^ */, "", t)
+  if (indent(line) < 4 && substr(t, 1, 3) == fch fch fch && t ~ /^(`+|~+)[ \t]*$/ && length(trim(t)) >= flen) { infence = 0; next }
+  if (shell) commands(line)
+  next
+}
+{
+  t = line; sub(/^ */, "", t)
+  if (indent(line) < 4 && (substr(t, 1, 3) == "```" || substr(t, 1, 3) == "~~~")) {
+    fch = substr(t, 1, 1); match(t, (fch == "`") ? "^`+" : "^~+"); flen = RLENGTH
+    lang = tolower(trim(substr(t, flen + 1))); sub(/[ \t{].*$/, "", lang)
+    infence = 1; CD = ""
+    shell = (lang == "" || lang == "bash" || lang == "sh" || lang == "shell" || lang == "console" || lang == "zsh" || lang == "terminal")
+    next
+  }
+}
+# A reference definition: [id]: target
+indent(line) < 4 && match(t, /^\[[^]]+\]:[ \t]*/) {
+  r = substr(t, RLENGTH + 1)
+  if (substr(r, 1, 1) == "<") { j = index(r, ">"); if (j) emit("L", substr(r, 2, j - 2), "", "") }
+  else { match(r, /^[^ \t]*/); if (RLENGTH > 0) emit("L", substr(r, 1, RLENGTH), "", "") }
+  next
+}
+{
+  # Code spans: split on backticks; even pieces are inside a span when a later backtick closes it.
+  n = split(line, piece, "`"); outside = ""
+  for (k = 1; k <= n; k++) {
+    if (k % 2 == 0 && k < n) { if (piece[k] != "") span(piece[k]) }
+    else outside = outside piece[k] " "
+  }
+  links(outside)
+}
+'
+
+# shellcheck disable=SC2016  # an awk program, not a shell string
+ANCHOR_AWK='
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+function indent(s) { return match(s, /[^ ]/) ? RSTART - 1 : length(s) }
+function slug(h,   P, out, i, c, t) {
+  while (match(h, /\[[^]]*\]\([^)]*\)/)) {
+    t = substr(h, RSTART, RLENGTH); sub(/\]\(.*$/, "", t); t = substr(t, 2)
+    h = substr(h, 1, RSTART - 1) t substr(h, RSTART + RLENGTH)
+  }
+  gsub(/<[^>]*>/, "", h)
+  h = tolower(trim(h))
+  P = "!\"#$%&\047()*+,./:;<=>?@[\\]^`{|}~"
+  out = ""
+  for (i = 1; i <= length(h); i++) {
+    c = substr(h, i, 1)
+    if (c == " ") { out = out "-"; continue }
+    if (c == "\t" || index(P, c)) continue
+    out = out c
+  }
+  if (seen[out]++) out = out "-" (seen[out] - 1)
+  print out
+}
+{ sub(/\r$/, ""); line = $0; t = line; sub(/^ */, "", t) }
+infence {
+  if (indent(line) < 4 && substr(t, 1, 3) == fch fch fch && t ~ /^(`+|~+)[ \t]*$/) infence = 0
+  next
+}
+indent(line) < 4 && (substr(t, 1, 3) == "```" || substr(t, 1, 3) == "~~~") { fch = substr(t, 1, 1); infence = 1; prev = ""; next }
+{
+  s = line
+  while (match(s, /(id|name)="[^"]+"/)) {
+    v = substr(s, RSTART, RLENGTH); sub(/^[a-z]+="/, "", v); sub(/"$/, "", v); print v
+    s = substr(s, RSTART + RLENGTH)
+  }
+}
+indent(line) < 4 && t ~ /^#+([ \t]|$)/ && match(t, /^#+/) && RLENGTH <= 6 {
+  h = substr(t, RLENGTH + 1); h = trim(h); sub(/[ \t]+#+$/, "", h); if (h ~ /^#+$/) h = ""
+  slug(h); prev = ""; next
+}
+prev != "" && indent(line) < 4 && (t ~ /^=+[ \t]*$/ || t ~ /^-+[ \t]*$/) { slug(prev); prev = ""; next }
+{ prev = (t == "" || t ~ /^([-*+>|#]|[0-9]+[.)])/ || indent(line) >= 4) ? "" : line }
+'
+
+( cd "$ROOT" && printf '%s\0' "${DOCS[@]}" | xargs -0 awk "$EXTRACT_AWK" ) > "$LIST.refs" ||
+  nc "the docs could not be read (awk failed)"
+
+# --- resolving ----------------------------------------------------------------------------
+# norm_path <path relative to the root, may hold . and ..> -- NP, the clean path ("" is the
+# root); 1 when it climbs out of the repo.
+norm_path() {
+  local part out=() IFS=/
+  local -a parts
+  read -ra parts <<< "$1"
+  for part in "${parts[@]}"; do
+    case "$part" in
+      ''|.) ;;
+      ..) [ "${#out[@]}" -gt 0 ] || return 1; out=("${out[@]:0:${#out[@]}-1}") ;;
+      *) out+=("$part") ;;
+    esac
+  done
+  NP="${out[*]}"
+  return 0
+}
+
+BASE_LIST_READ=0
+BASE_FILES=()
+# exists_at <now|base> <clean path> -- the path (file or directory, or a glob's match) is there.
+exists_at() {
+  local where="$1" p="$2" f
+  if [[ "$p" == *'*'* ]]; then
+    if [ "$where" = now ]; then
+      ( cd "$ROOT" || exit 1; shopt -s nullglob; # shellcheck disable=SC2206
+        m=($p); [ ${#m[@]} -gt 0 ] ); return
+    fi
+    if [ "$BASE_LIST_READ" = 0 ]; then
+      BASE_LIST_READ=1
+      while IFS= read -r f; do BASE_FILES+=("$f"); done < <(git -C "$ROOT" ls-tree -r --name-only "$BASE_ID" 2>/dev/null)
+    fi
+    for f in "${BASE_FILES[@]+"${BASE_FILES[@]}"}"; do
+      # shellcheck disable=SC2053  # the pattern is the point
+      [[ "$f" == $p ]] && return 0
+    done
+    return 1
+  fi
+  if [ "$where" = now ]; then [ -e "$ROOT/$p" ]; return; fi
+  git -C "$ROOT" cat-file -e "$BASE_ID:$p" 2>/dev/null
+}
+is_file_at() {
+  if [ "$1" = now ]; then [ -f "$ROOT/$2" ]; return; fi
+  [ "$(git -C "$ROOT" cat-file -t "$BASE_ID:$2" 2>/dev/null)" = blob ]
+}
+read_at() {
+  if [ "$1" = now ]; then cat "$ROOT/$2"; return; fi
+  git -C "$ROOT" show "$BASE_ID:$2"
+}
+
+declare -A ANCHORS=()
+# has_anchor <now|base> <markdown file> <fragment>
+has_anchor() {
+  local key="$1:$2"
+  if [ -z "${ANCHORS[$key]+x}" ]; then
+    ANCHORS[$key]=$'\n'"$(read_at "$1" "$2" 2>/dev/null | awk "$ANCHOR_AWK")"$'\n'
+  fi
+  [[ "${ANCHORS[$key]}" == *$'\n'"$3"$'\n'* ]]
+}
+
+decode() { printf '%b' "${1//%/\\x}"; }
+
+# Each resolver returns 0 resolved, 1 unresolved (WHY, KIND), 2 not checked (a URL or a
+# placeholder), 3 not a reference (a span that is not a path).
+WHY="" KIND=""
+TEMPLATE_RE='[{}<>$ ]'
+resolve_link() { # <where> <doc> <raw target>
+  local where="$1" doc="$2" t="$3" frag="" p dir target
+  KIND="link"
+  case "$t" in '<'*'>') t="${t#<}"; t="${t%>}" ;; esac
+  if [[ "$t" =~ ^[A-Za-z][A-Za-z0-9+.-]+: ]] || [[ "$t" == //* ]]; then return 2; fi
+  if [[ "$t" =~ ^[A-Za-z]: ]]; then KIND=unclassified; WHY="a machine path, not a path in the repository"; return 1; fi
+  if [[ "$t" =~ $TEMPLATE_RE ]]; then KIND=unclassified; WHY="a template or placeholder, not a path"; return 1; fi
+  if [[ "$t" == *'#'* ]]; then frag="${t#*#}"; t="${t%%#*}"; fi
+  p="${t%%\?*}"; p=$(decode "$p")
+  dir="${doc%/*}"; [ "$dir" = "$doc" ] && dir=""
+  if [ -z "$p" ]; then target="$doc"
+  else
+    if [[ "$p" == /* ]]; then norm_path "${p#/}" || { KIND=unclassified; WHY="climbs out of the repository"; return 1; }
+    else norm_path "$dir/$p" || { KIND=unclassified; WHY="climbs out of the repository"; return 1; }
+    fi
+    target="$NP"
+    exists_at "$where" "$target" || { WHY="no such file or directory: ${target:-.}"; return 1; }
+  fi
+  if [ -n "$frag" ]; then
+    case "${target,,}" in *.md|*.markdown) ;; *) return 0 ;; esac
+    is_file_at "$where" "$target" || return 0
+    frag=$(decode "$frag")
+    has_anchor "$where" "$target" "$frag" || { KIND=anchor; WHY="no heading or id '$frag' in $target"; return 1; }
+  fi
+  return 0
+}
+
+resolve_path() { # <where> <doc> <span path>
+  local where="$1" doc="$2" p="$3" dir first c ok=1
+  KIND="path"
+  dir="${doc%/*}"; [ "$dir" = "$doc" ] && dir=""
+  case "$p" in
+    ./*|../*) ;;
+    *)
+      # Only a span whose first segment is there (now or at the base, at the root or beside the
+      # doc) is read as a path.
+      first="${p%%/*}"
+      for c in "$first" ${dir:+"$dir/$first"}; do
+        if exists_at now "$c" || exists_at base "$c"; then ok=0; break; fi
+      done
+      [ "$ok" = 0 ] || return 3 ;;
+  esac
+  for c in "$p" ${dir:+"$dir/$p"}; do
+    case "$p" in ./*|../*) [ "$c" = "$p" ] && [ -n "$dir" ] && continue ;; esac
+    norm_path "$c" || continue
+    exists_at "$where" "$NP" && return 0
+  done
+  WHY="no such file or directory"
+  return 1
+}
+
+# places <doc> <cd> -- PLACES: the directories a command's file may be relative to, each once.
+places() {
+  local doc="$1" cd="$2" dir b c p
+  PLACES=()
+  dir="${doc%/*}"; [ "$dir" = "$doc" ] && dir=""
+  for b in "$dir" ""; do
+    for c in "$b" ${cd:+"$b/$cd"}; do
+      norm_path "$c" || continue
+      for p in "${PLACES[@]+"${PLACES[@]}"}"; do [ "$p" = "$NP" ] && continue 2; done
+      PLACES+=("$NP")
+    done
+  done
+}
+
+resolve_file() { # <where> <doc> <file> <cd> <tool>
+  local where="$1" doc="$2" f="$3" cd="$4" tool="$5" b ext
+  KIND="command"
+  places "$doc" "$cd"
+  for b in "${PLACES[@]}"; do
+    norm_path "$b/$f" || continue
+    exists_at "$where" "$NP" && return 0
+    if [ "$tool" = node ]; then
+      for ext in .js .mjs .cjs; do exists_at "$where" "$NP$ext" && return 0; done
+    fi
+  done
+  WHY="no such file: $f"
+  return 1
+}
+
+JQ_OK=""
+declare -A SCRIPTS=()
+# pkg_scripts <where> <package.json path> -- PK: its script names, one per line between
+# newlines; 1 when it is not there, 2 when it cannot be parsed.
+pkg_scripts() {
+  local key="$1:$2" out
+  if [ -z "${SCRIPTS[$key]+x}" ]; then
+    if ! is_file_at "$1" "$2"; then SCRIPTS[$key]=$'\001'
+    elif out=$(read_at "$1" "$2" 2>/dev/null | jq -r '(.scripts // {}) | keys[]' 2>/dev/null); then
+      SCRIPTS[$key]=$'\n'"$(printf '%s' "$out" | tr -d '\r')"$'\n'
+    else SCRIPTS[$key]=$'\002'
+    fi
+  fi
+  PK="${SCRIPTS[$key]}"
+  [ "$PK" = $'\001' ] && return 1
+  [ "$PK" = $'\002' ] && return 2
+  return 0
+}
+ALL_PKGS_READ=()
+declare -A ALL_PKGS_DONE=()
+resolve_script() { # <where> <doc> <name> <cd> <npm|pnpm [any]>
+  local where="$1" doc="$2" name="$3" cd="$4" extra="$5" b d pkg rc looked="" bad="" seen=$'\n'
+  local -a pkgs=()
+  KIND="command"
+  if [ -z "$JQ_OK" ]; then
+    if command -v jq >/dev/null 2>&1; then JQ_OK=1; else nc "jq not found, so package.json scripts could not be read"; fi
+  fi
+  if [[ "$extra" == *" any" ]]; then
+    if [ -z "${ALL_PKGS_DONE[$where]+x}" ]; then
+      ALL_PKGS_DONE[$where]=1
+      if [ "$where" = now ]; then
+        while IFS= read -r -d '' d; do
+          case "/$d" in */node_modules/*) continue ;; esac
+          case "$d" in package.json|*/package.json) [ -f "$ROOT/$d" ] && ALL_PKGS_READ+=("now:$d") ;; esac
+        done < "$LIST.all"
+      else
+        while IFS= read -r d; do
+          case "/$d" in */node_modules/*) continue ;; esac
+          case "$d" in package.json|*/package.json) ALL_PKGS_READ+=("base:$d") ;; esac
+        done < <(git -C "$ROOT" ls-tree -r --name-only "$BASE_ID" 2>/dev/null)
+      fi
+    fi
+    for d in "${ALL_PKGS_READ[@]+"${ALL_PKGS_READ[@]}"}"; do [ "${d%%:*}" = "$where" ] && pkgs+=("${d#*:}"); done
+  else
+    places "$doc" "$cd"
+    for b in "${PLACES[@]}"; do
+      d="$b"
+      while :; do
+        pkgs+=("${d:+$d/}package.json")
+        [ -n "$d" ] || break
+        case "$d" in */*) d="${d%/*}" ;; *) d="" ;; esac
+      done
+    done
+  fi
+  for pkg in "${pkgs[@]+"${pkgs[@]}"}"; do
+    [[ "$seen" == *$'\n'"$pkg"$'\n'* ]] && continue
+    seen+="$pkg"$'\n'
+    pkg_scripts "$where" "$pkg"; rc=$?
+    case "$rc" in
+      0) looked="${looked:+$looked, }$pkg"; [[ "$PK" == *$'\n'"$name"$'\n'* ]] && return 0 ;;
+      2) bad="${bad:+$bad, }$pkg" ;;
+    esac
+  done
+  if [ -n "$bad" ]; then WHY="no script '$name' found, and $bad could not be parsed"
+  elif [ -n "$looked" ]; then WHY="no script '$name' in $looked"
+  else WHY="no package.json beside the doc or above it"; fi
+  return 1
+}
+
+resolve() { # <where> <doc> <kind> <ref> <cd> <extra>
+  case "$3" in
+    L) resolve_link "$1" "$2" "$4" ;;
+    P) resolve_path "$1" "$2" "$4" ;;
+    F) resolve_file "$1" "$2" "$4" "$5" "$6" ;;
+    S) resolve_script "$1" "$2" "$4" "$5" "$6" ;;
+    X) return 2 ;;
+    *) KIND=unclassified; WHY="an unknown record kind '$3'"; return 1 ;;
+  esac
+}
+
+# --- the reading ----------------------------------------------------------------------------
+N=0 URLS=0 HOLES=0 OLD=0 NCH=0
+for f in "${DOCS[@]}"; do [ -n "${CHANGED[$f]+x}" ] && NCH=$((NCH + 1)); done
+while IFS=$'\037' read -r doc ln kind ref cd extra; do
+  [ -n "$doc" ] || continue
+  resolve now "$doc" "$kind" "$ref" "$cd" "$extra"; rc=$?
+  case "$rc" in
+    0|3) continue ;;
+    2) if [ "$kind" = X ]; then HOLES=$((HOLES + 1)); else URLS=$((URLS + 1)); fi; continue ;;
+  esac
+  k="$KIND" why="$WHY"
+  if [ -z "${CHANGED[$doc]+x}" ]; then
+    # A doc the change did not touch: count only what the change broke.
+    resolve base "$doc" "$kind" "$ref" "$cd" "$extra"
+    if [ $? -ne 0 ]; then OLD=$((OLD + 1)); continue; fi
+    why="$why (it resolved at $BASE)"
+  fi
+  N=$((N + 1))
+  printf 'unresolved: %s:%s: %s %s — %s\n' "$doc" "$ln" "$k" "$ref" "$why"
+done < "$LIST.refs"
+
+printf 'docs_checked: %s (%s changed, checked whole; the rest checked for references this change broke)\n' "${#DOCS[@]}" "$NCH"
+printf 'not checked: %s external URL(s) (not fetched per phase), %s placeholder(s)\n' "$URLS" "$HOLES"
+printf 'not counted: %s reference(s) already broken at %s, in docs this change did not touch\n' "$OLD" "$BASE"
+printf 'docs: %s unresolved reference(s) in %s doc(s)\n' "$N" "${#DOCS[@]}"
+[ "$N" -eq 0 ]

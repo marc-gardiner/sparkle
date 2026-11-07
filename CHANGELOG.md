@@ -123,6 +123,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.24.0] - 2026-11-07
+
+documentation-accuracy now has a reading a script takes on every phase: the paths, links,
+anchors and package scripts a project's README, CONTRIBUTING and `docs/` name, and which of them
+the change leaves broken. A deleted or renamed file that a README still names, a reworded heading
+another doc links to, or an `npm run` script that is gone now fails the dimension. Until now its
+only checker was a lens that loads on API work, so on most phases the line read `skipped`.
+
+### Added
+
+- **`scripts/doc-accuracy.sh`** (ROADMAP.md Phase 87 Wave 4; docs/quality-programme-design.md
+  § 42). The project-side twin of `scripts/reference-guard.sh`. It reads Markdown links and
+  images, reference definitions, anchors (GitHub's heading rule, HTML `id=`/`name=`), code spans
+  that are one path, and commands (`npm run`, `pnpm run`, `bash`, `sh`, `python`, `node`, `./x`)
+  in code spans and shell fenced blocks. A doc the change edited is checked whole; a doc it did
+  not touch only for references that resolved at the base and do not now, so an old break is not
+  blamed on this change. External URLs are never fetched: they are listed as not checked. A link
+  it cannot classify counts as unresolved; a doc it cannot read, a bad base or no jq gives
+  `docs: not covered`. `--base <rev>` measures a per-PR run from the PR's base.
+  `tests/scripts/doc-accuracy.test.sh`; `tests/mutants/doc-accuracy.tsv`.
+
+### Changed
+
+- **documentation-accuracy's evidence line is the script's count**, run by
+  `scripts/quality-evidence.sh` (`docs_reading`), not the lens's value on the standards report.
+  Its skipped and not-covered lines are copied; an exit code that disagrees with the count is not
+  covered. A dropped standards step does not skip it. The registry lists the script beside the
+  lens and moves `evidence` to `tier0`; `tests/quality/default-gates.tsv` pins it. The lens keeps
+  what a script cannot judge, whether the docs say what the code does (API work), and says how
+  the two halves split. Citation staleness (Phase 82), API spec against code (Phase 91) and the
+  "covers X.Y.Z" stamp stay on the roadmap.
+- `tests/mutants/api-llm-lenses.tsv`, `code-quality-lenses.tsv` and `structure-readings.tsv` quote
+  the lens case lists without documentation-accuracy; `da-field-unread` is gone.
+
 ## [19.26.0] - 2026-11-07
 
 A close-out PR that merges, retires, expires or prunes a learned rule now has to say so in its
