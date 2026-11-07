@@ -47,6 +47,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **SPIDR is Mike Cohn's: Spike, Paths, Interfaces, Data, Rules.**
+  `docs/sparkle-and-story-complete-guide.md` defined it as "Performance, Interface, Data, Rules
+  (and Split candidate)", copying Story Complete's gate, while `ROADMAP.md` Phase 10 already used
+  Cohn's letters. Story Complete's gate now follows Cohn (its SPIDR gate spec 2.0: P is a story
+  carrying more than one path through a fork, and the quantitative-rule check counts as R), and
+  the guide's table, sample output and glossary row say the same. So does the Plausible fixture's
+  README (marc-gardiner/story-complete#192). Docs only; no version bump.
+
 - **Every text file is stored and checked out with LF.** `.gitattributes` gains
   `* text=auto eol=lf`; before, only `*.sh`, `*.py`, `*.awk`, `*.tsv` and `.shellcheckrc` were
   pinned, so Git for Windows' system-wide `core.autocrlf=true` checked Markdown out with CRLF.
