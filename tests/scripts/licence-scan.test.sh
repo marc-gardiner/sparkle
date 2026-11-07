@@ -212,6 +212,75 @@ t "a file named like a manifest but not in the table is not a dependency change"
   run_scan
   expect_out "licence: skipped — no dependency change"
 
+# --- .NET (docs/quality-programme-design.md § 41) --------------------------------------
+# The table's .NET names are patterns (`*.csproj`), matched against a file's own name.
+
+t ".NET: a changed project file in a subfolder is a dependency change, and --needs-sbom names it"
+  mk_r; mk_q "$ALLOW"
+  mkdir -p "$R/src/Api"; printf '<Project Sdk="Microsoft.NET.Sdk" />\n' > "$R/src/Api/Api.csproj"
+  run_scan --needs-sbom
+  expect_out "sbom: needed — src/Api/Api.csproj changed"
+  sbom "$(comp Newtonsoft.Json "$(lid MIT)" 13.0.3)"
+  run_scan
+  expect_out "licence: 0 violation(s) among 1 component(s)"
+
+t ".NET: the lockfile, the central package files, a solution and the other project files are dependency changes"
+  for f in packages.lock.json src/Api/packages.lock.json src/Web/packages.Web.lock.json \
+           Directory.Packages.props Directory.Build.props Directory.Build.targets \
+           App.sln App.slnx lib/Core.fsproj lib/Old.vbproj legacy/packages.config; do
+    mk_r; mk_q "$ALLOW"
+    mkdir -p "$(dirname "$R/$f")"; printf 'x\n' > "$R/$f"
+    run_scan --needs-sbom
+    expect_out "sbom: needed — $f changed"
+  done
+
+t ".NET: a file that only starts like a project file, or a build output, is not a dependency change"
+  mk_r; mk_q "$ALLOW"
+  mkdir -p "$R/src/Api/obj"
+  printf 'x\n' > "$R/src/Api/Api.csproj.user"
+  printf '{}\n' > "$R/src/Api/obj/project.assets.json"
+  printf 'x\n' > "$R/src/Api/Program.cs"
+  git -C "$R" add -A
+  run_scan --needs-sbom
+  expect_out "sbom: not needed — no dependency change"
+
+t "Bun is not covered: a change to bun.lock alone is not a dependency change"
+  mk_r; mk_q "$ALLOW"
+  printf 'lock\n' > "$R/bun.lock"
+  run_scan --needs-sbom
+  expect_out "sbom: not needed — no dependency change"
+
+t ".NET: the probe lists the solution and project files, each named by the table's Manifest column, so ignite detects the dependencies surface"
+  R=$(mk_repo)
+  # bin/ and obj/ sit four folders deep, inside the probe's -maxdepth 4, so only the prune leaves them out
+  mkdir -p "$R/src/Api/bin" "$R/src/Api/obj" "$R/node_modules/pkg" "$R/tests/Api.Tests"
+  printf 'x\n' > "$R/App.sln"
+  printf '<Project />\n' > "$R/src/Api/Api.csproj"
+  printf '<Project />\n' > "$R/tests/Api.Tests/Api.Tests.csproj"
+  printf '<Project />\n' > "$R/Directory.Packages.props"
+  printf '<Project />\n' > "$R/src/Api/bin/Copied.csproj"
+  printf '<Project />\n' > "$R/src/Api/obj/Generated.csproj"
+  printf '<Project />\n' > "$R/node_modules/pkg/Pkg.csproj"
+  run_cmd bash -c 'cd "$1" && bash "$2"' _ "$R" "$PROBE"
+  expect_out "manifest: App.sln"
+  expect_out "manifest: Directory.Packages.props"
+  expect_out "manifest: src/Api/Api.csproj"
+  expect_out "manifest: tests/Api.Tests/Api.Tests.csproj"
+  expect_no_out "Copied.csproj"
+  expect_no_out "Generated.csproj"
+  expect_no_out "Pkg.csproj"
+  # shellcheck source=../../scripts/lib/licence.sh
+  . "$REPO_ROOT/scripts/lib/licence.sh"
+  licence_table_load "$REPO_ROOT/context/ignite/sbom-init.md"
+  m_lines=$(printf '%s\n' "$OUTPUT" | tr -d '\r' | sed -n 's/^manifest: //p')
+  unmatched=""
+  while IFS= read -r m; do
+    [ -n "$m" ] || continue
+    licence_matches "$m" "${LIC_MANIFESTS[@]}" || unmatched="$unmatched $m"
+  done <<< "$m_lines"
+  OUTPUT="unmatched:${unmatched:- none}"
+  expect_out "unmatched: none"
+
 # --- not covered: never a pass ---------------------------------------------------------
 
 t "no SBOM after a dependency change is not covered, exit 2"

@@ -1,0 +1,28 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § 41: each break switches off one part of the .NET row in context/ignite/sbom-init.md's table (a dependency-file name, or Bun left out), the name patterns scripts/lib/licence.sh matches, the lockfiles scripts/licence-scan.sh passes on, or the .NET files templates/sparkle-probe.sh lists for ignite's dependencies surface; the named test must go red.
+dotnet-csproj-gone	context/ignite/sbom-init.md	`*.sln` / `*.slnx` / `*.csproj` / 	`*.sln` / `*.slnx` / 	tests/scripts/licence-scan
+dotnet-sln-gone	context/ignite/sbom-init.md	| `*.sln` / `*.slnx` / 	| `*.slnx` / 	tests/scripts/licence-scan
+dotnet-fsproj-vbproj-gone	context/ignite/sbom-init.md	 / `*.fsproj` / `*.vbproj` / 	 / 	tests/scripts/licence-scan
+dotnet-central-props-gone	context/ignite/sbom-init.md	 / `Directory.Packages.props` / `Directory.Build.props` / 	 / `Directory.Build.props` / 	tests/scripts/licence-scan
+dotnet-build-props-gone	context/ignite/sbom-init.md	 / `Directory.Build.props` / `Directory.Build.targets` / 	 / `Directory.Build.targets` / 	tests/scripts/licence-scan
+dotnet-build-targets-gone	context/ignite/sbom-init.md	 / `Directory.Build.targets` / `packages.config` |	 / `packages.config` |	tests/scripts/licence-scan
+dotnet-packages-config-gone	context/ignite/sbom-init.md	 / `packages.config` | `packages.lock.json`	 | `packages.lock.json`	tests/scripts/licence-scan
+dotnet-lockfile-gone	context/ignite/sbom-init.md	| `packages.lock.json` / `packages.*.lock.json` |	| `packages.*.lock.json` |	tests/scripts/licence-scan
+dotnet-per-project-lockfile-gone	context/ignite/sbom-init.md	| `packages.lock.json` / `packages.*.lock.json` |	| `packages.lock.json` |	tests/scripts/licence-scan
+bun-lock-counted	context/ignite/sbom-init.md	 / `yarn.lock` / `pnpm-lock.yaml` | Node 	 / `yarn.lock` / `bun.lock` / `pnpm-lock.yaml` | Node 	tests/scripts/licence-scan
+patterns-read-literally	scripts/lib/licence.sh	[[ "$base" == $n ]] && return 0	[[ "$base" == "$n" ]] && return 0	tests/scripts/licence-scan
+pattern-unanchored-at-end	scripts/lib/licence.sh	[[ "$base" == $n ]] && return 0	[[ "$base" == $n* ]] && return 0	tests/scripts/licence-scan
+whole-path-matched	scripts/lib/licence.sh	local base="${1##*/}" n	local base="$1" n	tests/scripts/licence-scan
+scan-lockfiles-dropped	scripts/licence-scan.sh	"${LIC_MANIFESTS[@]}" ${LIC_LOCKFILES[@]+"${LIC_LOCKFILES[@]}"} && DEP+=("$f")	"${LIC_MANIFESTS[@]}" && DEP+=("$f")	tests/scripts/licence-scan
+probe-no-csproj	templates/sparkle-probe.sh	-o -name '*.csproj' -o -name '*.fsproj'	-o -name '*.fsproj'	tests/scripts/licence-scan
+probe-no-sln	templates/sparkle-probe.sh	\( -name '*.sln' -o -name '*.slnx'	\( -name '*.slnx'	tests/scripts/licence-scan
+probe-no-central-props	templates/sparkle-probe.sh	-o -name Directory.Packages.props -o	-o	tests/scripts/licence-scan
+probe-bin-not-pruned	templates/sparkle-probe.sh	-maxdepth 4 \( -name bin -o -name obj -o	-maxdepth 4 \( -name obj -o	tests/scripts/licence-scan
+probe-obj-not-pruned	templates/sparkle-probe.sh	-name bin -o -name obj -o -name .git	-name bin -o -name .git	tests/scripts/licence-scan
+probe-node-modules-not-pruned	templates/sparkle-probe.sh	-name obj -o -name .git -o -name node_modules	-name obj -o -name .git	tests/scripts/licence-scan
+probe-leading-dot-slash-kept	templates/sparkle-probe.sh	-o -name packages.config \) -print | sed 's#^\./##' | LC_ALL=C sort	-o -name packages.config \) -print | LC_ALL=C sort	tests/scripts/licence-scan
+probe-too-shallow	templates/sparkle-probe.sh	q find . -maxdepth 4 \( -name bin	q find . -maxdepth 1 \( -name bin	tests/scripts/licence-scan
+# The MATURITY count (coordinator, 2026-11-06): C# and Vue files count as source, build output does not.
+probe-cs-not-counted	templates/sparkle-probe.sh	-o -name '*.cs' -o -name '*.vue'	-o -name '*.vue'	tests/templates/sparkle-probe
+probe-vue-not-counted	templates/sparkle-probe.sh	-o -name '*.cs' -o -name '*.vue'	-o -name '*.cs'	tests/templates/sparkle-probe
+probe-obj-counted	templates/sparkle-probe.sh	-not -path '*/obj/*'	<EMPTY>	tests/templates/sparkle-probe
+probe-bin-counted	templates/sparkle-probe.sh	-not -path '*/bin/*'	<EMPTY>	tests/templates/sparkle-probe

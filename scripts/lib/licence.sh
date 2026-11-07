@@ -11,6 +11,11 @@
 #       a `| Manifest | Lockfiles |` table is not there, so a reshaped table is an error, never
 #       an empty list.
 #
+#   licence_matches <path> <name>...
+#       0 when the file's own name (what follows its last `/`) is one of the names. A name with
+#       a `*` in it is a pattern: `*.csproj` names every project file (the .NET row,
+#       docs/quality-programme-design.md § 41). The other rows' names are literal file names.
+#
 #   licence_allow_parse <standard>
 #       licence-compliance's standard: field in .sparkle/quality.md:
 #         allow-list: <id>[, <id>...][; except <package> — <reason>]...
@@ -51,6 +56,16 @@ licence_table_load() {
   ' "$f")
   [ "${#LIC_MANIFESTS[@]}" -gt 0 ] && return 0
   LIC_ERR="no manifest read from $f: expected a '| Manifest | Lockfiles |' table under '### Pick the Ecosystem and SBOM Tool'"
+  return 1
+}
+
+licence_matches() {
+  local base="${1##*/}" n
+  shift
+  for n in "$@"; do
+    # shellcheck disable=SC2053  # unquoted on purpose: a name with a * is a pattern
+    [[ "$base" == $n ]] && return 0
+  done
   return 1
 }
 
