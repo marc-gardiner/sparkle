@@ -206,6 +206,42 @@ t "race: the push is refused once, then the reading is appended on top of the ot
   expect_out "first other mine "
   [ "$(git -C "$O" rev-list --count sparkle-readings)" = 3 ] && _ok || _no "expected three commits, none lost"
 
+# race_shim -- a `git` first on PATH that, at this run's first `git push`, has a second clone of
+# origin record its own reading (run "between") and only then runs the real push. Unlike the
+# pre-push hook above, origin has moved before the push starts, so a plain push is refused as not
+# a fast-forward, while a forced one would go through and drop the "between" reading.
+race_shim() {
+  local other real
+  real=$(command -v git)
+  other=$(mktemp -d "$TEST_TMP/between.XXXXXX")
+  git clone -q "$O" "$other"
+  git -C "$other" config user.email "between@example.invalid"; git -C "$other" config user.name "Between"
+  out "$TEST_TMP/between.out" "$SC_PASS"
+  SHIM=$(mktemp -d "$TEST_TMP/shim.XXXXXX")
+  {
+    printf '#!/bin/sh\n'
+    # shellcheck disable=SC2016  # $1 and $@ belong to the shim
+    printf 'if [ "$1" = push ] && [ ! -f "%s/fired" ]; then\n' "$SHIM"
+    printf '  : > "%s/fired"\n' "$SHIM"
+    printf '  (unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL\n'
+    printf '   cd "%s" && bash "%s" --date 2026-11-07 --run between --from "%s" supply-chain < /dev/null > /dev/null 2>&1)\n' "$other" "$REC" "$TEST_TMP/between.out"
+    printf 'fi\n'
+    # shellcheck disable=SC2016  # $@ belongs to the shim
+    printf 'exec "%s" "$@"\n' "$real"
+  } > "$SHIM/git"
+  chmod +x "$SHIM/git"
+}
+
+t "race: origin moved before the push started; the push is refused, never forced, and both readings stay"
+  new_proj; out "$TEST_TMP/o16" "$SC_PASS"
+  rec --date 2026-11-06 --run first --from "$TEST_TMP/o16" supply-chain
+  race_shim
+  OUTPUT=$(cd "$P" && PATH="$SHIM:$PATH" bash "$REC" --date 2026-11-07 --run mine --from "$TEST_TMP/o16" supply-chain 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "push 1 of 5 refused"
+  OUTPUT=$(remote_file supply-chain | cut -f2 | tr '\n' ' ')
+  expect_out "first between mine "
+
 t "race control: with no other writer the first push goes through"
   new_proj; out "$TEST_TMP/o15" "$SC_PASS"
   rec --date 2026-11-06 --run solo --from "$TEST_TMP/o15" supply-chain
