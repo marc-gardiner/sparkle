@@ -179,7 +179,7 @@ t "lint: a document is found by its root field, whatever its name; node_modules 
 
 t "lint: a ruleset other than .spectral.yaml is passed by its own name (.spectral.json)"
   mk_api flag; mk_q enforce off; results
-  git -C "$R" mv -q .spectral.yaml .spectral.json
+  git -C "$R" mv .spectral.yaml .spectral.json
   run_lint --quality "$Q" --task "$T" "$R"
   expect_exit 0
   expect_out "ruleset .spectral.json"
