@@ -7,7 +7,7 @@
 #
 # Each scan case is a fresh repo R with `.sparkle/.local/` ignored, as /sparkle:ignite sets a
 # project up, a quality.md Q outside it, and its SBOMs written where the verifier writes them
-# (§ 42: one per folder that holds an ecosystem's manifest, one per project for .NET).
+# (§ 43: one per folder that holds an ecosystem's manifest, one per project for .NET).
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -297,7 +297,7 @@ t ".NET: the probe lists the solution and project files, each named by the table
   OUTPUT="unmatched:${unmatched:- none}"
   expect_out "unmatched: none"
 
-# --- several ecosystems in one repo (docs/quality-programme-design.md § 42) ----------------
+# --- several ecosystems in one repo (docs/quality-programme-design.md § 43) ----------------
 # mk_rd -- R, mk_r's repo with a committed .NET project beside its package.json.
 API=dotnet/src/Api/Api.csproj.cdx.json
 mk_rd() {
@@ -410,7 +410,7 @@ t ".NET: a packages.config is its own SBOM; central package files alone give not
   run_scan --needs-sbom
   expect_out "cannot build: dotnet: no project file or packages.config to build an SBOM from"
 
-# --- one ecosystem in several folders: one SBOM per folder (§ 42) ----------------------
+# --- one ecosystem in several folders: one SBOM per folder (§ 43) ----------------------
 # mk_rn -- R, a repo with two committed Node folders, web/ and e2e/, and no root manifest.
 WEB=node/web.cdx.json E2E=node/e2e.cdx.json
 mk_rn() {

@@ -222,7 +222,7 @@ t "quality: .golangci.yml and .rubocop.yml cover the lint dimensions"
   expect_out "covered: code-smells .golangci.yml"
   expect_out "covered: code-smells .rubocop.yml"
 
-t "quality: an OpenAPI document is the api surface, and covers no dimension: Sparkle's API checkers read it (§ 42)"
+t "quality: an OpenAPI document is the api surface, and covers no dimension: Sparkle's API checkers read it (§ 45)"
   repo=$(mk_repo)
   write_file "$repo" docs/api/openapi.yaml "openapi: 3.1.0"
   probe_in "$repo"

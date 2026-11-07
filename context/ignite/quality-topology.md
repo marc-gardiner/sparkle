@@ -160,7 +160,7 @@ project root has no Spectral ruleset (`.spectral.yaml`, `.spectral.yml`, `.spect
 
 `scripts/api-spec-lint.sh` lints the project's OpenAPI documents with Spectral against the
 project's own ruleset, and reads `not covered` without one (`docs/quality-programme-design.md`
-§ 42). Sparkle's template carries `spectral:oas` and the API design rules
+§ 45). Sparkle's template carries `spectral:oas` and the API design rules
 (`context/api-rest-requirements.md` § API design rules). Show its rule list, then ask once:
 
 ```
@@ -252,7 +252,7 @@ collaborator on that repository who does not own it cannot scope a fine-grained 
 needs a classic token instead (design record § 34). When the preview has a nightly or weekly
 file, also say what it does: on its schedule it runs that dimension's checker and pushes the
 reading to the `sparkle-readings` branch, which it creates on its first run (`contents: write`,
-its one permission; design record § 45). That branch must not be protected. Then ask once:
+its one permission; design record § 46). That branch must not be protected. Then ask once:
 
 ```
 Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
@@ -284,7 +284,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --
 ```
 
 `--as-of` is today's UTC date, which a nightly or weekly reading is judged against (design record
-§ 45). Show its text table as it prints it; do not summarise or recompute it. On a first ignite every
+§ 46). Show its text table as it prints it; do not summarise or recompute it. On a first ignite every
 chosen dimension is hollow, because no task has measured it yet: say that in one line under it.
 Exit 2 (no commit yet, or not a git repository, so there is no `<metadata_branch>` to read) or
 exit 1 → show its lines in place of the table, and go on to b.

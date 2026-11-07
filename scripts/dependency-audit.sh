@@ -3,7 +3,7 @@
 # (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 38). Both dimensions are
 # `nightly` in context/quality-registry.yaml, so nothing runs this per phase: the nightly workflow
 # scripts/quality-ci.sh generates runs it, and scripts/readings-record.sh stores its lines on the
-# sparkle-readings branch (docs/quality-programme-design.md § 45). It prints; it writes nothing.
+# sparkle-readings branch (docs/quality-programme-design.md § 46). It prints; it writes nothing.
 #
 #   supply-chain         the vulnerability groups at or above the min-severity its standard
 #                        names (min-severity=high by default, CVSS 7.0), among every package

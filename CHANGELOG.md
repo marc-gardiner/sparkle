@@ -7,32 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [19.28.0] - 2026-11-07
-
-### Added
-
-- **`/sparkle:go` shows whether an in-progress task's pull request checks pass.** Until now
-  Sparkle's last act on a task was opening the PR, and what CI said afterwards was read by a
-  human on GitHub. `scripts/scout-ready.sh --checks` adds an eleventh column to an in-progress
-  row from one `gh pr checks <branch> --json name,bucket` call: `passing`, `failing: <names>`
-  (a cancelled check counts as failing, marked "(cancelled)"), `pending`, or
-  `unknown — <why>`. A skipped check counts for nothing either way (GitHub treats `skipped` as
-  a successful status), so checks that were all skipped read unknown, not passing. It fails
-  closed: no `gh`, not logged in (gh's exit 4), no checks, a bucket it does not know, or any
-  gh error reads `unknown`, never `passing`; no remote or no PR for the branch reads `-`.
-  `/sparkle:go` passes `--checks` and prints `checks: <value>` under the task's row and in
-  the in-flight list. Read-only: no repair, no polling. 19 cases in
-  `tests/scripts/scout-ready.test.sh` run against a stub `gh`; mutant rows in
-  `tests/mutants/pr-check-state.tsv`. ROADMAP.md Phase 93, its first item.
-
-### Changed
-
-- **`scripts/scout-ready.sh` rows have an eleventh column**, `-` unless `--checks` is passed
-  and the task is in progress. The flag is opt-in because it goes to the network once per
-  in-progress task; the plan view's other callers (discovery, in every command's preflight)
-  do not pass it and stay offline. Columns are only ever appended, so readers of the first ten
-  are unchanged.
-
 ### Added
 
 - **Tests run on Windows in CI.** Until now CI ran only on Linux, which is how 25 Windows
@@ -160,120 +134,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
-## [19.29.0] - 2026-11-07
+## [19.23.0] - 2026-11-07
 
-Two facts the docs copy from the repo are now checked in CI: which Sparkle version a doc says it
-covers, and what each command does in every command table. A release can no longer ship with a
-guide stamped for an older version, and a command's description can no longer change in its file
-while README.md or the table `/sparkle:ignite` copies into a project keeps the old words.
-
-### Added
-
-- **`scripts/version-stamp-check.sh`** (ROADMAP.md Phase 94). V1 fails when a doc's stamp, the
-  word `Covers` followed by `Sparkle` and a version number, names a version other than
-  `.claude-plugin/plugin.json`'s. It reads every tracked `.md` and `.html` file in one `git grep`,
-  except `CHANGELOG.md` and `ROADMAP.md`, which name past versions on purpose; a dated record that
-  says "against Sparkle 9.3.0" carries no stamp and is left alone. It runs on every pull request
-  through `tests/scripts/version-stamp-check.test.sh`'s real-repo case. On a pull request that
-  leaves the version alone it can only fail on a stamp that pull request wrote; on one that moves
-  the version, every release, it fails until the stamps move too. A version-change-only trigger
-  would need the base branch's `plugin.json` in CI and would pass a stale stamp everywhere else.
-  CLAUDE.md § Updating the Plugin says so. `tests/mutants/docs-drift.tsv` holds its breaks.
-
-### Changed
-
-- **`scripts/command-table-check.sh` checks three tables, not one** (ROADMAP.md Phase 94):
-  CLAUDE.md's, README.md's and `templates/CLAUDE-template.md`'s, each with the same T1 (a row per
-  command, every row a real command) and T2 (Purpose equal to the command's `description:`). Rows
-  are split into cells, so the template's two-column table compares the same way. A subcommand
-  row such as `/sparkle:ignite e2e` needs only its command's file, since a subcommand has no
-  frontmatter. The tables are checked rather than generated: each one carries what no frontmatter
-  holds (README's Tasks column, the subcommand rows, its own order), so a generator would have to
-  read those back out of the table it rewrites. All three agreed with the commands already.
-  Failure lines now name the file. `tests/mutants/docs-drift.tsv` holds the new breaks;
-  `tests/mutants/command-table.tsv`'s CRLF row follows the changed line.
-- **Command and agent counts are dropped from prose a script could count.** The technical guide
-  ("`research` owns 10 agents, `c4` owns 9", "6 of 15 commands", "the nine that do"), the guiding
-  principles ("all 35 agents") and CLAUDE.md's tree ("five commands" load the glossary loader).
-  The README's quality counts (53 dimensions, nine families, 14 enforced and 3 advised) stay: they
-  are right today and come from `context/quality-registry.yaml`, which this change does not touch.
-
-### Fixed
-
-- **Two version stamps were 19.5.0** while the plugin was at 19.22.0: the Story Complete guide's
-  `Covers` line and the field guide's footer. Both name 19.29.0; the footer gains the word
-  `Covers` so the check can see it. The number moved; neither guide was re-read against the
-  release.
-- **CLAUDE.md's tree said five commands load the glossary loader;** six do (`brainstorm`, `build`,
-  `design`, `roadmap`, `spec`, `task`). The count is gone rather than corrected.
-- **README.md's "Adding Commands" step 5 stopped mid-sentence.** It now names all three tables.
-
-## [19.27.0] - 2026-11-07
+One release for a day of quality-programme work. The checks that judge a change now read the
+base branch's rules, not the change's own copy (bug hunt 2026-11-07). Four more quality
+dimensions get a script reading instead of a model's word: licence compliance across every
+ecosystem in the repo, one SBOM per folder; documentation accuracy; and, on API work, Spectral's
+lint and oasdiff's breaking changes. Nightly and weekly readings get a home, the
+`sparkle-readings` branch, so scheduled dimensions can be enforced. `/sparkle:go` shows a task's
+PR checks, the PR body check proves a learned-rule change was reviewed, the reflection and capture
+lose sections nothing read, and two doc-drift checks join CI. Design record §§ 42-46.
 
 ### Added
 
-- **Scheduled readings get a home: the `sparkle-readings` branch.** A nightly or weekly quality
-  reading (today supply-chain and tech-debt-freshness, from `scripts/dependency-audit.sh`) was
-  printed and thrown away, so the profile drew those dimensions hollow forever and QT11 refused
-  `enforce` on them. Now `scripts/quality-ci.sh` also writes `sparkle-quality-nightly.yml` (and
-  `-weekly.yml` when a dimension runs weekly): on a schedule and by hand, it runs the audit, then
-  the new `scripts/readings-record.sh`, which appends one line per dimension to
-  `readings/<id>.tsv` on an orphan, unprotected, append-only branch and pushes it. A line is
-  `<date> TAB <run id> TAB <commit> TAB <evidence line>`. A refused push is fetched and appended
-  again (5 tries); there is no `concurrency` group, which would cancel a queued run. The workflow's
-  one permission is `contents: write`. It never touches a protected branch. The line format and
-  the branch name live in `scripts/lib/readings.sh`. `docs/quality-programme-design.md` § 45.
-- **How old a scheduled reading may be, in the registry.** `context/quality-registry.yaml` gains a
-  `stale_after:` block: nightly 2 days, weekly 14 days, release 2 releases (defined, not yet
-  judged). The same for every project; `scripts/quality-registry-check.sh` Q10 checks it.
-- **`--check` covers the scheduled files.** QC11 compares a scheduled file's whole body with what
-  this Sparkle writes; QC1 reports a scheduled file that is missing or that nothing asks for; QC2
-  to QC4 and QC9 run over it as over the per-pr file.
-- `tests/scripts/readings-record.test.sh` and `tests/scripts/readings-branch.test.sh`, in real
-  repos with a bare origin and a control per case, including a push race through a pre-push
-  hook; `tests/mutants/readings-branch.tsv` breaks each rule.
+- **One SBOM per ecosystem, and per folder.** `context/ignite/sbom-init.md`'s table gives each
+  row an ecosystem id (`node`, `dotnet`, …), and `scripts/lib/licence.sh` reads it.
+  `scripts/licence-scan.sh` reads one SBOM per folder that holds a manifest of an ecosystem the
+  repo holds (tracked, or untracked and not ignored), built by that ecosystem's tool in that
+  folder: `.sparkle/.local/licence/<ecosystem>.cdx.json` for the repo root,
+  `.sparkle/.local/licence/<ecosystem>/<folder>.cdx.json` for any other folder (`node/e2e.cdx.json`),
+  and for .NET `.sparkle/.local/licence/dotnet/<project path>.cdx.json` for each project file and
+  `packages.config`. So an npm workspace, a Vue app beside an `e2e/package.json`, or a
+  `docs/requirements.txt` beside a root `pyproject.toml` is read in full. A component found in
+  two SBOMs of one ecosystem counts once, whether or not a workspace root's SBOM lists its
+  members' packages. A `read: <ecosystem> — …` line per ecosystem says what was read, and from
+  how many SBOMs.
+- **`licence-scan.sh --sources`** lists the SBOMs a repo needs, one `build:` line each, and
+  one `cannot build:` line per ecosystem none can be built for. `--needs-sbom` prints the same
+  lines, with paths, after its `sbom: needed` line.
+- **A Bun row** in the table, with no tool: `bun.lock` and `bun.lockb` are dependency files, and
+  the reading names Bun `not covered`.
+- **`tests/mutants/multi-sbom.tsv`**: 32 breaks, each proven by
+  `tests/scripts/licence-scan.test.sh`.
 
-### Changed
+- **`scripts/pr-body-guard.sh` B5: a learned-rule merge, expiry or prune needs the review
+  line.** `commands/close.md` § Rule extraction already said such a PR must carry a
+  `REVIEW: mutating change` line; nothing checked it. B5 reads the branch's diff of
+  `.sparkle/agent-rules/_learned/` against the base and fails the body when a rule file was
+  deleted or renamed, `superseded_by` was set or changed, a line of a rule's body is gone (an
+  expired or pruned bullet), or a frontmatter line changed other than `derived_from`,
+  `evidence_count`, `last_validated`, `priority`, `kind` and `kind_reason` — and no line of the
+  visible body starts `REVIEW: mutating change`. A line inside an HTML comment does not count. A
+  new rule, or new evidence on one, needs no line: nothing a reviewer approved is lost, and a line
+  asked of nearly every close would teach reviewers to skip it. A diff it cannot read stops the
+  gate (exit 2) rather than passing unread. It runs wherever the guard runs (`/sparkle:close`
+  5A.3b and this repo's `pr-body` workflow); the rolling admin PR, which carries the rule edits
+  when `pr_target` is not the metadata branch, is not run through the guard, so its line is still
+  unchecked, and the `sparkle:learning-consolidation` label is not checked anywhere. Cases in
+  `tests/scripts/pr-body-guard.test.sh`; `tests/mutants/pr-body-guard.tsv`.
 
-- **The profile reads scheduled readings, against a date you pass.** `scripts/quality-profile.sh`
-  reads a chosen nightly or weekly dimension from `sparkle-readings` and judges its age against
-  `--as-of <YYYY-MM-DD>`, which is required whenever such a dimension is chosen and is printed in
-  the output: never the commit date, never a clock, so the same inputs give the same bytes. No
-  branch, no reading or a stale one is hollow, with the reason; lines after `--as-of` are left
-  out, so a past verdict can be replayed. A reading on the branch counts as "measured" for the
-  verdict.
-- **The CI verdict passes the run's date.** `scripts/quality-ci-verdict.sh` requires `--as-of` and
-  prints it; the generated step passes `"$(date -u +%Y-%m-%d)"`, the runner's UTC date, never the
-  pull request's head commit date. QC8 checks the step passes it. `/sparkle:go status`, the trust
-  package and ignite's first profile pass today's UTC date the same way. A project's per-pr file
-  needs `scripts/quality-ci.sh` run again.
-- **QT11 narrows.** `enforce` on a nightly, weekly or release dimension is allowed once the
-  generated scheduled workflow that runs it exists and `scripts/quality-ci.sh --check` passes;
-  otherwise QT11 still refuses and says which of those is missing. `advise` is always allowed.
-  `quality-topology-check.sh --ci-rows` gives `quality-ci.sh` the rows without QT11, which is
-  what lets it write the file QT11 waits for.
-- `docs/quality-programme-design.md` § 9 now says scheduled readings live on `sparkle-readings`,
-  not in a file on the metadata branch. `context/branch-routing.md` lists the branch.
-
-### Fixed
-
-- **The count of nightly dimensions.** ROADMAP.md said 28 dimensions have a CI cadence, 5 of them
-  nightly; the registry has 27, 4 nightly, since licence-compliance moved to per-phase (§ 31).
-  The registry was right; `docs/quality-programme-design.md` § 17 carries a note.
-
-## [19.25.0] - 2026-11-07
-
-A project's API is now checked against written design rules by a linter, not only by an agent
-reading a checklist, and a pull request that would break existing API clients is caught by a
-tool. Turn on `interoperability` and Spectral lints the OpenAPI documents against the project's
-own `.spectral.yaml` (ten design rules, written once by ignite); turn on `api-compatibility` and
-oasdiff counts the breaking changes against the version before. Both run every API phase and in
-the generated CI. A missing tool, document or ruleset reads `not covered`, never a pass.
-
-### Added
+- **`scripts/doc-accuracy.sh`** (ROADMAP.md Phase 87 Wave 4; docs/quality-programme-design.md
+  § 44). The project-side twin of `scripts/reference-guard.sh`. It reads Markdown links and
+  images, reference definitions, anchors (GitHub's heading rule, HTML `id=`/`name=`), code spans
+  that are one path, and commands (`npm run`, `pnpm run`, `bash`, `sh`, `python`, `node`, `./x`)
+  in code spans and shell fenced blocks. A doc the change edited is checked whole; a doc it did
+  not touch only for references that resolved at the base and do not now, so an old break is not
+  blamed on this change. External URLs are never fetched: they are listed as not checked. A link
+  it cannot classify counts as unresolved; a doc it cannot read, a bad base or no jq gives
+  `docs: not covered`. `--base <rev>` measures a per-PR run from the PR's base.
+  `tests/scripts/doc-accuracy.test.sh`; `tests/mutants/doc-accuracy.tsv`.
 
 - **`scripts/api-spec-lint.sh`: interoperability's reading** (ROADMAP.md Phase 91;
-  `docs/quality-programme-design.md` § 42). On a phase `scripts/api-surface.sh` calls API work, it
+  `docs/quality-programme-design.md` § 45). On a phase `scripts/api-surface.sh` calls API work, it
   runs `spectral lint --ruleset <the project's .spectral.yaml> --format text --quiet
   --fail-severity error` over every OpenAPI document in the repository, found by its root
   `openapi`/`swagger` field rather than its name, and counts the `error` results. Off or n/a, or
@@ -303,181 +225,51 @@ the generated CI. A missing tool, document or ruleset reads `not covered`, never
   FastAPI and NestJS produce a document a script can read, with their docs.
 - `tests/scripts/api-spec-lint.test.sh` and `tests/mutants/api-spec-lint.tsv`.
 
-### Changed
+- **Scheduled readings get a home: the `sparkle-readings` branch.** A nightly or weekly quality
+  reading (today supply-chain and tech-debt-freshness, from `scripts/dependency-audit.sh`) was
+  printed and thrown away, so the profile drew those dimensions hollow forever and QT11 refused
+  `enforce` on them. Now `scripts/quality-ci.sh` also writes `sparkle-quality-nightly.yml` (and
+  `-weekly.yml` when a dimension runs weekly): on a schedule and by hand, it runs the audit, then
+  the new `scripts/readings-record.sh`, which appends one line per dimension to
+  `readings/<id>.tsv` on an orphan, unprotected, append-only branch and pushes it. A line is
+  `<date> TAB <run id> TAB <commit> TAB <evidence line>`. A refused push is fetched and appended
+  again (5 tries); there is no `concurrency` group, which would cancel a queued run. The workflow's
+  one permission is `contents: write`. It never touches a protected branch. The line format and
+  the branch name live in `scripts/lib/readings.sh`. `docs/quality-programme-design.md` § 46.
+- **How old a scheduled reading may be, in the registry.** `context/quality-registry.yaml` gains a
+  `stale_after:` block: nightly 2 days, weekly 14 days, release 2 releases (defined, not yet
+  judged). The same for every project; `scripts/quality-registry-check.sh` Q10 checks it.
+- **`--check` covers the scheduled files.** QC11 compares a scheduled file's whole body with what
+  this Sparkle writes; QC1 reports a scheduled file that is missing or that nothing asks for; QC2
+  to QC4 and QC9 run over it as over the per-pr file.
+- `tests/scripts/readings-record.test.sh` and `tests/scripts/readings-branch.test.sh`, in real
+  repos with a bare origin and a control per case, including a push race through a pre-push
+  hook; `tests/mutants/readings-branch.tsv` breaks each rule.
 
-- **interoperability and api-compatibility have checkers**, a count unit, threshold `0` and a
-  per-phase cadence (they were per-pr with none), so `--propose` recommends both for an API.
-- **The probe no longer lists an OpenAPI document as covering api-compatibility.** It would have
-  kept ignite from proposing the dimension for exactly the projects that can be checked. The
-  `surface: api` line stays.
-- `ROADMAP.md` Phase 91 keeps only the spec-versus-code drift test (no deterministic tool for the
-  three supported stacks without running the service) and the OpenLint decision.
+- **`/sparkle:go` shows whether an in-progress task's pull request checks pass.** Until now
+  Sparkle's last act on a task was opening the PR, and what CI said afterwards was read by a
+  human on GitHub. `scripts/scout-ready.sh --checks` adds an eleventh column to an in-progress
+  row from one `gh pr checks <branch> --json name,bucket` call: `passing`, `failing: <names>`
+  (a cancelled check counts as failing, marked "(cancelled)"), `pending`, or
+  `unknown — <why>`. A skipped check counts for nothing either way (GitHub treats `skipped` as
+  a successful status), so checks that were all skipped read unknown, not passing. It fails
+  closed: no `gh`, not logged in (gh's exit 4), no checks, a bucket it does not know, or any
+  gh error reads `unknown`, never `passing`; no remote or no PR for the branch reads `-`.
+  `/sparkle:go` passes `--checks` and prints `checks: <value>` under the task's row and in
+  the in-flight list. Read-only: no repair, no polling. 19 cases in
+  `tests/scripts/scout-ready.test.sh` run against a stub `gh`; mutant rows in
+  `tests/mutants/pr-check-state.tsv`. ROADMAP.md Phase 93, its first item.
 
-## [19.24.0] - 2026-11-07
-
-documentation-accuracy now has a reading a script takes on every phase: the paths, links,
-anchors and package scripts a project's README, CONTRIBUTING and `docs/` name, and which of them
-the change leaves broken. A deleted or renamed file that a README still names, a reworded heading
-another doc links to, or an `npm run` script that is gone now fails the dimension. Until now its
-only checker was a lens that loads on API work, so on most phases the line read `skipped`.
-
-### Added
-
-- **`scripts/doc-accuracy.sh`** (ROADMAP.md Phase 87 Wave 4; docs/quality-programme-design.md
-  § 42). The project-side twin of `scripts/reference-guard.sh`. It reads Markdown links and
-  images, reference definitions, anchors (GitHub's heading rule, HTML `id=`/`name=`), code spans
-  that are one path, and commands (`npm run`, `pnpm run`, `bash`, `sh`, `python`, `node`, `./x`)
-  in code spans and shell fenced blocks. A doc the change edited is checked whole; a doc it did
-  not touch only for references that resolved at the base and do not now, so an old break is not
-  blamed on this change. External URLs are never fetched: they are listed as not checked. A link
-  it cannot classify counts as unresolved; a doc it cannot read, a bad base or no jq gives
-  `docs: not covered`. `--base <rev>` measures a per-PR run from the PR's base.
-  `tests/scripts/doc-accuracy.test.sh`; `tests/mutants/doc-accuracy.tsv`.
-
-### Changed
-
-- **documentation-accuracy's evidence line is the script's count**, run by
-  `scripts/quality-evidence.sh` (`docs_reading`), not the lens's value on the standards report.
-  Its skipped and not-covered lines are copied; an exit code that disagrees with the count is not
-  covered. A dropped standards step does not skip it. The registry lists the script beside the
-  lens and moves `evidence` to `tier0`; `tests/quality/default-gates.tsv` pins it. The lens keeps
-  what a script cannot judge, whether the docs say what the code does (API work), and says how
-  the two halves split. Citation staleness (Phase 82), API spec against code (Phase 91) and the
-  "covers X.Y.Z" stamp stay on the roadmap.
-- `tests/mutants/api-llm-lenses.tsv`, `code-quality-lenses.tsv` and `structure-readings.tsv` quote
-  the lens case lists without documentation-accuracy; `da-field-unread` is gone.
-
-## [19.26.0] - 2026-11-07
-
-A close-out PR that merges, retires, expires or prunes a learned rule now has to say so in its
-body, and a script checks it from the diff instead of trusting the instruction. The reflection
-and the capture stop writing sections nothing read: the ecosystem rating, the "Learned Rules
-Applied" list, the satisfaction question, and the hand-written list of guard failures that
-`sparkle-findings.sh` already lists from the record.
-
-### Added
-
-- **`scripts/pr-body-guard.sh` B5: a learned-rule merge, expiry or prune needs the review
-  line.** `commands/close.md` § Rule extraction already said such a PR must carry a
-  `REVIEW: mutating change` line; nothing checked it. B5 reads the branch's diff of
-  `.sparkle/agent-rules/_learned/` against the base and fails the body when a rule file was
-  deleted or renamed, `superseded_by` was set or changed, a line of a rule's body is gone (an
-  expired or pruned bullet), or a frontmatter line changed other than `derived_from`,
-  `evidence_count`, `last_validated`, `priority`, `kind` and `kind_reason` — and no line of the
-  visible body starts `REVIEW: mutating change`. A line inside an HTML comment does not count. A
-  new rule, or new evidence on one, needs no line: nothing a reviewer approved is lost, and a line
-  asked of nearly every close would teach reviewers to skip it. A diff it cannot read stops the
-  gate (exit 2) rather than passing unread. It runs wherever the guard runs (`/sparkle:close`
-  5A.3b and this repo's `pr-body` workflow); the rolling admin PR, which carries the rule edits
-  when `pr_target` is not the metadata branch, is not run through the guard, so its line is still
-  unchecked, and the `sparkle:learning-consolidation` label is not checked anywhere. Cases in
-  `tests/scripts/pr-body-guard.test.sh`; `tests/mutants/pr-body-guard.tsv`.
-
-### Changed
-
-- **The reflection's Sparkle Corrections and the capture's guardrail section keep the judgment
-  and drop the listing.** One row per cause — route, file and section, root cause, correction —
-  citing the Guard & Recovery Log entries it explains in brackets instead of restating them,
-  because `scripts/sparkle-findings.sh` lists every entry from the record at close. The capture's
-  heading is now `### Sparkle Corrections`. The section no longer claims `/sparkle:close` acts on
-  it; a human reads it in the PR. ROADMAP.md Phase 55's "retire what the script now covers" is
-  done.
-- **ROADMAP.md Phase 66 names what exists.** The human-load ledger read a `## Workflow
-  Provenance` section nothing has written since 11.0.0, and said the Guard & Recovery Log lives
-  in the reflection agent; it now reads the Trust Ledger's `phase_gate` entries and the Guard &
-  Recovery Log (`commands/build.md`), and says the clean-tree and `gh` halts need a record first.
-  "Per archived task" is "per closed task", "interruption recovery" (removed in Phase 97) is the
-  plan view, and the workflow graph it disclaimed a dependency on is gone. Its two satisfaction
-  items are one: bring the question back with the script that reads it.
-- **Counts and claims that disagreed with the code.** `CLAUDE.md` § Claude Code Coupling and
-  `docs/guiding-principles.md` Lens 3 now give today's count of `${CLAUDE_PLUGIN_ROOT}`, each
-  over the scope it names. `README.md` said the standards checker "can read but not edit"; it
-  has no Edit or Write tool, but its Bash can write, so the README says that.
-  `context/verify/capture.md` named `e2e.md` Step 8 as its caller; it is Step 9.
-
-### Removed
-
-- **The reflection's ecosystem rating (its "Dimension 2").** Tool-call tallies, subagent and
-  command-workflow ratings, context-file and organization reviews, "Suggested Improvements to
-  Claude Code System", "For Claude Code Workflow" and "Overall Workflow Effectiveness", from
-  `agents/reflection-agent.md`, `commands/reflect.md` (its rules, prompt, commit message and
-  report) and `context/stages/reflection.md`. Nothing read any of it (ROADMAP.md Phase 55:
-  it "flows nowhere"); what Sparkle did on a task is now listed from records by
-  `scripts/sparkle-findings.sh`. Session logs stay an input, for what went wrong and how it was
-  recovered. Phase 55's "promote the reflection's ecosystem dimension" item is dropped with it.
-- **The reflection's "Learned Rules Applied" section.** It said `/sparkle:close` used it to
-  update `evidence_count` and `last_validated`; close never read it.
-- **The capture's satisfaction question** (a 1-5 rating and where the task dragged), asked of
-  the human at the end of every verify. Nothing read the answer. ROADMAP.md Phase 66 keeps the
-  idea, to return with a reader.
-
-## [19.23.0] - 2026-11-07
-
-licence-compliance now reads every ecosystem a repo holds, not one "primary" manifest. A repo
-with .NET and TypeScript gets an SBOM for each, so a disallowed licence in either one fails the
-reading. Any ecosystem the scan could not read (Bun, a missing or stale SBOM) is named, and makes
-the whole reading `not covered`, never a pass. `docs/quality-programme-design.md` § 42.
-
-### Added
-
-- **One SBOM per ecosystem, and per folder.** `context/ignite/sbom-init.md`'s table gives each
-  row an ecosystem id (`node`, `dotnet`, …), and `scripts/lib/licence.sh` reads it.
-  `scripts/licence-scan.sh` reads one SBOM per folder that holds a manifest of an ecosystem the
-  repo holds (tracked, or untracked and not ignored), built by that ecosystem's tool in that
-  folder: `.sparkle/.local/licence/<ecosystem>.cdx.json` for the repo root,
-  `.sparkle/.local/licence/<ecosystem>/<folder>.cdx.json` for any other folder (`node/e2e.cdx.json`),
-  and for .NET `.sparkle/.local/licence/dotnet/<project path>.cdx.json` for each project file and
-  `packages.config`. So an npm workspace, a Vue app beside an `e2e/package.json`, or a
-  `docs/requirements.txt` beside a root `pyproject.toml` is read in full. A component found in
-  two SBOMs of one ecosystem counts once, whether or not a workspace root's SBOM lists its
-  members' packages. A `read: <ecosystem> — …` line per ecosystem says what was read, and from
-  how many SBOMs.
-- **`licence-scan.sh --sources`** lists the SBOMs a repo needs, one `build:` line each, and
-  one `cannot build:` line per ecosystem none can be built for. `--needs-sbom` prints the same
-  lines, with paths, after its `sbom: needed` line.
-- **A Bun row** in the table, with no tool: `bun.lock` and `bun.lockb` are dependency files, and
-  the reading names Bun `not covered`.
-- **`tests/mutants/multi-sbom.tsv`**: 32 breaks, each proven by
-  `tests/scripts/licence-scan.test.sh`.
-
-### Changed
-
-- **A partial read is `not covered` for the whole repo.** The last line names each ecosystem not
-  and folder not read and why (no tool, lockfiles with no manifest, a missing, stale or
-  non-CycloneDX SBOM for any one folder, SBOMs with no component), then what was read: `licence: not covered — bun: …; read node: 0
-  violation(s) among 12 component(s)`. A full read keeps `licence: <N> violation(s) among <M>
-  component(s)`.
-- **Every SBOM is rebuilt at each dependency change**, and each must be newer than every changed
-  dependency file of any ecosystem, so one left from an earlier run is never read as current.
-  `build-verifier-agent` builds every `build:` line and reports `not generated — <ecosystem>
-  <folder or file>: <why>` for each it could not (Step 7.4b).
-- **.NET builds one SBOM per project file and per `packages.config`**, not from a solution, so
-  several solutions at the root no longer stop the SBOM (`not generated — several solution
-  files` is gone), and a project in no solution is still read. `-rs` is no longer passed.
-- **A change to `bun.lock` alone is a dependency change**, and reads `not covered`, where it read
-  `skipped — no dependency change` (§ 40 D2).
-- **An ecosystem whose manifests sit in more than one folder is read from one SBOM per
-  folder** (an npm workspace, a Maven multi-module build), where one folder's SBOM used to pass
-  for all of them. A lockfile in a folder with no manifest of its ecosystem gets no SBOM of its
-  own, but its change still needs every SBOM rebuilt; a manifest in an ignored or deleted folder
-  gets none, and an SBOM left over from it is not read.
-- **Ignite's Learner Loop asks no primary manifest.** It builds every SBOM `--sources` lists into
-  `.sparkle/.local/learning/sbom/` and pools their direct components into the skill map;
-  `context/ignite/refresh.md` regenerates them the same way.
-
-### Removed
-
-- **`.sparkle/.local/licence/sbom.cdx.json`** is no longer read; each ecosystem has its own file.
-- **`tests/mutants/dotnet-sbom.tsv`'s `bun-lock-counted` row**, whose rule (Bun's lockfile is
-  not a dependency file) is reversed on purpose.
-
-## [19.20.1] - 2026-11-07
-
-Fixes for the eight bugs and one code-read finding of the 2026-11-07 bug hunt
-(`docs/bug-hunt-2026-11-07.md`). Two families: a gate that took its scope from the thing it was
-checking, and git command shapes that slipped past the hooks. Each fix has a regression test that
-was red before it, beside its siblings in `tests/hooks/` and `tests/scripts/`, and a break in
-`tests/mutants/bughunt-2026-11-07.tsv`.
+- **`scripts/version-stamp-check.sh`** (ROADMAP.md Phase 94). V1 fails when a doc's stamp, the
+  word `Covers` followed by `Sparkle` and a version number, names a version other than
+  `.claude-plugin/plugin.json`'s. It reads every tracked `.md` and `.html` file in one `git grep`,
+  except `CHANGELOG.md` and `ROADMAP.md`, which name past versions on purpose; a dated record that
+  says "against Sparkle 9.3.0" carries no stamp and is left alone. It runs on every pull request
+  through `tests/scripts/version-stamp-check.test.sh`'s real-repo case. On a pull request that
+  leaves the version alone it can only fail on a stamp that pull request wrote; on one that moves
+  the version, every release, it fails until the stamps move too. A version-change-only trigger
+  would need the base branch's `plugin.json` in CI and would pass a stale stamp everywhere else.
+  CLAUDE.md § Updating the Plugin says so. `tests/mutants/docs-drift.tsv` holds its breaks.
 
 ### Changed
 
@@ -504,6 +296,110 @@ was red before it, beside its siblings in `tests/hooks/` and `tests/scripts/`, a
   works: `git pull`, `git pull --ff-only`, `git pull origin main` while on `main`, and Sparkle's own
   `git pull --rebase origin <branch>` recovery all pull their own branch. `context/branch-routing.md`
   states the rule.
+
+- **A partial read is `not covered` for the whole repo.** The last line names each ecosystem not
+  and folder not read and why (no tool, lockfiles with no manifest, a missing, stale or
+  non-CycloneDX SBOM for any one folder, SBOMs with no component), then what was read: `licence: not covered — bun: …; read node: 0
+  violation(s) among 12 component(s)`. A full read keeps `licence: <N> violation(s) among <M>
+  component(s)`.
+- **Every SBOM is rebuilt at each dependency change**, and each must be newer than every changed
+  dependency file of any ecosystem, so one left from an earlier run is never read as current.
+  `build-verifier-agent` builds every `build:` line and reports `not generated — <ecosystem>
+  <folder or file>: <why>` for each it could not (Step 7.4b).
+- **.NET builds one SBOM per project file and per `packages.config`**, not from a solution, so
+  several solutions at the root no longer stop the SBOM (`not generated — several solution
+  files` is gone), and a project in no solution is still read. `-rs` is no longer passed.
+- **A change to `bun.lock` alone is a dependency change**, and reads `not covered`, where it read
+  `skipped — no dependency change` (§ 40 D2).
+- **An ecosystem whose manifests sit in more than one folder is read from one SBOM per
+  folder** (an npm workspace, a Maven multi-module build), where one folder's SBOM used to pass
+  for all of them. A lockfile in a folder with no manifest of its ecosystem gets no SBOM of its
+  own, but its change still needs every SBOM rebuilt; a manifest in an ignored or deleted folder
+  gets none, and an SBOM left over from it is not read.
+- **Ignite's Learner Loop asks no primary manifest.** It builds every SBOM `--sources` lists into
+  `.sparkle/.local/learning/sbom/` and pools their direct components into the skill map;
+  `context/ignite/refresh.md` regenerates them the same way.
+
+- **The reflection's Sparkle Corrections and the capture's guardrail section keep the judgment
+  and drop the listing.** One row per cause — route, file and section, root cause, correction —
+  citing the Guard & Recovery Log entries it explains in brackets instead of restating them,
+  because `scripts/sparkle-findings.sh` lists every entry from the record at close. The capture's
+  heading is now `### Sparkle Corrections`. The section no longer claims `/sparkle:close` acts on
+  it; a human reads it in the PR. ROADMAP.md Phase 55's "retire what the script now covers" is
+  done.
+- **ROADMAP.md Phase 66 names what exists.** The human-load ledger read a `## Workflow
+  Provenance` section nothing has written since 11.0.0, and said the Guard & Recovery Log lives
+  in the reflection agent; it now reads the Trust Ledger's `phase_gate` entries and the Guard &
+  Recovery Log (`commands/build.md`), and says the clean-tree and `gh` halts need a record first.
+  "Per archived task" is "per closed task", "interruption recovery" (removed in Phase 97) is the
+  plan view, and the workflow graph it disclaimed a dependency on is gone. Its two satisfaction
+  items are one: bring the question back with the script that reads it.
+- **Counts and claims that disagreed with the code.** `CLAUDE.md` § Claude Code Coupling and
+  `docs/guiding-principles.md` Lens 3 now give today's count of `${CLAUDE_PLUGIN_ROOT}`, each
+  over the scope it names. `README.md` said the standards checker "can read but not edit"; it
+  has no Edit or Write tool, but its Bash can write, so the README says that.
+  `context/verify/capture.md` named `e2e.md` Step 8 as its caller; it is Step 9.
+
+- **documentation-accuracy's evidence line is the script's count**, run by
+  `scripts/quality-evidence.sh` (`docs_reading`), not the lens's value on the standards report.
+  Its skipped and not-covered lines are copied; an exit code that disagrees with the count is not
+  covered. A dropped standards step does not skip it. The registry lists the script beside the
+  lens and moves `evidence` to `tier0`; `tests/quality/default-gates.tsv` pins it. The lens keeps
+  what a script cannot judge, whether the docs say what the code does (API work), and says how
+  the two halves split. Citation staleness (Phase 82), API spec against code (Phase 91) and the
+  "covers X.Y.Z" stamp stay on the roadmap.
+- `tests/mutants/api-llm-lenses.tsv`, `code-quality-lenses.tsv` and `structure-readings.tsv` quote
+  the lens case lists without documentation-accuracy; `da-field-unread` is gone.
+
+- **interoperability and api-compatibility have checkers**, a count unit, threshold `0` and a
+  per-phase cadence (they were per-pr with none), so `--propose` recommends both for an API.
+- **The probe no longer lists an OpenAPI document as covering api-compatibility.** It would have
+  kept ignite from proposing the dimension for exactly the projects that can be checked. The
+  `surface: api` line stays.
+- `ROADMAP.md` Phase 91 keeps only the spec-versus-code drift test (no deterministic tool for the
+  three supported stacks without running the service) and the OpenLint decision.
+
+- **The profile reads scheduled readings, against a date you pass.** `scripts/quality-profile.sh`
+  reads a chosen nightly or weekly dimension from `sparkle-readings` and judges its age against
+  `--as-of <YYYY-MM-DD>`, which is required whenever such a dimension is chosen and is printed in
+  the output: never the commit date, never a clock, so the same inputs give the same bytes. No
+  branch, no reading or a stale one is hollow, with the reason; lines after `--as-of` are left
+  out, so a past verdict can be replayed. A reading on the branch counts as "measured" for the
+  verdict.
+- **The CI verdict passes the run's date.** `scripts/quality-ci-verdict.sh` requires `--as-of` and
+  prints it; the generated step passes `"$(date -u +%Y-%m-%d)"`, the runner's UTC date, never the
+  pull request's head commit date. QC8 checks the step passes it. `/sparkle:go status`, the trust
+  package and ignite's first profile pass today's UTC date the same way. A project's per-pr file
+  needs `scripts/quality-ci.sh` run again.
+- **QT11 narrows.** `enforce` on a nightly, weekly or release dimension is allowed once the
+  generated scheduled workflow that runs it exists and `scripts/quality-ci.sh --check` passes;
+  otherwise QT11 still refuses and says which of those is missing. `advise` is always allowed.
+  `quality-topology-check.sh --ci-rows` gives `quality-ci.sh` the rows without QT11, which is
+  what lets it write the file QT11 waits for.
+- `docs/quality-programme-design.md` § 9 now says scheduled readings live on `sparkle-readings`,
+  not in a file on the metadata branch. `context/branch-routing.md` lists the branch.
+
+- **`scripts/scout-ready.sh` rows have an eleventh column**, `-` unless `--checks` is passed
+  and the task is in progress. The flag is opt-in because it goes to the network once per
+  in-progress task; the plan view's other callers (discovery, in every command's preflight)
+  do not pass it and stay offline. Columns are only ever appended, so readers of the first ten
+  are unchanged.
+
+- **`scripts/command-table-check.sh` checks three tables, not one** (ROADMAP.md Phase 94):
+  CLAUDE.md's, README.md's and `templates/CLAUDE-template.md`'s, each with the same T1 (a row per
+  command, every row a real command) and T2 (Purpose equal to the command's `description:`). Rows
+  are split into cells, so the template's two-column table compares the same way. A subcommand
+  row such as `/sparkle:ignite e2e` needs only its command's file, since a subcommand has no
+  frontmatter. The tables are checked rather than generated: each one carries what no frontmatter
+  holds (README's Tasks column, the subcommand rows, its own order), so a generator would have to
+  read those back out of the table it rewrites. All three agreed with the commands already.
+  Failure lines now name the file. `tests/mutants/docs-drift.tsv` holds the new breaks;
+  `tests/mutants/command-table.tsv`'s CRLF row follows the changed line.
+- **Command and agent counts are dropped from prose a script could count.** The technical guide
+  ("`research` owns 10 agents, `c4` owns 9", "6 of 15 commands", "the nine that do"), the guiding
+  principles ("all 35 agents") and CLAUDE.md's tree ("five commands" load the glossary loader).
+  The README's quality counts (53 dimensions, nine families, 14 enforced and 3 advised) stay: they
+  are right today and come from `context/quality-registry.yaml`, which this change does not touch.
 
 ### Fixed
 
@@ -549,6 +445,39 @@ was red before it, beside its siblings in `tests/hooks/` and `tests/scripts/`, a
 - **Vue and `.mts`/`.cts` files are measured for size (BUG-272).** `scripts/structure-scan.sh`
   measured only a fixed list of extensions, without `.vue`, `.mts` or `.cts`, so a Vue component
   grown past the 500-line limit read as met for readability-complexity. They are in the list now.
+
+- **The count of nightly dimensions.** ROADMAP.md said 28 dimensions have a CI cadence, 5 of them
+  nightly; the registry has 27, 4 nightly, since licence-compliance moved to per-phase (§ 31).
+  The registry was right; `docs/quality-programme-design.md` § 17 carries a note.
+
+- **Two version stamps were 19.5.0** while the plugin was at 19.22.0: the Story Complete guide's
+  `Covers` line and the field guide's footer. Both name 19.29.0; the footer gains the word
+  `Covers` so the check can see it. The number moved; neither guide was re-read against the
+  release.
+- **CLAUDE.md's tree said five commands load the glossary loader;** six do (`brainstorm`, `build`,
+  `design`, `roadmap`, `spec`, `task`). The count is gone rather than corrected.
+- **README.md's "Adding Commands" step 5 stopped mid-sentence.** It now names all three tables.
+
+### Removed
+
+- **`.sparkle/.local/licence/sbom.cdx.json`** is no longer read; each ecosystem has its own file.
+- **`tests/mutants/dotnet-sbom.tsv`'s `bun-lock-counted` row**, whose rule (Bun's lockfile is
+  not a dependency file) is reversed on purpose.
+
+- **The reflection's ecosystem rating (its "Dimension 2").** Tool-call tallies, subagent and
+  command-workflow ratings, context-file and organization reviews, "Suggested Improvements to
+  Claude Code System", "For Claude Code Workflow" and "Overall Workflow Effectiveness", from
+  `agents/reflection-agent.md`, `commands/reflect.md` (its rules, prompt, commit message and
+  report) and `context/stages/reflection.md`. Nothing read any of it (ROADMAP.md Phase 55:
+  it "flows nowhere"); what Sparkle did on a task is now listed from records by
+  `scripts/sparkle-findings.sh`. Session logs stay an input, for what went wrong and how it was
+  recovered. Phase 55's "promote the reflection's ecosystem dimension" item is dropped with it.
+- **The reflection's "Learned Rules Applied" section.** It said `/sparkle:close` used it to
+  update `evidence_count` and `last_validated`; close never read it.
+- **The capture's satisfaction question** (a 1-5 rating and where the task dragged), asked of
+  the human at the end of every verify. Nothing read the answer. ROADMAP.md Phase 66 keeps the
+  idea, to return with a reader.
+
 ## [19.22.0] - 2026-11-07
 
 Every close now writes down what the task says about Sparkle itself, from records only: a guard

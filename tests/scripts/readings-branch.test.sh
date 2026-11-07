@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scheduled readings once they are recorded (ROADMAP.md Phase 87 Wave 3b item 1b;
-# docs/quality-programme-design.md § 45): scripts/quality-profile.sh reading the sparkle-readings
+# docs/quality-programme-design.md § 46): scripts/quality-profile.sh reading the sparkle-readings
 # branch against --as-of, QT11 narrowed in scripts/quality-topology-check.sh, the scheduled
 # workflow scripts/quality-ci.sh writes and checks (QC1, QC8, QC9, QC11), and the registry's
 # stale_after block (scripts/quality-registry-check.sh Q10). The record step has its own file,

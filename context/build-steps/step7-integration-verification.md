@@ -302,7 +302,7 @@ evidence line recomputes the score from that record (`scripts/quality-evidence.s
 #### Step 7.4d: API design and breaking changes (report-only)
 
 A project that turns `interoperability` or `api-compatibility` on has its OpenAPI documents
-checked here (ROADMAP.md Phase 91; `docs/quality-programme-design.md` § 42). The verifier gets
+checked here (ROADMAP.md Phase 91; `docs/quality-programme-design.md` § 45). The verifier gets
 the same materialized `quality.md` and task file as Step 7.4c, and after build and lint runs:
 
 - `scripts/api-spec-lint.sh`: Spectral lints every OpenAPI document in the repository against

@@ -19,7 +19,7 @@
 # Then it runs scripts/quality-profile.sh --verdict and exits with its code: 0 sparkles,
 # 1 does not (or the evidence fails its check), 2 could not run. It passes --as-of on, so a
 # nightly or weekly reading on the sparkle-readings branch is judged against the run's own
-# date (docs/quality-programme-design.md § 45).
+# date (docs/quality-programme-design.md § 46).
 #
 # Usage, from the project root:
 #   quality-ci-verdict.sh --ref <metadata_branch> --base <base_branch> --as-of <YYYY-MM-DD>

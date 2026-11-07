@@ -26,7 +26,7 @@
 # skips behind it, is `not-applied` ("did not apply lately") and is not counted; with any miss,
 # it is hollow. A human-attested one is hollow until an attestation record exists (§ 22 D7).
 #
-# Scheduled readings (Wave 3b item 1b, § 45). A dimension whose effective cadence is nightly or
+# Scheduled readings (Wave 3b item 1b, § 46). A dimension whose effective cadence is nightly or
 # weekly is read from the sparkle-readings branch instead, with plain git like the task files:
 # readings/<id>.tsv on origin/sparkle-readings (or the local branch when there is no origin
 # copy), in scripts/lib/readings.sh's format. Lines dated after --as-of are left out, so a past
@@ -158,7 +158,7 @@ while IFS=$'\t' read -r id mode _ thr _ _ cad; do
   MODE[$id]="$mode"; THR[$id]="$thr"; CAD[$id]="$cad"
 done <<< "$(printf '%s\n' "$eff" | tr -d '\r')"
 
-# --- scheduled readings, from the sparkle-readings branch (§ 45) ----------------------------
+# --- scheduled readings, from the sparkle-readings branch (§ 46) ----------------------------
 # SREAL[id] = "<measured>\x1f<line threshold>\x1f<result>\x1f<from>\x1f<date>" (the last pass or
 # fail line dated on or before --as-of); SNOTE[id] = why there is none.
 declare -A SREAL=() SNOTE=()

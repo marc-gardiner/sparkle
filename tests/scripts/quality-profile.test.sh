@@ -22,7 +22,7 @@
 #   test-effectiveness      `no` against `yes`: 0.00, below
 #   process-integrity       pending in task-c (one miss, not stale), so task-b's yes stands
 #   solves-real-problem     advise, human-attested: hollow, no attestation record yet
-#   supply-chain            advise, nightly: hollow, no sparkle-readings branch (§ 45; the readings
+#   supply-chain            advise, nightly: hollow, no sparkle-readings branch (§ 46; the readings
 #                           branch itself is tests/scripts/readings-branch.test.sh)
 #   accessibility           advise only in its family: the family is advise-only
 #   privacy                 n/a, listed with its reason
@@ -35,7 +35,7 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 QP="$REPO_ROOT/scripts/quality-profile.sh"
 
 # run_qp <repo> <args>... -- run from the project root, as /sparkle:go and the trust package do,
-# with --as-of: the fixture chooses supply-chain, a nightly dimension, which needs one (§ 45).
+# with --as-of: the fixture chooses supply-chain, a nightly dimension, which needs one (§ 46).
 run_qp() { local r="$1"; shift; OUTPUT=$(cd "$r" && bash "$QP" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
 
 # row <prefix> -- 0 when OUTPUT holds a line that starts with <prefix> (a tab-separated row).

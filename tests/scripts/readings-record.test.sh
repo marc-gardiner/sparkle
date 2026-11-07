@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/readings-record.sh, the record step of a scheduled run (ROADMAP.md Phase 87
-# Wave 3b item 1b; docs/quality-programme-design.md § 45).
+# Wave 3b item 1b; docs/quality-programme-design.md § 46).
 #
 # Every case runs in a real project repo with a real bare `origin`, so the push, the orphan
 # branch, a refused push and the retry are git's own. The race case puts a pre-push hook in the

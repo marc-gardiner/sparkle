@@ -116,7 +116,7 @@ same task file. The file must be named `<slug>.md`, as above: the script takes t
 from the file name and lays the file over the metadata branch's copy of that task, so
 any other name would count the task twice. `--as-of` is today's UTC date: a nightly or weekly
 reading on the `sparkle-readings` branch is judged by its age against it, and the script reads
-no clock (`docs/quality-programme-design.md` § 45).
+no clock (`docs/quality-programme-design.md` § 46).
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE" --as-of "$(date -u +%Y-%m-%d)" 2>&1

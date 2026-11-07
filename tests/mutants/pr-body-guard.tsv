@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/pr-body-guard.sh B5, the review line on a learned-rule merge, expiry or prune (19.26.0).
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/pr-body-guard.sh B5, the review line on a learned-rule merge, expiry or prune (19.23.0).
 b5-review-line-always-found	scripts/pr-body-guard.sh	lr_review=0	lr_review=1	tests/scripts/pr-body-guard
 b5-review-line-read-from-comments	scripts/pr-body-guard.sh	lr_review=1; break; }; done <<< "$VISIBLE"	lr_review=1; break; }; done <<< "$TEXT"	tests/scripts/pr-body-guard
 b5-review-line-anywhere-on-a-line	scripts/pr-body-guard.sh	[[ $line == "REVIEW: mutating change"* ]]	[[ $line == *"REVIEW: mutating change"* ]]	tests/scripts/pr-body-guard

@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b item 1b (docs/quality-programme-design.md § 45): each break switches off one rule of the scheduled readings: the record step's append, refusals and push retry, the profile's --as-of and staleness, QT11 narrowed, the scheduled workflow and its --check, the verdict step's date, and the registry's stale_after block (Q10)
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b item 1b (docs/quality-programme-design.md § 46): each break switches off one rule of the scheduled readings: the record step's append, refusals and push retry, the profile's --as-of and staleness, QT11 narrowed, the scheduled workflow and its --check, the verdict step's date, and the registry's stale_after block (Q10)
 rec-old-date-accepted	scripts/readings-record.sh	      [[ ! "$DATE" < "$RL_DATE" ]] \	      true \	tests/scripts/readings-record
 rec-two-lines-accepted	scripts/readings-record.sh	  [ -z "${LINE_OF[$first]+x}" ] || die "two lines	  true || die "two lines	tests/scripts/readings-record
 rec-missing-line-accepted	scripts/readings-record.sh	  [ -n "${LINE_OF[$id]+x}" ] || die "no evidence line	  true || die "no evidence line	tests/scripts/readings-record
@@ -42,7 +42,7 @@ qc8-as-of-unchecked	scripts/quality-ci.sh	      || fail "QC8 verdict   the spark
 gen-verdict-no-as-of	scripts/quality-ci.sh	--base "\$BASE_REF" --as-of "\$(date -u +%Y-%m-%d)"	--base "\$BASE_REF"	tests/scripts/readings-branch
 verdict-as-of-optional	scripts/quality-ci-verdict.sh	[ -n "$REF" ] && [ -n "$BASE" ] && [ -n "$AS_OF" ] || die "$USAGE"	[ -n "$REF" ] && [ -n "$BASE" ] || die "$USAGE"	tests/scripts/quality-ci-verdict
 verdict-bad-as-of-ok	scripts/quality-ci-verdict.sh	readings_date_ok "$AS_OF" || die "--as-of	true || die "--as-of	tests/scripts/quality-ci-verdict
-verdict-as-of-not-passed	scripts/quality-ci-verdict.sh	--verdict ${TASK[@]+"${TASK[@]}"} --as-of "$AS_OF"	--verdict ${TASK[@]+"${TASK[@]}"}	tests/scripts/quality-ci-verdict
+verdict-as-of-not-passed	scripts/quality-ci-verdict.sh	--quality "$BASE_QUALITY" --as-of "$AS_OF"	--quality "$BASE_QUALITY"	tests/scripts/quality-ci-verdict
 q10-no-block-ok	scripts/quality-registry-check.sh	    NONE) fail "Q10 stale    no	    NONE) true "Q10 stale    no	tests/scripts/readings-branch
 q10-unit-unchecked	scripts/quality-registry-check.sh	      [[ "$c" =~ ^[1-9][0-9]{0,3}\ $unit$ ]] || fail "Q10 stale	      true || fail "Q10 stale	tests/scripts/readings-branch
 q10-missing-row-ok	scripts/quality-registry-check.sh	    fail "Q10 stale    the stale_after block has no $cad row"	    true "Q10 stale    the stale_after block has no $cad row"	tests/scripts/readings-branch

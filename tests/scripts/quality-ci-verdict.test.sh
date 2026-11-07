@@ -56,7 +56,7 @@ runner() {
 }
 
 # run_v <args>... -- run the script from the PR clone's root, with the run's date as the
-# generated step passes it (§ 45). run_v_bare passes only what it is given.
+# generated step passes it (§ 46). run_v_bare passes only what it is given.
 run_v() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
 run_v_bare() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" 2>&1); STATUS=$?; }
 
@@ -143,7 +143,7 @@ t "task file: only the pull request's own changes count, not what moved on the b
   expect_out "--task .sparkle/tasks/mine.md"
 
 # ---------------------------------------------------------------------------
-# --as-of: the run's date, required and passed on (docs/quality-programme-design.md § 45)
+# --as-of: the run's date, required and passed on (docs/quality-programme-design.md § 46)
 # ---------------------------------------------------------------------------
 
 t "as-of: without --as-of the step cannot run, rather than read a clock"

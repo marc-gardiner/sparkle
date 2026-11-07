@@ -170,7 +170,7 @@ L_LS='    - llm-security | enforce | context/lenses/llm-security.md | - | 0 | sk
 L_RC='    - readability-complexity | advise | scripts/structure-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
 L_SD='    - structure-drift | enforce | context/lenses/structure-drift.md | 0 | 0 | pass'
 L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
-# documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 42; its cases are at the end of this file).
+# documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 44; its cases are at the end of this file).
 # TEST_TMP holds no README, CONTRIBUTING or docs/ Markdown, so there is no doc to check.
 L_DA='    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | skipped — no README, CONTRIBUTING or docs/ Markdown in the repo'
 # naming-glossary is scripts/glossary-lint.sh's own run (§ 27; tests/scripts/quality-evidence-naming.test.sh).
@@ -1239,7 +1239,7 @@ t "BUG-270: a graph that keeps standards wins over the task file's own dropped: 
   expect_out "not covered — standards was not run and Scout did not drop it"
 
 # ---------------------------------------------------------------------------
-# documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 42)
+# documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 44)
 # ---------------------------------------------------------------------------
 # The lens's value on the standards report is not the reading. Each case is a fresh repo E,
 # outside TEST_TMP's own repo, whose base commit holds src/a.py and a README that links to it;

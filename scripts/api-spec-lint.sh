@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # interoperability's reading: the project's OpenAPI documents linted by Spectral against the
-# project's own ruleset (ROADMAP.md Phase 91; docs/quality-programme-design.md § 42).
+# project's own ruleset (ROADMAP.md Phase 91; docs/quality-programme-design.md § 45).
 #
 # Spectral is the OpenAPI linter: rules are YAML, `extends: spectral:oas` pulls in its built-in
 # OpenAPI rules, and a project adds its own (https://github.com/stoplightio/spectral/blob/develop/docs/guides/4-custom-rulesets.md).

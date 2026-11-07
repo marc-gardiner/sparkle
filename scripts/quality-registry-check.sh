@@ -35,7 +35,7 @@
 #   Q10 stale   the `stale_after:` block names how old a scheduled reading may be, once each for
 #               nightly and weekly (`<n> days`) and release (`<n> releases`), n a whole number
 #               from 1, and nothing else (scripts/lib/readings.sh reads it for the profile;
-#               docs/quality-programme-design.md § 45)
+#               docs/quality-programme-design.md § 46)
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = PASS, 1 = FAIL, 2 = usage/error.
@@ -227,7 +227,7 @@ if [ "${#FALLBACKS[@]}" -gt 1 ]; then
   fail "Q8 fallback  ${#FALLBACKS[@]} entries claim to be the fallback: ${FALLBACKS[*]} — only one may"
 fi
 
-# Q10: how old a scheduled reading may be (§ 45). Its own block, read by the readings library,
+# Q10: how old a scheduled reading may be (§ 46). Its own block, read by the readings library,
 # so the profile and this check read it one way.
 # shellcheck source=lib/readings.sh
 . "$SCRIPT_DIR/lib/readings.sh"

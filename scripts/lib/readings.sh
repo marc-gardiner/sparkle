@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Scheduled readings: where they live, what one line holds, and how old one may be (ROADMAP.md
-# Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § 45). Sourced, not run.
+# Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § 46). Sourced, not run.
 # scripts/readings-record.sh writes the lines, scripts/quality-profile.sh reads them, and
 # scripts/quality-registry-check.sh (Q10) checks the stale_after block, so all three agree on
 # one format and one set of limits.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The record step: appends one scheduled run's readings to the sparkle-readings branch and
-# pushes it (ROADMAP.md Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § 45).
+# pushes it (ROADMAP.md Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § 46).
 #
 # A nightly or weekly run has no task file to hold its reading, so its readings go on their own
 # branch, sparkle-readings: an orphan branch, never protected and never merged anywhere, one

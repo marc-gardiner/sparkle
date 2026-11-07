@@ -164,7 +164,7 @@ for f in setup.cfg tox.ini; do has "$f" '^\[(flake8\]|pylint\.)' && lint "$f"; d
 # (at most 4 columns, or just after the opening brace): a package.json depending on the npm
 # `swagger` package, or a YAML `swagger:` settings block, is not an API document (bug hunt
 # 2026-11-06, BUG-255). It covers no dimension: the document is what Sparkle's own
-# api-compatibility and interoperability checkers read (docs/quality-programme-design.md § 42),
+# api-compatibility and interoperability checkers read (docs/quality-programme-design.md § 45),
 # so ignite proposes them for it rather than calling them covered. scripts/lib/api-spec.sh
 # holds the same two oas_re lines (tests/scripts/api-spec-lint.test.sh keeps them equal).
 oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"

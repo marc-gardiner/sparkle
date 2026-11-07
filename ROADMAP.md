@@ -2077,7 +2077,7 @@ phase gives the existing bet an instrument.
 - [ ] **A satisfaction pulse, landed with its reader.** SPACE's own point is that Satisfaction
       can't be inferred from logs; it has to be asked — a 1-5 rating plus free text, "did this
       feel like flow or overhead, and where". The capture asked exactly that from 12.0.0
-      (`context/verify/capture.md`), but nothing read the answer, so 19.26.0 removed the
+      (`context/verify/capture.md`), but nothing read the answer, so 19.23.0 removed the
       question rather than ask the human for a number on every task that went nowhere
       (`docs/guiding-principles.md` Lens 6, Close). Bring it back only with what reads it: a
       script that collects the answers across close-outs, so a recurring complaint becomes a
@@ -3458,7 +3458,7 @@ Precondition: Wave 2.
 - [ ] **Flake detection (was Phase 63).** `nightly`, because it re-runs the suite many times. It
       sits beside `build-verifier-agent` or in a script gate, not in the adversarial agent. Its
       other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). Wave 3b item
-      1b is done (19.27.0, § 45), so it is next (order agreed 2026-11-06: the dependency audit,
+      1b is done (19.23.0, § 46), so it is next (order agreed 2026-11-06: the dependency audit,
       then 1b, then flake detection): its runner goes in `scripts/quality-ci.sh`'s
       `scheduled_runner`, and its readings on the `sparkle-readings` branch.
 - [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
@@ -3466,7 +3466,7 @@ Precondition: Wave 2.
       first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`
       (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
       dimension's checker today; the trend adds its own. A nightly reading has a home since
-      19.27.0 (§ 45), the `sparkle-readings` branch.
+      19.23.0 (§ 46), the `sparkle-readings` branch.
 - [ ] **Scout's G16 still reads `quality.md` from the working tree.** `scripts/scout-graph-check.sh`
       G16 checks `<root>/.sparkle/quality.md`, so a task branch that switches a dimension off in
       its own copy is checked against that copy. Same hole as the budget, another file
@@ -3474,7 +3474,7 @@ Precondition: Wave 2.
       same way (Marc, 2026-11-07).
 - [ ] **The evidence line names the ecosystems a full read covered.** A partial read already
       names each ecosystem read and not read; a full read's line is the bare count, because
-      `scripts/quality-evidence.sh` reads a count line only in its exact form (§ 42). Let it read
+      `scripts/quality-evidence.sh` reads a count line only in its exact form (§ 43). Let it read
       `licence: <N> violation(s) among <M> component(s) — read: <ecosystems>` and carry the list.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
@@ -3486,13 +3486,13 @@ and carries the topology hash; `--check` is its validator (QC1-QC7). 1c is done 
 `/sparkle:ignite` runs the script, with Step 7's commands, every time its topology step runs,
 and writes the workflow only after a human says yes (§ 18). Drift and parity are done
 (18.17.0, § 19): `/sparkle:doctor` C18 runs `--check`, and the verifier lists the workflow
-`run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only). 1b is done (19.27.0,
-§ 45): a generated nightly or weekly workflow runs each scheduled dimension a script can run and
+`run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only). 1b is done (19.23.0,
+§ 46): a generated nightly or weekly workflow runs each scheduled dimension a script can run and
 appends its reading to the orphan `sparkle-readings` branch, the profile reads it against
 `--as-of`, and QT11 allows `enforce` once that workflow exists and passes `--check`.
 
 - [ ] **1d. Report a failed scheduled run where Wave 0 decided** (§ 8: a GitHub issue per
-      failing dimension). 1b (19.27.0, `docs/quality-programme-design.md` § 45) made the scheduled
+      failing dimension). 1b (19.23.0, `docs/quality-programme-design.md` § 46) made the scheduled
       workflow exit red when an enforced reading fails or is not covered, and stores every
       reading on the `sparkle-readings` branch; it opens no issue, which needs `issues: write`
       beside the workflow's `contents: write`.
@@ -3540,8 +3540,8 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
       SPDX 3, extending Phase 71's SBOM. Add a small fixture agent app with a checkpointer and one
       human interrupt to test against (LangGraph is the likely stack; § Dropped records why it is a
       test subject and not Sparkle's engine).
-- [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.24.0
-      (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 42): paths, links, anchors
+- [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.23.0
+      (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44): paths, links, anchors
       and package scripts the project's README, CONTRIBUTING and `docs/` name must resolve. Still
       to do: Phase 82's citation staleness check runs over the project's docs; API spec against
       code (Phase 91); and a "covers X.Y.Z" stamp must equal the released version. Each gets its
@@ -3691,13 +3691,13 @@ Scout splits each request into a graph of session-sized tasks with measured budg
 
 Added 2026-10-22 (Marc). **Related to Phase 64** (OWASP API Security Top 10) and **Phase 63**
 (contract testing). The linter, the ruleset, the missing rules and breaking-change detection
-shipped in 19.25.0 (`docs/quality-programme-design.md` § 42): Spectral against the project's
+shipped in 19.23.0 (`docs/quality-programme-design.md` § 45): Spectral against the project's
 `.spectral.yaml` reads `interoperability`, oasdiff reads `api-compatibility`, both per phase and
 in the generated CI.
 
 - [ ] **Spec-versus-code drift as a test, not a checklist line.** The Standards Agent's checklist
       line "OpenAPI spec matches implementation" (`context/api-rest-requirements.md`) is still an
-      agent's reading. Not built in 19.25.0 because no one tool for the supported stacks does it
+      agent's reading. Not built in 19.23.0 because no one tool for the supported stacks does it
       deterministically without running the service: Prism's proxy, Schemathesis and Dredd all
       send HTTP to a running app. The deterministic route is for code-first projects: regenerate
       the document from the code and `git diff --exit-code` it. ASP.NET Core does it at build time
@@ -3797,7 +3797,7 @@ The classes, most common first:
   Two were wrong (project MCP servers live in `.mcp.json`; there is no `/plugin update`), and
   a test on 2.1.317 showed `plugin enable` reports success for a plugin that is not installed.
 
-So the checks worth building first were names and stamps (both shipped in 19.29.0); counts are
+So the checks worth building first were names and stamps (both shipped in 19.23.0); counts are
 better dropped from prose than checked.
 
 - [ ] **Leftovers in shipped files** (they need a version bump, so the docs PR left them):
@@ -3824,11 +3824,11 @@ better dropped from prose than checked.
 - [ ] **Say what is deliberately out of scope.** Prose quality (Phases 26 and 44 own that). The
       docs of projects Sparkle builds (Phase 87).
 
-Done in 19.29.0: the command-table check reads all three tables and the version-stamp check
+Done in 19.23.0: the command-table check reads all three tables and the version-stamp check
 (see `CHANGELOG.md`).
 
 **Open decisions.** D1: does the check run in `.github/workflows/tests.yml`, or only in
-`/sparkle:doctor` (the two checks 19.29.0 shipped run in CI, through their tests). D2: who fixes a flagged claim, the author of the change that made it stale or
+`/sparkle:doctor` (the two checks 19.23.0 shipped run in CI, through their tests). D2: who fixes a flagged claim, the author of the change that made it stale or
 a periodic sweep.
 
 ---
