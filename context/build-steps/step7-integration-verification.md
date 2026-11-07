@@ -271,16 +271,18 @@ request itself is ROADMAP.md Phase 93's.
 #### Step 7.4b: The SBOM (licence-compliance only, report-only)
 
 A project that turns licence-compliance on (enforce or advise in `quality.md`) has its
-dependencies' licences read against its allow-list at Step 10, from a CycloneDX SBOM this step
-builds (`docs/quality-programme-design.md` § 31). Materialize the topology beside the config —
+dependencies' licences read against its allow-list at Step 10, from the CycloneDX SBOMs this step
+builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` §§ 31 and 42). Materialize the topology beside the config —
 `git show <metadata_branch>:.sparkle/quality.md > "${TMPDIR:-/tmp}/<slug>.quality.md"`, or
 `none` when the branch has no `quality.md` — and pass that path to the verifier. It runs
-`scripts/licence-scan.sh --needs-sbom`, which says whether an SBOM is needed (the dimension is on
-and the phase changed a manifest or lockfile) and where it goes; only then does it build one,
-with the tool `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s table names. It returns an
-`sbom:` line. **It is report-only**: it never changes the verdict and starts no fix loop. When it
-reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass; show
-the human the why at Step 12.
+`scripts/licence-scan.sh --needs-sbom`, which says whether SBOMs are needed (the dimension is on
+and the phase changed a manifest or lockfile) and lists each one and where it goes: one per
+folder of each ecosystem (`node.cdx.json` for the repo root, `node/e2e.cdx.json` for `e2e/`), one
+per project for .NET, every one rebuilt and not only the one that changed;
+only then does it build them, with the tools `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s
+table names. It returns an `sbom:` line. **It is report-only**: it never changes the verdict
+and starts no fix loop. When it reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass, naming
+each ecosystem and folder not read; show the human the why at Step 12.
 
 #### Step 7.4c: Latency (report-only)
 

@@ -123,6 +123,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.23.0] - 2026-11-07
+
+licence-compliance now reads every ecosystem a repo holds, not one "primary" manifest. A repo
+with .NET and TypeScript gets an SBOM for each, so a disallowed licence in either one fails the
+reading. Any ecosystem the scan could not read (Bun, a missing or stale SBOM) is named, and makes
+the whole reading `not covered`, never a pass. `docs/quality-programme-design.md` § 42.
+
+### Added
+
+- **One SBOM per ecosystem, and per folder.** `context/ignite/sbom-init.md`'s table gives each
+  row an ecosystem id (`node`, `dotnet`, …), and `scripts/lib/licence.sh` reads it.
+  `scripts/licence-scan.sh` reads one SBOM per folder that holds a manifest of an ecosystem the
+  repo holds (tracked, or untracked and not ignored), built by that ecosystem's tool in that
+  folder: `.sparkle/.local/licence/<ecosystem>.cdx.json` for the repo root,
+  `.sparkle/.local/licence/<ecosystem>/<folder>.cdx.json` for any other folder (`node/e2e.cdx.json`),
+  and for .NET `.sparkle/.local/licence/dotnet/<project path>.cdx.json` for each project file and
+  `packages.config`. So an npm workspace, a Vue app beside an `e2e/package.json`, or a
+  `docs/requirements.txt` beside a root `pyproject.toml` is read in full. A component found in
+  two SBOMs of one ecosystem counts once, whether or not a workspace root's SBOM lists its
+  members' packages. A `read: <ecosystem> — …` line per ecosystem says what was read, and from
+  how many SBOMs.
+- **`licence-scan.sh --sources`** lists the SBOMs a repo needs, one `build:` line each, and
+  one `cannot build:` line per ecosystem none can be built for. `--needs-sbom` prints the same
+  lines, with paths, after its `sbom: needed` line.
+- **A Bun row** in the table, with no tool: `bun.lock` and `bun.lockb` are dependency files, and
+  the reading names Bun `not covered`.
+- **`tests/mutants/multi-sbom.tsv`**: 32 breaks, each proven by
+  `tests/scripts/licence-scan.test.sh`.
+
+### Changed
+
+- **A partial read is `not covered` for the whole repo.** The last line names each ecosystem not
+  and folder not read and why (no tool, lockfiles with no manifest, a missing, stale or
+  non-CycloneDX SBOM for any one folder, SBOMs with no component), then what was read: `licence: not covered — bun: …; read node: 0
+  violation(s) among 12 component(s)`. A full read keeps `licence: <N> violation(s) among <M>
+  component(s)`.
+- **Every SBOM is rebuilt at each dependency change**, and each must be newer than every changed
+  dependency file of any ecosystem, so one left from an earlier run is never read as current.
+  `build-verifier-agent` builds every `build:` line and reports `not generated — <ecosystem>
+  <folder or file>: <why>` for each it could not (Step 7.4b).
+- **.NET builds one SBOM per project file and per `packages.config`**, not from a solution, so
+  several solutions at the root no longer stop the SBOM (`not generated — several solution
+  files` is gone), and a project in no solution is still read. `-rs` is no longer passed.
+- **A change to `bun.lock` alone is a dependency change**, and reads `not covered`, where it read
+  `skipped — no dependency change` (§ 40 D2).
+- **An ecosystem whose manifests sit in more than one folder is read from one SBOM per
+  folder** (an npm workspace, a Maven multi-module build), where one folder's SBOM used to pass
+  for all of them. A lockfile in a folder with no manifest of its ecosystem gets no SBOM of its
+  own, but its change still needs every SBOM rebuilt; a manifest in an ignored or deleted folder
+  gets none, and an SBOM left over from it is not read.
+- **Ignite's Learner Loop asks no primary manifest.** It builds every SBOM `--sources` lists into
+  `.sparkle/.local/learning/sbom/` and pools their direct components into the skill map;
+  `context/ignite/refresh.md` regenerates them the same way.
+
+### Removed
+
+- **`.sparkle/.local/licence/sbom.cdx.json`** is no longer read; each ecosystem has its own file.
+- **`tests/mutants/dotnet-sbom.tsv`'s `bun-lock-counted` row**, whose rule (Bun's lockfile is
+  not a dependency file) is reversed on purpose.
+
 ## [19.20.1] - 2026-11-07
 
 Fixes for the eight bugs and one code-read finding of the 2026-11-07 bug hunt
