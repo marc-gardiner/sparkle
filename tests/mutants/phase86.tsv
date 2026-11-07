@@ -11,7 +11,7 @@ BUG-60-keepquotes	hooks/protected-branch-guard.sh	 | tr -d "\"'")	)	tests/hooks/
 BUG-61-revert	hooks/secrets-scan-guard.sh	-	<REVERT>	tests/hooks/secrets-scan-guard
 BUG-61-nosplit	hooks/lib/hook-common.sh	sed -E 's/(&&|\|\||;|\|)/	sed -E 's/(\|\||;|\|)/	tests/hooks/secrets-scan-guard
 BUG-62-revert	hooks/secrets-scan-guard.sh	-	<REVERT>	tests/hooks/secrets-scan-guard
-BUG-62-noall	hooks/secrets-scan-guard.sh	    if commits_all "$seg" || commits_paths "$seg"; then	    if commits_paths "$seg"; then	tests/hooks/secrets-scan-guard
+BUG-62-noall	hooks/secrets-scan-guard.sh	    if commits_all "$seg" || commits_paths "$seg" || added_before "$dir"; then	    if commits_paths "$seg" || added_before "$dir"; then	tests/hooks/secrets-scan-guard
 BUG-62-nocluster	hooks/secrets-scan-guard.sh	(-[a-zA-Z]*a[a-zA-Z]*|--all)	(-a|--all)	tests/hooks/secrets-scan-guard
 BUG-63-revert	hooks/auto-approve-plugin-reads.sh	-	<REVERT>	tests/hooks/auto-approve
 BUG-63-noevent	hooks/auto-approve-plugin-reads.sh	"hookEventName":"PermissionRequest",	<EMPTY>	tests/hooks/auto-approve
@@ -61,7 +61,7 @@ ENH-08-order	tools/context-status-line/status-helper.sh	'[.percent, .tokens_used
 ENH-09-lastvalue	scripts/investigation-guard.sh	        if (i in val) continue	        if (0) continue	tests/scripts/investigation-guard
 ENH-10-nodedupe	scripts/reference-guard.sh	-k1,1n -k2,2n -k3 -u >	-k1,1n -k2,2n -k3 >	tests/scripts/reference-guard
 # Follow-ups settled in docs/bug-hunt-2026-09-27-decisions.md (9.1.6): items 7, 8 and 11.
-DEC-07-nopaths	hooks/secrets-scan-guard.sh	    if commits_all "$seg" || commits_paths "$seg"; then	    if commits_all "$seg"; then	tests/hooks/secrets-scan-guard
+DEC-07-nopaths	hooks/secrets-scan-guard.sh	    if commits_all "$seg" || commits_paths "$seg" || added_before "$dir"; then	    if commits_all "$seg" || added_before "$dir"; then	tests/hooks/secrets-scan-guard
 DEC-07-valuetaken	hooks/secrets-scan-guard.sh	      -*[mFCct]) take=yes ;;	      -*[mFCct]) ;;	tests/hooks/secrets-scan-guard
 DEC-08-nocc	hooks/secrets-scan-guard.sh	log -p --cc --no-color	log -p --no-color	tests/hooks/secrets-scan-guard
 DEC-11-exit1	hooks/auto-approve-plugin-reads.sh	exit 0  # no decision	exit 1  # no decision	tests/hooks/auto-approve

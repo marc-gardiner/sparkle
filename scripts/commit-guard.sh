@@ -35,7 +35,9 @@
 #                       check, see the note below; C4 is reserved in ROADMAP.md for the
 #                       not-yet-built characterization check, so this is C5 to avoid a collision.)
 #   C6 workers-dispatched  on a spec task's build (feature/* or task/* branch whose task file
-#                       has an `## Implementation Roadmap`), the TDD, verifier, standards and
+#                       has an `## Implementation Roadmap` -- in the working tree, the commit or
+#                       its first parent, so the phase cannot rename it away, BUG-275), the
+#                       TDD, verifier, standards and
 #                       adversarial agents each have a dispatch recorded for this item since
 #                       the commit this one is built on, i.e. in this phase -- by
 #                       hooks/dispatch-record.sh, not by anything the model writes. On a no-spec
@@ -116,7 +118,8 @@ nparents=$(( $(printf '%s' "$parents" | wc -w) - 1 ))
 # not the second, so it is belt-and-braces here, not the fix. The list goes to a file
 # because bash's $(...) discards NUL bytes outright.
 CHANGED_FILE=$(mktemp "${TMPDIR:-/tmp}/commit-guard.XXXXXX") || { echo "commit-guard: cannot create a temp file" >&2; exit 2; }
-trap 'rm -f "$CHANGED_FILE"' EXIT
+BASE_QUALITY=$(mktemp "${TMPDIR:-/tmp}/commit-guard-quality.XXXXXX") || { rm -f "$CHANGED_FILE"; echo "commit-guard: cannot create a temp file" >&2; exit 2; }
+trap 'rm -f "$CHANGED_FILE" "$BASE_QUALITY"' EXIT
 if [ "$nparents" -gt 1 ]; then
   git -C "$WT" -c core.quotepath=false diff-tree --no-commit-id --name-only -r -z "$REF^1" "$REF" > "$CHANGED_FILE" 2>/dev/null || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
 else
@@ -226,6 +229,40 @@ c6_check_workers() {
   done
 }
 
+# Which kind of task the phase commit is, and so whether C6, C7 and C8 run at all, used to be
+# read from the commit under check alone: the working tree's task file for the
+# `## Implementation Roadmap` heading, and `$REF:.sparkle/tasks/<slug>.md` for a no-spec task. A
+# phase commit that renamed that heading, or deleted its own task file, turned its own checks off
+# and printed PASS with no dispatch on record (bug hunt 2026-11-07, BUG-275; BUG-104 is the same
+# mistake for dropped steps). The commit it is built on, its first parent, is read too: the phase
+# did not write that copy.
+
+# c6_task_text <slug> -- the task file as the commit under check has it or, when that commit has
+# none (it deleted it), as its first parent has it. Exit 1 when neither has one.
+c6_task_text() {
+  local rev id
+  for rev in "$REF" "$REF^1"; do
+    id=$(git -C "$WT" rev-parse --verify --quiet "$rev^{commit}" 2>/dev/null) || continue
+    git -C "$WT" cat-file -e "$id:.sparkle/tasks/$1.md" 2>/dev/null || continue
+    git -C "$WT" show "$id:.sparkle/tasks/$1.md" 2>/dev/null | tr -d '\r'
+    return 0
+  done
+  return 1
+}
+
+# c6_is_spec <slug> <working-tree task file> -- true when the working tree's task file, the
+# commit's or its first parent's has the `## Implementation Roadmap` heading of a spec task.
+c6_is_spec() {
+  local rev id text
+  [ -f "$2" ] && grep -q '^## Implementation Roadmap[[:space:]]*$' "$2" && return 0
+  for rev in "$REF^1" "$REF"; do
+    id=$(git -C "$WT" rev-parse --verify --quiet "$rev^{commit}" 2>/dev/null) || continue
+    text=$(git -C "$WT" show "$id:.sparkle/tasks/$1.md" 2>/dev/null) || continue
+    grep -q '^## Implementation Roadmap[[:space:]]*$' <<< "$text" && return 0
+  done
+  return 1
+}
+
 # c6_demanded_workers <slug> -- the workers a no-spec task owes: every quality step's worker,
 # unless the task dropped that step with a reason. A task that dropped `build` with a reason
 # dropped the quality steps with it (context/scout.md "Steps"). The dropped list comes from,
@@ -245,15 +282,9 @@ c6_check_workers() {
 # the graph was not read, so 2 is skipped too: the task file is the commit under check's own,
 # and nothing is excused. c6_graph_unread says why, for the failure message.
 c6_demanded_workers() {
-  local slug="$1" tf feature dropped="" excused rc=0
-  tf=$(git -C "$WT" show "$REF:.sparkle/tasks/$slug.md" 2>/dev/null | tr -d '\r')
-  feature=$(printf '%s\n' "$tf" | ag_frontmatter_value feature)
-  case "$feature" in ""|*[!a-z0-9-]*) feature="" ;; esac
-  if [ -n "$feature" ]; then
-    dropped=$(ag_approved_field "$slug" "$feature" dropped) || { rc=$?; dropped=""; }
-  fi
-  [ -n "$dropped" ] || [ "$rc" -eq 2 ] || dropped=$(printf '%s\n' "$tf" | ag_frontmatter_value dropped)
-  excused=" $(printf '%s' "$dropped" | ag_excused_steps | tr '\n' ' ') "
+  local slug="$1" tf excused
+  tf=$(c6_task_text "$slug")
+  excused=" $(ag_excused "$slug" "$tf" | tr '\n' ' ') "
   case "$excused" in *" build "*) return 0 ;; esac
   case "$excused" in *" tests-first "*) ;; *) echo build-tdd-agent ;; esac
   case "$excused" in *" verifier "*) ;; *) echo build-verifier-agent ;; esac
@@ -265,7 +296,7 @@ c6_demanded_workers() {
 # cannot be named, so c6_demanded_workers excused nothing; nothing otherwise.
 c6_graph_unread() {
   local feature
-  feature=$(git -C "$WT" show "$REF:.sparkle/tasks/$1.md" 2>/dev/null | tr -d '\r' | ag_frontmatter_value feature)
+  feature=$(c6_task_text "$1" | ag_frontmatter_value feature)
   case "$feature" in ""|*[!a-z0-9-]*) return 0 ;; esac
   mb_why "$WT"
 }
@@ -283,10 +314,19 @@ PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 c7_check_lenses() {
   local slug="$1" common="$2" last listed rc kind path id disk got fix
-  local -a files=()
+  local -a files=() qopt=()
   last=$(lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE") || return 0
   while IFS= read -r -d '' path; do files+=("$path"); done < "$CHANGED_FILE"
-  listed=$(cd "$WT" && bash "$PLUGIN_ROOT/scripts/quality-lenses.sh" --task ".sparkle/tasks/$slug.md" "${files[@]}" 2>&1 < /dev/null); rc=$?
+  # Which lenses are owed comes from the base's quality.md (origin/HEAD's), never the phase's own
+  # copy: setting a dimension off in the working tree must not shrink what C7 owes (bug hunt
+  # 2026-11-07, CR-1). With no origin remote there is no base, and the working tree's is read.
+  mb_base_quality "$WT" "$BASE_QUALITY"; rc=$?
+  case "$rc" in
+    0) qopt=(--quality "$BASE_QUALITY") ;;
+    1) ;;
+    *) add_fail "C7 lenses-delivered: $MB_WHY"; return 0 ;;
+  esac
+  listed=$(cd "$WT" && bash "$PLUGIN_ROOT/scripts/quality-lenses.sh" ${qopt[@]+"${qopt[@]}"} --task ".sparkle/tasks/$slug.md" "${files[@]}" 2>&1 < /dev/null); rc=$?
   if [ "$rc" -ne 0 ]; then
     # Exit 1 is a quality.md that fails its check. Anything else is the loader unable to run at
     # all -- under macOS's bash 3.2 it exits 2 and says it needs bash 4 -- and that is not
@@ -339,11 +379,11 @@ case "$c6_branch" in
     c6_task="$c6_root/.sparkle/tasks/$c6_slug.md"
     c6_common=$(git -C "$WT" rev-parse --git-common-dir 2>/dev/null)
     case "$c6_common" in /*|[A-Za-z]:*) ;; *) c6_common="$WT/$c6_common" ;; esac
-    if [ -f "$c6_task" ] && grep -q '^## Implementation Roadmap[[:space:]]*$' "$c6_task"; then
+    if c6_is_spec "$c6_slug" "$c6_task"; then
       c6_check_workers "$c6_slug" "$c6_common" $WORKERS
       c7_check_lenses "$c6_slug" "$c6_common"
       c8_check_report "$c6_slug" "$c6_common"
-    elif [ "${c6_branch#task/}" != "$c6_branch" ] && git -C "$WT" cat-file -e "$REF:.sparkle/tasks/$c6_slug.md" 2>/dev/null; then
+    elif [ "${c6_branch#task/}" != "$c6_branch" ] && c6_task_text "$c6_slug" >/dev/null; then
       c6_before="$reasons"
       # shellcheck disable=SC2046  # one worker name per word is the point
       c6_check_workers "$c6_slug" "$c6_common" $(c6_demanded_workers "$c6_slug")

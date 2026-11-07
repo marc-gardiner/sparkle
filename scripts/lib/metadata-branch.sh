@@ -93,6 +93,42 @@ mb_budget() {
   return 0
 }
 
+# mb_quality_at <checkout> <commit-id> <out-file> -- writes <commit-id>'s .sparkle/quality.md
+# to <out-file>; when that commit has none, a quality.md with an empty `dimensions:` list, which
+# scripts/quality-topology-check.sh reads as every dimension at its registry default. Pass the
+# file with --quality, so a reader never falls back to the working tree's own copy.
+mb_quality_at() {
+  if git -C "$1" cat-file -e "$2:.sparkle/quality.md" 2>/dev/null; then
+    git -C "$1" show "$2:.sparkle/quality.md" > "$3" 2>/dev/null
+  else
+    printf '# Quality\n\nNo .sparkle/quality.md at %s: every dimension keeps its registry default.\n\n```yaml\ndimensions:\n```\n' "$2" > "$3"
+  fi
+}
+
+# mb_base_quality <checkout> <out-file> -- the quality rules a change is judged by: origin/HEAD's
+# .sparkle/quality.md, written to <out-file> by mb_quality_at, never the change's own copy. A
+# change that edits quality.md used to be judged by its own edit: set code-security to `off` in
+# the working tree before the standards dispatch, and commit-guard C7 owed one lens fewer (bug
+# hunt 2026-11-07, CR-1; BUG-271 is the CI verdict's twin). The edit takes effect once it is
+# merged, as § 39 does for the context budgets. Exit 0 and sets MB_QUALITY_FROM; exit 1 when
+# there is no origin remote at all (a project with no remote has no base branch and no pull
+# request: the caller reads the working tree's quality.md, as before); exit 2 and sets MB_WHY
+# when there is an origin remote but origin/HEAD is not set (fail closed, the § 29 way). Run it
+# in the caller's shell, not in $( ), or the variables are lost.
+# shellcheck disable=SC2034  # MB_QUALITY_FROM is read by the scripts that source this
+mb_base_quality() {
+  local id
+  MB_QUALITY_FROM=""; MB_WHY=""
+  if ! id=$(mb_origin_head "$1"); then
+    git -C "$1" remote get-url origin >/dev/null 2>&1 || return 1
+    MB_WHY="origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto"
+    return 2
+  fi
+  mb_quality_at "$1" "$id" "$2"
+  MB_QUALITY_FROM="origin/HEAD (${id:0:12})"
+  return 0
+}
+
 # mb_commit <checkout> <branch> -- the commit id to read <branch> from: origin/<branch> when it
 # resolves (the preflight fetches, so it is the fresher one), else <branch>. Exits 1 when
 # neither resolves.

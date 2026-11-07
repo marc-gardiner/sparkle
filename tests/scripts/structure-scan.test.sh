@@ -693,3 +693,53 @@ t "per-file control: without --per-file, a path after the repo is still refused"
   run_scan "$R" src/small.py
   expect_exit 2
   expect_out "unexpected extra argument"
+
+# --- bug hunt 2026-11-07 ----------------------------------------------------------
+#
+# BUG-272  scripts/structure-scan.sh is_source(), used by --per-file
+#
+# is_source lists the file kinds the scan measures. It had no `.vue` (and no `.mts` or
+# `.cts`), although Sparkle's target stack is TypeScript and Vue. A Vue single-file
+# component that grew from 400 to 700 lines was "not source", so it was never measured:
+# readability-complexity's evidence line read `skipped — no changed source file to
+# measure` for a phase that took a component over the 500-line limit.
+# Red against the script as it stood (a gated repro in tests/bug-hunt/).
+# ---------------------------------------------------------------------------
+
+# mk_grown <name> -- a repo where src/<name> has 400 lines at HEAD and 700 in the working tree.
+mk_grown() {
+  SR=$(mk_repo ss)
+  mkdir -p "$SR/src"
+  seq 1 400 | sed 's/^/const a = /' > "$SR/src/$1"
+  git -C "$SR" add -A && git -C "$SR" commit -qm "small"
+  seq 1 700 | sed 's/^/const a = /' > "$SR/src/$1"
+}
+
+t "BUG-272 control: a .ts file taken over the line limit is measured and counts"
+  mk_grown Big.ts
+  run_scan "$SR" --per-file HEAD -- src/Big.ts
+  expect_out "FILES_MEASURED=1"
+  expect_out "COUNTED_FILES=1"
+
+t "BUG-272: a .vue component taken over the line limit is measured and counts"
+  mk_grown Big.vue
+  run_scan "$SR" --per-file HEAD -- src/Big.vue
+  expect_out "FILES_MEASURED=1"
+  expect_out "COUNTED_FILES=1"
+
+t "BUG-272: a .mts module taken over the line limit is measured and counts"
+  mk_grown big.mts
+  run_scan "$SR" --per-file HEAD -- src/big.mts
+  expect_out "FILES_MEASURED=1"
+  expect_out "COUNTED_FILES=1"
+
+t "BUG-272: a .cts module taken over the line limit is measured and counts"
+  mk_grown big.cts
+  run_scan "$SR" --per-file HEAD -- src/big.cts
+  expect_out "FILES_MEASURED=1"
+  expect_out "COUNTED_FILES=1"
+
+t "BUG-272 control: a file kind that is not source (.md) is still not measured"
+  mk_grown Big.md
+  run_scan "$SR" --per-file HEAD -- src/Big.md
+  expect_out "FILES_MEASURED=0"

@@ -171,3 +171,77 @@ t "real profile: the commit id it is given as --ref is one quality-profile.sh ac
   OUTPUT=$(cd "$PR" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" --ref main --base main 2>&1); STATUS=$?
   [ "$STATUS" != 2 ] && _ok || _no "quality-profile.sh could not run (exit 2)" "$OUTPUT"
   expect_out "quality-profile:"
+
+# --- bug hunt 2026-11-07 ----------------------------------------------------------
+#
+# BUG-271  scripts/quality-ci-verdict.sh -> scripts/quality-profile.sh --verdict
+#
+# The CI verdict runs from the pull request's own checkout, and quality-profile.sh read the
+# effective topology from `.sparkle/quality.md` in the current directory: the PULL REQUEST'S
+# copy. A pull request that edited quality.md to set its enforced dimensions to `advise` was
+# judged by that edit: the verdict counts only enforce, so a code-security reading of 2
+# Blockers on the metadata branch stopped failing it. The step now reads the base branch's
+# quality.md (the registry defaults when it has none) and passes it as --quality.
+# docs/quality-programme-design.md § 29 and § 39 refuse to read the metadata-branch name and
+# the context budget from the commit under check for the same reason.
+# Red against the script as it stood (a gated repro in tests/bug-hunt/).
+# ---------------------------------------------------------------------------
+
+ADVISE_ALL=$(printf '# Quality\n\n```yaml\ndimensions:\n'
+  for d in functional-correctness functional-completeness regression-safety resource-use fault-tolerance \
+           observability operability code-security api-security llm-security structure-drift \
+           documentation-accuracy test-effectiveness process-integrity; do
+    printf '  - id: %s\n    mode: advise\n' "$d"
+  done
+  printf '```\n')
+
+# mk_verdict_pr <with-quality-edit 0|1> [<base quality.md>] -- an upstream whose main holds a
+# task with a failing code-security reading (and <base quality.md>, when given), and a clone
+# detached at a pull request's head with no local branch, as actions/checkout leaves a
+# pull_request run. Sets PRC.
+mk_verdict_pr() {
+  local up
+  up=$(mk_repo up)
+  git -C "$up" branch -qM main
+  mkdir -p "$up/.sparkle/tasks"
+  printf -- '# Task\n\n## Quality Steps\n\n- quality:   # dimension | mode | checker | measured | threshold | result\n  - code-security | enforce | context/lenses/code-security.md | 2 | 0 | fail\n- quality_off_by_default: 36\n' \
+    > "$up/.sparkle/tasks/old.md"
+  [ -z "${2:-}" ] || printf '%s\n' "$2" > "$up/.sparkle/quality.md"
+  git -C "$up" add -A && git -C "$up" commit -qm "a task with a failing reading"
+  PRC=$(mktemp -d "$TEST_TMP/prc.XXXXXX")
+  git clone -q -c core.autocrlf=false "$up" "$PRC"
+  git -C "$PRC" config user.email t@example.invalid; git -C "$PRC" config user.name t
+  git -C "$PRC" checkout -qb pr
+  printf 'x\n' > "$PRC/app.js"
+  [ "$1" = 0 ] || printf '%s\n' "$ADVISE_ALL" > "$PRC/.sparkle/quality.md"
+  git -C "$PRC" add -A && git -C "$PRC" commit -qm pr
+  git -C "$PRC" checkout -q --detach && git -C "$PRC" branch -qD pr main
+}
+
+run_real_v() { OUTPUT=$(cd "$PRC" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" "$@" 2>&1); STATUS=$?; }
+
+t "BUG-271 control: a pull request that leaves quality.md alone does not sparkle (code-security measured 2, target 0)"
+  mk_verdict_pr 0
+  run_real_v --ref main --base main
+  expect_exit 1
+  expect_out "code-security"
+  expect_out "main has no .sparkle/quality.md — every dimension keeps its registry default"
+
+t "BUG-271: a pull request cannot loosen its own verdict by editing .sparkle/quality.md"
+  mk_verdict_pr 1
+  run_real_v --ref main --base main
+  expect_exit 1
+  expect_out "code-security"
+
+t "BUG-271: the base branch's own quality.md is the one the verdict reads"
+  # The base sets every default-enforced dimension to advise, so the reading of 2 does not fail it;
+  # the pull request leaves quality.md alone and is judged by the base's rules.
+  mk_verdict_pr 0 "$ADVISE_ALL"
+  run_real_v --ref main --base main
+  expect_exit 0
+  expect_out "quality rules from main's .sparkle/quality.md, not this pull request's"
+
+t "BUG-271: the step hands the profile a --quality file, never leaving it to the checkout"
+  new_pr; pr_commit src/app.js; runner
+  run_v --ref main --base main
+  expect_out "--verdict --quality "
