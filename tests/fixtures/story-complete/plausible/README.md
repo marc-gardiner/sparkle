@@ -30,7 +30,7 @@ This universe models the product's publicly stated behaviour, not internal imple
 The Pass 3 warnings are known and accepted for this POC universe:
 - **INVEST V** — no scene carries `scene_type: happy-path`; the main story is a happy path in substance but the label is absent
 - **INVEST T** — `scene.unexplained-spike` (the adversarial scene) is linked via `contrasts_with` from `scene.reading-the-dashboard` but is not in the story's `scenes[]` and does not carry `scene_type: adversarial`; the INVEST T check requires the label on the contrasted node to fire the pass
-- **SPIDR P** — all three main scenes reference `rule.no-personal-data`, which has an `escalation_threshold`; this triggers the P-dimension inform noting that performance and functional outcomes could be in separate scenes
+- **SPIDR R** — all three main scenes reference `rule.no-personal-data`, which has an `escalation_threshold`; this triggers the R-dimension inform: a measurable bound is a rule a first story could relax and a later one enforce. (Before Story Complete's SPIDR gate spec 2.0 this was the P, Performance, inform.)
 
 These warnings reflect intentional POC scope decisions, not authoring errors.
 
