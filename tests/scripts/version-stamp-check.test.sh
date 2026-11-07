@@ -132,6 +132,12 @@ t "usage: a tree that is not a git repo exits 2"
   expect_out "not a git repository"
 
 t "every stamp as shipped names plugin.json's version"
-  run_check
-  expect_exit 0
-  expect_out "PASS ("
+  # tests/mutants.sh runs this file in a plain copy whose git dir sits outside the tree, and the
+  # check reads the stamps with git grep. CI runs it in a real checkout, which is where it holds.
+  if git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    run_check
+    expect_exit 0
+    expect_out "PASS ("
+  else
+    echo 'skip  shipped stamps: this tree is not a git checkout (a tests/mutants.sh copy)'
+  fi

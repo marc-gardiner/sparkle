@@ -1250,6 +1250,7 @@ gce() { git -C "$E" -c user.name=t -c user.email=t@example.com "$@"; }
 # mk_erepo -- a fresh E. Sets E and T.
 #   NODOCS=1      E has no README
 #   STEPS=<text>  the no-spec task's standards line (default a clean one)
+#   FM=<line>     one more frontmatter line for the task (a `dropped:` list, say)
 mk_erepo() {
   E=$(mktemp -d "$TEST_TMP/e.XXXXXX")
   git -C "$E" init -q; git -C "$E" config core.autocrlf false
@@ -1258,7 +1259,8 @@ mk_erepo() {
   [ "${NODOCS:-0}" = 1 ] || printf '# R\n\n[a](src/a.py)\n' > "$E/README.md"
   gce add -A && gce commit -qm base
   T="$E/.sparkle/tasks/e.md"
-  printf -- '---\nslug: e\n---\n# Task: e\n\n## Quality Steps\n\n' > "$T"
+  { printf -- '---\nslug: e\n'; [ -z "${FM:-}" ] || printf '%s\n' "$FM"
+    printf -- '---\n# Task: e\n\n## Quality Steps\n\n'; } > "$T"
   printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
   printf -- '%s\n' "${STEPS:-- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}}" >> "$T"
   printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
@@ -1296,7 +1298,10 @@ t "docs: a file the change renamed, which the untouched README names, fails"
   expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
 
 t "docs: Scout dropping the standards step does not skip it -- nothing in it is the agent's"
-  STEPS='- standards: skipped — a one-line typo fix' mk_erepo
+  # The drop is approved (the task file's dropped: line, with no graph, as C6 reads it), so the
+  # standards dimensions do skip; documentation-accuracy must not (BUG-270 made an unapproved
+  # drop count for nothing, so a case without the approval proves nothing here).
+  STEPS='- standards: skipped — a one-line typo fix' FM='dropped: [standards: a one-line typo fix]' mk_erepo
   gce mv src/a.py src/b.py
   run_e
   expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
