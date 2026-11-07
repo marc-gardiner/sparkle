@@ -3555,11 +3555,12 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
       SPDX 3, extending Phase 71's SBOM. Add a small fixture agent app with a checkpointer and one
       human interrupt to test against (LangGraph is the likely stack; § Dropped records why it is a
       test subject and not Sparkle's engine).
-- [ ] **Documentation accuracy (family 7), `per-pr`.** The paths, commands and links a project's
-      README or guides name must resolve (the project-side twin of `scripts/reference-guard.sh`);
-      Phase 82's citation staleness check runs over the project's docs; API spec against code
-      (Phase 91); and a "covers X.Y.Z" stamp must equal the released version. A part whose phase
-      has not landed reads "not covered". Sparkle's own docs are Phase 94.
+- [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.24.0
+      (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 42): paths, links, anchors
+      and package scripts the project's README, CONTRIBUTING and `docs/` name must resolve. Still
+      to do: Phase 82's citation staleness check runs over the project's docs; API spec against
+      code (Phase 91); and a "covers X.Y.Z" stamp must equal the released version. Each gets its
+      own checker when its phase lands. Sparkle's own docs are Phase 94.
 - [ ] **Gaps ordered by cost, the release rollup, and Core Web Vitals.** The profile orders gaps by
       what they cost to close, not by how far below target they are. One markdown table per
       version boundary rolls up the per-task evidence, kept separate from Phase 29's structural

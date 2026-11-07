@@ -170,7 +170,9 @@ L_LS='    - llm-security | enforce | context/lenses/llm-security.md | - | 0 | sk
 L_RC='    - readability-complexity | advise | scripts/structure-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
 L_SD='    - structure-drift | enforce | context/lenses/structure-drift.md | 0 | 0 | pass'
 L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
-L_DA='    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | - | 0 | skipped — api: api-surface: no — N changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
+# documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 42; its cases are at the end of this file).
+# TEST_TMP holds no README, CONTRIBUTING or docs/ Markdown, so there is no doc to check.
+L_DA='    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | skipped — no README, CONTRIBUTING or docs/ Markdown in the repo'
 # naming-glossary is scripts/glossary-lint.sh's own run (§ 27; tests/scripts/quality-evidence-naming.test.sh).
 # TEST_TMP has no origin/HEAD, so the metadata branch cannot be named and no glossary is read (§ 29 D2).
 L_NG='    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
@@ -379,7 +381,7 @@ t "write: the code-quality lenses' results pass, block and count; readability's 
   expect_out "$L_RC"
   expect_out "    - structure-drift | enforce | context/lenses/structure-drift.md | 2 | 0 | fail"
   expect_out "    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass"
-  expect_out "    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | 0 | 0 | pass"
+  expect_out "$L_DA"
 
 # An advise lens reports a count (docs/quality-programme-design.md § 28). Under advise a lens
 # raises no Blocker, so `pass` said nothing about what it found: on the Item 7b small-cli run
@@ -504,11 +506,12 @@ t "applies: an n/a for functional-completeness when the loader loads it fails th
   expect_exit 0
   expect_out "    - functional-completeness | enforce | context/lenses/functional-completeness.md $NC_CHECK (SR6 enforce)"
 
-t "applies: an n/a for documentation-accuracy when the loader loads it fails the check: not covered"
+t "applies: an n/a for documentation-accuracy when the loader loads it fails the check; its own line is the script's"
   reset_fields; lr documentation_accuracy=n/a
   JOURNEY=1 FLAGS='**REST API**: Yes' mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_exit 0
-  expect_out "    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR6 enforce)"
+  expect_out "$L_DA"
 
 t "applies: the files changed since HEAD reach the loader -- an untracked OpenAPI file makes the API lenses apply"
   reset_fields; lr api_security=- documentation_accuracy=-
@@ -518,7 +521,7 @@ t "applies: the files changed since HEAD reach the loader -- an untracked OpenAP
   run_qe "$T" 1; OUTPUT=$(norm < "$T")
   rm -f "$TEST_TMP/openapi.yaml"
   expect_out "    - api-security | enforce | context/lenses/api-security.md | - | 0 | not covered — lens not delivered to the agent"
-  expect_out "    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | - | 0 | not covered — lens not delivered to the agent"
+  expect_out "$L_DA"
 
 t "write: n/a on a lens that applies to every change fails the check, and nothing is refused"
   reset_fields; lr fault_tolerance=n/a
@@ -1234,3 +1237,117 @@ t "BUG-270: a graph that keeps standards wins over the task file's own dropped: 
   run_qe_task
   expect_exit 0
   expect_out "not covered — standards was not run and Scout did not drop it"
+
+# ---------------------------------------------------------------------------
+# documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 42)
+# ---------------------------------------------------------------------------
+# The lens's value on the standards report is not the reading. Each case is a fresh repo E,
+# outside TEST_TMP's own repo, whose base commit holds src/a.py and a README that links to it;
+# the task is a no-spec task in E/.sparkle/tasks/, and E has no dispatch log at all: the reading
+# needs no lens delivery and no report. tests/scripts/doc-accuracy.test.sh tests the script.
+
+gce() { git -C "$E" -c user.name=t -c user.email=t@example.com "$@"; }
+# mk_erepo -- a fresh E. Sets E and T.
+#   NODOCS=1      E has no README
+#   STEPS=<text>  the no-spec task's standards line (default a clean one)
+mk_erepo() {
+  E=$(mktemp -d "$TEST_TMP/e.XXXXXX")
+  git -C "$E" init -q; git -C "$E" config core.autocrlf false
+  mkdir -p "$E/src" "$E/.sparkle/tasks"
+  printf 'x\n' > "$E/src/a.py"
+  [ "${NODOCS:-0}" = 1 ] || printf '# R\n\n[a](src/a.py)\n' > "$E/README.md"
+  gce add -A && gce commit -qm base
+  T="$E/.sparkle/tasks/e.md"
+  printf -- '---\nslug: e\n---\n# Task: e\n\n## Quality Steps\n\n' > "$T"
+  printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
+  printf -- '%s\n' "${STEPS:-- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}}" >> "$T"
+  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+}
+# run_e [<quality-evidence.sh>] -- write E's evidence lines; DAL is the documentation-accuracy line.
+run_e() {
+  OUTPUT=$(cd "$E" && bash "${1:-$QE}" "$T" --no-spec 2>&1); STATUS=$?
+  DAL=$(grep 'documentation-accuracy |' "$T" | tr -d '\r')
+}
+expect_da() {
+  [ "$DAL" = "$1" ] && _ok || _no "documentation-accuracy line" "want: $1
+got:  $DAL
+$OUTPUT"
+}
+DA_PASS='  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 0 | 0 | pass'
+
+t "docs: a changed README whose links resolve passes, named for doc-accuracy.sh, with no lens delivery on record"
+  mk_erepo
+  printf '# R\n\n[a](src/a.py) and `src/a.py`\n' > "$E/README.md"
+  run_e
+  expect_exit 0
+  expect_da "$DA_PASS"
+
+t "docs: a broken link in a changed README fails, counted"
+  mk_erepo
+  printf '# R\n\n[a](src/a.py) [b](src/b.py) [c](docs/c.md)\n' > "$E/README.md"
+  run_e
+  expect_exit 0
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 2 | 0 | fail'
+
+t "docs: a file the change renamed, which the untouched README names, fails"
+  mk_erepo
+  gce mv src/a.py src/b.py
+  run_e
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
+
+t "docs: Scout dropping the standards step does not skip it -- nothing in it is the agent's"
+  STEPS='- standards: skipped — a one-line typo fix' mk_erepo
+  gce mv src/a.py src/b.py
+  run_e
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
+
+t "docs: no doc in scope is skipped, with the script's reason"
+  NODOCS=1 mk_erepo
+  printf 'y\n' > "$E/src/b.py"
+  run_e
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | skipped — no README, CONTRIBUTING or docs/ Markdown in the repo'
+
+t "docs: the line is one --render accepts, under the script's name"
+  mk_erepo
+  gce mv src/a.py src/b.py
+  run_e
+  OUTPUT=$(bash "$QE" --render "$T" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out '  - `documentation-accuracy` (enforce) — scripts/doc-accuracy.sh — 1 vs 0: fail'
+
+# A copy of scripts/ and context/ whose doc-accuracy.sh is a stub, in TEST_TMP, outside every E.
+DSTUB="$TEST_TMP/dastub"
+mkdir -p "$DSTUB"
+cp -R "$REPO_ROOT/scripts" "$REPO_ROOT/context" "$DSTUB/"
+stub_da() { printf '#!/usr/bin/env bash\n%s\n' "$1" > "$DSTUB/scripts/doc-accuracy.sh"; }
+
+t "docs: a script that dies without its line is not covered, with its last line"
+  stub_da 'echo "doc-accuracy: needs bash 4 or later" >&2; exit 2'
+  mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
+  expect_exit 0
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 2): doc-accuracy: needs bash 4 or later'
+
+t "docs: an exit code that disagrees with the count is not covered"
+  stub_da 'echo "docs: 0 unresolved reference(s) in 1 doc(s)"; exit 1'
+  mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 1): docs: 0 unresolved reference(s) in 1 doc(s)'
+
+t "docs: its not-covered line is copied as it is"
+  stub_da 'echo "docs: not covered — could not read README.md"; exit 2'
+  mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — could not read README.md'
+
+t "docs: a skipped line with a failing exit code is not a skip"
+  stub_da 'echo "docs: skipped — nothing"; exit 1'
+  mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 1): docs: skipped — nothing'
+
+t "docs control: the stub tree reads a real-shaped clean count as a pass"
+  stub_da 'echo "docs: 0 unresolved reference(s) in 1 doc(s)"; exit 0'
+  mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
+  expect_da "$DA_PASS"
+
+t "docs: a count with exit 2 is not covered -- exit 2 is the script's can-not-run code"
+  stub_da 'echo "docs: 0 unresolved reference(s) in 1 doc(s)"; exit 2'
+  mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
+  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 2): docs: 0 unresolved reference(s) in 1 doc(s)'

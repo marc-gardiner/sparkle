@@ -4,7 +4,7 @@
 #
 # A phase's Trust Ledger block holds what the verifier and the adversarial guard returned (its
 # test count, the guard's result). The standards agent's lens results are read from its report,
-# kept on disk by hooks/dispatch-record.sh (below, § 41), and naming-glossary,
+# kept on disk by hooks/dispatch-record.sh (below, § 41), and documentation-accuracy, naming-glossary,
 # readability-complexity, licence-compliance, latency and diff-coverage are scripts this one runs
 # or reads. It turns them into one line per dimension the project chose, so the trust package and
 # the sparkle profile (Wave 3c) can read each dimension's reading without a model restating it:
@@ -67,6 +67,10 @@
 #   compared higher-is-better; its skipped and not-covered lines are copied as they are; the
 #   changed source files its report left out are named on one `quality_note:` line after
 #   `quality_off_by_default:`. Scout dropping the verifier skips it.
+#   documentation-accuracy is read the same way (§ 42): this script runs scripts/doc-accuracy.sh
+#   over the task file's repo, and the reading is its count of doc references the change leaves
+#   unresolved. Its skipped and not-covered lines are copied as they are; an exit code that
+#   disagrees with its count is `not covered`. The lens's value on the report is not the reading.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fourteen enforced and three advised by default), in registry order, read from
@@ -255,6 +259,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
+    documentation-accuracy) C=scripts/doc-accuracy.sh; docs_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     latency|diff-coverage)
       # Both are read from what Step 7's verifier run kept for HEAD (§ 35, § 36).
       if [ "$id" = latency ]; then C=scripts/latency-apdex.sh; else C=scripts/diff-coverage.sh; fi
@@ -262,7 +267,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
       if [ -n "${NODROP[verifier]+x}" ]; then R="not covered — verifier was not run and Scout did not drop it"; return 0; fi
       if [ "$id" = latency ]; then latency_reading; else coverage_reading; fi
       [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
-    api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)
+    api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells)
       C="context/lenses/$id.md"; step=standards ;;
     test-effectiveness) C=scripts/adversarial-guard.sh; step=adversarial; field=adversarial.guard ;;
     process-integrity) C=scripts/commit-guard.sh; R=pending; return 0 ;;
@@ -302,7 +307,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
       if [ "$id" = functional-correctness ]; then
         if [ "$fails" -eq 0 ]; then M=yes; else M=no; fi
       else M="$fails"; fi ;;
-    observability|code-security|api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|documentation-accuracy)
+    observability|code-security|api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift)
       # The report passed scripts/standards-report-check.sh, which judged each value by its
       # lens's mode (§ 32): an enforce lens gives pass or blocking-<N>, an advise lens the number
       # of findings it raised (`pass` would hide them, § 28), and only observability may give
@@ -451,6 +456,28 @@ structure_reading() {
     R="skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)"; return 0
   fi
   M="$cnt"
+}
+
+# docs_reading -- documentation-accuracy's reading, from scripts/doc-accuracy.sh run here over the
+# task file's repo (§ 42): its count of doc references this change leaves unresolved. Sets M and
+# leaves R empty, or sets R to its `skipped — …` / `not covered — …`. The lens's own value on the
+# standards report is not read: its findings stay in the report. Like the naming reading, Scout
+# dropping the standards step does not skip it.
+docs_reading() {
+  local out rc last n
+  phase_files
+  if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
+  out=$(bash "$SCRIPT_DIR/doc-accuracy.sh" "$PHASE_ROOT" 2>&1 < /dev/null); rc=$?
+  last=$(printf '%s\n' "$out" | tr -d '\r' | grep . | tail -n 1)
+  case "$rc:$last" in
+    "0:docs: skipped — "?*) R="skipped — ${last#docs: skipped — }"; return 0 ;;
+    "2:docs: not covered — "?*) R="not covered — ${last#docs: not covered — }"; return 0 ;;
+  esac
+  n=$(printf '%s\n' "$last" | sed -n 's/^docs: \([0-9][0-9]*\) unresolved reference(s) in [0-9][0-9]* doc(s)$/\1/p')
+  if [ -z "$n" ] || [ "$rc" -ge 2 ] || { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then
+    R="not covered — scripts/doc-accuracy.sh could not run (exit $rc): ${last:-no output}"; return 0
+  fi
+  M="$n"
 }
 
 # phase_kept -- PHASE_KEPT: phase_files less .sparkle/ and files deleted since HEAD, relative to
