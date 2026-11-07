@@ -21,6 +21,10 @@ new_proj() {
   git -C "$P" branch -qM main
   O=$(mktemp -d "$TEST_TMP/origin.XXXXXX")
   git init -q --bare "$O"
+  # A bare init's HEAD names init.defaultBranch, which is master on a git with none set (Linux
+  # CI) and main under Git for Windows. The race cases clone origin, and a clone whose HEAD names
+  # a branch that does not exist checks out no commit, so the second writer stops before pushing.
+  git -C "$O" symbolic-ref HEAD refs/heads/main
   git -C "$P" remote add origin "$O"
   git -C "$P" push -q origin main
 }
