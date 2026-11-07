@@ -123,6 +123,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.27.0] - 2026-11-07
+
+### Added
+
+- **Scheduled readings get a home: the `sparkle-readings` branch.** A nightly or weekly quality
+  reading (today supply-chain and tech-debt-freshness, from `scripts/dependency-audit.sh`) was
+  printed and thrown away, so the profile drew those dimensions hollow forever and QT11 refused
+  `enforce` on them. Now `scripts/quality-ci.sh` also writes `sparkle-quality-nightly.yml` (and
+  `-weekly.yml` when a dimension runs weekly): on a schedule and by hand, it runs the audit, then
+  the new `scripts/readings-record.sh`, which appends one line per dimension to
+  `readings/<id>.tsv` on an orphan, unprotected, append-only branch and pushes it. A line is
+  `<date> TAB <run id> TAB <commit> TAB <evidence line>`. A refused push is fetched and appended
+  again (5 tries); there is no `concurrency` group, which would cancel a queued run. The workflow's
+  one permission is `contents: write`. It never touches a protected branch. The line format and
+  the branch name live in `scripts/lib/readings.sh`. `docs/quality-programme-design.md` § 45.
+- **How old a scheduled reading may be, in the registry.** `context/quality-registry.yaml` gains a
+  `stale_after:` block: nightly 2 days, weekly 14 days, release 2 releases (defined, not yet
+  judged). The same for every project; `scripts/quality-registry-check.sh` Q10 checks it.
+- **`--check` covers the scheduled files.** QC11 compares a scheduled file's whole body with what
+  this Sparkle writes; QC1 reports a scheduled file that is missing or that nothing asks for; QC2
+  to QC4 and QC9 run over it as over the per-pr file.
+- `tests/scripts/readings-record.test.sh` and `tests/scripts/readings-branch.test.sh`, in real
+  repos with a bare origin and a control per case, including a push race through a pre-push
+  hook; `tests/mutants/readings-branch.tsv` breaks each rule.
+
+### Changed
+
+- **The profile reads scheduled readings, against a date you pass.** `scripts/quality-profile.sh`
+  reads a chosen nightly or weekly dimension from `sparkle-readings` and judges its age against
+  `--as-of <YYYY-MM-DD>`, which is required whenever such a dimension is chosen and is printed in
+  the output: never the commit date, never a clock, so the same inputs give the same bytes. No
+  branch, no reading or a stale one is hollow, with the reason; lines after `--as-of` are left
+  out, so a past verdict can be replayed. A reading on the branch counts as "measured" for the
+  verdict.
+- **The CI verdict passes the run's date.** `scripts/quality-ci-verdict.sh` requires `--as-of` and
+  prints it; the generated step passes `"$(date -u +%Y-%m-%d)"`, the runner's UTC date, never the
+  pull request's head commit date. QC8 checks the step passes it. `/sparkle:go status`, the trust
+  package and ignite's first profile pass today's UTC date the same way. A project's per-pr file
+  needs `scripts/quality-ci.sh` run again.
+- **QT11 narrows.** `enforce` on a nightly, weekly or release dimension is allowed once the
+  generated scheduled workflow that runs it exists and `scripts/quality-ci.sh --check` passes;
+  otherwise QT11 still refuses and says which of those is missing. `advise` is always allowed.
+  `quality-topology-check.sh --ci-rows` gives `quality-ci.sh` the rows without QT11, which is
+  what lets it write the file QT11 waits for.
+- `docs/quality-programme-design.md` § 9 now says scheduled readings live on `sparkle-readings`,
+  not in a file on the metadata branch. `context/branch-routing.md` lists the branch.
+
+### Fixed
+
+- **The count of nightly dimensions.** ROADMAP.md said 28 dimensions have a CI cadence, 5 of them
+  nightly; the registry has 27, 4 nightly, since licence-compliance moved to per-phase (§ 31).
+  The registry was right; `docs/quality-programme-design.md` § 17 carries a note.
+
 ## [19.25.0] - 2026-11-07
 
 A project's API is now checked against written design rules by a linter, not only by an agent

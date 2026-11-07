@@ -180,7 +180,8 @@ Then go on to § 4.
 
 This runs every time this file runs, whatever § 3's answer was: at setup, and right after § 3
 changes `quality.md`. `scripts/quality-ci.sh` writes the GitHub Actions workflow the topology
-asks for into `.github/workflows/` (today one file, `sparkle-quality-per-pr.yml`), starting with
+asks for into `.github/workflows/` (`sparkle-quality-per-pr.yml`, and `sparkle-quality-nightly.yml`
+or `-weekly.yml` when a scheduled dimension it can run is on), starting with
 the commands `/sparkle:build` Step 7 runs, so a pull request is held to the checks each phase
 passed, and adding the sparkle verdict (`scripts/quality-profile.sh --verdict`) on the metadata
 branch named in `.sparkle/sparkle-config.md`. Like § 3, it only proposes: **nothing is written until the human says yes.**
@@ -248,7 +249,10 @@ Without it the job fails with a message naming the secret.
 
 The token needs read-only **Contents** access to `marc-gardiner/sparkle` and nothing else. A
 collaborator on that repository who does not own it cannot scope a fine-grained token to it, and
-needs a classic token instead (design record § 34). Then ask once:
+needs a classic token instead (design record § 34). When the preview has a nightly or weekly
+file, also say what it does: on its schedule it runs that dimension's checker and pushes the
+reading to the `sparkle-readings` branch, which it creates on its first run (`contents: write`,
+its one permission; design record § 45). That branch must not be protected. Then ask once:
 
 ```
 Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
@@ -276,10 +280,11 @@ next to it.
 **a. The profile.** From the project root:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch>
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --as-of "$(date -u +%Y-%m-%d)"
 ```
 
-Show its text table as it prints it; do not summarise or recompute it. On a first ignite every
+`--as-of` is today's UTC date, which a nightly or weekly reading is judged against (design record
+§ 45). Show its text table as it prints it; do not summarise or recompute it. On a first ignite every
 chosen dimension is hollow, because no task has measured it yet: say that in one line under it.
 Exit 2 (no commit yet, or not a git repository, so there is no `<metadata_branch>` to read) or
 exit 1 → show its lines in place of the table, and go on to b.
