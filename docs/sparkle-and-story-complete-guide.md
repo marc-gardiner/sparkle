@@ -1582,7 +1582,8 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `critique-paste-guard.sh` | Does pasted outside critique use tokens outside the canonical vocabulary? |
 | `agent-registry-guard.sh` | Do each agent's declared tools match where it is dispatched? |
 | `model-tier-lint.sh` | Do an agent's frontmatter, its table row and its dispatch sites agree on its model? |
-| `command-table-check.sh` | Does the plugin's command table match `commands/*.md`? (plugin development) |
+| `command-table-check.sh` | Do the plugin's command tables (CLAUDE.md, README, the CLAUDE template) match `commands/*.md`? (plugin development) |
+| `version-stamp-check.sh` | Does every doc that says which Sparkle version it covers name the one `plugin.json` ships? (plugin development) |
 | `task-model.sh` | What model and effort did Scout set for this task, and does a user setting override them? |
 | `reference-guard.sh` | Does every path the plugin's prose points at exist? |
 | `glossary-lint.sh`, `glossary-hash.sh` | Naming drift against the C4 glossary |

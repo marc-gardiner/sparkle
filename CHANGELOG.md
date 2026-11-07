@@ -123,6 +123,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.29.0] - 2026-11-07
+
+Two facts the docs copy from the repo are now checked in CI: which Sparkle version a doc says it
+covers, and what each command does in every command table. A release can no longer ship with a
+guide stamped for an older version, and a command's description can no longer change in its file
+while README.md or the table `/sparkle:ignite` copies into a project keeps the old words.
+
+### Added
+
+- **`scripts/version-stamp-check.sh`** (ROADMAP.md Phase 94). V1 fails when a doc's stamp, the
+  word `Covers` followed by `Sparkle` and a version number, names a version other than
+  `.claude-plugin/plugin.json`'s. It reads every tracked `.md` and `.html` file in one `git grep`,
+  except `CHANGELOG.md` and `ROADMAP.md`, which name past versions on purpose; a dated record that
+  says "against Sparkle 9.3.0" carries no stamp and is left alone. It runs on every pull request
+  through `tests/scripts/version-stamp-check.test.sh`'s real-repo case. On a pull request that
+  leaves the version alone it can only fail on a stamp that pull request wrote; on one that moves
+  the version, every release, it fails until the stamps move too. A version-change-only trigger
+  would need the base branch's `plugin.json` in CI and would pass a stale stamp everywhere else.
+  CLAUDE.md § Updating the Plugin says so. `tests/mutants/docs-drift.tsv` holds its breaks.
+
+### Changed
+
+- **`scripts/command-table-check.sh` checks three tables, not one** (ROADMAP.md Phase 94):
+  CLAUDE.md's, README.md's and `templates/CLAUDE-template.md`'s, each with the same T1 (a row per
+  command, every row a real command) and T2 (Purpose equal to the command's `description:`). Rows
+  are split into cells, so the template's two-column table compares the same way. A subcommand
+  row such as `/sparkle:ignite e2e` needs only its command's file, since a subcommand has no
+  frontmatter. The tables are checked rather than generated: each one carries what no frontmatter
+  holds (README's Tasks column, the subcommand rows, its own order), so a generator would have to
+  read those back out of the table it rewrites. All three agreed with the commands already.
+  Failure lines now name the file. `tests/mutants/docs-drift.tsv` holds the new breaks;
+  `tests/mutants/command-table.tsv`'s CRLF row follows the changed line.
+- **Command and agent counts are dropped from prose a script could count.** The technical guide
+  ("`research` owns 10 agents, `c4` owns 9", "6 of 15 commands", "the nine that do"), the guiding
+  principles ("all 35 agents") and CLAUDE.md's tree ("five commands" load the glossary loader).
+  The README's quality counts (53 dimensions, nine families, 14 enforced and 3 advised) stay: they
+  are right today and come from `context/quality-registry.yaml`, which this change does not touch.
+
+### Fixed
+
+- **Two version stamps were 19.5.0** while the plugin was at 19.22.0: the Story Complete guide's
+  `Covers` line and the field guide's footer. Both name 19.29.0; the footer gains the word
+  `Covers` so the check can see it. The number moved; neither guide was re-read against the
+  release.
+- **CLAUDE.md's tree said five commands load the glossary loader;** six do (`brainstorm`, `build`,
+  `design`, `roadmap`, `spec`, `task`). The count is gone rather than corrected.
+- **README.md's "Adding Commands" step 5 stopped mid-sentence.** It now names all three tables.
+
 ## [19.22.0] - 2026-11-07
 
 Every close now writes down what the task says about Sparkle itself, from records only: a guard
