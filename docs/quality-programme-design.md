@@ -2613,3 +2613,113 @@ Further calls, not settled by the item:
 `tests/scripts/quality-evidence-report.test.sh` tests each case above in a real repo with a
 kept report; `tests/scripts/quality-evidence.test.sh` now delivers a report with every dispatch.
 `tests/mutants/lens-values-from-report.tsv` breaks each rule.
+
+## 42. Documentation accuracy, read from the docs (Wave 4, 2026-11-07)
+
+> **Numbering.** Written as § 42, the next number after the highest on main (§ 41). Other open
+> branches have also claimed § 42; Marc renumbers at rebase.
+
+ROADMAP.md Phase 87 Wave 4's "Documentation accuracy (family 7), `per-pr`". documentation-accuracy
+was enforced by default with one checker, its lens, and the lens only loads on API work. So on
+almost every phase its line read `skipped`, and when it did load, the reading was a model's count.
+`scripts/reference-guard.sh` already proves Sparkle's own prose names real files; this is the same
+idea for a project's docs, run per phase.
+
+- **The reading is a script's.** `scripts/doc-accuracy.sh <repo>` counts the doc references the
+  change leaves unresolved. `scripts/quality-evidence.sh` runs it (`docs_reading`) and records the
+  count, threshold 0, lower is better: `documentation-accuracy | enforce | scripts/doc-accuracy.sh
+  | 1 | 0 | fail`. The lens's `documentation_accuracy` value on the standards report is no longer
+  read for the line. *Why:* § 27's rule, the evidence line holds a number no model wrote, and
+  Lens 6, a reading a script can take beats a model's word.
+- **The docs.** Markdown the repo tracks or would track: a README or CONTRIBUTING file in any
+  directory, and every Markdown file under a top-level `docs/` or `doc/`. Not `.sparkle/`, not
+  anything under `node_modules/` or `vendor/`, not `CLAUDE.md`, not a root CHANGELOG or ROADMAP.
+  *Why:* the roadmap item names "a project's README or guides". `.sparkle/` and a roadmap or
+  changelog name planned or finished paths by design (`reference-guard.sh` leaves Sparkle's own out
+  for the same reason). `CLAUDE.md` is written from Sparkle's template and names plugin paths and
+  placeholders that are not in the project; a vendored README is someone else's.
+- **The phase.** What changed between the base (HEAD; `--base <rev>` for a per-PR run) and the
+  working tree, tracked or untracked, as § 27's phase files are read. A doc the change added or
+  edited is checked whole. A doc it did not touch is checked only for references it broke: one
+  that does not resolve now and did at the base. That covers a file the change deleted or renamed,
+  a heading it reworded that another doc links to, and a package.json script it removed. A
+  reference already broken at the base in an untouched doc is not this change's doing: it is
+  printed as a `not counted:` total and left out of the reading.
+- **The references.** Links and images (`[t](x)`, `![a](x)`, `[id]: x`), relative to the doc,
+  with a leading `/` relative to the repo root as GitHub resolves it
+  ([docs](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#relative-links)).
+  Anchors on links to Markdown files, against GitHub's heading-anchor rule on the same page
+  (#section-links) and HTML `id=` / `name=`. Inline code spans that are one path. Commands, in a
+  code span with a space or on a shell fenced block's lines: `npm run` / `npm run-script`
+  ([docs](https://docs.npmjs.com/cli/v10/commands/npm-run-script)) and `pnpm run`
+  ([docs](https://pnpm.io/cli/run)) name a `scripts` key in a package.json; `bash`/`sh`
+  ([docs](https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html)), `python`/
+  `python3` ([docs](https://docs.python.org/3/using/cmdline.html)), `node`
+  ([docs](https://nodejs.org/api/cli.html#program-entry-point)) and `./<file>`
+  ([POSIX 2.9.1.4](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html)) name
+  a file. Nothing is run.
+- **External URLs are not fetched.** Per phase that is slow, flaky and needs the network. They are
+  counted on a `not checked:` line, never as resolved and never as unresolved.
+- **Fail closed.** A link target the script cannot classify (a template, a machine path such as
+  `C:/x`, a path that climbs out of the repo) counts as unresolved, kind `unclassified`. A
+  package.json that is there and does not parse resolves no script, and the line says so. A doc
+  it cannot read, git failing, a base that is not a commit, or no jq when a script reference needs
+  one gives no reading at all: `docs: not covered — <why>`, exit 2, which the evidence line copies.
+  No doc in scope in the repo is `skipped — no README, CONTRIBUTING or docs/ Markdown in the repo`.
+  The evidence script reads `not covered` when the exit code disagrees with the count, as § 27
+  does for the lint.
+- **The two halves.** The script owns "does what the docs name still exist". The lens keeps what
+  a script cannot judge: whether the prose still says what the code does, today on API work (is
+  the API documented, and does the documentation match the code). Its findings still block under
+  `enforce` at Step 8a, and its value is still checked by `scripts/standards-report-check.sh`;
+  it is just not the reading. The registry lists both, the lens first as readability-complexity
+  does, and `evidence` moves from `agent-lens` to `tier0` (§ 33's call).
+- **Not covered, and where it goes.** Citation staleness over the project's docs waits for
+  Phase 82's check; API spec against code waits for Phase 91; the "covers X.Y.Z" stamp has no
+  checker yet. They stay on the Wave 4 item in ROADMAP.md. Also left out: `yarn run` and
+  `bun run`, which fall back to a binary or a file when no script matches
+  ([yarn](https://yarnpkg.com/cli/run), [bun](https://bun.com/docs/cli/run)), so a missing script
+  is not a broken reference; `npm test`, `npm start`, make targets and `dotnet run`; paths in fenced
+  blocks (trees and sample output); bare URLs, autolinks and HTML `href`/`src`.
+
+Further calls, not settled by the item:
+
+- **My call; flagged.** A code span is a path only when it has no space, holds a `/`, uses only
+  letters, digits and `. _ - @ + * /`, does not start with `/` or `~`, and its first segment exists
+  now or at the base, at the root or beside the doc (a `./` or `../` span always counts). So
+  `text/html` and `origin/main` are not read as paths. The cost: a typo in a path's first segment
+  is not caught. A false fail on an enforced, threshold-0 dimension costs more than that miss.
+- **My call; flagged.** A placeholder in a command (`npm run <script>`, `bash $SCRIPT`) is a
+  template, not a reference: counted on the `not checked:` line, not as unresolved. A placeholder
+  in a link target is different: a link is a claim that something is there, so it counts as
+  `unclassified`.
+- **My call; flagged.** A package script resolves in the package.json beside the doc or any above
+  it up to the root, or under a `cd` target. With a workspace option (`-w`, `--workspace`,
+  `--filter`, `-r` and the like) any package.json in the repo will do. Strict per-package lookup
+  would fail common monorepo READMEs.
+- **My call; flagged.** A command's file is looked for at the repo root, beside the doc, and under
+  a `cd <dir>` earlier on the line or in the fenced block. A README is usually run from the root,
+  a package's README from its package.
+- **My call; flagged.** An anchor is compared exactly, after `%XX` decoding. GitHub's page does
+  not say anchors match whatever the case, so `#Install` against `## Install` counts. A fragment
+  on a link to a non-Markdown file (`src/a.py#L10`) is not checked; the path is.
+- **My call; flagged.** The heading-anchor rule keeps `-` and `_` and every non-ASCII byte, and
+  lower-cases with awk's `tolower`, which on some awks leaves non-ASCII letters as they are.
+  Markup removal covers links, HTML tags and the punctuation rule; `_` around a word is kept.
+- **My call; flagged.** Scout dropping the standards step does not skip the reading: nothing in it
+  depends on the agent (§ 27 D3).
+- **My call; flagged.** The cadence stays `per-phase`, as in the registry: a phase comes at least
+  as often as a pull request, and `--base` lets a per-PR run measure from the PR's base. Wiring it
+  into the generated CI is not part of this item.
+- **My call; flagged.** In `scripts/quality-evidence.sh`, documentation-accuracy is no longer in
+  the two lens case lists; the mutant rows that quote those lines in `api-llm-lenses.tsv`,
+  `code-quality-lenses.tsv` and `structure-readings.tsv` now quote them without it, and
+  `code-quality-lenses.tsv`'s `da-field-unread` is gone (the report key is no longer read).
+- `tests/quality/default-gates.tsv` gains a row: an unmodified project now runs
+  `scripts/doc-accuracy.sh`, referenced from `scripts/quality-evidence.sh`, because the dimension
+  is enforced by default and the registry cross-check wants every checker of it pinned.
+
+`tests/scripts/doc-accuracy.test.sh` tests each rule in real repos, each with a control.
+`tests/scripts/quality-evidence.test.sh` tests the evidence line (a pass, a fail, a rename, a
+dropped standards step, a skip, render, and a stub script that dies, disagrees or exits 2).
+`tests/mutants/doc-accuracy.tsv` breaks each rule.
