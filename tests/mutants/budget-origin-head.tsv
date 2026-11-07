@@ -9,8 +9,8 @@ no-remote-refused-lib	scripts/lib/metadata-branch.sh	MB_BUDGET=$3; MB_BUDGET_FRO
 no-origin-head-is-default-gate	scripts/lib/metadata-branch.sh	      return 2	      MB_BUDGET=$3; return 0	tests/scripts/scout-graph-check
 no-origin-head-is-default-misses	scripts/lib/metadata-branch.sh	      return 2	      MB_BUDGET=$3; return 0	tests/scripts/scout-misses
 no-origin-head-is-default-lib	scripts/lib/metadata-branch.sh	      return 2	      MB_BUDGET=$3; return 0	tests/scripts/lib/metadata-branch
-budget-why-has-no-fix-gate	scripts/lib/metadata-branch.sh	cannot be read from the default branch -- run: git remote set-head origin --auto"	cannot be read from the default branch"	tests/scripts/scout-graph-check
-budget-why-has-no-fix-lib	scripts/lib/metadata-branch.sh	cannot be read from the default branch -- run: git remote set-head origin --auto"	cannot be read from the default branch"	tests/scripts/lib/metadata-branch
+budget-why-has-no-fix-gate	scripts/lib/metadata-branch.sh	context budgets cannot be read from the default branch -- run: git remote set-head origin --auto"	context budgets cannot be read from the default branch"	tests/scripts/scout-graph-check
+budget-why-has-no-fix-lib	scripts/lib/metadata-branch.sh	context budgets cannot be read from the default branch -- run: git remote set-head origin --auto"	context budgets cannot be read from the default branch"	tests/scripts/lib/metadata-branch
 malformed-budget-is-default-gate	scripts/lib/metadata-branch.sh	| mb_config_count "context_budget_$2" "$3"); then	| mb_config_count "context_budget_$2" "$3" || echo "$3"); then	tests/scripts/scout-graph-check
 malformed-budget-is-default-lib	scripts/lib/metadata-branch.sh	| mb_config_count "context_budget_$2" "$3"); then	| mb_config_count "context_budget_$2" "$3" || echo "$3"); then	tests/scripts/lib/metadata-branch
 config-flag-accepted	scripts/scout-graph-check.sh	    --drift)  [ $# -ge 2 ]	    --config) shift 2 ;; --drift)  [ $# -ge 2 ]	tests/scripts/scout-graph-check
