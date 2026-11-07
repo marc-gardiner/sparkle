@@ -165,6 +165,8 @@ staging folder, red and skipped unless `SPARKLE_BUGHUNT=1` was set, until their
 fixes shipped. ROADMAP.md Phase 54 moved them out: each target file's section
 is headed "Bug-hunt regression cases", and the folder's fixtures went into
 `tests/lib/assert.sh` (`mk_repo [dir-infix]`) or the test file that needed them.
+The 2026-11-07 hunt's cases staged there the same way and moved out with their
+fixes in 19.20.1, each under a "bug hunt 2026-11-07" heading in its file.
 `SPARKLE_BUGHUNT` gates nothing.
 
 The `test_bughunt_*` Python files keep their names and their per-bug

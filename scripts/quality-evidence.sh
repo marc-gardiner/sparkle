@@ -13,7 +13,8 @@
 #
 #   result is pass or fail (measured against threshold), pending (process-integrity, until
 #   Step 12 fills it), `skipped — <reason>` (n/a, or a step Scout dropped), or
-#   `not covered — <reason>` (off, no reading recorded, or no checker that reports per phase).
+#   `not covered — <reason>` (off, no reading recorded, no checker that reports per phase, or a
+#   step the task file calls skipped that Scout's approved graph did not drop — BUG-270).
 #   A lens's `pass` also needs the lens to have reached the agent (§ 20): when the last standards
 #   dispatch the hook logged since HEAD (the phase's base commit; this runs before the phase is
 #   committed) did not carry the lens at its file's hash, the line reads
@@ -112,6 +113,8 @@ TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 . "$SCRIPT_DIR/lib/lens-block.sh"
 # shellcheck source=lib/metadata-branch.sh
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
+# shellcheck source=lib/approved-graph.sh
+. "$SCRIPT_DIR/lib/approved-graph.sh"
 TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
 
 ACTION=write QUALITY="" GEXIT="" TASK="" WHERE=""
@@ -213,6 +216,21 @@ while IFS=$'\t' read -r kind a b; do
 done < <( [ "$ACTION" = render ] || awk -v want="$want" "$LOCATE_AWK" "$TASK")
 : "$END_L"
 
+# A `<step>: skipped — <why>` line is written by the build session, a model. It counts as a drop
+# only where Scout's approved graph dropped that step (or `build`) with a reason, read as
+# commit-guard C6 reads it (ag_excused, scripts/lib/approved-graph.sh). Any other skipped line
+# is a step owed and not run: its dimensions read `not covered`, never `skipped`, and the
+# model's reason is not copied. It used to be taken at its word, so `- standards: skipped — I
+# would rather not` turned every enforced standards dimension into a skip the profile and the CI
+# verdict pass over (bug hunt 2026-11-07, BUG-270). A `n/a` from quality.md is another path.
+declare -A NODROP=()
+if [ "${#DROP[@]}" -gt 0 ]; then
+  qe_excused=" $(cd "$(dirname "$TASK")" 2>/dev/null && WT=$PWD REF=HEAD ag_excused "$(basename "$TASK" .md)" "$(tr -d '\r' < "$TASK")" | tr '\n' ' ') "
+  for st in "${!DROP[@]}"; do
+    case "$qe_excused" in *" $st "*|*" build "*) ;; *) NODROP[$st]=1; unset "DROP[$st]" ;; esac
+  done
+fi
+
 need_block() {
   if [ -z "$START" ]; then
     if [ "$WHERE" = nospec ]; then fail_now "no ## Quality Steps section in $TASK — write the block first (context/task-quality-steps.md)"; fi
@@ -241,6 +259,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
       # Both are read from what Step 7's verifier run kept for HEAD (§ 35, § 36).
       if [ "$id" = latency ]; then C=scripts/latency-apdex.sh; else C=scripts/diff-coverage.sh; fi
       if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped: ${DROP[verifier]}"; return 0; fi
+      if [ -n "${NODROP[verifier]+x}" ]; then R="not covered — verifier was not run and Scout did not drop it"; return 0; fi
       if [ "$id" = latency ]; then latency_reading; else coverage_reading; fi
       [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
     api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells|documentation-accuracy)
@@ -250,6 +269,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     *) return 1 ;;
   esac
   if [ -n "${DROP[$step]+x}" ]; then R="skipped — $step dropped: ${DROP[$step]}"; return 0; fi
+  if [ -n "${NODROP[$step]+x}" ]; then R="not covered — $step was not run and Scout did not drop it"; return 0; fi
   if [ "$step" = standards ]; then
     # From the kept standards report, never the ledger (§ 41). A lens the loader skips was owed
     # nothing, so it reads skipped whatever became of the report.

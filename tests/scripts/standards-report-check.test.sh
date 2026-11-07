@@ -533,3 +533,113 @@ t "usage: too few arguments, a flag, or a bad slug exit 2"
   expect_exit 2
   run_sr "$R" 'Demo Slug'
   expect_exit 2
+
+# --- bug hunt 2026-11-07 ----------------------------------------------------------
+#
+# BUG-274  scripts/standards-report-check.sh CHECK_AWK (which lines are findings)
+#
+# The check counted a line as a finding only when it started with exactly `### ` and
+# its first word was Blocker, Major or Minor. Any other finding-shaped line was
+# skipped without a word: `#### Blocker · code-security · …` (Step 3 of the agent's
+# own file drew the severities as `#### Blocker` headings), or
+# `### Critical · code-security · …`. So a report that filed a Blocker that way and
+# wrote `code_security: pass` agreed with itself as far as SR6 could see, and
+# commit-guard C8 passed. Such a heading now goes through SR3 and fails it.
+# Red against the script as it stood (a gated repro in tests/bug-hunt/).
+# ---------------------------------------------------------------------------
+
+t "BUG-274 control: '### Blocker · code-security' with code_security: pass fails SR6"
+  mk_sr
+  report '### Blocker · code-security · hello.py:2 — eval() on request input' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR6 enforce"
+
+t "BUG-274: '#### Blocker · code-security' with code_security: pass does not pass"
+  mk_sr
+  report '#### Blocker · code-security · hello.py:2 — eval() on request input' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading: line 6"
+
+t "BUG-274: '### Critical · code-security' with code_security: pass does not pass"
+  mk_sr
+  report '### Critical · code-security · hello.py:2 — eval() on request input' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading: line 6"
+
+t "BUG-274: a heading at any depth naming a carried lens as its tag is a finding"
+  mk_sr
+  report '## Note · code-security · hello.py:2 — eval() on request input' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading"
+
+t "BUG-274 control: other headings, with or without a ' · ', are still not findings"
+  mk_sr
+  report '## High-level summary
+#### Medium-term follow-ups
+## Files · reviewed · hello.py — one' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
+t "BUG-274: every severity heading in agents/build-standards-agent.md has the strict finding shape"
+  # The agent copies its file's examples. A heading there that the check would read as a
+  # finding must pass SR3, or the agent is taught a shape the check refuses. The one
+  # placeholder line (`### <Severity> · ...`) is the shape itself.
+  OUTPUT=$(LC_ALL=C awk '
+    /^#(#|##|###|####|#####) / {
+      w = $0; sub(/^#+ /, "", w); sub(/^[*_[:space:]]+/, "", w); sub(/[^A-Za-z].*$/, "", w); w = tolower(w)
+      if (w != "blocker" && w != "major" && w != "minor" && !(index($0, " · ") && (w == "critical" || w == "high" || w == "medium" || w == "low"))) next
+      if ($0 !~ /^### (Blocker|Major|Minor) · [a-z0-9-]+ · [^ ]+ — .+$/) print "not strict: " $0
+    }' "$REPO_ROOT/agents/build-standards-agent.md")
+  STATUS=0
+  expect_no_out "not strict"
+
+# ---------------------------------------------------------------------------
+# CR-1  scripts/standards-report-check.sh (the lens modes come from the base's quality.md)
+#
+# The modes each carried lens is judged by came from scripts/quality-lenses.sh over the
+# WORKING TREE's .sparkle/quality.md, as commit-guard C7's lens list did. They now come from
+# origin/HEAD's quality.md (mb_base_quality), as C7's do; with no origin remote, the working
+# tree's, as before ('SR1: a carried lens the topology now turns off ...' above).
+# ---------------------------------------------------------------------------
+
+t "CR-1: a working-tree quality.md that turns a carried lens off does not change its mode when origin/HEAD is set"
+  mk_sr
+  set_origin_head "$R" "$(git -C "$R" symbolic-ref --short HEAD)"
+  quality "$R" code-security off
+  report '### Blocker · code-security · hello.py:2 — eval() on request input' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  # origin/HEAD has no quality.md, so code-security is enforce: the Blocker against `pass` is SR6.
+  expect_exit 1
+  expect_out "SR6 enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag"
+  expect_no_out "mode \`off\`"
+
+t "CR-1: origin/HEAD's own quality.md sets the modes"
+  mk_sr
+  quality "$R" code-security advise
+  git -C "$R" add .sparkle/quality.md && git -C "$R" commit -qm "advise on the base"
+  set_origin_head "$R" "$(git -C "$R" symbolic-ref --short HEAD)"
+  quality "$R" code-security enforce
+  report '### Major · code-security · hello.py:2 — eval() on request input' "$(lens_results code_security=1)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  # advise on origin/HEAD: the count 1 is right. Read as the working tree's enforce, 1 is not pass or blocking-<N>.
+  expect_exit 0
+
+t "CR-1: an origin remote with no origin/HEAD fails SR1 closed, with the fix"
+  mk_sr
+  git -C "$R" remote add origin "$TEST_TMP/no-such-remote"
+  report '' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR1 readable: origin/HEAD is not set, so the quality rules cannot be read from the default branch"

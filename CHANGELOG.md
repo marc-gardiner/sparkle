@@ -123,6 +123,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.20.1] - 2026-11-07
+
+Fixes for the eight bugs and one code-read finding of the 2026-11-07 bug hunt
+(`docs/bug-hunt-2026-11-07.md`). Two families: a gate that took its scope from the thing it was
+checking, and git command shapes that slipped past the hooks. Each fix has a regression test that
+was red before it, beside its siblings in `tests/hooks/` and `tests/scripts/`, and a break in
+`tests/mutants/bughunt-2026-11-07.tsv`.
+
+### Changed
+
+- **A pull request is judged by its base branch's quality rules (BUG-271).** The CI verdict
+  (`scripts/quality-ci-verdict.sh`) ran `quality-profile.sh --verdict` in the pull request's own
+  checkout, so it read the pull request's `.sparkle/quality.md`. A pull request that set the 14
+  enforced dimensions to `advise` passed the verdict even with a failing code-security reading on
+  the metadata branch. The step now reads the base branch's `quality.md` (the registry defaults
+  when it has none), says which it read, and passes it as `--quality`. An edit to `quality.md`
+  takes effect from the next pull request, once it is merged. `docs/quality-programme-design.md`
+  § 42.
+- **Which lenses commit-guard C7 owes comes from `origin/HEAD`'s `quality.md` (CR-1).** C7 and
+  `scripts/standards-report-check.sh` ran the lens loader over the working tree's `quality.md`, so
+  a phase that set `code-security: off` in its own copy before the standards dispatch owed one lens
+  fewer, and C7 agreed. Both now read `origin/HEAD`'s copy, as the context budgets are read (§ 39).
+  A project with no `origin` remote reads its working tree's, as before. With an `origin` remote
+  but no `origin/HEAD`, C7 and SR1 fail and give the fix, `git remote set-head origin --auto`.
+- **On a protected branch, `git pull` of any other branch is blocked (BUG-277).**
+  `hooks/protected-branch-guard.sh` blocked `git merge --ff-only feature/x` on `main`, but for a
+  pull it only asked whether a merge commit could be made. So `git pull --ff-only origin
+  feature/x`, `git pull --rebase origin feature/x`, or a plain `git pull origin feature/x` that
+  fast-forwards landed feature/x's commits on protected `main`. A pull that names a branch other
+  than the current one (or its upstream's) is now judged like the merge it runs. "Get latest" still
+  works: `git pull`, `git pull --ff-only`, `git pull origin main` while on `main`, and Sparkle's own
+  `git pull --rebase origin <branch>` recovery all pull their own branch. `context/branch-routing.md`
+  states the rule.
+
+### Fixed
+
+- **`--git-dir`, `--work-tree` and `GIT_DIR=` no longer get past both git hooks (BUG-273).** The
+  hooks worked out which repository a command acts on from the directory and `-C`, and skipped
+  `--git-dir` and `--work-tree`. From a feature worktree,
+  `git --git-dir=<main>/.git --work-tree=<main> commit` (or `GIT_DIR=<main>/.git git commit`, or
+  `env GIT_DIR=...`) was judged on the feature branch and allowed while the commit landed on
+  protected `main`, and the secrets scan read the wrong index, so a staged credential was committed
+  unread. `hooks/lib/hook-common.sh` now reads all three spellings (a flag wins over the variable, a
+  relative path resolves against `-C`, as git does) and runs each hook's check with `GIT_DIR` and
+  `GIT_WORK_TREE` set to that repository. A path that does not exist is judged where the command
+  runs, as before.
+- **`git add <file> && git commit` no longer commits a credential unread (BUG-276).** The secrets
+  hook runs before the whole command, so for a plain `git commit` it scanned only what was already
+  staged, and the `git add` in front had not run yet. A key in `leak.txt` went straight into
+  history with `git add leak.txt && git commit -m x`, the shape Sparkle's own instructions use. When
+  a `git add` or `git stage` in the same command feeds the commit (same repository), the hook now
+  also scans the unstaged changes and every untracked file that is not ignored, the superset `-a`
+  already got.
+- **A finding heading of another shape no longer hides from the standards report check
+  (BUG-274).** `scripts/standards-report-check.sh` treated a line as a finding only if it began
+  `### Blocker`, `### Major` or `### Minor`. A report that filed `#### Blocker · code-security · …`
+  (the depth the agent file drew its severities at) or `### Critical · code-security · …` and wrote
+  `code_security: pass` passed, and commit-guard C8 with it. Any heading from `##` to `######`
+  whose first word is a severity, or that carries ` · ` with a Critical/High/Medium/Low first word
+  or a lens, `agent-rules` or `other` as its tag, now has to be the strict shape (SR3).
+  `agents/build-standards-agent.md` Step 3 no longer draws severities as headings.
+- **A model's `skipped` line no longer turns off enforced quality checks (BUG-270).**
+  `scripts/quality-evidence.sh` took a task file's `- standards: skipped — <any words>` at its
+  word and wrote every dimension that step measures as `skipped`, which the profile and the CI
+  verdict pass over. The drop now counts only where Scout's approved graph dropped the step (or
+  `build`), read the way commit-guard C6 reads it (the new `ag_excused` in
+  `scripts/lib/approved-graph.sh`, which C6 now calls too). Otherwise the dimensions read
+  `not covered — <step> was not run and Scout did not drop it`, and the model's reason is not
+  copied. `context/task-quality-steps.md` says so.
+- **A phase commit can no longer switch off its own C6, C7 and C8 (BUG-275).**
+  `scripts/commit-guard.sh` decided whether a task was a spec task from the working tree's task file
+  alone, and ran the no-spec checks only if the commit under check still had its task file. A phase
+  commit that renamed `## Implementation Roadmap`, or deleted its own task file, printed
+  `VERDICT: PASS` with no dispatch on record. The task file is now also read from the commit's first
+  parent, which the phase did not write.
+- **Vue and `.mts`/`.cts` files are measured for size (BUG-272).** `scripts/structure-scan.sh`
+  measured only a fixed list of extensions, without `.vue`, `.mts` or `.cts`, so a Vue component
+  grown past the 500-line limit read as met for readability-complexity. They are in the list now.
+
 ## [19.20.0] - 2026-11-07
 
 The evidence lines for the standards agent's lenses now come from the agent's own report, which

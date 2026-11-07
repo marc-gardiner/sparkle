@@ -100,3 +100,29 @@ t "BUG-101 control: with no checkout, the branch is left to HEAD (empty)"
   OUTPUT=$(bash -c '. "$1"; HOOK_CWD="$2"; HOOK_COMMAND="git commit -m x"
     cb() { printf "%s|[%s]\n" "$1" "$HOOK_BRANCH"; }; hook_each_git_segment commit cb' _ "$LIB" "$R")
   expect_out "commit|[]"
+
+# --- bug hunt 2026-11-07 ------------------------------------------------------------------
+
+t "BUG-273: --git-dir and --work-tree are read in both spellings, never taken as the verb"
+  OUTPUT=$(bash -c '. "$1"; hook_git_parse "git --git-dir=/r/.git --work-tree /r commit -m x"
+    printf "%s|%s|%s" "$HG_VERB" "$HG_GITDIR" "$HG_WORKTREE"' _ "$LIB")
+  expect_out "commit|/r/.git|/r"
+
+t "BUG-273: a GIT_DIR / GIT_WORK_TREE prefix is read, also after env; the flag wins over it"
+  OUTPUT=$(bash -c '. "$1"; hook_git_parse "env GIT_DIR=/a/.git GIT_WORK_TREE=/a git commit"
+    printf "%s|%s|%s\n" "$HG_VERB" "$HG_GITDIR" "$HG_WORKTREE"
+    hook_git_parse "GIT_DIR=/a/.git git --git-dir=/b/.git commit"; printf "%s\n" "$HG_GITDIR"' _ "$LIB")
+  expect_out "commit|/a/.git|/a"
+  expect_out "/b/.git"
+
+t "BUG-273: the callback runs with GIT_DIR and GIT_WORK_TREE set to the repository the segment names"
+  R=$(mk_repo)
+  OUTPUT=$(bash -c '. "$1"; HOOK_CWD=/elsewhere; HOOK_COMMAND="git --git-dir=$2/.git --work-tree=$2 commit -m x"
+    cb() { printf "%s|%s|%s|%s\n" "$1" "$2" "$GIT_DIR" "$GIT_WORK_TREE"; }; hook_each_git_segment commit cb' _ "$LIB" "$R")
+  expect_out "commit|$R|$R/.git|$R"
+
+t "BUG-273 control: with no --git-dir, the callback sees no GIT_DIR"
+  R=$(mk_repo)
+  OUTPUT=$(bash -c '. "$1"; unset GIT_DIR GIT_WORK_TREE; HOOK_CWD="$2"; HOOK_COMMAND="git commit -m x"
+    cb() { printf "%s|[%s]\n" "$1" "${GIT_DIR-}"; }; hook_each_git_segment commit cb' _ "$LIB" "$R")
+  expect_out "commit|[]"

@@ -21,7 +21,11 @@
 #              i.e. exactly the content this commit is about to introduce.
 #              Deleted lines (a secret being removed) never block.
 #              `-a` and a commit that names paths also take working-tree
-#              content, so for those the unstaged diff is scanned too.
+#              content, so for those the unstaged diff is scanned too. So does
+#              a commit that an earlier `git add`/`git stage` in the same
+#              command feeds (`git add x && git commit`): the hook runs before
+#              the add, so the unstaged diff and every untracked file that is
+#              not ignored are scanned as well (bug hunt 2026-11-07, BUG-276).
 #   push    -- scans the commits about to leave the machine for the first
 #              time: `git log -p --cc <pushed refs> --not --remotes <HEAD's
 #              upstream>`, where the pushed refs come from the command itself
@@ -202,17 +206,43 @@ push_revs() {
   return 0
 }
 
+# untracked_lines <dir> — the content of every untracked file in <dir>'s
+# repository that is not ignored: what a `git add -A` or `git add <new file>`
+# before the commit would stage. A file over 1 MB is read only to that size.
+untracked_lines() {
+  local top f
+  top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || return 0
+  git -C "$top" ls-files -z --others --exclude-standard 2>/dev/null \
+    | while IFS= read -r -d '' f; do
+        [ -f "$top/$f" ] && head -c 1048576 "$top/$f" 2>/dev/null && echo
+      done
+}
+
+# A `git add`/`git stage` segment earlier in the command, by the repository it
+# stages into (its top level, space-separated). The hook runs before the whole
+# command, so nothing that add stages is in the index yet when it looks.
+ADDED_TOPS=" "
+
 scan() {  # <verb> <dir> <segment>
   local verb="$1" dir="$2" seg="$3" added upstream count label
   local -a revs=()
   # Not a git repo at all: nothing this hook can enforce -- allow.
   git -C "$dir" rev-parse --show-toplevel >/dev/null 2>&1 || return 0
 
+  if [ "$verb" = "add" ] || [ "$verb" = "stage" ]; then
+    ADDED_TOPS="$ADDED_TOPS$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) "
+    return 0
+  fi
+
   if [ "$verb" = "commit" ]; then
     added=$(git -C "$dir" diff --cached --no-color --no-ext-diff --no-textconv -U0 2>/dev/null | added_lines)
-    if commits_all "$seg" || commits_paths "$seg"; then
+    if commits_all "$seg" || commits_paths "$seg" || added_before "$dir"; then
       added="$added
 $(git -C "$dir" diff --no-color --no-ext-diff --no-textconv -U0 2>/dev/null | added_lines)"
+    fi
+    if added_before "$dir"; then
+      added="$added
+$(untracked_lines "$dir")"
     fi
   else
     while IFS= read -r label; do revs+=("$label"); done < <(push_revs "$dir")
@@ -245,9 +275,20 @@ $(git -C "$dir" diff --no-color --no-ext-diff --no-textconv -U0 2>/dev/null | ad
   exit 2
 }
 
+# added_before <dir> — true when an earlier segment ran `git add`/`git stage` in
+# <dir>'s repository.
+added_before() {
+  local top
+  top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || return 1
+  case $ADDED_TOPS in *" $top "*) return 0 ;; esac
+  return 1
+}
+
 judged=0
 judge() { judged=$((judged + 1)); scan "$@"; }
-hook_each_git_segment "$VERBS_RE" judge
+# add and stage are walked too, never scanned: they only mark the repository
+# for the commit that follows them.
+hook_each_git_segment "$VERBS_RE|add|stage" judge
 
 # The whole command could run a verb but no segment ran git at all (a shape the
 # splitter cannot read): fail closed the way the old whole-command reading did,

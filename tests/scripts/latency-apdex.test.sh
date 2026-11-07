@@ -352,9 +352,17 @@ t "evidence: a UI-only phase reads skipped, so it does not make the API reading 
 
 t "evidence: a dropped verifier step reads skipped"
   VLINE='- verifier: skipped — docs only' mk_l "10"
+  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  sed -i 's/^slug: lat$/slug: lat\ndropped: [verifier: docs only]/' "$TK"
   mk_q "$Q_ON"
   run_qe
   expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — verifier dropped: docs only"
+
+t "BUG-270: a verifier step the task file calls skipped, with no drop approved, is not covered"
+  VLINE='- verifier: skipped — docs only' mk_l "10"
+  mk_q "$Q_ON"
+  run_qe
+  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — verifier was not run and Scout did not drop it"
 
 t "evidence: advise reads the score the same way"
   mk_q '  - id: latency
