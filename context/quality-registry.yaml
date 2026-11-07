@@ -19,8 +19,9 @@
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; five (technique-breadth, licence-compliance, diff-coverage since § 36, and supply-chain
-# and tech-debt-freshness since § 38) name a checker, the rest have none yet.
+# `off`; seven (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
+# and tech-debt-freshness since § 38, and interoperability and api-compatibility since § 42)
+# name a checker, the rest have none yet.
 # latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
@@ -43,6 +44,9 @@
 #   OSV-Scanner 2 (2.7.0 then)        https://google.github.io/osv-scanner/output/ (exit codes, JSON)
 #   CVSS v3.1 rating scale            https://www.first.org/cvss/v3.1/specification-document (Table 14)
 #   deps.dev API v3                   https://docs.deps.dev/api/v3/ (GetPackage, isDefault)
+# Pinned 2026-11-07 (§ 42):
+#   Spectral CLI 6.17.0               https://github.com/stoplightio/spectral/blob/develop/docs/guides/2-cli.md
+#   oasdiff v1.34.1                   https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md
 # The latency and availability thresholds are the examples docs/nfr-quality-dimensions-design.md
 # § 4 gives (Apdex 0.85, SLO 99.5%); they are Sparkle's defaults, not the standards' own.
 
@@ -455,32 +459,35 @@ dimensions:
 
   # --- 6. fits-surroundings ---------------------------------------------------------------
 
-  # Spec lint (Phase 91's API linter) lands here, per-pr.
+  # Phase 91 (§ 42): the API's OpenAPI documents, read per phase at Step 7 and again at Step 10,
+  # and by the generated CI on every pull request. interoperability is Spectral's lint against the
+  # project's own .spectral.yaml (its error count); api-compatibility is oasdiff's breaking
+  # changes against HEAD's documents (its ERR count).
   - id: interoperability
     family: fits-surroundings
     asks: "Does it keep its contracts with the systems it talks to?"
     applies_when: [api]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/api-spec-lint.sh]
+    default_standard: "the project's .spectral.yaml: spectral:oas plus Sparkle's API design rules (templates/spectral-template.yaml)"
     default_mode: off
-    cadence: per-pr
-    unit:
-    threshold:
-    direction:
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: api-compatibility
     family: fits-surroundings
     asks: "Does a change keep existing API clients working?"
     applies_when: [api]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/api-breaking.sh]
+    default_standard: "oasdiff breaking changes at level ERR"
     default_mode: off
-    cadence: per-pr
-    unit:
-    threshold:
-    direction:
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: platform-support
     family: fits-surroundings

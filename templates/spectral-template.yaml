@@ -1,0 +1,184 @@
+# .spectral.yaml — this project's API design rules, checked by Spectral
+# (https://github.com/stoplightio/spectral). Written by Sparkle's /sparkle:ignite from its
+# templates/spectral-template.yaml; it belongs to this project now. Edit it freely: change a
+# rule's severity, turn one off (`<rule>: off`), or add your own.
+#
+# Run it with or without Sparkle:
+#   npx @stoplight/spectral-cli@6.17.0 lint --ruleset .spectral.yaml --fail-severity error <openapi document>
+#
+# An `error` fails the lint: Sparkle's build Step 7 counts errors as the interoperability
+# reading, and the generated CI step fails on one. A `warn` is printed and never fails. The rules
+# a reviewer could disagree about (which operations are "sensitive" or "critical") are `warn`;
+# context/api-rest-requirements.md § API design rules says how to decide them.
+#
+# The ten rules (ROADMAP.md Phase 91), and where each one is checked:
+#   1 Predictable endpoints        sparkle-path-kebab-case, plus spectral:oas's
+#                                  path-keys-no-trailing-slash and path-not-include-query
+#   2 Version your APIs            sparkle-api-version
+#   3 Proper HTTP status codes     sparkle-error-response, plus spectral:oas's
+#                                  operation-success-response (a 2xx or 3xx)
+#   4 Paginate large responses     sparkle-list-paginated
+#   5 Rate-limit sensitive ops     sparkle-rate-limit-response (warn: "sensitive" is a judgment)
+#   6 Document your API contracts  sparkle-response-schema, sparkle-request-schema, plus
+#                                  spectral:oas's operation-description, info-description and
+#                                  oas3-valid-media-example / oas3-valid-schema-example
+#   7 Idempotent critical ops      sparkle-idempotency-key (warn: "critical" is a judgment)
+#   8 Validate every input         sparkle-string-input-bounded (the spec half; the code is
+#                                  checked by the review, not here)
+#   9 Log important requests       not here: no linter can see logging (the observability lens)
+#  10 Never trust the client       not here: the API security lens (OWASP API Security Top 10)
+
+extends: ["spectral:oas"]
+
+rules:
+  # 1. Paths are lower-case words joined by hyphens, or {parameters}: /orders/{orderId}/line-items.
+  sparkle-path-kebab-case:
+    description: Path segments are lower-case kebab-case words or {parameters}.
+    message: "Path {{property}} is not lower-case kebab-case (e.g. /line-items/{itemId})."
+    severity: error
+    formats: [oas3]
+    given: $.paths
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: "^(/([a-z0-9]+(-[a-z0-9]+)*|\\{[A-Za-z0-9_]+\\}))+$"
+
+  # 2. A version in every server URL (https://api.example.com/v1), or at the start of every path (/v1/orders).
+  sparkle-api-version:
+    description: The API is versioned, in its server URLs or at the start of every path.
+    message: "No version: put /v1 (or /v2 ...) in every server URL, or at the start of every path."
+    severity: error
+    formats: [oas3]
+    given: $
+    then:
+      function: schema
+      functionOptions:
+        # not-not: one result for the document, not one per branch of the anyOf.
+        schema:
+          not:
+            not:
+              anyOf:
+                - required: [servers]
+                  properties:
+                    servers:
+                      type: array
+                      minItems: 1
+                      items:
+                        type: object
+                        required: [url]
+                        properties:
+                          url: { type: string, pattern: "/v[0-9]+(\\.[0-9]+)?(/|$)" }
+                - required: [paths]
+                  properties:
+                    paths:
+                      type: object
+                      minProperties: 1
+                      propertyNames: { pattern: "^/v[0-9]+(\\.[0-9]+)?(/|$)" }
+
+  # 3. Every operation says how it fails, not only how it succeeds.
+  sparkle-error-response:
+    description: Every operation declares at least one 4xx response (or a default response).
+    message: "{{path}} declares no 4xx or default response."
+    severity: error
+    formats: [oas3]
+    given: $.paths[*][get,put,post,delete,patch].responses
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          not:
+            propertyNames:
+              not: { pattern: "^(4[0-9][0-9]|4XX|default)$" }
+
+  # 4. A GET that returns a JSON array takes a page parameter, so it cannot return everything at once.
+  sparkle-list-paginated:
+    description: A GET returning a JSON array takes a limit, page, page_size, per_page, cursor or offset query parameter.
+    message: "{{path}} returns a list with no page parameter (limit, page, page_size, per_page, cursor, offset)."
+    severity: error
+    formats: [oas3]
+    given: "$.paths[*][?(@property === 'get' && @.responses && @.responses['200'] && @.responses['200'].content && @.responses['200'].content['application/json'] && @.responses['200'].content['application/json'].schema && @.responses['200'].content['application/json'].schema.type === 'array')]"
+    then:
+      field: parameters
+      function: schema
+      functionOptions:
+        schema:
+          type: array
+          contains:
+            type: object
+            required: [in, name]
+            properties:
+              in: { const: query }
+              name: { pattern: "^(limit|page|page_?size|pageSize|per_?page|perPage|cursor|offset|pageToken|page_token)$" }
+
+  # 5. A write says what happens when the caller is rate-limited. Which operations are sensitive
+  #    enough to need a limit is a judgment: turn this up to error once every write has one.
+  sparkle-rate-limit-response:
+    description: A write operation declares a 429 Too Many Requests response.
+    message: "{{path}} declares no 429 response."
+    severity: warn
+    formats: [oas3]
+    given: $.paths[*][post,put,patch,delete].responses
+    then:
+      field: "429"
+      function: truthy
+
+  # 6. Every JSON body, in and out, has a schema.
+  sparkle-response-schema:
+    description: Every response body has a schema.
+    message: "{{path}} has no schema."
+    severity: error
+    formats: [oas3]
+    given: $.paths[*][*].responses[*].content[*]
+    then:
+      field: schema
+      function: truthy
+
+  sparkle-request-schema:
+    description: Every request body has a schema.
+    message: "{{path}} has no schema."
+    severity: error
+    formats: [oas3]
+    given: $.paths[*][*].requestBody.content[*]
+    then:
+      field: schema
+      function: truthy
+
+  # 7. A POST can be retried safely when the client sends an Idempotency-Key header. Which POSTs
+  #    are critical (payments, orders) is a judgment: turn this up to error once they all have one.
+  sparkle-idempotency-key:
+    description: A POST takes an Idempotency-Key header.
+    message: "{{path}} takes no Idempotency-Key header."
+    severity: warn
+    formats: [oas3]
+    given: $.paths[*].post
+    then:
+      field: parameters
+      function: schema
+      functionOptions:
+        schema:
+          type: array
+          contains:
+            type: object
+            required: [in, name]
+            properties:
+              in: { const: header }
+              name: { pattern: "^[Ii]dempotency-[Kk]ey$" }
+
+  # 8. A string the client sends has a bound: a maximum length, a pattern, a format or a list of values.
+  sparkle-string-input-bounded:
+    description: A string parameter declares maxLength, pattern, format or enum.
+    message: "{{path}} is an unbounded string: give it maxLength, pattern, format or enum."
+    severity: warn
+    formats: [oas3]
+    given: "$.paths[*][*].parameters[?(@.schema && @.schema.type === 'string')].schema"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          anyOf:
+            - required: [maxLength]
+            - required: [pattern]
+            - required: [format]
+            - required: [enum]
