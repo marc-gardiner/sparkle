@@ -65,19 +65,53 @@
 # Both come from scripts/closeout-usage.sh, which /sparkle:close runs. A close-out
 # written before those lines, or one that says `unknown`, shows -.
 #
+# With --checks, for an in-progress task it also says what its pull request's checks say
+# (ROADMAP.md Phase 93), read with one `gh pr checks <branch> --json name,bucket` call
+# (https://cli.github.com/manual/gh_pr_checks: each check's bucket is pass, fail,
+# pending, skipping or cancel). Read-only, and never a gate:
+#
+#   passing             at least one check passed and none failed, was cancelled or is
+#                       still running. A skipped check counts for nothing either way:
+#                       GitHub counts `skipped` as a successful status (docs.github.com,
+#                       "Troubleshooting required status checks"), so it never makes a
+#                       row failing, but it is not a pass either.
+#   failing: <names>    some check failed or was cancelled, named in gh's order, a
+#                       cancelled one marked "(cancelled)". Cancelled is failing because
+#                       nothing proved the code passes and only a re-run clears it.
+#   pending             none failed, and some check is still running or queued.
+#   unknown — <why>     the state could not be read, so it is not claimed: gh is not
+#                       installed, not logged in (gh's exit 4,
+#                       https://cli.github.com/manual/gh_help_exit-codes), the PR has
+#                       no checks, every check was skipped, gh gave a bucket this script
+#                       does not know, or gh failed (offline, say), with its first line.
+#   -                   no pull request to read: the repository has no remote, or gh
+#                       finds no PR for the branch. Not unknown, because a branch with
+#                       no PR yet is the ordinary state of most in-progress tasks, and
+#                       a row of warnings for it would be noise. Also every row without
+#                       --checks, and every row that is not in progress.
+#
+# --checks is opt-in because it goes to the network, once per in-progress task. Only
+# /sparkle:go asks for it; the other callers (discovery runs in every command's
+# preflight) stay offline and as fast as before.
+#
+# Fails closed: only gh's own buckets make `passing`, never an error or silence. gh
+# is looked up on PATH, so a test puts a stub `gh` first on PATH. The call runs with
+# prompts off and stdin closed, so it cannot stop to ask a question.
+#
 # Usage:
-#   scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] <graph-file>
+#   scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] [--checks] <graph-file>
 #     --root <dir>   the repository (default: git top level of the current directory)
 #     --ref <ref>    where close-out documents are read from (default: HEAD). Callers
 #                    pass the metadata branch, since that is where completed state lives.
 #     --base <ref>   what a branch's own commits are counted from, for its owner and the
 #                    change check for a task that drops spec (default: --ref). Callers pass
 #                    origin/<pr_target>; when that is the metadata branch, --ref covers it.
+#     --checks       fill the checks column of in-progress rows from gh (above)
 #
 # Output, tab-separated, one line per task in file order:
 #   <slug>  done|in-progress|ready|blocked  entry  <blocked-by slugs not done, or ->
 #           <branch or ->  <owner or ->  <step or ->  <model or ->  <tokens or ->
-#           <dropped steps, comma-separated, or ->
+#           <dropped steps, comma-separated, or ->  <checks, or ->
 # entry is the command that starts the task: `spec` when the task keeps spec, `task` when
 # it drops it. (This column held the graph's `route`, fast or full, before Phase 100.)
 # Columns are only ever appended, so a reader of the first ones keeps working.
@@ -93,17 +127,18 @@ set -uo pipefail
 die() { printf 'scout-ready: %s\n' "$1" >&2; exit 2; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT=""; REF="HEAD"; BASE=""; GRAPH=""
+ROOT=""; REF="HEAD"; BASE=""; GRAPH=""; CHECKS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) [ $# -ge 2 ] || die "--root requires a directory"; ROOT="$2"; shift 2 ;;
     --ref)  [ $# -ge 2 ] || die "--ref requires a git ref"; REF="$2"; shift 2 ;;
     --base) [ $# -ge 2 ] || die "--base requires a git ref"; BASE="$2"; shift 2 ;;
-    --*) die "unknown flag '$1' — the flags are --root, --ref and --base" ;;
+    --checks) CHECKS=1; shift ;;
+    --*) die "unknown flag '$1' — the flags are --root, --ref, --base and --checks" ;;
     *) [ -z "$GRAPH" ] || die "one graph file only"; GRAPH="$1"; shift ;;
   esac
 done
-[ -n "$GRAPH" ] || die "usage: scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] <graph-file>"
+[ -n "$GRAPH" ] || die "usage: scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] [--checks] <graph-file>"
 [ -f "$GRAPH" ] || die "graph file not found: $GRAPH"
 if [ -z "$ROOT" ]; then
   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository; pass --root"
@@ -285,13 +320,56 @@ usage_of() {
     }'
 }
 
+# checks_of <branch> — the PR's check state for <branch>, one of the values in the header.
+checks_of() {
+  local b="${1#origin/}" out rc
+  [ "$CHECKS" = 1 ] || { printf -- '-'; return; }
+  [ -n "$(git -C "$ROOT" remote 2>/dev/null)" ] || { printf -- '-'; return; }
+  command -v gh >/dev/null 2>&1 || { printf 'unknown — gh not found'; return; }
+  # stdout and stderr together: gh's rows are "<bucket><tab><name>", which no message of
+  # its own looks like, so the exit code is not relied on when rows came back.
+  out=$(cd "$ROOT" && GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1 \
+    gh pr checks "$b" --json name,bucket --jq '.[] | [.bucket, .name] | @tsv' </dev/null 2>&1)
+  rc=$?
+  if printf '%s\n' "$out" | grep -Eq $'^[a-z]+\t'; then
+    printf '%s\n' "$out" | awk -F'\t' '
+      !/^[a-z]+\t/ { next }
+      {
+        b = $1; n = $2
+        if (b == "fail" || b == "cancel") {
+          if (b == "cancel") n = n " (cancelled)"
+          if (!(n in seen)) { seen[n] = 1; failed = failed (failed == "" ? "" : ", ") n }
+        }
+        else if (b == "pending") pending = 1
+        else if (b == "pass") passed = 1
+        else if (b != "skipping" && odd == "") odd = b
+      }
+      END {
+        if (failed != "") printf "failing: %s", failed
+        else if (odd != "") printf "unknown — gh gave a bucket this script does not know: %s", odd
+        else if (pending) printf "pending"
+        else if (passed) printf "passing"
+        else printf "unknown — every check was skipped"
+      }'
+    return
+  fi
+  case "$out" in
+    *"no pull requests found"*) printf -- '-'; return ;;
+    *"no checks reported"*) printf 'unknown — no checks reported'; return ;;
+  esac
+  if [ "$rc" = 4 ]; then printf 'unknown — gh not logged in'; return; fi
+  if [ "$rc" = 0 ] && [ -z "$out" ]; then printf 'unknown — no checks reported'; return; fi
+  out=$(printf '%s\n' "$out" | awk 'NF { print; exit }' | tr '\t\r' '  ' | cut -c1-80)
+  printf 'unknown — gh failed (exit %s)%s' "$rc" "${out:+: $out}"
+}
+
 next="-"
 for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
   dropped=$(dropped_of "$i")
   if is_dropped "$dropped" spec; then entry=task; else entry=spec; fi
   if [ -n "${DONE[$s]+x}" ]; then
-    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\t%s\n' "$s" "$entry" "$(usage_of "$s")" "$dropped"
+    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\t%s\t-\n' "$s" "$entry" "$(usage_of "$s")" "$dropped"
     continue
   fi
   waiting=""
@@ -307,13 +385,14 @@ for ((i = 1; i <= N; i++)); do
   done
   branch=$(branch_of "$s" "$entry")
   if [ -n "$branch" ]; then
-    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\n' "$s" "$entry" "${waiting:--}" \
-      "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$entry" "$branch" "$dropped")" "$dropped"
+    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
+      "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$entry" "$branch" "$dropped")" "$dropped" \
+      "$(checks_of "$branch")"
   elif [ -z "$waiting" ]; then
-    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\t%s\n' "$s" "$entry" "$dropped"
+    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\t%s\t-\n' "$s" "$entry" "$dropped"
     [ "$next" = "-" ] && next="$s"
   else
-    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\t%s\n' "$s" "$entry" "$waiting" "$dropped"
+    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\t%s\t-\n' "$s" "$entry" "$waiting" "$dropped"
   fi
 done
 printf 'next\t%s\n' "$next"

@@ -123,7 +123,7 @@ sparkle/
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
 │   ├── preflight.md             # THE prologue every command runs — authored once, not restated
-│   ├── glossary-loader.md       # THE glossary-excerpt procedure five commands run before dispatch
+│   ├── glossary-loader.md       # THE glossary-excerpt procedure commands run before dispatch
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
@@ -183,6 +183,7 @@ sparkle/
 │   ├── journey-template.md
 │   ├── product-template.md
 │   ├── quality-template.md           # .sparkle/quality.md: the project's quality topology (Phase 87)
+│   ├── spectral-template.yaml        # .spectral.yaml: spectral:oas plus the API design rules; /sparkle:ignite writes it, the project owns it (Phase 91)
 │   ├── sparkle-config-template.md
 │   ├── standards-template.md
 │   ├── options-analysis-template.md
@@ -223,35 +224,42 @@ sparkle/
 │   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
 │   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The loader loads the llm-security lens on yes
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
-│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
+│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, and no agent .md in a subfolder; --map prints the capability map
 │   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
-│   ├── command-table-check.sh   # CLAUDE.md's command table vs. commands/*.md: a row per command, Purpose equal to its description:
+│   ├── command-table-check.sh   # the command tables in CLAUDE.md, README.md and the CLAUDE template vs. commands/*.md: a row per command, Purpose equal to its description:
+│   ├── version-stamp-check.sh   # a doc's "Covers ... Sparkle x.y.z" stamp vs. plugin.json's version (Phase 94)
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
-│   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
+│   ├── quality-registry-check.sh # Q1…Q10 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback; Q10 the stale_after block
 │   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: no nightly, weekly or release dimension enforced until Wave 3b item 1b stores its readings); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
-│   ├── licence-scan.sh          # licence-compliance's reading: dependencies whose CycloneDX SBOM licence the quality.md allow-list does not allow, when a dependency file changed; --needs-sbom for the verifier (Step 7.4b); quality-evidence.sh runs it
-│   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by hand until Wave 3b item 1b): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default; prints evidence lines, stores nothing
+│   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: no nightly, weekly or release dimension enforced until Wave 3b item 1b stores its readings); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
+│   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default; prints evidence lines, stores nothing
 │   ├── latency-apdex.sh         # latency's reading: runs the command technology.md § Latency declares (300s timeout) on an API phase and scores its response times by Apdex 1.1; the verifier runs it at Step 7, quality-evidence.sh reads its record with --read
-│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag); --check is QC1…QC9, run by doctor C18
-│   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict
+│   ├── doc-accuracy.sh          # documentation-accuracy's reading: paths, links, anchors and package scripts a project's README, CONTRIBUTING and docs/ name that the change leaves unresolved; quality-evidence.sh runs it; URLs are not fetched
+│   ├── api-spec-lint.sh         # interoperability's reading: Spectral's error count over the project's OpenAPI documents, against its own .spectral.yaml, on an API phase; the verifier runs it at Step 7, quality-evidence.sh again at Step 10 (Phase 91)
+│   ├── api-breaking.sh          # api-compatibility's reading: oasdiff's breaking changes (ERR) between HEAD's OpenAPI documents and the phase's; run like api-spec-lint.sh
+│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions it cannot run listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag), and sparkle-quality-nightly.yml / -weekly.yml for each scheduled dimension a script can run (that script, then readings-record.sh); --check is QC1…QC11, run by doctor C18
+│   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict --as-of <the run's UTC date>
+│   ├── readings-record.sh       # a scheduled run's record step: appends each dimension's evidence line, with the date, run id and commit, to readings/<id>.tsv on the orphan sparkle-readings branch and pushes, retrying a refused push (Wave 3b item 1b)
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); the lens dimensions from the kept standards report, once standards-report-check.sh passes it; naming-glossary from its own glossary-lint.sh run, readability-complexity from its own structure-scan.sh --per-file run, latency from latency-apdex.sh --read, diff-coverage from diff-coverage.sh --kept; --render for the trust package (QE1…QE5)
 │   ├── diff-coverage.sh         # diff coverage: an LCOV or Cobertura report against the phase's changed lines; --run is Step 7's coverage run (and keeps the reading), --kept is what the evidence line reads
-│   ├── quality-profile.sh       # the sparkle profile: per family and chosen dimension, the latest reading's distance from target, fresh or hollow, from the metadata branch's task files; --rows for the radar; --verdict exits 1, naming each enforced dimension below target or hollow (Wave 3c)
+│   ├── quality-profile.sh       # the sparkle profile: per family and chosen dimension, the latest reading's distance from target, fresh or hollow, from the metadata branch's task files and, for a nightly or weekly one, the sparkle-readings branch, judged against --as-of <date>; --rows for the radar; --verdict exits 1, naming each enforced dimension below target or hollow (Wave 3c)
 │   ├── quality-profile-svg.sh   # the profile's pictures: a radar of the nine families and a drill-down per family, drawn only from quality-profile.sh --rows, into .sparkle/.local/profile/ (Wave 3c)
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger; --per-file: the phase's files it took over the line or import limit
 │   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
-│   ├── lib/licence.sh           # sbom-init.md's table of dependency files, and the allow-list parser; licence-scan.sh and quality-topology-check.sh (QT9) share it
+│   ├── lib/api-spec.sh          # finds OpenAPI documents by their root field (the probe's pattern), the ruleset, and the pinned Spectral and oasdiff versions; the two API scripts and quality-ci.sh share it
+│   ├── lib/licence.sh           # sbom-init.md's table of dependency files and their ecosystems, and the allow-list parser; licence-scan.sh and quality-topology-check.sh (QT9) share it
 │   ├── lib/apdex.sh             # reads Apdex's T (`T=<n>ms`) from latency's standard; latency-apdex.sh and quality-topology-check.sh (QT10) share it
+│   ├── lib/readings.sh          # the sparkle-readings line format, a date's day number, and the registry's stale_after block; readings-record.sh, quality-profile.sh and quality-registry-check.sh (Q10) share it
 │   ├── lib/deps-dev.sh          # tech-debt-freshness's checker: deps.dev v3 GetPackage's default version, and the major-version comparison; dependency-audit.sh sources it
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
@@ -298,10 +306,12 @@ sparkle/
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
 menu actually renders — this table is a copy, and copies drift.** It had already lost
 `c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
-first, then this table. `scripts/command-table-check.sh` now fails (and CI runs it, through
-`tests/scripts/command-table-check.test.sh`) when a command file has no row, a row names no
-command file, or a Purpose differs from its `description:` (backticks aside). The Tasks column
-has no home in the frontmatter and is not checked.
+first, then this table, `README.md`'s and `templates/CLAUDE-template.md`'s.
+`scripts/command-table-check.sh` fails (and CI runs it, through
+`tests/scripts/command-table-check.test.sh`) when a command file has no row in any of the three,
+a row names no command file, or a Purpose differs from its `description:` (backticks aside). A
+subcommand row (`/sparkle:ignite e2e`) needs only its command's file. The Tasks column has no
+home in the frontmatter and is not checked.
 
 ## Scout and Steps
 
@@ -346,7 +356,7 @@ The plugin spawns specialized subagents for complex work:
 ### Build Agents
 The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
-- **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict, and a `ci:` line from `scripts/ci-parity.sh` naming CI commands it did not run (a report, never a gate); when licence-compliance is on and a dependency file changed, it builds the CycloneDX SBOM `scripts/licence-scan.sh` reads (`sbom:` line); when latency is on, a `latency:` line from `scripts/latency-apdex.sh`, the Apdex score of the command `technology.md` declares (also a report)
+- **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict, and a `ci:` line from `scripts/ci-parity.sh` naming CI commands it did not run (a report, never a gate); when licence-compliance is on and a dependency file changed, it builds the CycloneDX SBOMs `scripts/licence-scan.sh` reads, one per folder of each ecosystem (`sbom:` line); when latency is on, a `latency:` line from `scripts/latency-apdex.sh`, the Apdex score of the command `technology.md` declares (also a report)
 - **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/` and the lenses `scripts/quality-lenses.sh --inject` pastes into its prompt: the security checklists (code, API, LLM), the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope. It reads no lens file itself; commit-guard C7 refuses the commit if a lens was not sent, and C8 if its report contradicts itself (`scripts/standards-report-check.sh`, which Step 8a also runs when it returns)
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant, and adds fault-injection, contract or characterization tests when `scripts/adversarial-techniques.sh` says the diff calls for them; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
 - **Documentation** - Sparkle file updates
@@ -382,7 +392,7 @@ Dispatched by `/sparkle:c4`, bottom-up: code → component → container → con
 ### Other Agents
 - **Scout** - Traces a request through the code and proposes its split into session-sized tasks, for `/sparkle:task`, `/sparkle:brainstorm` and `/sparkle:roadmap` (read-only; the scripts measure and gate)
 - **Spec Writer** - Authors the `## Specification` for `/sparkle:spec` — the single owner of the spec standard
-- **Reflection Agent** - Task and ecosystem evaluation
+- **Reflection Agent** - Task evaluation, and guardrail misses traced to corrections
 
 ## Sparkle Structure
 
@@ -425,7 +435,7 @@ Tests are written before implementation. The build workflow enforces:
 ### Quality Dimensions You Choose
 `context/quality-registry.yaml` lists 53 quality dimensions in nine families, each with what it
 asks, the files that check it, its pinned standard and its default mode
-(`scripts/quality-registry-check.sh`, Q1…Q9, holds it to the repo). A project picks its own in an
+(`scripts/quality-registry-check.sh`, Q1…Q10, holds it to the repo). A project picks its own in an
 optional `.sparkle/quality.md`: per dimension `enforce`, `advise`, `off` or `n/a — <reason>`. With
 no file, the registry's defaults apply (14 enforced, 3 advised). `scripts/quality-topology-check.sh`
 checks the file and merges it with the defaults (`--effective`), and every reader goes through it:
@@ -437,7 +447,10 @@ registry + quality.md ─► quality-topology-check.sh --effective
   ├─ record  quality-evidence.sh ─► one evidence line per dimension per phase (Step 10)
   ├─ CI      quality-ci.sh ─► .github/workflows/sparkle-quality-per-pr.yml (ignite offers it; doctor C18):
   │          Step 7's commands, and the verdict (quality-ci-verdict.sh, Sparkle pinned at its tag)
-  └─ report  quality-profile.sh ─► the sparkle profile in the trust package and /sparkle:go status
+  │          └─► sparkle-quality-nightly.yml / -weekly.yml: the scheduled checker, then
+  │              readings-record.sh ─► readings/<id>.tsv on the orphan sparkle-readings branch
+  └─ report  quality-profile.sh --as-of <date> ─► the sparkle profile in the trust package and
+             /sparkle:go status, task files plus sparkle-readings, stale per the registry's stale_after
              (quality-profile-svg.sh draws it; no command shows the pictures yet);
              --verdict exits 1 if an enforced dimension is below target or has no fresh reading
 ```
@@ -450,10 +463,11 @@ Every release is tagged `v<version>` on its merge to main (`.github/workflows/re
 project is and writes it only on yes: it recommends every dimension that is off by default, has a
 checker, a target and a per-phase reading, and fits the project (it applies to every project, or to a surface ignite found: a UI, an
 API, a model call, a data store, package dependencies), skipping dimensions a config file it found
-already covers (a coverage config, Dependabot, a linter, an OpenAPI document), then shows the first
+already covers (a coverage config, Dependabot, a linter), then shows the first
 profile with that covered list beside it. licence-compliance is recommended with an empty
 allow-list the human fills in (QT9 refuses it empty); `scripts/licence-scan.sh` then reads each
-phase's dependency licences from a CycloneDX SBOM. A config file is never a reading: it marks nothing as met. Design record: `docs/quality-programme-design.md`.
+phase's dependency licences from CycloneDX SBOMs, one per folder of each ecosystem; an ecosystem it cannot read (Bun, a
+missing SBOM for any folder) makes the reading `not covered`, never a pass. A config file is never a reading: it marks nothing as met. Design record: `docs/quality-programme-design.md`.
 
 ### Story Complete Spec Gate (opt-in)
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the build session decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
@@ -492,7 +506,7 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
 - **`${CLAUDE_PLUGIN_ROOT}`** — a path Claude Code sets to the installed plugin's
   directory ([docs](https://code.claude.com/docs/en/plugins/loading#find-plugins-on-disk)).
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
-  `context/` (490 references across 93 files, per a 2026-11-05 grep); there is no
+  `context/` (510 references across 93 files, per a 2026-11-07 `git grep -o`); there is no
   documented fallback or equivalent for a host without that loader convention.
 - **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
   `SessionEnd` events are Claude Code's own hook system
@@ -526,9 +540,11 @@ bash tests/run.sh                 # everything — shell suite, then a pytest st
 bash tests/run.sh commit-guard    # only files whose path matches the filter
 ```
 
-Same command CI runs (`.github/workflows/tests.yml`, `ubuntu-latest`). **CI verifies
-POSIX only**, so a Windows-only break stays invisible until someone runs the suite
-under Git Bash by hand — that is how 25 failures once accumulated unnoticed
+Same command CI runs (`.github/workflows/tests.yml`, `ubuntu-latest`). **On Windows, CI
+runs only a subset on each PR** (`.github/workflows/tests-windows.yml`: the harness, two
+hook test files, and the files that broke on Windows before); the whole suite runs there only when
+started by hand (`gh workflow run tests-windows.yml`). A Windows-only break outside the
+subset stays invisible until then — that is how 25 failures once accumulated unnoticed
 (`ROADMAP.md` Phase 54). The full suite is slow on Windows; use the filter argument
 while iterating. Conventions, helpers, and the portability rules that came out of
 Phase 54 are in [`tests/README.md`](tests/README.md). CI's second job runs `shellcheck -S warning`
@@ -561,7 +577,7 @@ command → agent → worktree → commit → PR-gate chain end to end.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
-2. Add its row to the `## Commands` table above, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
+2. Add its row to the `## Commands` table above, to `README.md`'s and to `templates/CLAUDE-template.md`'s, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
 3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`". The command's own
    file carries only what is true of that command and not the others: which preflight steps do
    not apply to it and why (when the reason is not preflight's own table), its argument shape and
@@ -590,6 +606,8 @@ When a claim in `commands/`, `agents/`, `context/`, `docs/`, or `ROADMAP.md` res
 Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-marketplace`, see Installation above). Claude Code's native update check compares the `version` field in `.claude-plugin/plugin.json` against what's installed — it does **not** diff commits ([docs](https://code.claude.com/docs/en/plugins/loading#versions-and-updates)). A merge to `main` is invisible to every installed copy until that field moves.
 
 **Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins` ([docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-marketplace-update), [docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)).
+
+**A version bump moves the docs' version stamps too.** A doc that says it covers a Sparkle version (`**Covers:** Sparkle` and the number, or the field guide's footer) must name the version `plugin.json` ships; `scripts/version-stamp-check.sh` fails otherwise, in CI through `tests/scripts/version-stamp-check.test.sh`. It runs on every PR, and only a PR that moves the version or writes a stamp can make it fail. Moving the number is the cue to re-read that doc against the release, which the check cannot do for you.
 
 ### PRs opened against this repo
 

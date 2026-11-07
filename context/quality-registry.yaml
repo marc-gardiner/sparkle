@@ -19,8 +19,9 @@
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; five (technique-breadth, licence-compliance, diff-coverage since § 36, and supply-chain
-# and tech-debt-freshness since § 38) name a checker, the rest have none yet.
+# `off`; seven (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
+# and tech-debt-freshness since § 38, and interoperability and api-compatibility since § 45)
+# name a checker, the rest have none yet.
 # latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
@@ -43,8 +44,23 @@
 #   OSV-Scanner 2 (2.7.0 then)        https://google.github.io/osv-scanner/output/ (exit codes, JSON)
 #   CVSS v3.1 rating scale            https://www.first.org/cvss/v3.1/specification-document (Table 14)
 #   deps.dev API v3                   https://docs.deps.dev/api/v3/ (GetPackage, isDefault)
+# Pinned 2026-11-07 (§ 45):
+#   Spectral CLI 6.17.0               https://github.com/stoplightio/spectral/blob/develop/docs/guides/2-cli.md
+#   oasdiff v1.34.1                   https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md
 # The latency and availability thresholds are the examples docs/nfr-quality-dimensions-design.md
 # § 4 gives (Apdex 0.85, SLO 99.5%); they are Sparkle's defaults, not the standards' own.
+
+# How old a scheduled reading may be and still count (docs/quality-programme-design.md § 46,
+# from § 22 D2: twice the cadence). A reading on the sparkle-readings branch older than this,
+# counted back from the --as-of date scripts/quality-profile.sh is given, is stale: hollow.
+# One row per scheduled cadence, the same for every project; a project's quality.md does not
+# change it. Read through scripts/lib/readings.sh; scripts/quality-registry-check.sh Q10 holds
+# its shape. release counts releases, not days, and nothing judges it yet: no release-cadence
+# dimension has a checker, so no run records a release reading.
+stale_after:
+  nightly: 2 days
+  weekly: 14 days
+  release: 2 releases
 
 dimensions:
 
@@ -455,32 +471,35 @@ dimensions:
 
   # --- 6. fits-surroundings ---------------------------------------------------------------
 
-  # Spec lint (Phase 91's API linter) lands here, per-pr.
+  # Phase 91 (§ 45): the API's OpenAPI documents, read per phase at Step 7 and again at Step 10,
+  # and by the generated CI on every pull request. interoperability is Spectral's lint against the
+  # project's own .spectral.yaml (its error count); api-compatibility is oasdiff's breaking
+  # changes against HEAD's documents (its ERR count).
   - id: interoperability
     family: fits-surroundings
     asks: "Does it keep its contracts with the systems it talks to?"
     applies_when: [api]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/api-spec-lint.sh]
+    default_standard: "the project's .spectral.yaml: spectral:oas plus Sparkle's API design rules (templates/spectral-template.yaml)"
     default_mode: off
-    cadence: per-pr
-    unit:
-    threshold:
-    direction:
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: api-compatibility
     family: fits-surroundings
     asks: "Does a change keep existing API clients working?"
     applies_when: [api]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/api-breaking.sh]
+    default_standard: "oasdiff breaking changes at level ERR"
     default_mode: off
-    cadence: per-pr
-    unit:
-    threshold:
-    direction:
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: platform-support
     family: fits-surroundings
@@ -569,12 +588,18 @@ dimensions:
     threshold:
     direction:
 
+  # Two halves (§ 44). The reading is scripts/doc-accuracy.sh's count, run by
+  # scripts/quality-evidence.sh: the paths, anchors and package scripts the project's README,
+  # CONTRIBUTING and docs/ name that do not resolve after the change. The lens is the half a
+  # script cannot judge, whether the prose still describes the code, on API work only; its value
+  # on the report is no longer the reading. Citation staleness (Phase 82), API spec against code
+  # (Phase 91) and a "covers X.Y.Z" stamp have no checker yet.
   - id: documentation-accuracy
     family: easy-to-change
     asks: "Do the project's docs still match what the code does?"
     applies_when: [always]
-    evidence: agent-lens
-    checker: [context/lenses/documentation-accuracy.md]
+    evidence: tier0
+    checker: [context/lenses/documentation-accuracy.md, scripts/doc-accuracy.sh]
     default_standard: "none — Sparkle's own checklist, in its lens"
     default_mode: enforce
     cadence: per-phase

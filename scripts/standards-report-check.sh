@@ -23,7 +23,8 @@
 # Which lenses were loaded is what the dispatch carried: the ids in the log's `lenses=` field,
 # which the hook re-hashed from the prompt that was sent (§ 20). A lens's mode is not in the log,
 # so it is recomputed with scripts/quality-lenses.sh, run from <worktree> as C7 runs it (a mode
-# is the effective topology's, whatever the files). A carried lens the loader lists as off or
+# is the effective topology's, whatever the files), over origin/HEAD's quality.md, not the
+# working tree's (CR-1; a project with no origin remote reads the working tree's). A carried lens the loader lists as off or
 # n/a, or not at all, has no mode to judge it by, and fails closed.
 #
 # Rules (any one fails it; all are reported):
@@ -31,8 +32,15 @@
 #                  report is there and not empty, and every carried lens has a mode. Fails closed.
 #   SR2 parse      exactly one `Lens results: {key: value, ...}` line; each value is `pass`,
 #                  `blocking-<N>` (N at least 1), a whole number or `n/a`; no key twice.
-#   SR3 heading    a line starting `### ` whose first word is Blocker, Major or Minor (any case)
-#                  matches ^### (Blocker|Major|Minor) · ([a-z0-9-]+) · ([^ ]+) — (.+)$ exactly.
+#   SR3 heading    a heading line (`##` to `######`) that looks like a finding matches
+#                  ^### (Blocker|Major|Minor) · ([a-z0-9-]+) · ([^ ]+) — (.+)$ exactly. It looks
+#                  like one when its first word is Blocker, Major or Minor (any case), or when it
+#                  carries ` · ` and its first word is Critical, High, Medium or Low, or its second
+#                  field is a carried lens, `agent-rules` or `other`. Only `### ` with those three
+#                  words used to count, so `#### Blocker · code-security · …` (the depth Step 3 of
+#                  the agent file drew severities at) and `### Critical · …` were not findings at
+#                  all, and a Blocker filed that way passed beside `pass` (bug hunt 2026-11-07,
+#                  BUG-274).
 #   SR4 tag        a finding's tag is a lens the dispatch carried, `agent-rules` or `other`.
 #   SR5 keys       a key for every carried lens (its id with `-` as `_`), and none other.
 #   SR6 enforce    an enforce lens gives `pass` (no Blocker carries its tag) or `blocking-<N>`
@@ -128,8 +136,17 @@ if [ ! -s "$REPORT" ]; then
   finish
 fi
 
-# The carried lenses and their modes: <id> TAB <mode>, one per carried lens.
-LISTED=$(cd "$WT" && bash "$SCRIPT_DIR/quality-lenses.sh" 2>&1 < /dev/null); rc=$?
+# The carried lenses and their modes: <id> TAB <mode>, one per carried lens. The modes are the
+# base's (origin/HEAD's quality.md), as commit-guard C7 reads them, never the phase's own copy
+# (bug hunt 2026-11-07, CR-1); with no origin remote, the working tree's.
+QOPT=()
+mb_base_quality "$WT" "$TMPD/base-quality.md"; rc=$?
+case "$rc" in
+  0) QOPT=(--quality "$TMPD/base-quality.md") ;;
+  1) ;;
+  *) add_fail "SR1 readable: $MB_WHY"; finish ;;
+esac
+LISTED=$(cd "$WT" && bash "$SCRIPT_DIR/quality-lenses.sh" ${QOPT[@]+"${QOPT[@]}"} 2>&1 < /dev/null); rc=$?
 if [ "$rc" -ne 0 ]; then
   add_fail "SR1 readable: scripts/quality-lenses.sh could not give the lenses' modes (exit $rc: $(printf '%s\n' "$LISTED" | tr -d '\r' | tail -n 1 | cut -c1-160))"
   finish
@@ -179,9 +196,13 @@ function isnum(v) { return v ~ /^(0|[1-9][0-9]*)$/ }
 BEGIN { FS = "\t"; cl["readability-complexity"]; cl["code-smells"]; cl["process-integrity"]; cl["naming-glossary"] }
 FILENAME == ARGV[1] { if ($1 != "") { mode[$1] = $2; ids[++nc] = $1; k = $1; gsub(/-/, "_", k); keyof[$1] = k; idof[k] = $1 }; next }
 { sub(/\r$/, ""); line = $0 }
-substr(line, 1, 4) == "### " {
-  w = substr(line, 5); sub(/^[*_[:space:]]+/, "", w); sub(/[^A-Za-z].*$/, "", w); w = tolower(w)
-  if (w != "blocker" && w != "major" && w != "minor") next
+line ~ /^#(#|##|###|####|#####) / {
+  w = line; sub(/^#+ /, "", w); sub(/^[*_[:space:]]+/, "", w); sub(/[^A-Za-z].*$/, "", w); w = tolower(w)
+  if (w != "blocker" && w != "major" && w != "minor") {
+    if (!index(line, " · ")) next
+    t2 = line; sub(/^[^·]*· /, "", t2); sub(/ ·.*$/, "", t2)
+    if (w != "critical" && w != "high" && w != "medium" && w != "low" && t2 != "agent-rules" && t2 != "other" && !(t2 in mode)) next
+  }
   if (line !~ /^### (Blocker|Major|Minor) · [a-z0-9-]+ · [^ ]+ — .+$/) {
     fail("SR3 heading: line " FNR " starts like a finding but is not `### <Blocker|Major|Minor> · <tag> · <location> — <title>`: " short(line)); next
   }

@@ -54,8 +54,10 @@ read the same way as a filled-in group, and its surfaces join (a).
 (`templates/sparkle-probe.sh`, run once at discovery; do not run it again). Each
 `covered: <dimension-id> <path>` line is a config file the project already has: a coverage
 config (`diff-coverage`), a Dependabot or Renovate file (`supply-chain`), a linter's config
-(`readability-complexity` and `code-smells`), an OpenAPI document (`api-compatibility`). A
-`surface: api <path>` line is an OpenAPI document, and joins (a) as the `api` surface.
+(`readability-complexity` and `code-smells`). A `surface: api <path>` line is an OpenAPI
+document, and joins (a) as the `api` surface; it covers nothing, because Sparkle's own
+`interoperability` and `api-compatibility` checkers read it (§ 3b below offers the ruleset
+the first one needs).
 `covered: (none)` means there is nothing here.
 
 **A config file never counts as a reading.** It says a tool is set up, not what the tool
@@ -128,7 +130,7 @@ Show the whole `quality.md` that would be written, and, when product.md has one,
 Write .sparkle/quality.md[ and remove product.md's Non-Functional Requirements section]? [y/N/edit]
 ```
 
-- **N** → write nothing, change nothing, and go on to § 4. When product.md still has NFR
+- **N** → write nothing, change nothing, and go on to § 3b. When product.md still has NFR
   groups, add to the final summary: `product.md still holds NFR groups, and no agent reads them now — re-run
   /sparkle:ignite to move them into quality.md`.
 - **edit** → take the human's changes, show the result again, ask again.
@@ -146,16 +148,46 @@ Write .sparkle/quality.md[ and remove product.md's Non-Functional Requirements s
      its `<!-- END NFR GROUPS -->` line, or to the next `## ` heading when the marker is gone.
   4. Add `.sparkle/quality.md` to the init summary. Both writes join the init commit
      (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`).
-  5. Go on to § 4: the topology just changed, so the CI it asks for may have too.
+  5. Go on to § 3b, then § 4: the topology just changed, so the ruleset and the CI it asks for
+     may have too.
+
+## 3b. Offer the API design ruleset, then write it on yes
+
+Run this only when the effective topology turns `interoperability` on (enforce or advise:
+`bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective` lists it) and the
+project root has no Spectral ruleset (`.spectral.yaml`, `.spectral.yml`, `.spectral.json` or
+`.spectral.js`). Otherwise go straight to § 4.
+
+`scripts/api-spec-lint.sh` lints the project's OpenAPI documents with Spectral against the
+project's own ruleset, and reads `not covered` without one (`docs/quality-programme-design.md`
+§ 45). Sparkle's template carries `spectral:oas` and the API design rules
+(`context/api-rest-requirements.md` § API design rules). Show its rule list, then ask once:
+
+```
+Write .spectral.yaml (Spectral's OpenAPI rules plus Sparkle's ten API design rules; the project owns it after this)? [y/N]
+```
+
+- **y** → Read `${CLAUDE_PLUGIN_ROOT}/templates/spectral-template.yaml` and Write it, unchanged,
+  to `.spectral.yaml` at the project root. Add it to the init summary; it joins the init commit.
+  Tell the human the lint needs Spectral where Step 7 runs: `npm install --save-dev
+  @stoplight/spectral-cli@6.17.0` (or on PATH); the generated CI fetches it itself.
+- **N** → write nothing. Add to the final summary: `interoperability is on and there is no
+  .spectral.yaml, so every API phase reads it as not covered`.
+
+Then go on to § 4.
 
 ## 4. Offer the CI workflow, then write it on yes
 
 This runs every time this file runs, whatever § 3's answer was: at setup, and right after § 3
 changes `quality.md`. `scripts/quality-ci.sh` writes the GitHub Actions workflow the topology
-asks for into `.github/workflows/` (today one file, `sparkle-quality-per-pr.yml`), starting with
+asks for into `.github/workflows/` (`sparkle-quality-per-pr.yml`, and `sparkle-quality-nightly.yml`
+or `-weekly.yml` when a scheduled dimension it can run is on), starting with
 the commands `/sparkle:build` Step 7 runs, so a pull request is held to the checks each phase
 passed, and adding the sparkle verdict (`scripts/quality-profile.sh --verdict`) on the metadata
 branch named in `.sparkle/sparkle-config.md`. Like § 3, it only proposes: **nothing is written until the human says yes.**
+
+Run § 3b first if this run has not been through it: the API steps the workflow writes need the
+ruleset it offers.
 
 **a. The commands.** Take each one from where Step 7 takes it
 (`context/build-steps/step7-integration-verification.md`): the recorded command when there is
@@ -217,7 +249,10 @@ Without it the job fails with a message naming the secret.
 
 The token needs read-only **Contents** access to `marc-gardiner/sparkle` and nothing else. A
 collaborator on that repository who does not own it cannot scope a fine-grained token to it, and
-needs a classic token instead (design record § 34). Then ask once:
+needs a classic token instead (design record § 34). When the preview has a nightly or weekly
+file, also say what it does: on its schedule it runs that dimension's checker and pushes the
+reading to the `sparkle-readings` branch, which it creates on its first run (`contents: write`,
+its one permission; design record § 46). That branch must not be protected. Then ask once:
 
 ```
 Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
@@ -245,10 +280,11 @@ next to it.
 **a. The profile.** From the project root:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch>
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --as-of "$(date -u +%Y-%m-%d)"
 ```
 
-Show its text table as it prints it; do not summarise or recompute it. On a first ignite every
+`--as-of` is today's UTC date, which a nightly or weekly reading is judged against (design record
+§ 46). Show its text table as it prints it; do not summarise or recompute it. On a first ignite every
 chosen dimension is hollow, because no task has measured it yet: say that in one line under it.
 Exit 2 (no commit yet, or not a git repository, so there is no `<metadata_branch>` to read) or
 exit 1 → show its lines in place of the table, and go on to b.

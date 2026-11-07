@@ -33,7 +33,7 @@ entry does it use the task file's `dropped:` line. A step you skip without a rea
 |---|---|---|---|---|
 | 1 | `tests-first` | `build-tdd-agent` | `build-steps/step3-tdd.md` | One pass for the whole task. Record `BASE=$(git rev-parse HEAD)` first. |
 | — | affected tests | none | `affected-test-selection.md` | One run after the TDD agent. Unchanged. |
-| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command, 7.4, 7.4a, 7.4b and 7.4c | The verifier runs the spec check itself, so the separate inline spec check in `commands/task.md` Step 5 runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. |
+| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command, 7.4, 7.4a, 7.4b, 7.4c and 7.4d | The verifier runs the spec check itself, so the separate inline spec check in `commands/task.md` Step 5 runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. |
 | 3 | `standards` | `build-standards-agent` | `build-steps/step8a-standards-check.md` | — |
 | 4 | `adversarial` | `build-adversarial-verifier-agent` | `build-steps/step8b-adversarial-verification.md`, incl. its bound check | The log is `.sparkle/.test-logs/adversarial-<slug>.md`. |
 
@@ -115,7 +115,10 @@ Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null |
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md --no-spec
 ```
 
-A dimension whose step was skipped reads `skipped — <step> dropped: <reason>`.
+A dimension whose step was skipped reads `skipped — <step> dropped: <reason>` only when Scout's
+approved graph dropped that step (or `build`), read the way the commit guard's C6 reads it: the graph
+first, the task file's `dropped:` line only when no graph has the task. A step you mark skipped that
+the graph did not drop reads `not covered — <step> was not run and Scout did not drop it`.
 
 ## Then the commit is checked
 

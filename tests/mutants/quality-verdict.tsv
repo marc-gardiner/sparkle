@@ -3,15 +3,15 @@ verdict-counts-advise	scripts/quality-profile.sh	    [ "$mode" = enforce ] || co
 verdict-counts-not-applied	scripts/quality-profile.sh	    [ "$state" != not-applied ] || continue	<EMPTY>	tests/scripts/quality-profile
 verdict-hollow-passes	scripts/quality-profile.sh	    [ "$state" != met ] || continue	    [ "$state" != met ] && [ "$state" != hollow ] || continue	tests/scripts/quality-profile
 verdict-below-passes	scripts/quality-profile.sh	    [ "$state" != met ] || continue	    [ "$state" != met ] && [ "$state" != below ] || continue	tests/scripts/quality-profile
-verdict-fail-exits-0	scripts/quality-profile.sh	or with no fresh reading\n'; exit 1	or with no fresh reading\n'; exit 0	tests/scripts/quality-profile
+verdict-fail-exits-0	scripts/quality-profile.sh	or with no fresh reading%s\n' "$ASOF_NOTE"; exit 1	or with no fresh reading%s\n' "$ASOF_NOTE"; exit 0	tests/scripts/quality-profile
 verdict-not-run	scripts/quality-profile.sh	if [ "$VERDICT" = 1 ]; then	if false; then	tests/scripts/quality-profile
 verdict-no-below-note	scripts/quality-profile.sh	    [ "$note" != - ] || note="measured $meas, target $thr"	<EMPTY>	tests/scripts/quality-profile
 verdict-nothing-counted-same-line	scripts/quality-profile.sh	  if [ "$vcounted" = 0 ]; then	  if false; then	tests/scripts/quality-profile
 verdict-with-rows-allowed	scripts/quality-profile.sh	[ "$ROWS" = 0 ] || [ "$VERDICT" = 0 ] || die	true || die	tests/scripts/quality-profile
 verdict-default-exit-changed	scripts/quality-profile.sh	if [ "$ROWS" = 1 ]; then	VERDICT=1; if [ "$ROWS" = 1 ]; then	tests/scripts/quality-profile
 # docs/quality-programme-design.md § 30 D1: nothing measured yet. Each break switches off one part of the rule.
-verdict-nothing-measured-ignored	scripts/quality-profile.sh	  if [ "$ANY_LINE" = 0 ]; then	  if false; then	tests/scripts/quality-profile
+verdict-nothing-measured-ignored	scripts/quality-profile.sh	  if [ "$ANY_LINE" = 0 ] && [ "$SANY" = 0 ]; then	  if false; then	tests/scripts/quality-profile
 verdict-nothing-measured-always	scripts/quality-profile.sh	    ANY_LINE=1	<EMPTY>	tests/scripts/quality-profile
-verdict-nothing-measured-exits-1	scripts/quality-profile.sh	nothing measured yet — verdict not applied\n'; exit 0	nothing measured yet — verdict not applied\n'; exit 1	tests/scripts/quality-profile
+verdict-nothing-measured-exits-1	scripts/quality-profile.sh	nothing measured yet — verdict not applied%s\n' "$ASOF_NOTE"; exit 0	nothing measured yet — verdict not applied%s\n' "$ASOF_NOTE"; exit 1	tests/scripts/quality-profile
 verdict-task-line-not-counted	scripts/quality-profile.sh	    ANY_LINE=1	    [ "$t" -ge "$nbranch" ] || ANY_LINE=1	tests/scripts/quality-profile
 verdict-skipped-line-not-counted	scripts/quality-profile.sh	    ANY_LINE=1	    case "$res" in "skipped — "*) ;; *) ANY_LINE=1 ;; esac	tests/scripts/quality-profile

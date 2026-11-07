@@ -271,16 +271,18 @@ request itself is ROADMAP.md Phase 93's.
 #### Step 7.4b: The SBOM (licence-compliance only, report-only)
 
 A project that turns licence-compliance on (enforce or advise in `quality.md`) has its
-dependencies' licences read against its allow-list at Step 10, from a CycloneDX SBOM this step
-builds (`docs/quality-programme-design.md` § 31). Materialize the topology beside the config —
+dependencies' licences read against its allow-list at Step 10, from the CycloneDX SBOMs this step
+builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` §§ 31 and 42). Materialize the topology beside the config —
 `git show <metadata_branch>:.sparkle/quality.md > "${TMPDIR:-/tmp}/<slug>.quality.md"`, or
 `none` when the branch has no `quality.md` — and pass that path to the verifier. It runs
-`scripts/licence-scan.sh --needs-sbom`, which says whether an SBOM is needed (the dimension is on
-and the phase changed a manifest or lockfile) and where it goes; only then does it build one,
-with the tool `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s table names. It returns an
-`sbom:` line. **It is report-only**: it never changes the verdict and starts no fix loop. When it
-reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass; show
-the human the why at Step 12.
+`scripts/licence-scan.sh --needs-sbom`, which says whether SBOMs are needed (the dimension is on
+and the phase changed a manifest or lockfile) and lists each one and where it goes: one per
+folder of each ecosystem (`node.cdx.json` for the repo root, `node/e2e.cdx.json` for `e2e/`), one
+per project for .NET, every one rebuilt and not only the one that changed;
+only then does it build them, with the tools `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s
+table names. It returns an `sbom:` line. **It is report-only**: it never changes the verdict
+and starts no fix loop. When it reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass, naming
+each ecosystem and folder not read; show the human the why at Step 12.
 
 #### Step 7.4c: Latency (report-only)
 
@@ -296,6 +298,27 @@ the run itself with a 300-second timeout, and the Apdex score. It keeps the run,
 line. **It is report-only**: it never changes the verdict and starts no fix loop. Step 10's
 evidence line recomputes the score from that record (`scripts/quality-evidence.sh`); a
 `not covered — <why>` there is never a pass. Show the human the line at Step 12.
+
+#### Step 7.4d: API design and breaking changes (report-only)
+
+A project that turns `interoperability` or `api-compatibility` on has its OpenAPI documents
+checked here (ROADMAP.md Phase 91; `docs/quality-programme-design.md` § 45). The verifier gets
+the same materialized `quality.md` and task file as Step 7.4c, and after build and lint runs:
+
+- `scripts/api-spec-lint.sh`: Spectral lints every OpenAPI document in the repository against
+  the project's own `.spectral.yaml` (which `/sparkle:ignite` writes from
+  `templates/spectral-template.yaml`). Its `api-lint:` line counts the errors.
+- `scripts/api-breaking.sh`: oasdiff compares each OpenAPI document the phase changed with
+  HEAD's. Its `api-break:` line counts the ERR-level breaking changes.
+
+Each script decides everything itself: whether its dimension is on, whether the phase is API
+work (`scripts/api-surface.sh`), which files are OpenAPI documents (by their root `openapi` or
+`swagger` field, not their name), and the run. A missing tool, document or ruleset reads
+`not covered — <why>`, never a pass. **Both are report-only**: neither changes the verdict nor
+starts a fix loop. Step 10's evidence lines run the same scripts again
+(`scripts/quality-evidence.sh`), so the reading is the script's, not a copy. Show the human
+both lines at Step 12; a Spectral error or a breaking change in an enforced dimension reads
+`fail` there.
 
 #### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
 
@@ -379,6 +402,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | CI parity | any | Report-only (Step 7.4a) |
 | SBOM | any | Report-only (Step 7.4b); read at Step 10 |
 | Latency | any | Report-only (Step 7.4c); read at Step 10 |
+| API lint, breaking changes | any | Report-only (Step 7.4d); run again at Step 10 |
 | Coverage | any | Report-only here; Step 10's evidence line (Step 7.1) |
 | Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 

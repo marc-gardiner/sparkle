@@ -1,8 +1,8 @@
 # The quality programme: decisions
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-41; § 28 keeps the report, § 32 checks it and § 41 reads
-the lens values from it). What
+the At a glance table below (§§ 14-41 and 45; § 28 keeps the report, § 32 checks it and § 41
+reads the lens values from it; § 46 gives scheduled readings a home). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -55,10 +55,15 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 35 | Latency, read from a declared command (Wave 3a, decided 2026-11-06) | The verifier runs `scripts/latency-apdex.sh` at Step 7 on an API phase: the command `technology.md` declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and Step 10 recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ 35) |
 | 36 | Diff coverage per phase (Wave 3a, decided 2026-11-06) | With `diff-coverage` on, Step 7's test command is the project's coverage command, run through `scripts/diff-coverage.sh`, which reads its LCOV or Cobertura report against the phase's changed lines and keeps the reading; the evidence line reads it from there. A ratio, default 0.8, off by default (§ 36) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
-| 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refuses `enforce` on a scheduled dimension until Wave 3b item 1b gives its readings a home (§ 38) |
+| 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refused `enforce` on a scheduled dimension until § 46 gave its readings a home (§ 38) |
 | 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
 | 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40) |
 | 41 | Lens values are read from the kept report (Wave 3a, 2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as C8 finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ 41) |
+| 42 | A change is judged by the base's quality rules (bug hunt 2026-11-07, 19.23.0) | The CI verdict reads the base branch's `quality.md` and commit-guard C7 and the standards report check read `origin/HEAD`'s, never the change's own copy; a project with no `origin` remote reads its working tree's, as before (§ 42) |
+| 43 | Every ecosystem in the repo is read (decided 2026-11-07, Wave 3a) | `scripts/licence-scan.sh` reads one CycloneDX SBOM per folder of each ecosystem it finds, not one from a "primary" manifest; a missing, stale or unreadable SBOM makes the whole reading `not covered`, and a package in two SBOMs counts once (§ 43) |
+| 44 | Documentation accuracy, read from the docs (Wave 4, 2026-11-07) | `scripts/doc-accuracy.sh` counts the paths, links, anchors and package scripts a project's README, CONTRIBUTING and `docs/` name that the change leaves unresolved; that count is the evidence line, and the lens keeps only what a script cannot judge (§ 44) |
+| 45 | API design conformance (Phase 91, 2026-11-07) | On an API phase, Spectral lints the OpenAPI documents against the project's own `.spectral.yaml` (interoperability) and oasdiff counts breaking changes (api-compatibility); no tool, document or ruleset reads `not covered` (§ 45) |
+| 46 | Scheduled readings get a home (Wave 3b item 1b, decided 2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); QT11 allows `enforce` once the workflow exists and `--check` passes (§ 46) |
 
 ---
 
@@ -211,11 +216,14 @@ seen and fixed.
 
 **Decision:**
 
-- **Where readings are stored.** On the metadata branch. Per-phase readings already live there, in
-  each task's `## Trust Ledger`. Scheduled CI readings are appended to a readings file there, the
-  way `scripts/futures-ledger.sh` appends one structural reading per closed task. Recomputing from
-  CI runs is out: artifacts expire, and the history goes with them.
-- **How stale is too stale.** Twice the dimension's cadence, set in the registry. A stale reading
+- **Where readings are stored.** Per-phase readings on the metadata branch, in each task's
+  `## Trust Ledger`. Scheduled CI readings on their own branch, `sparkle-readings`: an orphan,
+  unprotected, append-only branch with one file per dimension, which a step at the end of each
+  scheduled run appends to and pushes (§ 46; this said "a readings file on the metadata branch"
+  until then, which a scheduled run could only reach through a pull request a human merges every
+  day). Recomputing from CI runs is out: artifacts expire, and the history goes with them.
+- **How stale is too stale.** Twice the dimension's cadence, set in the registry (its
+  `stale_after:` block, § 46), judged against a date the caller passes, never a clock. A stale reading
   is drawn hollow and counts as not met. (§ 22 D2 makes "twice the cadence" concrete: two tasks
   for a per-phase dimension, two releases for a release one.)
 - **Shown in public?** No. A single "sparkles: yes/no" badge is a composite score, which the
@@ -617,6 +625,10 @@ default to `off`, and only one, `accessibility`, has any checker: the e2e walker
 machinery with nothing to run, so the generated file keeps its "not covered" lines. Reopen 1b
 when the first CI-cadence dimension gets a script checker, and design it against that checker:
 its arguments then answer the question above, how a checker runs from a pull request.
+
+*Note, 2026-11-07 (§ 46):* the registry now has 27 dimensions with a CI cadence, 4 of them
+nightly: licence-compliance moved from `nightly` to `per-phase` in § 31. The count above was
+right when it was written. 1b was reopened by § 38's checker and built in § 46.
 
 ## 18. Ignite writes the CI (decided 2026-11-05, Wave 3b item 1c)
 
@@ -2280,7 +2292,9 @@ Decided 2026-11-06 (Marc):
 - **D6. Nothing is stored, and nothing runs it on a schedule.** The script prints its evidence
   lines in § 14's shape (`<id> | <mode> | <checker> | <measured> | <threshold> | <result>`) and
   writes nothing. Where a scheduled reading is kept is decided with Wave 3b item 1b, the nightly
-  workflow, which this checker reopens. Until then it is run by hand.
+  workflow, which this checker reopens. Until then it is run by hand. *Since § 46:* the
+  generated nightly workflow runs it and `scripts/readings-record.sh` stores its lines on the
+  `sparkle-readings` branch; the script itself still stores nothing.
 
 Further calls, not on the list above:
 
@@ -2453,7 +2467,8 @@ Decided 2026-11-06 (Marc):
   ([README](https://github.com/CycloneDX/cyclonedx-dotnet)).
 - **D2. Bun stays uncovered.** No tool builds a CycloneDX SBOM from `bun.lock`, so there is no Bun
   row, and sbom-init.md says so under the table. A change to `bun.lock` alone reads
-  `skipped — no dependency change`.
+  `skipped — no dependency change`. (§ 43 changes this: Bun is now a row with no tool, and a
+  change to its lockfile reads `not covered`.)
 
 Further calls:
 
@@ -2509,7 +2524,9 @@ Further calls:
   error, `not generated`. What the Node row's `npm sbom` reads on a Bun project, whose
   `package.json` still matches that row.
 - **Noted, not changed.** A repo with both .NET and TypeScript has two ecosystems; the table's
-  existing rule (one primary; multi-manifest aggregation not built) applies.
+  existing rule (one primary; multi-manifest aggregation not built) applies. (§ 43 builds one
+  SBOM per ecosystem, and one per .NET project, so neither the primary nor the several-solutions
+  refusal is left.)
 - **Fixed with it: the probe's `source_file_count`.** It counted no `.cs` or `.vue` files, so a
   C#-only repo read `source_file_count: 0` and ignite classed it greenfield. It now counts both,
   and skips `bin/` and `obj/`, where a build copies or generates source.
@@ -2565,7 +2582,11 @@ The missing cases follow § 27 D2, and none refuses the write:
   report gives no <key>`. The second is a backstop: a carried lens with no key fails the check
   (SR5), so a report that passed it cannot reach that line.
 - Scout dropped the standards step: `skipped — standards dropped: <reason>`, read from the
-  ledger's `standards: skipped — <reason>` line as before, and no report is looked for.
+  ledger's `standards: skipped — <reason>` line as before, and no report is looked for. Since
+  19.23.0 that line counts only where the approved graph dropped the step, read as C6 reads it
+  (`ag_excused`, `scripts/lib/approved-graph.sh`); otherwise every dimension the step measures
+  reads `not covered — standards was not run and Scout did not drop it` (bug hunt 2026-11-07,
+  BUG-270).
 
 Further calls, not settled by the item:
 
@@ -2613,3 +2634,664 @@ Further calls, not settled by the item:
 `tests/scripts/quality-evidence-report.test.sh` tests each case above in a real repo with a
 kept report; `tests/scripts/quality-evidence.test.sh` now delivers a report with every dispatch.
 `tests/mutants/lens-values-from-report.tsv` breaks each rule.
+
+## 42. A change is judged by the base's quality rules (bug hunt 2026-11-07, 19.23.0)
+
+§ 29 and § 39 stopped the commit under check from naming its own metadata branch and raising its
+own context budget. Two more readers took `.sparkle/quality.md` from the change itself: the CI
+verdict (`scripts/quality-ci-verdict.sh` into `scripts/quality-profile.sh --verdict`, BUG-271) and
+the lens loader that commit-guard C7 and `scripts/standards-report-check.sh` run (CR-1). A pull
+request that set every enforced dimension to `advise` sparkled with a code-security reading of 2
+Blockers on the metadata branch; a phase that set code-security `off` in its own copy owed one lens
+fewer at C7.
+
+- **D1. The CI verdict reads the base branch's `quality.md`.** `quality-ci-verdict.sh` writes the
+  `--base` commit's `.sparkle/quality.md` to a temp file (`mb_quality_at`,
+  `scripts/lib/metadata-branch.sh`) and passes it to `quality-profile.sh` as `--quality`. A base
+  with no `quality.md` gets a file with an empty `dimensions:` list: every dimension at its registry
+  default. The step prints which it read. A change to `quality.md` takes effect from the next pull
+  request, once it is merged. *Why:* Marc's ruling (2026-11-07): judged by the base's rules, not
+  refused until a human approves the quality change on its own.
+- **D2. C7 and the standards report check read `origin/HEAD`'s `quality.md`.** Both now call
+  `mb_base_quality`, which reads it from `origin/HEAD` the way `mb_budget` reads the budgets (§ 39),
+  and hand it to `scripts/quality-lenses.sh --quality`.
+
+| Case | C7 and `standards-report-check.sh` |
+|---|---|
+| `origin/HEAD` has a `quality.md` | Its modes |
+| `origin/HEAD` has none | The registry defaults |
+| No `origin` remote at all | The working tree's `quality.md`, as before |
+| An `origin` remote, but `origin/HEAD` is not set | C7 fails, SR1 fails: `origin/HEAD is not set ... -- run: git remote set-head origin --auto` |
+| The working tree or the task branch edits `quality.md` | Not read (with a remote) |
+
+- **My call; flagged.** No `origin` remote reads the working tree's file, where § 39 takes the
+  default. A budget's default is a cap a branch cannot lift; the registry defaults are not a cap
+  (a project that raised a dimension would lose it), and a project with no remote has no pull
+  request and no base to be judged by. A remote is set in `.git/config`, which no commit carries.
+- **My call; flagged.** `quality-evidence.sh` is unchanged: its callers already hand it the
+  metadata branch's copy with `--quality` (`context/task-quality-steps.md`), and the standards
+  report check it runs now reads `origin/HEAD`'s.
+- **Not changed here:** Scout's G16 (`scout-graph-check.sh`) still reads the working tree's
+  `quality.md`; it is its own ROADMAP.md Phase 87 Wave 3a item.
+
+`tests/scripts/quality-ci-verdict.test.sh`, `tests/scripts/commit-guard.test.sh` and
+`tests/scripts/standards-report-check.test.sh` hold the cases (search `BUG-271` and `CR-1`), and
+`tests/mutants/bughunt-2026-11-07.tsv` breaks each rule.
+
+## 43. Every ecosystem in the repo is read (decided 2026-11-07, Wave 3a)
+
+Before this, the verifier built one SBOM from one "primary" manifest, and `sbom-init.md` called
+multi-manifest aggregation "a known gap, not built". A repo with .NET and TypeScript, the common
+case for the stacks Sparkle targets, had one of the two unread, so `scripts/licence-scan.sh`
+passed dependencies it never looked at. With several `.sln` files at the root the verifier built
+no SBOM at all (§ 40).
+
+Decided 2026-11-07 (Marc):
+
+- **D1. One SBOM per ecosystem found, and the scan reads all of them.**
+- **D2. Bun stays not covered.** No tool builds a CycloneDX SBOM from `bun.lock`.
+- **D3. SBOMs are read separately, not merged into one file,** unless reading them separately
+  turned out clearly worse. It did not: the scan already reads a list of components, so a second
+  file is a second `jq` run, and each file keeps its own freshness and its own error. A merge
+  would be a step that could drop or mangle a component, with a merged file whose staleness no
+  file time could show. Kept separate.
+- **D4. One SBOM per folder that holds an ecosystem's manifest, in this PR.** Every such folder
+  gets its own SBOM, built by that ecosystem's tool run in that folder, at a path that mirrors
+  the folder. Same rules as one per ecosystem: every SBOM rebuilt and newer than every changed
+  dependency file; one missing, stale, empty or not CycloneDX for any folder makes the whole
+  reading `not covered`, naming the ecosystem and folder; shared components counted once per
+  ecosystem; the full-read count line unchanged. For npm workspaces, rely on neither answer to
+  whether a root's `npm sbom` lists its members: build per folder and count shared components
+  once. **This replaced the first cut, which named an ecosystem with manifests in several
+  folders `not covered`** (below).
+
+Further calls, not settled by the decision:
+
+- **My call; flagged. The ecosystem id lives in the table.** The Ecosystem column of
+  `context/ignite/sbom-init.md`'s table now carries a backticked id per row (`node`, `python`,
+  `go`, `rust`, `maven`, `gradle`, `ruby`, `php`, `dotnet`, `bun`), and `scripts/lib/licence.sh`
+  reads it with each row's names (`LIC_ECOS`, `licence_eco_of`). The table stays the one list
+  (Lens 1): the scan holds no list of ecosystems. The header the reader requires grows to
+  `| Manifest | Lockfiles | Ecosystem | Tool |`, and a row with no id is refused, so a reshaped
+  table is an error, never a silently unread ecosystem.
+- **My call; flagged. Bun is a row with no tool.** Its Lockfiles cell is `bun.lock` and
+  `bun.lockb` ([Bun docs](https://bun.com/docs/install/lockfile): "`bun install` creates a
+  lockfile called `bun.lock`", and "Bun v1.2 changed the default lockfile format to the
+  text-based `bun.lock`" from the binary `bun.lockb`), and its Tool cell reads `not covered:
+  <why>`, which the reader takes as the reason. **This reverses § 40 D2's second sentence:** a
+  change to `bun.lock` alone used to read `skipped — no dependency change`, which said nothing
+  had changed when a dependency had. It now is a dependency change, and the reading names Bun
+  `not covered`. Fail closed (`docs/guiding-principles.md` Lens 6): a dependency nobody read is
+  not a pass, and `skipped` is a pass for the profile.
+- **My call; flagged. An ecosystem is in the repo when any file its row names is on disk,**
+  tracked, or untracked and not ignored (`git ls-files --cached --others --exclude-standard`,
+  then a file test, so a deleted file does not count). An ignored folder (`node_modules`, `bin`,
+  a vendored tree in `.gitignore`) adds nothing.
+- **My call; flagged. Every SBOM is rebuilt at each dependency change, not only the changed
+  ecosystem's.** Of the two choices this is the one that cannot read a stale SBOM as current. The
+  freshness rule stays § 31's, applied to each file: an SBOM older than any dependency file the
+  phase changed, of any ecosystem, reads `not covered`. With every SBOM rebuilt after the change,
+  a fresh one always passes; one left from an earlier phase, or from a tool that failed this
+  time, is older than the change and is caught. Rebuilding only the changed ecosystem would leave
+  the others' SBOMs from earlier runs, and nothing could tell a current one from a stale one:
+  file times only show that no dependency file was written since, not that the lockfile
+  resolved the same way. The cost is a tool run per ecosystem at each dependency-changing phase.
+- **My call; flagged. .NET has one SBOM per project file and per `packages.config`, so several
+  solutions need no choice.** The tool reads one file, "a .sln, .slnf, .slnx, .csproj, .fsproj,
+  .vbproj, .xsproj, or packages.config file", and "In case you pass a solution, the tool will
+  aggregate all the projects"; given a folder, it looks only for `packages.config` files
+  ([README](https://github.com/CycloneDX/cyclonedx-dotnet)). Building from a solution reads only
+  the projects that solution lists, so a project in no solution would go unread, and with
+  several solutions one had to be picked. One SBOM per project reads every project whatever the
+  solutions say, with no parser. A `packages.config` is its own SBOM too: the README does not say
+  whether a `.csproj` given to the tool reads the `packages.config` beside it, so both are read
+  and the scan counts a shared component once. `-rs` is dropped: each referenced project has its
+  own SBOM. Solutions, `Directory.*.props` and the lockfiles stay dependency files; they trigger
+  the rebuild but are not built from. A repo holding only those (no project file) names
+  `dotnet: no project file or packages.config to build an SBOM from`. The cost is one tool run,
+  with its restore, per project.
+- **Any other ecosystem has one SBOM per folder that holds one of its manifests (D4).** The
+  first cut built one SBOM per ecosystem, in the one folder that held its manifests, and named
+  an ecosystem with manifests in more than one folder (a `web/` and an `e2e/` `package.json`, an
+  npm workspace, a Maven multi-module build, a `docs/requirements.txt` beside a root
+  `pyproject.toml`) `not covered`: whether one run reads the other folders differs by tool and
+  had not been checked per tool. That was safe but left common repos unread. Per-folder replaced
+  it: each folder's own run reads that folder's manifest, whatever the tool does with the
+  others, and anything two runs both list is counted once. The cost is one tool run per folder.
+- **My call; flagged. What adds a folder.** Only a manifest (the table's first column). A
+  lockfile in a folder with no manifest of its ecosystem adds none, as before: no tool in the
+  table is run on a lockfile alone. Its change is still a dependency change, so every SBOM must be
+  rebuilt after it. An ecosystem with lockfiles and no manifest anywhere is still named
+  `<ecosystem>: no manifest to build an SBOM from, only <files>`. A manifest in an ignored folder,
+  or a deleted one, adds no folder, as before (the rule above), and an SBOM left over from a
+  deleted folder is not read.
+- **My call; flagged. npm workspaces: neither answer is relied on.** npm's docs do not say
+  whether `npm sbom` at a workspace root lists its members' packages: the [`npm sbom`
+  page](https://docs.npmjs.com/cli/v11/commands/npm-sbom) says it lists "the dependencies for
+  the current project", and lists the `workspace` and `workspaces` configs without saying what
+  they do to an SBOM. The root and each member get their own SBOM, and a package that two of them
+  list counts once. Run in a member's folder, npm scopes the command to that member: "if your
+  current directory is in a workspace, the `workspace` configuration is implicitly set, and
+  `prefix` is set to the root workspace" ([npm workspaces
+  docs](https://docs.npmjs.com/cli/v11/using-npm/workspaces)).
+- **My call; flagged. A partial read is `not covered` for the whole repo, never met for what
+  was read.** Any ecosystem not read (Bun, lockfiles with no manifest, a missing, stale or
+  non-CycloneDX SBOM for any one folder, or SBOMs listing no component) makes the last line
+  `licence: not covered — <each ecosystem and folder>: <why>; …; read <ecosystem>: <N> violation(s) among <M> component(s)` for each one
+  read, exit 2. That holds even when what was read has a violation: the violation lines are
+  still printed above, and the count is in the text, but the reading is the repo's count, and a
+  partial count is not that number. Met-for-what-was-read was the other choice; it would need a
+  line `scripts/quality-evidence.sh` could read as a count and still carry the gap, and that
+  script reads a count line only in its exact form (it is changed on another branch, so it is
+  not touched here). `not covered` is already what it records with the reason, so the evidence
+  line names every gap and what was read with no change there. Both choices fail the verdict
+  under `enforce`.
+- **My call; flagged. A full read keeps the old last line,** `licence: <N> violation(s) among
+  <M> component(s)`, so the evidence script reads it as before. Which ecosystems were read is on
+  a `read: <ecosystem> — <N> violation(s) among <M> component(s), from <K> SBOM(s)` line per
+  ecosystem above it. The evidence line for a full read does not name them: that needs
+  `quality-evidence.sh` to read a longer count line, which is left to a later change (listed in
+  ROADMAP.md Phase 87 Wave 3a).
+- **My call; flagged. The same component in two SBOMs of one ecosystem counts once** (same
+  ecosystem, group, name, version and licence entries). Two .NET projects sharing a package
+  otherwise count it twice. Across ecosystems a match is not merged: an npm and a NuGet package
+  of the same name are different packages.
+- **My call; flagged. An ecosystem whose SBOMs list no component is named,** as § 31 named an
+  empty SBOM, but per ecosystem, not per file: a .NET project with no package gives an empty SBOM,
+  and that is true, not a tool that read nothing.
+- **My call; flagged. Where they live.** For the repo root,
+  `.sparkle/.local/licence/<ecosystem>.cdx.json`; for any other folder,
+  `.sparkle/.local/licence/<ecosystem>/<the folder's repo path>.cdx.json` (`node/e2e.cdx.json`,
+  `python/docs.cdx.json`); for .NET, `.sparkle/.local/licence/dotnet/<the project's repo
+  path>.cdx.json`. Each mirrors the repo, so two folders cannot write one file: a folder's name
+  gains a fixed suffix under `<ecosystem>/`, and the root's file sits beside that folder, not in
+  it. A missing or stale one is named `<ecosystem> <folder>` (the root's by the ecosystem alone,
+  its path showing which). The old `.sparkle/.local/licence/sbom.cdx.json` is no longer read.
+  The scan reads only the paths it expects, never every file in the folder, so a leftover SBOM of
+  a removed project is not counted.
+- **My call; flagged. The script says what to build; the verifier does not work it out.**
+  `licence-scan.sh --needs-sbom` now prints, after its `sbom: needed` line, one `build:
+  <ecosystem> <folder or file> — <path>` line per SBOM and one `cannot build: <ecosystem>: <why>`
+  line per ecosystem no SBOM can be built for. The verifier builds every `build:` line and reports
+  `sbom: generated`, or `not generated — <ecosystem> <folder or file>: <why>` for each it could
+  not. The same list without paths is `licence-scan.sh --sources`, which needs no `quality.md`
+  and no change.
+- **My call; flagged. Ignite asks no primary.** The Learner Loop runs `--sources`, builds every
+  SBOM into `.sparkle/.local/learning/sbom/`, and pools their direct components into one skill
+  map. A declined tool or a failed command leaves that ecosystem out and the summary names it;
+  only when none is left does the step write nothing. `context/ignite/refresh.md`'s SBOM refresh
+  regenerates them all the same way.
+- **Not confirmed, so not relied on.** That `dotnet-CycloneDX` on a legacy `.csproj` reads its
+  `packages.config` (both are built, so it does not matter). What a Bun project's `package.json`
+  gives `npm sbom` (§ 40; Bun's row names it `not covered` whatever Node reads). Whether `npm sbom`
+  in an npm workspace's root reads its members (each member has its own SBOM, and shared
+  packages count once). Whether a Maven aggregate, a Cargo workspace or a Python tool run at the
+  root reads the other folders (each folder is built on its own instead).
+- **Mutants.** `tests/mutants/multi-sbom.tsv`; the test that must go red is
+  `tests/scripts/licence-scan.test.sh`. Four rows of `licence-scan.tsv` were updated for the
+  lines they break, and `dotnet-sbom.tsv`'s `bun-lock-counted` row was removed: Bun's lockfile is
+  now a dependency file on purpose. Per-folder (D4) replaced `several-folders-read-as-one` with
+  `first-folder-only`, moved two rows' old text, and added `folders-share-one-file`,
+  `folder-unnamed`, `root-not-first` and `lockfile-adds-folder`.
+
+## 44. Documentation accuracy, read from the docs (Wave 4, 2026-11-07)
+
+> **Numbering.** Written as § 44, the next number after the highest on main (§ 41). Other open
+> branches have also claimed § 44; Marc renumbers at rebase.
+
+ROADMAP.md Phase 87 Wave 4's "Documentation accuracy (family 7), `per-pr`". documentation-accuracy
+was enforced by default with one checker, its lens, and the lens only loads on API work. So on
+almost every phase its line read `skipped`, and when it did load, the reading was a model's count.
+`scripts/reference-guard.sh` already proves Sparkle's own prose names real files; this is the same
+idea for a project's docs, run per phase.
+
+- **The reading is a script's.** `scripts/doc-accuracy.sh <repo>` counts the doc references the
+  change leaves unresolved. `scripts/quality-evidence.sh` runs it (`docs_reading`) and records the
+  count, threshold 0, lower is better: `documentation-accuracy | enforce | scripts/doc-accuracy.sh
+  | 1 | 0 | fail`. The lens's `documentation_accuracy` value on the standards report is no longer
+  read for the line. *Why:* § 27's rule, the evidence line holds a number no model wrote, and
+  Lens 6, a reading a script can take beats a model's word.
+- **The docs.** Markdown the repo tracks or would track: a README or CONTRIBUTING file in any
+  directory, and every Markdown file under a top-level `docs/` or `doc/`. Not `.sparkle/`, not
+  anything under `node_modules/` or `vendor/`, not `CLAUDE.md`, not a root CHANGELOG or ROADMAP.
+  *Why:* the roadmap item names "a project's README or guides". `.sparkle/` and a roadmap or
+  changelog name planned or finished paths by design (`reference-guard.sh` leaves Sparkle's own out
+  for the same reason). `CLAUDE.md` is written from Sparkle's template and names plugin paths and
+  placeholders that are not in the project; a vendored README is someone else's.
+- **The phase.** What changed between the base (HEAD; `--base <rev>` for a per-PR run) and the
+  working tree, tracked or untracked, as § 27's phase files are read. A doc the change added or
+  edited is checked whole. A doc it did not touch is checked only for references it broke: one
+  that does not resolve now and did at the base. That covers a file the change deleted or renamed,
+  a heading it reworded that another doc links to, and a package.json script it removed. A
+  reference already broken at the base in an untouched doc is not this change's doing: it is
+  printed as a `not counted:` total and left out of the reading.
+- **The references.** Links and images (`[t](x)`, `![a](x)`, `[id]: x`), relative to the doc,
+  with a leading `/` relative to the repo root as GitHub resolves it
+  ([docs](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#relative-links)).
+  Anchors on links to Markdown files, against GitHub's heading-anchor rule on the same page
+  (#section-links) and HTML `id=` / `name=`. Inline code spans that are one path. Commands, in a
+  code span with a space or on a shell fenced block's lines: `npm run` / `npm run-script`
+  ([docs](https://docs.npmjs.com/cli/v10/commands/npm-run-script)) and `pnpm run`
+  ([docs](https://pnpm.io/cli/run)) name a `scripts` key in a package.json; `bash`/`sh`
+  ([docs](https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html)), `python`/
+  `python3` ([docs](https://docs.python.org/3/using/cmdline.html)), `node`
+  ([docs](https://nodejs.org/api/cli.html#program-entry-point)) and `./<file>`
+  ([POSIX 2.9.1.4](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html)) name
+  a file. Nothing is run.
+- **External URLs are not fetched.** Per phase that is slow, flaky and needs the network. They are
+  counted on a `not checked:` line, never as resolved and never as unresolved.
+- **Fail closed.** A link target the script cannot classify (a template, a machine path such as
+  `C:/x`, a path that climbs out of the repo) counts as unresolved, kind `unclassified`. A
+  package.json that is there and does not parse resolves no script, and the line says so. A doc
+  it cannot read, git failing, a base that is not a commit, or no jq when a script reference needs
+  one gives no reading at all: `docs: not covered — <why>`, exit 2, which the evidence line copies.
+  No doc in scope in the repo is `skipped — no README, CONTRIBUTING or docs/ Markdown in the repo`.
+  The evidence script reads `not covered` when the exit code disagrees with the count, as § 27
+  does for the lint.
+- **The two halves.** The script owns "does what the docs name still exist". The lens keeps what
+  a script cannot judge: whether the prose still says what the code does, today on API work (is
+  the API documented, and does the documentation match the code). Its findings still block under
+  `enforce` at Step 8a, and its value is still checked by `scripts/standards-report-check.sh`;
+  it is just not the reading. The registry lists both, the lens first as readability-complexity
+  does, and `evidence` moves from `agent-lens` to `tier0` (§ 33's call).
+- **Not covered, and where it goes.** Citation staleness over the project's docs waits for
+  Phase 82's check; API spec against code waits for Phase 91; the "covers X.Y.Z" stamp has no
+  checker yet. They stay on the Wave 4 item in ROADMAP.md. Also left out: `yarn run` and
+  `bun run`, which fall back to a binary or a file when no script matches
+  ([yarn](https://yarnpkg.com/cli/run), [bun](https://bun.com/docs/cli/run)), so a missing script
+  is not a broken reference; `npm test`, `npm start`, make targets and `dotnet run`; paths in fenced
+  blocks (trees and sample output); bare URLs, autolinks and HTML `href`/`src`.
+
+Further calls, not settled by the item:
+
+- **My call; flagged.** A code span is a path only when it has no space, holds a `/`, uses only
+  letters, digits and `. _ - @ + * /`, does not start with `/` or `~`, and its first segment exists
+  now or at the base, at the root or beside the doc (a `./` or `../` span always counts). So
+  `text/html` and `origin/main` are not read as paths. The cost: a typo in a path's first segment
+  is not caught. A false fail on an enforced, threshold-0 dimension costs more than that miss.
+- **My call; flagged.** A placeholder in a command (`npm run <script>`, `bash $SCRIPT`) is a
+  template, not a reference: counted on the `not checked:` line, not as unresolved. A placeholder
+  in a link target is different: a link is a claim that something is there, so it counts as
+  `unclassified`.
+- **My call; flagged.** A package script resolves in the package.json beside the doc or any above
+  it up to the root, or under a `cd` target. With a workspace option (`-w`, `--workspace`,
+  `--filter`, `-r` and the like) any package.json in the repo will do. Strict per-package lookup
+  would fail common monorepo READMEs.
+- **My call; flagged.** A command's file is looked for at the repo root, beside the doc, and under
+  a `cd <dir>` earlier on the line or in the fenced block. A README is usually run from the root,
+  a package's README from its package.
+- **My call; flagged.** An anchor is compared exactly, after `%XX` decoding. GitHub's page does
+  not say anchors match whatever the case, so `#Install` against `## Install` counts. A fragment
+  on a link to a non-Markdown file (`src/a.py#L10`) is not checked; the path is.
+- **My call; flagged.** The heading-anchor rule keeps `-` and `_` and every non-ASCII byte, and
+  lower-cases with awk's `tolower`, which on some awks leaves non-ASCII letters as they are.
+  Markup removal covers links, HTML tags and the punctuation rule; `_` around a word is kept.
+- **My call; flagged.** Scout dropping the standards step does not skip the reading: nothing in it
+  depends on the agent (§ 27 D3).
+- **My call; flagged.** The cadence stays `per-phase`, as in the registry: a phase comes at least
+  as often as a pull request, and `--base` lets a per-PR run measure from the PR's base. Wiring it
+  into the generated CI is not part of this item.
+- **My call; flagged.** In `scripts/quality-evidence.sh`, documentation-accuracy is no longer in
+  the two lens case lists; the mutant rows that quote those lines in `api-llm-lenses.tsv`,
+  `code-quality-lenses.tsv` and `structure-readings.tsv` now quote them without it, and
+  `code-quality-lenses.tsv`'s `da-field-unread` is gone (the report key is no longer read).
+- `tests/quality/default-gates.tsv` gains a row: an unmodified project now runs
+  `scripts/doc-accuracy.sh`, referenced from `scripts/quality-evidence.sh`, because the dimension
+  is enforced by default and the registry cross-check wants every checker of it pinned.
+
+`tests/scripts/doc-accuracy.test.sh` tests each rule in real repos, each with a control.
+`tests/scripts/quality-evidence.test.sh` tests the evidence line (a pass, a fail, a rename, a
+dropped standards step, a skip, render, and a stub script that dies, disagrees or exits 2).
+`tests/mutants/doc-accuracy.tsv` breaks each rule.
+
+## 45. API design conformance: Spectral, oasdiff, and the project's own ruleset (Phase 91, 2026-11-07)
+
+ROADMAP.md Phase 91. `context/api-rest-requirements.md` asked for an OpenAPI document and had two
+checklist lines about it ("validates", "matches implementation"), both read by an agent. Nothing
+read the document's design, and nothing compared it with the version before.
+
+**The two dimensions were already in the registry.** The registry's own comment put "Spec lint
+(Phase 91's API linter)" under `interoperability`, and `api-compatibility` asks "Does a change keep
+existing API clients working?" Phase 91 called for a new `api-design` id; the 53 ids are a closed
+set (§ 2), and these two fit, so no id was added. Both get a checker, a count unit, threshold `0`,
+`lower`, and `per-phase` cadence (the registry had `per-pr`; a per-pr reading has nowhere to be
+stored until Wave 3b item 1b, and these are read every phase). They stay `off` by default;
+`--propose` now recommends both for a project with the `api` surface, since each has a checker, a
+target and a per-phase reading (§ 31).
+
+- **interoperability: `scripts/api-spec-lint.sh`.** Spectral lints every OpenAPI document in the
+  repository against the project's `.spectral.yaml`, passed with `--ruleset`; with no ruleset the
+  reading is `not covered`, never a lint against a ruleset of Sparkle's. The run is
+  `spectral lint --ruleset <r> --format text --quiet --fail-severity error <docs>`
+  ([CLI docs](https://github.com/stoplightio/spectral/blob/develop/docs/guides/2-cli.md)). The
+  reading is the count of `error` lines in the text format, `<file>:<line>:<col> <severity> <rule>
+  "<message>"` (Spectral's `packages/formatters/src/text.ts` and `utils/getSeverityName.ts`).
+  Spectral exits 1 when a result is at `--fail-severity` or above, 0 when none is, and 2 when it
+  could not run (`packages/cli/src/commands/lint.ts`); an exit that disagrees with the count is
+  `not covered`.
+- **api-compatibility: `scripts/api-breaking.sh`.** oasdiff
+  ([repo](https://github.com/oasdiff/oasdiff), Apache-2.0) compares each OpenAPI document the phase
+  changed with HEAD's: `oasdiff breaking HEAD:<path> <path> --format singleline`, using its git
+  revision form ([GIT-REVISION.md](https://github.com/oasdiff/oasdiff/blob/main/docs/GIT-REVISION.md)).
+  `breaking` reports ERR ("definite breaking changes") and WARN ("potential breaking changes")
+  ([BREAKING-CHANGES.md](https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md));
+  the singleline title is `<n> changes: <e> error, <w> warning, <i> info`
+  (`formatters/format_singleline.go` and its test). The reading is the ERR count. Without
+  `--fail-on` it is taken to exit 0 whatever it finds (the docs describe `--fail-on` as what makes
+  it exit 1 on changes), so any other exit is a failed run. HEAD, not the base branch: each phase
+  answers for its own change, and the CI step answers for the pull request. An unchanged document
+  is `skipped`; a new one has no earlier version and counts as unchanged; a deleted one is
+  `not covered` (every operation it held is gone, and there is nothing to compare).
+- **Why oasdiff.** Phase 91 said to name the tool in the first PR. oasdiff is a single binary
+  (Go; `go install`, Homebrew, Docker, release binaries), takes a git revision as the base, has a
+  documented breaking-change level and a one-line format a script can count, and is Apache-2.0.
+  It was the one tool checked; no comparison with others was made.
+
+**Which documents.** A document is found by its root field (`openapi: 3.x`, `swagger: "2.0"`),
+with the pattern `templates/sparkle-probe.sh` already used (§ 26, BUG-255), copied into
+`scripts/lib/api-spec.sh` because the probe runs alone in a project; a test keeps the two equal.
+Not by name: ASP.NET Core's build-time generation names the file after the project
+([Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi)).
+Tracked and untracked-but-not-ignored files; never under `node_modules`, `vendor` or `.venv`.
+
+**When.** Both scripts decide for themselves, from facts: the dimension's mode (off or n/a is
+`skipped`), then `scripts/api-surface.sh` (no is `skipped`, with its reason). Build Step 7.4d runs
+both after build and lint (the verifier's `api-lint:` and `api-break:` lines, report-only), and
+`scripts/quality-evidence.sh` runs them again at Step 10 for the evidence lines, as it runs
+`licence-scan.sh` (§ 31): stateless, so nothing is kept between the two runs. A missing tool,
+document or ruleset is `not covered — <why>`, with the install line (fail closed, § 7).
+
+**The ruleset is the project's (Phase 91's D2, answered at two levels).**
+`templates/spectral-template.yaml` extends `spectral:oas` and adds nine `sparkle-*` rules for the
+eight of the ten rules a document can show at least in part; rules 9 (logging) and 10 (never trust
+the client) go to the observability and API security lenses. `/sparkle:ignite` writes it to
+`.spectral.yaml` on yes (`context/ignite/quality-topology.md` § 3b); from then on it is the
+project's, and works with no Sparkle installed (Phase 88's D2 reasoning). The two rules that rest
+on a judgment ("sensitive", "critical") and the input-bounds rule are `warn`, which never fails the
+lint; the rest are `error`. So a rule's severity decides whether it counts, and the dimension's
+mode decides whether a count blocks: enforce fails the evidence line and the verdict, advise
+reports it. Every rule was run with Spectral 6.17.0 against a document that breaks it and one that
+does not before the template was committed (a check by hand; the test suite uses a stub).
+
+**CI.** `scripts/quality-ci.sh` adds two steps to `project-checks` when a dimension is on:
+`api-spec-lint`, `npx --yes --package=@stoplight/spectral-cli@6.17.0 -- spectral lint ...`
+([npx](https://docs.npmjs.com/cli/v10/commands/npx); ubuntu-latest carries Node.js and npm,
+[runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)),
+and `api-breaking`, oasdiff built with `go install github.com/oasdiff/oasdiff@v1.34.1` after
+[actions/setup-go](https://github.com/actions/setup-go) (`go-version: stable`), against
+`origin/<base>`, which the step fetches by name one commit deep, so the default shallow checkout
+is enough. advise adds `continue-on-error: true`, which "Prevents a job from failing when a step
+fails" ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+The documents and the ruleset are read when the file is written; **QC10** reads them again on
+`--check` (doctor C18), so a document added, moved or deleted since makes the file stale. With no
+document or no ruleset, the step is a `# ... not covered — <why>` comment, never a step that
+passes. The versions are pinned in `scripts/lib/api-spec.sh`; Step 7 runs whatever the project
+installed.
+
+**The probe no longer calls an OpenAPI document coverage.** It listed `covered:
+api-compatibility <document>`, so ignite would never have proposed api-compatibility for exactly
+the projects that can now be checked. A document is what the checkers read, not a tool that covers
+the dimension. The `surface: api` line stays.
+
+**Left open, in ROADMAP.md Phase 91:** spec-versus-code drift as a standing test. No one tool for
+.NET, TypeScript/Node and Python does it deterministically without running the service: the
+contract tools the requirements file names (Prism's proxy, Schemathesis, Dredd) send HTTP to a
+running app. For code-first projects the document can be regenerated from the code
+(ASP.NET Core's `Microsoft.Extensions.ApiDescription.Server` at build time, FastAPI's
+`app.openapi()`, NestJS's `SwaggerModule.createDocument()`), and a `git diff --exit-code` on it is
+deterministic; that route needs a command each project declares, and is not built here. GraphQL
+stays out of scope: Spectral reads OpenAPI and AsyncAPI.
+
+`tests/scripts/api-spec-lint.test.sh` tests each case in real repositories with stubbed tools,
+and the missing-tool cases with the real PATH; `tests/mutants/api-spec-lint.tsv` breaks each rule.
+
+## 46. Scheduled readings get a home (decided 2026-11-07, Wave 3b item 1b)
+
+ROADMAP.md Phase 87 Wave 3b item 1b: "a job per dimension, a file per cadence". A per-phase
+reading lives in its task file, which reaches the metadata branch by pull request. A nightly or
+weekly reading comes from a scheduled CI run that has no task, so until now it had nowhere to
+go: `scripts/dependency-audit.sh` (§ 38) printed supply-chain's and tech-debt-freshness's lines
+and stored nothing, the profile drew every scheduled dimension hollow, and QT11 refused
+`enforce` on them. Marc's options paper (2026-11-07, kept outside the repo) compared five homes:
+a daily PR into the metadata branch, a separate readings branch, Actions artifacts, git notes,
+and commit statuses. Built in 19.23.0.
+
+Decided 2026-11-07 (Marc):
+
+- **D1. Readings live on their own branch, `sparkle-readings`.** An orphan branch (no history
+  shared with any other, so it never merges anywhere), never protected, append-only, one file
+  per dimension: `readings/<id>.tsv`. A record step at the end of each scheduled run appends
+  that run's reading, with its run id and date, and pushes. When the push is refused because
+  another run pushed first, it fetches and appends again on top. There is no `concurrency`
+  group: a group cancels "any existing `pending` job or workflow in the same concurrency group"
+  by default ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)),
+  which would drop a weekly run queued behind a nightly one. The step never touches a protected
+  branch, so invariant 5 (`context/branch-routing.md`) holds. `scripts/quality-profile.sh` reads
+  the branch with plain `git show`, as it reads task files. *Why:* the only option that keeps
+  invariant 5, stays fresh without a human merging something every day, keeps history for the
+  trends Wave 3a and Wave 4 need, and keeps the profile plain git and offline.
+- **D2. Freshness is judged against `--as-of <date>`, which the caller passes.** Never the
+  commit date (its author sets it) and never the machine's clock read inside a script. The date
+  is printed in the output, so the same inputs give the same bytes, and a past verdict can be
+  replayed by passing a past date.
+- **D3. QT11 narrows; it is not removed.** `enforce` on a dimension the registry runs nightly,
+  weekly or at release is allowed only when the generated scheduled workflow that runs it exists
+  and `scripts/quality-ci.sh --check` passes. Otherwise QT11 still refuses, and says why. `advise`
+  is always allowed. *Why:* a project with no scheduler, or a dimension nothing can run on a
+  schedule, would be hollow every few days and fail every verdict.
+
+**The record step: `scripts/readings-record.sh`.**
+
+```
+readings-record.sh --date <YYYY-MM-DD> --run <run-id> --from <file> [--from <file>...] <id>...
+```
+
+It takes, from the checker's printed output, the one § 14 evidence line for each id, and appends
+one line per id to `readings/<id>.tsv`, tab-separated:
+
+```
+<date> TAB <run> TAB <commit> TAB <id> | <mode> | <checker> | <measured> | <threshold> | <result>
+2026-11-07	19283746	<40-hex commit id>	supply-chain | enforce | scripts/dependency-audit.sh | 0 | 0 | pass
+```
+
+`date` is the run's UTC date; `run` the GitHub Actions run id (`github.run_id`, "A unique number
+for each workflow run within a repository. This number does not change if you re-run the
+workflow run", [contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)),
+or any name made of letters, digits, `.`, `-` and `_` when a person records by hand; `commit` the
+full id of the project commit the run measured (HEAD of its checkout); the rest the evidence line
+word for word. The format, the branch name and the reader of the stale limits are in one sourced
+file, `scripts/lib/readings.sh`, which the record step, the profile and Q10 all use.
+
+- **My call; flagged.** It builds the commit with a temporary index (`git read-tree`,
+  `update-index`, `write-tree`, `commit-tree`) and pushes `<commit>:refs/heads/sparkle-readings`,
+  never with a force. The working tree and the checked-out branch are never touched. The "rebase"
+  on a refused push is a fresh append on the new tip: the step only adds lines at the end of a
+  file, so it cannot conflict. It tries 5 times, then fails.
+- **My call; flagged.** Every line it is given is recorded, `not covered` ones too. The profile
+  counts only `pass` and `fail` as readings; a run that could not measure shows as the reading
+  ageing, which is the honest picture.
+- **My call; flagged.** It refuses, and pushes nothing, when an id has no line or two lines in the
+  output, when a line is not in § 14's shape, or when `--date` is earlier than the last line in
+  that file. A file stays in date order, so "the last pass or fail line" is also the newest.
+- **My call; flagged.** Exit 0 recorded; 1 recorded, but an enforced line failed or was not
+  covered, so the scheduled run shows red (an advise line never does); 2 nothing recorded. § 8's
+  GitHub issue per failing dimension is not built here (it needs `issues: write`); the red run is
+  the signal until then.
+- **My call; flagged.** The commit's identity is the checkout's git `user.name` and `user.email`
+  when set, else `Sparkle readings <sparkle-readings@localhost>`. Nothing reads it; the run id is
+  what says where a reading came from.
+
+**The scheduled workflow.** `scripts/quality-ci.sh` writes it beside the per-pr file, rather than
+a second generator: it already holds the effective topology, the pin, the secret check and the
+hashes, and `/sparkle:ignite` and `/sparkle:doctor` C18 already run it. One file per cadence,
+`sparkle-quality-nightly.yml` and `sparkle-quality-weekly.yml`, written only when an enforce or
+advise dimension at that effective cadence has a script that can run unattended, and removed
+when none does. Its code is one section of the script (`scheduled_runner` to `sched_check`),
+apart from the per-pr code, which only stops listing a dimension a scheduled file runs.
+
+```yaml
+name: Sparkle quality (nightly)
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  readings:
+    name: nightly readings, recorded on sparkle-readings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: project
+      - name: Check the SPARKLE_TOKEN secret        # as the verdict job's (§ 34)
+      - name: Sparkle at v19.23.0                   # path .sparkle-plugin, persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install OSV-Scanner v2
+        run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest
+      - name: scripts/dependency-audit.sh
+        working-directory: project
+        run: |
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          bash ../.sparkle-plugin/scripts/dependency-audit.sh . > ../dependency-audit.out || true
+          cat ../dependency-audit.out
+      - name: record
+        working-directory: project
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: bash ../.sparkle-plugin/scripts/readings-record.sh --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --from ../dependency-audit.out supply-chain tech-debt-freshness
+```
+
+- **Permissions: `contents: write`, and nothing else.** Naming one permission sets every other
+  to none: "If you specify the access for any of these permissions, all of those that are not
+  specified are set to `none`"
+  ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  The `contents` row reads "Work with the contents of the repository", and its example is that
+  `contents: write` lets an action create a release (same page). **Not confirmed:** that a `git
+  push` with `GITHUB_TOKEN` needs exactly `contents: write`; no page read says it in those words.
+  It is the narrowest permission that page names for writing the repository's contents. Also
+  **not confirmed:** whether an organisation's policy can stop a workflow from raising its token
+  to `contents: write`. A personal-account repository's token "only has read access for the
+  contents and packages scopes" by default, and the workflow's `permissions` key can change that
+  ([Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)).
+- **The push uses the project checkout's own token.** `actions/checkout` v4: "The auth token is
+  persisted in the local git config. This enables your scripts to run authenticated git
+  commands" ([actions/checkout](https://github.com/actions/checkout)). The project checkout keeps
+  that default; the Sparkle checkout keeps `persist-credentials: false`, as in § 34. "Events
+  triggered by the `GITHUB_TOKEN` will not create a new workflow run"
+  ([GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token)), so the
+  push starts no other workflow.
+- **My call; flagged.** The project is checked out into `project/`, not the workspace root. The
+  Sparkle checkout has to be "under $GITHUB_WORKSPACE" (§ 34); at the root the audit would read
+  it as part of the project: its files are untracked and not ignored, so OSV-Scanner's `-r` and
+  the unlocked-manifest check would scan Sparkle's own files.
+- **My call; flagged.** OSV-Scanner is installed with `go install`, after
+  [`actions/setup-go`](https://github.com/actions/setup-go) at the major version its README shows
+  (`@v7`), `go-version: stable` (its README lists "Aliases: `stable`, `oldstable`"). The module
+  path's `/v2` pins OSV-Scanner's major version, which `dependency-audit.sh` checks again. The
+  README does not say the action puts `GOPATH/bin` on `PATH`, so the step adds it itself.
+- **My call; flagged.** The audit's exit code is ignored (`|| true`) and its output kept in a file;
+  the record step decides the run's result. A checker that died prints no evidence line, and the
+  record step then refuses (exit 2): the run goes red and nothing is recorded.
+- **Schedule.** Nightly at 03:17 UTC, weekly on Monday at 03:17. "By default, scheduled
+  workflows run in UTC" ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax));
+  they "run on the latest commit on the default branch", "can be delayed during periods of high
+  loads", "some queued jobs may be dropped", and "in a public repository, scheduled workflows
+  are automatically disabled when no repository activity has occurred in 60 days"
+  ([events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
+  Each of those shows up as a missing line, so as a stale reading: hollow, honestly.
+  `workflow_dispatch` is there so a human can take the first reading by hand ("To enable a
+  workflow to be triggered manually, you need to configure the `workflow_dispatch` event", same
+  page).
+- **My call; flagged.** Which script runs a dimension unattended is one table in the generator,
+  `scheduled_runner`: today supply-chain and tech-debt-freshness, both by `dependency-audit.sh`
+  (tech-debt-freshness's registry checker is `scripts/lib/deps-dev.sh`, a sourced file, so the
+  registry's checker cannot be called directly). A nightly or weekly dimension it does not name
+  stays "not covered" in the per-pr file. A registry field would have been one more field for
+  Q2 to check and every reader to skip, for two rows.
+- **Release.** No release-cadence dimension has a checker, so no release file is generated.
+
+**`--check`** gains QC11 for each scheduled file, and QC1 learns the scheduled files. Nothing in a
+scheduled file comes from the project's commands, so its whole body can be compared with what
+this Sparkle generates now, not only its parts: QC11 fails on any difference (a different pin is
+reported as QC9), after QC2's header, QC3's hand edit and QC4's stale topology. QC1 fails on a
+scheduled file the topology asks for that is missing, and on one it does not ask for. QC8 now
+also wants the verdict step's `--as-of`.
+
+**`--as-of` in CI.** The verdict step runs `quality-ci-verdict.sh ... --as-of "$(date -u
++%Y-%m-%d)"`: the UTC date the runner reads when the step starts, written into the step, passed
+explicitly, and printed (`quality-ci-verdict: as of <date>, the run's UTC date`, and `(as of
+<date>)` on the verdict's last line). The `github` context has no run start time (its table has
+no such property, [contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)),
+and the pull request's head commit date is not allowed: its author sets it.
+`quality-ci-verdict.sh` requires `--as-of`. `/sparkle:go status`, the trust package and ignite's
+first profile pass today's UTC date the same way.
+
+**The profile.** A chosen dimension (enforce or advise) whose effective cadence is nightly or
+weekly is read from `sparkle-readings`: `origin/sparkle-readings` first, then a local branch of
+that name (`lib/metadata-branch.sh`'s `mb_commit`), `readings/<id>.tsv`. Lines dated after
+`--as-of` are left out; of the rest, the last `pass` or `fail` line is the reading. Its age is
+`--as-of` minus its date, in days, worked out by arithmetic (no `date` command, whose flags
+differ between GNU and BSD). Older than the limit is hollow, `stale: read <date>, <n> day(s)
+before <as-of>; a nightly reading counts for 2`; no branch, no file, or no pass or fail line is
+hollow with its reason. Its `from` is `readings:<date>:<run>`. A line the profile cannot read
+fails the profile (exit 1), as a bad task file does: the branch is unreviewed, so a bad line
+fails loudly rather than reading as no reading. A reading on the branch counts as "measured" for
+§ 30's rule. `--as-of` is required whenever a nightly or weekly dimension is chosen (exit 2
+without it); with none chosen it is optional, so a project that never turns one on calls the
+script as before.
+
+**How stale is too stale, and where it lives.** In the registry, as § 9 said: a `stale_after:`
+block in `context/quality-registry.yaml`, one row per scheduled cadence, the same for every
+project. nightly `2 days`, weekly `14 days` (§ 22 D2's "twice the cadence"), release
+`2 releases`. Not in the topology: a project could otherwise loosen its own freshness and pass a
+verdict on old readings, the reason § 39 reads budgets from `origin/HEAD`.
+`quality-registry-check.sh` Q10 holds the block: each of nightly, weekly and release once,
+`<n> days` or `<n> releases` with n from 1, nothing else. Release is defined, not judged:
+counting releases needs the project's release tags, and no release-cadence dimension has a
+checker, so a chosen release dimension reads hollow, "no release reading". A day is counted
+inclusively: a nightly reading taken on the 5th still counts on the 7th, and is stale on the 8th.
+
+**QT11, narrowed.** For each `enforce` dimension the registry runs nightly, weekly or at release:
+its effective cadence must be nightly or weekly; `.github/workflows/sparkle-quality-<cadence>.yml`
+must exist under the current directory and list it (`#   runs: <id> (`); and `quality-ci.sh
+--check` must pass. Each failure is its own message, ending in "set it to advise ... or off". The
+registry's cadence still decides whether the rule applies, so a `cadence: per-phase` override is
+still refused (no job is generated for it). QT11 runs `quality-ci.sh --check`, and `--check` reads
+the topology, so `quality-ci.sh` asks for a mode of its own, `--ci-rows`: the `--effective` rows
+with every rule but QT11. The generator needs it anyway: writing the scheduled file is what makes
+QT11 pass, so it cannot wait for QT11. Every other reader still asks `--effective`, where QT11
+holds.
+
+**Fixed: the count.** ROADMAP.md and § 17 said 28 dimensions have a CI cadence, 5 of them
+nightly. The registry has 27, 4 nightly (supply-chain, tech-debt-freshness, flake-detection,
+model-cost-drift): licence-compliance moved from nightly to per-phase in § 31. The registry is
+right; § 17's count was right on the day it was written and now carries a note.
+
+**Lens 3, declared.** The scheduled file is GitHub Actions only, like the per-pr file (§§ 17,
+34), and adds one more GitHub mechanic, the `schedule` event. The record step is plain git: any
+CI that can push a branch, or a person, can run it (`readings-record.sh --date <today> --run
+manual-1 ...`), because `sparkle-readings` is not protected.
+
+**Tamper, said plainly.** Anyone with write access can push a made-up reading; nobody reviews it.
+A ruleset on the branch can stop history being rewritten or the branch deleted ("Block force
+pushes", "Restrict deletions";
+[ruleset rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)),
+but must not use "Restrict updates", which lets only bypass users push at all. Sparkle does not
+set that up or check it. The run id on each line lets a reader trace a reading to its run.
+
+**Not built here.** § 8's GitHub issue per failing scheduled dimension; flake detection, the
+tech-debt trend and the mutation sweep, which now have a home to write to (ROADMAP.md Phase 87
+Waves 3a and 4); and judging release readings.
+
+**Tested in real repos with a bare origin**: `tests/scripts/readings-record.test.sh` (append,
+orphan branch, exit codes, refusals, a push race through a pre-push hook) and
+`tests/scripts/readings-branch.test.sh` (`--as-of`, fresh and stale per cadence, replay, same
+bytes, a bad line, QT11, the scheduled file and QC1, QC8, QC9 and QC11, the verdict, Q10).
+`tests/mutants/readings-branch.tsv` breaks each rule.

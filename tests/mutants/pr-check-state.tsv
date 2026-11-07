@@ -1,0 +1,17 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/scout-ready.sh's checks column (ROADMAP.md Phase 93).
+cancel-no-longer-failing	scripts/scout-ready.sh	if (b == "fail" || b == "cancel") {	if (b == "fail") {	tests/scripts/scout-ready
+failures-never-reported	scripts/scout-ready.sh	if (failed != "") printf "failing: %s", failed	if (0) printf "failing: %s", failed	tests/scripts/scout-ready
+pending-never-reported	scripts/scout-ready.sh	else if (pending) printf "pending"	else if (0) printf "pending"	tests/scripts/scout-ready
+skipped-counts-as-a-pass	scripts/scout-ready.sh	else if (b != "skipping" && odd == "") odd = b	else if (b == "skipping") passed = 1; else if (odd == "") odd = b	tests/scripts/scout-ready
+unknown-bucket-ignored	scripts/scout-ready.sh	else if (odd != "") printf	else if (0) printf	tests/scripts/scout-ready
+failure-names-not-deduplicated	scripts/scout-ready.sh	if (!(n in seen))	if (1)	tests/scripts/scout-ready
+flag-ignored	scripts/scout-ready.sh	[ "$CHECKS" = 1 ] || { printf -- '-'; return; }	:	tests/scripts/scout-ready
+origin-prefix-kept	scripts/scout-ready.sh	local b="${1#origin/}" out rc	local b="$1" out rc	tests/scripts/scout-ready
+no-remote-still-asks-gh	scripts/scout-ready.sh	[ -n "$(git -C "$ROOT" remote 2>/dev/null)" ] || { printf -- '-'; return; }	:	tests/scripts/scout-ready
+missing-gh-not-caught	scripts/scout-ready.sh	command -v gh >/dev/null 2>&1 || { printf 'unknown — gh not found'; return; }	:	tests/scripts/scout-ready
+no-pr-read-as-an-error	scripts/scout-ready.sh	*"no pull requests found"*) printf -- '-'; return ;;	<EMPTY>	tests/scripts/scout-ready
+no-checks-message-read-as-an-error	scripts/scout-ready.sh	*"no checks reported"*) printf 'unknown — no checks reported'; return ;;	<EMPTY>	tests/scripts/scout-ready
+not-logged-in-not-named	scripts/scout-ready.sh	if [ "$rc" = 4 ]; then printf 'unknown — gh not logged in'; return; fi	:	tests/scripts/scout-ready
+silent-success-reads-passing	scripts/scout-ready.sh	if [ "$rc" = 0 ] && [ -z "$out" ]; then printf 'unknown — no checks reported'; return; fi	if [ "$rc" = 0 ] && [ -z "$out" ]; then printf 'passing'; return; fi	tests/scripts/scout-ready
+gh-error-line-dropped	scripts/scout-ready.sh	printf 'unknown — gh failed (exit %s)%s' "$rc" "${out:+: $out}"	printf 'unknown — gh failed (exit %s)' "$rc"	tests/scripts/scout-ready
+column-never-filled	scripts/scout-ready.sh	"$(checks_of "$branch")"	"-"	tests/scripts/scout-ready

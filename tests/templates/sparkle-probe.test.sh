@@ -222,12 +222,12 @@ t "quality: .golangci.yml and .rubocop.yml cover the lint dimensions"
   expect_out "covered: code-smells .golangci.yml"
   expect_out "covered: code-smells .rubocop.yml"
 
-t "quality: an OpenAPI document is the api surface and covers api-compatibility"
+t "quality: an OpenAPI document is the api surface, and covers no dimension: Sparkle's API checkers read it (§ 45)"
   repo=$(mk_repo)
   write_file "$repo" docs/api/openapi.yaml "openapi: 3.1.0"
   probe_in "$repo"
   expect_out "surface: api docs/api/openapi.yaml"
-  expect_out "covered: api-compatibility docs/api/openapi.yaml"
+  expect_no_out "covered: api-compatibility"
 
 t "quality: an OpenAPI document is found by its root field, whatever its name"
   repo=$(mk_repo)
@@ -237,8 +237,8 @@ t "quality: an OpenAPI document is found by its root field, whatever its name"
 }'
   write_file "$repo" legacy.yml 'swagger: "2.0"'
   probe_in "$repo"
-  expect_out "covered: api-compatibility spec/petstore.json"
-  expect_out "covered: api-compatibility legacy.yml"
+  expect_out "surface: api spec/petstore.json"
+  expect_out "surface: api legacy.yml"
 
 t "quality: a YAML or JSON file with no openapi root field is not an OpenAPI document"
   repo=$(mk_repo)
@@ -252,7 +252,7 @@ t "quality: node_modules is never searched for an OpenAPI document"
   repo=$(mk_repo)
   write_file "$repo" node_modules/pkg/openapi.json '{ "openapi": "3.0.0" }'
   probe_in "$repo"
-  expect_no_out "api-compatibility"
+  expect_no_out "surface: api"
 
 t "quality: the probe writes nothing into the repo"
   repo=$(mk_repo)
@@ -319,7 +319,7 @@ info:
   title: Legacy'
   probe_run "$repo"
   expect_out "surface: api spec/petstore.json"
-  expect_out "covered: api-compatibility legacy.yml"
+  expect_out "surface: api legacy.yml"
 
 t "BUG-255: an openapi field nested below the root is not an OpenAPI document"
   repo=$(mk_repo)
