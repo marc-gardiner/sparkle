@@ -45,7 +45,7 @@ Six lenses keep that honest:
 | Idea | The question it keeps asking | What it means for you |
 |------|------------------------------|-----------------------|
 | **Context economy** | Does the model hold only what it needs right now? | Commands load small files on demand and work goes to fresh-context subagents, so bills stay lower and agents stay on the problem in front of them |
-| **Agent security** | Is any agent trusted with more than its job needs? | Each agent is granted only the tools its job requires (the standards checker can read but not edit), and a check a script can answer runs as a script that fails closed |
+| **Agent security** | Is any agent trusted with more than its job needs? | Each agent is granted only the tools its job requires (the standards checker has no Edit or Write tool, though its Bash could still write a file), and a check a script can answer runs as a script that fails closed |
 | **Vendor neutrality** | Where do we lean on one vendor's quirks, and have we said so? | The Claude Code dependencies are named and kept behind a few seams, so a future change is a read, not a rediscovery |
 | **Reviewer load** | What does this make a person check that a script could have checked? | A claim should arrive with the command that settles it, and the PR trust package is held to one screen so it actually gets read |
 | **Prose craft** | Does every sentence in a prompt earn its place? | Instructions are shorter and sharper, which is what makes a model follow them (mostly of interest if you contribute) |

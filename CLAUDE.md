@@ -223,7 +223,7 @@ sparkle/
 │   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
 │   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The loader loads the llm-security lens on yes
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
-│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
+│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
@@ -492,7 +492,7 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
 - **`${CLAUDE_PLUGIN_ROOT}`** — a path Claude Code sets to the installed plugin's
   directory ([docs](https://code.claude.com/docs/en/plugins/loading#find-plugins-on-disk)).
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
-  `context/` (490 references across 93 files, per a 2026-11-05 grep); there is no
+  `context/` (510 references across 93 files, per a 2026-11-07 `git grep -o`); there is no
   documented fallback or equivalent for a host without that loader convention.
 - **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
   `SessionEnd` events are Claude Code's own hook system

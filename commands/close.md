@@ -345,7 +345,7 @@ FOR each active learned rule file:
 
 If any files were changed, run `/sparkle:rules-index` to update the agent-rules index. `agent-rules-index.md` is Core State, so the index update lands wherever the `_learned/` edits did (the feature branch when collapsed; `chore/sparkle-admin` when split — see the close-out § Route Bookkeeping by Taxonomy Bucket).
 
-**Note for the PR**: if consolidation merged, retired, expired, or pruned anything (a **mutating** change, vs. purely additive new evidence), the PR body must carry a `REVIEW: mutating change` callout and the `sparkle:learning-consolidation` label.
+**Note for the PR**: if consolidation merged, retired, expired, or pruned anything (a **mutating** change, vs. purely additive new evidence), the PR body must carry a line starting `REVIEW: mutating change` and the PR the `sparkle:learning-consolidation` label. The line is checked: `scripts/pr-body-guard.sh` B5 reads the branch's diff of `_learned/` and fails the body when a rule file was deleted or renamed, `superseded_by` was set, a bullet or other body line is gone, or a frontmatter line other than `derived_from`, `evidence_count`, `last_validated`, `priority`, `kind` or `kind_reason` changed, and the line is missing. A new rule, or new evidence on one, needs no line. The label is not checked.
 
 ---
 
@@ -470,7 +470,8 @@ ELSE  (SPLIT — distinct pr_target such as dev):
        push and open-or-extend the chore/sparkle-admin PR per the rolling-PR rules.
     3. If consolidation was mutating (merged/retired/expired/pruned _learned rules),
        carry the REVIEW callout + sparkle:learning-consolidation label on the ADMIN PR
-       (that is the PR touching _learned/), not the feature PR.
+       (that is the PR touching _learned/), not the feature PR. The admin PR's body
+       is not run through pr-body-guard.sh, so nothing checks the callout there.
 ```
 
 **Reindex routing**: when the rules-index step runs `/sparkle:rules-index`, the index (`agent-rules-index.md`) is Core State — it lands wherever the `_learned/` edits did (feature branch when collapsed, `chore/sparkle-admin` when split).
@@ -525,7 +526,7 @@ Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conve
 - **Title prefix**: `[sparkle:feature]` — e.g., `[sparkle:feature] fix-auth-null-pointer: <task description>`
 - **Labels**: `sparkle:feature`; add `sparkle:learning-consolidation` if rules consolidation changed `_learned/` files
 - **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
-- **Mutating callout**: add the `REVIEW: mutating change` line if rules consolidation merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations
+- **Mutating callout**: add the `REVIEW: mutating change` line if rules consolidation merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations. `pr-body-guard.sh` B5 fails the body without it when the branch's `_learned/` diff shows such a change (§ Rule extraction, Note for the PR)
 - **The body is gated, not trusted**: `context/close/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh --require-trust-package` over the composed body (the flag adds the B4 trust-package check — it is mode selection, not an override) and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
 
 ---

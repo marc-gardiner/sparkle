@@ -93,7 +93,7 @@ Do not add a glyph without retiring one — the vocabulary earns its keep by sta
 
 `scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
 
-- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff. With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
+- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff; a branch whose diff merges, retires, expires or prunes a learned rule (`.sparkle/agent-rules/_learned/`) carries a line starting `REVIEW: mutating change` (B5 — read from the diff, so a new rule or new evidence needs no line; `commands/close.md` § Rule extraction). With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
 - **Warning** — a heading with nothing under it; an unfilled template placeholder left in.
 
 Blocking checks are facts, not opinions — a missing section or a dead link isn't a matter of taste. Warnings never fail the gate: a check that blocks a teammate's hand-written body on formatting is a check that gets disabled, taking the blocking checks down with it. Inherits the no-override rule from `scripts/commit-guard.sh` — no skip flags.
