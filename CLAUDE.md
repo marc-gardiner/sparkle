@@ -382,7 +382,7 @@ Dispatched by `/sparkle:c4`, bottom-up: code → component → container → con
 ### Other Agents
 - **Scout** - Traces a request through the code and proposes its split into session-sized tasks, for `/sparkle:task`, `/sparkle:brainstorm` and `/sparkle:roadmap` (read-only; the scripts measure and gate)
 - **Spec Writer** - Authors the `## Specification` for `/sparkle:spec` — the single owner of the spec standard
-- **Reflection Agent** - Task and ecosystem evaluation
+- **Reflection Agent** - Task evaluation, and guardrail misses traced to corrections
 
 ## Sparkle Structure
 

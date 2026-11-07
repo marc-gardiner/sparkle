@@ -354,11 +354,13 @@ wired up or removed, not left standing as evidence of a loop that does not close
 
 **Why**: `context/observability-requirements.md` is a large context file loaded across the
 plugin that makes a task name its Observable Location — the exact dashboard or log, not "in
-metrics" — and nothing ever reads that field back (Phase 22). `agents/reflection-agent.md`'s
-Dimension 2 rates Claude Code ecosystem effectiveness on every task and flows nowhere,
-while Dimension 1's task learnings flow to `_learned/` (Phase 55). Each looks like a
-working feedback loop until the reader is traced, and each costs load on every run to
-maintain a connection that was never made. (Phase 22's own worked example of this
+metrics" — and nothing ever reads that field back (Phase 22). `agents/reflection-agent.md`
+used to rate Claude Code ecosystem effectiveness on every task (its "Dimension 2") and that
+rating flowed nowhere, while the task learnings beside it flowed to `_learned/` (Phase 55).
+Each looks like a working feedback loop until the reader is traced, and each costs load on
+every run to maintain a connection that was never made. The rating was removed in 19.26.0,
+with the reflection's "Learned Rules Applied" section and the capture's satisfaction
+question, after a grep found no reader for any of them. (Phase 22's own worked example of this
 principle — the E2E learning exclusion — is fixed: `commands/reflect.md` now reads the
 E2E report back and `agents/reflection-agent.md` treats its findings as eligible
 Extractable Learnings source material.)
