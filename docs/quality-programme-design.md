@@ -70,6 +70,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
 | 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
 | 52 | The tech-debt trend, nightly (Wave 3a, 2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ 52) |
+| 55 | The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0) | `scripts/rules-index.sh` writes a `Freshness:` line under `Generated:`: the hashes of every rule file it read, of its own scripts and of the index's text. `scripts/agent-rules-select.sh` and `rules-index.sh --check` recompute them instead of rebuilding the index; no line, a malformed one or any difference is stale (exit 1). The preflight's freshness check uses `--check` instead of file times (§ 55) |
 
 ---
 
@@ -3331,6 +3332,8 @@ pasted rule and appends `rules=<rule>:<hash>:ok|altered,...`, or `rules=none`, a
   cost: it reads every rule file, not only the ones the index names, and runs the safety guard on
   each, which took about 4 seconds for one rule on a loaded Windows machine. A faster way, if that
   cost bites, is a hash of the rule files written into the index by the indexer.
+  **Replaced by § 55 (19.25.0):** the index now carries that hash, and the selector no longer
+  rebuilds.
 - **No rule files at all selects nothing and exits 0.** Rules are optional (preflight Step 1 of
   the freshness check skips with none), so a project with none is not an error. A missing index
   with rule files present is, exit 1.
@@ -3796,3 +3799,80 @@ failing while the debt is still counted; and a round trip through `readings-reco
 doubled) and `tests/scripts/readings-branch.test.sh` (the profile reads a line with counts, and
 fails on bad counts; the nightly file passes `--as-of`). `tests/mutants/debt-trend.tsv` breaks
 each rule.
+
+## 55. The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0)
+
+**The gap.** § 47's first decision made `scripts/agent-rules-select.sh` prove the index current by
+copying `.sparkle/agent-rules/` to a temp folder, running `scripts/rules-index.sh` there and
+comparing. Right on every checkout, but 4 to 19 seconds a call on Windows, and 56b calls the
+selector on every standards and TDD dispatch. Marc chose 2026-11-08: replace it with a hash of the
+rule files that the indexer stores in the index and the selector recomputes.
+
+**What was built.** `scripts/lib/rules-freshness.sh`. The indexer puts one line right under
+`Generated:`:
+
+```
+Freshness: rules=sha256:<64 hex> indexer=sha256:<64 hex> body=sha256:<64 hex>
+```
+
+`rules_index_check` recomputes the three and returns 0 current, 1 stale with the reason, 2 when a
+file cannot be read. The selector calls it; so does a new `rules-index.sh --check`, which writes
+nothing.
+
+**The decisions.**
+
+- **`rules` covers every `*.md` file the indexer reads**, from the indexer's own
+  `find ... | LC_ALL=C sort` list: rejected rules, retired ones and files with no frontmatter
+  included, each framed as `<path under agent-rules/> TAB <line count>` and then its lines, so a
+  rename, an empty file added and a line moved between two files all change it. **My call;
+  flagged.** Hashing only the indexed rules would miss a rejected rule edited into a safe one, which
+  the index would then wrongly keep out. The cost is that editing a rejected rule in a way that
+  leaves its rejection reason unchanged also reads as stale, where the rebuild said current: a
+  false stale costs one `/sparkle:rules-index`, a false current costs a wrong selection.
+- **The canonical form forgives CRs and a missing final newline, nothing else.** **My call;
+  flagged.** `scripts/lib/lens-block.sh`'s canonical form also drops trailing blanks and leading
+  and trailing blank lines, which is right for text pasted into a prompt but wrong here: a rule
+  whose first line is blank is not indexed at all (the indexer needs `---` on line 1), so
+  forgiving a leading blank line would call a now-different index current. The hash tool
+  (`sha256sum`, else `shasum -a 256`) is lens-block.sh's. CRs go because a Windows checkout with
+  `core.autocrlf` writes them and the indexer strips them before reading anything. A missing final
+  newline goes because the indexer reads nothing different, once its Lines column counts with
+  `awk 'END { print NR }'` instead of `wc -l` (changed here, so the column moves only when the
+  hash does). Tested: a CRLF copy of every rule and of the index is current, and gives the same
+  hash as the LF tree.
+- **`indexer` covers the indexer's own scripts**: `rules-index.sh`, `rules-safety-guard.sh`,
+  `lib/rule-frontmatter.sh` and `lib/rules-freshness.sh`. **My call; flagged.** The rebuild also
+  caught an index made stale by a Sparkle upgrade, a new safety pattern rejecting a rule or a new
+  table format, and a hash of the rules alone would not. The cost: any edit to those four files,
+  a comment included, makes every project's index stale once after the upgrade. Since the
+  preflight now runs the same check (below), it regenerates the index inline before the selector
+  ever sees it. A version tag in the line was the alternative; it relies on someone remembering to
+  bump it.
+- **`body` hashes the index's own text, so a hand edit is still caught.** **My call; flagged.**
+  § 47 counted "catches a hand edit to the index too" as a reason for rebuilding, and the selector
+  reads its tables from the index, so a hand-changed priority or a deleted row would change the
+  selection without any rule changing. One more awk and hash. It covers the index less its first
+  `Generated:` line (which still stays out of the comparison) and its first `Freshness:` line.
+- **No `Freshness:` line is stale**, exit 1, saying the index was written before 19.25.0 and to run
+  `/sparkle:rules-index`. A malformed line or two of them is stale too. No backwards compatibility:
+  Marc is the only user.
+- **The preflight's freshness check uses the same check.** **My call; flagged.**
+  `context/agent-rules-loading.md` § Index Freshness step 3 compared file times. A checkout sets
+  them, so the answer depended on the machine, and once 56b wires the selector in, an index the
+  preflight called current could be refused at dispatch with exit 1. Step 3 now runs
+  `rules-index.sh --check` and regenerates on exit 1. It is one Bash call where there were Glob
+  calls; the section's "Glob and Read for existence checks" rule still covers steps 1 and 2.
+- **Speed.** Each hash is one awk and one hash process, called directly rather than through a
+  shell function in a pipe, because a fork is what costs on Git Bash. On this machine, heavily
+  loaded by other builds at the time (an empty `bash -c true` took about 100 ms), the selector
+  for one rule took 2 to 4 seconds where the rebuild took 9 to 13 seconds side by side. One
+  measurement each, not a benchmark.
+
+**Not built here.** The paste into the dispatches and the commit-guard check (the rest of 56b).
+
+**Tested**: `tests/scripts/agent-rules-select.test.sh` (a rule edited, added, deleted, renamed,
+given a leading blank line; a rejected rule edited; a hand edit and a deleted row; no line, a
+malformed line, two lines; a changed indexer script; controls: a CRLF copy, a missing final
+newline, only `Generated:` differing) and `tests/scripts/rules-index.test.sh` (the line's place and
+form, on the empty index too; CRLF and LF hash the same; the Lines column; `--check`'s exits).
+`tests/mutants/rules-select.tsv` breaks each check; its two rebuild rows are gone.

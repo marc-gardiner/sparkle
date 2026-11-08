@@ -142,6 +142,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.25.0] - 2026-11-08
+
+Checking that the agent-rules index is current no longer rebuilds it. The index now carries a
+`Freshness:` line, the hashes of the rule files, of the indexer and of the index's own text, and
+`scripts/agent-rules-select.sh` recomputes them instead of re-running the indexer in a temp folder,
+which took 4 to 19 seconds a call on Windows. Run `/sparkle:rules-index` once: an index written
+before this release has no `Freshness:` line and is refused as stale. ROADMAP.md Phase 56, item 56b.
+
+### Added
+
+- **`Freshness:` line in `.sparkle/agent-rules-index.md`**, right under `Generated:`:
+  `rules=sha256:<hex> indexer=sha256:<hex> body=sha256:<hex>`. `rules` covers every `*.md` file
+  the indexer reads, rejected and retired ones included, by path and text; `indexer` covers
+  `rules-index.sh`, `rules-safety-guard.sh`, `lib/rule-frontmatter.sh` and the new
+  `scripts/lib/rules-freshness.sh`; `body` covers the index less its `Generated:` and `Freshness:`
+  lines, so a hand edit is still caught. CRs and a missing final newline do not change a hash, so
+  a CRLF checkout and an LF one agree; any other change does.
+- **`scripts/rules-index.sh --check [sparkle-root]`**: exit 0 current, 1 missing or stale (with
+  the reason), 2 a usage error or a file it could not read. Writes nothing.
+
+### Changed
+
+- **`scripts/agent-rules-select.sh`** checks the `Freshness:` line (`scripts/lib/rules-freshness.sh`)
+  instead of rebuilding the index and comparing. Exit 1 on a missing line, a malformed one, two of
+  them, or any hash that differs, naming which; the message says to run `/sparkle:rules-index`.
+  About 2 to 4 seconds a call on a heavily loaded Windows machine, where the rebuild took 9 to 13
+  under the same load.
+- **The preflight's rules-index check** (`context/agent-rules-loading.md` § Index Freshness) runs
+  `rules-index.sh --check` instead of comparing file times, so it regenerates exactly when the
+  selector would refuse.
+- **The index's Lines column** counts a last line with no newline as a line (`awk` instead of
+  `wc -l`), so it moves only when the freshness hash does.
+
 ## [19.24.0] - 2026-11-08
 
 Seven pieces of work in one release. An unsafe learned rule can no longer be committed: a new hook

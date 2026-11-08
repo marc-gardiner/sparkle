@@ -271,6 +271,98 @@ paths: ["src/"]'
   OUTPUT=$([ "$first" = "$second" ] && echo STABLE || printf '%s\n' "--- first ---" "$first" "--- second ---" "$second")
   expect_out "STABLE"
 
+# --- the Freshness line and --check (docs/quality-programme-design.md § 55) ---------
+
+# The selector proves an index current by recomputing these hashes, not by rebuilding it, so the
+# line has to be there, in one exact form, on every index the indexer writes.
+HEX64='[0-9a-f]\{64\}'
+
+# freshness_of <mem> -- the index's Freshness line.
+freshness_of() { tr -d '\r' < "$1/agent-rules-index.md" | grep '^Freshness: '; }
+
+t "freshness: the index carries one Freshness line, right under Generated, in the exact form"
+  mem=$(mk_mem)
+  add_rule "$mem" a.md 'name: A
+globs: ["*.ts"]'
+  run_index "$mem"
+  OUTPUT=$(grep -A1 '^Generated: ' "$mem/agent-rules-index.md" | sed -n 2p)
+  printf '%s\n' "$OUTPUT" | grep -q "^Freshness: rules=sha256:$HEX64 indexer=sha256:$HEX64 body=sha256:$HEX64\$" && _ok || _no "no Freshness line in the exact form under Generated" "$(index_of "$mem")"
+  [ "$(grep -c '^Freshness: ' "$mem/agent-rules-index.md")" = 1 ] && _ok || _no "not exactly one Freshness line" "$(index_of "$mem")"
+
+t "freshness: the empty index (no agent-rules/ yet) carries the line too"
+  mem=$(mktemp -d "$TEST_TMP/mem.XXXXXX")
+  run_index "$mem"
+  OUTPUT=$(freshness_of "$mem")
+  expect_out "Freshness: rules=sha256:"
+
+t "freshness: a CRLF copy of a rule gives the same rules hash as the LF original"
+  lf=$(mk_mem); crlf=$(mk_mem)
+  add_rule "$lf" a.md 'name: A
+globs: ["*.ts"]'
+  sed 's/$/\r/' "$lf/agent-rules/a.md" > "$crlf/agent-rules/a.md"
+  [ "$(tr -cd '\r' < "$crlf/agent-rules/a.md" | wc -c)" -gt 0 ] && _ok || _no "the fixture did not write CRs" ""
+  run_index "$lf"; run_index "$crlf"
+  a=$(freshness_of "$lf"); b=$(freshness_of "$crlf")
+  [ -n "$a" ] && [ "$a" = "$b" ] && _ok || _no "LF and CRLF trees hashed differently" "$a
+$b"
+
+t "freshness: control -- a rule whose text differs gives a different rules hash"
+  other=$(mk_mem)
+  add_rule "$other" a.md 'name: A
+globs: ["*.tsx"]'
+  run_index "$other"
+  a=$(freshness_of "$lf" | sed 's/ indexer=.*//'); b=$(freshness_of "$other" | sed 's/ indexer=.*//')
+  [ "$a" != "$b" ] && _ok || _no "two different rule texts hashed the same" "$a"
+
+t "freshness: the Lines column ignores a missing final newline, as the hash does"
+  mem=$(mk_mem)
+  add_rule "$mem" a.md 'name: A
+globs: ["*.ts"]'
+  run_index "$mem"; with=$(grep '(agent-rules/a.md)' "$mem/agent-rules-index.md")
+  printf '%s' "$(cat "$mem/agent-rules/a.md")" > "$mem/x" && mv "$mem/x" "$mem/agent-rules/a.md"
+  run_index "$mem"; without=$(grep '(agent-rules/a.md)' "$mem/agent-rules-index.md")
+  [ -n "$with" ] && [ "$with" = "$without" ] && _ok || _no "the Lines column moved" "$with
+$without"
+
+t "--check: a current index exits 0"
+  mem=$(mk_mem)
+  add_rule "$mem" a.md 'name: A
+globs: ["*.ts"]'
+  run_index "$mem"
+  run_index --check "$mem"
+  expect_exit 0
+  expect_out "current"
+
+t "--check: a rule edited since exits 1, says why and names the fix, and writes nothing"
+  add_rule "$mem" a.md 'name: A
+globs: ["*.py"]'
+  before=$(cat "$mem/agent-rules-index.md")
+  run_index --check "$mem"
+  expect_exit 1
+  expect_out "stale"
+  expect_out "a rule file under agent-rules/"
+  expect_out "/sparkle:rules-index"
+  [ "$(cat "$mem/agent-rules-index.md")" = "$before" ] && _ok || _no "--check rewrote the index" ""
+
+t "--check: a missing index exits 1"
+  mem=$(mk_mem)
+  add_rule "$mem" a.md 'name: A
+globs: ["*.ts"]'
+  run_index --check "$mem"
+  expect_exit 1
+  expect_out "missing"
+
+t "--check: an index with no Freshness line exits 1"
+  run_index "$mem"
+  grep -v '^Freshness: ' "$mem/agent-rules-index.md" > "$mem/x" && mv "$mem/x" "$mem/agent-rules-index.md"
+  run_index --check "$mem"
+  expect_exit 1
+  expect_out "no Freshness line"
+
+t "--check: a Sparkle root that does not exist exits 2"
+  run_index --check "$TEST_TMP/nope"
+  expect_exit 2
+
 # --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
 
 t "BUG-75: a learned rule with superseded_by set is retired — not indexed"

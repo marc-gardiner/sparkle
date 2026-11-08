@@ -148,9 +148,15 @@ for something the tools answer directly.
    skip the check and silently drop every learned rule.
 2. Glob `.sparkle/agent-rules-index.md`. No match → rules exist but are not
    indexed: run the `/sparkle:rules-index` workflow inline, then continue.
-3. Compare modification times: Glob `.sparkle/agent-rules/**/*.md` sorted by
-   mtime and compare the newest against the index. Any rule file newer than the
-   index → run `/sparkle:rules-index` inline. Otherwise the index is current.
+3. Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh --check .sparkle`. Exit 1
+   (missing or stale) → run `/sparkle:rules-index` inline. Exit 0 → the index is
+   current. Exit 2 → stop and show what it printed. This is the same check
+   `scripts/agent-rules-select.sh` refuses a stale index with: the index's
+   `Freshness:` line holds the hashes of the rule files, of the indexer and of the
+   index's own text, and the check recomputes them. File times are not compared: a
+   clone or checkout sets them all, so they gave different answers on different
+   machines for the same commit, and an index this step called current could still
+   be refused by the selector (`docs/quality-programme-design.md` § 55).
 
 ## Integration Template
 

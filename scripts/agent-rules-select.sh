@@ -14,11 +14,15 @@
 # tables, so it is never selected.
 #
 # A MISSING OR STALE INDEX IS REFUSED, never guessed around. Stale means the index is not what
-# scripts/rules-index.sh would write now: the script rebuilds it from a copy of
-# .sparkle/agent-rules/ in a temp folder and compares the two, all but the `Generated:` line.
-# That catches an edited rule, a new rule file, a deleted one and a hand edit to the index, and
-# gives the same answer on every checkout (file times would not). No rule files at all is not an
-# error: rules are optional, and nothing is selected.
+# scripts/rules-index.sh would write now. The indexer stamps the index with a Freshness line, the
+# hashes of the rule files it read, of its own scripts and of the index's text; this script
+# recomputes the three (scripts/lib/rules-freshness.sh, the same check as `rules-index.sh
+# --check`) and refuses on any difference or on no line at all. That catches an edited, added,
+# deleted or renamed rule, a changed indexer and a hand edit to the index, and gives the same
+# answer on every checkout and on CRLF and LF copies alike (file times would not). It replaced
+# rebuilding the index in a temp folder, which took 4-19 seconds a call on Windows
+# (docs/quality-programme-design.md § 55). No rule files at all is not an error: rules are
+# optional, and nothing is selected.
 #
 # HOW A RULE MATCHES (context/agent-rules-loading.md Step 2, made exact):
 #   glob   against each changed file, git-ignore style: a glob with no `/` is matched against
@@ -64,6 +68,8 @@ die() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/rules-block.sh
 . "$SCRIPT_DIR/lib/rules-block.sh"
+# shellcheck source=lib/rules-freshness.sh
+. "$SCRIPT_DIR/lib/rules-freshness.sh"
 
 INJECT=0
 ROOT=.
@@ -109,23 +115,21 @@ fi
 if [ ! -d "$RULES_DIR" ] || [ -z "$(find "$RULES_DIR" -type f -name '*.md' 2>/dev/null | head -n 1)" ]; then
   empty_result
 fi
-if [ ! -f "$INDEX" ]; then
-  printf '%s: FAIL — .sparkle/agent-rules-index.md is missing, but .sparkle/agent-rules/ holds rule files: run /sparkle:rules-index (scripts/rules-index.sh), then run this again\n' "$PROG" >&2
-  exit 1
-fi
+rules_index_check "$SPARKLE"
+case $? in
+  0) ;;
+  1)
+    if [ "$RULES_INDEX_WHY" = missing ]; then
+      printf '%s: FAIL — .sparkle/agent-rules-index.md is missing, but .sparkle/agent-rules/ holds rule files: run /sparkle:rules-index (scripts/rules-index.sh), then run this again\n' "$PROG" >&2
+    else
+      printf '%s: FAIL — .sparkle/agent-rules-index.md is stale: %s. Run /sparkle:rules-index, then run this again\n' "$PROG" "$RULES_INDEX_WHY" >&2
+    fi
+    exit 1 ;;
+  *) die "could not hash the rule files or the index to check it is current" ;;
+esac
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/rules-select.XXXXXX") || die "cannot create a temp folder"
 trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/.sparkle" && cp -R "$RULES_DIR" "$TMP/.sparkle/agent-rules" || die "cannot copy .sparkle/agent-rules/ to rebuild the index"
-bash "$SCRIPT_DIR/rules-index.sh" "$TMP/.sparkle" > "$TMP/rebuild.out" 2>&1 || {
-  cat "$TMP/rebuild.out" >&2
-  die "scripts/rules-index.sh could not rebuild the index to compare with"
-}
-strip_generated() { tr -d '\r' < "$1" | grep -v '^Generated: '; }
-if [ "$(strip_generated "$INDEX")" != "$(strip_generated "$TMP/.sparkle/agent-rules-index.md")" ]; then
-  printf '%s: FAIL — .sparkle/agent-rules-index.md is stale: it is not what scripts/rules-index.sh builds from .sparkle/agent-rules/ now (a rule was added, removed or edited, or the index was edited by hand). Run /sparkle:rules-index, then run this again\n' "$PROG" >&2
-  exit 1
-fi
 
 # --- the index's tables: kind, token, rule, priority ----------------------------------------
 # A row is | `<token>` | [<rule>](agent-rules/<rule>) | <priority> | <lines> |
