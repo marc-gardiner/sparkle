@@ -545,8 +545,8 @@ bash tests/run.sh commit-guard    # only files whose path matches the filter
 ```
 
 Same command CI runs (`.github/workflows/tests.yml`, `ubuntu-latest`). **On Windows, CI
-runs only a subset on each PR** (`.github/workflows/tests-windows.yml`: the harness, two
-hook test files, and the files that broke on Windows before); the whole suite runs there only when
+runs only a subset on each PR** (`.github/workflows/tests-windows.yml`: the harness, every
+hook test file, and the files that broke on Windows before); the whole suite runs there only when
 started by hand (`gh workflow run tests-windows.yml`). A Windows-only break outside the
 subset stays invisible until then — that is how 25 failures once accumulated unnoticed
 (`ROADMAP.md` Phase 54). The full suite is slow on Windows; use the filter argument
