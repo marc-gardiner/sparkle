@@ -125,6 +125,7 @@ sparkle/
 │   ├── preflight.md             # THE prologue every command runs — authored once, not restated
 │   ├── glossary-loader.md       # THE glossary-excerpt procedure commands run before dispatch
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
+│   ├── ci-repair.md             # Repairing a failing pull-request check: Step 7's fix loop on the failing CI log, three attempts per PR (Phase 93)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
 │   ├── git-operations.md        # commit/push/worktree mechanics
@@ -250,6 +251,7 @@ sparkle/
 │   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict --as-of <the run's UTC date>
 │   ├── readings-record.sh       # a scheduled run's record step: appends each dimension's evidence line, with the date, run id and commit, to readings/<id>.tsv on the orphan sparkle-readings branch and pushes, retrying a refused push (Wave 3b item 1b)
 │   ├── scheduled-issues.sh      # a scheduled run's issue step: one GitHub issue per enforced dimension that failed or was not read, found again by its exact title, commented on while it fails, closed on the next pass; gh, no labels (Wave 3b item 1d)
+│   ├── ci-repair-gate.sh        # may a failing PR check be repaired: the cap of 3 counted from `Sparkle-CI-Repair:` commit trailers, outside-repo and red-on-base blocks, the failing log fetched with `gh run view --log-failed`; `--after <sha>` checks the repair commit is a plain push (Phase 93)
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); the lens dimensions from the kept standards report, once standards-report-check.sh passes it; naming-glossary from its own glossary-lint.sh run, readability-complexity from its own structure-scan.sh --per-file run, latency from latency-apdex.sh --read, diff-coverage from diff-coverage.sh --kept; --render for the trust package (QE1…QE5)

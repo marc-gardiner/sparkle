@@ -1348,6 +1348,7 @@ workflow ledger this once read was removed in Phase 97). High spend *with* commi
 large phase; high spend *without* it is the runaway signature — the same "replace a judgment with a check"
 move this roadmap's organizing principle already names, applied to cost instead of correctness.
 
+- [ ] **Count CI repair attempts in the same ledger when this is built.** Phase 93 (19.26.0) repairs a failing pull-request check up to three times per PR (`scripts/ci-repair-gate.sh`) and counts those attempts in git, not against any budget, because this phase does not exist yet (Marc chose 2026-11-08, `docs/quality-programme-design.md` § 58 D2).
 - [ ] **Wire `--max-budget-usd` (and `--max-turns` as a fallback where a dollar figure isn't
       resolvable) into `benchmark/harness.py`'s `argv` builder**, config-driven per `RunConfig`,
       not hardcoded — the harness is the one place today that already launches `claude -p`
@@ -3691,38 +3692,9 @@ and Phase 49.
 
 ---
 
-## Phase 93 — After the PR: a failing check shows in the plan view, with a capped repair
+## Phase 93 — After the PR: a failing check shows in the plan view, with a capped repair: done (19.26.0, 2026-11-08)
 
-Added 2026-10-22, from assessing Skill Bill, whose last stage watches CI and repairs failing checks.
-**Related to Phase 90** (which gives a project CI worth watching) and **Phase 43** (spend cap).
-
-**Intent.** After this phase `/sparkle:go` tells you when the pull request Sparkle opened has
-failing checks, and offers the repair through the fix loop Sparkle already has, with a hard cap,
-instead of the task simply ending at "PR opened".
-
-**Today's gap, checked 2026-10-22.** A search of `commands/`, `context/`, `agents/` and `scripts/`
-for PR check status (`gh pr checks`, check runs, a status rollup) found nothing. Sparkle's last act
-on a task is to open the PR; what CI says afterwards is read by a human on GitHub. `gh pr checks
---json` exists (gh 2.86 here) and returns each check's `bucket` as `pass`, `fail`, `pending`,
-`skipping` or `cancel`, so the fact is cheap and needs no model.
-
-**Constraint: this must replace surface area, not add it.** No new command, no new agent, no
-background watcher (`context/subagent-dispatch.md` forbids polling; the human runs `/sparkle:go`
-after pushing, or uses `/loop`). It is one Tier 0 fact on an in-progress task's row in the plan view (restated 2026-10-30,
-Phase 97) and a route into the existing Iron Law fix loop.
-
-- [ ] **Route a failure into the existing fix loop, capped at three attempts.** Each attempt cites
-      the failing check and its log evidence and records a root cause first, under the same
-      investigation guard as Steps 6-8. Same cap as every other bounded loop in the build.
-- [ ] **Name the block conditions up front.** Stop and tell the human when: the cap is spent; the
-      failure is outside the repo (an outage, a missing secret, a runner problem); or the fix would
-      need a destructive step. Never force-push or rewrite the PR's history. The block report
-      leads with what the human has to do.
-- [ ] **Say what is deliberately out of scope.** No merge-conflict repair. No autonomous polling.
-      No repair of a check that failed before the PR existed.
-
-**Open decisions.** D1: where the repair re-enters the fix loop (at the Step 7 fix, or a step of its own).
-D2: do CI attempts count against the Phase 43 budget (recommendation: yes, same ledger).
+The plan view shows `checks:` and `/sparkle:go` offers `/sparkle:task <slug> --ci-repair`: Step 7's fix loop on the failing log, three attempts per PR counted in git. See `CHANGELOG.md` and `docs/quality-programme-design.md` § 58.
 
 ---
 

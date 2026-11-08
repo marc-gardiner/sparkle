@@ -176,6 +176,35 @@ A project's docs that say they cover a version are now held to the version the p
   version to judge it by makes the whole reading `not covered`, never a pass. A changelog's version
   headings, "since 1.2.3", ranges and four-part numbers are not stamps. Tests in
   `tests/scripts/doc-accuracy.test.sh`; `tests/mutants/doc-stamp.tsv`.
+When a task's pull request has a failing check, `/sparkle:go` now offers to repair it:
+`/sparkle:task <slug> --ci-repair` reads the failing check's log, investigates it as Step 7's fix
+loop does (root cause first), commits one fix and pushes it normally, then stops. It tries up to
+three times per pull request, counted from the commits in git, and it stops and tells you what to do
+when the failure is outside the repository, the cap is spent, or the fix would be destructive.
+Design record § 58.
+
+### Added
+
+- **`context/ci-repair.md`**, the one procedure for the repair, and `/sparkle:task --ci-repair`,
+  which runs it for a spec or a no-spec task. `commands/go.md` prints `repair: /sparkle:task <slug>
+  --ci-repair` under a `checks: failing: ...` line and runs it only on a yes. No new command, no
+  new agent, no watcher: one run is gate, investigate, fix, prove locally, commit, push, stop
+  (ROADMAP.md Phase 93).
+- **`scripts/ci-repair-gate.sh`**, a Tier 0 gate with no override flag. Before a repair it counts
+  the branch's `Sparkle-CI-Repair: attempt <n> of 3` commit trailers (the fourth attempt is refused
+  before GitHub is asked), reads the checks, fetches each failing log with `gh run view --log-failed`,
+  and blocks with the human's action first: `cap-spent`, `outside-repo` (an external check, a
+  runner or credentials failure in the log, or a log naming no file the repository tracks),
+  `red-on-base`, `no-log`, `no-pr`, `stale`. With `--after <sha>` it checks the repair commit before
+  the push: a new commit on top, the right trailer, and `origin/<branch>` an ancestor, so no force
+  push.
+- **`investigation-guard.sh` I9 ceiling for `Trigger: CI repair ...`**: 3 fixes, counted apart from
+  Step 7's and Step 8's.
+
+### Changed
+
+- ROADMAP.md Phase 93 is done; Phase 43 (the spend circuit breaker) now says CI repair attempts go
+  in its ledger when it is built. Until then they are counted in git and not against a budget.
 
 ## [19.25.0] - 2026-11-08
 
