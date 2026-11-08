@@ -142,6 +142,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.27.0] - 2026-11-08
+
+A project with a model call can now hold its model's answers to its own eval suite. It declares
+one eval command in `technology.md` § Evals that prints a `pass` or `fail` line per case; each
+LLM phase runs it at Step 7, and `output-accuracy-evals` and `grounding` read the pass ratio of
+all cases and of the cases tagged `grounding`, target 0.9. Both stay off until the project opts
+in, because a run calls the model and needs its API key. Design record § 64.
+
+### Added
+
+- **`scripts/eval-run.sh`, the eval runner** (ROADMAP.md Phase 87 Wave 4; design record §§ 62
+  and 64). The verifier runs it at Step 7 (new Step 7.4e) when `output-accuracy-evals` or
+  `grounding` is enforce or advise and `scripts/llm-surface.sh` finds an LLM surface. It runs the
+  one command `.sparkle/technology.md` § Development Commands § Evals declares, from the checkout
+  root, stdin closed, with a 600-second timeout, and reads one `pass|fail <case-id> [<tag>...]`
+  line per case. A word holding `=` is a field, never a tag; `tokens=<n>` is the one defined, for
+  model-cost-drift later. It keeps the lines for HEAD in
+  `<git common dir>/sparkle-reports/<slug>/evals.txt`, and `--read <dimension>` recomputes the
+  reading from them at Step 10. A line in another shape, a case id twice, no lines, no command,
+  the timeout, or a non-zero exit with no lines is `not covered`, never a pass; a non-zero exit
+  with lines is read. Ratios are floored to four places. Report-only: it never changes the
+  verifier's verdict.
+- **`scripts/lib/eval-grounding.sh`**, grounding's checker: the cases tagged exactly `grounding`,
+  passed over total. No grounding case reads `not covered`.
+- **`templates/technology-template.md` § Evals**, with the line format.
+- `tests/scripts/eval-run.test.sh` (its eval command is a stub that prints lines: no model, no
+  network) and `tests/mutants/eval-runner.tsv`.
+
+### Changed
+
+- **`output-accuracy-evals`** gets its checker (`scripts/eval-run.sh`), a pinned standard (the
+  project's eval suite; its unsafe-output cases follow OWASP AI Testing Guide v1 AITG-APP-05 and
+  APP-12), cadence `per-pr` to `per-phase`, and a target: ratio `0.9`, higher is better.
+- **`grounding`** moves from `agent-lens` to `tier0`, read from the eval run's cases tagged
+  `grounding` (`scripts/lib/eval-grounding.sh`), pinned to AITG-APP-11 and NIST AI 600-1 § 2.2,
+  `per-phase`, ratio `0.9`, higher. Its code-side check stays `llm-security`'s LLM09 row.
+- **`scripts/quality-evidence.sh`** writes both evidence lines from `eval-run.sh --read`, as it
+  reads latency; a dropped verifier step reads `skipped`.
+- **`quality-topology-check.sh --propose`** recommends both for an `llm` surface, each with a
+  comment that it needs the eval command; `context/ignite/quality-topology.md` keeps them only
+  when § Evals names one or the human gives one.
+- `agents/build-verifier-agent.md` returns an `evals:` line; `commands/build.md`,
+  `context/task-quality-steps.md`, `docs/technical-guide.md` and `CLAUDE.md` name Step 7.4e.
+  Two mutant rows (`tests/mutants/latency-budget.tsv`, `tests/mutants/diff-coverage.tsv`) follow
+  the evidence script's reading calls to their new lines.
+
 ## [19.26.0] - 2026-11-08
 
 Six pieces of work in one release, finishing ROADMAP.md Phase 93 and most of Phase 87 Wave 4. When a

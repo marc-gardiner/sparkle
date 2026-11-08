@@ -33,7 +33,7 @@ entry does it use the task file's `dropped:` line. A step you skip without a rea
 |---|---|---|---|---|
 | 1 | `tests-first` | `build-tdd-agent` | `build-steps/step3-tdd.md` | One pass for the whole task. Record `BASE=$(git rev-parse HEAD)` first. |
 | — | affected tests | none | `affected-test-selection.md` | One run after the TDD agent. Unchanged. |
-| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command, 7.4, 7.4a, 7.4b, 7.4c and 7.4d | The verifier runs the spec check itself, so the separate inline spec check in `commands/task.md` Step 5 runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. |
+| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command, 7.4, 7.4a, 7.4b, 7.4c, 7.4d and 7.4e | The verifier runs the spec check itself, so the separate inline spec check in `commands/task.md` Step 5 runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. |
 | 3 | `standards` | `build-standards-agent` | `build-steps/step8a-standards-check.md` | — |
 | 4 | `adversarial` | `build-adversarial-verifier-agent` | `build-steps/step8b-adversarial-verification.md`, incl. its bound check | The log is `.sparkle/.test-logs/adversarial-<slug>.md`. |
 
