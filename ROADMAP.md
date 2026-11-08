@@ -3475,13 +3475,10 @@ and writes the workflow only after a human says yes (§ 18). Drift and parity ar
 `run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only). 1b is done (19.23.0,
 § 46): a generated nightly or weekly workflow runs each scheduled dimension a script can run and
 appends its reading to the orphan `sparkle-readings` branch, the profile reads it against
-`--as-of`, and QT11 allows `enforce` once that workflow exists and passes `--check`.
-
-- [ ] **1d. Report a failed scheduled run where Wave 0 decided** (§ 8: a GitHub issue per
-      failing dimension). 1b (19.23.0, `docs/quality-programme-design.md` § 46) made the scheduled
-      workflow exit red when an enforced reading fails or is not covered, and stores every
-      reading on the `sparkle-readings` branch; it opens no issue, which needs `issues: write`
-      beside the workflow's `contents: write`.
+`--as-of`, and QT11 allows `enforce` once that workflow exists and passes `--check`. 1d is done
+(19.25.0, § 54): the scheduled workflow opens a GitHub issue per failing dimension, comments on it
+while it fails and closes it on the next pass (`scripts/scheduled-issues.sh`). Wave 3b has no open
+item.
 
 ### Wave 3c — The sparkle profile (was Phase 92)
 

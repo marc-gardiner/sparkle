@@ -142,6 +142,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.25.0] - 2026-11-08
+
+A failed nightly or weekly quality run now opens a GitHub issue, one per failing dimension,
+instead of only going red on the default branch, where nobody looks. While the dimension keeps
+failing, each later run adds a comment to that same issue, and the first run where it passes closes
+it. Regenerate the scheduled workflow (`/sparkle:ignite`) to pick this up. Design record § 54.
+
+### Added
+
+- **`scripts/scheduled-issues.sh`, the scheduled run's issue step** (ROADMAP.md Phase 87 Wave 3b
+  item 1d, as § 8 decided). It reads the same checker output `readings-record.sh` stores. An
+  enforced reading that fails or is not covered, or a dimension with no readable evidence line,
+  opens an issue titled `sparkle quality: <id> failing on its scheduled run`. If one with that
+  exact title is already open, it gets a comment instead. A `pass` closes every open issue with that
+  title, with a comment naming the run. An advise or skipped reading opens nothing and leaves an
+  open issue as it is. The body gives the evidence line, the run's link, its date and cadence, and
+  the commit measured. It uses `gh`, which GitHub-hosted runners have preinstalled, and no labels.
+  It lists the open issues once. If that list fails, it opens nothing, so it never creates a
+  duplicate without checking first. A failed create, comment or close is named and fails the step,
+  and the other dimensions are still handled.
+- `tests/scripts/scheduled-issues.test.sh`: a stub `gh` that refuses to run unless it is first on
+  PATH. Covers open, repeat, close, which readings count, refusals and every gh failure.
+  `tests/mutants/scheduled-issues.tsv` breaks each rule.
+
+### Changed
+
+- **The generated `sparkle-quality-<cadence>.yml` asks for `issues: write` beside `contents:
+  write`, and gains a last step, `issues`**, which runs `scheduled-issues.sh` with
+  `if: ${{ !cancelled() }}`. So it runs even when the record step failed, but not when the run was
+  cancelled. QC11 already compares the whole scheduled body, so a file without the step or the
+  permission fails `--check`. A file written by 19.24.0 fails it on its pin (QC9) until it is
+  regenerated. `/sparkle:ignite`'s preview now says the workflow opens issues.
+
+### Fixed
+
+- `tests/scripts/quality-ci.test.sh`'s supply-chain-plus-flake-detection case expected the audit
+  step without the `--as-of` that 19.24.0's debt trend added. The two features were built on
+  separate branches, so that case could not pass once they were combined.
+
 ## [19.24.0] - 2026-11-08
 
 Seven pieces of work in one release. An unsafe learned rule can no longer be committed: a new hook

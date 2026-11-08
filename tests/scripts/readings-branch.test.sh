@@ -242,12 +242,12 @@ t "QT11: a weekly override is run by the weekly file"
 # The scheduled workflow, and --check
 # ---------------------------------------------------------------------------
 
-t "QC: the nightly file runs the audit, then the record step; contents: write is its one permission"
+t "QC: the nightly file runs the audit, then the record step; contents: write and issues: write are its permissions"
   OUTPUT=$(cat "$P/$NIGHTLY")
   expect_out "#   runs: supply-chain (enforce, nightly) with scripts/dependency-audit.sh"
   expect_out "    - cron: '17 3 * * *'"
   expect_out "  workflow_dispatch:"
-  expect_out $'permissions:\n  contents: write\n\njobs:'
+  expect_out $'permissions:\n  contents: write\n  issues: write\n\njobs:'
   expect_no_out "concurrency"
   expect_out "          ref: v$VERSION"
   expect_out "bash ../.sparkle-plugin/scripts/dependency-audit.sh --as-of \"\$(date -u +%Y-%m-%d)\" . > ../dependency-audit.out || true"
@@ -263,7 +263,7 @@ t "QC control: --check passes over the generated files"
   expect_exit 0
 
 t "QC11: an edit with its hash recomputed is still not what this Sparkle writes"
-  sed -i 's/  contents: write/  contents: write\n  issues: write/' "$P/$NIGHTLY"; rehash "$P/$NIGHTLY"
+  sed -i 's/  issues: write/  issues: write\n  pull-requests: write/' "$P/$NIGHTLY"; rehash "$P/$NIGHTLY"
   in_proj bash "$CI_SH" --check
   expect_exit 1
   expect_out "QC11 scheduled"

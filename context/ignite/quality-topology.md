@@ -251,8 +251,10 @@ The token needs read-only **Contents** access to `marc-gardiner/sparkle` and not
 collaborator on that repository who does not own it cannot scope a fine-grained token to it, and
 needs a classic token instead (design record § 34). When the preview has a nightly or weekly
 file, also say what it does: on its schedule it runs that dimension's checker and pushes the
-reading to the `sparkle-readings` branch, which it creates on its first run (`contents: write`,
-its one permission; design record § 46). That branch must not be protected. Then ask once:
+reading to the `sparkle-readings` branch, which it creates on its first run (`contents: write`;
+design record § 46). That branch must not be protected. It also opens a GitHub issue for each
+enforced dimension that fails or cannot be read, comments on it while it keeps failing, and
+closes it when the dimension passes (`issues: write`; § 54). Then ask once:
 
 ```
 Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
