@@ -1,0 +1,14 @@
+{
+  "run_id": "20261108T1100-c3d4",
+  "section": "happy",
+  "persona_role": "member",
+  "persona_account": "member@example.test",
+  "viewport": { "width": 1280, "height": 800 },
+  "step_results": [],
+  "web_vitals": [
+    "sparkle-web-vitals/1 doc=1762600100000.000 lcp=1200 cls=0.0040 inp=48 interactions=1 seal=19d950f9",
+    "sparkle-web-vitals/1 doc=1762600104000.000 lcp=1100 cls=0.0000 inp=200 interactions=1 seal=43ab1446"
+  ],
+  "findings": [],
+  "gif_path": null
+}

@@ -116,7 +116,7 @@ sparkle/
 │   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, e2e-init, ux-ingest, sbom-init, quality-topology)
-│   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run) and the capture that ends both
+│   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run) and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
 │   ├── lenses/                  # One standards-agent lens per quality dimension; scripts/quality-lenses.sh says which load (Phase 87)
@@ -244,6 +244,7 @@ sparkle/
 │   ├── flake-scan.sh            # flake-detection (nightly, run by the generated nightly workflow): the Full Suite command from standards.md run 5 times; the reading is how many runs' exit codes disagreed with the rest; a hung run or a command that cannot run is not covered; prints an evidence line, stores nothing
 │   ├── recorded-install.sh      # the scheduled workflow's install: runs the Install block of standards.md once (timeout 1800s) before flake-scan.sh, refusing while the per-pr file installs something else; its last line is install: ok / none / failed, which flake-scan.sh --install reads (§ 53)
 │   ├── latency-apdex.sh         # latency's reading: runs the command technology.md § Latency declares (300s timeout) on an API phase and scores its response times by Apdex 1.1; the verifier runs it at Step 7, quality-evidence.sh reads its record with --read
+│   ├── web-vitals.sh            # latency's UI half: Core Web Vitals (LCP, INP, CLS) at p75 against web.dev's good thresholds, from the sealed lines the E2E walker kept from context/verify/web-vitals.js; a bad seal, an unsupported metric or no sample is not covered; quality-evidence.sh --web-vitals fills the UI phases' pending latency lines from it at the verify capture
 │   ├── eval-run.sh              # output-accuracy-evals' reading: runs the eval command technology.md § Evals declares (600s timeout) on an LLM phase and reads its `pass|fail <case-id> [tags] [key=value]` lines, the pass ratio; the verifier runs it at Step 7, quality-evidence.sh reads its record with --read <dimension>
 │   ├── doc-accuracy.sh          # documentation-accuracy's reading: paths, links, anchors and package scripts a project's README, CONTRIBUTING and docs/ name that the change leaves unresolved; quality-evidence.sh runs it; URLs are not fetched
 │   ├── api-spec-lint.sh         # interoperability's reading: Spectral's error count over the project's OpenAPI documents, against its own .spectral.yaml, on an API phase; the verifier runs it at Step 7, quality-evidence.sh again at Step 10 (Phase 91)
