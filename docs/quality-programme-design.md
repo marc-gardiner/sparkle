@@ -2,7 +2,7 @@
 
 **Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
 the At a glance table below (§§ 14-41 and 45; § 28 keeps the report, § 32 checks it and § 41
-reads the lens values from it; § 46 gives scheduled readings a home). What
+reads the lens values from it; § 46 gives scheduled readings a home, and § 51 adds flake detection to them). What
 is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
 later wave reads first.
 **Date**: 2026-11-03
@@ -68,6 +68,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 48 | The git outcome questions (Phase 22, 2026-11-08, 19.25.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. The plan view shows the line (`scout-ready.sh --outcomes`, from `/sparkle:go`); no rule is ranked on it yet (§ 48) |
 | 49 | Scout's G16 reads `quality.md` from origin/HEAD (Wave 3a, 2026-11-08) | G16 checks the `.sparkle/quality.md` on `origin/HEAD`, through the same reader as commit-guard C7, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as C7 does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ 49) |
 | 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
+| 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
 
 ---
 
@@ -3570,3 +3571,100 @@ Calls made while building:
   `tests/scripts/licence-scan.test.sh`. Seven breaks: the list dropped from the count line,
   reversed, joined with `,`; the list added to the partial line; the list not carried; any list
   accepted; the bare form accepted.
+## 51. Flake detection, nightly (decided 2026-11-08, Wave 3a)
+
+ROADMAP.md Phase 87 Wave 3a: "Flake detection (was Phase 63)". The other half of "Facts about the
+test run" (§ 36 was the first). § 13 put it in nightly CI because it re-runs the suite many
+times; § 46 gave a nightly reading somewhere to go. The registry's `flake-detection` entry had no
+checker, standard or target. Built in 19.27.0 as `scripts/flake-scan.sh`.
+
+Marc chose 2026-11-08: **the whole suite, 5 runs, exit codes.**
+
+- **The reading.** Run the project's test command 5 times. Exit code 0 is a pass, any other a
+  fail. The reading is how many runs disagreed with the rest: the smaller of the pass and fail
+  counts. 5 passes or 5 fails is 0; 4 and 1 is 1; 3 and 2 is 2. Unit `count`, threshold `0`,
+  direction `lower`, `default_mode: off`, cadence `nightly`.
+- **What it does not say.** It does not name the test that flaked: it compares the suite's exit
+  codes, not its tests. The registry's standard and the script's header say so.
+- **Five failures are not a flake.** A red suite reads 0, with a line saying `every run failed:
+  the suite is red, not flaky`. A red suite is the per-pr job's to report (Step 7's commands,
+  § 17), not this dimension's.
+
+Calls made while building it:
+
+- **My call; flagged. Where the command comes from: `.sparkle/standards.md` § Test Execution
+  Strategy, the first fenced block under its `Full Suite` heading, read from the checkout when
+  the nightly step runs.** That is where Step 7 takes its full-suite command
+  (`context/build-steps/step7-integration-verification.md` § 7.1) and where `/sparkle:ignite`
+  takes the per-pr file's `--test` (`context/ignite/quality-topology.md` § 4a), so no new config
+  key. The per-pr file gets its commands as `--test`, `--build` and `--lint` arguments when it is
+  generated; the scheduled file could not take them the same way, because § 46 compares a
+  scheduled file's *whole* body with what `--check` generates (QC11), and `--check` takes no
+  commands. Reading the command at run time keeps "nothing in a scheduled file comes from the
+  project's commands" true. The parse is `latency-apdex.sh`'s (§ 35): fences tracked everywhere,
+  lines that are blank, a `#` comment or a `[placeholder]` left out, except that a placeholder is
+  a `[` with no space after it, so a `[ -f x ] && ...` test line is kept (latency's parse drops it;
+  a latency command is one line and rarely starts with one, a suite command may).
+- **My call; flagged. No fallback.** Step 7 falls back to discovering a command from
+  `package.json`, `pyproject.toml` and the like when `standards.md` records none; that is a
+  session's judgement. The script does not guess: no `standards.md`, or a Full Suite block still
+  at its placeholder, reads `not covered`, naming where the command goes.
+- **My call; flagged. The command runs as one `bash -e -c` script, from the repo root, with no
+  input.** A two-line command stops at its first failing line, as it does in the per-pr job's
+  run step: GitHub's default shell on Linux is `bash -e {0}`
+  ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax),
+  `defaults.run.shell`).
+- **My call; flagged. Any non-zero exit code is a fail.** Runs that exit 1, 1, 2, 1, 1 all failed,
+  so they read 0. Comparing the codes themselves would count a runner's two ways of reporting
+  failure as a flake.
+- **My call; flagged. A per-run timeout of 1800 seconds, `--timeout` to change it.** A run that
+  does not finish is stopped with everything it started (its own process group, as
+  `latency-apdex.sh` does), no further run is made, and the reading is `not covered — run <n> of 5
+  did not finish within <s>s`: a hung run is neither a pass nor a flake. Five runs at the limit
+  take 2.5 hours, inside the 6 hours a GitHub-hosted job may run ("Each job in a workflow can run
+  for up to 6 hours of execution time", [limits](https://docs.github.com/en/actions/reference/limits)).
+  The generated step passes no `--timeout`. `--timeout` is not an override: it changes no
+  verdict, only how long a run may take before it is not covered.
+- **My call; flagged. Exit 126 or 127 is `not covered`.** Those are the shell's "cannot execute"
+  and "command not found". A command that cannot run on the runner would otherwise read as five
+  failures, 0, a pass. The run's last output line is printed beside it.
+- **My call; flagged. The suite's own output is never printed whole.** Each run's output goes to
+  a temporary file; after a failed run the script prints only its last line, prefixed
+  `run <n> of 5: last line:`. So no line the suite prints can pass for the evidence line
+  `readings-record.sh` looks for (it refuses an id with two lines).
+- **The evidence line and exit codes copy `dependency-audit.sh` (§ 38).**
+  `flake-detection | <mode> | scripts/flake-scan.sh | <measured> | <threshold> | <result>`, the
+  last line printed; `readings-record.sh` stores it unchanged. Off reads `not covered — off by
+  default` (or `off in quality.md`) and n/a `skipped — <reason>`, and nothing runs. Exit 0 a pass
+  (or off or n/a), 1 a fail, 2 on and not covered, or a usage error.
+- **The nightly workflow.** `scheduled_runner` in `scripts/quality-ci.sh` names
+  `scripts/flake-scan.sh` for `flake-detection`. It needs no setup step of its own, so the step is
+  `bash ../.sparkle-plugin/scripts/flake-scan.sh . > ../flake-scan.out || true`, then the record
+  step reads `--from ../flake-scan.out`. With supply-chain on too, one nightly file runs both
+  scripts and records both. QC1 and QC11 are unchanged and pass over it.
+- **`stale_after`.** Nightly is `2 days` (§ 46), the same for every nightly dimension; Q10 is
+  unchanged. As § 46 counts it, a reading taken on the 5th still counts on the 7th and is stale on
+  the 8th.
+- **`--propose` still does not recommend it.** Its rule (§ 31) wants a checker, a unit and a
+  `per-phase` cadence; flake-detection is nightly, so it is listed under "Not yet checkable", as
+  supply-chain is. Nothing in `quality-topology-check.sh` changed. QT11 now lets a project
+  `enforce` it once the generated nightly file runs it and `--check` passes; before that it is
+  refused, as § 46 says.
+
+**Not done; flagged.** The nightly runner has no install step. The per-pr file runs `--setup`
+(`npm ci` and the like) before the tests; the scheduled file cannot (the same QC11 reason), and
+no section of `standards.md` or `technology.md` records an install command for a script to read.
+A Full Suite command that needs dependencies installed first therefore fails all 5 runs on a
+fresh runner and reads 0, with the red-suite line saying to check the command installs what it
+needs. `dotnet test` restores its own packages; `npm test`, `bun test` and `pytest` do not. The
+fix is a recorded install command both the per-pr `--setup` and the nightly step read, which is
+a decision for Marc, not made here. Also not built: § 8's GitHub issue per failing scheduled
+dimension (§ 46 left it too), and naming which test flaked.
+
+**Tests and mutants.** `tests/scripts/flake-scan.test.sh` (a fake suite that exits by a counter
+file: 5/0, 0/5, 4/1, 1/4, 3/2, 2/3, mixed non-zero codes, the threshold override, a hung run, a
+missing and an unexecutable command, no `standards.md`, the placeholder, a two-line command, the
+evidence line `readings-record.sh` parses, the registry row, QT11 and `--propose`);
+`tests/scripts/quality-ci.test.sh` (the nightly file's step and record line, no setup step, the
+per-pr file, `--check`, QC11 over an edited step, both scripts in one file, QT11 with the file).
+`tests/mutants/flake-detection.tsv` breaks each rule.

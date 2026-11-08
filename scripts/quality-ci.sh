@@ -41,7 +41,8 @@
 # The scheduled files (Wave 3b item 1b, § 46). For each of nightly and weekly, when an enforce
 # or advise dimension at that effective cadence has a script that reads it on a schedule (the
 # table in scheduled_runner below; today scripts/dependency-audit.sh, for supply-chain and
-# tech-debt-freshness), sparkle-quality-<cadence>.yml: on a cron schedule and by hand, one job
+# tech-debt-freshness, and scripts/flake-scan.sh, for flake-detection, § 51),
+# sparkle-quality-<cadence>.yml: on a cron schedule and by hand, one job
 # that checks the project out into project/, Sparkle at the same pin, runs each script, then
 # scripts/readings-record.sh, which appends the run's readings to the sparkle-readings branch
 # and pushes it. Its one permission is contents: write. A scheduled file no dimension needs any
@@ -192,10 +193,13 @@ SCHED_CADENCES=(nightly weekly)
 
 # scheduled_runner <id> -- the script that reads <id> on a schedule, or nothing. The one table
 # of what can run unattended: a script that needs no task and no phase. A dimension it does not
-# name stays "not covered" in the per-pr file.
+# name stays "not covered" in the per-pr file. flake-scan.sh reads the Full Suite command from
+# the checkout's own .sparkle/standards.md when it runs, so nothing in the scheduled file comes
+# from the project's commands and QC11 can still compare the whole body (§ 51).
 scheduled_runner() {
   case "$1" in
     supply-chain|tech-debt-freshness) printf 'scripts/dependency-audit.sh\n' ;;
+    flake-detection) printf 'scripts/flake-scan.sh\n' ;;
   esac
 }
 
