@@ -245,6 +245,31 @@ record § 67.
 - **`llm-security`'s registry entry names both standards.** `asks` and `default_standard` in
   `context/quality-registry.yaml` now include the OWASP Top 10 for Agentic Applications 2026; the
   lens's heading and report title say the same. No dimension, checker or target changes.
+The `code-security` lens now checks the OWASP Top 10:2025 as well as ASVS 5.0.0. Every one of the
+ten categories has a verdict in the lens (covered, partly covered, or not checked, with the
+reason), and 36 new checklist rows cover what a diff can show for the ones ASVS-tagged rows had
+missed: object-level access, forgery and CORS, cookie flags and headers, random sources and
+cipher modes, login throttling and token checks, unsafe deserialization and mass assignment,
+security events in logs, and failing closed. Design record § 68.
+
+### Added
+
+- **The OWASP Top 10:2025 in `code-security`** (`context/lenses/code-security.md`). A second
+  named standard beside ASVS 5.0.0, which stays pinned. A new `### 7.` holds 36 rows, each tagged
+  with its Top 10 id and its ASVS 5.0.0 requirement and level (`[A05:2025; 1.2.6 L2]`), or
+  `Sparkle` where ASVS has no match. A table at the end maps all ten categories: a verdict, the
+  rows that check it, and what is owned by another lens or dimension (`api-security`,
+  `observability`, `fault-tolerance`, `supply-chain`, `scripts/dependency-audit.sh`) or cannot be
+  read from a diff. A06 Insecure Design is stated as not checked, with the reason.
+- `tests/quality/web-top10-rows.test.sh`: each category has its row, linked to its official page,
+  with every cell filled and a verdict from the set; every lens, API row and script a row names
+  exists; every § 7 row cites a source. `tests/mutants/web-top10.tsv` breaks each of those.
+
+### Changed
+
+- `context/quality-registry.yaml`: the `code-security` entry's `default_standard` names the
+  Top 10:2025 beside ASVS 5.0.0, and the pinned-standards comment lists it with its link.
+- The lens's dependency-audit tag reads `[A03:2025; 15.2.1 L1]`.
 
 ## [19.26.0] - 2026-11-08
 

@@ -3508,6 +3508,10 @@ Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` caden
       19.26.0 (§ 61). Still to do: Phase 82's citation staleness check runs over the project's
       docs, and API spec against code (Phase 91). Each gets its own checker when its phase lands.
       Sparkle's own docs are Phase 94.
+- [ ] **OWASP Top 10:2025 A06, Insecure Design: decide whether a step asks for a threat model.**
+      `code-security` maps all ten categories (19.27.0, § 68) and marks A06 "not checked": it
+      needs the design, not a diff, and no Sparkle step asks for a threat model. Decide whether
+      `/sparkle:design` or the spec task should; the lens's A06 verdict changes with the answer.
 - [ ] **UI Core Web Vitals.** Measured wherever Wave 0 settled the NFR record's D1 and D2 (the gap
       ordering and the release rollup shipped in 19.26.0: §§ 63, 60).
 - [ ] **Parked: the attestation record (moved from Wave 3c, 2026-11-05).** Who attested a

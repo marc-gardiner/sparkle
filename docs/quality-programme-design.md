@@ -85,6 +85,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 65 | The fixture agent app (Wave 4, 2026-11-08, 19.27.0) | `benchmark/fixtures/agent-app/`: a two-node LangGraph agent with one `interrupt()` before its side-effecting tool, a fake model and no network; an eval command over ten recorded cases that reads 0.9 (and a variant that prints a malformed line); two one-defect variants for the `llm-security` lens (LLM06, LLM10). Sparkle's tests and CI never install langgraph (§ 65) |
 | 66 | Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0) | A spike on a Bun project found cdxgen 12.9.1 (`-t bun`, `FETCH_LICENSE=true`) lists every package in `bun.lock`, nested ones too, with purls and licences, valid CycloneDX 1.6, read from the lockfile alone. `sbom-init.md`'s Bun row has the pinned command; `bun.lockb` stays not covered; a folder at or below a `bun.lock` gets no Node SBOM (§ 66) |
 | 67 | The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0) | The ten risks, read from the PDF, mapped to the LLM rows: one missing, nine partly covered. Seven new rows (ASI03, ASI05 to ASI10) and four sharpened LLM rows; no new script, report key or dimension |
+| 68 | The OWASP Top 10:2025 in `code-security` (Wave 4, 2026-11-08, 19.27.0) | The lens pins ASVS 5.0.0 and now names the Top 10:2025 (the edition the official site serves as current) as a second standard: 36 new checklist rows tagged with both ids, and a table giving each of the ten categories a verdict (six covered, three partly covered, A06 Insecure Design not checked, with its reason) and naming what other lenses own. The registry names it too (§ 68) |
 
 ---
 
@@ -5488,3 +5489,84 @@ Appendix C (a map from the OWASP Non-Human Identities Top 10) were read but not 
 above is made from each risk's mitigations, and the appendices cross-reference ids, not controls.
 Appendix B (CycloneDX and the AI-BOM) says nothing a check could read. AIVSS, the Threats and
 Mitigations guide and the NHI Top 10 are not pinned.
+## 68. The OWASP Top 10:2025 in `code-security` (Wave 4, 2026-11-08, 19.27.0)
+
+Marc added this item on 2026-11-08: `code-security` pinned OWASP ASVS 5.0.0 and never cited the
+OWASP Top 10 for web applications, while the API Security Top 10 (2023) and the LLM Top 10 (2025)
+each had a row-by-row table in `context/api-rest-requirements.md`, `api-graphql-requirements.md`
+and `api-llm-requirements.md`. This closes the gap the same way.
+
+**The edition.** The 2025 edition. `https://owasp.org/Top10/` redirects (308) to
+`https://top10.owasp.org/`, which redirects to [`https://top10.owasp.org/2025/`](https://top10.owasp.org/2025/)
+and says "This is the **2025** version of the OWASP Top 10"; its introduction calls it "the 8th
+installment". None of the pages fetched says "final" or "release candidate", and the project's
+GitHub releases page lists no releases ("There aren't any releases here"). **My call; flagged.**
+I took the official site's own choice of 2025 as the edition it serves as current to be the answer
+to "is it final", and not 2021. If OWASP later labels 2025 a release candidate, the pin is one
+edit away. Fetched 2026-11-08: the home page, the introduction, and all ten category pages (each
+page's description, its "How to Prevent" advice and its mapped CWEs). The fetch tool summarised
+long sections instead of quoting them, so the CWE numbers and the prevention advice were read from
+those summaries, and the wording in the lens is Sparkle's own.
+
+**Licence.** The site's footer says "This work is licensed under a Creative Commons Attribution
+3.0 Unported License", not CC BY-SA 4.0 as the brief for this item said. **My call; flagged.**
+Either way the rows are in Sparkle's own words: only ids, category names and CWE numbers are
+copied, and the edition and its link are cited in the lens and the registry.
+
+**The ten categories** (ids and names as the category pages give them; A09's name is spelled with
+"&" on its page and "and" in its URL):
+
+| ID | Category | Before | After | Where |
+|----|----------|--------|-------|-------|
+| A01:2025 | Broken Access Control | partly: server-side permission check, least privilege, path traversal | covered | Added: object ownership (8.2.2), deny by default (8.2.1), forgery defence (3.5.3), redirect allowlist (3.7.2), CORS (3.4.2), server-side fetch allowlist (1.3.6; CWE-918 sits in this category now). API routes: `api-security` API1/API5/API7 |
+| A02:2025 | Security Misconfiguration | partly: § 6 configuration, stack traces, TLS verification | covered | Added: default accounts (6.3.2), debug and test code (13.4.2), cookie flags (3.3.1, 3.3.2, 3.3.4), browser security headers (3.4.1, 3.4.3, 3.4.4), XML entities (1.5.1). API8 by `api-security` |
+| A03:2025 | Software Supply Chain Failures | partly: the dependency audit (known vulnerabilities only) | partly covered | Added: source registry and lock file (15.2.4), CI and build file edits (`Sparkle`; ASVS has nothing). Known-vulnerable packages: `supply-chain` and `scripts/dependency-audit.sh`. SBOM, build-system access, staged roll-out are process, not diff |
+| A04:2025 | Cryptographic Failures | partly: HTTPS, encryption at rest, deprecated algorithms | covered | Added: CSPRNG (11.5.1), no ECB and authenticated encryption (11.3.1-11.3.3), fresh IV or nonce (11.3.4), TLS 1.2 floor (12.1.1), slow salted password hash (11.4.2) |
+| A05:2025 | Injection | partly: SQL, command, XSS, path | covered | Added: LDAP, XPath, NoSQL, template and expression injection (1.2.4, 1.2.6, 1.2.7, 1.3.7), names taken from input (reflection; 1.3.2), header and redirect line breaks (1.2.1) |
+| A06:2025 | Insecure Design | missing | not checked | The category is control design, threat models and secure design patterns: it needs the design, not a diff, and Sparkle has no step that asks for a threat model. Two of its mapped weaknesses a diff does show, so two rows: uploads (CWE-434; 5.2.1, 5.2.2, 5.3.1) and abuse of costly functions (CWE-799; 2.4.1). Client-side enforcement (CWE-602) is the existing server-side permission row |
+| A07:2025 | Authentication Failures | partly: libraries, sessions, hard-coded secrets | partly covered | Added: attempt limits (6.3.1), no account enumeration (6.3.8), new session on login and server-side logout (7.2.4, 7.4.1), signed-token checks (9.1.1, 9.1.2, 9.2.1, 9.2.3), password rules (6.2.1, 6.2.4). Whether MFA is offered and how recovery works are product decisions. API2 by `api-security` |
+| A08:2025 | Software or Data Integrity Failures | missing | covered | Added: unsafe deserialization (1.5.2), verified downloads and updates (`Sparkle`), integrity attributes on third-party scripts (3.6.1), mass assignment (15.3.3; API3 by `api-security`) |
+| A09:2025 | Security Logging & Alerting Failures | partly: no sensitive data in logs | partly covered | Added: security events logged (16.3.1-16.3.3), log injection (16.4.1). Logger mechanics: `observability`. Alert thresholds, retention, tamper protection, playbooks: operations, not diff |
+| A10:2025 | Mishandling of Exceptional Conditions | partly: error messages; the rest is `fault-tolerance` | covered | Added: security checks fail closed (16.5.3), multi-step writes are one transaction (2.3.3). Caught, handled and swallowed errors: `fault-tolerance` |
+
+**What changed in the files.** `context/lenses/code-security.md` has a "Standards" paragraph in its
+header naming the Top 10:2025, its link and the check date beside ASVS 5.0.0; a `### 7.` section
+of 36 checklist rows in the existing `□ ... [tag]` format; and an `## OWASP Top 10:2025` table at
+the end of the checklist holding the mapping above (ID linked to the official page, verdict, the
+rows that check it, and what is owned elsewhere or not checkable). A tag that opens with a Top 10
+id (`[A05:2025; 1.2.6 L2]`) names the category and the ASVS requirement with its level; every ASVS
+number was read from the text at the `v5.0.0_release` tag, level included, and a row ASVS has no
+match for says `Sparkle`. `context/quality-registry.yaml`'s `code-security` `default_standard`
+now ends "; and OWASP Top 10:2025", and the pinned-standards comment lists the edition with its
+link. `quality-registry-check.sh` passes (53 dimensions). The Top 10 is a second named standard:
+ASVS stays the pinned one that sets the level.
+
+Further calls:
+
+- **Verdicts are three: covered, partly covered, not checked. My call; flagged.** "Covered"
+  counts the lens together with the lenses and dimensions that own the rest (A10 with
+  `fault-tolerance`), and says so in the last column; "partly covered" is used only where a part
+  is really left out (A03, A07, A09).
+- **A06 is "not checked" yet has two rows. My call; flagged.** The verdict is for the category
+  itself, which a diff cannot show. The two rows are mapped weaknesses that are concrete, so
+  dropping them would leave a known gap in its CWE list.
+- **CORS is tagged A01 and A02 on one row.** Both category pages list it (A01 in its description,
+  A02 through CWE-942).
+- **Rows in the existing sections were not retagged.** §§ 1-6 keep their ASVS-only tags; the
+  table's "Checked by" column names them. Only the dependency-audit line gained `A03:2025`.
+- **No new report line.** A finding quotes the Top 10 id in its text; the report template, the
+  `Lens results:` value and `standards-report-check.sh` are unchanged.
+
+**Left open.** No step in Sparkle asks for a threat model, so A06 stays "not checked". Whether the
+design task (`/sparkle:design`) or the spec task should ask for one is Marc's decision;
+ROADMAP.md carries it as one line under Wave 4.
+
+**Tested.** `tests/quality/web-top10-rows.test.sh`: the five-cell shape; for each of the ten, its
+row, its link to its own category page, every cell filled, a verdict from the set; every `API`
+row, lens id and script a row names exists; each category is tagged on a § 7 row or, when not
+checked, gives a reason; every § 7 row ends in a tag naming a Top 10 id and an ASVS requirement
+with level or `Sparkle`; the original ASVS rows remain; the header and the registry name the
+edition. Eleven controls break a copy of the lens and prove each check fails.
+`tests/mutants/web-top10.tsv` breaks the lens and the registry in 13 places. The tag half of a
+category's check has a control but no mutant row: each category has two or more tagged rows, so
+no single edit can untag one.
