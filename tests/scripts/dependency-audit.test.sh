@@ -14,6 +14,11 @@
 # sample on https://google.github.io/osv-scanner/output/: results[].source, then
 # results[].packages[] with package {name, version, ecosystem} and groups[] {ids, aliases,
 # max_severity}.
+#
+# The debt trend (§ 52), tech-debt-freshness's second half, runs scripts/structure-scan.sh for
+# real and reads real sparkle-readings branches: a bare origin whose branch the real record step
+# (scripts/readings-record.sh) wrote, or a local branch when there is no origin. Every date comes
+# from --as-of; nothing reads the clock.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -106,6 +111,57 @@ dd() {
 }
 
 run_audit() { OUTPUT=$(PATH="$STUB:$PATH" bash "$AUDIT" "$@" 2>&1); STATUS=$?; }
+
+REC="$REPO_ROOT/scripts/readings-record.sh"
+AS_OF=2026-11-08
+TD_PASS='tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 0 | 0 | pass'
+
+# writer -- R gets a bare origin (once), and WR a second clone of it that past nights' record
+# steps ran in. R itself never fetches the readings branch, as a CI checkout of one commit does
+# not have it: the audit must fetch it.
+writer() {
+  local o
+  if ! git -C "$R" remote get-url origin > /dev/null 2>&1; then
+    o=$(mktemp -d "$TEST_TMP/origin.XXXXXX"); git init -q --bare "$o"
+    git -C "$o" symbolic-ref HEAD refs/heads/main
+    git -C "$R" remote add origin "$o"
+    git -C "$R" push -q origin HEAD:refs/heads/main
+    WR=$(mktemp -d "$TEST_TMP/writer.XXXXXX"); git clone -q "$o" "$WR"
+    git -C "$WR" config user.email "test@example.invalid"; git -C "$WR" config user.name "Sparkle Test"
+  fi
+}
+# rec_line <date> <run> <file> -- one past night's record step, in the writer clone.
+rec_line() {
+  writer
+  (cd "$WR" && bash "$REC" --date "$1" --run "$2" --from "$3" tech-debt-freshness > /dev/null 2>&1) \
+    || _no "the record step could not store the $1 reading"
+}
+# stored <date> <counts or -> [<date> <counts or ->...] -- origin's sparkle-readings branch gets
+# one tech-debt-freshness line per pair, written by the real record step; `-` records a line
+# with no counts (the shape before § 52).
+stored() {
+  local f
+  while [ $# -ge 2 ]; do
+    f=$(mktemp "$TEST_TMP/rec.XXXXXX")
+    { printf '%s\n' "$TD_PASS"; [ "$2" = - ] || printf 'tech-debt-freshness counts: %s\n' "$2"; } > "$f"
+    rec_line "$1" "r$1" "$f"
+    shift 2
+  done
+}
+
+# debt <todos> <large files> -- commits src/debt.ts with that many TODO lines, and that many
+# source files of 501 lines (one over structure-scan.sh's default limit of 500).
+debt() {
+  local i
+  mkdir -p "$R/src"
+  : > "$R/src/debt.ts"
+  for ((i = 0; i < $1; i++)); do printf '// TODO: item %s\n' "$i" >> "$R/src/debt.ts"; done
+  for ((i = 0; i < $2; i++)); do awk 'BEGIN { for (n = 0; n < 501; n++) print "export const x" n " = " n }' > "$R/src/big$i.ts"; done
+  git -C "$R" add -A && git -C "$R" commit -qm debt
+}
+
+# fresh_deps -- the deps half reads 0 behind: one npm package at deps.dev's default major.
+fresh_deps() { dd npm left-pad 1.3.0; osv "$R/bun.lock" "$(pkg npm left-pad 1.0.0)"; }
 
 # ---------------------------------------------------------------------------
 # Off by default: nothing runs, nothing leaves the machine
@@ -238,7 +294,8 @@ t "a .csproj with no packages.lock.json: supply-chain not covered with the fix; 
   git -C "$R" add -A && git -C "$R" commit -qm web
   dd npm left-pad 1.3.0
   osv "$R/bun.lock" "$(pkg npm left-pad 1.0.0)"
-  run_audit --quality "$Q" "$R"
+  stored 2026-10-01 debt=0
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
   expect_exit 2
   expect_out "supply-chain | advise | scripts/dependency-audit.sh | - | 0 | not covered — Api/Api.csproj has no packages.lock.json or packages.config beside it, so OSV-Scanner cannot read its packages: set <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile> in it, run dotnet restore and commit packages.lock.json"
   expect_out "not counted: Api/Api.csproj — no packages.lock.json or packages.config beside it"
@@ -287,7 +344,8 @@ t "freshness: a package a major version or more behind deps.dev's default counts
       "$(pkg NuGet Newtonsoft.Json 9.0.1)" "$(pkg NuGet Castle.Core 5.0.0.0)" \
       "$(pkg PyPI requests 2.31.0)" "$(pkg Go github.com/x/y v1.0.0)" "$(pkg PyPI flask 3.0.0)" \
       "$(pkg npm fromgit deadbeef)" "$(pkg npm private-pkg 1.0.0)"
-  run_audit --quality "$Q" "$R"
+  stored 2026-10-01 debt=0
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
   expect_exit 1
   expect_out "behind: npm left-pad@1.0.0 — deps.dev's default is 2.1.0, 1 major version(s) ahead"
   expect_out "behind: NuGet Newtonsoft.Json@9.0.1 — deps.dev's default is 13.0.3, 4 major version(s) ahead"
@@ -311,7 +369,8 @@ t "freshness: every checked package current: 0, pass, exit 0"
   mk_bun; mk_q off advise
   dd npm left-pad 1.3.0
   osv "$R/bun.lock" "$(pkg npm left-pad 1.0.0)"
-  run_audit --quality "$Q" "$R"
+  stored 2026-10-01 debt=0
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
   expect_exit 0
   expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 0 | 0 | pass"
 
@@ -337,6 +396,161 @@ t "freshness: nothing could be checked: not covered"
   expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | - | 0 | not covered — no package could be checked (2 not counted)"
 
 # ---------------------------------------------------------------------------
+# tech-debt-freshness's second half: the debt trend (§ 52), 30 days back from --as-of
+# ---------------------------------------------------------------------------
+
+t "trend: debt lower than the reading 31 days old: down, pass; the counts line carries both halves"
+  mk_bun; mk_q off advise; fresh_deps; debt 2 0
+  stored 2026-10-08 debt=5
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 0
+  expect_out "debt: 2 now — 2 TODO/FIXME/HACK/XXX marker(s), 0 source file(s) over 500 lines"
+  expect_out "debt: 5 on 2026-10-08 (run r2026-10-08), 31 day(s) before 2026-11-08 — down 3"
+  expect_out "tech-debt-freshness: 0 package(s) behind + 0 debt item(s) added = 0"
+  expect_out "tech-debt-freshness counts: debt=2 todo=2 large=0 behind=0"
+  expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 0 | 0 | pass"
+
+t "trend: debt equal to the reading 31 days old: unchanged, pass"
+  mk_bun; mk_q off advise; fresh_deps; debt 2 0
+  stored 2026-10-08 debt=2
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 0
+  expect_out "— unchanged"
+  expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 0 | 0 | pass"
+
+t "trend: debt higher (a TODO and a file over 500 lines added): deps fine + debt up is a miss"
+  mk_bun; mk_q off advise; fresh_deps; debt 2 1
+  stored 2026-10-08 debt=1
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 1
+  expect_out "debt: 3 now — 2 TODO/FIXME/HACK/XXX marker(s), 1 source file(s) over 500 lines"
+  expect_out "— up 2"
+  expect_out "tech-debt-freshness: 0 package(s) behind + 2 debt item(s) added = 2"
+  expect_out "tech-debt-freshness counts: debt=3 todo=2 large=1 behind=0"
+  expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 2 | 0 | fail"
+
+t "trend: deps behind + debt down is a miss too: shrinking debt does not offset a package behind"
+  mk_bun; mk_q off advise; debt 0 0
+  dd npm left-pad 2.1.0; osv "$R/bun.lock" "$(pkg npm left-pad 1.0.0)"
+  stored 2026-10-08 debt=4
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 1
+  expect_out "— down 4"
+  expect_out "tech-debt-freshness: 1 package(s) behind + 0 debt item(s) added = 1"
+  expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 1 | 0 | fail"
+
+t "trend: the only stored reading is 10 days old: not covered, never a pass; the count is still printed"
+  mk_bun; mk_q off advise; fresh_deps; debt 1 0
+  stored 2026-10-29 debt=9
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 2
+  expect_out "tech-debt-freshness counts: debt=1 todo=1 large=0 behind=0"
+  expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | - | 0 | not covered — debt trend: no stored reading with a debt count from 30 or more days before 2026-11-08"
+
+t "trend: exactly 30 days old is old enough (the boundary); 29 is not"
+  mk_bun; mk_q off advise; fresh_deps; debt 1 0
+  stored 2026-10-09 debt=1
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 0
+  expect_out "debt: 1 on 2026-10-09 (run r2026-10-09), 30 day(s) before 2026-11-08 — unchanged"
+  run_audit --quality "$Q" --as-of 2026-11-07 "$R"
+  expect_exit 2
+  expect_out "not covered — debt trend: no stored reading with a debt count from 30 or more days before 2026-11-07"
+
+t "trend: no readings at all (no origin, no branch): not covered"
+  mk_bun; mk_q off advise; fresh_deps
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 2
+  expect_out "not covered — debt trend: no sparkle-readings branch (and no origin remote)"
+  expect_out "tech-debt-freshness counts: debt=0 todo=0 large=0 behind=0"
+
+t "trend: an origin with no sparkle-readings branch yet: not covered"
+  mk_bun; mk_q off advise; fresh_deps
+  o=$(mktemp -d "$TEST_TMP/origin.XXXXXX"); git init -q --bare "$o"; git -C "$R" remote add origin "$o"
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 2
+  expect_out "not covered — debt trend: origin has no sparkle-readings branch yet"
+
+t "trend: an origin that cannot be reached: not covered, never the local copy"
+  mk_bun; mk_q off advise; fresh_deps
+  git -C "$R" update-ref refs/heads/sparkle-readings HEAD
+  git -C "$R" remote add origin "$TEST_TMP/no-such-origin"
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 2
+  expect_out "not covered — debt trend: cannot reach origin to read sparkle-readings"
+
+t "trend control: a newer reading inside the 30 days is not the one compared, nor an older one"
+  mk_bun; mk_q off advise; fresh_deps; debt 2 0
+  stored 2026-10-01 debt=9 2026-10-08 debt=2 2026-10-20 debt=0
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 0
+  expect_out "debt: 2 on 2026-10-08 (run r2026-10-08), 31 day(s) before 2026-11-08 — unchanged"
+  expect_no_out "2026-10-20 (run"
+  expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 0 | 0 | pass"
+
+t "trend: a line with no debt count is passed over; a not covered night's count still serves"
+  mk_bun; mk_q off advise; fresh_deps; debt 3 0
+  R_LINE='tech-debt-freshness | advise | scripts/lib/deps-dev.sh | - | 0 | not covered — deps.dev could not be reached'
+  f=$(mktemp "$TEST_TMP/rec.XXXXXX"); printf '%s\ntech-debt-freshness counts: debt=3 todo=3 large=0\n' "$R_LINE" > "$f"
+  rec_line 2026-10-05 nc1 "$f"
+  stored 2026-10-08 -
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 0
+  expect_out "debt: 3 on 2026-10-05 (run nc1), 34 day(s) before 2026-11-08 — unchanged"
+
+t "trend: a line on the branch that cannot be read: not covered, naming the line (local branch, no origin)"
+  mk_bun; mk_q off advise; fresh_deps
+  head_r=$(git -C "$R" rev-parse HEAD)
+  blob=$(printf '2026-10-01\tr1\t%s\t%s\tdebt=07\n' "$head_r" "$TD_PASS" | git -C "$R" hash-object -w --stdin)
+  tree=$(printf '100644 blob %s\ttech-debt-freshness.tsv\n' "$blob" | git -C "$R" mktree)
+  tree=$(printf '040000 tree %s\treadings\n' "$tree" | git -C "$R" mktree)
+  git -C "$R" update-ref refs/heads/sparkle-readings "$(git -C "$R" commit-tree "$tree" -m bad)"
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 2
+  expect_out "not covered — debt trend: sparkle-readings:readings/tech-debt-freshness.tsv line 1 cannot be read: counts 'debt=07' are not"
+  blob=$(printf '2026-10-01\tr1\t%s\t%s\tdebt=0\n' "$head_r" "$TD_PASS" | git -C "$R" hash-object -w --stdin)
+  tree=$(printf '100644 blob %s\ttech-debt-freshness.tsv\n' "$blob" | git -C "$R" mktree)
+  tree=$(printf '040000 tree %s\treadings\n' "$tree" | git -C "$R" mktree)
+  git -C "$R" update-ref refs/heads/sparkle-readings "$(git -C "$R" commit-tree "$tree" -m good)"
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 0
+  expect_out "debt: 0 on 2026-10-01 (run r1), 38 day(s) before 2026-11-08 — unchanged"
+
+t "trend: no --as-of: not covered (no clock is read); the count is still printed"
+  mk_bun; mk_q off advise; fresh_deps
+  stored 2026-10-01 debt=0
+  run_audit --quality "$Q" "$R"
+  expect_exit 2
+  expect_out "tech-debt-freshness counts: debt=0 todo=0 large=0 behind=0"
+  expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | - | 0 | not covered — debt trend: no --as-of date"
+
+t "trend: both halves not covered name both reasons; a night OSV-Scanner fails still counts the debt"
+  mk_bun; mk_q off advise; debt 1 0
+  osv_raw ''
+  OSV_RC=127 OSV_ERR="database down" run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  expect_exit 2
+  expect_out "tech-debt-freshness counts: debt=1 todo=1 large=0"
+  expect_no_out "behind="
+  expect_out "not covered — osv-scanner exited 127: database down; debt trend: no sparkle-readings branch"
+
+t "trend: a bad --as-of is a usage error"
+  mk_bun; mk_q off advise
+  run_audit --quality "$Q" --as-of 2026-02-30 "$R"
+  expect_exit 2
+  expect_out "--as-of '2026-02-30' is not a real date"
+
+t "record round trip: the audit's output, recorded, stores the counts after the evidence line"
+  mk_bun; mk_q off advise; fresh_deps; debt 2 0
+  stored 2026-10-08 debt=5
+  run_audit --quality "$Q" --as-of "$AS_OF" "$R"
+  printf '%s\n' "$OUTPUT" > "$TEST_TMP/audit.out"
+  OUTPUT=$(cd "$R" && bash "$REC" --date "$AS_OF" --run 9 --from "$TEST_TMP/audit.out" tech-debt-freshness 2>&1); STATUS=$?
+  expect_exit 0
+  git -C "$R" fetch -q origin
+  OUTPUT=$(git -C "$R" show "origin/sparkle-readings:readings/tech-debt-freshness.tsv" 2>&1 | tail -n 1)
+  expect_out "${TAB}tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 0 | 0 | pass${TAB}debt=2 todo=2 large=0 behind=0"
+
+# ---------------------------------------------------------------------------
 # Usage
 # ---------------------------------------------------------------------------
 
@@ -359,7 +573,7 @@ t "registry: the two checkers are listed and the registry check passes"
   d=$(mktemp -d "$TEST_TMP/noq.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$TOPO" --effective 2>&1)
   expect_out "supply-chain${TAB}off${TAB}default${TAB}0${TAB}scripts/dependency-audit.sh${TAB}off${TAB}nightly"
-  expect_out "tech-debt-freshness${TAB}off${TAB}default${TAB}0${TAB}scripts/lib/deps-dev.sh${TAB}off${TAB}nightly"
+  expect_out "tech-debt-freshness${TAB}off${TAB}default${TAB}0${TAB}scripts/lib/deps-dev.sh,scripts/lib/debt-trend.sh${TAB}off${TAB}nightly"
 
 t "QT11: a dimension the registry schedules cannot be enforced while its readings have no home; advise can"
   mk_q enforce enforce

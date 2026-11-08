@@ -211,10 +211,11 @@ sparkle/
 │   ├── adversarial-techniques.sh # which attacks Step 8b runs (mutation, edge-case, fault-injection, contract, characterization), from the diff and task file, with the reason for each
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task no-spec path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
-│   ├── scout-graph-check.sh     # G1…G16 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason, the project's quality.md passing its own check
-│   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
+│   ├── scout-graph-check.sh     # G1…G16 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason, origin/HEAD's quality.md passing its own check
+│   ├── scout-ready.sh           # the plan view: each task done (model, tokens; with --outcomes, what git recorded after it merged) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
+│   ├── outcome-git.sh           # the git outcome questions: was a closed task reverted, or its files fixed again, within --days N of its merge, judged --as-of <date>; scout-ready.sh --outcomes shows it (Phase 22)
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── sparkle-findings.sh      # what a task says about Sparkle itself, from records, stamped with the version; close commits it beside the close-out, sends nothing (Phase 55)
 │   ├── learned-rules-ratio.sh   # the close-out's learned-rules line: rules by kind, checks landed, rules retired for a check (Phase 88)
@@ -227,6 +228,7 @@ sparkle/
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
+│   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch (Phase 56a; nothing calls it until 56b)
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, and no agent .md in a subfolder; --map prints the capability map
 │   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
@@ -237,7 +239,8 @@ sparkle/
 │   ├── quality-registry-check.sh # Q1…Q10 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback; Q10 the stale_after block
 │   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: no nightly, weekly or release dimension enforced until Wave 3b item 1b stores its readings); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
 │   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: no nightly, weekly or release dimension enforced until Wave 3b item 1b stores its readings); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
-│   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default; prints evidence lines, stores nothing
+│   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default plus the debt added since the reading 30 days before --as-of (tech-debt-freshness's two halves, one line); prints evidence lines and a counts line, stores nothing
+│   ├── flake-scan.sh            # flake-detection (nightly, run by the generated nightly workflow): the Full Suite command from standards.md run 5 times; the reading is how many runs' exit codes disagreed with the rest; a hung run or a command that cannot run is not covered; prints an evidence line, stores nothing
 │   ├── latency-apdex.sh         # latency's reading: runs the command technology.md § Latency declares (300s timeout) on an API phase and scores its response times by Apdex 1.1; the verifier runs it at Step 7, quality-evidence.sh reads its record with --read
 │   ├── doc-accuracy.sh          # documentation-accuracy's reading: paths, links, anchors and package scripts a project's README, CONTRIBUTING and docs/ name that the change leaves unresolved; quality-evidence.sh runs it; URLs are not fetched
 │   ├── api-spec-lint.sh         # interoperability's reading: Spectral's error count over the project's OpenAPI documents, against its own .spectral.yaml, on an API phase; the verifier runs it at Step 7, quality-evidence.sh again at Step 10 (Phase 91)
@@ -259,9 +262,11 @@ sparkle/
 │   ├── lib/api-spec.sh          # finds OpenAPI documents by their root field (the probe's pattern), the ruleset, and the pinned Spectral and oasdiff versions; the two API scripts and quality-ci.sh share it
 │   ├── lib/licence.sh           # sbom-init.md's table of dependency files and their ecosystems, and the allow-list parser; licence-scan.sh and quality-topology-check.sh (QT9) share it
 │   ├── lib/apdex.sh             # reads Apdex's T (`T=<n>ms`) from latency's standard; latency-apdex.sh and quality-topology-check.sh (QT10) share it
-│   ├── lib/readings.sh          # the sparkle-readings line format, a date's day number, and the registry's stale_after block; readings-record.sh, quality-profile.sh and quality-registry-check.sh (Q10) share it
+│   ├── lib/readings.sh          # the sparkle-readings line format (and its optional counts field), a date's day number, and the registry's stale_after block; readings-record.sh, quality-profile.sh and quality-registry-check.sh (Q10) share it
 │   ├── lib/deps-dev.sh          # tech-debt-freshness's checker: deps.dev v3 GetPackage's default version, and the major-version comparison; dependency-audit.sh sources it
+│   ├── lib/debt-trend.sh        # tech-debt-freshness's second checker: structure-scan.sh's TODO markers plus files over the line limit, against the sparkle-readings reading from 30 or more days before --as-of (fetched from origin); dependency-audit.sh sources it
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
+│   ├── lib/rules-block.sh       # the rules block format and record, on lens-block.sh's hash; agent-rules-select.sh and dispatch-record.sh share it
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   ├── lib/task-records.sh      # a task's Trust Ledger, Guard & Recovery Log and fix-loop logs; capture-facts.sh and sparkle-findings.sh share it
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
@@ -272,6 +277,7 @@ sparkle/
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
+│   ├── learned-rules-guard.sh        # blocks a commit while a learned rule fails rules-safety-guard.sh (Phase 22)
 │   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses it carried (C6, C7 read it); keeps the standards report under .git/sparkle-reports/ (C8 checks it)
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
@@ -541,8 +547,8 @@ bash tests/run.sh commit-guard    # only files whose path matches the filter
 ```
 
 Same command CI runs (`.github/workflows/tests.yml`, `ubuntu-latest`). **On Windows, CI
-runs only a subset on each PR** (`.github/workflows/tests-windows.yml`: the harness, two
-hook test files, and the files that broke on Windows before); the whole suite runs there only when
+runs only a subset on each PR** (`.github/workflows/tests-windows.yml`: the harness, every
+hook test file, and the files that broke on Windows before); the whole suite runs there only when
 started by hand (`gh workflow run tests-windows.yml`). A Windows-only break outside the
 subset stays invisible until then — that is how 25 failures once accumulated unnoticed
 (`ROADMAP.md` Phase 54). The full suite is slow on Windows; use the filter argument

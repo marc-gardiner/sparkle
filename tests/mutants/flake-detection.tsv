@@ -1,0 +1,23 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 51): each break switches off one rule of flake detection: scripts/flake-scan.sh (modes, the Full Suite command and how it runs, the 5-run minority count, the threshold, the hung run and the command that cannot run), the registry entry, and the nightly runner in scripts/quality-ci.sh's scheduled_runner; the named test must go red.
+minority-is-fail-count	scripts/flake-scan.sh	M=$PASS; [ "$FAIL" -ge "$PASS" ] || M=$FAIL	M=$FAIL	tests/scripts/flake-scan
+minority-is-pass-count	scripts/flake-scan.sh	M=$PASS; [ "$FAIL" -ge "$PASS" ] || M=$FAIL	M=$PASS	tests/scripts/flake-scan
+threshold-ignored	scripts/flake-scan.sh	if [ "$M" -le "$THR" ]; then evidence "$M" pass 0	if [ "$M" -le 0 ]; then evidence "$M" pass 0	tests/scripts/flake-scan
+fail-is-not-pass	scripts/flake-scan.sh	if [ "$RC" -eq 0 ]; then	if [ "$RC" -ne 2 ]; then	tests/scripts/flake-scan
+red-suite-line-dropped	scripts/flake-scan.sh	[ "$FAIL" -ne "$FLAKE_RUNS" ] \	true \	tests/scripts/flake-scan
+hang-read-as-a-run	scripts/flake-scan.sh	[ ! -e "$flag" ] || uncovered "run $i of	true || uncovered "run $i of	tests/scripts/flake-scan
+no-watchdog	scripts/flake-scan.sh	( sleep "$TIMEOUT"; : > "$flag";	( sleep 100000; : > "$flag";	tests/scripts/flake-scan
+cannot-run-read-as-fail	scripts/flake-scan.sh	    126|127)	    999)	tests/scripts/flake-scan
+off-still-runs	scripts/flake-scan.sh	    evidence - "not covered — $why" 0 ;;	    : ;;	tests/scripts/flake-scan
+off-default-wording	scripts/flake-scan.sh	why="off by default"	why="off in quality.md"	tests/scripts/flake-scan
+na-still-runs	scripts/flake-scan.sh	evidence - "skipped — $why" 0 ;;	: ;;	tests/scripts/flake-scan
+placeholder-taken	scripts/flake-scan.sh	$0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/flake-scan
+test-line-dropped	scripts/flake-scan.sh	$0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/	$0 !~ /^[[:space:]]*(#|\[|$)/	tests/scripts/flake-scan
+any-block-taken	scripts/flake-scan.sh	inl = ($0 ~ /^#+ +Full Suite/)	inl = 1	tests/scripts/flake-scan
+no-standards-unnoticed	scripts/flake-scan.sh	[ -f "$STD" ] || uncovered	true || uncovered	tests/scripts/flake-scan
+not-errexit	scripts/flake-scan.sh	exec bash -e -c "$cmds"	exec bash -c "$cmds"	tests/scripts/flake-scan
+not-from-root	scripts/flake-scan.sh	(cd "$ROOT" && exec bash	(exec bash	tests/scripts/flake-scan
+suite-output-printed	scripts/flake-scan.sh	  run_once	  run_once; cat "$out"	tests/scripts/flake-scan
+timeout-unchecked	scripts/flake-scan.sh	[[ "$2" =~ ^[1-9][0-9]*$ ]] || die "--timeout	true || die "--timeout	tests/scripts/flake-scan
+registry-no-checker	context/quality-registry.yaml	    checker: [scripts/flake-scan.sh]	    checker: []	tests/scripts/flake-scan
+registry-standard-runs	context/quality-registry.yaml	Test Execution Strategy) run 5 times;	Test Execution Strategy) run 3 times;	tests/scripts/flake-scan
+ci-no-runner	scripts/quality-ci.sh	    flake-detection) printf 'scripts/flake-scan.sh\n' ;;	    flake-detection) ;;	tests/scripts/quality-ci.test

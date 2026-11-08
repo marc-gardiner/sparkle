@@ -19,9 +19,9 @@
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; seven (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
-# and tech-debt-freshness since § 38, and interoperability and api-compatibility since § 45)
-# name a checker, the rest have none yet.
+# `off`; eight (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
+# and tech-debt-freshness since § 38, interoperability and api-compatibility since § 45, and
+# flake-detection since § 51) name a checker, the rest have none yet.
 # latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
@@ -607,18 +607,21 @@ dimensions:
     threshold: "0"
     direction: lower
 
-  # Its first half only, "are dependencies current": the npm and NuGet packages OSV-Scanner
-  # lists that are a major version or more behind deps.dev's default version, asked by
-  # scripts/lib/deps-dev.sh through scripts/dependency-audit.sh (§ 38). "Is known debt
-  # shrinking" (a TODO/FIXME and oversized-file trend) is still ROADMAP.md Phase 87 Wave 3a's
-  # tech-debt trend item, and adds its own checker. Nightly, so QT11 refuses enforce, as above.
+  # Both halves, one line, from scripts/dependency-audit.sh's nightly run. "Are dependencies
+  # current": the npm and NuGet packages OSV-Scanner lists that are a major version or more
+  # behind deps.dev's default version, asked by scripts/lib/deps-dev.sh (§ 38). "Is known debt
+  # shrinking": scripts/structure-scan.sh's TODO_MARKERS plus LARGE_FILES, against the stored
+  # reading from 30 or more days before the run on the sparkle-readings branch, by
+  # scripts/lib/debt-trend.sh (§ 52). The measured value is the packages behind plus the debt
+  # items added, so with threshold 0 either half missing misses. Nightly, so QT11 allows enforce
+  # only beside the generated nightly workflow (§ 46).
   - id: tech-debt-freshness
     family: easy-to-change
     asks: "Are dependencies current, and is known debt shrinking?"
     applies_when: [always]
     evidence: tier0
-    checker: [scripts/lib/deps-dev.sh]
-    default_standard: "deps.dev API v3 GetPackage, npm and NuGet only: a package counts when its major version is below that of the version deps.dev marks isDefault"
+    checker: [scripts/lib/deps-dev.sh, scripts/lib/debt-trend.sh]
+    default_standard: "deps.dev API v3 GetPackage, npm and NuGet only: a package counts when its major version is below that of the version deps.dev marks isDefault; plus each debt item (structure-scan.sh's TODO/FIXME/HACK/XXX markers and source files over 500 lines) added since the newest stored reading 30 or more days old, none stored being not covered"
     default_mode: off
     cadence: nightly
     unit: count
@@ -682,18 +685,20 @@ dimensions:
     threshold: "0.8"
     direction: higher
 
+  # The whole suite, 5 runs, exit codes compared (docs/quality-programme-design.md § 51). The
+  # nightly workflow scripts/quality-ci.sh generates runs it; its readings go on sparkle-readings.
   - id: flake-detection
     family: evidence-quality
     asks: "Do the tests give the same answer on every run?"
     applies_when: [always]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/flake-scan.sh]
+    default_standard: "none — Sparkle's own rule: the Full Suite command (standards.md § Test Execution Strategy) run 5 times; the count of runs whose exit code (0 pass, any other fail) disagrees with the rest. It does not name the test that flaked, and 5 failures are a red suite, not a flake"
     default_mode: off
     cadence: nightly
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   # scripts/adversarial-techniques.sh chooses the techniques Step 8b runs (Wave 1a); the techniques
   # themselves run inside test-effectiveness's checker.

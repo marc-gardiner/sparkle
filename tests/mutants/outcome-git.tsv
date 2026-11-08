@@ -1,0 +1,24 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/outcome-git.sh and its column in scripts/scout-ready.sh (ROADMAP.md Phase 22; docs/quality-programme-design.md § 48).
+revert-window-ignored	scripts/outcome-git.sh	{ [ "$hday" -ge "$lday" ] && [ "$hday" -le "$last" ] && [ "$hday" -le "$ASOF_DAY" ]; } || continue	:	tests/scripts/outcome-git
+revert-after-as-of-seen	scripts/outcome-git.sh	&& [ "$hday" -le "$ASOF_DAY" ]; }	; }	tests/scripts/outcome-git
+revert-abbreviated-id-missed	scripts/outcome-git.sh	"$id"*)	"$id")	tests/scripts/outcome-git
+revert-of-merge-commit-missed	scripts/outcome-git.sh	commits=$(g rev-list "$landing" "^$p1")	commits=$(g rev-list --no-merges "$landing" "^$p1")	tests/scripts/outcome-git
+fix-type-any-prefix	scripts/outcome-git.sh	/^(hot)?fix(\([^)]*\))?!?:( |$)/	/^(hot)?fix/	tests/scripts/outcome-git
+fix-type-case-sensitive	scripts/outcome-git.sh	isfix = (tolower(subj) ~	isfix = (subj ~	tests/scripts/outcome-git
+fix-window-ignored	scripts/outcome-git.sh	d >= lday && d <= last && d <= asof	d <= asof	tests/scripts/outcome-git
+fix-on-any-file	scripts/outcome-git.sh	$0 != "" && ($0 in want) && !($0 in seen)	$0 != "" && !($0 in seen)	tests/scripts/outcome-git
+sparkle-files-counted	scripts/outcome-git.sh	files=$(g diff --name-only "$p1" "$landing" | grep -v '^\.sparkle/')	files=$(g diff --name-only "$p1" "$landing")	tests/scripts/outcome-git
+open-reads-clean	scripts/outcome-git.sh	elif [ "$ASOF_DAY" -lt "$last" ]; then	elif false; then	tests/scripts/outcome-git
+no-code-reads-clean	scripts/outcome-git.sh	if [ -z "$files" ]; then	if false; then	tests/scripts/outcome-git
+phase-closeout-is-a-task	scripts/outcome-git.sh	grep -vE -- '-phase[0-9]+$' | sort -u |	sort -u |	tests/scripts/outcome-git
+reverted-closeout-not-listed	scripts/outcome-git.sh	g log --first-parent --diff-filter=A --format= --name-only "$TIP" -- .sparkle/completed/ |	g ls-tree --name-only "$TIP" .sparkle/completed/ |	tests/scripts/outcome-git
+as-of-defaults-to-a-date	scripts/outcome-git.sh	[ -n "$ASOF" ] || die "--as-of <YYYY-MM-DD> is required	[ -n "$ASOF" ] || ASOF=2099-01-01; : || die "--as-of <YYYY-MM-DD> is required	tests/scripts/outcome-git
+full-run-prints-not-closed	scripts/outcome-git.sh	done | awk -F'\t' '$2 != "not-closed"'	done	tests/scripts/outcome-git
+plan-view-outcome-without-the-flag	scripts/scout-ready.sh	[ "$OUTCOMES" = 1 ] || { printf -- '-'; return; }	true || { printf -- '-'; return; }	tests/scripts/scout-ready
+plan-view-outcomes-without-as-of	scripts/scout-ready.sh	if [ "$OUTCOMES" = 1 ] && [ -z "$ASOF" ]; then die	if false; then die	tests/scripts/scout-ready
+plan-view-as-of-without-outcomes	scripts/scout-ready.sh	if [ "$OUTCOMES" = 0 ] && [ -n "$ASOF" ]; then die	if false; then die	tests/scripts/scout-ready
+plan-view-refused-date-ignored	scripts/scout-ready.sh	|| die "$(printf '%s\n' "$og_out" | tail -n 1)"	|| true	tests/scripts/scout-ready
+plan-view-full-run-dropped	scripts/scout-ready.sh	[ -n "$o_slug" ] && [ -n "$o_res" ] && OUTCOME[$o_slug]="$o_res — $o_det"	:	tests/scripts/scout-ready
+plan-view-done-row-never-filled	scripts/scout-ready.sh	"$(usage_of "$s")" "$dropped" "$outcome"	"$(usage_of "$s")" "$dropped" "-"	tests/scripts/scout-ready
+plan-view-reverted-ready-row-blank	scripts/scout-ready.sh	ready\t%s\t-\t-\t-\t-\t-\t-\t%s\t-\t%s\n' "$s" "$entry" "$dropped" "$outcome"	ready\t%s\t-\t-\t-\t-\t-\t-\t%s\t-\t-\n' "$s" "$entry" "$dropped"	tests/scripts/scout-ready
+plan-view-no-per-slug-fallback	scripts/scout-ready.sh	[ "${2:-}" = "done" ] || { printf -- '-'; return; }	printf -- '-'; return	tests/scripts/scout-ready

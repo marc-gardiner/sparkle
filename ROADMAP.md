@@ -601,24 +601,22 @@ rest of this phase, because they generate the outcome labels the rest of it corr
 against.
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
-- [ ] Re-base `evidence_count` on outcomes (the git outcome questions below) rather than on the reflecting agent's self-report.
+- [ ] Re-base `evidence_count` on outcomes (the git outcome questions, which `scripts/outcome-git.sh` answers since 19.24.0) rather than on the reflecting agent's self-report.
       **Accepted 2026-11-07** (a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 2): rank each learned rule on what happened to the tasks it was
       actually handed to — reverted, hotfixed, or the same files fixed again within N days — not on how often a
       reflection mentions it. `commands/close.md` § Extract Learnings still adds 1 when the model judges a lesson
       "confirms an existing rule", and § Promote Validated Rules promotes at 3. Needs Phase 56's rule log (which
       rules went to which task) and a real project's history (Phase 15).
-- [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/close.md` § Rule extraction runs it *after* the rules are written).
 
 The cheapest reality is what the system already generates and discards. Ranked:
 
 | | Source | Cost | Why |
 |---|---|---|---|
 | 1 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
-| 2 | **Post-merge git archaeology** | ~zero | Git already knows |
+| 2 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.24.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
 | 3 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
 | 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
 
-- [ ] **Ask git the outcome questions.** Sparkle already treats git as its database and never queries outcomes: was the commit reverted, hotfixed, or were the same files re-touched by a fix commit within N days? One `git log`, no new infrastructure, and a usable proxy for "we got it wrong."
 - [ ] **Close the observability loop.** The task file already carries the Observable Location. Something must come back *later* and check whether the expected signal appeared — `/sparkle:reflect` runs before merge and deploy, so production data does not exist yet. This needs a deferred check (`/sparkle:outcome <slug>` or a scheduled sweep), not a tweak to reflect.
 - [ ] **Make the ratio visible.** Each gate records an `evidence:` class alongside its verdict; `/sparkle:doctor` reports the run's grounding ratio; a task completing with zero grounded gates outside the test loop is flagged. A metric only changes behaviour when it is shown.
 
@@ -1888,6 +1886,14 @@ the signal is ambiguous.
       dispatch (`scripts/quality-lenses.sh --inject`), and `hooks/dispatch-record.sh` logs each
       rule's name and hash with the dispatch. Pasting matters: on the fixture, 2 of 8 standards
       dispatches read every lens they were only told to load (above).
+      **56a is built (19.24.0):** `scripts/agent-rules-select.sh` picks the rules (by glob, path
+      and the task's topics, from `.sparkle/agent-rules-index.md`, refusing a missing or stale
+      index) and `--inject` prints them in a hashed block; `hooks/dispatch-record.sh` logs that
+      block as a `rules=` field. **Left, as 56b:** paste the selector's `--inject` output into
+      every dispatch that loads rules today (the agents' "Agent Rules" sections and the commands
+      and context files that dispatch them), take the rule-loading steps out of the agents, and
+      add a commit-guard check, like C7 for the lenses, that refuses a commit whose dispatches did
+      not carry every selected rule at its file's hash.
 
 Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23**
 (`build-code-reviewer-agent` independence, severity fast-path) and **Phase 45** (the missing
@@ -3451,31 +3457,11 @@ row.
 project run shows which Wave 3 checkers matter, and gives Wave 1b's exit check the API and UI work
 it needs.
 
-### Wave 3a — New checkers
+### Wave 3a — New checkers: done (19.24.0, 2026-11-08)
 
-Precondition: Wave 2.
-
-- [ ] **Flake detection (was Phase 63).** `nightly`, because it re-runs the suite many times. It
-      sits beside `build-verifier-agent` or in a script gate, not in the adversarial agent. Its
-      other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). Wave 3b item
-      1b is done (19.23.0, § 46), so it is next (order agreed 2026-11-06: the dependency audit,
-      then 1b, then flake detection): its runner goes in `scripts/quality-ci.sh`'s
-      `scheduled_runner`, and its readings on the `sparkle-readings` branch.
-- [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
-      shrinking": the TODO/FIXME count and the files over the size limit, read as a trend. Its
-      first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`
-      (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
-      dimension's checker today; the trend adds its own. A nightly reading has a home since
-      19.23.0 (§ 46), the `sparkle-readings` branch.
-- [ ] **Scout's G16 still reads `quality.md` from the working tree.** `scripts/scout-graph-check.sh`
-      G16 checks `<root>/.sparkle/quality.md`, so a task branch that switches a dimension off in
-      its own copy is checked against that copy. Same hole as the budget, another file
-      (`docs/quality-programme-design.md` § 39 "Not fixed here"); read it from `origin/HEAD` the
-      same way (Marc, 2026-11-07).
-- [ ] **The evidence line names the ecosystems a full read covered.** A partial read already
-      names each ecosystem read and not read; a full read's line is the bare count, because
-      `scripts/quality-evidence.sh` reads a count line only in its exact form (§ 43). Let it read
-      `licence: <N> violation(s) among <M> component(s) — read: <ecosystems>` and carry the list.
+Flake detection and the tech-debt trend read nightly; Scout's G16 checks the default branch's
+`quality.md`; a full licence read names its ecosystems. See `CHANGELOG.md` 19.24.0 and design
+record §§ 49-52.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 
@@ -3964,22 +3950,11 @@ key `sparkle_exists`. See `CHANGELOG.md` 18.1.0.
 
 ---
 
-## Phase 104 — Windows in CI: confirm the first runs
+## Phase 104 — Windows in CI: done (CI only, 2026-11-07 to 2026-11-08)
 
-`.github/workflows/tests-windows.yml` runs a subset of the suite on `windows-latest` on every
-PR, and the whole suite in four shards when started by hand; see `CHANGELOG.md` [Unreleased].
-The subset passed locally under Git Bash, but GitHub's image is not a developer's machine.
-
-- [ ] **Watch the first Windows runs, and keep the job green or out.** The PR that adds the
-      workflow runs the subset for the first time; once it is merged, start the full run once
-      (`gh workflow run tests-windows.yml`, which only works from the default branch). A break
-      the runner shows that local Git Bash did not (its own `jq`, Python or temp-folder path
-      are the likely suspects) is fixed in the script or the test. If one cannot be fixed quickly,
-      take that file out of the subset with a comment saying why, rather than leave the job
-      red: a CI job people learn to ignore is worse than none. The full run's timings then
-      say whether `secrets-scan-guard` and `dispatch-record` (not timed on Windows yet) fit
-      in the subset; `protected-branch-guard` ran over 10 minutes locally and does not. Then
-      fold this phase into a one-line summary.
+`.github/workflows/tests-windows.yml` runs the harness, every hook test file, the files that broke
+on Windows before and pytest on every PR, and the whole suite in four shards by hand. Its first
+subset runs and its first full run all passed; see `CHANGELOG.md` [Unreleased].
 
 ---
 

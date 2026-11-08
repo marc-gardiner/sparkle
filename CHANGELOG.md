@@ -58,6 +58,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every hook test now runs on Windows on each pull request.** The first full Windows run
+  (2026-11-08, run 42479539292) passed in all four shards, 17 to 28 minutes each, against the
+  3 hours the suite takes on a developer's machine. It timed the three hook test files the subset
+  had left out: `dispatch-record` 0.9 minutes, `secrets-scan-guard` 1.6 and
+  `protected-branch-guard` 2.5 (over 10 minutes locally, which is why it was left out). All three
+  join the subset, about 5 more minutes a pull request. A hook runs inside every session, on the tool calls it watches, so a
+  Windows break in one breaks every session that uses it. Phase 104 is done: the subset passed its first
+  runs, and so did the full run. CI only; no shipped file changes.
 - **SPIDR is Mike Cohn's: Spike, Paths, Interfaces, Data, Rules.**
   `docs/sparkle-and-story-complete-guide.md` defined it as "Performance, Interface, Data, Rules
   (and Split candidate)", copying Story Complete's gate, while `ROADMAP.md` Phase 10 already used
@@ -133,6 +141,187 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same edit as before. Three cannot, because two lines read the same, and each now says why in a
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
+
+## [19.24.0] - 2026-11-08
+
+Seven pieces of work in one release. An unsafe learned rule can no longer be committed: a new hook
+scans `_learned/` rules before every commit (ROADMAP.md Phase 22 item 22b). A script now picks which
+agent rules a piece of work should carry, and the dispatch record logs which ones an agent was
+handed; nothing calls it yet (Phase 56 item 56a). `/sparkle:go` shows, beside each closed task,
+whether git saw it reverted or fixed again within 14 days of its merge (Phase 22 item 22a). And
+Phase 87 Wave 3a is done: Scout's G16 checks the default branch's `quality.md`, not the task
+branch's own copy; a full licence read names the ecosystems it read; and two nightly readings
+join the scheduled workflow, flake detection (the whole suite run 5 times) and the tech-debt
+trend (debt compared with about 30 days ago). Design record §§ 47-52.
+
+### Added
+
+- **`hooks/learned-rules-guard.sh`**, a `PreToolUse` hook on Bash registered in
+  `hooks/hooks.json`. Before every `git commit` it runs `scripts/rules-safety-guard.sh` on each
+  added or modified `_learned/` `.md` file: the staged copy, and the working-tree copy of each
+  modified or untracked one, under any `.sparkle/` in the repository. A rule that fails (or that
+  the guard cannot scan) blocks the commit with exit 2, naming the file and the category. A deleted
+  rule never blocks. No override. Tests in `tests/hooks/learned-rules-guard.test.sh`, breaks in
+  `tests/mutants/rules-write-gate.tsv`.
+
+- **`scripts/agent-rules-select.sh`** (ROADMAP.md Phase 56, item 56a). Given `--task <task file>`
+  and the changed files, it reads `.sparkle/agent-rules-index.md` and prints each matching rule,
+  one line each: its path, priority, and every `glob:`, `path:` and `topic:` token that matched.
+  Highest priority first, then by path, so the same input gives the same output. A glob with no
+  `/` is tried against the file name at any depth; `*` stops at a `/`, `**` spans folders,
+  `{a,b}` is either. A path matches at a folder boundary (`auth/` never matches `src/oauth/`). A
+  topic matches whole words, any case, in the task's title and `## Task Description` only.
+  `--inject` adds the rules' text in a `=== RULES <n> ===` block with one hashed
+  `=== RULE <rule> sha256:<hash> ===` block per rule, and prints the empty block when nothing
+  matched. A missing index, or one that is not what `scripts/rules-index.sh` would build now, is
+  refused with exit 1. No override flags.
+- **`scripts/lib/rules-block.sh`**: the rules block's format and its record, using
+  `scripts/lib/lens-block.sh`'s canonical text and hash.
+- **`hooks/dispatch-record.sh` logs a `rules=` field** when a dispatch carried a rules block:
+  `<rule>:<hash>:ok` per rule (`:altered` when the pasted text is not what its header declares),
+  or `rules=none` for an empty block. It comes last on the line; the `lenses=` and `report=`
+  fields are written exactly as before.
+- Tests: `tests/scripts/agent-rules-select.test.sh`, ten new `rules:` cases in
+  `tests/hooks/dispatch-record.test.sh`, and `tests/mutants/rules-select.tsv`.
+
+- **`scripts/outcome-git.sh`: the git outcome questions** (ROADMAP.md Phase 22, moved from its
+  "Ask git the outcome questions" item). For each closed task, or one `--slug`, it prints one
+  tab-separated line: `reverted` (a later commit's message carries git revert's "This reverts
+  commit <id>" for the task's landing commit or one it brought in, a merge's revert included),
+  `refixed` (a later `fix:`/`fix(x)!:`/`hotfix:` commit, any case, touches a file the task
+  changed, named with the commit), `clean`, `open` (the window has not closed by `--as-of`, so it
+  is not clean), `unknown` (the task cannot be tied to its code) or `not-closed`. A task is tied
+  to its commits by the commit on the ref's first-parent line that added its
+  `.sparkle/completed/<slug>-closeout.md`: in the default collapsed routing that is the task's
+  own merge or squash commit, and its files are what that commit changed outside `.sparkle/`.
+  Split routing, a fast-forward or a rebase merge leave the close-out's commit with no code, and
+  the task reads `unknown`. The window is `--days N` (default 14) after the landing day, judged
+  against a required `--as-of <date>`; commits dated after it are not seen, and no clock is read.
+  A report: exit 0 on any finding, 2 for bad usage or a repo or ref it cannot read.
+  `tests/scripts/outcome-git.test.sh` (real repos, dated commits, a control for each rule);
+  `tests/mutants/outcome-git.tsv`.
+- **The plan view shows it: `scripts/scout-ready.sh --outcomes --as-of <date>`.** A twelfth
+  column, opt-in the way `--checks` is: one `outcome-git.sh` run over the ref for every closed
+  task, its result and detail in one column (`reverted — reverted by <commit> on <date>`,
+  `refixed — <commit> on <date> "<subject>" touches <files>`, `clean — …`, `open — …`,
+  `unknown — …`, `not-closed — …`), `-` without the flag, so the preflight's calls are
+  unchanged. A task whose merge was reverted lost its close-out, so its row reads `ready`
+  again; the column still shows `reverted` there. `--outcomes` without `--as-of`, `--as-of`
+  without `--outcomes`, or a date `outcome-git.sh` refuses, exit 2. `/sparkle:go` passes
+  `--outcomes --as-of "$(date -u +%F)"` beside `--checks` and shows each value as
+  `outcome <slug>: <value>`, a fact for the human, not a step. Cases O1-O9 in
+  `tests/scripts/scout-ready.test.sh`; eight more rows in `tests/mutants/outcome-git.tsv`.
+
+- **`scripts/flake-scan.sh`.** It runs the Full Suite command from `.sparkle/standards.md` §
+  Test Execution Strategy (the command `/sparkle:build` Step 7 runs) 5 times, from the repo root
+  with no input, as one `bash -e` script. Exit code 0 is a pass, any other a fail. The reading is
+  the smaller of the two counts: 5/0 and 0/5 are 0, 4/1 is 1, 3/2 is 2; target 0, lower is
+  better. Five failures read 0, with a line saying the suite is red, not flaky. A run that does
+  not finish within `--timeout` (1800 seconds a run by default) is stopped and the reading is
+  `not covered`, as is a command that exits 126 or 127 (it could not be run), no `standards.md`,
+  or a Full Suite block still at its placeholder. It prints one § 14 evidence line, which
+  `scripts/readings-record.sh` stores unchanged, and never the suite's own output whole.
+- **The nightly workflow runs it.** `scripts/quality-ci.sh`'s `scheduled_runner` table names it
+  for `flake-detection`, so with the dimension on, `sparkle-quality-nightly.yml` gets a
+  `scripts/flake-scan.sh` step and records its line. The command is read from the checkout when
+  the step runs, not written into the file, so `--check`'s QC11 still compares the whole body.
+  The nightly job runs no install step, so a command that needs `npm ci` or the like first fails
+  every run there and reads 0, with the red-suite line saying so (design record § 51, not done).
+
+- **The tech-debt trend, nightly** (ROADMAP.md Phase 87 Wave 3a). `scripts/lib/debt-trend.sh`,
+  tech-debt-freshness's second checker, sourced by `scripts/dependency-audit.sh`. The debt count
+  is `scripts/structure-scan.sh`'s own `TODO_MARKERS` plus `LARGE_FILES`; nothing counts a
+  second way. It is compared with the stored tech-debt-freshness reading dated latest on or
+  before `--as-of` minus 30 days that carries a debt count. With an `origin` remote the audit
+  fetches `sparkle-readings` itself, since a CI checkout has one commit of one branch.
+  Marc's two decisions: the same dimension (the registry stays at 53), and "shrinking" means no
+  higher than about 30 days ago.
+- **`--as-of <YYYY-MM-DD>` on `scripts/dependency-audit.sh`**, the day the trend counts back
+  from. The generated nightly workflow passes the run's UTC date (`scripts/quality-ci.sh`'s new
+  `runner_args`). With no `--as-of`, the trend half is not covered; no clock is read.
+- **A counts field on a stored reading.** A `sparkle-readings` line may end with a fifth
+  tab-separated field, `<key>=<n>` pairs (`debt=41 todo=38 large=3 behind=2`), the raw numbers a
+  later run compares against. The checker prints them on a `<id> counts: ...` line and
+  `scripts/readings-record.sh` stores them; `scripts/lib/readings.sh` defines and checks the
+  shape. A line without counts reads as before, and the profile and `--verdict` read the
+  evidence part only.
+
+### Changed
+
+- `commands/close.md` § Rule extraction, Reindex: a `_learned/` rule the index lists as `REJECTED`
+  is reworded or dropped before the commit, because the hook refuses the commit otherwise.
+  `commands/rules-index.md` says the index rebuild alone does not stop a commit.
+  `docs/technical-guide.md`'s gate table and `CLAUDE.md`'s tree list the hook.
+
+- **The full-read count line names its ecosystems.** `scripts/licence-scan.sh`'s last line on a
+  full read is now `licence: <N> violation(s) among <M> component(s) — read: <ecosystems>`: every
+  ecosystem read, by its id in `context/ignite/sbom-init.md`'s table, in the table's order,
+  `, ` between them (`read: node, dotnet`). The partial-read `not covered` line is unchanged.
+- **The evidence line carries the list.** `scripts/quality-evidence.sh` reads the count line only
+  in that one form and writes the list into the evidence line's checker field:
+  `licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass`.
+  `--render` prints it in the trust package as it is; the profile reads only the measured value
+  and the result, which do not change. A count line with no list, or a list that is not ids
+  joined by `, `, reads `not covered`, never a pass. Six new cases in
+  `tests/scripts/licence-scan.test.sh`, and four existing ones now check the exact line;
+  `tests/mutants/licence-ecosystems-line.tsv`.
+
+- **The registry's `flake-detection` entry** names `scripts/flake-scan.sh` as its checker, a
+  standard that states the 5 runs and the exit-code rule, and unit `count`, threshold `0`,
+  direction `lower`. It stays `off` by default and `nightly`. `--propose` still does not
+  recommend it: it has no per-phase reading, so it is listed as not yet checkable. QT11 now lets
+  a project enforce it once the generated nightly file runs it.
+
+- **tech-debt-freshness's line covers both halves.** Measured is the packages a major version
+  behind plus the debt items added since the old reading (0 when the count fell or held), so
+  with the default threshold 0 a package behind, or any new debt, misses; shrinking debt never
+  offsets a package behind. Either half not covered makes the line not covered, naming each
+  reason. The debt is counted before OSV-Scanner runs, so a night that cannot read the
+  dependencies still stores the count. The registry entry lists both checkers, its standard
+  names the trend, and `default_mode` stays `off`.
+- The nightly workflow's audit step now reads
+  `dependency-audit.sh --as-of "$(date -u +%Y-%m-%d)" .`. A nightly file written by an earlier
+  release already fails `quality-ci.sh --check` on its pin (QC9) until the generator is run
+  again; running it picks up the new step too.
+
+### Fixed
+
+- **G16 reads `quality.md` from `origin/HEAD`.** `scripts/scout-graph-check.sh` G16 checked
+  `<root>/.sparkle/quality.md`, the working tree's copy, so a branch was checked against its own
+  edit. It now writes the `.sparkle/quality.md` on `origin/HEAD` to a temp file, through
+  `mb_base_quality` (`scripts/lib/metadata-branch.sh`), the reader commit-guard C7 and the
+  standards report check already use, and checks that. No `quality.md` on `origin/HEAD` is
+  nothing to check. No `origin` remote reads the working tree's file, as C7 does. An `origin`
+  remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto`, as G8 is. A new
+  `quality` line says which copy was checked. The temp file is removed on exit.
+
+### Removed
+
+- **`scout-graph-check.sh --quality`.** It let a caller point G16 at any file, the same hole as
+  the `--config` flag § 39 removed. No command or context file passed it; only tests did. It is
+  now an unknown flag (exit 2).
+
+### Notes
+
+- What was on disk before the fix: `commands/close.md` § Rule extraction writes the rules, then
+  § Reindex runs `/sparkle:rules-index`; `scripts/rules-index.sh:118-123` records a rejected rule
+  and keeps going, and exits 0 with rejections (its header, lines 24-25). Close then commits the
+  `_learned/` files (§ The close-out, the collapsed and split commits). No script ran over that
+  commit: close never runs `scripts/commit-guard.sh`, and neither hook read rule content.
+- My call; flagged: a hook, not a new `scripts/commit-guard.sh` check. Close never runs
+  commit-guard, and running it there would trip C6 (no agent dispatches in a close), so a check
+  there would need a flag to skip C6, which the no-override rule forbids. A hook is the one place
+  every commit Claude makes passes through.
+- My call; flagged: the hook also blocks on an unsafe rule that is in the working tree but not
+  staged. `git commit -a`, a commit naming paths and `git add x && git commit` take working-tree
+  content the index does not hold yet when the hook runs; scanning the working tree too covers all
+  three without reading the command's shape, at the cost of blocking an unrelated commit while an
+  unsafe rule sits uncommitted.
+- My call; flagged: only `_learned/` rules, not the hand-written rules beside them. The item is
+  about what `/sparkle:close` writes; a person's own rule file is theirs to commit, and the index
+  still leaves an unsafe one out.
+- Not covered: a commit made outside Claude Code, and commits that `git merge`, `cherry-pick` or
+  `rebase` create (their rule files were committed once already).
 
 ## [19.23.1] - 2026-11-08
 

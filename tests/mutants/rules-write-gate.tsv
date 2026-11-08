@@ -1,0 +1,8 @@
+# ROADMAP.md Phase 22 (22b): the learned-rules write gate, hooks/learned-rules-guard.sh.
+# Format: tests/mutants.sh's header. Each row breaks one rule of the gate.
+staged-copy-unscanned	hooks/learned-rules-guard.sh	    judge "$f" staged "$TMP"	    : judge "$f" staged "$TMP"	tests/hooks/learned-rules-guard
+worktree-copy-unscanned	hooks/learned-rules-guard.sh	    judge "$f" working-tree "$top/$f"	    : judge "$f" working-tree "$top/$f"	tests/hooks/learned-rules-guard
+untracked-unscanned	hooks/learned-rules-guard.sh	ls-files -z --others --exclude-standard	ls-files -z --exclude-standard	tests/hooks/learned-rules-guard
+deletion-blocks	hooks/learned-rules-guard.sh	diff --cached --name-only --no-renames --diff-filter=AM	diff --cached --name-only --no-renames --diff-filter=AMD	tests/hooks/learned-rules-guard
+top-level-only	hooks/learned-rules-guard.sh	LEARNED=':(glob)**/.sparkle/	LEARNED=':(glob).sparkle/	tests/hooks/learned-rules-guard
+not-registered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/learned-rules-guard.sh",	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/learned-rules-guard.off",	tests/hooks/learned-rules-guard
