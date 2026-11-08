@@ -236,7 +236,8 @@ dispatch is synchronous, and which workers ran is recorded for you by
 The task file's `feature:` names the feature whose graph holds this task. Read the task's
 entry from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to the
 `chore/sparkle-admin` tip) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
-`files` to the TDD agent as the phase's expected scope. A phase that needs files outside
+`files` to the TDD agent as the phase's expected scope, and to the rules selector at Step 3
+(`step3-tdd.md` § The Rules block). A phase that needs files outside
 that list is bigger than Scout measured: tell the human in the phase result rather than
 absorbing it, so they can re-scout (`/sparkle:roadmap feature scout <feat-slug>`). A task with
 no `feature:` (started before Scout) has no list.

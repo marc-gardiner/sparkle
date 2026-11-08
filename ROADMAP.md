@@ -1806,9 +1806,9 @@ phase was found by applying it.
 ## Phase 56 — Deterministic context selection for the agentic code review
 
 **Read `build-code-reviewer-agent` below as `build-standards-agent`** (2026-11-03). Phase 61
-(7.2.0) replaced the one with the other, and the standards agent still chooses its own
-conditional checklists and `agent-rules/` files (`agents/build-standards-agent.md` § Agent Rules
-(LOAD BEFORE REVIEWING)), so the gap this phase describes is still open under the new name.
+(7.2.0) replaced the one with the other. Since 19.25.0 a script picks the standards agent's
+lenses and its `agent-rules/` files and the session pastes both (`docs/quality-programme-design.md`
+§§ 20, 56); what is left of the gap is in The move below.
 
 Added 2026-08-31 from a discussion of the heuristic *"push context to reviewers, let
 implementers pull it."* The value of the push is not volume — it is **removing the review
@@ -1861,25 +1861,27 @@ the signal is ambiguous.
 
 ### The move
 
-- [ ] **Resolve the conditional set upstream.** Have the `/sparkle:build` session read the
-      structured fields once (task type, `REST API` / `GraphQL` flags, user-journey doc
-      presence, matched rule files) and inject *exactly* the matching checklists and rule
-      files into `build-standards-agent`'s dispatch prefix. The agent stops deciding what to load;
-      it reads what it was handed. Injecting only what applies keeps the prefix lean, so
-      this does not fight the cacheable-prompt-layout constraint — it is
-      deterministic-and-lean, not deterministic-by-bloat.
-- [ ] **Make the selection auditable.** The build session writes the resolved context set
-      (which checklists, which rule files, why each) into the phase record, so a review's
-      inputs are inspectable after the fact and a missing checklist is a visible defect,
-      not an invisible one.
-- [ ] **Scope: the agentic reviewer specifically, not implementers.** An implementer
-      pulling its own context is lower-risk — its output is checked by the tests it must
-      pass and by the reviewer downstream. The reviewer is the last automated gate before a
-      human, so its input selection is where non-determinism costs the most. Do not extend
-      this to the TDD agent without a separate reason.
+The original "scope: the reviewer only, not the TDD agent" item is settled: the lenses stay the
+standards agent's alone, and the TDD agent is handed rules for the separate reason the last item
+gives (`docs/quality-programme-design.md` § 56).
+
+- [ ] **Resolve the rest of the conditional set upstream.** The lenses (§§ 16, 20, 21: which
+      ones load is `scripts/quality-lenses.sh`'s answer from the `REST API` / `GraphQL` flags,
+      the LLM surface and the journey design, and their text is pasted) and the matched rule
+      files (§ 56) are done. Two things are still the agent's: whether the observability lens
+      applies to the change ("any code that handles HTTP/GraphQL/gRPC…", the lens's own `n/a`),
+      and reading the checklists a pasted lens names (`api-rest-requirements.md`,
+      `api-graphql-requirements.md`, `observability-checklist.md`) from disk rather than having
+      them pasted. Resolve both in the session, lean: paste only what applies.
+- [ ] **Make the rules a phase was handed part of the phase record.** The lens half is done: the
+      Trust Ledger carries one evidence line per lens dimension, `skipped — <reason>` included,
+      and the hook keeps the report (§§ 14, 21, 41). The rules a dispatch carried are only in
+      `.git/sparkle-dispatches.log` (§ 47), which stays on one machine and is not pushed, so they
+      cannot be inspected from another clone, and Phase 22 cannot rank a rule from them. Write
+      the carried rules into the phase's Trust Ledger (and the no-spec path's Quality Steps).
 - [ ] **Hand learned rules to every agent by script, and log which ones went out** (accepted
-      2026-11-07, a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 1). This is the separate reason the item above asks
-      for. Each agent picks its own `agent-rules/` files today (`context/agent-rules-loading.md`),
+      2026-11-07, a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 1). This is the separate reason the old reviewer-only
+      scope item asked for. Each agent picks its own `agent-rules/` files today (`context/agent-rules-loading.md`),
       and nothing records which ones it was given, so no later step can tell whether a rule was in
       front of the agent at all, and Phase 22 cannot rank a rule on the tasks it was used on. Do it
       the way the lenses already work: a script picks the matching rules and pastes them into the
@@ -1894,6 +1896,11 @@ the signal is ambiguous.
       and context files that dispatch them), take the rule-loading steps out of the agents, and
       add a commit-guard check, like C7 for the lenses, that refuses a commit whose dispatches did
       not carry every selected rule at its file's hash.
+      **56b, in progress on three branches (2026-11-08, 19.25.0):** the dispatch wiring is built
+      (§ 56: every TDD and standards dispatch pastes the block; the agents open no rule file);
+      a commit-guard check that the dispatches carried every selected rule, and a replacement
+      for the selector's stale-index check, are built beside it. Remove this
+      item once the three are combined.
 
 Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23**
 (`build-code-reviewer-agent` independence, severity fast-path) and **Phase 45** (the missing

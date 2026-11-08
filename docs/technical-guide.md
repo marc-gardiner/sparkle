@@ -424,7 +424,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am`, merge-creating pull, or pull of another branch (`--ff-only` and `--rebase` included) on a protected branch, a rewrite of the rolling branch, and any PR merge |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential; for `git add … && git commit` it also scans what the add will stage |
 | `hooks/learned-rules-guard.sh` | `PreToolUse` on commit | Blocks a commit while a learned rule (`.sparkle/agent-rules/_learned/`) that fails `scripts/rules-safety-guard.sh` is staged or in the working tree, so an unsafe rule is never committed (the index rebuild only leaves it out of the index) |
-| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
+| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens and agent-rule block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
 
 The same line governs work that *builds* something rather than checking it.
 `/sparkle:rules-index` used to walk a series of prose steps — scan, parse frontmatter, count
