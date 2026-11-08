@@ -3964,22 +3964,11 @@ key `sparkle_exists`. See `CHANGELOG.md` 18.1.0.
 
 ---
 
-## Phase 104 — Windows in CI: confirm the first runs
+## Phase 104 — Windows in CI: done (CI only, 2026-11-07 to 2026-11-08)
 
-`.github/workflows/tests-windows.yml` runs a subset of the suite on `windows-latest` on every
-PR, and the whole suite in four shards when started by hand; see `CHANGELOG.md` [Unreleased].
-The subset passed locally under Git Bash, but GitHub's image is not a developer's machine.
-
-- [ ] **Watch the first Windows runs, and keep the job green or out.** The PR that adds the
-      workflow runs the subset for the first time; once it is merged, start the full run once
-      (`gh workflow run tests-windows.yml`, which only works from the default branch). A break
-      the runner shows that local Git Bash did not (its own `jq`, Python or temp-folder path
-      are the likely suspects) is fixed in the script or the test. If one cannot be fixed quickly,
-      take that file out of the subset with a comment saying why, rather than leave the job
-      red: a CI job people learn to ignore is worse than none. The full run's timings then
-      say whether `secrets-scan-guard` and `dispatch-record` (not timed on Windows yet) fit
-      in the subset; `protected-branch-guard` ran over 10 minutes locally and does not. Then
-      fold this phase into a one-line summary.
+`.github/workflows/tests-windows.yml` runs the harness, every hook test file, the files that broke
+on Windows before and pytest on every PR, and the whole suite in four shards by hand. Its first
+subset runs and its first full run all passed; see `CHANGELOG.md` [Unreleased].
 
 ---
 

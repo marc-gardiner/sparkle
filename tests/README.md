@@ -45,17 +45,20 @@ POSIX, and a subset of it on Windows.** `.github/workflows/tests.yml` runs the
 whole suite on `ubuntu-latest`. `.github/workflows/tests-windows.yml` runs on
 `windows-latest`, under the Git for Windows bash that `shell: bash` means there:
 
-- **Every pull request** runs a subset: the harness itself (`tests/lib/`), two of
-  the five hook test files (`hook-common`, the input reader three of the four hooks share,
-  and `auto-approve-plugin-reads`), the three files whose shipped code broke on
-  Windows before (the session-end hook, status-helper, closeout-usage), and pytest.
+- **Every pull request** runs a subset: the harness itself (`tests/lib/`), all five
+  hook test files (a hook runs inside every session, so a Windows break there breaks every
+  session), the three files whose shipped code broke on Windows before (the session-end
+  hook, status-helper, closeout-usage), and pytest.
   The list, with the reason for each file, is in the workflow. A line that names a
   file which no longer exists fails the job, so a rename cannot drop a file from it
-  unseen. Locally under Git Bash those took about 11 minutes, all passing
-  (2026-11-07).
+  unseen. Locally under Git Bash the first list took about 11 minutes, all passing
+  (2026-11-07). On GitHub's runner the hook files are quick: the three added on
+  2026-11-08 took 0.9, 1.6 and 2.5 minutes in the first full run.
 - **The whole suite** runs on Windows only when started by hand
-  (`gh workflow run tests-windows.yml`, or the Actions tab), in four shards. Run
-  it before a release that touches a script the subset does not cover.
+  (`gh workflow run tests-windows.yml`, or the Actions tab), in four shards. Its
+  first run (2026-11-08) passed in 17 to 28 minutes a shard, far faster than the
+  3 hours the suite takes on a developer's machine. Run it before a release that
+  touches a script the subset does not cover.
 
 So a Windows-only break in a file outside the subset is still invisible until
 someone runs the full job or the suite by hand. That is not hypothetical: it is
