@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The sparkle profile, as rows, a text table and a verdict (ROADMAP.md Phase 87, Wave 3c items
-# 1a and 2a; docs/quality-programme-design.md §§ 22 and 25).
+# 1a and 2a, and Wave 4's gaps by cost; docs/quality-programme-design.md §§ 22, 25 and 63).
 #
 # A project sparkles when it meets its target on every dimension it chose. This script works
 # out, from git, where it stands: for each dimension the project chose (enforce or advise in
@@ -64,10 +64,11 @@
 #                line, of any result, and sparkle-readings holds no line up to --as-of for a
 #                chosen scheduled dimension, it prints only `quality-profile: nothing measured yet —
 #                verdict not applied` and exits 0, whatever the dimensions say.
-#     default    the text table for the trust package and /sparkle:go (the same data)
+#     default    the text table for the trust package and /sparkle:go (the same data), ending
+#                with the gaps, cheapest to close first (the gap rows below, in words)
 #
 # Rows, tab-separated, per family in registry order: its family row, its dimension rows, its na
-# rows (dimensions in registry order):
+# rows (dimensions in registry order); then the gap rows, in the order below:
 #   family     <family> <state> <distance> <decided-by>
 #              state: met | below | hollow | advise-only | not-applied | none-chosen
 #   dimension  <family> <id> <mode> <state> <distance> <measured> <threshold> <flags> <from> <note>
@@ -75,7 +76,22 @@
 #              human-attested, overridden:<registry default>, threshold-was:<line's threshold>
 #              (or -); from: <slug>:phase-<n> | <slug>:no-spec | readings:<date>:<run> | -
 #   na         <family> <id> <reason>
-# An empty value is `-`. No row counts, ranks or averages anything: there is no composite score.
+#   gap        <family> <id> <mode> <state> <cost> <findings> <distance>
+#              one per chosen dimension that is below or hollow (advise too; not-applied is not
+#              a gap). cost: rerun | fix | raise | build; findings: for fix, how many the count
+#              is over its target (1 for a yes/no), else -.
+# Gaps, cheapest to close first (§ 63; the order is by kind of work, so it never needs a model's
+# guess at effort):
+#   1 rerun  hollow, and the registry lists a checker that can read it: re-run it
+#   2 fix    below on a count or a yes/no: fix the findings the reading names
+#   3 raise  below on a ratio (diff coverage, Apdex): no count says how much work that is
+#   4 build  nothing can read it: no checker in the registry, or hollow by design (human-attested,
+#            or a release cadence no checker records)
+# Inside a rung: fewest findings first, then nearest its target (the higher distance), then id.
+# --verdict is unchanged by this order: its FAIL lines stay in registry order.
+# An empty value is `-`. No row counts, averages or scores anything: there is no composite
+# score. The gap rows are an order of work, not a rank: no place in it gets a number, and no
+# cost is summed across dimensions.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = printed (with --verdict: it sparkles), 1 = FAIL (a task file's evidence lines, or the
@@ -128,7 +144,7 @@ TMP=$(mktemp -d "${TMPDIR:-/tmp}/quality-profile.XXXXXX") || die "cannot make a 
 trap 'rm -rf "$TMP"' EXIT
 
 # --- the registry: family, evidence, unit, default threshold, direction ---------------------
-declare -A FAM=() EVI=() UNIT=() DEFT=() DIR=()
+declare -A FAM=() EVI=() UNIT=() DEFT=() DIR=() CHK=()
 IDS=() FAMS=()
 while IFS=$'\t' read -r kind n _ key val; do
   [ "$kind" = F ] || continue
@@ -139,6 +155,7 @@ while IFS=$'\t' read -r kind n _ key val; do
     unit) UNIT[$cur]="$val" ;;
     threshold) DEFT[$cur]="$val" ;;
     direction) DIR[$cur]="$val" ;;
+    checker) CHK[$cur]="${val// /}" ;;
   esac
   : "$n"
 done < <(awk -f "$PARSE_AWK" "$REGISTRY" | tr -d '\r')
@@ -305,6 +322,36 @@ sched_state() {
   else state=below; fi
 }
 
+# --- the gaps, cheapest to close first (§ 63) -----------------------------------------------
+# over <measured> <threshold> <unit> <direction> -- how many findings a below count is over its
+# target (measured - target, or target - measured when higher is better); 1 for anything that
+# is not a count, which is one check failing (yes/no, or no threshold).
+over() {
+  awk -v m="$1" -v t="$2" -v u="$3" -v d="$4" 'BEGIN {
+    num = "^[0-9]+([.][0-9]+)?$"
+    if (u != "count" || m !~ num || t !~ num) { print 1; exit }
+    printf "%.6g\n", (d == "higher") ? t - m : m - t
+  }'
+}
+
+# gap_add -- the dimension in hand is below or hollow: file its gap row under its sort key,
+# rung, then findings (fewest first), then distance (nearest first, as 100 - hundredths), then id.
+#   1 rerun  hollow, and a checker exists that can read it: re-run it
+#   2 fix    below, on a count or a yes/no: fix the findings the reading names
+#   3 raise  below, on a ratio: raise it to the target (no count says how much work that is)
+#   4 build  nothing can read it today: the registry lists no checker, or it is hollow by design
+#            (human-attested, or a release cadence no checker records); build that first
+GAPKEYS=()
+gap_add() {
+  local rung size=- k cost
+  if [ "${CHK[$id]:-[]}" = "[]" ] || [ "$design" = 1 ]; then rung=4 cost=build
+  elif [ "$state" = hollow ]; then rung=1 cost=rerun
+  elif [ "$unit" = ratio ]; then rung=3 cost=raise
+  else rung=2 cost=fix size=$(over "$meas" "$thr" "$unit" "$dir"); fi
+  if [ "$dist" = - ]; then k=100; else k=$((100 - 10#${dist/./})); fi
+  GAPKEYS+=("$rung"$'\t'"${size/#-/0}"$'\t'"$k"$'\t'"$id"$'\t'"gap"$'\t'"$fam"$'\t'"$id"$'\t'"$mode"$'\t'"$state"$'\t'"$cost"$'\t'"$size"$'\t'"$dist")
+}
+
 # --- one row per chosen dimension, per family -----------------------------------------------
 OUTROWS=()
 for fam in "${FAMS[@]}"; do
@@ -320,15 +367,15 @@ for fam in "${FAMS[@]}"; do
     esac
     chosen=1
     thr="${THR[$id]:--}" unit="${UNIT[$id]:-}" dir="${DIR[$id]:-}"
-    flags=() state="" dist=- meas=- from=- note=-
+    flags=() state="" dist=- meas=- from=- note=- design=0
     [ "$mode" = advise ] && flags+=(advise)
     [ "${EVI[$id]}" = human-attested ] && flags+=(human-attested)
     if [ "$thr" != "${DEFT[$id]:-}" ] && looser "$thr" "${DEFT[$id]:-}" "$unit" "$dir"; then flags+=("overridden:${DEFT[$id]}"); fi
     if [ "${EVI[$id]}" = human-attested ]; then
-      state=hollow note="no attestation record yet"
+      state=hollow note="no attestation record yet" design=1
     else
       case "${CAD[$id]:-per-phase}" in
-        release) state=hollow note="no release reading: release readings are counted in releases, and no release checker records one yet" ;;
+        release) state=hollow note="no release reading: release readings are counted in releases, and no release checker records one yet" design=1 ;;
         nightly|weekly) sched_state "$id" ;;
       esac
     fi
@@ -357,6 +404,7 @@ for fam in "${FAMS[@]}"; do
     fi
     fl=-; [ "${#flags[@]}" -eq 0 ] || fl=$(IFS=,; printf '%s' "${flags[*]}")
     drows+=("dimension"$'\t'"$fam"$'\t'"$id"$'\t'"$mode"$'\t'"$state"$'\t'"$dist"$'\t'"$meas"$'\t'"$thr"$'\t'"$fl"$'\t'"$from"$'\t'"$note")
+    case "$state" in below|hollow) gap_add ;; esac
     # The family: its weakest counted (enforce, applied) dimension; a hollow one decides it.
     if [ "$mode" = advise ]; then
       [ "$state" = not-applied ] || advise=1
@@ -375,8 +423,15 @@ for fam in "${FAMS[@]}"; do
   OUTROWS+=("family"$'\t'"$fam"$'\t'"$frow" "${drows[@]+"${drows[@]}"}" "${narows[@]+"${narows[@]}"}")
 done
 
+# The gap rows, in the order closing them costs (gap_add's key; ids are unique, so it is total).
+GAPROWS=()
+if [ "${#GAPKEYS[@]}" -gt 0 ]; then
+  while IFS= read -r g; do GAPROWS+=("${g#*$'\t'*$'\t'*$'\t'*$'\t'}"); done \
+    < <(printf '%s\n' "${GAPKEYS[@]}" | sort -t$'\t' -k1,1n -k2,2n -k3,3n -k4,4)
+fi
+
 if [ "$ROWS" = 1 ]; then
-  printf '%s\n' "${OUTROWS[@]}"
+  printf '%s\n' "${OUTROWS[@]}" "${GAPROWS[@]+"${GAPROWS[@]}"}"
   exit 0
 fi
 
@@ -453,6 +508,31 @@ for r in "${OUTROWS[@]}"; do
   printf '| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n' "$id" "$fam" "$mode" "$(cell "$meas")" "$(cell "$thr")" \
     "$dist" "$(words "$state")" "$(from_words "$from")" "$(cell "$nw")"
 done
+# The gaps, in their rows' order: what closing each takes, cheapest first (§ 63).
+declare -A DNOTE=() DMEAS=() DTHR=()
+for r in "${OUTROWS[@]}"; do
+  IFS=$'\t' read -r kind _ id _ _ _ meas thr _ _ note <<< "$r"
+  [ "$kind" = dimension ] || continue
+  DNOTE[$id]="$note" DMEAS[$id]="$meas" DTHR[$id]="$thr"
+done
+printf '\nGAPS, CHEAPEST TO CLOSE FIRST\n'
+if [ "${#GAPROWS[@]}" -eq 0 ]; then
+  printf 'No gaps: every chosen dimension that applies is at its target, with a fresh reading.\n'
+else
+  printf 'Each chosen dimension below its target or with no fresh reading, advise ones too, in the order closing it costs: re-run a checker that exists; then fix the findings a count names, fewest first; then raise a ratio, nearest first; then build a checker where none can read it. Ties go to the one nearer its target, then by id.\n\n'
+  printf '| Dimension | Family | Mode | State | To close it | Distance | Note |\n|---|---|---|---|---|---|---|\n'
+  for g in "${GAPROWS[@]}"; do
+    IFS=$'\t' read -r _ fam id mode state cost size dist <<< "$g"
+    case "$cost" in
+      rerun) cw="re-run its checker" ;;
+      fix) if [ "${UNIT[$id]:-}" = count ]; then cw="fix $size finding(s) over the target"; else cw="fix the one failing check"; fi ;;
+      raise) cw="raise it to the target" ;;
+      *) cw="build a checker: nothing reads it yet" ;;
+    esac
+    nw="${DNOTE[$id]}"; [ "$nw" != - ] || nw="measured ${DMEAS[$id]}, target ${DTHR[$id]}"
+    printf '| %s | %s | %s | %s | %s | %s | %s |\n' "$id" "$fam" "$mode" "$(words "$state")" "$cw" "$dist" "$(cell "$nw")"
+  done
+fi
 if [ "${#NA[@]}" -gt 0 ]; then
   printf '\nDOES NOT APPLY (n/a)\n'
   printf '%s\n' "${NA[@]}"

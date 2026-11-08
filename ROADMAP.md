@@ -1348,6 +1348,7 @@ workflow ledger this once read was removed in Phase 97). High spend *with* commi
 large phase; high spend *without* it is the runaway signature — the same "replace a judgment with a check"
 move this roadmap's organizing principle already names, applied to cost instead of correctness.
 
+- [ ] **Count CI repair attempts in the same ledger when this is built.** Phase 93 (19.26.0) repairs a failing pull-request check up to three times per PR (`scripts/ci-repair-gate.sh`) and counts those attempts in git, not against any budget, because this phase does not exist yet (Marc chose 2026-11-08, `docs/quality-programme-design.md` § 58 D2).
 - [ ] **Wire `--max-budget-usd` (and `--max-turns` as a fallback where a dollar figure isn't
       resolvable) into `benchmark/harness.py`'s `argv` builder**, config-driven per `RunConfig`,
       not hardcoded — the harness is the one place today that already launches `claude -p`
@@ -3493,31 +3494,40 @@ out at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` se
 
 ### Wave 4 — What is left
 
-Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
+Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` cadence, shipped in 19.26.0: docs/quality-programme-design.md § 59.)
 
-- [ ] **The full-codebase mutation sweep (was Phase 25).** Aimed at a suspect module, weekly, never
-      a standing gate. What a run leaves behind: a score report (score, killed and survived counts,
-      per file) kept as a CI artifact, never committed; each survivor logged with a line reference,
-      a diff snippet and what the suite missed; a score trend per run and per module; and the
-      mutation config, with one reason per excluded file or line, as the only artifact kept in the
-      repo. A few survived-then-fixed mutants may be kept as tagged regression tests; never the
-      generated set.
-- [ ] **The AI-specific family (9).** Pin its standards after checking each against its own spec
-      (this list is from memory): the OWASP AI Testing Guide as `agent-lens`, the NIST AI Risk
-      Management Framework as `human-attested`, and an AI bill of materials through CycloneDX or
-      SPDX 3, extending Phase 71's SBOM. Add a small fixture agent app with a checkpointer and one
-      human interrupt to test against (LangGraph is the likely stack; § Dropped records why it is a
-      test subject and not Sparkle's engine).
+- [ ] **The AI-specific family (9): the eval runner, built first.** Marc accepted all nine of
+      § 62's recommendations on 2026-11-08. One eval command declared in `technology.md` § Evals;
+      a new `scripts/eval-run.sh` runs it at Step 7 on an LLM phase (`scripts/llm-surface.sh` says
+      yes) and reads `pass|fail <case-id> [tags]` lines. `output-accuracy-evals` reads the pass
+      ratio, target 0.9, and moves from `per-pr` to `per-phase`; `grounding` becomes `tier0`, read
+      from the cases tagged `grounding` (its code-side check stays in `llm-security`'s LLM09 row).
+      The OWASP AI Testing Guide v1 is the case list (AITG-APP-11 for grounding, APP-05 and APP-12
+      for unsafe output), not an agent lens. Both dimensions stay off until a project opts in: a run
+      costs model calls and needs an API key.
+- [ ] **The AI-specific family (9): the fixture agent app.** `benchmark/fixtures/agent-app/`: Python
+      LangGraph, two nodes, `InMemorySaver`, one `interrupt()` before a side-effecting tool, a fake
+      model, no network (§ 62; § Dropped records why it is a test subject, not Sparkle's engine).
+- [ ] **The AI-specific family (9): what waits on the eval runner.** `model-cost-drift`: how many of
+      two bounds are breached (the pass rate falls by more than 0.05; tokens per case grow by more
+      than 20%) against a stored reading 7 or more days old; build after the eval runner has run on a
+      real project. `fairness-transparency`: pin the standard text only (NIST AI RMF 1.0 MEASURE 2.8,
+      2.9 and 2.11, and NIST AI 600-1 § 2.6), human-attested, off, parked with the attestation record.
+      The AI-BOM: CycloneDX through cdxgen once a check reads it; SPDX 3 is dropped (no generator
+      whose output validates).
+- [ ] **A cdxgen spike on `bun.lock`.** cdxgen's README says it reads Bun's text `bun.lock`, which
+      contradicts § 40's "no tool builds a CycloneDX SBOM from bun.lock". Run it on a small Bun
+      project; if the SBOM is real, revise § 40 and `scripts/licence-scan.sh`'s Bun case.
+- [ ] **The OWASP Top 10 for Agentic Applications (2026), for `llm-security`.** Published
+      2025-12-09; not yet read (§ 62). Read its ten risks against `context/api-llm-requirements.md`
+      and add the missing rows to the `llm-security` lens. Not part of family 9.
 - [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.23.0
-      (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44): paths, links, anchors
-      and package scripts the project's README, CONTRIBUTING and `docs/` name must resolve. Still
-      to do: Phase 82's citation staleness check runs over the project's docs; API spec against
-      code (Phase 91); and a "covers X.Y.Z" stamp must equal the released version. Each gets its
-      own checker when its phase lands. Sparkle's own docs are Phase 94.
-- [ ] **Gaps ordered by cost, the release rollup, and Core Web Vitals.** The profile orders gaps by
-      what they cost to close, not by how far below target they are. One markdown table per
-      version boundary rolls up the per-task evidence, kept separate from Phase 29's structural
-      report. UI Core Web Vitals are measured wherever Wave 0 settled the NFR record's D1 and D2.
+      (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44), and the version stamp in
+      19.26.0 (§ 61). Still to do: Phase 82's citation staleness check runs over the project's
+      docs, and API spec against code (Phase 91). Each gets its own checker when its phase lands.
+      Sparkle's own docs are Phase 94.
+- [ ] **UI Core Web Vitals.** Measured wherever Wave 0 settled the NFR record's D1 and D2 (the gap
+      ordering and the release rollup shipped in 19.26.0: §§ 63, 60).
 - [ ] **Parked: the attestation record (moved from Wave 3c, 2026-11-05).** Who attested a
       `human-attested` dimension, and the artefact, kept where a script can read it, so its spoke
       can show the attester instead of staying hollow (§ 22 D7). Parked because it could only
@@ -3689,38 +3699,9 @@ and Phase 49.
 
 ---
 
-## Phase 93 — After the PR: a failing check shows in the plan view, with a capped repair
+## Phase 93 — After the PR: a failing check shows in the plan view, with a capped repair: done (19.26.0, 2026-11-08)
 
-Added 2026-10-22, from assessing Skill Bill, whose last stage watches CI and repairs failing checks.
-**Related to Phase 90** (which gives a project CI worth watching) and **Phase 43** (spend cap).
-
-**Intent.** After this phase `/sparkle:go` tells you when the pull request Sparkle opened has
-failing checks, and offers the repair through the fix loop Sparkle already has, with a hard cap,
-instead of the task simply ending at "PR opened".
-
-**Today's gap, checked 2026-10-22.** A search of `commands/`, `context/`, `agents/` and `scripts/`
-for PR check status (`gh pr checks`, check runs, a status rollup) found nothing. Sparkle's last act
-on a task is to open the PR; what CI says afterwards is read by a human on GitHub. `gh pr checks
---json` exists (gh 2.86 here) and returns each check's `bucket` as `pass`, `fail`, `pending`,
-`skipping` or `cancel`, so the fact is cheap and needs no model.
-
-**Constraint: this must replace surface area, not add it.** No new command, no new agent, no
-background watcher (`context/subagent-dispatch.md` forbids polling; the human runs `/sparkle:go`
-after pushing, or uses `/loop`). It is one Tier 0 fact on an in-progress task's row in the plan view (restated 2026-10-30,
-Phase 97) and a route into the existing Iron Law fix loop.
-
-- [ ] **Route a failure into the existing fix loop, capped at three attempts.** Each attempt cites
-      the failing check and its log evidence and records a root cause first, under the same
-      investigation guard as Steps 6-8. Same cap as every other bounded loop in the build.
-- [ ] **Name the block conditions up front.** Stop and tell the human when: the cap is spent; the
-      failure is outside the repo (an outage, a missing secret, a runner problem); or the fix would
-      need a destructive step. Never force-push or rewrite the PR's history. The block report
-      leads with what the human has to do.
-- [ ] **Say what is deliberately out of scope.** No merge-conflict repair. No autonomous polling.
-      No repair of a check that failed before the PR existed.
-
-**Open decisions.** D1: where the repair re-enters the fix loop (at the Step 7 fix, or a step of its own).
-D2: do CI attempts count against the Phase 43 budget (recommendation: yes, same ledger).
+The plan view shows `checks:` and `/sparkle:go` offers `/sparkle:task <slug> --ci-repair`: Step 7's fix loop on the failing log, three attempts per PR counted in git. See `CHANGELOG.md` and `docs/quality-programme-design.md` § 58.
 
 ---
 

@@ -142,6 +142,105 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.26.0] - 2026-11-08
+
+Six pieces of work in one release, finishing ROADMAP.md Phase 93 and most of Phase 87 Wave 4. When a
+task's pull request has a failing check, `/sparkle:go` now offers a repair through Step 7's existing
+fix loop, capped at three attempts and stopped up front when the failure is outside the repo
+(`/sparkle:task <slug> --ci-repair`). A project that keeps a `.sparkle/mutation.md` gets a weekly
+mutation sweep of one suspect module, with StrykerJS, Stryker.NET or mutmut; its report is a CI
+artifact and it never blocks. The sparkle profile now lists its gaps cheapest to close first;
+`/sparkle:roadmap` prints a release rollup of each version's closed tasks per dimension; and a
+"covers X.Y.Z" stamp in a project's docs must match the version the project is at. The AI-specific
+family's standards were checked against their own pages, and Marc accepted the resulting plan.
+Design record §§ 58-63.
+
+### Added
+
+- **`scripts/release-rollup.sh --ref <metadata_branch> <version>`.** Reads the version file's
+  features, their `tasks:` graphs and the close-outs from the metadata branch with `git show`,
+  folds each closed task's evidence lines the way the profile does, and prints a markdown table
+  (dimension, met, missed, skipped, not covered, no evidence, missed by) sorted by dimension id.
+  A task with no evidence line is counted and named, never met; open tasks are named and not
+  counted; dimensions the project marked n/a are listed apart. No total, no score. Read-only,
+  stores nothing, no override. Separate from Phase 29's structural report.
+  `tests/scripts/release-rollup.test.sh`; `tests/mutants/release-rollup.tsv`. Design record § 60.
+
+- **`scripts/doc-accuracy.sh` reads version stamps** (ROADMAP.md Phase 87 Wave 4;
+  docs/quality-programme-design.md § 61). A stamp is the word `Covers`, up to two words, then
+  `x.y.z` (`**Covers:** v1.2.3`, `Covers release 1.2.3`). It must equal the nearest manifest's
+  version (`package.json`, `pyproject.toml`, a `*.csproj` or `Directory.Build.props` `<Version>`),
+  or, with no manifest, the newest `v<x.y.z>` tag. Older and newer both count. A stamp with no
+  version to judge it by makes the whole reading `not covered`, never a pass. A changelog's version
+  headings, "since 1.2.3", ranges and four-part numbers are not stamps. Tests in
+  `tests/scripts/doc-accuracy.test.sh`; `tests/mutants/doc-stamp.tsv`.
+
+- **`context/ci-repair.md`**, the one procedure for the repair, and `/sparkle:task --ci-repair`,
+  which runs it for a spec or a no-spec task. `commands/go.md` prints `repair: /sparkle:task <slug>
+  --ci-repair` under a `checks: failing: ...` line and runs it only on a yes. No new command, no
+  new agent, no watcher: one run is gate, investigate, fix, prove locally, commit, push, stop
+  (ROADMAP.md Phase 93).
+- **`scripts/ci-repair-gate.sh`**, a Tier 0 gate with no override flag. Before a repair it counts
+  the branch's `Sparkle-CI-Repair: attempt <n> of 3` commit trailers (the fourth attempt is refused
+  before GitHub is asked), reads the checks, fetches each failing log with `gh run view --log-failed`,
+  and blocks with the human's action first: `cap-spent`, `outside-repo` (an external check, a
+  runner or credentials failure in the log, or a log naming no file the repository tracks),
+  `red-on-base`, `no-log`, `no-pr`, `stale`. With `--after <sha>` it checks the repair commit before
+  the push: a new commit on top, the right trailer, and `origin/<branch>` an ancestor, so no force
+  push.
+- **`investigation-guard.sh` I9 ceiling for `Trigger: CI repair ...`**: 3 fixes, counted apart from
+  Step 7's and Step 8's.
+
+- **Gaps, cheapest to close first.** `scripts/quality-profile.sh` gives each chosen dimension
+  that is `below` or `hollow` (advise ones too; "did not apply lately" is not a gap) a cost to
+  close, worked out from data the profile already has, with no model and no guess at effort:
+  `rerun` (hollow, and the registry lists a checker that can read it), `fix` (below on a count
+  or a yes/no; the findings are the count over today's target, one for a yes/no), `raise` (below
+  on a ratio, where no count says how much work it is), `build` (the registry lists no checker,
+  or it is hollow by design: human-attested, or a release cadence no checker records). Inside a
+  rung: fewest findings first, then the one nearer its target, then id, so the order is total.
+  `--rows` prints them as `gap` rows after the family blocks; the text table ends with a
+  `GAPS, CHEAPEST TO CLOSE FIRST` table, or says there are none. No place in the order gets a
+  number, and no cost is summed. `tests/scripts/quality-profile.test.sh` G0-G14: a case per
+  rung and per tie-break, met and not-applied controls, and controls that `--verdict` keeps its
+  exit and its registry order; `tests/mutants/gaps-by-cost.tsv`.
+
+- **`scripts/mutation-sweep.sh`, the weekly mutation sweep** (ROADMAP.md Phase 87 Wave 4, was
+  Phase 25; docs/quality-programme-design.md § 59). It picks the suspect module from git alone,
+  runs the pinned tool for its ecosystem (StrykerJS 10.1.1 for TS/JS, Stryker.NET 5.0.0 for C#,
+  mutmut 3.8.1 for Python; anything else reads `not covered`), and prints each survivor with its
+  line, a diff snippet and what the suite missed, a score per file, a counts line and a
+  test-effectiveness evidence line that is always `advise`. Score = (killed + timeout) / (killed
+  + timeout + survived + no coverage), target 0.6. A missing config, a failed install, a missing
+  tool, no report or a run past the 4-hour cap is `not covered`, never a pass.
+- **`.sparkle/mutation.md`, the sweep's config:** one `exclude: <glob> — <reason>` or
+  `exclude: <file>:<line> — <reason>` per line, and a reason on every one, or the sweep refuses.
+  It is the only file the sweep keeps in the repo, and keeping it is what turns the sweep on.
+- **The weekly workflow runs it.** `scripts/quality-ci.sh` adds the sweep to
+  `sparkle-quality-weekly.yml` when test-effectiveness is enforce or advise and the config exists:
+  the recorded install, the sweep, an `actions/upload-artifact@v7` step for its report, then the
+  record and issue steps. QC1 and QC11 hold it as they hold the other scheduled steps.
+
+### Changed
+
+- `commands/roadmap.md`: `view <version>` prints the rollup under the version, and
+  `version release` prints it after the display. No new command. The ROADMAP.md item keeps the
+  gap ordering and Core Web Vitals.
+
+- ROADMAP.md Phase 93 is done; Phase 43 (the spend circuit breaker) now says CI repair attempts go
+  in its ledger when it is built. Until then they are counted in git and not against a budget.
+
+- **`scripts/quality-profile-svg.sh` accepts the gap rows**, checks their shape (8 fields, mode,
+  state below or hollow, cost, distance) and draws nothing from them: the pictures keep
+  registry order. `tests/scripts/quality-profile-svg.test.sh` G1-G2.
+
+- `context/quality-registry.yaml`: test-effectiveness's comment says where the sweep's weekly
+  cadence lives. Its checker, cadence and target are unchanged.
+- Two mutant rows follow the moved lines: `recorded-install.tsv`'s `ci-every-runner-installs`
+  (`runner_installs` now names the sweep too) and `scheduled-issues.tsv`'s
+  `qc-issue-step-on-success-only`, whose `if: ${{ !cancelled() }}` the upload step now also
+  carries, so the row names the issue step's line.
+
 ## [19.25.0] - 2026-11-08
 
 Five pieces of work in one release. Agent rules now reach the TDD and standards agents the way

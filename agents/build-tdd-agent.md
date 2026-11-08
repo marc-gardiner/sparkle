@@ -364,7 +364,7 @@ with no diagnosis behind it fails the step rather than passing quietly. The shap
 
 ```
 TDD FIX - [PHASE_SLUG] - Iteration [N]
-Trigger: [Step 7 affected tests | Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding]
+Trigger: [Step 7 affected tests | Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding | CI repair <check names>]
 Fix Applied: yes
 Reproduction: [the single-test or single-command invocation that re-triggers it]
 Root Cause: [what actually produced it]
@@ -378,9 +378,9 @@ An iteration that built something absent rather than fixing a defect, or one tha
 green, is `Fix Applied: no` and nothing else — the four investigation fields are
 omitted, never filled with "N/A".
 
-`Trigger:` must name Step 7 or Step 8 on every fix. The guard's I9 check reads it to tell
-which loop's ceiling the fix counts against (2 fixes per phase in each), and fails a fix
-whose Trigger names neither.
+`Trigger:` must name Step 7 or Step 8, or begin `CI repair`, on every fix. The guard's I9 check
+reads it to tell which loop's ceiling the fix counts against (2 fixes per phase in each of the
+first two, 3 for a CI repair, `context/ci-repair.md`), and fails a fix whose Trigger names none.
 
 **Then apply the MINIMAL fix** the root cause implies (don't refactor unrelated code),
 document what changed, and flag concerns for the reviewer. Escalate on the Iron Law's
