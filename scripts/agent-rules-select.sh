@@ -5,8 +5,9 @@
 # be checked afterwards. With --inject it also prints the rules' text in a marked block, for the
 # session to paste into the dispatch; hooks/dispatch-record.sh re-hashes what was pasted.
 #
-# Until item 56b wires this into the dispatch sites, the agents still load their rules
-# themselves (context/agent-rules-loading.md). Nothing calls this script yet.
+# Every TDD and standards dispatch pastes its --inject output (context/build-steps/step3-tdd.md,
+# step8a-standards-check.md, context/task-quality-steps.md; design record § 56), and
+# scripts/commit-guard.sh C9 runs it again at the commit to check what each carried (§ 57).
 #
 # WHAT IT READS. .sparkle/agent-rules-index.md (scripts/rules-index.sh writes it) for which
 # rules exist and what each matches on, and the rule files it selects, for --inject. A rule the
