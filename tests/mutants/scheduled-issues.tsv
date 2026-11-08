@@ -1,0 +1,20 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b item 1d (docs/quality-programme-design.md § 54): each break switches off one rule of the scheduled run's issue step: scripts/scheduled-issues.sh (which readings open an issue, the exact title it is found by, the oldest of two, the comment on a repeat, the close on a pass, the refusals, and a gh failure reported and never opened blind), and the issue step and issues: write in the scheduled file scripts/quality-ci.sh writes; the named test must go red.
+si-title-prefix	scripts/scheduled-issues.sh	[[ "$n" =~ ^[0-9]+$ ]] && [ "$rest" = "$t" ] && printf	[[ "$n" =~ ^[0-9]+$ ]] && [[ "$rest" == "$t"* ]] && printf	tests/scripts/scheduled-issues
+si-newest-first	scripts/scheduled-issues.sh	  done <<< "$OPEN" | sort -n	  done <<< "$OPEN" | sort -rn	tests/scripts/scheduled-issues
+si-advise-opens	scripts/scheduled-issues.sh	    if [ "$RL_MODE" = enforce ]; then	    if true; then	tests/scripts/scheduled-issues
+si-not-covered-ignored	scripts/scheduled-issues.sh	      case "$RL_RES" in fail|"not covered — "*) failing=1 ;; esac	      case "$RL_RES" in fail) failing=1 ;; esac	tests/scripts/scheduled-issues
+si-missing-line-ignored	scripts/scheduled-issues.sh	    failing=1 result="no reading"	    failing="" result="no reading"	tests/scripts/scheduled-issues
+si-two-lines-accepted	scripts/scheduled-issues.sh	  if [ -n "${LINE_OF[$first]+x}" ] || [ -n "${BAD_OF[$first]+x}" ]; then	  if false; then	tests/scripts/scheduled-issues
+si-shape-not-checked	scripts/scheduled-issues.sh	  if readings_evidence_split "$l"; then LINE_OF[$first]="$l"	  if true; then LINE_OF[$first]="$l"	tests/scripts/scheduled-issues
+si-missing-file-refused	scripts/scheduled-issues.sh	for f in "${FROMS[@]}"; do [ -f "$f" ] || MISSING+=("$f"); done	for f in "${FROMS[@]}"; do [ -f "$f" ] || die "--from file not found: $f"; done	tests/scripts/scheduled-issues
+si-repeat-opens-new	scripts/scheduled-issues.sh	    if [ -n "$nums" ]; then	    if false; then	tests/scripts/scheduled-issues
+si-pass-never-closes	scripts/scheduled-issues.sh	  elif [ "$result" = pass ]; then	  elif false; then	tests/scripts/scheduled-issues
+si-list-failure-ignored	scripts/scheduled-issues.sh	if ! OPEN=$(gh issue list --state open	if ! OPEN=$(: || gh issue list --state open	tests/scripts/scheduled-issues
+si-create-failure-swallowed	scripts/scheduled-issues.sh	printf 'gh failed %s: cannot open an issue (%s)\n' "$id" "$(first_err)" >&2; ex=1	printf 'gh failed %s: cannot open an issue (%s)\n' "$id" "$(first_err)" >&2; ex=0	tests/scripts/scheduled-issues
+si-override-flag	scripts/scheduled-issues.sh	    --cadence|--date|--run|--url|--from)	    --cadence|--date|--run|--url|--from|--force)	tests/scripts/scheduled-issues
+si-url-unchecked	scripts/scheduled-issues.sh	[[ "$URL" =~ ^https://[^[:space:]]+$ ]] || die	true || die	tests/scripts/scheduled-issues
+qc-issues-permission-read	scripts/quality-ci.sh	  issues: write	  issues: read	tests/scripts/quality-ci
+qc-issue-step-on-success-only	scripts/quality-ci.sh	if: ${{ !cancelled() }}	if: ${{ success() }}	tests/scripts/quality-ci
+qc-no-issue-step-header	scripts/quality-ci.sh	  printf '      - name: issues	  : printf '      - name: issues	tests/scripts/quality-ci
+qc-issue-step-no-froms	scripts/quality-ci.sh	"$PLUGIN_DIR" "$SCHEDULED_ISSUES" "$cad" "$froms"	"$PLUGIN_DIR" "$SCHEDULED_ISSUES" "$cad" ""	tests/scripts/quality-ci
+qc-issue-step-fixed-cadence	scripts/quality-ci.sh	"$SCHEDULED_ISSUES" "$cad"	"$SCHEDULED_ISSUES" nightly	tests/scripts/quality-ci

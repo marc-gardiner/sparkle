@@ -51,7 +51,9 @@
 # that checks the project out into project/, Sparkle at the same pin, runs each script (the ones
 # that run the project's code, today flake-scan.sh, after scripts/recorded-install.sh), then
 # scripts/readings-record.sh, which appends the run's readings to the sparkle-readings branch
-# and pushes it. Its one permission is contents: write. A scheduled file no dimension needs any
+# and pushes it, then scripts/scheduled-issues.sh, which opens one GitHub issue per failing
+# dimension, comments on it while it fails and closes it when it passes (§ 54). Its permissions
+# are contents: write and issues: write. A scheduled file no dimension needs any
 # more is removed when the script runs.
 #
 # Usage:
@@ -90,8 +92,9 @@
 #   QC11 scheduled each scheduled file has the generated header (QC2), is unedited (QC3) and
 #                 current (QC4), and its body is byte for byte what this Sparkle generates for
 #                 this topology now: the same dimensions, scripts, schedule, permissions, record
-#                 step and pin (a different pin is reported as QC9). Nothing in it comes from the
-#                 project's commands, so the whole body can be compared, not only its parts
+#                 step, issue step and pin (a different pin is reported as QC9). Nothing in it
+#                 comes from the project's commands, so the whole body can be compared, not
+#                 only its parts
 #   QC12 install  the project-checks job's install step is the Install block .sparkle/standards.md
 #                 records in the working tree today, or there is none and nothing is recorded:
 #                 the scheduled file reads that block when it runs, so a stale per-pr file would
@@ -204,6 +207,7 @@ fi
 # listing a dimension a scheduled file runs (sched_take, in the loop below).
 
 READINGS_RECORD="scripts/readings-record.sh"
+SCHEDULED_ISSUES="scripts/scheduled-issues.sh"
 SCHED_CADENCES=(nightly weekly)
 
 # scheduled_runner <id> -- the script that reads <id> on a schedule, or nothing. The one table
@@ -279,8 +283,9 @@ sched_body() {
   printf '# reading per dimension to the sparkle-readings branch, where scripts/quality-profile.sh\n'
   printf '# reads it. A reading older than the registry'"'"'s stale_after limit for %s counts as\n' "$cad"
   printf '# hollow, so a missed run shows. The record step pushes that one branch, never a protected\n'
-  printf '# one, so the job asks for contents: write and nothing else. It needs the %s\n' "$SECRET_NAME"
-  printf '# repository secret, as the per-pr file'"'"'s sparkle-verdict job does.\n'
+  printf '# one, so the job asks for contents: write; the issue step then opens, updates or closes\n'
+  printf '# one issue per failing dimension (§ 54), so issues: write too, and nothing else. It needs\n'
+  printf '# the %s repository secret, as the per-pr file'"'"'s sparkle-verdict job does.\n' "$SECRET_NAME"
   while IFS= read -r l; do printf '#   runs: %s\n' "$l"; done <<< "${SC_RUNS[$cad]}"
   cat <<EOF
 
@@ -293,6 +298,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   readings:
@@ -338,6 +344,12 @@ EOF
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
   printf '        run: bash ../%s/%s --date "$(date -u +%%Y-%%m-%%d)" --run "$RUN_ID"%s %s\n' \
     "$PLUGIN_DIR" "$READINGS_RECORD" "$froms" "${SC_IDS[$cad]}"
+  # The issue step (§ 54): after the record step, and even when it failed, but not on a cancel.
+  # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+  printf '      - name: issues\n        if: ${{ !cancelled() }}\n        working-directory: project\n        env:\n          GH_TOKEN: ${{ github.token }}\n          GH_REPO: ${{ github.repository }}\n          RUN_ID: ${{ github.run_id }}\n          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\n'
+  # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+  printf '        run: bash ../%s/%s --cadence %s --date "$(date -u +%%Y-%%m-%%d)" --run "$RUN_ID" --url "$RUN_URL"%s %s\n' \
+    "$PLUGIN_DIR" "$SCHEDULED_ISSUES" "$cad" "$froms" "${SC_IDS[$cad]}"
 }
 
 # sched_write <dir> -- writes each scheduled file the topology asks for, and removes one it no

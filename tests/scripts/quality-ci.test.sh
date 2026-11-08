@@ -696,3 +696,60 @@ t "scheduled: QT11 allows enforce on flake-detection once the generated nightly 
   in_proj --test "npm test"
   OUTPUT=$(cd "$P" && bash "$TOPO_SH" 2>&1); STATUS=$?
   expect_exit 0
+
+# --- the issue step (ROADMAP.md Phase 87 Wave 3b item 1d, docs/quality-programme-design.md § 54)
+
+t "issues: the scheduled file asks for issues: write beside contents: write, and nothing else"
+  new_proj; mk_quality '  - id: supply-chain
+    mode: enforce
+  - id: flake-detection
+    mode: advise'
+  in_proj --test "npm test"
+  OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
+  expect_out $'permissions:\n  contents: write\n  issues: write\n\njobs:'
+
+t "issues: the last step runs scheduled-issues.sh after the record step, unless the run was cancelled"
+  expect_out $'      - name: issues\n        if: ${{ !cancelled() }}\n        working-directory: project\n        env:\n          GH_TOKEN: ${{ github.token }}\n          GH_REPO: ${{ github.repository }}'
+  expect_out 'RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+  expect_out 'run: bash ../.sparkle-plugin/scripts/scheduled-issues.sh --cadence nightly --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --url "$RUN_URL" --from ../dependency-audit.out --from ../flake-scan.out supply-chain flake-detection'
+  rec=$(grep -n -- '- name: record' "$P/$NIGHTLY" | cut -d: -f1)
+  iss=$(grep -n -- '- name: issues' "$P/$NIGHTLY" | cut -d: -f1)
+  [ -n "$rec" ] && [ -n "$iss" ] && [ "$iss" -gt "$rec" ] && _ok || _no "the issue step is not after the record step (record $rec, issues $iss)"
+  [ "$(tail -n 1 "$P/$NIGHTLY")" = "$(grep -- 'scripts/scheduled-issues.sh --cadence' "$P/$NIGHTLY")" ] && _ok || _no "the issue step is not the file's last step"
+
+t "issues: --check passes over the file with the issue step (QC1, QC11)"
+  in_proj --check
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "issues: QC11 fails a file whose issue step was taken out, hash recomputed (a 19.24.0-shaped body)"
+  f="$P/$NIGHTLY"
+  cp "$f" "$TEST_TMP/nightly.issues.keep"
+  n=$(grep -n -- '      - name: issues' "$f" | cut -d: -f1)
+  sed -i "${n},\$d" "$f"
+  n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
+  body=$(sed -n "$((n + 1)),\$p" "$f" | tr -d '\r' | sha)
+  sed -i "${n}s/.*/# body-sha256: $body/" "$f"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC11 scheduled"
+  expect_no_out "QC3"
+
+t "issues: QC11 fails a file with issues: write taken out, hash recomputed"
+  cp "$TEST_TMP/nightly.issues.keep" "$f"
+  sed -i '/^  issues: write$/d' "$f"
+  n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
+  body=$(sed -n "$((n + 1)),\$p" "$f" | tr -d '\r' | sha)
+  sed -i "${n}s/.*/# body-sha256: $body/" "$f"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC11 scheduled"
+
+t "issues control: the weekly file's issue step names its own cadence"
+  new_proj; mk_quality '  - id: supply-chain
+    mode: advise
+    cadence: weekly'
+  in_proj --test "npm test"
+  OUTPUT=$(cat "$P/.github/workflows/sparkle-quality-weekly.yml" 2>/dev/null)
+  expect_out 'scheduled-issues.sh --cadence weekly --date'
+  expect_no_out '--cadence nightly'
