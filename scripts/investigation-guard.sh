@@ -66,7 +66,12 @@
 #                                                  (affected tests, full suite, build and lint
 #                                                  share it), and 2 whose `Trigger:` names
 #                                                  Step 8 (standards or adversarial findings)
-#                       A tdd- fix log whose Trigger names neither step fails: its ceiling
+#                                                  3 whose `Trigger:` begins `CI repair` (a failing pull-request
+#                                                  check, context/ci-repair.md; one fix per attempt, three
+#                                                  attempts per PR. These logs are local, so the count that
+#                                                  holds across clones and sessions is the one in git:
+#                                                  scripts/ci-repair-gate.sh counts the repair commits' trailers)
+#                       A tdd- fix log whose Trigger names none of them fails: its ceiling
 #                       cannot be told. Any other filename has no ceiling here. That
 #                       includes a batch-<id>-iter-<N>.md log left by a build from before
 #                       v16.3.4, when build Step 6 had its own batch loop with a ceiling of
@@ -220,7 +225,8 @@ for log in "$@"; do
           case "$trigger" in
             *"Step 7"*) loop="$key (Step 7)"; I9_CEIL[$loop]=2 ;;
             *"Step 8"*) loop="$key (Step 8)"; I9_CEIL[$loop]=2 ;;
-            *) report "I9 ceiling: $log applied a fix but its 'Trigger:' names neither Step 7 nor Step 8, so its loop's ceiling cannot be told" ;;
+            "CI repair"*) loop="$key (CI repair)"; I9_CEIL[$loop]=3 ;;
+            *) report "I9 ceiling: $log applied a fix but its 'Trigger:' names none of Step 7, Step 8 or CI repair, so its loop's ceiling cannot be told" ;;
           esac ;;
       esac
       [ -n "$loop" ] && I9_FIXES[$loop]=$(( ${I9_FIXES[$loop]:-0} + 1 ))
