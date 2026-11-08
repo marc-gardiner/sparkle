@@ -142,6 +142,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.25.0] - 2026-11-08
+
+The nightly flake check now installs the project's dependencies before it runs the tests. Until
+now it ran a suite like `npm test` five times on a bare runner, saw five failures and read no
+flakes. The install command is recorded once, in a new `#### Install` block of
+`.sparkle/standards.md` § Test Execution Strategy, and both generated CI workflows use it, so a
+pull request and the nightly run install the same thing. Design record § 53.
+
+### Added
+
+- **`scripts/recorded-install.sh`.** The nightly workflow's install step: runs the Install block
+  once, from the repo root, with a 1800-second timeout, and ends with `install: ok`, `none` or
+  `failed`. It refuses to run, and reads failed, while the per-pr file installs something else.
+- **`flake-scan.sh --install <file>`** reads that result. A failed install makes the reading
+  `not covered`, never five fails read as no flakes. The red-suite line now says whether the
+  install ran, none is recorded, or it was not run.
+- **QC12** in `quality-ci.sh --check`: the per-pr file's install step must be the Install block
+  the working tree records today. `/sparkle:doctor` C18 reports it.
+- **`scripts/lib/test-commands.sh`**, the one reader of the Full Suite and Install blocks, shared
+  by `flake-scan.sh`, `recorded-install.sh` and `quality-ci.sh`.
+- **An `#### Install` block** in `templates/standards-template.md`, first under Test Commands.
+
+### Changed
+
+- **`quality-ci.sh` takes no `--setup`.** It reads the Install block itself and writes it as the
+  per-pr job's `install` step (it was `setup`), or a `# install: none` comment. The nightly file,
+  when flake detection is on, runs `recorded-install.sh` after `dependency-audit.sh` and before
+  `flake-scan.sh`, which it passes `--install`. A file written by 19.24.0 fails `--check` (QC9, its
+  pin) until regenerated, as every release's does.
+- **`/sparkle:ignite`** writes the install into the Install block, proposing the one the lockfile
+  implies when the block is still its placeholder, instead of passing `--setup`
+  (`context/ignite/quality-topology.md` § 4a).
+
 ## [19.24.0] - 2026-11-08
 
 Seven pieces of work in one release. An unsafe learned rule can no longer be committed: a new hook
