@@ -217,6 +217,14 @@ Examples:
 
 Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, then each listed feature's file. Same *(pending merge)* marking and `Next likely:` breadcrumb as the full view.
 
+Then print the version's release rollup beneath it — one table of how its closed tasks fared on each quality dimension, read from the metadata branch, nothing stored:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/release-rollup.sh --ref <metadata_branch> <version-slug>
+```
+
+Show its output as it is printed. Exit 1 is a task file whose evidence lines fail their check: print the `FAIL` lines and skip the table. `version release` ends with the same table (its last display line), so the human sees what the version shipped with; it is a report and never blocks the release.
+
 ---
 
 ### Feature Operations
@@ -483,6 +491,8 @@ v1.0.0 (Released) [LOCKED]
 
 Next likely: /sparkle:roadmap version create <next-version>
 ```
+
+After the display, run the version's rollup as `view` does (`scripts/release-rollup.sh --ref <metadata_branch> <version-slug>`) and print it. It is a report: whatever it shows, the release stands.
 
 ---
 
