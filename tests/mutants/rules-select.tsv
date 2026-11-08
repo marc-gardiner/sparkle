@@ -1,0 +1,34 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 19.24.0, ROADMAP.md Phase 56 item 56a (docs/quality-programme-design.md § 47): each break switches off one rule of scripts/agent-rules-select.sh, its rules block (scripts/lib/rules-block.sh), or the rules= field hooks/dispatch-record.sh logs, and the named tests must go red.
+override-flag-accepted	scripts/agent-rules-select.sh	    -*) die "unknown argument '$1' — this selector	    -*) shift; continue; die "unknown argument '$1' — this selector	tests/scripts/agent-rules-select
+no-rules-is-an-error	scripts/agent-rules-select.sh	if [ ! -d "$RULES_DIR" ] || [ -z "$(find "$RULES_DIR" -type f -name '*.md' 2>/dev/null | head -n 1)" ]; then	if false; then	tests/scripts/agent-rules-select
+missing-index-passes	scripts/agent-rules-select.sh	if [ ! -f "$INDEX" ]; then	if false; then	tests/scripts/agent-rules-select
+stale-index-passes	scripts/agent-rules-select.sh	if [ "$(strip_generated "$INDEX")" != "$(strip_generated "$TMP/.sparkle/agent-rules-index.md")" ]; then	if false; then	tests/scripts/agent-rules-select
+generated-line-compared	scripts/agent-rules-select.sh	strip_generated() { tr -d '\r' < "$1" | grep -v '^Generated: '; }	strip_generated() { tr -d '\r' < "$1"; }	tests/scripts/agent-rules-select
+task-empty-accepted	scripts/agent-rules-select.sh	[ -n "${TOPIC_TEXT//[[:space:]]/}" ] || die	true || die	tests/scripts/agent-rules-select
+no-task-silent	scripts/agent-rules-select.sh	printf '%s: no --task given, so no topic rule can match\n' "$PROG" >&2	:	tests/scripts/agent-rules-select
+topic-whole-file	scripts/agent-rules-select.sh	/^## / { desc = ($0 ~ /^## Task Description[[:space:]]*$/); next }	/^## / { desc = 1; next }	tests/scripts/agent-rules-select
+topic-case-sensitive	scripts/agent-rules-select.sh	desc { print }' | tr '[:upper:]' '[:lower:]' | tr	desc { print }' | tr	tests/scripts/agent-rules-select
+topic-substring	scripts/agent-rules-select.sh	if (before !~ /[a-z0-9_]/ && after !~ /[a-z0-9_]/) return 1	return 1	tests/scripts/agent-rules-select
+backslash-kept	scripts/agent-rules-select.sh	  f="${f//\\//}"	<EMPTY>	tests/scripts/agent-rules-select
+glob-whole-path	scripts/agent-rules-select.sh	if ((index(g, "/") ? F[i] : base(F[i])) ~ re) hit = 1	if (F[i] ~ re) hit = 1	tests/scripts/agent-rules-select
+star-crosses-slash	scripts/agent-rules-select.sh	} else { out = out "[^/]*"; i++ }	} else { out = out ".*"; i++ }	tests/scripts/agent-rules-select
+doublestar-needs-a-folder	scripts/agent-rules-select.sh	{ out = out "(.*/)?"; i += 3 }	{ out = out ".*/"; i += 3 }	tests/scripts/agent-rules-select
+braces-literal	scripts/agent-rules-select.sh	if (c == "," && br > 0) { out = out "|"; i++; continue }	<EMPTY>	tests/scripts/agent-rules-select
+dot-any-char	scripts/agent-rules-select.sh	if (index("\\^$.|+()[]{}", c))	if (index("\\^$|+()[]{}", c))	tests/scripts/agent-rules-select
+path-substring	scripts/agent-rules-select.sh	if (index("/" F[i] "/", "/" p)) hit = 1	if (index(F[i], p)) hit = 1	tests/scripts/agent-rules-select
+path-no-segment-end	scripts/agent-rules-select.sh	if (substr(p, length(p), 1) != "/") p = p "/"	<EMPTY>	tests/scripts/agent-rules-select
+priority-order-lost	scripts/agent-rules-select.sh	-k1,1nr -k2,2 -k4,4n -k5,5 -u	-k2,2 -k4,4n -k5,5 -u	tests/scripts/agent-rules-select
+matches-not-joined	scripts/agent-rules-select.sh	  { line = line "; " $5 }	<EMPTY>	tests/scripts/agent-rules-select
+bad-name-accepted	scripts/agent-rules-select.sh	[[ "$r" =~ $RULE_ID_RE ]] || die	true || die	tests/scripts/agent-rules-select
+inject-prints-nothing	scripts/agent-rules-select.sh	[ "$INJECT" = 1 ] || exit 0	exit 0	tests/scripts/agent-rules-select
+empty-block-missing	scripts/agent-rules-select.sh	empty_result() { [ "$INJECT" = 1 ] && rules_print_block "$RULES_DIR"; exit 0; }	empty_result() { exit 0; }	tests/scripts/agent-rules-select
+inject-header-hash-wrong	scripts/lib/rules-block.sh	printf '=== RULE %s sha256:%s ===\n' "$r" "$(lens_hash_file "$dir/$r")"	printf '=== RULE %s sha256:%s ===\n' "$r" "$(printf x | _lens_sha256)"	tests/scripts/agent-rules-select
+inject-count-wrong	scripts/lib/rules-block.sh	printf '=== RULES %d ===\n' "$#"	printf '=== RULES %d ===\n' 0	tests/scripts/agent-rules-select
+hook-no-rules-field	hooks/dispatch-record.sh	  [ -z "$rules" ] || printf '\trules=%s' "$rules"	<EMPTY>	tests/hooks/dispatch-record
+hook-trusts-rule-header	scripts/lib/rules-block.sh	if [ "$actual" = "$declared" ]; then out="${out:+$out,}$id:$actual:ok"	if true; then out="${out:+$out,}$id:$actual:ok"	tests/hooks/dispatch-record
+hook-records-declared-hash	scripts/lib/rules-block.sh	else out="${out:+$out,}$id:$actual:altered"; fi	else out="${out:+$out,}$id:$declared:altered"; fi	tests/hooks/dispatch-record
+hook-empty-not-none	scripts/lib/rules-block.sh	      out=none	      out=""	tests/hooks/dispatch-record
+hook-count-ignored	scripts/lib/rules-block.sh	      if (n == want) print n > (dir "/done")	      print n > (dir "/done")	tests/hooks/dispatch-record
+hook-end-ignored	scripts/lib/rules-block.sh	{ outer = 1; want = $3 + 0; n = 0; next }	{ outer = 1; want = $3 + 0; n = 0; print 1 > (dir "/done"); next }	tests/hooks/dispatch-record
+hook-rule-outside-block	scripts/lib/rules-block.sh	outer && !inb && /^=== RULE [A-Za-z0-9._\/-]+ sha256:[0-9a-f]+ ===$/ {	!inb && /^=== RULE [A-Za-z0-9._\/-]+ sha256:[0-9a-f]+ ===$/ {	tests/hooks/dispatch-record
+hook-forged-name-counted	scripts/lib/rules-block.sh	outer && !inb && /^=== RULE [A-Za-z0-9._\/-]+ sha256:[0-9a-f]+ ===$/ {	outer && !inb && /^=== RULE [^ ]+ sha256:[0-9a-f]+ ===$/ {	tests/hooks/dispatch-record

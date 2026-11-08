@@ -64,6 +64,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 44 | Documentation accuracy, read from the docs (Wave 4, 2026-11-07) | `scripts/doc-accuracy.sh` counts the paths, links, anchors and package scripts a project's README, CONTRIBUTING and `docs/` name that the change leaves unresolved; that count is the evidence line, and the lens keeps only what a script cannot judge (§ 44) |
 | 45 | API design conformance (Phase 91, 2026-11-07) | On an API phase, Spectral lints the OpenAPI documents against the project's own `.spectral.yaml` (interoperability) and oasdiff counts breaking changes (api-compatibility); no tool, document or ruleset reads `not covered` (§ 45) |
 | 46 | Scheduled readings get a home (Wave 3b item 1b, decided 2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); QT11 allows `enforce` once the workflow exists and `--check` passes (§ 46) |
+| 47 | Agent rules picked by a script (Phase 56 item 56a, 2026-11-08) | `scripts/agent-rules-select.sh` picks the rules a dispatch carries from the index, by glob, path and the task's topics, refuses a missing or stale index, and `--inject` prints them in a hashed block that `hooks/dispatch-record.sh` logs as `rules=`; wiring it into the dispatches and a commit-guard check are item 56b (§ 47) |
 
 ---
 
@@ -3295,3 +3296,72 @@ orphan branch, exit codes, refusals, a push race through a pre-push hook) and
 `tests/scripts/readings-branch.test.sh` (`--as-of`, fresh and stale per cadence, replay, same
 bytes, a bad line, QT11, the scheduled file and QC1, QC8, QC9 and QC11, the verdict, Q10).
 `tests/mutants/readings-branch.tsv` breaks each rule.
+
+## 47. Agent rules picked by a script (Phase 56 item 56a, 2026-11-08)
+
+**The gap.** Every agent picks its own `.sparkle/agent-rules/` files from the index
+(`context/agent-rules-loading.md`), and nothing records which ones it was given. So no later step
+can tell whether a rule was in front of the agent, and Phase 22 cannot rank a rule on the tasks it
+was used on. ROADMAP.md Phase 56's last item asks for the lenses' answer (§ 20): a script picks,
+the dispatch carries the text, and the hook logs what it carried. This section is the first half,
+56a. The second half, 56b, pastes the block into each dispatch and adds a commit-guard check.
+
+**What was built.** `scripts/agent-rules-select.sh` reads `.sparkle/agent-rules-index.md`, matches
+its glob, path and topic tables against the changed files and the task, and lists the rules,
+priority first, then path. `--inject` prints a `=== RULES <n> ===` block holding a
+`=== RULE <rule> sha256:<hash> ===` block per rule (`scripts/lib/rules-block.sh`, on
+`scripts/lib/lens-block.sh`'s canonical text and hash). `hooks/dispatch-record.sh` re-hashes each
+pasted rule and appends `rules=<rule>:<hash>:ok|altered,...`, or `rules=none`, as the last field.
+
+**The decisions.**
+
+- **Stale means "not what the indexer would build now", checked by rebuilding.** The selector
+  copies `.sparkle/agent-rules/` to a temp folder, runs `scripts/rules-index.sh` there and compares
+  the two indexes, all but the `Generated:` line. **My call; flagged.** The preflight's freshness
+  check compares file times (`context/agent-rules-loading.md` § Index Freshness), but a fresh clone
+  or checkout sets every file's time, so the same commit could pass on one machine and fail on
+  another. Rebuilding gives one answer per commit and catches a hand edit to the index too. The
+  cost: it reads every rule file, not only the ones the index names, and runs the safety guard on
+  each, which took about 4 seconds for one rule on a loaded Windows machine. A faster way, if that
+  cost bites, is a hash of the rule files written into the index by the indexer.
+- **No rule files at all selects nothing and exits 0.** Rules are optional (preflight Step 1 of
+  the freshness check skips with none), so a project with none is not an error. A missing index
+  with rule files present is, exit 1.
+- **Glob matching is git-ignore style.** A glob with no `/` is tried against the file name at any
+  depth; `*` and `?` stop at a `/`, `**` spans folders, `{a,b}` is either, case-sensitive. **My
+  call; flagged.** `context/agent-rules-loading.md` only says "check file extension against glob
+  patterns", and its example `*.ts` matching `src/utils/auth.ts` needs the file-name rule. Git's
+  rules for a pattern with no slash, for `*`, `?` and for `**` are the same
+  ([gitignore, pattern format](https://git-scm.com/docs/gitignore#_pattern_format)); `{a,b}` is
+  not git's, and is added because a rule's own frontmatter example can use it
+  (`scripts/lib/rule-frontmatter.sh` already keeps a brace glob as one token).
+- **A path matches at a folder boundary.** `src/auth/` matches `src/auth/login.ts` and
+  `pkg/src/auth/x.ts`, never `src/oauth/x.ts`; `src/auth` never matches `src/auth.ts`. **My call;
+  flagged.** The loading doc says "path contains", which would load an auth rule for every OAuth
+  file.
+- **A topic matches whole words, any case, in the task's title and `## Task Description` only.**
+  **My call; flagged.** The loading doc says "your task description". The rest of a task file (the
+  spec, the plan, the ledger) names many things the task is not about, and "auth" inside "author"
+  is not a match. A task file with neither part is refused (exit 2), not read as "no topics": a
+  silent miss is the failure this phase exists to remove. With no `--task`, topics cannot match,
+  and stderr says so.
+- **The rules block has a count, the lens block has none.** The hook counts inner blocks only
+  inside a complete outer block holding exactly the declared number, so a cut-off paste records
+  nothing rather than a short list that reads as complete. An empty block records `rules=none`,
+  so "handed no rules" differs from "handed no block". **My call; flagged.** 56b's check will
+  compare the field with the selector's list either way; the count makes the record honest on its
+  own.
+- **A rule is named by its path under `.sparkle/agent-rules/`, and a path with any character but
+  letters, digits, `.`, `_`, `/` and `-` is refused (exit 2).** The name goes into a comma- and
+  colon-separated log field, so a comma or colon would forge an entry. Refusing tells the author to
+  rename the file instead of the rule silently going unrecorded.
+- **`rules=` comes last on the log line.** The lens and report fields keep their places and bytes,
+  and a line with no rules block is exactly what it was before; every reader finds fields by key.
+
+**Not built here (56b).** Nothing calls the selector. The agents' own rule-loading steps stay; the
+commands that dispatch them do not paste the block; no commit-guard check reads `rules=`.
+
+**Tested**: `tests/scripts/agent-rules-select.test.sh` (usage, a missing, stale and current
+index, retired and rejected rules, each matching rule with its control, order, `--inject`'s hash
+and empty block) and the `rules:` cases in `tests/hooks/dispatch-record.test.sh`.
+`tests/mutants/rules-select.tsv` breaks each rule.

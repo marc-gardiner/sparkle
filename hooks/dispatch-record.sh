@@ -3,8 +3,9 @@
 #
 # One line per dispatch, `<epoch> TAB <agent> TAB <slug> TAB <session>`, appended to
 # <git common dir>/sparkle-dispatches.log, plus a field `lenses=...` when the prompt carried
-# lens blocks (WHICH LENSES, below) and a field `report=<agentId>` when it kept the standards
-# agent's report (THE STANDARDS REPORT, below). Read those two by their key, not position. scripts/commit-guard.sh C6 reads it, so
+# lens blocks (WHICH LENSES, below), a field `report=<agentId>` when it kept the standards
+# agent's report (THE STANDARDS REPORT, below), and a field `rules=...` when it carried a rules
+# block (WHICH RULES, below). Read them by their key, not position. scripts/commit-guard.sh C6 reads it, so
 # "the TDD agent ran" is something a hook saw, not something the model claims. The
 # first live --full run (E1a, 2026-10-28) had the build orchestrator do the TDD,
 # verify, standards and adversarial steps itself and write a record saying they ran,
@@ -91,6 +92,15 @@
 # or nothing to keep gets no report and no field. An id with anything but letters, digits,
 # `-` or `_` is refused, since it becomes a file name.
 #
+# WHICH RULES (ROADMAP.md Phase 56, item 56a). A dispatch can carry the output of
+# `scripts/agent-rules-select.sh --inject`: one `=== RULES <n> ===` block holding a
+# `=== RULE <rule> sha256:<hash> ===` block per agent rule. This hook re-hashes the text each
+# rule block carried (scripts/lib/rules-block.sh) and records `<rule>:<hash>:ok`, or `:altered`,
+# comma-separated, in a last field `rules=...`; `rules=none` when the block held no rule, so a
+# dispatch handed no rules differs from one handed no block. The lens and report fields are
+# written exactly as before; a line with no rules block has no rules field. Nothing reads the
+# field yet: the check that does is item 56b.
+#
 # It never blocks. Failing to write is silent on purpose: this is evidence-gathering,
 # and a hook that blocks real work because a log was unwritable would be disabled.
 # C6 is the side that fails closed when the record is missing.
@@ -161,6 +171,8 @@ case "$session" in *[!A-Za-z0-9_-]*) session="" ;; esac
 
 # shellcheck source=../scripts/lib/lens-block.sh
 lenses=$(. "$(dirname "$0")/../scripts/lib/lens-block.sh" 2>/dev/null && printf '%s\n' "$HOOK_PROMPT" | lens_record)
+# shellcheck source=../scripts/lib/rules-block.sh
+rules=$(. "$(dirname "$0")/../scripts/lib/rules-block.sh" 2>/dev/null && printf '%s\n' "$HOOK_PROMPT" | rules_record)
 
 # keep_report -- file the standards report (THE STANDARDS REPORT, above); prints the agentId
 # when one was kept.
@@ -179,5 +191,6 @@ report=$(keep_report)
 { printf '%s\t%s\t%s\t%s' "$(date +%s)" "$AGENT" "$slug" "$session"
   [ -z "$lenses" ] || printf '\tlenses=%s' "$lenses"
   [ -z "$report" ] || printf '\treport=%s' "$report"
+  [ -z "$rules" ] || printf '\trules=%s' "$rules"
   printf '\n'; } >> "$common/sparkle-dispatches.log" 2>/dev/null
 exit 0

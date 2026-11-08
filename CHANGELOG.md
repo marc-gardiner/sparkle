@@ -134,6 +134,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.24.0] - 2026-11-08
+
+A script can now say which agent rules a piece of work should carry, and the dispatch record
+logs which rules a dispatch was actually handed. Nothing calls the script yet: the agents still
+pick their own rules until ROADMAP.md Phase 56's item 56b wires it in. Design record § 47.
+
+### Added
+
+- **`scripts/agent-rules-select.sh`** (ROADMAP.md Phase 56, item 56a). Given `--task <task file>`
+  and the changed files, it reads `.sparkle/agent-rules-index.md` and prints each matching rule,
+  one line each: its path, priority, and every `glob:`, `path:` and `topic:` token that matched.
+  Highest priority first, then by path, so the same input gives the same output. A glob with no
+  `/` is tried against the file name at any depth; `*` stops at a `/`, `**` spans folders,
+  `{a,b}` is either. A path matches at a folder boundary (`auth/` never matches `src/oauth/`). A
+  topic matches whole words, any case, in the task's title and `## Task Description` only.
+  `--inject` adds the rules' text in a `=== RULES <n> ===` block with one hashed
+  `=== RULE <rule> sha256:<hash> ===` block per rule, and prints the empty block when nothing
+  matched. A missing index, or one that is not what `scripts/rules-index.sh` would build now, is
+  refused with exit 1. No override flags.
+- **`scripts/lib/rules-block.sh`**: the rules block's format and its record, using
+  `scripts/lib/lens-block.sh`'s canonical text and hash.
+- **`hooks/dispatch-record.sh` logs a `rules=` field** when a dispatch carried a rules block:
+  `<rule>:<hash>:ok` per rule (`:altered` when the pasted text is not what its header declares),
+  or `rules=none` for an empty block. It comes last on the line; the `lenses=` and `report=`
+  fields are written exactly as before.
+- Tests: `tests/scripts/agent-rules-select.test.sh`, ten new `rules:` cases in
+  `tests/hooks/dispatch-record.test.sh`, and `tests/mutants/rules-select.tsv`.
+
 ## [19.23.0] - 2026-11-07
 
 One release for a day of quality-programme work. The checks that judge a change now read the

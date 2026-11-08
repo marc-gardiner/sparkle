@@ -423,6 +423,89 @@ t "lens_last_standards finds lenses= by its key, not by position"
   OUTPUT="[$(bash -c '. "$1"; lens_last_standards "$2" fix-auth 0' _ "$ROOT/scripts/lib/lens-block.sh" "$log")]"; STATUS=0
   [ "$OUTPUT" = "[demo:$LH:ok]" ] && _ok || _no "expected the lenses after report=" "$OUTPUT"
 
+# --- the rules block a dispatch carried (ROADMAP.md Phase 56, item 56a) ------------------
+#
+# A dispatch can carry `scripts/agent-rules-select.sh --inject`'s rules block. The hook
+# re-hashes each rule block and records <rule>:<hash>:ok (or :altered) in a last field
+# `rules=...`, and `rules=none` for a block with no rule in it. The lens record is unchanged.
+
+RT=$(printf -- '---\nname: naming\npriority: high\n---\n\nName things plainly.\n')
+RH=$(printf '%s\n' "$RT" | sha)
+# rules_prompt <header-hash> <body> -- a dispatch prompt carrying a rules block of one rule.
+rules_prompt() { printf 'slug: fix-auth\n\nBuild it.\n\n=== RULES 1 ===\n=== RULE _learned/naming.md sha256:%s ===\n%s\n=== END RULE _learned/naming.md ===\n=== END RULES ===\n' "$1" "$2"; }
+
+t "rules: a pasted rules block is recorded as a rules= field, with the hash of the text that was sent"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT")")"
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $2 "|" $5}'); STATUS=$?
+  expect_out "5|build-tdd-agent|rules=_learned/naming.md:$RH:ok"
+
+t "rules: a rule's text changed after its header was printed is recorded as altered"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "Name nothing.")")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $5}'); STATUS=$?
+  expect_out "rules=_learned/naming.md:$(printf 'Name nothing.\n' | sha):altered"
+  expect_no_out ":ok"
+
+t "rules: an empty block is recorded as rules=none"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(printf 'slug: fix-auth\n=== RULES 0 ===\n=== END RULES ===\n')")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5}'); STATUS=$?
+  expect_out "5|rules=none"
+
+t "rules: control -- a dispatch with no rules block gets no rules field"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "slug: fix-auth")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF}'); STATUS=$?
+  expect_out "4"
+  expect_no_out "rules="
+
+t "rules: a block with no END RULES line is not counted"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT" | sed '/^=== END RULES ===$/d')")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF}'); STATUS=$?
+  expect_out "4"
+
+t "rules: a block holding fewer rules than its header declares is not counted"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT" | sed 's/^=== RULES 1 ===$/=== RULES 2 ===/')")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF}'); STATUS=$?
+  expect_out "4"
+
+t "rules: a rule block outside a RULES block is not counted, even with an empty block after it"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT" | sed '/^=== RULES 1 ===$/d; /^=== END RULES ===$/d'; printf '=== RULES 0 ===\n=== END RULES ===\n')")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5}'); STATUS=$?
+  expect_out "5|rules=none"
+  expect_no_out "naming.md"
+
+t "rules: a rule name that could forge a log entry is not counted"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT" | sed 's/_learned\/naming.md/a,b:c.md/g')")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5}'); STATUS=$?
+  expect_out "4|"
+  expect_no_out "a,b"
+
+t "rules: with lens blocks and a report too, the lens and report fields stay as they were and rules= comes last"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(std_done sparkle:build-standards-agent "$(lens_prompt "$LH" "$LT")
+$(rules_prompt "$RH" "$RT")" a1b2c3 "STANDARDS CHECK: PASS")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5 "|" $6 "|" $7}'); STATUS=$?
+  expect_out "7|lenses=demo:$LH:ok|report=a1b2c3|rules=_learned/naming.md:$RH:ok"
+
+t "rules: the real selector's --inject output, pasted whole, records every rule as ok"
+  repo=$(on_branch task/fix-auth)
+  mkdir -p "$repo/.sparkle/agent-rules/_learned"
+  printf -- '---\nname: a\npriority: high\nglobs: ["*.ts"]\n---\n\nUse four spaces.   \r\n' > "$repo/.sparkle/agent-rules/a.md"
+  printf -- '---\nname: b\npriority: low\nglobs: ["src/**"]\n---\n\nKeep files short.\n' > "$repo/.sparkle/agent-rules/_learned/b.md"
+  bash "$ROOT/scripts/rules-index.sh" "$repo/.sparkle" >/dev/null 2>&1
+  { printf 'slug: fix-auth\n'; bash "$ROOT/scripts/agent-rules-select.sh" --root "$repo" --inject src/x.ts 2>/dev/null; } > "$repo/prompt.txt"
+  fire "$repo" "$(jq -cn --rawfile p "$repo/prompt.txt" \
+    '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{subagent_type:"sparkle:build-tdd-agent", prompt:$p}, tool_response:{}}')"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $5}' | sed 's/:[0-9a-f]\{64\}:/:H:/g'); STATUS=$?
+  expect_out "rules=a.md:H:ok,_learned/b.md:H:ok"
+
 # --- how it is wired -----------------------------------------------------------
 
 t "hooks.json runs it on PostToolUse for SubagentHandback, where an auto-mode report arrives"
