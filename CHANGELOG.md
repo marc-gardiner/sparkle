@@ -134,6 +134,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.23.1] - 2026-11-08
+
+### Fixed
+
+- **`/sparkle:go` showed a merged PR's checks as if they were the task's.** `scout-ready.sh
+  --checks` asked `gh pr checks <branch>`. For a branch with no open PR, gh falls back to the
+  newest closed or merged one (its finder sorts open PRs first, then takes the first match:
+  `pkg/cmd/pr/shared/finder.go` in cli/cli v2.86.0), so a reused task branch showed that old PR's
+  `passing` or `failing`. Confirmed against this repository: `gh pr checks` on the branch of
+  merged PR #293 printed its checks. The plan view now finds the PR first (`gh pr view <branch>
+  --json number,state`), reads checks only for an open one, by number, and shows `-` for a closed
+  or merged one. One more gh call per in-progress task, still only with `--checks`. Four new cases in
+  `tests/scripts/scout-ready.test.sh` (K4b, K6b, and K1 now checks both calls);
+  `tests/mutants/pr-check-state.tsv` gains four rows. ROADMAP.md Phase 93.
+
 ## [19.23.0] - 2026-11-07
 
 One release for a day of quality-programme work. The checks that judge a change now read the

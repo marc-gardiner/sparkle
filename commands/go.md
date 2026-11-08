@@ -63,10 +63,10 @@ not restate them, so they cannot drift apart.
      and ask what they want changed before running `/sparkle:build`.
 
    The row's eleventh column (filled because of `--checks`, which asks GitHub through `gh`,
-   once per in-progress task) is what the branch's pull request checks say: `passing`,
+   twice per in-progress task) is what the branch's pull request checks say: `passing`,
    `failing: <check names>`, `pending`, or `unknown — <why>` (the script's header says
-   when each is printed). Show it as `checks: <value>` under the row; `-` (no pull
-   request yet) shows nothing. It is a fact for the human, not a step: it does not change
+   when each is printed). Show it as `checks: <value>` under the row; `-` (no open pull
+   request) shows nothing. It is a fact for the human, not a step: it does not change
    which command runs, and `go` never says checks pass from anything but that column.
 
 3. **The task is in no feature's graph** (it was started before Scout, or outside
