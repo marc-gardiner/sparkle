@@ -38,6 +38,7 @@
 #   WCAG 2.2 AA                       https://www.w3.org/TR/WCAG22/ (also context/wcag-criteria.md)
 #   OWASP API Security Top 10 2023    https://api-security.owasp.org/editions/2023/en/0x11-t10
 #   OWASP Top 10 for LLM Apps 2025    https://genai.owasp.org/llm-top-10/
+#   OWASP Top 10 for Agentic Apps 2026 https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/ (checked 2026-11-08, § 67)
 #   Apdex Technical Specification 1.1 https://en.wikipedia.org/wiki/Apdex (links the Apdex Alliance spec, V11)
 #   Core Web Vitals (LCP, INP, CLS)   https://web.dev/articles/vitals (INP replaced FID in 2024)
 #   Google SRE book, ch. 4 SLOs       https://sre.google/sre-book/service-level-objectives/
@@ -309,11 +310,11 @@ dimensions:
 
   - id: llm-security
     family: protects-people-and-data
-    asks: "Does the model or agent integration resist the OWASP Top 10 for LLM Applications?"
+    asks: "Does the model or agent integration resist the OWASP Top 10 for LLM Applications and for Agentic Applications?"
     applies_when: [llm]
     evidence: agent-lens
     checker: [context/lenses/llm-security.md, context/api-llm-requirements.md, scripts/llm-surface.sh]
-    default_standard: "OWASP Top 10 for LLM Applications 2025"
+    default_standard: "OWASP Top 10 for LLM Applications 2025, and OWASP Top 10 for Agentic Applications 2026"
     default_mode: enforce
     cadence: per-phase
     unit: count

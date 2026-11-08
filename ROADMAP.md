@@ -3503,9 +3503,6 @@ Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` caden
       2.9 and 2.11, and NIST AI 600-1 § 2.6), human-attested, off, parked with the attestation record.
       The AI-BOM: CycloneDX through cdxgen once a check reads it; SPDX 3 is dropped (no generator
       whose output validates).
-- [ ] **The OWASP Top 10 for Agentic Applications (2026), for `llm-security`.** Published
-      2025-12-09; not yet read (§ 62). Read its ten risks against `context/api-llm-requirements.md`
-      and add the missing rows to the `llm-security` lens. Not part of family 9.
 - [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.23.0
       (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44), and the version stamp in
       19.26.0 (§ 61). Still to do: Phase 82's citation staleness check runs over the project's

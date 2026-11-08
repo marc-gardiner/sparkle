@@ -84,6 +84,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 64 | The eval runner (Wave 4, 2026-11-08, 19.27.0) | `scripts/eval-run.sh` runs the one eval command `technology.md` § Evals declares, at Step 7 on an LLM phase, and reads its `pass|fail <case-id> [<tag>...] [<key>=<value>...]` lines; output-accuracy-evals reads the pass ratio and grounding (now `tier0`, `scripts/lib/eval-grounding.sh`) the ratio of the cases tagged `grounding`, both target 0.9, per-phase, off by default; a malformed line, no lines, no command, the timeout or a non-zero exit with no lines is `not covered` (§ 64) |
 | 65 | The fixture agent app (Wave 4, 2026-11-08, 19.27.0) | `benchmark/fixtures/agent-app/`: a two-node LangGraph agent with one `interrupt()` before its side-effecting tool, a fake model and no network; an eval command over ten recorded cases that reads 0.9 (and a variant that prints a malformed line); two one-defect variants for the `llm-security` lens (LLM06, LLM10). Sparkle's tests and CI never install langgraph (§ 65) |
 | 66 | Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0) | A spike on a Bun project found cdxgen 12.9.1 (`-t bun`, `FETCH_LICENSE=true`) lists every package in `bun.lock`, nested ones too, with purls and licences, valid CycloneDX 1.6, read from the lockfile alone. `sbom-init.md`'s Bun row has the pinned command; `bun.lockb` stays not covered; a folder at or below a `bun.lock` gets no Node SBOM (§ 66) |
+| 67 | The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0) | The ten risks, read from the PDF, mapped to the LLM rows: one missing, nine partly covered. Seven new rows (ASI03, ASI05 to ASI10) and four sharpened LLM rows; no new script, report key or dimension |
 
 ---
 
@@ -5385,3 +5386,105 @@ a missing or stale Bun SBOM is `not covered`; `--needs-sbom` and `--sources` lis
 `node` for a folder at or below a `bun.lock`, with a control that a sibling folder is still built with
 `npm sbom`; `bun.lockb` is `not covered` with its reason read from the table; and the fixture matches its lockfile.
 `tests/mutants/bun-cdxgen.tsv` breaks each of these.
+---
+
+## 67. The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0)
+
+**The item.** ROADMAP.md Phase 87 Wave 4: read the Agentic Top 10's ten risks against
+`context/api-llm-requirements.md` and add the missing rows to the `llm-security` lens. § 62 found
+the document and did not read it. It is not part of family 9 and no dimension changes owner:
+`llm-security` stays one dimension in family 4, and its lens, checker files and evidence kind
+stay as they were.
+
+**What was read.** The PDF itself: "OWASP Top 10 For Agentic Applications 2026", OWASP Gen AI
+Security Project, Agentic Security Initiative, "Version 2026, December 2025", CC BY-SA 4.0. It was
+fetched from the resource page's Download link
+([resource page](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/);
+the file is `genai.owasp.org/download/52117/`) and read as text. Each risk has a Description,
+Common Examples, Example Attack Scenarios, Prevention and Mitigation Guidelines and References.
+The ids and names below are the document's own. No blog or summary was used.
+
+**The mapping.** Page numbers are the document's printed ones. "Row" is a row of the table in
+`context/api-llm-requirements.md`.
+
+| Id | Name (page) | What its mitigations ask of a diff | Verdict | Where it is checked now |
+|----|-------------|------------------------------------|---------|-------------------------|
+| ASI01 | Agent Goal Hijack (9) | Treat every natural-language input as untrusted; goals and permitted actions locked and under configuration management; confirm before a goal-changing action | **Partly covered**: LLM01 kept untrusted text apart from instructions and LLM06 asked for a human yes, but nothing said the agent's goal must not be rebuilt from content it reads, and the untrusted list lacked calendar entries and peer-agent messages | LLM01 sharpened; LLM06's human yes; ASI09 |
+| ASI02 | Tool Misuse and Exploitation (12) | Per-tool least privilege (scope, rate, egress allowlist); per-call authentication and approval; a policy gate that validates intent and arguments; usage budgets; fully qualified tool names, fail closed on ambiguity | **Partly covered**: LLM06 had narrow tools, a human yes and logging; it had no argument or scope check in code, no exact-name resolution, no read-then-send rule; LLM10 had no per-tool budget | LLM06 and LLM10 sharpened; ASI05 for code-execution tools |
+| ASI03 | Identity and Privilege Abuse (15) | Task-scoped, short-lived credentials; isolated agent identities and memory; per-action re-authorization; no inheritance across agents. The document calls it "the agentic evolution of Excessive Agency (LLM06:2025)" | **Partly covered**: LLM06 said "the user's own permissions" and nothing about delegation, token lifetime, a recheck at each action or cached credentials | New row ASI03; LLM06; ASI07 |
+| ASI04 | Agentic Supply Chain Vulnerabilities (18) | Sign and pin prompts, tool definitions and agent cards; allowlist and pin dependencies; no open registration. The document says LLM03's "focus is on static dependencies" while agents load tools and personas at run time | **Partly covered**: LLM03 covered SDKs, models, plugins and MCP servers at build time, not what loads at run time | LLM03 sharpened (its Applies-when and Blocker too); ASI07 for registries and cards |
+| ASI05 | Unexpected Code Execution (RCE) (21) | "Ban eval in production agents"; run generated code in sandboxed containers, not as root, limited network; separate generation from execution with a validation gate; pinned installs | **Partly covered**: LLM05 forbade passing output to a shell or `eval`, but not the case where running code is the feature (sandbox, validation gate, pinned installs, unsafe deserialization) | New row ASI05; LLM05 |
+| ASI06 | Memory and Context Poisoning (24) | Scan memory writes; segment memory by user and domain; require provenance; do not re-ingest the agent's own output into trusted memory; expire unverified memory | **Partly covered**: LLM04 (data ingested for training or retrieval) and LLM08 (retrieval filters) cover stores built from documents, not an agent's own conversation memory, summaries and shared agent memory | New row ASI06; LLM04; LLM08 |
+| ASI07 | Insecure Inter-Agent Communication (27) | Mutual authentication and encryption; signed messages; anti-replay nonces; typed, versioned schemas; protocol pinning and no downgrade; verified registries and signed agent cards | **Missing**: no LLM row mentions agent-to-agent messages | New row ASI07; ASI03 |
+| ASI08 | Cascading Failures (30) | Separate planning from execution through an external policy engine; blast-radius guardrails (quotas, progress caps, circuit breakers between planner and executor); human gates before output propagates; tamper-evident lineage | **Partly covered**: LLM10 capped one agent's turns; nothing covered one agent's output driving another | New row ASI08; LLM10; ASI10 |
+| ASI09 | Human-Agent Trust Exploitation (33) | Explicit confirmations; a "plain-language risk summary (not model-generated rationales)"; "Separate preview from effect: Block any network or state-changing calls during preview"; behavioural detection | **Partly covered**: LLM06 required "a human yes" and LLM09 a label, but not what the approver is shown, or that a preview must have no effect | New row ASI09; LLM09 |
+| ASI10 | Rogue Agents (36) | Immutable audit logs; trust zones and sandboxes; watchdog agents; kill switches and credential revocation; signed behavioural manifests of expected tools and goals | **Partly covered**: LLM06 had tool-call logging and least privilege; nothing on a fixed tool manifest, a stop path, or caps on creating agents and credentials | New row ASI10; LLM06; ASI08 |
+
+**What changed in the file.** Seven new rows (ASI03, ASI05 to ASI10), in the same five columns as
+the LLM rows, each linked to the resource page and each with a Blocker condition. Four LLM rows
+sharpened (LLM01 and ASI01, LLM03 and ASI04, LLM06 and ASI02, LLM10 and ASI02's loop
+amplification), each citing the agentic id with the same link. A pinned-standard paragraph, and a
+list under the table that says for each of the ten which rows check it. The lens reads the one
+table, so its report format is unchanged: a finding cites the row's id (`ASI07:2026`), and on a
+sharpened row's added part both ids. The registry's `asks` and `default_standard` for
+`llm-security` now name both standards (`scripts/quality-registry-check.sh` passes; nothing else
+reads those two strings).
+
+**Judgement calls.**
+
+- **My call; flagged.** The ids are written `ASI03:2026`, mirroring `LLM06:2025`. The document
+  writes `ASI03` and its title carries the year. The year makes a finding's id say which edition
+  it was judged against, which is the point of a pinned standard.
+- **My call; flagged.** Each row links the resource page, not the PDF. The PDF's address
+  (`/download/52117/?tmstv=...`) carries a timestamp parameter; the resource page is the stable
+  address. The PDF has no per-risk anchors.
+- **My call; flagged.** ASI01, ASI02 and ASI04 sharpen an LLM row instead of getting a row of
+  their own. In each, an LLM row already holds the main control and the agentic part is an
+  extra clause; a separate row would make a reviewer check one control in two places and cite
+  two ids for one `file:line`. The cost is longer cells in LLM01, LLM03 and LLM06.
+- **My call; flagged.** LLM03's and LLM06's Blocker cells gain a condition each (a run-time
+  fetch of an unpinned prompt, tool description or agent card; a tool that takes any
+  destination, path or query with no scope check in code). Under `enforce` those two cases are
+  now Blockers, where before they were findings of lower severity or none. LLM01's and LLM10's
+  Blocker cells are unchanged.
+- **My call; flagged.** ASI08 stops where the `fault-tolerance` lens starts. Plain retries,
+  timeouts and bulkheads are that lens's; this row holds what is agent-specific (a planner's
+  steps checked before an executor acts, a cap on delegation fan-out, a turn cap between agents).
+  The row says so.
+- **My call; flagged.** ASI10 is limited to what a diff shows: a tool manifest enforced in code,
+  a cap on creating agents and credentials, a stop path with a test, an append-only log. The
+  document's run-time advice (watchdog agents, behavioural attestation, signed manifests with
+  HSM-backed keys) is not a diff check. The same goes for ASI01's red-team and behaviour-baseline
+  items and ASI09's training and human-factors items. The pinned-standard paragraph says they are
+  not checked.
+- **My call; flagged.** ASI06's Blocker is cross-user or cross-tenant memory, or untrusted content
+  saved to memory later runs trust; a single-user memory with no check on writes is Major, the way
+  LLM04's row treats ingested data.
+- **My call; flagged.** No new script, no new report key and no new dimension. Nothing in
+  `scripts/` reads the table or its ids (a search of `scripts/`, `tests/` and `context/` finds the
+  table named only by the reference guard's path check and by `tests/quality/default-gates.tsv`'s
+  `referenced` row), so there was no format to extend. `scripts/llm-surface.sh` is not changed: the
+  agentic rows load under the same condition as the LLM ones, and a row whose "Applies when" the
+  diff does not meet is `n/a`, so an LLM phase with one agent and no memory marks ASI06, ASI07,
+  ASI08 and ASI10 `n/a`.
+- **My call; flagged.** The document is CC BY-SA 4.0; Sparkle is MIT. The rows are written in this
+  file's own words and give the project and document name, the version and the link, and copy only
+  the ids and names. Whether ShareAlike reaches paraphrased check items in an MIT plugin is a
+  licensing question this item did not settle; Marc decides if he wants it looked at.
+
+**Tested.** `tests/quality/llm-agentic-rows.test.sh`: the five-cell shape of every row; each new
+row exists, links the document and has every cell filled; each sharpened row cites its id with the
+link; every one of the ten ids has a line in the "checked by" list that names only rows that
+exist; the LLM rows are all still there; the pinned-standard paragraph, the lens and the registry
+name the Agentic standard; and seven controls that each check fails on a broken copy.
+`tests/mutants/llm-agentic-rows.tsv` has ten breaks (a dropped row, an unlinked row, an emptied
+Blocker cell, a pipe inside a cell, an uncited sharpened row, a "checked by" line naming a row
+that is gone, a lost list line, a lost LLM row, a wrong version in the pinned paragraph, and the
+registry's standard reverted).
+
+**Not done.** No fixture (the agent app is a separate Wave 4 item). The document's Appendix A
+(a cross-map of ASI ids to LLM Top 10 ids, the Agentic Threats and Mitigations guide and AIVSS) and
+Appendix C (a map from the OWASP Non-Human Identities Top 10) were read but not used: the mapping
+above is made from each risk's mitigations, and the appendices cross-reference ids, not controls.
+Appendix B (CycloneDX and the AI-BOM) says nothing a check could read. AIVSS, the Threats and
+Mitigations guide and the NHI Top 10 are not pinned.
