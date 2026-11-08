@@ -59,6 +59,15 @@ change_deps() { printf '{"name":"app","dependencies":{"x":"1"}}\n' > "$R/package
 
 run_scan() { run_cmd bash "$SCAN" --quality "$Q" "$@" "$R"; }
 
+# expect_last <line> -- the scan's last non-empty line is exactly <line> (expect_out matches a
+# part, so the bare count line would pass a check for the count line with its list, § 50).
+expect_last() {
+  local got
+  got=$(printf '%s\n' "$OUTPUT" | tr -d '\r' | grep . | tail -n 1)
+  [ "$got" = "$1" ] && _ok || _no "last line" "want: $1
+got:  $got"
+}
+
 ALLOW="allow-list: MIT, Apache-2.0"
 
 # ---------------------------------------------------------------------------
@@ -79,6 +88,13 @@ t "every licence allowed: 0 violations, exit 0, and the project's own licence is
   run_scan
   expect_exit 0
   expect_out "licence: 0 violation(s) among 2 component(s)"
+
+t "a full read of one ecosystem names it on the count line (§ 50)"
+  mk_r; mk_q "$ALLOW"; change_deps
+  sbom "$(comp a "$(lid MIT)")" "$(comp copyleft "$(lid GPL-3.0-only)")"
+  run_scan
+  expect_exit 1
+  expect_last "licence: 1 violation(s) among 2 component(s) — read: node"
 
 t "a licence not on the allow-list is a violation, exit 1"
   mk_r; mk_q "$ALLOW"; change_deps
@@ -321,6 +337,14 @@ t ".NET + Node: a licence only the .NET SBOM lists is a violation; with both all
   expect_exit 0
   expect_out "licence: 0 violation(s) among 2 component(s)"
 
+t "a full read of two ecosystems names both in the table's order, node before dotnet, whatever order the SBOMs were written"
+  mk_rd; mk_q "$ALLOW"; change_deps
+  sbom_at "$API" "$(comp Newtonsoft.Json "$(lid MIT)")"
+  sbom "$(comp left-pad "$(lid MIT)")"
+  run_scan
+  expect_exit 0
+  expect_last "licence: 0 violation(s) among 2 component(s) — read: node, dotnet"
+
 t ".NET + Node: a licence only the Node SBOM lists is a violation too, when only .NET changed"
   mk_rd; mk_q "$ALLOW"
   printf '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup /></Project>\n' > "$R/src/Api/Api.csproj"
@@ -360,7 +384,7 @@ t "Bun beside Node: Bun is named not covered, whatever Node reads; without bun.l
   sbom "$(comp left-pad "$(lid MIT)")"
   run_scan
   expect_exit 2
-  expect_out "licence: not covered — bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock); read node: 0 violation(s) among 1 component(s)"
+  expect_last "licence: not covered — bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock); read node: 0 violation(s) among 1 component(s)"
   mk_r; mk_q "$ALLOW"; change_deps
   sbom "$(comp left-pad "$(lid MIT)")"
   run_scan
@@ -863,13 +887,13 @@ t "evidence: a violation is the count, and fails against 0"
   sbom "$(comp copyleft "$(lid GPL-3.0-only)")"
   run_qe
   expect_exit 0
-  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh | 1 | 0 | fail'
+  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh — read: node | 1 | 0 | fail'
 
 t "evidence: no violation passes"
   mk_r; mk_q "$ALLOW"; change_deps; mk_task
   sbom "$(comp a "$(lid MIT)")"
   run_qe
-  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh | 0 | 0 | pass'
+  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh — read: node | 0 | 0 | pass'
 
 t "evidence: no dependency change is skipped"
   mk_r; mk_q "$ALLOW"; mk_task
@@ -889,7 +913,7 @@ t "evidence: advise reads the count too, and never blocks"
   mk_r; mk_q "$ALLOW" advise; change_deps; mk_task
   sbom "$(comp copyleft "$(lid GPL-3.0-only)")"
   run_qe
-  expect_lc '  - licence-compliance | advise | scripts/licence-scan.sh | 1 | 0 | fail'
+  expect_lc '  - licence-compliance | advise | scripts/licence-scan.sh — read: node | 1 | 0 | fail'
 
 t "evidence: off by default, an unmodified project gets no licence line"
   mk_r; change_deps; mk_task
@@ -906,3 +930,51 @@ t "evidence: Bun beside Node names Bun and what was read"
   run_qe
   expect_exit 0
   expect_lc "  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock); read node: 0 violation(s) among 1 component(s)"
+
+t "evidence: a full read of two ecosystems carries both on the checker field, and --render reads the line (§ 50)"
+  mk_rd; mk_q "$ALLOW"; change_deps; mk_task
+  sbom "$(comp left-pad "$(lid MIT)")"
+  sbom_at "$API" "$(comp Newtonsoft.Json "$(lid MIT)")"
+  run_qe
+  expect_exit 0
+  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass'
+  run_cmd bash "$QE" --render "$T"
+  expect_exit 0
+  expect_out '  - `licence-compliance` (enforce) — scripts/licence-scan.sh — read: node, dotnet — 0 vs 0: pass'
+
+# A copy of scripts/ and context/ whose licence-scan.sh is a stub, in TEST_TMP, outside every R:
+# the count lines a real scan never prints, which must not read as a pass.
+LSTUB="$TEST_TMP/lsstub"
+mkdir -p "$LSTUB"
+cp -R "$REPO_ROOT/scripts" "$REPO_ROOT/context" "$LSTUB/"
+stub_ls() { printf '#!/usr/bin/env bash\necho %q\n' "$1" > "$LSTUB/scripts/licence-scan.sh"; }
+run_qe_stub() {
+  OUTPUT=$(cd "$R" && bash "$LSTUB/scripts/quality-evidence.sh" --quality "$Q" "$T" --no-spec 2>&1); STATUS=$?
+  LC=$(grep 'licence-compliance |' "$T" | tr -d '\r')
+}
+
+t "evidence control: the stub tree reads a well-formed full-read line as a pass, with its list"
+  stub_ls 'licence: 0 violation(s) among 2 component(s) — read: node, dotnet'
+  mk_r; mk_q "$ALLOW"; change_deps; mk_task
+  run_qe_stub
+  expect_exit 0
+  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass'
+
+t "evidence: the bare count line, with no ecosystem list, is not covered, never a pass"
+  stub_ls 'licence: 0 violation(s) among 2 component(s)'
+  mk_r; mk_q "$ALLOW"; change_deps; mk_task
+  run_qe_stub
+  expect_exit 0
+  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — scripts/licence-scan.sh could not run (exit 0): licence: 0 violation(s) among 2 component(s)'
+
+t "evidence: a malformed ecosystem list is not covered, never a pass"
+  mk_r; mk_q "$ALLOW"; change_deps
+  for bad in 'licence: 0 violation(s) among 2 component(s) — read: ' \
+             'licence: 0 violation(s) among 2 component(s) — read: node,dotnet' \
+             'licence: 0 violation(s) among 2 component(s) — read: node, ' \
+             'licence: 0 violation(s) among 2 component(s) — read: node dotnet'; do
+    stub_ls "$bad"
+    mk_task
+    run_qe_stub
+    expect_lc "  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — scripts/licence-scan.sh could not run (exit 0): $bad"
+  done

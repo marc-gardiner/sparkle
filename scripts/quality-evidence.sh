@@ -52,6 +52,9 @@
 #   over the task file's repo, and the reading is its violation count. Its `skipped — <why>`
 #   (no dependency change) and `not covered — <why>` (no fresh SBOM, no usable allow-list, ...)
 #   are copied as they are; an exit code that disagrees with its last line is `not covered`.
+#   A full read's count line names the ecosystems it read (§ 50), and the checker field carries
+#   them: `scripts/licence-scan.sh — read: node, dotnet`. A count line without that list, or with
+#   one that is not ids joined by `, `, is not a reading: `not covered`, never a pass.
 #   readability-complexity is read here too, not from the ledger (§ 33): this script runs
 #   scripts/structure-scan.sh --per-file HEAD itself over the same files. The reading is its
 #   COUNTED_FILES: the changed source files the phase took over the line or import limit, or
@@ -418,11 +421,14 @@ naming_reading() {
 }
 
 # licence_reading -- licence-compliance's reading, from scripts/licence-scan.sh run here (§ 31),
-# over the task file's repo with the same --quality. Sets M to its violation count and leaves R
-# empty, or sets R to its `skipped — …` / `not covered — …`. Like naming-glossary, nothing here
-# is copied from the ledger, and a dropped step does not skip it: the scan reads the SBOM file.
+# over the task file's repo with the same --quality. Sets M to its violation count and C to the
+# checker with the ecosystems the scan read (§ 50), and leaves R empty, or sets R to its
+# `skipped — …` / `not covered — …`. Like naming-glossary, nothing here is copied from the
+# ledger, and a dropped step does not skip it: the scan reads the SBOM file.
+# The full-read count line, in its one form: the ecosystem ids in the table's order, `, ` between.
+LIC_COUNT_RE='^licence: ([0-9]+) violation\(s\) among [0-9]+ component\(s\) — read: ([[:alnum:]._-]+(, [[:alnum:]._-]+)*)$'
 licence_reading() {
-  local out rc last n
+  local out rc last n="" ecos=""
   phase_files
   if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
   out=$(bash "$SCRIPT_DIR/licence-scan.sh" ${QUALITY:+--quality "$QUALITY"} "$PHASE_ROOT" 2>&1 < /dev/null); rc=$?
@@ -431,11 +437,11 @@ licence_reading() {
     "0:licence: skipped — "?*) R="skipped — ${last#licence: skipped — }"; return 0 ;;
     "2:licence: not covered — "?*) R="not covered — ${last#licence: not covered — }"; return 0 ;;
   esac
-  n=$(printf '%s\n' "$last" | sed -n 's/^licence: \([0-9][0-9]*\) violation(s) among [0-9][0-9]* component(s)$/\1/p')
+  [[ "$last" =~ $LIC_COUNT_RE ]] && n="${BASH_REMATCH[1]}" ecos="${BASH_REMATCH[2]}"
   if [ -z "$n" ] || [ "$rc" -gt 1 ] || { [ "$rc" -eq 0 ] && [ "$n" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$n" -eq 0 ]; }; then
     R="not covered — scripts/licence-scan.sh could not run (exit $rc): ${last:-no output}"; return 0
   fi
-  M="$n"
+  M="$n" C="scripts/licence-scan.sh — read: $ecos"
 }
 
 # api_spec_reading -- interoperability's or api-compatibility's reading (§ 45): $C

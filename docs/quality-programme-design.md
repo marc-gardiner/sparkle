@@ -67,6 +67,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 47 | Agent rules picked by a script (Phase 56 item 56a, 2026-11-08) | `scripts/agent-rules-select.sh` picks the rules a dispatch carries from the index, by glob, path and the task's topics, refuses a missing or stale index, and `--inject` prints them in a hashed block that `hooks/dispatch-record.sh` logs as `rules=`; wiring it into the dispatches and a commit-guard check are item 56b (§ 47) |
 | 48 | The git outcome questions (Phase 22, 2026-11-08, 19.25.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. The plan view shows the line (`scout-ready.sh --outcomes`, from `/sparkle:go`); no rule is ranked on it yet (§ 48) |
 | 49 | Scout's G16 reads `quality.md` from origin/HEAD (Wave 3a, 2026-11-08) | G16 checks the `.sparkle/quality.md` on `origin/HEAD`, through the same reader as commit-guard C7, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as C7 does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ 49) |
+| 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
 
 ---
 
@@ -2795,7 +2796,7 @@ Further calls, not settled by the decision:
   a `read: <ecosystem> — <N> violation(s) among <M> component(s), from <K> SBOM(s)` line per
   ecosystem above it. The evidence line for a full read does not name them: that needs
   `quality-evidence.sh` to read a longer count line, which is left to a later change (listed in
-  ROADMAP.md Phase 87 Wave 3a).
+  ROADMAP.md Phase 87 Wave 3a). Done in 19.26.0: § 50.
 - **My call; flagged. The same component in two SBOMs of one ecosystem counts once** (same
   ecosystem, group, name, version and licence entries). Two .NET projects sharing a package
   otherwise count it twice. Across ecosystems a match is not merged: an npm and a NuGet package
@@ -3511,3 +3512,61 @@ Not fixed here:
 `tests/scripts/scout-graph-check.test.sh` holds the cases (search `§ 49`), one of them in a real
 clone of a bare origin, and `tests/mutants/g16-origin-head.tsv` breaks each rule; the G16 rows in
 `tests/mutants/fixture-topologies.tsv` now name the new lines.
+## 50. A full licence read names its ecosystems (Wave 3a, 2026-11-08)
+
+§ 43 left a full read's last line as the bare count, `licence: <N> violation(s) among <M>
+component(s)`, because `scripts/quality-evidence.sh` read a count line only in that exact form. A
+partial read named every ecosystem read and not read, through its `not covered — <why>`, which
+the evidence line copies; a full read's evidence line said only `scripts/licence-scan.sh` and a
+count. A pass over a Node-and-.NET repo looked the same as a pass over Node alone.
+
+What changed:
+
+- `scripts/licence-scan.sh` ends a full read with
+  `licence: <N> violation(s) among <M> component(s) — read: <ecosystems>`. The partial-read line,
+  the `read:` line per ecosystem above it, `skipped` and the exit codes do not change. A full read
+  always names at least one ecosystem: no component at all is already `not covered`.
+- `scripts/quality-evidence.sh` reads that form, and only that form, and writes the list into the
+  evidence line:
+  `licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass`.
+
+Calls made while building:
+
+- **My call; flagged. Order and separator.** The ids from `context/ignite/sbom-init.md`'s table,
+  in the table's row order, `, ` between them (`node, dotnet`). That is the order the scan already
+  reads SBOMs in and prints its `read:` lines in (`plan_sources` walks the table's rows), so it
+  needs no sort of its own and does not depend on which SBOM was written first. `, ` is what the
+  scan's other lists use (`joined`). The partial line's `; ` stays, because each entry there is a
+  clause with its own count.
+- **My call; flagged. The list goes in the checker field.** The evidence line has six fields and
+  none was free. `measured` must stay a number: `scripts/quality-profile.sh` computes a distance
+  from it, and `--render` prints it as `<measured> vs <threshold>`. `result` must stay exactly
+  `pass` or `fail`: QE4 and the profile read only those. A `quality_note:` line, as diff-coverage
+  uses, sits outside the six fields, and `--render` and the profile never read it, so the trust
+  package would not show the list. The checker field is read by nothing that parses it: the
+  profile skips it, QE1-QE5 do not check it, and `--render` prints it as it is, so the trust
+  package now reads
+  `` `licence-compliance` (enforce) — scripts/licence-scan.sh — read: node, dotnet — 0 vs 0: pass ``.
+  The cost: `--render` prints the checker of a dimension's last phase, so
+  a task whose phases read different ecosystems shows the last one's list. Each phase's own line in
+  the ledger keeps its own.
+- **My call; flagged. One form; the bare count line is not read.** What feeds this parse is the
+  `licence-scan.sh` beside `quality-evidence.sh`, run live at Step 10; an old Trust Ledger line on
+  the metadata branch is an evidence line already written, read by `--render` and the profile,
+  never by this parse. So a bare count line can only come from a scan that is broken or not the
+  one shipped with this script. It reads `not covered — scripts/licence-scan.sh could not run
+  (exit <rc>): <its line>`, as any count line this script cannot read does, never a pass (Lens 6,
+  fail closed). Sparkle has no backwards-compatibility rule yet (Marc is the only user).
+- **My call; flagged. A malformed list is not a reading.** The list must be one or more ids of
+  letters, digits, `.`, `_` or `-`, `, ` between them, and nothing after. An empty list, `,` with
+  no space, a trailing `, ` or a space-separated list reads `not covered` like the bare form. The
+  ids are not checked against the table here: the scan only prints ids it read from the table,
+  and a second copy of the table's rules in this script would be a second list to keep in step
+  (Lens 1).
+- **Who else reads the line.** Nothing else. `git grep` over `agents/`, `commands/`, `context/`,
+  `scripts/` and `templates/` finds the count line parsed only in `quality-evidence.sh`; the
+  verifier runs `licence-scan.sh --needs-sbom` only, whose lines do not change.
+- **Mutants.** `tests/mutants/licence-ecosystems-line.tsv`; the test that must go red is
+  `tests/scripts/licence-scan.test.sh`. Seven breaks: the list dropped from the count line,
+  reversed, joined with `,`; the list added to the partial line; the list not carried; any list
+  accepted; the bare form accepted.
