@@ -477,15 +477,22 @@ t "BUG-201: a quoted blocked_by entry names the task it quotes"
   expect_out "b-task	ready	"
 
 # --- the PR's checks, on an in-progress row (ROADMAP.md Phase 93) -------------------------
-# Nothing here reaches GitHub. `gh` is a stub first on PATH: it logs its arguments to GH_LOG,
-# prints GH_OUT (the rows the real call's --jq turns gh's JSON into: "<bucket><tab><name>")
-# and GH_ERR on stderr, and exits GH_RC.
+# Nothing here reaches GitHub. `gh` is a stub first on PATH: it logs its arguments to GH_LOG.
+# Asked `pr view` (finding the branch's PR), it prints GH_VIEW_OUT (what the real call's --jq
+# gives: the PR's number when it is open, else its state; default 42), GH_VIEW_ERR on stderr,
+# and exits GH_VIEW_RC (default 0). Asked anything else (`pr checks <number>`), it prints
+# GH_OUT (the rows the real --jq gives: "<bucket><tab><name>") and GH_ERR, and exits GH_RC.
 
 GH_STUB=$(mktemp -d "$TEST_TMP/ghstub.XXXXXX")
 GH_LOG="$TEST_TMP/gh.log"
 cat > "$GH_STUB/gh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$GH_LOG"
+if [ "$1 $2" = "pr view" ]; then
+  [ -z "${GH_VIEW_OUT-42}" ] || printf '%s\n' "${GH_VIEW_OUT-42}"
+  [ -z "${GH_VIEW_ERR:-}" ] || printf '%s\n' "$GH_VIEW_ERR" >&2
+  exit "${GH_VIEW_RC:-0}"
+fi
 [ -z "${GH_OUT:-}" ] || printf '%s\n' "$GH_OUT"
 [ -z "${GH_ERR:-}" ] || printf '%s\n' "$GH_ERR" >&2
 exit "${GH_RC:-0}"
@@ -543,10 +550,14 @@ skipping${TAB}deploy" "" 0 --root "$r" "$F"
 expect_exit 0
 expect_checks a-task "passing"
 expect_out "a-task	in-progress	task	-	task/a-task	Sparkle Test	verify	-	-	spec	passing"
-t "K1: gh was asked once, for the task's branch, with the JSON fields"
-expect_gh_calls 1
-expect_out_log=$(cat "$GH_LOG")
-case "$expect_out_log" in "pr checks task/a-task --json name,bucket --jq "*) _ok ;; *) _no "gh args: $expect_out_log" ;; esac
+t "K1: gh found the branch's PR, then read that PR's checks by number"
+expect_gh_calls 2
+expect_out_log=$(sed -n 1p "$GH_LOG")
+# The whole --jq program: the stub does not run it, so only the text says a closed or merged
+# PR gives its state and never its number.
+case "$expect_out_log" in 'pr view task/a-task --json number,state --jq if .state == "OPEN" then .number else .state end') _ok ;; *) _no "gh args: $expect_out_log" ;; esac
+expect_out_log=$(sed -n 2p "$GH_LOG")
+case "$expect_out_log" in "pr checks 42 --json name,bucket --jq "*) _ok ;; *) _no "gh args: $expect_out_log" ;; esac
 
 t "K1 control: a check that was only skipped is not a pass"
 run_gh "skipping${TAB}deploy" "" 0 --root "$r" "$F"
@@ -578,9 +589,27 @@ pass${TAB}tests" "" 0 --root "$r" "$F"
 expect_checks a-task "passing"
 
 t "K4: no PR for the branch shows -, not unknown"
-run_gh "" 'no pull requests found for branch "task/a-task"' 1 --root "$r" "$F"
+GH_VIEW_OUT="" GH_VIEW_ERR='no pull requests found for branch "task/a-task"' GH_VIEW_RC=1 \
+  run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
 expect_checks a-task "-"
 expect_no_out "unknown"
+expect_gh_calls 1
+
+t "K4b: a branch whose PR is merged shows -, and its old checks are never read"
+GH_VIEW_OUT=MERGED run_gh "fail${TAB}tests" "" 1 --root "$r" "$F"
+expect_checks a-task "-"
+expect_no_out "failing"
+expect_gh_calls 1
+
+t "K4b: a closed PR is the same"
+GH_VIEW_OUT=CLOSED run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
+expect_checks a-task "-"
+expect_no_out "passing"
+
+t "K4b control: an open PR's checks are read, by its number"
+GH_VIEW_OUT=7 run_gh "fail${TAB}tests" "" 1 --root "$r" "$F"
+expect_checks a-task "failing: tests"
+if grep -q '^pr checks 7 ' "$GH_LOG"; then _ok; else _no "checks not read by number: $(cat "$GH_LOG")"; fi
 
 t "K4 control: a repository with no remote shows - and never asks gh"
 r2=$(mk_graph_repo)
@@ -603,6 +632,12 @@ t "K6: a gh failure reads unknown with gh's first line, never passing"
 run_gh "" "error connecting to api.github.com
 check your internet connection" 1 --root "$r" "$F"
 expect_checks a-task "unknown — gh failed (exit 1): error connecting to api.github.com"
+
+t "K6b: the PR lookup failing reads unknown too, and the checks are not asked"
+GH_VIEW_OUT="" GH_VIEW_ERR="error connecting to api.github.com" GH_VIEW_RC=1 \
+  run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
+expect_checks a-task "unknown — gh failed (exit 1): error connecting to api.github.com"
+expect_gh_calls 1
 
 t "K6 control: gh's exit 4 reads not logged in"
 run_gh "" "To get started with GitHub CLI, please run:  gh auth login" 4 --root "$r" "$F"
@@ -630,12 +665,12 @@ git -C "$r" update-ref refs/remotes/origin/task/c-task task/c-task
 git -C "$r" branch -q -D task/c-task
 run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
 expect_checks c-task "passing"
-if grep -q '^pr checks task/c-task ' "$GH_LOG"; then _ok; else _no "gh not asked about task/c-task: $(cat "$GH_LOG")"; fi
+if grep -q '^pr view task/c-task ' "$GH_LOG"; then _ok; else _no "gh not asked about task/c-task: $(cat "$GH_LOG")"; fi
 
 t "K9 control: rows not in progress carry - and gh is asked only about in-progress ones"
 expect_checks b-task "-"
 expect_checks d-task "-"
-expect_gh_calls 2
+expect_gh_calls 4
 
 t "K10: without --checks gh is never asked and the column is -"
 : > "$GH_LOG"
