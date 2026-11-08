@@ -58,6 +58,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every hook test now runs on Windows on each pull request.** The first full Windows run
+  (2026-11-08, run 42479539292) passed in all four shards, 17 to 28 minutes each, against the
+  3 hours the suite takes on a developer's machine. It timed the three hook test files the subset
+  had left out: `dispatch-record` 0.9 minutes, `secrets-scan-guard` 1.6 and
+  `protected-branch-guard` 2.5 (over 10 minutes locally, which is why it was left out). All three
+  join the subset, about 5 more minutes a pull request. A hook runs inside every session, on the tool calls it watches, so a
+  Windows break in one breaks every session that uses it. Phase 104 is done: the subset passed its first
+  runs, and so did the full run. CI only; no shipped file changes.
 - **SPIDR is Mike Cohn's: Spike, Paths, Interfaces, Data, Rules.**
   `docs/sparkle-and-story-complete-guide.md` defined it as "Performance, Interface, Data, Rules
   (and Split candidate)", copying Story Complete's gate, while `ROADMAP.md` Phase 10 already used
