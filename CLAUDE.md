@@ -215,6 +215,7 @@ sparkle/
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
+│   ├── outcome-git.sh           # the git outcome questions: was a closed task reverted, or its files fixed again, within --days N of its merge, judged --as-of <date>; /sparkle:reflect pastes its line (Phase 22)
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── sparkle-findings.sh      # what a task says about Sparkle itself, from records, stamped with the version; close commits it beside the close-out, sends nothing (Phase 55)
 │   ├── learned-rules-ratio.sh   # the close-out's learned-rules line: rules by kind, checks landed, rules retired for a check (Phase 88)

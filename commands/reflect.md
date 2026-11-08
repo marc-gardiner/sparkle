@@ -71,6 +71,7 @@ reflect. Deltas for this command:
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
 - `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
 - `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs: what went wrong and how it was recovered (local logs, not Sparkle files; if available)
+- `scripts/outcome-git.sh --slug <slug>` on `origin/<metadata_branch>` - whether git later reverted the task or fixed its files again (Step 3's Outcome line; ROADMAP.md Phase 22). Only a task that has already closed and merged has one
 
 **Creates (in the active feature-branch checkout):**
 - `.sparkle/reflection/<slug>-reflection.md`
@@ -129,6 +130,19 @@ the same for every task.
 
 **Purpose**: Analyze the entire task implementation and create reflection document.
 
+**First, ask git the outcome questions** (`scripts/outcome-git.sh`, ROADMAP.md Phase 22): was a
+commit of this task reverted, or did a `fix:` commit touch its files, within 14 days of its
+merge? Pass today's UTC date yourself (`date -u +%F`); the script never reads the clock:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/outcome-git.sh --root <checkout> --ref origin/<metadata_branch> --slug <slug> --as-of <YYYY-MM-DD>
+```
+
+Paste its one line into the prompt's `## Outcome (git)` section unchanged. Most reflections run
+before `/sparkle:close`, so the line usually says `not-closed`; paste it anyway. Exit 2 (bad
+usage, unreadable repo): paste `outcome-git.sh could not run: <its stderr line>` instead. It
+is a report: nothing here gates on it.
+
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:reflection-agent"  # methodology = system prompt (cached)
@@ -158,6 +172,9 @@ the commit history: git log --oneline <pr_target>..<task_branch>  (the feature b
 - All phase completion summaries
 - Test results
 - Issues encountered and resolved
+
+## Outcome (git)
+[PASTE the one line scripts/outcome-git.sh printed, unchanged]
 
 ## Design Decisions (if any)
 [LIST all .sparkle/design/<slug>-*.md files via git ls-tree <task_branch> .sparkle/design/]
