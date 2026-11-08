@@ -1,0 +1,15 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.26.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md § 61): scripts/doc-accuracy.sh also reads a "Covers ... X.Y.Z" stamp in a project doc against the released version. Each break undoes one rule; the named test must go red.
+stamp-never-compared	scripts/doc-accuracy.sh	  [ "$v" = "$REL" ] && return 0	  return 0	tests/scripts/doc-accuracy
+stamp-newer-passes	scripts/doc-accuracy.sh	  [ "$v" = "$REL" ] && return 0	  { [ "$v" = "$REL" ] || [[ "$v" > "$REL" ]]; } && return 0	tests/scripts/doc-accuracy
+stamp-no-version-passes	scripts/doc-accuracy.sh	    [ "$where" = now ] && nc "$doc says it covers	    [ "$where" = now ] && false && nc "$doc says it covers	tests/scripts/doc-accuracy
+stamp-manifest-ignored	scripts/doc-accuracy.sh	      if [ "$rc" = 0 ]; then REL="$DV"	      if false; then REL="$DV"	tests/scripts/doc-accuracy
+stamp-conflict-passes	scripts/doc-accuracy.sh	  [ "$count" -le 1 ] || return 2	  true	tests/scripts/doc-accuracy
+stamp-bound-word-read	scripts/doc-accuracy.sh	      if (word ~ /^(to|through|from|since|until|before|after|prior|and|or|between|up|below|above|under|over)$/) { ok = -1; break }	<EMPTY>	tests/scripts/doc-accuracy
+stamp-range-read	scripts/doc-accuracy.sh	    if (after ~ /^-[0-9]/ || after ~ /^\.\./ || after ~ /^[ \t]+(to|through)[ \t]/) continue	<EMPTY>	tests/scripts/doc-accuracy
+stamp-four-part-read	scripts/doc-accuracy.sh	    if (after ~ /^\.[0-9]/) continue	<EMPTY>	tests/scripts/doc-accuracy
+stamp-read-in-fence	scripts/doc-accuracy.sh	  if (shell) commands(line)	  if (shell) { commands(line); stamps(line) }	tests/scripts/doc-accuracy
+stamp-not-read	scripts/doc-accuracy.sh	  stamps(outside)	<EMPTY>	tests/scripts/doc-accuracy
+stamp-only-root-manifest	scripts/doc-accuracy.sh	      DV=""; dir_version "$where" "$d"; rc=$?	      DV=""; dir_version "$where" ""; rc=$?	tests/scripts/doc-accuracy
+stamp-prerelease-dropped	scripts/doc-accuracy.sh	    if (match(after, /^-[A-Za-z][0-9A-Za-z.]*/)) { m = m substr(after, 1, RLENGTH); after = substr(after, RLENGTH + 1) }	<EMPTY>	tests/scripts/doc-accuracy
+stamp-v-prefix-kept	scripts/doc-accuracy.sh	    sub(/^v/, "", m)	<EMPTY>	tests/scripts/doc-accuracy
+stamp-base-reads-head-tag	scripts/doc-accuracy.sh	        if [ "$where" = now ]; then rev=HEAD; else rev="$BASE_ID"; fi	        rev=HEAD	tests/scripts/doc-accuracy

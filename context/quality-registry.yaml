@@ -592,8 +592,8 @@ dimensions:
   # scripts/quality-evidence.sh: the paths, anchors and package scripts the project's README,
   # CONTRIBUTING and docs/ name that do not resolve after the change. The lens is the half a
   # script cannot judge, whether the prose still describes the code, on API work only; its value
-  # on the report is no longer the reading. Citation staleness (Phase 82), API spec against code
-  # (Phase 91) and a "covers X.Y.Z" stamp have no checker yet.
+  # on the report is no longer the reading. Citation staleness (Phase 82) and API spec against code
+  # (Phase 91) have no checker yet; a "covers X.Y.Z" stamp is read by scripts/doc-accuracy.sh (§ 61).
   - id: documentation-accuracy
     family: easy-to-change
     asks: "Do the project's docs still match what the code does?"
