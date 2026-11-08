@@ -7,13 +7,22 @@
 #
 # The command is the Full Suite command /sparkle:build Step 7 runs: the first fenced block under
 # the `#### Full Suite` heading of .sparkle/standards.md § Test Execution Strategy, in the repo
-# being read. Its lines that are blank, a # comment or a [placeholder] (a `[` with no space after
-# it, so a `[ -f x ]` test is kept) are left out; the rest run
-# as one script, `bash -e -c`, from the repo root with no input, so a failing line fails the run
+# being read, by lib/test-commands.sh's standards_block. Its lines that are blank, a # comment or
+# a [placeholder] (a `[` with no space after it, so a `[ -f x ]` test is kept) are left out; the
+# rest run as one script, `bash -e -c`, from the repo root with no input, so a failing line fails the run
 # as it does in the generated per-pr job's run step (GitHub's default shell on Linux is
 # `bash -e {0}`, https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 # There is no fallback: Step 7's discovery from package.json and the like is a session's
 # judgement, and a script does not guess a command.
+#
+# The install (§ 53). A scheduled run starts on a fresh runner, so a suite that needs its
+# dependencies installed (npm test, bun test, pytest; dotnet test restores its own) fails every
+# run there unless something installs them first. The nightly workflow runs
+# scripts/recorded-install.sh before this script, and passes its output as --install. Its last
+# line decides: `install: ok` goes on; `install: none — ...` (no Install command recorded) goes
+# on, and the red-suite line says nothing was installed; anything else (a failed install, or a
+# file missing or with no result line) is not covered, and no run is made. Without --install (a
+# hand run, on a machine already set up) nothing is installed, and the red-suite line says so.
 #
 # The reading (Marc chose 2026-11-08): run the command 5 times; exit code 0 is a pass and any
 # other a fail. The measured value is how many runs disagreed with the rest, the smaller of the
@@ -29,22 +38,26 @@
 #   - a run that exits 126 or 127, the shell's "cannot execute" and "command not found": the
 #     command could not be run, which is the runner's problem, not the suite's
 #   - no .sparkle/standards.md, or no Full Suite command in it (absent, or still the placeholder)
+#   - --install given, and its file does not end in `install: ok` or `install: none — ...`
 #   - an effective threshold that is not a whole number
 # Off reads `not covered — off ...` and n/a `skipped — <reason>`, and nothing runs.
 #
 # Usage:
-#   flake-scan.sh [--quality <quality.md>] [--timeout <seconds>] <repo>
+#   flake-scan.sh [--quality <quality.md>] [--timeout <seconds>] [--install <file>] <repo>
 #       --quality is the project's quality.md, as scripts/quality-evidence.sh takes it (left out:
 #       the topology check's own default, .sparkle/quality.md in the current directory).
 #       --timeout is per run, 1800 seconds by default (FLAKE_TIMEOUT below): five runs at the
 #       limit fit in the 6 hours a GitHub-hosted job may run
 #       (https://docs.github.com/en/actions/reference/limits).
+#       --install is scripts/recorded-install.sh's output, as above.
 #       Prints, in this order:
 #         run <n> of 5: exit <code> (pass|fail)        one per run made
 #         run <n> of 5: last line: <text>              after a failed run, its last output line
 #         run <n> of 5: exit 126|127 — <its last line>  a run that could not run (then not covered)
 #         flake: <m> of 5 run(s) disagreed with the rest (<p> passed, <f> failed)
-#         flake: every run failed: the suite is red, not flaky ...     only when f is 5
+#         flake: every run failed: the suite is red, not flaky ... (...; <install>)   only when f is 5;
+#                <install> says the recorded Install command ran first, that none is recorded
+#                so nothing was installed, or that the run had no --install
 #         flake: not covered — <why>                  instead of the two lines above
 #       then the evidence line (docs/quality-programme-design.md § 14), the last line:
 #         flake-detection | <mode> | scripts/flake-scan.sh | <measured> | <threshold> | <result>
@@ -65,16 +78,19 @@ die() { printf 'flake-scan: %s\n' "$1" >&2; exit 2; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
+# shellcheck source=lib/test-commands.sh
+. "$SCRIPT_DIR/lib/test-commands.sh"
 
-USAGE="usage: flake-scan.sh [--quality <quality.md>] [--timeout <seconds>] <repo>"
-QUALITY="" ROOT="" TIMEOUT="$FLAKE_TIMEOUT"
+USAGE="usage: flake-scan.sh [--quality <quality.md>] [--timeout <seconds>] [--install <file>] <repo>"
+QUALITY="" ROOT="" TIMEOUT="$FLAKE_TIMEOUT" INSTALL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --quality) [ $# -ge 2 ] && [ -n "$2" ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
     --timeout)
       [ $# -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "--timeout takes a whole number of seconds above 0"
       TIMEOUT="$2"; shift 2 ;;
-    -*) die "unknown flag '$1' — the flags are --quality and --timeout; there is no override" ;;
+    --install) [ $# -ge 2 ] && [ -n "$2" ] || die "--install takes a file"; INSTALL="$2"; shift 2 ;;
+    -*) die "unknown flag '$1' — the flags are --quality, --timeout and --install; there is no override" ;;
     *) [ -z "$ROOT" ] || die "one repo only — $USAGE"; ROOT="$1"; shift ;;
   esac
 done
@@ -106,14 +122,28 @@ esac
 # --- the command --------------------------------------------------------------------------
 STD="$ROOT/.sparkle/standards.md"
 [ -f "$STD" ] || uncovered "no .sparkle/standards.md, so no Full Suite command is recorded (§ Test Execution Strategy)"
-# The first fenced block under a `Full Suite` heading. Fences are tracked everywhere, so a
-# `# comment` inside another section's block is never taken for a heading.
-cmds=$(awk '
-  { sub(/\r$/, "") }
-  /^```/ { fence = !fence; if (inl && !fence) done = 1; next }
-  fence { if (inl && !done && $0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/) print; next }
-  /^#+ / { inl = ($0 ~ /^#+ +Full Suite/) }' "$STD")
+cmds=$(standards_block "$STD" "Full Suite")
 [ -n "$cmds" ] || uncovered "no Full Suite command in .sparkle/standards.md § Test Execution Strategy (absent, or still its placeholder)"
+
+# --- the install (§ 53) ---------------------------------------------------------------------
+# INST: ok (the recorded Install command ran first), none (none is recorded), or unrun (no
+# --install: a hand run). Only the red-suite line reads it.
+if [ -n "$INSTALL" ]; then
+  il=$(tr -d '\r' < "$INSTALL" 2>/dev/null | grep -av '^[[:space:]]*$' | tail -n 1)
+  case "$il" in
+    "install: ok") INST=ok ;;
+    "install: none — "*) INST=none ;;
+    "install: failed — "*) uncovered "the recorded Install command did not succeed (${il#install: failed — }), so the suite was not run" ;;
+    *) uncovered "no install result in $INSTALL (scripts/recorded-install.sh's last line), so the suite was not run" ;;
+  esac
+elif [ -z "$(standards_block "$STD" Install)" ]; then INST=none
+else INST=unrun
+fi
+case "$INST" in
+  ok) NOTE="the recorded Install command ran first" ;;
+  none) NOTE="no Install command is recorded in .sparkle/standards.md § Test Execution Strategy, so nothing was installed first, and on a fresh runner a suite that needs its dependencies fails every run" ;;
+  *) NOTE="run without --install, so the recorded Install command was not run first" ;;
+esac
 
 out=$(mktemp "${TMPDIR:-/tmp}/flake-out.XXXXXX") || die "cannot make a temp file"
 flag=$(mktemp -u "${TMPDIR:-/tmp}/flake-timedout.XXXXXX")
@@ -160,5 +190,5 @@ done
 M=$PASS; [ "$FAIL" -ge "$PASS" ] || M=$FAIL
 printf 'flake: %d of %d run(s) disagreed with the rest (%d passed, %d failed)\n' "$M" "$FLAKE_RUNS" "$PASS" "$FAIL"
 [ "$FAIL" -ne "$FLAKE_RUNS" ] \
-  || printf 'flake: every run failed: the suite is red, not flaky, so this reads 0 (a red suite is the per-pr job'"'"'s to report; on a fresh runner, check the command installs what it needs)\n'
+  || printf 'flake: every run failed: the suite is red, not flaky, so this reads 0 (a red suite is the per-pr job'"'"'s to report; %s)\n' "$NOTE"
 if [ "$M" -le "$THR" ]; then evidence "$M" pass 0; else evidence "$M" fail 1; fi

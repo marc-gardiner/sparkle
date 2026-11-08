@@ -80,6 +80,14 @@ rehash() {
 
 file_text() { cat "$P/$WF" 2>/dev/null; }
 
+# mk_install <command> -- $P/.sparkle/standards.md with an Install block holding <command>, and a
+# Full Suite block, as the template lays them out (§ 53).
+mk_install() {
+  mkdir -p "$P/.sparkle"
+  printf '# Standards\n\n## Test Execution Strategy\n\n### Test Commands\n\n#### Install (what a fresh checkout needs before any test runs)\n```bash\n# Both generated CI workflows run this first\n%s\n```\n\n#### Full Suite (run once at each phase boundary)\n```bash\nnpm test\n```\n' "$1" \
+    > "$P/.sparkle/standards.md"
+}
+
 # ---------------------------------------------------------------------------
 # Usage
 # ---------------------------------------------------------------------------
@@ -99,6 +107,11 @@ t "usage: a command flag given twice is refused"
   new_proj; in_proj --test "a" --test "b"
   expect_exit 2
   expect_out "--test given twice"
+
+t "usage: --setup is gone: the install is read from standards.md, not given (§ 53)"
+  new_proj; in_proj --setup "npm ci" --test "npm test"
+  expect_exit 2
+  expect_out "unknown flag '--setup'"
 
 t "usage: an empty command is refused"
   new_proj; in_proj --test ""
@@ -140,7 +153,7 @@ t "usage: --check with no metadata_branch cannot run, rather than pass"
 # ---------------------------------------------------------------------------
 
 t "generate: no quality.md writes one per-pr file with one job, project-checks"
-  new_proj; in_proj --setup "npm ci" --test "npm test" --build "npm run build" --lint "npm run lint"
+  new_proj; mk_install "npm ci"; in_proj --test "npm test" --build "npm run build" --lint "npm run lint"
   expect_exit 0
   expect_out "wrote $WF"
   OUTPUT=$(file_text)
@@ -152,9 +165,11 @@ t "generate: no quality.md writes one per-pr file with one job, project-checks"
   expect_out "      - name: tests
         run: |
           npm test"
-  expect_out "      - name: setup
+  expect_out "      - uses: actions/checkout@v4
+      - name: install
         run: |
-          npm ci"
+          npm ci
+      - name: tests"
   expect_out "      - name: build
         run: |
           npm run build"
@@ -209,6 +224,58 @@ t "generate: body-sha256 is the sha256 of everything after its own line"
   want=$(sed -n "$((n + 1)),\$p" "$P/$WF" | sha)
   got=$(sed -n "${n}p" "$P/$WF" | sed 's/^# body-sha256: //')
   [ -n "$want" ] && [ "$want" = "$got" ] && _ok || _no "body hash $got, expected $want"
+
+# ---------------------------------------------------------------------------
+# The install, from standards.md's Install block (§ 53)
+# ---------------------------------------------------------------------------
+
+t "install: the per-pr step is standards.md's Install block, every line, comments and placeholders left out"
+  new_proj; mk_install $'cd app\n[ -f package-lock.json ] && npm ci\n[placeholder]'
+  in_proj --test "npm test"
+  OUTPUT=$(file_text)
+  expect_out "      - name: install
+        run: |
+          cd app
+          [ -f package-lock.json ] && npm ci
+      - name: tests"
+  expect_no_out "placeholder"
+  expect_no_out "Both generated CI workflows"
+
+t "install: none recorded (no standards.md, or its placeholder) writes a comment, never an install step"
+  new_proj; in_proj --test "npm test"
+  OUTPUT=$(file_text)
+  expect_out "      # install: none — .sparkle/standards.md § Test Execution Strategy records no Install command"
+  expect_no_out "name: install"
+  new_proj; mk_install '[Your command, e.g., npm ci]'; in_proj --test "npm test"
+  OUTPUT=$(file_text)
+  expect_no_out "name: install"
+
+t "install: QC12 fails once the Install block changes after the file was written, with no QC3"
+  new_proj; mk_install "npm ci"; in_proj --test "npm test"
+  in_proj --check
+  expect_exit 0
+  mk_install "npm ci --ignore-scripts"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC12 install"
+  expect_no_out "QC3"
+
+t "install: QC12 fails when a block is recorded after a file written with none, and when it is removed"
+  new_proj; in_proj --test "npm test"
+  mk_install "npm ci"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC12 install"
+  in_proj --test "npm test"
+  rm "$P/.sparkle/standards.md"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC12 install"
+
+t "install control: regenerated after the change, QC12 passes"
+  in_proj --test "npm test"
+  in_proj --check
+  expect_exit 0
 
 t "generate: --out writes somewhere else"
   new_proj; in_proj --out "ci" --test "npm test"
@@ -546,13 +613,23 @@ t "scheduled: flake-detection on writes the nightly file, which runs flake-scan.
   expect_out "wrote $NIGHTLY (1 reading(s) a run"
   OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
   expect_out "#   runs: flake-detection (advise, nightly) with scripts/flake-scan.sh"
-  expect_out $'      - name: scripts/flake-scan.sh\n        working-directory: project\n        run: |\n          bash ../.sparkle-plugin/scripts/flake-scan.sh . > ../flake-scan.out || true\n          cat ../flake-scan.out'
+  expect_out $'      - name: scripts/recorded-install.sh\n        working-directory: project\n        run: |\n          bash ../.sparkle-plugin/scripts/recorded-install.sh . > ../recorded-install.out || true\n          cat ../recorded-install.out\n      - name: scripts/flake-scan.sh\n        working-directory: project\n        run: |\n          bash ../.sparkle-plugin/scripts/flake-scan.sh --install ../recorded-install.out . > ../flake-scan.out || true\n          cat ../flake-scan.out'
   expect_out '--run "$RUN_ID" --from ../flake-scan.out flake-detection'
 
 t "scheduled: the nightly file carries no project command, and no OSV-Scanner setup for flake-scan.sh alone"
   OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
   expect_no_out "npm test"
   expect_no_out "setup-go"
+
+t "scheduled: the nightly file carries no install command either, so a changed Install block leaves --check passing for it"
+  new_proj; mk_quality "$FLAKE_ADV"; mk_install "npm ci"
+  in_proj --test "npm test"
+  OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
+  expect_no_out "npm ci"
+  mk_install "pnpm install"
+  in_proj --check
+  expect_out "QC12 install"
+  expect_no_out "QC11"
 
 t "scheduled: the per-pr file no longer lists flake-detection as not covered"
   OUTPUT=$(file_text)
@@ -574,7 +651,7 @@ t "scheduled: --check passes over the generated nightly file that runs flake-sca
 
 t "scheduled: QC11 still holds with flake-scan.sh in the file: its step edited, hash recomputed, fails"
   f="$P/$NIGHTLY"
-  sed -i 's|flake-scan.sh . >|flake-scan.sh --timeout 60 . >|' "$f"
+  sed -i 's|flake-scan.sh --install ../recorded-install.out . >|flake-scan.sh --timeout 60 --install ../recorded-install.out . >|' "$f"
   n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
   body=$(sed -n "$((n + 1)),\$p" "$f" | tr -d '\r' | sha)
   sed -i "${n}s/.*/# body-sha256: $body/" "$f"
@@ -591,10 +668,24 @@ t "scheduled: with supply-chain too, one file runs both scripts and records both
   in_proj --test "npm test"
   OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
   expect_out "bash ../.sparkle-plugin/scripts/dependency-audit.sh . > ../dependency-audit.out || true"
-  expect_out "bash ../.sparkle-plugin/scripts/flake-scan.sh . > ../flake-scan.out || true"
+  expect_out "bash ../.sparkle-plugin/scripts/flake-scan.sh --install ../recorded-install.out . > ../flake-scan.out || true"
   expect_out '--from ../dependency-audit.out --from ../flake-scan.out supply-chain flake-detection'
+  t "scheduled: the install runs once, after dependency-audit.sh and before flake-scan.sh, and is not a reading"
+  [ "$(printf '%s\n' "$OUTPUT" | grep -c 'scripts/recorded-install.sh \.')" = 1 ] && _ok || _no "expected one install step" "$OUTPUT"
+  order=$(printf '%s\n' "$OUTPUT" | grep -o 'name: scripts/[a-z-]*\.sh' | tr '\n' ' ')
+  [ "$order" = "name: scripts/dependency-audit.sh name: scripts/recorded-install.sh name: scripts/flake-scan.sh " ] \
+    && _ok || _no "steps in the wrong order: $order"
+  expect_no_out "--from ../recorded-install.out"
   in_proj --check
   expect_exit 0
+
+t "scheduled: supply-chain alone runs no install step: dependency-audit.sh reads files, not the project's code"
+  new_proj; mk_quality '  - id: supply-chain
+    mode: advise'
+  in_proj --test "npm test"
+  OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
+  expect_out "scripts/dependency-audit.sh"
+  expect_no_out "recorded-install"
 
 t "scheduled: QT11 allows enforce on flake-detection once the generated nightly file runs it"
   new_proj; mk_quality '  - id: flake-detection

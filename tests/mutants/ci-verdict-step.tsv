@@ -6,7 +6,7 @@ gen-base-ref-renamed	scripts/quality-ci.sh	          BASE_REF: \${{ github.base_
 gen-mb-not-read	scripts/quality-ci.sh	  mb=$(mb_config_key metadata_branch < .sparkle/sparkle-config.md)	  mb=main	tests/scripts/quality-ci.test
 gen-mb-unchecked	scripts/quality-ci.sh	  case "$mb" in ""|-*|*[!A-Za-z0-9._/-]*) return 1 ;; esac	<EMPTY>	tests/scripts/quality-ci.test
 gen-no-mb-allowed	scripts/quality-ci.sh	  || die "no metadata_branch in .sparkle/sparkle-config.md	  || true "no metadata_branch in .sparkle/sparkle-config.md	tests/scripts/quality-ci.test
-gen-no-verdict-job	scripts/quality-ci.sh	  step setup setup; step test tests; step build build; step lint lint	  step setup setup; step test tests; step build build; step lint lint; return	tests/scripts/quality-ci.test
+gen-no-verdict-job	scripts/quality-ci.sh	  install_step; step test tests; step build build; step lint lint	  install_step; step test tests; step build build; step lint lint; return	tests/scripts/quality-ci.test
 qc8-no-job-ignored	scripts/quality-ci.sh	    fail "QC8 verdict   $F has no sparkle-verdict job	    true "QC8 verdict   $F has no sparkle-verdict job	tests/scripts/quality-ci.test
 qc8-fetch-ignored	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not check the project out	      || true "QC8 verdict   the sparkle-verdict job does not check the project out	tests/scripts/quality-ci.test
 qc8-secret-check-ignored	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not check that the	      || true "QC8 verdict   the sparkle-verdict job does not check that the	tests/scripts/quality-ci.test

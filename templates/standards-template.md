@@ -82,6 +82,12 @@ the one that runs.
 
 ### Test Commands
 
+#### Install (what a fresh checkout needs before any test runs)
+```bash
+# Both generated CI workflows run this first, on a fresh runner; leave the placeholder if nothing needs installing
+[Your command, e.g., npm ci, bun install --frozen-lockfile, pip install -e ".[test]" (dotnet test restores its own)]
+```
+
 #### Unit Tests
 ```bash
 # Run all unit tests

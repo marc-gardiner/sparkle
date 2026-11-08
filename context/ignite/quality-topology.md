@@ -199,7 +199,20 @@ Step 7's fallback would find (`package.json` scripts, `pyproject.toml`, a `Makef
 | `--test` | `.sparkle/standards.md` § Test Execution Strategy: the Full Suite command |
 | `--build` | `.sparkle/technology.md` § Development Commands § Building |
 | `--lint` | `.sparkle/technology.md` § Development Commands § Linting, the check command (not the auto-fix one), and § Type Checking's command when it has one, one per line |
-| `--setup` | What a fresh runner needs before those, which Step 7 never runs because the developer's machine already has it: the install command `technology.md` records, or the one the lockfile implies (`npm ci` for a `package-lock.json`, `pip install -e .` for a `pyproject.toml`). None when nothing needs installing |
+
+**The install is not a flag** (design record § 53). What a fresh runner needs before those, which
+Step 7 never runs because the developer's machine already has it, is recorded once, in the
+`#### Install` block of `.sparkle/standards.md` § Test Execution Strategy
+(`templates/standards-template.md` lays it out). The script writes that block into the per-pr
+file's install step, and the nightly file's `scripts/recorded-install.sh` reads the same block
+when it runs, so both install the same thing. When the block is missing or still at its
+placeholder and the lockfile implies an install (`npm ci` for a `package-lock.json`,
+`bun install --frozen-lockfile` for a `bun.lock` or `bun.lockb`, `pip install -e .` for a
+`pyproject.toml`; nothing for .NET, whose `dotnet test` restores its own packages), propose
+that command: write it into the block (adding the heading and block from the template when the
+section has none) before the preview in c, say in e that you did, and on a no in e put the block
+back as it was. Nothing needs installing: leave the block alone, and the per-pr file says
+`install: none`.
 
 **b. No test, build or lint command.** Do not run the script: it refuses, because a job with
 nothing to run would check nothing. Tell the human, put the same line in the final summary,
@@ -215,7 +228,7 @@ standards.md (Test Execution Strategy) and technology.md (Development Commands),
 
 ```bash
 P=$(mktemp -d)
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --out "$P" [--setup <cmd>] [--test <cmd>] [--build <cmd>] [--lint <cmd>]
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --out "$P" [--test <cmd>] [--build <cmd>] [--lint <cmd>]
 ```
 
 Pass each command as one argument, a multi-line one too. Exit 1 means the topology fails its
@@ -260,7 +273,7 @@ Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
 
 - **N** → write nothing. Add to the final summary: `CI workflow not written — run
   /sparkle:ignite again to be asked again.`
-- **edit** → take the human's changes to the commands (the file itself is generated, and
+- **edit** → take the human's changes to the commands (the install's go into `standards.md`'s Install block; the file itself is generated, and
   `--check` fails a hand edit), run c again, show the result, and ask again.
 - **y** →
   1. Run the same command without `--out`, so it writes into `.github/workflows/`, then
