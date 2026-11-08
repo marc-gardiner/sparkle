@@ -66,9 +66,14 @@
 # written before those lines, or one that says `unknown`, shows -.
 #
 # With --checks, for an in-progress task it also says what its pull request's checks say
-# (ROADMAP.md Phase 93), read with one `gh pr checks <branch> --json name,bucket` call
+# (ROADMAP.md Phase 93). Two calls: `gh pr view <branch> --json number,state` finds the
+# PR, then `gh pr checks <number> --json name,bucket` reads it
 # (https://cli.github.com/manual/gh_pr_checks: each check's bucket is pass, fail,
-# pending, skipping or cancel). Read-only, and never a gate:
+# pending, skipping or cancel). The PR is found first because, for a branch with no open
+# PR, gh falls back to the newest closed or merged one (its finder sorts OPEN first and
+# takes the first match: pkg/cmd/pr/shared/finder.go, findForRefs, cli/cli v2.86.0), and
+# that PR's old checks are not this task's. Only an OPEN PR is read. Read-only, and never
+# a gate:
 #
 #   passing             at least one check passed and none failed, was cancelled or is
 #                       still running. A skipped check counts for nothing either way:
@@ -84,13 +89,14 @@
 #                       https://cli.github.com/manual/gh_help_exit-codes), the PR has
 #                       no checks, every check was skipped, gh gave a bucket this script
 #                       does not know, or gh failed (offline, say), with its first line.
-#   -                   no pull request to read: the repository has no remote, or gh
-#                       finds no PR for the branch. Not unknown, because a branch with
+#   -                   no pull request to read: the repository has no remote, gh
+#                       finds no PR for the branch, or the one it finds is closed or
+#                       merged. Not unknown, because a branch with
 #                       no PR yet is the ordinary state of most in-progress tasks, and
 #                       a row of warnings for it would be noise. Also every row without
 #                       --checks, and every row that is not in progress.
 #
-# --checks is opt-in because it goes to the network, once per in-progress task. Only
+# --checks is opt-in because it goes to the network, twice per in-progress task. Only
 # /sparkle:go asks for it; the other callers (discovery runs in every command's
 # preflight) stay offline and as fast as before.
 #
@@ -320,17 +326,29 @@ usage_of() {
     }'
 }
 
+# gh_ask <args>... — gh run in the repository with prompts off and stdin closed, so it
+# cannot stop to ask a question; stdout and stderr together.
+gh_ask() {
+  (cd "$ROOT" && GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1 gh "$@" </dev/null 2>&1)
+}
+
 # checks_of <branch> — the PR's check state for <branch>, one of the values in the header.
 checks_of() {
   local b="${1#origin/}" out rc
   [ "$CHECKS" = 1 ] || { printf -- '-'; return; }
   [ -n "$(git -C "$ROOT" remote 2>/dev/null)" ] || { printf -- '-'; return; }
   command -v gh >/dev/null 2>&1 || { printf 'unknown — gh not found'; return; }
-  # stdout and stderr together: gh's rows are "<bucket><tab><name>", which no message of
-  # its own looks like, so the exit code is not relied on when rows came back.
-  out=$(cd "$ROOT" && GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1 \
-    gh pr checks "$b" --json name,bucket --jq '.[] | [.bucket, .name] | @tsv' </dev/null 2>&1)
+  # The PR first: its number when it is open, its state when it is not. A closed or merged
+  # PR is not this task's, so it shows - and its checks are never read.
+  out=$(gh_ask pr view "$b" --json number,state --jq 'if .state == "OPEN" then .number else .state end')
   rc=$?
+  case "$out" in CLOSED|MERGED) printf -- '-'; return ;; esac
+  if [ "$rc" = 0 ] && printf '%s' "$out" | grep -Eq '^[0-9]+$'; then
+    # gh's rows are "<bucket><tab><name>", which no message of its own looks like, so the
+    # exit code is not relied on when rows came back.
+    out=$(gh_ask pr checks "$out" --json name,bucket --jq '.[] | [.bucket, .name] | @tsv')
+    rc=$?
+  fi
   if printf '%s\n' "$out" | grep -Eq $'^[a-z]+\t'; then
     printf '%s\n' "$out" | awk -F'\t' '
       !/^[a-z]+\t/ { next }
