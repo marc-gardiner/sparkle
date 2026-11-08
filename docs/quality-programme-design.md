@@ -57,7 +57,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 | 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refused `enforce` on a scheduled dimension until § 46 gave its readings a home (§ 38) |
 | 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
-| 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40) |
+| 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40; reversed by § 66: cdxgen does) |
 | 41 | Lens values are read from the kept report (Wave 3a, 2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as C8 finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ 41) |
 | 42 | A change is judged by the base's quality rules (bug hunt 2026-11-07, 19.23.0) | The CI verdict reads the base branch's `quality.md` and commit-guard C7 and the standards report check read `origin/HEAD`'s, never the change's own copy; a project with no `origin` remote reads its working tree's, as before (§ 42) |
 | 43 | Every ecosystem in the repo is read (decided 2026-11-07, Wave 3a) | `scripts/licence-scan.sh` reads one CycloneDX SBOM per folder of each ecosystem it finds, not one from a "primary" manifest; a missing, stale or unreadable SBOM makes the whole reading `not covered`, and a package in two SBOMs counts once (§ 43) |
@@ -83,6 +83,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
 | 64 | The eval runner (Wave 4, 2026-11-08, 19.27.0) | `scripts/eval-run.sh` runs the one eval command `technology.md` § Evals declares, at Step 7 on an LLM phase, and reads its `pass|fail <case-id> [<tag>...] [<key>=<value>...]` lines; output-accuracy-evals reads the pass ratio and grounding (now `tier0`, `scripts/lib/eval-grounding.sh`) the ratio of the cases tagged `grounding`, both target 0.9, per-phase, off by default; a malformed line, no lines, no command, the timeout or a non-zero exit with no lines is `not covered` (§ 64) |
 | 65 | The fixture agent app (Wave 4, 2026-11-08, 19.27.0) | `benchmark/fixtures/agent-app/`: a two-node LangGraph agent with one `interrupt()` before its side-effecting tool, a fake model and no network; an eval command over ten recorded cases that reads 0.9 (and a variant that prints a malformed line); two one-defect variants for the `llm-security` lens (LLM06, LLM10). Sparkle's tests and CI never install langgraph (§ 65) |
+| 66 | Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0) | A spike on a Bun project found cdxgen 12.9.1 (`-t bun`, `FETCH_LICENSE=true`) lists every package in `bun.lock`, nested ones too, with purls and licences, valid CycloneDX 1.6, read from the lockfile alone. `sbom-init.md`'s Bun row has the pinned command; `bun.lockb` stays not covered; a folder at or below a `bun.lock` gets no Node SBOM (§ 66) |
 
 ---
 
@@ -2490,7 +2491,8 @@ Decided 2026-11-06 (Marc):
 - **D2. Bun stays uncovered.** No tool builds a CycloneDX SBOM from `bun.lock`, so there is no Bun
   row, and sbom-init.md says so under the table. A change to `bun.lock` alone reads
   `skipped — no dependency change`. (§ 43 changes this: Bun is now a row with no tool, and a
-  change to its lockfile reads `not covered`.)
+  change to its lockfile reads `not covered`. § 66 reverses the first sentence for `bun.lock`:
+  cdxgen builds an SBOM from it.)
 
 Further calls:
 
@@ -2711,7 +2713,8 @@ no SBOM at all (§ 40).
 Decided 2026-11-07 (Marc):
 
 - **D1. One SBOM per ecosystem found, and the scan reads all of them.**
-- **D2. Bun stays not covered.** No tool builds a CycloneDX SBOM from `bun.lock`.
+- **D2. Bun stays not covered.** No tool builds a CycloneDX SBOM from `bun.lock`. (§ 66: cdxgen
+  does, so for `bun.lock` this no longer holds; `bun.lockb` stays not covered.)
 - **D3. SBOMs are read separately, not merged into one file,** unless reading them separately
   turned out clearly worse. It did not: the scan already reads a list of components, so a second
   file is a second `jq` run, and each file keeps its own freshness and its own error. A merge
@@ -5282,3 +5285,103 @@ cases run without it (`tests/python/test_agent_app_fixture.py`).
 
 **Checked.** `scripts/llm-surface.sh` says yes on `agent.py` and on both variants (sdk-import on
 `from langgraph`). `tests/mutants/agent-fixture.tsv` breaks eight parts of the eval command.
+
+## 66. Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0)
+
+ROADMAP.md Phase 87 Wave 4 listed "A cdxgen spike on `bun.lock`". cdxgen's README says it reads
+Bun's text lockfile ([README, "NPM and JavaScript package managers"](https://github.com/cdxgen/cdxgen#npm-and-javascript-package-managers):
+"Bun projects using a text lockfile (`bun.lock`) are supported as an SBOM target via the `bun`
+project type (`-t bun`)", and "the legacy binary lockfile (`bun.lockb`) is not parsed"). § 40 D2
+and § 43 D2 said "No tool builds a CycloneDX SBOM from `bun.lock`". Both named CycloneDX's own
+per-ecosystem tools and never looked at cdxgen. The spike was run before any script was touched.
+
+**Verdict: the SBOM is real. § 40 D2 and § 43 D2 are reversed for `bun.lock`; `bun.lockb` stays
+not covered.**
+
+### What was run
+
+Machine: Windows 11, Git Bash, Bun 1.3.8, Node 24.13.0, npm 11.6.2. 2026-11-08.
+
+| Step | Command | Result |
+|---|---|---|
+| The project | `package.json` with `express 4.21.2`, `lodash 4.17.21`, `left-pad 1.3.0`, `chalk 5.3.0` and, as a dev dependency, `typescript 5.6.3`; then `bun install` | text `bun.lock`, `lockfileVersion 1`, 73 locked packages, two of them nested (`send/encodeurl` 1.0.2 beside the hoisted 2.0.1, `send/ms` 2.1.3 beside 2.0.0) |
+| Which cdxgen | `npm view @cyclonedx/cdxgen version`; `gh api repos/cdxgen/cdxgen/releases` | `@cyclonedx/cdxgen` 12.9.1 (published 2026-11-06, engines `node ^20 \|\| ^22 \|\| ^24 \|\| ^25 \|\| ^26`) is the last version published under that name; 13.x (13.7.0, 2026-11-07, engines `node >=24`) is published as `@cdxgen/cdxgen` ([releases](https://github.com/cdxgen/cdxgen/releases)) |
+| The run, on a folder holding only `package.json` and `bun.lock` (no `node_modules`) | `FETCH_LICENSE=true cdxgen -t bun --spec-version 1.6 -o bom.json .` (cdxgen 12.9.1, installed with `npm install @cyclonedx/cdxgen@12.9.1` into its own folder and run by path) | exit 0, 17 s, 73 components |
+| The same through npx | `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o bom.json .` | exit 0, 73 components. **The first two npx runs on this machine failed** (`ECOMPROMISED`, then a half-written npx cache entry, `ERR_MODULE_NOT_FOUND`), and passed on a fresh `npm_config_cache` folder: a flaky cache, not the package |
+| Schema | `cdx-validate` (ships with cdxgen) said `schemaValid=true`; separately Ajv 8.17.1 against `bom-1.6` from `@cyclonedx/cyclonedx-library` 9.0.0's `res/schema`, with a control (a numeric `version`) that fails | valid against CycloneDX 1.6 |
+| Is it read from the lockfile? | (a) the run above had no `node_modules`; (b) the lockfile alone edited, `lodash@4.17.21` to `4.17.20`, nothing else | (a) every component carries a `SrcFile` property naming `bun.lock`; (b) the SBOM listed `pkg:npm/lodash@4.17.20` |
+| Workspaces | a root with `workspaces: ["packages/*"]`, two members, `bun install`, then cdxgen on the lockfile and `package.json` files | the root's SBOM lists the members' dependencies once each (`chalk`, `lodash`, `left-pad`) and the two members themselves |
+| 13.7.0 | `@cdxgen/cdxgen@13.7.0`, same folder and flags | the same 73 names, versions, purls and licences; valid against 1.6 |
+
+### Is the SBOM what `licence-scan.sh` needs?
+
+- **Every locked package, at its locked version, with a purl.** The 73 `name@version` pairs
+  from `bun.lock` and the 73 components are the same list, nested ones included. None lacks a
+  `purl` (`pkg:npm/<name>@<version>`). The project itself is `metadata.component`, which the scan
+  does not count.
+- **Licences filled, but only with `FETCH_LICENSE=true`.** With it, 73 of 73 components carry an SPDX id
+  (`license.id`, the shape `npm sbom` writes, which the scan's jq already reads). Without it, none carries
+  any: the lockfile holds integrity hashes, not licences, so cdxgen asks a registry for them
+  ([README, "Resolving licenses"](https://github.com/cdxgen/cdxgen#resolving-licenses): "set the
+  environment variable `FETCH_LICENSE` to `true`", "disabled by default"). The verifier therefore
+  needs the network, and `licence-scan.sh` does the right thing with an SBOM built without it: every
+  component reads "no licence data", a violation (fail closed, tested).
+- **For comparison, `npm sbom` on the same Bun project:** run in the folder that has `node_modules`
+  it lists 73 packages, each with a licence in the same shape, because it reads `node_modules`, not
+  `bun.lock`; run on the lockfile-only folder it stops with `ESBOMPROBLEMS` ("missing: express@4.21.2, required by spike-bun@1.0.0"). So the Node row's SBOM of a Bun project depended on
+  an install having been run, which is why § 42 could not say what it read ("has not been checked").
+- **Caveats found.** (1) A workspace member appears as a component with a version like
+  `workspace:packages/a`, and cdxgen looked a licence up for it under that name on the registry
+  (`a` and `b` came back MIT, from unrelated packages that share the name). A member is the
+  project's own code: an `except <member> — <reason>` clears a wrong or missing one. (2) `bun.lockb`
+  is not parsed. (3) cdxgen prints an environment warning listing credential-looking environment
+  variables; it is informational.
+
+### What changed
+
+- **`context/ignite/sbom-init.md`.** The Bun row is a row with a tool: Manifest `bun.lock`,
+  Tool `@cyclonedx/cdxgen` pinned at 12.9.1 through `npx`, Run
+  `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o sbom.cdx.json .`.
+  A second row, ecosystem id `bun-lockb`, holds `bun.lockb` and keeps the old not-covered reason, so the
+  not-covered path in `licence-scan.sh` is still exercised and a repo with only a binary lockfile
+  still reads `not covered`.
+- **`scripts/licence-scan.sh`.** `bun.lock` is now a manifest, so a folder holding one gets
+  `build: bun <folder> — bun.cdx.json` (or `bun/<folder>.cdx.json`). A folder at or below a `bun.lock`
+  gets no Node SBOM (below).
+
+### Calls
+
+- **My call; flagged. Pin `@cyclonedx/cdxgen` 12.9.1, not `@cdxgen/cdxgen` 13.7.0.** Both give the same
+  SBOM on the fixture. 12.9.1 runs on Node 20 to 26, and the Ubuntu 24.04 runner image carries Node
+  22 ([runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)),
+  where 13.x (`node >=24`) would not start; it is also the last of a line the maintainers call LTS
+  ([v12.8.8 release notes](https://github.com/cdxgen/cdxgen/releases/tag/v12.8.8): "This LTS release").
+  The cost: the 12 line gets only fixes. Moving to 13 is an edit to one table cell and the fixture.
+- **My call; flagged. A folder at or below a `bun.lock` is not given a Node SBOM.** `npm sbom` on a
+  Bun project fails without `node_modules` and, with them, reads them, not the lockfile. Keeping the
+  Node row there would make the common Bun CI case (no install before the verifier) read `not
+  covered` on a Node SBOM nobody can build. The scan decides this from the file list (a `bun.lock`
+  tracked, or untracked and not ignored, in the folder or one above), with the two ecosystem ids `node` and `bun`
+  written in the script: the only place the script names an ecosystem, kept to one function
+  (`bun_covers`). A folder with its own `package-lock.json` and no `bun.lock` at or above it is unchanged.
+- **My call; flagged. `-t bun`, and `--spec-version 1.6`.** cdxgen finds the lockfile with no `-t` and
+  with `-t js` as well (both gave 73 components), but `-t bun` says what is meant. cdxgen's default
+  specification is 1.7 ([README](https://github.com/cdxgen/cdxgen#example): "The default
+  specification used by cdxgen is 1.7"; accepted values 1.6, 1.7 and 2.0); the other SBOMs the scan
+  reads are 1.6 and the scan reads only `bomFormat` and `components`, so 1.6 keeps one version in the
+  repo.
+- **My call; flagged. The fixture is a recorded run.** `tests/fixtures/bun-cdxgen/` holds a four-dependency
+  project (`debug 2.6.9`, `ms 2.1.3`, `left-pad 1.3.0`, `chalk 5.3.0`, so `debug/ms` 2.0.0 is nested),
+  its `bun.lock`, and the SBOM cdxgen 12.9.1 printed for it with `FETCH_LICENSE=true`
+  (5 components). The only edit is the local path in the `SrcFile` properties, replaced by
+  `bun.lock`. Tests never run cdxgen or touch the network. One test checks the fixture against its
+  own lockfile, so a hand edit of either shows.
+- **Not done: workspaces whose members carry licences cdxgen cannot find.** The `except` mechanism
+  covers them; no code does.
+
+**Tested.** `tests/scripts/licence-scan.test.sh`: the recorded SBOM is read (count, nested
+component, a licence off the allow-list named, allowed, and the no-licence variant failing closed);
+a missing or stale Bun SBOM is `not covered`; `--needs-sbom` and `--sources` list `bun` and no
+`node` for a folder at or below a `bun.lock`, with a control that a sibling folder is still built with
+`npm sbom`; `bun.lockb` is `not covered` with its reason read from the table; and the fixture matches its lockfile.
+`tests/mutants/bun-cdxgen.tsv` breaks each of these.
