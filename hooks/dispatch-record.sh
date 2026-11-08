@@ -98,8 +98,8 @@
 # rule block carried (scripts/lib/rules-block.sh) and records `<rule>:<hash>:ok`, or `:altered`,
 # comma-separated, in a last field `rules=...`; `rules=none` when the block held no rule, so a
 # dispatch handed no rules differs from one handed no block. The lens and report fields are
-# written exactly as before; a line with no rules block has no rules field. Nothing reads the
-# field yet: the check that does is item 56b.
+# written exactly as before; a line with no rules block has no rules field. scripts/commit-guard.sh
+# C9 reads the field (item 56b, docs/quality-programme-design.md § 57).
 #
 # It never blocks. Failing to write is silent on purpose: this is evidence-gathering,
 # and a hook that blocks real work because a log was unwritable would be disabled.

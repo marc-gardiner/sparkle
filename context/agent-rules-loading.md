@@ -1,74 +1,100 @@
 # Agent Rules Loading Instructions
 
-This document defines how subagents load and apply user-supplied rules from Sparkle.
+This document defines how user-supplied rules from Sparkle reach a subagent.
 
 ## Overview
 
-Users can supply project-specific instructions in `.sparkle/agent-rules/`. These rules are indexed in `.sparkle/agent-rules-index.md` and loaded contextually based on file patterns, paths, or topics.
+Users can supply project-specific instructions in `.sparkle/agent-rules/`. These rules are indexed
+in `.sparkle/agent-rules-index.md` and matched to the work by file pattern, path or topic. **A
+script picks them and the session pastes them into the dispatch; the agent opens no rule file
+itself** (ROADMAP.md Phase 56, `docs/quality-programme-design.md` §§ 47, 56).
 
-## The selector script (not wired in yet)
+## How rules reach an agent: pasted, by script
 
-`scripts/agent-rules-select.sh` makes the choice in Steps 1-3 below as a script, the way
-`scripts/quality-lenses.sh` chooses the lenses: give it `--task <task file>` and the changed
-files, and it prints each matching rule with its priority and what matched it (`glob:`, `path:`,
-`topic:` and the token), highest priority first, then by path. Same input, same output.
-`--inject` adds the rules' text in a `=== RULES <n> ===` block with a hash per rule, which
-`hooks/dispatch-record.sh` re-hashes and logs as a `rules=` field; nothing matched prints the
-empty block. It refuses (exit 1) when the index is missing or stale, meaning not what
-`scripts/rules-index.sh` would build from the rule files now. Its header gives the exact matching
-rules: a glob with no `/` is tried against the file name, a path matches at a folder boundary, and
-a topic matches whole words in the task's title and `## Task Description` only.
+`scripts/agent-rules-select.sh` makes the choice in Steps 1-3 below, the way
+`scripts/quality-lenses.sh` chooses the lenses: give it `--task <task file>` and the files, and
+it prints each matching rule with its priority and what matched it (`glob:`, `path:`, `topic:`
+and the token), highest priority first, then by path. Same input, same output. `--inject` adds
+the rules' text in a `=== RULES <n> ===` block with a hash per rule; nothing matched prints the
+empty block, `=== RULES 0 ===`. Its header gives the exact matching rules: a glob with no `/` is
+tried against the file name, a path matches at a folder boundary, and a topic matches whole words
+in the task's title and `## Task Description` only.
 
-**Nothing calls it yet.** Until ROADMAP.md Phase 56's item 56b pastes its output into each
-dispatch and commit-guard checks the paste, every agent still loads its own rules by the steps
-below.
+**Which dispatches carry the block.** The session runs `--inject` before each of these and pastes
+its whole output, unedited, into the prompt's `## Agent Rules` section, in the variable part of
+the prompt (`context/cacheable-prompt-layout.md`: it changes with the files):
 
-## Loading Workflow (REQUIRED FOR ALL SUBAGENTS)
+| Dispatch | Where it is written | The files it is given |
+|---|---|---|
+| `build-tdd-agent`, build Step 3 | `build-steps/step3-tdd.md` § The Rules block | the `files` of the task's entry in Scout's graph (no code exists yet); none when there is no entry |
+| `build-tdd-agent`, every fix-loop re-entry (Steps 7, 8a, 8b) | the same section, named at each re-entry | every file the phase has changed so far |
+| `build-standards-agent`, build Step 8a and each re-run | `build-steps/step8a-standards-check.md` § The Rules block | the files the Lenses block is given |
+| both, on `/sparkle:task`'s no-spec path | `task-quality-steps.md` § Order and dispatch | as above: Scout's `files` first, then the diff's files |
 
-### Step 1: Check for Index
+`hooks/dispatch-record.sh` re-hashes each pasted rule and logs `rules=<rule>:<hash>:ok|altered`,
+or `rules=none` for the empty block, on the dispatch's line, so which rules were in front of
+which agent is on record.
+
+**A refusal is not skipped.** The selector exits 1 when the index is missing or stale, meaning
+not what `scripts/rules-index.sh` would build from the rule files now. The session rebuilds the
+index (`/sparkle:rules-index`, which is that script) and runs the selector once more; a second
+exit 1, or an exit 2, stops the step, and the dispatch does not go out. No rule files at all is
+not a refusal: the selector exits 0 with the empty block.
+
+No other agent is handed rules today. An agent that should be is wired the same way: its
+dispatch site runs `--inject` and pastes the block, and its own file says to apply what the block
+carries and open nothing.
+
+## What the Selector Does (Steps 1-3)
+
+### Step 1: Read the Index
 
 ```
-IF .sparkle/agent-rules-index.md exists:
-    → Read the index file
-    → Continue to Step 2
+IF .sparkle/agent-rules/ holds no rule file:
+    → No agent rules configured: nothing is selected (the empty block)
+ELSE IF .sparkle/agent-rules-index.md is missing, or stale:
+    → Refuse (exit 1)
 ELSE:
-    → No agent rules configured, skip rule loading
+    → Read the index's glob, path and topic tables; continue to Step 2
 ```
 
 ### Step 2: Identify Matching Rules
 
-Based on your task context, find rules that match:
-
 **Match by File Pattern (globs):**
 ```
-FOR each file you will modify:
-    - Check file extension against glob patterns in index
-    - Example: modifying "src/utils/auth.ts" matches "*.ts" and "*.tsx"
+FOR each file given:
+    - Match it against the glob patterns in the index
+    - Example: "src/utils/auth.ts" matches "*.ts" (a glob with no `/` is tried
+      against the file name, at any depth)
 ```
 
 **Match by Path:**
 ```
-FOR each file you will modify:
-    - Check if file path contains any path pattern in index
-    - Example: "src/auth/login.ts" matches paths containing "src/auth/"
+FOR each file given:
+    - Check if the file lies under a path pattern in the index, at a folder boundary
+    - Example: "src/auth/login.ts" matches "src/auth/"; "src/oauth/x.ts" does not
 ```
 
 **Match by Topic:**
 ```
-FOR your task description:
-    - Check if task contains any topic keywords from index
+FOR the task's title and its ## Task Description:
+    - Check for any topic keyword from the index, as whole words, any case
     - Example: "fix JWT validation bug" matches topics ["jwt", "authentication"]
 ```
 
-### Step 3: Load Rules in Priority Order
+### Step 3: List Rules in Priority Order
 
 ```
-1. Collect all matching rules
-2. Sort by priority (critical > high > medium > low)
-3. Read each rule file from .sparkle/agent-rules/
-4. Check the index's Pattern Overlaps section for the tokens you matched — it
-   names which rules meet and in what order they apply
+1. Collect all matching rules, each once
+2. Sort by priority (critical > high > medium > low), then by path
+3. With --inject, print each rule file's text, hashed, in that order
 ```
+
+## Applying Rules (the agent's part)
+
+The agent's input is the block. The list lines at its top say, for each rule, its priority and
+every token that matched it, so two rules that matched the same token, and their order, are
+visible there; the agent does not open the index's Pattern Overlaps section.
 
 ### Step 4: Apply Rules While Working
 
@@ -79,26 +105,23 @@ FOR your task description:
 - If same priority: follow the more specific pattern
 - If still tied: follow the more restrictive instruction
 
-**You resolve the conflict, and you are the only one who can.** The index's Pattern
-Overlaps section tells you which rules meet on a token and in what order they apply —
-that is a fact it computed. Whether two rules that meet actually *disagree* is a
-reading of their content, made against the task in front of you, and the index
-deliberately publishes no verdict on it.
+**You resolve the conflict, and you are the only one who can.** The block's list tells you which
+rules met on a token and in what order they apply — that is a fact a script computed. Whether two
+rules that meet actually *disagree* is a reading of their content, made against the task in front
+of you, and nothing upstream publishes a verdict on it.
 
 **Example Application:**
 ```
 Task: "Add input validation to src/auth/login.ts"
 
-Matched rules (all project-authored — Sparkle scaffolds none):
-1. house-style.md (high, 90 lines) - via **/*
-2. typescript.md (medium, 320 lines) - via *.ts
-3. auth-module.md (high, 280 lines) - via src/auth/ and topic "auth"
+The block's list (all project-authored — Sparkle scaffolds none):
+house-style.md    high    glob:**/*
+auth-module.md    high    path:src/auth/; topic:auth
+typescript.md     medium  glob:*.ts
 
-Pattern Overlaps says, for glob *.ts:
-  house-style.md (high) → typescript.md (medium)
-
-Read both. They disagree on indentation — 4-space vs 2-space — so the order above
-resolves it: use 4-space.
+house-style.md (high) and typescript.md (medium) both matched src/auth/login.ts.
+Both texts are in the block. They disagree on indentation — 4-space vs 2-space — so
+the order resolves it: use 4-space.
 
 Apply: All rules, with house-style.md taking precedence on conflicts
 ```
@@ -114,7 +137,7 @@ Apply: All rules, with house-style.md taking precedence on conflicts
 
 ## Context Load Awareness
 
-The index includes line counts for each rule. Be aware of total context:
+The block carries each selected rule's full text. Be aware of its size:
 
 - **< 300 lines total**: Normal load
 - **300-500 lines total**: Heavy load - rules may be verbose
@@ -122,12 +145,14 @@ The index includes line counts for each rule. Be aware of total context:
 
 If you notice excessive rule content, note this in your output for the user.
 
-## When Rules Don't Apply
+## When No Rule Applies
 
-Skip rule loading if:
-- No `agent-rules-index.md` exists
-- No rules match your files/paths/topics
-- You're doing non-file work (pure planning, documentation only)
+The block is `=== RULES 0 ===` when:
+- `.sparkle/agent-rules/` holds no rule file
+- No rule matches the files, paths or topics
+
+There is nothing to apply then. That is different from a prompt with no block at all, which the
+agent reports.
 
 ## Index Freshness — the rules-index check
 
@@ -148,37 +173,33 @@ for something the tools answer directly.
    skip the check and silently drop every learned rule.
 2. Glob `.sparkle/agent-rules-index.md`. No match → rules exist but are not
    indexed: run the `/sparkle:rules-index` workflow inline, then continue.
-3. Compare modification times: Glob `.sparkle/agent-rules/**/*.md` sorted by
-   mtime and compare the newest against the index. Any rule file newer than the
-   index → run `/sparkle:rules-index` inline. Otherwise the index is current.
+3. Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh --check .sparkle`. Exit 1
+   (missing or stale) → run `/sparkle:rules-index` inline. Exit 0 → the index is
+   current. Exit 2 → stop and show what it printed. This is the same check
+   `scripts/agent-rules-select.sh` refuses a stale index with: the index's
+   `Freshness:` line holds the hashes of the rule files, of the indexer and of the
+   index's own text, and the check recomputes them. File times are not compared: a
+   clone or checkout sets them all, so they gave different answers on different
+   machines for the same commit, and an index this step called current could still
+   be refused by the selector (`docs/quality-programme-design.md` § 55).
 
-## Integration Template
+## Wiring a Dispatch
 
-Add this to subagent prompts:
+Add this to a dispatch prompt template, in its variable part:
 
 ```markdown
-## Agent Rules (Load Before Working)
-
-1. **Check**: Does `.sparkle/agent-rules-index.md` exist?
-   - If NO: Skip agent rules, proceed with task
-   - If YES: Continue
-
-2. **Match**: Identify rules matching your work:
-   - File patterns: [list files you'll modify]
-   - Path patterns: [directories involved]
-   - Topics: [keywords from task]
-
-3. **Load**: Read matching rule files in priority order
-
-4. **Apply**: Follow all rules; higher priority wins conflicts
-
-5. **Note**: If rules seem excessive or contradictory, mention in output
+## Agent Rules
+[the whole output of agent-rules-select.sh --inject, pasted unedited]
 ```
+
+and, beside it, the run (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/agent-rules-select.sh --inject --task
+.sparkle/tasks/<slug>.md <files>`), which files it is given, and the refusal handling above. The
+agent's own file says to apply what the block carries and to open no rule file.
 
 ## Validation Notes
 
-The index includes validation information:
+The index records validation information when `scripts/rules-index.sh` builds it:
 - **Warnings**: Context load issues, unresolved conflicts
 - **Rejected Rules**: Unsafe rules that were not indexed
 
-If you see warnings in the index, you may note them but should still apply the indexed rules.
+A rejected or retired rule is not in the index's tables, so the selector never selects it.

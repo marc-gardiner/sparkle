@@ -219,7 +219,7 @@ sparkle/
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── sparkle-findings.sh      # what a task says about Sparkle itself, from records, stamped with the version; close commits it beside the close-out, sends nothing (Phase 55)
 │   ├── learned-rules-ratio.sh   # the close-out's learned-rules line: rules by kind, checks landed, rules retired for a check (Phase 88)
-│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its kept report agrees with itself
+│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its kept report agrees with itself, C9 the TDD and standards dispatches carried every selected agent rule
 │   ├── standards-report-check.sh # does the standards report agree with itself: each lens's Lens results value against its tagged findings, by mode; tags, keys, headings; naming against glossary-lint (Step 8a, commit-guard C8)
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
 │   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
@@ -241,13 +241,15 @@ sparkle/
 │   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: no nightly, weekly or release dimension enforced until Wave 3b item 1b stores its readings); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
 │   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default plus the debt added since the reading 30 days before --as-of (tech-debt-freshness's two halves, one line); prints evidence lines and a counts line, stores nothing
 │   ├── flake-scan.sh            # flake-detection (nightly, run by the generated nightly workflow): the Full Suite command from standards.md run 5 times; the reading is how many runs' exit codes disagreed with the rest; a hung run or a command that cannot run is not covered; prints an evidence line, stores nothing
+│   ├── recorded-install.sh      # the scheduled workflow's install: runs the Install block of standards.md once (timeout 1800s) before flake-scan.sh, refusing while the per-pr file installs something else; its last line is install: ok / none / failed, which flake-scan.sh --install reads (§ 53)
 │   ├── latency-apdex.sh         # latency's reading: runs the command technology.md § Latency declares (300s timeout) on an API phase and scores its response times by Apdex 1.1; the verifier runs it at Step 7, quality-evidence.sh reads its record with --read
 │   ├── doc-accuracy.sh          # documentation-accuracy's reading: paths, links, anchors and package scripts a project's README, CONTRIBUTING and docs/ name that the change leaves unresolved; quality-evidence.sh runs it; URLs are not fetched
 │   ├── api-spec-lint.sh         # interoperability's reading: Spectral's error count over the project's OpenAPI documents, against its own .spectral.yaml, on an API phase; the verifier runs it at Step 7, quality-evidence.sh again at Step 10 (Phase 91)
 │   ├── api-breaking.sh          # api-compatibility's reading: oasdiff's breaking changes (ERR) between HEAD's OpenAPI documents and the phase's; run like api-spec-lint.sh
-│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands; CI dimensions it cannot run listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag), and sparkle-quality-nightly.yml / -weekly.yml for each scheduled dimension a script can run (that script, then readings-record.sh); --check is QC1…QC11, run by doctor C18
+│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands, after the Install block standards.md records; CI dimensions it cannot run listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag), and sparkle-quality-nightly.yml / -weekly.yml for each scheduled dimension a script can run (that script, then readings-record.sh, then scheduled-issues.sh); --check is QC1…QC12, run by doctor C18
 │   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict --as-of <the run's UTC date>
 │   ├── readings-record.sh       # a scheduled run's record step: appends each dimension's evidence line, with the date, run id and commit, to readings/<id>.tsv on the orphan sparkle-readings branch and pushes, retrying a refused push (Wave 3b item 1b)
+│   ├── scheduled-issues.sh      # a scheduled run's issue step: one GitHub issue per enforced dimension that failed or was not read, found again by its exact title, commented on while it fails, closed on the next pass; gh, no labels (Wave 3b item 1d)
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); the lens dimensions from the kept standards report, once standards-report-check.sh passes it; naming-glossary from its own glossary-lint.sh run, readability-complexity from its own structure-scan.sh --per-file run, latency from latency-apdex.sh --read, diff-coverage from diff-coverage.sh --kept; --render for the trust package (QE1…QE5)
@@ -265,11 +267,13 @@ sparkle/
 │   ├── lib/readings.sh          # the sparkle-readings line format (and its optional counts field), a date's day number, and the registry's stale_after block; readings-record.sh, quality-profile.sh and quality-registry-check.sh (Q10) share it
 │   ├── lib/deps-dev.sh          # tech-debt-freshness's checker: deps.dev v3 GetPackage's default version, and the major-version comparison; dependency-audit.sh sources it
 │   ├── lib/debt-trend.sh        # tech-debt-freshness's second checker: structure-scan.sh's TODO markers plus files over the line limit, against the sparkle-readings reading from 30 or more days before --as-of (fetched from origin); dependency-audit.sh sources it
+│   ├── lib/test-commands.sh     # the one reader of standards.md § Test Execution Strategy's blocks (Full Suite, Install), and of the per-pr file's install step; flake-scan.sh, recorded-install.sh and quality-ci.sh share it
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
 │   ├── lib/rules-block.sh       # the rules block format and record, on lens-block.sh's hash; agent-rules-select.sh and dispatch-record.sh share it
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   ├── lib/task-records.sh      # a task's Trust Ledger, Guard & Recovery Log and fix-loop logs; capture-facts.sh and sparkle-findings.sh share it
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
+│   ├── lib/rules-freshness.sh   # the agent-rules index's Freshness line: hashes of the rule files, the indexer and the index's text; rules-index.sh writes it, agent-rules-select.sh and rules-index.sh --check recompute it
 │   ├── lib/metadata-branch.sh   # the metadata branch: its name in HEAD's sparkle-config.md, the commit to read it from, a config key; approved-graph.sh and quality-evidence.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
@@ -278,7 +282,7 @@ sparkle/
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
 │   ├── learned-rules-guard.sh        # blocks a commit while a learned rule fails rules-safety-guard.sh (Phase 22)
-│   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses it carried (C6, C7 read it); keeps the standards report under .git/sparkle-reports/ (C8 checks it)
+│   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses and rules it carried (C6, C7, C9 read it); keeps the standards report under .git/sparkle-reports/ (C8 checks it)
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
 ├── tools/                  # Opt-in developer tooling (context-status-line)
@@ -361,9 +365,9 @@ The plugin spawns specialized subagents for complex work:
 
 ### Build Agents
 The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
-- **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
+- **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing. Its agent rules are pasted into its prompt (`scripts/agent-rules-select.sh --inject`); it opens no rule file itself
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict, and a `ci:` line from `scripts/ci-parity.sh` naming CI commands it did not run (a report, never a gate); when licence-compliance is on and a dependency file changed, it builds the CycloneDX SBOMs `scripts/licence-scan.sh` reads, one per folder of each ecosystem (`sbom:` line); when latency is on, a `latency:` line from `scripts/latency-apdex.sh`, the Apdex score of the command `technology.md` declares (also a report)
-- **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/` and the lenses `scripts/quality-lenses.sh --inject` pastes into its prompt: the security checklists (code, API, LLM), the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope. It reads no lens file itself; commit-guard C7 refuses the commit if a lens was not sent, and C8 if its report contradicts itself (`scripts/standards-report-check.sh`, which Step 8a also runs when it returns)
+- **Standards Agent** - Step 8a: checks the phase diff against the agent rules `scripts/agent-rules-select.sh --inject` and the lenses `scripts/quality-lenses.sh --inject` paste into its prompt: the security checklists (code, API, LLM), the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope. It reads no lens or rule file itself; commit-guard C7 refuses the commit if a lens was not sent, and C8 if its report contradicts itself (`scripts/standards-report-check.sh`, which Step 8a also runs when it returns)
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant, and adds fault-injection, contract or characterization tests when `scripts/adversarial-techniques.sh` says the diff calls for them; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
 - **Documentation** - Sparkle file updates
 
@@ -454,7 +458,8 @@ registry + quality.md ─► quality-topology-check.sh --effective
   ├─ CI      quality-ci.sh ─► .github/workflows/sparkle-quality-per-pr.yml (ignite offers it; doctor C18):
   │          Step 7's commands, and the verdict (quality-ci-verdict.sh, Sparkle pinned at its tag)
   │          └─► sparkle-quality-nightly.yml / -weekly.yml: the scheduled checker, then
-  │              readings-record.sh ─► readings/<id>.tsv on the orphan sparkle-readings branch
+  │              readings-record.sh ─► readings/<id>.tsv on the orphan sparkle-readings branch,
+  │              then scheduled-issues.sh ─► a GitHub issue per failing dimension, closed on a pass
   └─ report  quality-profile.sh --as-of <date> ─► the sparkle profile in the trust package and
              /sparkle:go status, task files plus sparkle-readings, stale per the registry's stale_after
              (quality-profile-svg.sh draws it; no command shows the pictures yet);

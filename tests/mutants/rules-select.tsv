@@ -1,9 +1,6 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 19.24.0, ROADMAP.md Phase 56 item 56a (docs/quality-programme-design.md § 47): each break switches off one rule of scripts/agent-rules-select.sh, its rules block (scripts/lib/rules-block.sh), or the rules= field hooks/dispatch-record.sh logs, and the named tests must go red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 19.24.0, ROADMAP.md Phase 56 item 56a (docs/quality-programme-design.md § 47): each break switches off one rule of scripts/agent-rules-select.sh, its rules block (scripts/lib/rules-block.sh), or the rules= field hooks/dispatch-record.sh logs, and the named tests must go red. 19.25.0 (§ 55): the stale check is the Freshness line (scripts/lib/rules-freshness.sh), not a rebuild; the rebuild rows are gone.
 override-flag-accepted	scripts/agent-rules-select.sh	    -*) die "unknown argument '$1' — this selector	    -*) shift; continue; die "unknown argument '$1' — this selector	tests/scripts/agent-rules-select
 no-rules-is-an-error	scripts/agent-rules-select.sh	if [ ! -d "$RULES_DIR" ] || [ -z "$(find "$RULES_DIR" -type f -name '*.md' 2>/dev/null | head -n 1)" ]; then	if false; then	tests/scripts/agent-rules-select
-missing-index-passes	scripts/agent-rules-select.sh	if [ ! -f "$INDEX" ]; then	if false; then	tests/scripts/agent-rules-select
-stale-index-passes	scripts/agent-rules-select.sh	if [ "$(strip_generated "$INDEX")" != "$(strip_generated "$TMP/.sparkle/agent-rules-index.md")" ]; then	if false; then	tests/scripts/agent-rules-select
-generated-line-compared	scripts/agent-rules-select.sh	strip_generated() { tr -d '\r' < "$1" | grep -v '^Generated: '; }	strip_generated() { tr -d '\r' < "$1"; }	tests/scripts/agent-rules-select
 task-empty-accepted	scripts/agent-rules-select.sh	[ -n "${TOPIC_TEXT//[[:space:]]/}" ] || die	true || die	tests/scripts/agent-rules-select
 no-task-silent	scripts/agent-rules-select.sh	printf '%s: no --task given, so no topic rule can match\n' "$PROG" >&2	:	tests/scripts/agent-rules-select
 topic-whole-file	scripts/agent-rules-select.sh	/^## / { desc = ($0 ~ /^## Task Description[[:space:]]*$/); next }	/^## / { desc = 1; next }	tests/scripts/agent-rules-select
@@ -32,3 +29,18 @@ hook-count-ignored	scripts/lib/rules-block.sh	      if (n == want) print n > (di
 hook-end-ignored	scripts/lib/rules-block.sh	{ outer = 1; want = $3 + 0; n = 0; next }	{ outer = 1; want = $3 + 0; n = 0; print 1 > (dir "/done"); next }	tests/hooks/dispatch-record
 hook-rule-outside-block	scripts/lib/rules-block.sh	outer && !inb && /^=== RULE [A-Za-z0-9._\/-]+ sha256:[0-9a-f]+ ===$/ {	!inb && /^=== RULE [A-Za-z0-9._\/-]+ sha256:[0-9a-f]+ ===$/ {	tests/hooks/dispatch-record
 hook-forged-name-counted	scripts/lib/rules-block.sh	outer && !inb && /^=== RULE [A-Za-z0-9._\/-]+ sha256:[0-9a-f]+ ===$/ {	outer && !inb && /^=== RULE [^ ]+ sha256:[0-9a-f]+ ===$/ {	tests/hooks/dispatch-record
+missing-index-passes	scripts/lib/rules-freshness.sh	if [ ! -f "$idx" ]; then RULES_INDEX_WHY=missing; return 1; fi	<EMPTY>	tests/scripts/agent-rules-select
+stale-index-passes	scripts/agent-rules-select.sh	rules_index_check "$SPARKLE"	true	tests/scripts/agent-rules-select
+no-freshness-line-passes	scripts/lib/rules-freshness.sh	if [ -z "$line" ]; then	if false; then	tests/scripts/agent-rules-select
+two-freshness-lines-pass	scripts/lib/rules-freshness.sh	*$'\n'*) RULES_INDEX_WHY="it has more than one Freshness line"; return 1 ;;	<EMPTY>	tests/scripts/agent-rules-select
+freshness-form-unchecked	scripts/lib/rules-freshness.sh	if ! [[ "$line" =~ $re ]]; then	if false; then	tests/scripts/agent-rules-select
+rules-hash-ignored	scripts/lib/rules-freshness.sh	if [ "$r" != "$want_r" ]; then	if false; then	tests/scripts/agent-rules-select
+indexer-hash-ignored	scripts/lib/rules-freshness.sh	if [ "$i" != "$want_i" ]; then	if false; then	tests/scripts/agent-rules-select
+body-hash-ignored	scripts/lib/rules-freshness.sh	if [ "$b" != "$want_b" ]; then	if false; then	tests/scripts/agent-rules-select
+crlf-hashed	scripts/lib/rules-freshness.sh	gsub(/\r/, "", line); buf = buf line	buf = buf line	tests/scripts/agent-rules-select
+path-not-hashed	scripts/lib/rules-freshness.sh	printf "%s\t%d\n%s", rel, n, buf	printf "%d\n%s", n, buf	tests/scripts/agent-rules-select
+generated-line-hashed	scripts/lib/rules-freshness.sh	  /^Generated: / && !g { g = 1; next }	<EMPTY>	tests/scripts/agent-rules-select
+freshness-line-hashed	scripts/lib/rules-freshness.sh	  /^Freshness: / && !h { h = 1; next }	<EMPTY>	tests/scripts/agent-rules-select
+indexer-not-stamped	scripts/rules-index.sh	rules_stamp_index "$TMP/index.md" "$RULES_HASH" "$INDEX" || die	cp "$TMP/index.md" "$INDEX" || die	tests/scripts/rules-index
+lines-count-final-newline	scripts/rules-index.sh	lines=$(awk 'END { print NR }' "$f")	lines=$(wc -l < "$f" | tr -d ' ')	tests/scripts/rules-index
+check-flag-ignored	scripts/rules-index.sh	if [ "$CHECK" = 1 ]; then	if false; then	tests/scripts/rules-index

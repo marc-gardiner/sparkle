@@ -1,0 +1,19 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 19.25.0, ROADMAP.md Phase 56 item 56b (docs/quality-programme-design.md § 57): each break switches off one rule of scripts/commit-guard.sh C9 rules-delivered, and the named tests must go red.
+c9-spec-not-run	scripts/commit-guard.sh	      c9_check_rules "$c6_slug" "$c6_common" build-tdd-agent build-standards-agent	<EMPTY>	tests/scripts/commit-guard
+c9-spec-skips-tdd	scripts/commit-guard.sh	"$c6_common" build-tdd-agent build-standards-agent	"$c6_common" build-standards-agent	tests/scripts/commit-guard
+c9-nospec-not-run	scripts/commit-guard.sh	      [ -z "$c9_owed" ] || c9_check_rules "$c6_slug" "$c6_common" $c9_owed	<EMPTY>	tests/scripts/commit-guard
+c9-no-block-passes	scripts/commit-guard.sh	    if [ -z "$field" ] || [ -z "$carried" ]; then	    if false; then	tests/scripts/commit-guard
+c9-missing-passes	scripts/commit-guard.sh	        add_fail "C9 rules-delivered: rule $r (.sparkle/agent-rules/$r) was not in	        : "C9 rules-delivered: rule $r (.sparkle/agent-rules/$r) was not in	tests/scripts/commit-guard
+c9-any-hash-passes	scripts/commit-guard.sh	      elif [ "$h" != "$disk" ]; then	      elif false; then	tests/scripts/commit-guard
+c9-altered-passes	scripts/commit-guard.sh	      if [ "$st" = altered ]; then	      if false; then	tests/scripts/commit-guard
+c9-extra-passes	scripts/commit-guard.sh	        *) add_fail "C9 rules-delivered: the last $agent dispatch for $slug carried rule $name	        *) : "C9 rules-delivered: the last $agent dispatch for $slug carried rule $name	tests/scripts/commit-guard
+c9-none-passes-anything	scripts/commit-guard.sh	    [ "$carried" = none ] && carried=""	    [ "$carried" = none ] && continue	tests/scripts/commit-guard
+c9-none-read-as-a-rule	scripts/commit-guard.sh	    [ "$carried" = none ] && carried=""	    true	tests/scripts/commit-guard
+c9-refusal-passes	scripts/commit-guard.sh	then add_fail "C9 rules-delivered: $C9_STATE"; return 0; fi	then return 0; fi	tests/scripts/commit-guard
+c9-refusal-per-agent	scripts/commit-guard.sh	then add_fail "C9 rules-delivered: $C9_STATE"; return 0; fi	then add_fail "C9 rules-delivered: $C9_STATE"; continue; fi	tests/scripts/commit-guard
+c9-first-dispatch-counts	scripts/commit-guard.sh	{ seen = 1; r = ""; for (i = 5; i <= NF; i++) if (index($i, "rules=") == 1) r = $i }	{ if (seen) next; seen = 1; r = ""; for (i = 5; i <= NF; i++) if (index($i, "rules=") == 1) r = $i }	tests/scripts/commit-guard
+c9-boundary-ignored	scripts/commit-guard.sh	$2 == a && $3 == s && $1+0 >= t+0 { seen = 1; r = ""	$2 == a && $3 == s && $1+0 >= 0 { seen = 1; r = ""	tests/scripts/commit-guard
+c9-selector-not-given-files	scripts/commit-guard.sh	--task ".sparkle/tasks/$slug.md" -- ${files[@]+"${files[@]}"} 2>&1	--task ".sparkle/tasks/$slug.md" -- 2>&1	tests/scripts/commit-guard
+c9-rule-names-misread	scripts/commit-guard.sh	{ print substr($1, 22) }	{ print substr($1, 21) }	tests/scripts/commit-guard
+c9-tdd-extras-fail	scripts/commit-guard.sh	    [ "$agent" = build-tdd-agent ] && continue	    :	tests/scripts/commit-guard
+c9-all-extras-pass	scripts/commit-guard.sh	    [ "$agent" = build-tdd-agent ] && continue	    continue	tests/scripts/commit-guard

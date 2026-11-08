@@ -165,7 +165,7 @@ flowchart TD
     end
 
     Adv -->|"survivor logged / clean"| Docs["Steps 9-10: docs, tick the phase,<br/>Trust Ledger + quality evidence lines"]
-    Docs --> Commit["Step 11: commit, then commit-guard<br/>(C6 the agents ran, C7 the lenses were sent,<br/>C8 the standards report agrees with itself)"]
+    Docs --> Commit["Step 11: commit, then commit-guard<br/>(C6 the agents ran, C7 the lenses were sent,<br/>C8 the standards report agrees with itself,<br/>C9 the rules were sent)"]
     Commit --> Approval(["phase approval — human reviews before the next phase"])
 ```
 
@@ -417,14 +417,14 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/phase-approval-check.sh` | `/sparkle:build` Step 0.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
 | `scripts/adversarial-techniques.sh` | Build Step 8b, before dispatch | Not a gate: decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
-| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps); the last standards dispatch carried every lens the loader lists, unedited (C7), and its kept report agrees with itself (C8, `scripts/standards-report-check.sh`) |
+| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps); the last standards dispatch carried every lens the loader lists, unedited (C7), and its kept report agrees with itself (C8, `scripts/standards-report-check.sh`); the last TDD and standards dispatches carried every agent rule `scripts/agent-rules-select.sh` selects, unedited (C9) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index`, and `hooks/learned-rules-guard.sh` before a commit | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1; carries a `REVIEW: mutating change` line when the branch's diff merges, retires, expires or prunes a learned rule (B5); and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am`, merge-creating pull, or pull of another branch (`--ff-only` and `--rebase` included) on a protected branch, a rewrite of the rolling branch, and any PR merge |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential; for `git add … && git commit` it also scans what the add will stage |
 | `hooks/learned-rules-guard.sh` | `PreToolUse` on commit | Blocks a commit while a learned rule (`.sparkle/agent-rules/_learned/`) that fails `scripts/rules-safety-guard.sh` is staged or in the working tree, so an unsafe rule is never committed (the index rebuild only leaves it out of the index) |
-| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
+| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens and agent-rule block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
 
 The same line governs work that *builds* something rather than checking it.
 `/sparkle:rules-index` used to walk a series of prose steps — scan, parse frontmatter, count
@@ -470,6 +470,7 @@ flowchart LR
     Eff --> CI["quality-ci.sh<br/>.github/workflows/sparkle-quality-per-pr.yml"]
     CI --> CIV["sparkle-verdict job<br/>Sparkle at its release tag runs --verdict"]
     CI --> Sched["sparkle-quality-nightly.yml / -weekly.yml<br/>the scheduled checker, then readings-record.sh"]
+    Sched --> Iss["scheduled-issues.sh<br/>a GitHub issue per failing dimension, closed on a pass"]
     Sched --> RB["sparkle-readings branch<br/>readings/&lt;id&gt;.tsv, orphan, append-only"]
     RB --> Prof
 

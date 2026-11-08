@@ -4,7 +4,8 @@
 # Execution Strategy, the command /sparkle:build Step 7 runs) 5 times and reads how many runs'
 # exit codes disagreed with the rest: 5/0 and 0/5 are 0, 4/1 and 1/4 are 1, 3/2 and 2/3 are 2.
 # A hung run, or a command that cannot be found or run, is not covered, never a pass or a flake.
-# Also the registry entry, QT11 and --propose for flake-detection.
+# Also the registry entry, QT11 and --propose for flake-detection, and the install that runs
+# before it on a fresh runner (§ 53): scripts/recorded-install.sh, and flake-scan.sh --install.
 #
 # The suite under test is a fake: fake-suite.sh counts its runs in a counter file and exits with
 # the code FAKE_CODES gives for that run ("hang" sleeps 30s), so the runs differ
@@ -232,6 +233,143 @@ t "the command runs in the repo root, with no input"
   mk_proj '[ -f fake-suite.sh ] && ! read -r x'; mk_q advise
   OUTPUT=$(cd "$R/.sparkle" && printf 'y\n' | bash "$SCAN" --quality "$Q" .. 2>&1); STATUS=$?
   expect_out "(5 passed, 0 failed)"
+
+# ---------------------------------------------------------------------------
+# The install (docs/quality-programme-design.md § 53): scripts/recorded-install.sh runs the
+# Install block of standards.md once, and flake-scan.sh --install reads its last line
+# ---------------------------------------------------------------------------
+
+INST="$REPO_ROOT/scripts/recorded-install.sh"
+CI_SH="$REPO_ROOT/scripts/quality-ci.sh"
+
+# add_install <command> -- an Install block in R's standards.md, as the template lays it out.
+add_install() {
+  printf '\n#### Install (what a fresh checkout needs before any test runs)\n```bash\n# Both generated CI workflows run this first\n%s\n```\n' "$1" >> "$R/.sparkle/standards.md"
+}
+# inst <args>... -- recorded-install.sh from inside R, as the nightly step runs it.
+inst() { OUTPUT=$(cd "$R" && bash "$INST" "$@" 2>&1); STATUS=$?; }
+# ilog <text> -- IL, an install result file holding <text>.
+ilog() { IL=$(mktemp "$TEST_TMP/install.XXXXXX"); printf '%s\n' "$1" > "$IL"; }
+
+t "install: --install ending in ok runs the suite; a red suite's line says the install ran first"
+  mk_proj; mk_q advise; export FAKE_CODES="1 1 1 1 1"; ilog $'  | added 3 packages\ninstall: ok'
+  scan --quality "$Q" --install "$IL" .
+  expect_exit 0
+  expect_out "the suite is red, not flaky, so this reads 0 (a red suite is the per-pr job's to report; the recorded Install command ran first)"
+  [ "$(runs)" = 5 ] && _ok || _no "expected 5 runs, got $(runs)"
+
+t "install: a failed install is not covered, exit 2, and the suite never runs"
+  mk_proj; mk_q advise; export FAKE_CODES="0 0 0 0 0"; ilog $'  | npm ERR! missing lockfile\ninstall: failed — exit 1'
+  scan --quality "$Q" --install "$IL" .
+  expect_exit 2
+  expect_out "flake-detection | advise | $CHK | - | 0 | not covered — the recorded Install command did not succeed (exit 1), so the suite was not run"
+  [ "$(runs)" = 0 ] && _ok || _no "the suite ran $(runs) time(s) after a failed install"
+
+t "install: a result file that is missing, or whose last line is the command's own output, is not covered"
+  mk_proj; mk_q advise; export FAKE_CODES="0 0 0 0 0"
+  scan --quality "$Q" --install "$TEST_TMP/no-such-install.out" .
+  expect_exit 2
+  expect_out "not covered — no install result in $TEST_TMP/no-such-install.out"
+  ilog '  | install: ok'
+  scan --quality "$Q" --install "$IL" .
+  expect_exit 2
+  expect_out "not covered — no install result in"
+  [ "$(runs)" = 0 ] && _ok || _no "the suite ran"
+
+t "install: none recorded goes on, and a red suite's line says nothing was installed first"
+  mk_proj; mk_q advise; export FAKE_CODES="1 1 1 1 1"; ilog 'install: none — no Install command in .sparkle/standards.md'
+  scan --quality "$Q" --install "$IL" .
+  expect_exit 0
+  expect_out "no Install command is recorded in .sparkle/standards.md § Test Execution Strategy, so nothing was installed first"
+  [ "$(runs)" = 5 ] && _ok || _no "expected 5 runs, got $(runs)"
+
+t "install: a hand run with no --install and no Install block says none is recorded; with one, that it did not run"
+  mk_proj; mk_q advise; export FAKE_CODES="1 1 1 1 1"
+  scan --quality "$Q" .
+  expect_out "no Install command is recorded in .sparkle/standards.md § Test Execution Strategy"
+  mk_proj; mk_q advise; add_install "npm ci"; export FAKE_CODES="1 1 1 1 1"
+  scan --quality "$Q" .
+  expect_out "run without --install, so the recorded Install command was not run first"
+  expect_no_out "no Install command is recorded"
+
+t "recorded-install: no Install block, or its placeholder, reads none, exit 0, and runs nothing"
+  mk_proj
+  inst .
+  expect_exit 0
+  expect_out "install: none — no Install command in .sparkle/standards.md § Test Execution Strategy"
+  mk_proj; add_install '[Your command, e.g., npm ci, bun install --frozen-lockfile]'
+  inst .
+  expect_exit 0
+  expect_out "install: none — "
+
+t "recorded-install: an Installation heading is not the Install block"
+  mk_proj
+  printf '\n#### Installation notes\n```bash\ntouch wrong-block\n```\n' >> "$R/.sparkle/standards.md"
+  inst .
+  expect_out "install: none — "
+  [ ! -e "$R/wrong-block" ] && _ok || _no "the Installation block ran"
+
+t "recorded-install: the command runs once, from the repo root, with no input; its output is prefixed, ok last"
+  mk_proj; add_install $'[ -f fake-suite.sh ] && ! read -r x\necho installed >> install-marker\necho "added 3 packages"'
+  OUTPUT=$(cd "$R/.sparkle" && printf 'y\n' | bash "$INST" .. 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "  | added 3 packages"
+  [ "$(printf '%s\n' "$OUTPUT" | tail -n 1)" = "install: ok" ] && _ok || _no "the last line is not install: ok" "$OUTPUT"
+  [ "$(cat "$R/install-marker" 2>/dev/null)" = installed ] && _ok || _no "the command did not run once from the root"
+
+t "recorded-install: a failing command reads failed with its exit code, exit 1; a line after it does not run"
+  mk_proj; add_install $'echo "npm ERR! oops"\n(exit 3)\ntouch after-fail'
+  inst .
+  expect_exit 1
+  expect_out "  | npm ERR! oops"
+  expect_out "install: failed — exit 3"
+  [ ! -e "$R/after-fail" ] && _ok || _no "the line after the failing one ran"
+
+t "recorded-install: a hung install is stopped at the timeout and reads failed"
+  mk_proj; add_install 'sleep 30'
+  start=$SECONDS
+  inst --timeout 1 .
+  expect_exit 1
+  expect_out "install: failed — did not finish within 1s and was stopped"
+  if [ $((SECONDS - start)) -lt 20 ]; then _ok; else _no "took $((SECONDS - start))s"; fi
+
+t "recorded-install: a per-pr file that installs something else refuses, and nothing runs"
+  mk_proj; add_install 'touch installed-old'
+  printf '# Sparkle config\n\n```yaml\nmetadata_branch: main\n```\n' > "$R/.sparkle/sparkle-config.md"
+  (cd "$R" && bash "$CI_SH" --test "bash fake-suite.sh" > /dev/null 2>&1)
+  sed -i 's/^touch installed-old$/touch installed-new/' "$R/.sparkle/standards.md"
+  inst .
+  expect_exit 1
+  expect_out "install: failed — .github/workflows/sparkle-quality-per-pr.yml installs something other than the Install block"
+  [ ! -e "$R/installed-new" ] && [ ! -e "$R/installed-old" ] && _ok || _no "an install ran while the two disagreed"
+
+t "recorded-install control: a per-pr file generated from the same block runs it"
+  (cd "$R" && bash "$CI_SH" --test "bash fake-suite.sh" > /dev/null 2>&1)
+  inst .
+  expect_exit 0
+  [ -e "$R/installed-new" ] && _ok || _no "the install did not run" "$OUTPUT"
+
+t "install: round trip, recorded-install.sh's own failed output makes flake-scan not covered"
+  mk_proj; mk_q advise; add_install 'exit 4'; export FAKE_CODES="0 0 0 0 0"
+  (cd "$R" && bash "$INST" . > "$TEST_TMP/rt.out" 2>&1)
+  scan --quality "$Q" --install "$TEST_TMP/rt.out" .
+  expect_exit 2
+  expect_out "not covered — the recorded Install command did not succeed (exit 4)"
+
+t "install: round trip control, an ok install lets the suite be read"
+  mk_proj; mk_q advise; add_install 'true'; export FAKE_CODES="0 0 0 0 0"
+  (cd "$R" && bash "$INST" . > "$TEST_TMP/rt.out" 2>&1)
+  scan --quality "$Q" --install "$TEST_TMP/rt.out" .
+  expect_exit 0
+  expect_out "flake-detection | advise | $CHK | 0 | 0 | pass"
+
+t "recorded-install usage: an unknown flag is refused (no override), and a repo is needed"
+  inst --force .
+  expect_exit 2
+  expect_out "unknown flag '--force'"
+  inst
+  expect_exit 2
+  expect_out "usage: recorded-install.sh"
 
 # ---------------------------------------------------------------------------
 # Usage
