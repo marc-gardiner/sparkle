@@ -142,6 +142,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.25.0] - 2026-11-08
+
+A phase commit is now refused unless the TDD and standards agents were each handed every agent
+rule that applies to the phase's files and task, unedited and at the rule file's current text.
+The guard works out which rules apply itself, with `scripts/agent-rules-select.sh`, and reads
+what each dispatch carried from the dispatch record, so the check does not depend on anything
+the model wrote. ROADMAP.md Phase 56 item 56b, the check; design record § 57.
+
+### Added
+
+- **commit-guard C9 rules-delivered.** Wherever C6 demands the TDD or the standards agent and a
+  dispatch of it is recorded in the phase, the LAST one must have carried, in its `rules=` field
+  (`hooks/dispatch-record.sh`), every rule the selector selects now for the commit's files and
+  task file, at the hash of the rule file on disk and marked `:ok`. A selected rule missing, a
+  different hash (the rule changed after the dispatch), `:altered`, a rule carried that the
+  selector does not select now (a stale paste), and a dispatch with no `rules=` field at all each
+  fail, naming the rule and the fix. `rules=none`, the empty block, passes only when the selector
+  selects nothing. A project with no agent rules still owes the empty block. A selector that
+  refuses (a missing or stale index, exit 1) or cannot run (exit 2) fails C9, once, with the fix;
+  there is no override. `tests/mutants/rules-delivered.tsv` breaks each rule.
+
+### Changed
+
+- The commit-guard tests' and `tests/quality/default-gates.test.sh`'s dispatch fixtures write
+  `rules=none` on the TDD and standards lines, as the hook records a dispatch that carried the
+  empty block.
+
 ## [19.24.0] - 2026-11-08
 
 Seven pieces of work in one release. An unsafe learned rule can no longer be committed: a new hook

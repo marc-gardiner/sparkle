@@ -70,6 +70,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
 | 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
 | 52 | The tech-debt trend, nightly (Wave 3a, 2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ 52) |
+| 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok`, and nothing else; no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
 
 ---
 
@@ -3796,3 +3797,65 @@ failing while the debt is still counted; and a round trip through `readings-reco
 doubled) and `tests/scripts/readings-branch.test.sh` (the profile reads a line with counts, and
 fails on bad counts; the nightly file passes `--as-of`). `tests/mutants/debt-trend.tsv` breaks
 each rule.
+
+## 57. The rules a dispatch carried are checked at the commit (Phase 56 item 56b, the check, 2026-11-08)
+
+**The gap.** § 47 made a script pick the agent rules a dispatch should carry and made the hook log
+which ones it did carry, as a `rules=` field. Nothing read that field, so a dispatch that carried
+no rules, or the wrong ones, still passed. This is 56b's check; pasting the block into the TDD and
+standards dispatches is 56b's other half, built beside it.
+
+**What was built.** `scripts/commit-guard.sh` C9 rules-delivered. Wherever C6 demands the TDD or
+the standards agent and a dispatch of it is recorded in the phase, C9 runs
+`scripts/agent-rules-select.sh` once, from the worktree, with the task file and the commit's
+changed files that C7 hands `scripts/quality-lenses.sh`, and compares its list with the `rules=`
+field of the LAST dispatch of each of the two agents. Each selected rule must be there, at the
+hash of `.sparkle/agent-rules/<rule>` on disk (`lens_hash_file`, the hash the block carries), and
+marked `:ok`.
+
+**The decisions.**
+
+- **Named C9.** The next free number in the guard's own list (C4 stays reserved; `/sparkle:doctor`
+  has its own C numbers, which are a different list).
+- **Both agents, the last dispatch of each.** **My call; flagged.** The TDD and standards agents
+  are the two that load rules today. C9 judges each one only where C6 demands it (a spec task
+  always; a no-spec task for `tests-first` and `standards` when kept), and only when a dispatch of
+  it is recorded in the phase: with none, C6 already refuses. It judges the last dispatch, as C7
+  does, for two reasons. The last TDD pass and the last standards verdict are what the commit
+  holds. And the log only grows: if every dispatch were judged, one early dispatch without the
+  block could never be repaired except by starting a new phase, while judging the last one lets
+  the session repair it by dispatching again with the block.
+- **A rule carried that the selector does not select now fails, as a stale paste.** **My call;
+  flagged.** It means the block was made for other files or another task. The cost: a TDD
+  dispatch given a block for files the phase later dropped fails, and is repaired by dispatching
+  it again with the phase's block.
+- **`:altered` fails even when the pasted text's hash equals the file's.** **My call; flagged.**
+  C7 accepts any record whose hash matches the lens file; C9 also wants `:ok`, as the ROADMAP item
+  asked. An altered mark with the right hash means the block's header was edited, which is not
+  the selector's output either.
+- **A dispatch with no `rules=` field fails, even in a project with no agent rules.** **My call;
+  flagged.** With no rule files the selector selects nothing and exits 0 (§ 47), so the dispatch
+  owes the empty block, `rules=none`. Letting a project with no rules pass without a block would
+  make C9 vanish on every such project, and the session that skipped the selector would not be
+  caught until the first rule was learned. The empty block is two lines, and the selector's
+  `--inject` prints it.
+- **The selector refusing fails C9, once.** Exit 1 (index missing or stale) fails with "run
+  /sparkle:rules-index, amend the phase commit with the new index, then run the guard again";
+  exit 2 fails with the selector's own last line. The refusal is reported once, not once per
+  agent. There is no override.
+- **The working tree's rules are read, not origin/HEAD's.** **My call; flagged.** C7 reads
+  `quality.md` from origin/HEAD so the phase cannot lower what it owes (CR-1). Rules are read
+  from the worktree, which C1 holds equal to the commit, because the dispatch was given the
+  worktree's rules and their hashes have to match those files. A phase that deletes or edits a
+  rule file to shrink what it owes shows that in its own diff; reading the base instead is the
+  fix if that is ever seen.
+
+**Not built here.** The paste into the TDD and standards dispatches and the removal of the
+agents' own rule-loading steps (56b's other half, built beside this).
+
+**Tested**: the C9 cases in `tests/scripts/commit-guard.test.sh` (real rule files and a real
+index from `scripts/rules-index.sh`: every rule carried, one missing, a rule changed after the
+dispatch, `:altered`, `rules=none` with and without a rule selected, no field, an extra rule, a
+stale index, no rules at all, the last dispatch, a repair, no TDD or standards dispatch, an
+earlier phase's dispatch, the no-spec path, the real hook fed the real selector, no override).
+`tests/mutants/rules-delivered.tsv` breaks each rule.
