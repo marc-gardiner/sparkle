@@ -482,8 +482,8 @@ API, a model call, a data store, package dependencies), skipping dimensions a co
 already covers (a coverage config, Dependabot, a linter), then shows the first
 profile with that covered list beside it. licence-compliance is recommended with an empty
 allow-list the human fills in (QT9 refuses it empty); `scripts/licence-scan.sh` then reads each
-phase's dependency licences from CycloneDX SBOMs, one per folder of each ecosystem; an ecosystem it cannot read (Bun, a
-missing SBOM for any folder) makes the reading `not covered`, never a pass. A config file is never a reading: it marks nothing as met. Design record: `docs/quality-programme-design.md`.
+phase's dependency licences from CycloneDX SBOMs, one per folder of each ecosystem; a Bun project's comes from cdxgen reading `bun.lock` (§ 66); an ecosystem it cannot read (Bun's
+binary `bun.lockb`, a missing SBOM for any folder) makes the reading `not covered`, never a pass. A config file is never a reading: it marks nothing as met. Design record: `docs/quality-programme-design.md`.
 
 ### Story Complete Spec Gate (opt-in)
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the build session decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
