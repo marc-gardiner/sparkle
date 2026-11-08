@@ -338,7 +338,7 @@ shown to the human, and the phase stops there.
 Step 7.1–7.3 (full suite, build ∥ lint) is heavy mechanical I/O, so do not run it on this
 loop. Dispatch **`sparkle:build-verifier-agent`** with the project's verify commands (from
 `standards.md` / `technology.md`), the worktree path, the spec config path, the quality path
-(Steps 7.4b, 7.4c and 7.4d) and the task file's path, and act on
+(Steps 7.4b, 7.4c, 7.4d and 7.4e) and the task file's path, and act on
 its structured verdict exactly as `step7-integration-verification.md` says (block on FAIL; on
 a regression, route the failures back to the TDD agent's fix loop). The agent only runs and
 reports; the decision is yours.

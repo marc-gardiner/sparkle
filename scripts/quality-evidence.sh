@@ -5,8 +5,9 @@
 # A phase's Trust Ledger block holds what the verifier and the adversarial guard returned (its
 # test count, the guard's result). The standards agent's lens results are read from its report,
 # kept on disk by hooks/dispatch-record.sh (below, § 41), and documentation-accuracy, naming-glossary,
-# readability-complexity, licence-compliance, latency and diff-coverage are scripts this one runs
-# or reads. It turns them into one line per dimension the project chose, so the trust package and
+# readability-complexity, licence-compliance, latency, diff-coverage, output-accuracy-evals and
+# grounding are scripts this one runs or reads. It turns them into one line per dimension the
+# project chose, so the trust package and
 # the sparkle profile (Wave 3c) can read each dimension's reading without a model restating it:
 #
 #   dimension | mode | checker | measured | threshold | result
@@ -65,6 +66,11 @@
 #   verifier ran it; no model copied the number). Its `skipped — <why>` and `not covered — <why>`
 #   are copied as they are; the score is compared higher-is-better (ratio_compare), and a
 #   dropped verifier step reads `skipped`, as for the other verifier readings.
+#   output-accuracy-evals and grounding are read the same way as latency (§ 64): this script runs
+#   `scripts/eval-run.sh --read <id>`, which recomputes the dimension's ratio from the case lines
+#   its own Step 7 run kept for HEAD (all cases, or the cases tagged grounding, which
+#   scripts/lib/eval-grounding.sh counts). Its skipped and not-covered lines are copied as they
+#   are; the ratio is compared higher-is-better, and a dropped verifier step reads `skipped`.
 #   diff-coverage is read the same way (§ 36): `scripts/diff-coverage.sh --kept` on the task
 #   file's repo prints the reading Step 7's coverage run kept for this HEAD. A ratio is
 #   compared higher-is-better; its skipped and not-covered lines are copied as they are; the
@@ -268,12 +274,21 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     documentation-accuracy) C=scripts/doc-accuracy.sh; docs_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     interoperability) C=scripts/api-spec-lint.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     api-compatibility) C=scripts/api-breaking.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
-    latency|diff-coverage)
-      # Both are read from what Step 7's verifier run kept for HEAD (§ 35, § 36).
-      if [ "$id" = latency ]; then C=scripts/latency-apdex.sh; else C=scripts/diff-coverage.sh; fi
+    latency|diff-coverage|output-accuracy-evals|grounding)
+      # All four are read from what Step 7's verifier run kept for HEAD (§ 35, § 36, § 64).
+      case "$id" in
+        latency) C=scripts/latency-apdex.sh ;;
+        diff-coverage) C=scripts/diff-coverage.sh ;;
+        output-accuracy-evals) C=scripts/eval-run.sh ;;
+        grounding) C=scripts/lib/eval-grounding.sh ;;
+      esac
       if [ -n "${DROP[verifier]+x}" ]; then R="skipped — verifier dropped: ${DROP[verifier]}"; return 0; fi
       if [ -n "${NODROP[verifier]+x}" ]; then R="not covered — verifier was not run and Scout did not drop it"; return 0; fi
-      if [ "$id" = latency ]; then latency_reading; else coverage_reading; fi
+      case "$id" in
+        latency) latency_reading ;;
+        diff-coverage) coverage_reading ;;
+        *) evals_reading "$id" ;;
+      esac
       [ -n "$R" ] || ratio_compare "$thr"; return 0 ;;
     api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells)
       C="context/lenses/$id.md"; step=standards ;;
@@ -356,7 +371,7 @@ compare() {
 }
 
 # ratio_compare <threshold> -- R from M for a higher-is-better ratio (latency's Apdex score,
-# diff-coverage's share of covered lines):
+# diff-coverage's share of covered lines, the eval pass ratios):
 # pass when the score, as reported to two decimals, is at least the threshold.
 ratio_compare() {
   if awk -v m="$M" -v t="$1" 'BEGIN { exit !(m + 0 >= t + 0) }'; then R=pass; else R=fail; fi
@@ -379,6 +394,27 @@ latency_reading() {
   v=$(printf '%s\n' "$last" | sed -n 's/^latency: \([01]\.[0-9][0-9]\) \[.*$/\1/p')
   if [ "$rc" -ne 0 ] || [ -z "$v" ]; then
     R="not covered — scripts/latency-apdex.sh could not run (exit $rc): ${last:-no output}"; return 0
+  fi
+  M="$v"
+}
+
+# evals_reading <output-accuracy-evals|grounding> -- the dimension's reading, from
+# scripts/eval-run.sh --read (§ 64), over the task file's repo with the same --quality. Sets M to
+# the ratio and leaves R empty, or sets R to its `skipped — …` / `not covered — …`. An exit code
+# that disagrees with its line is `not covered`.
+evals_reading() {
+  local out rc last v
+  phase_files
+  if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
+  out=$(bash "$SCRIPT_DIR/eval-run.sh" --read "$1" ${QUALITY:+--quality "$QUALITY"} --task "$TASK" "$PHASE_ROOT" 2>&1 < /dev/null); rc=$?
+  last=$(printf '%s\n' "$out" | tr -d '\r' | grep . | tail -n 1)
+  case "$rc:$last" in
+    "0:evals: skipped — "?*) R="skipped — ${last#evals: skipped — }"; return 0 ;;
+    "1:evals: not covered — "?*) R="not covered — ${last#evals: not covered — }"; return 0 ;;
+  esac
+  v=$(printf '%s\n' "$last" | sed -n 's/^evals: \([01]\.[0-9][0-9][0-9][0-9]\) — .*$/\1/p')
+  if [ "$rc" -ne 0 ] || [ -z "$v" ]; then
+    R="not covered — scripts/eval-run.sh could not run (exit $rc): ${last:-no output}"; return 0
   fi
   M="$v"
 }

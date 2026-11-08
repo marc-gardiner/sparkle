@@ -88,6 +88,22 @@ the timeout is `not covered`, never a pass.
 [Your command, e.g., ./scripts/latency-sample.sh]
 ```
 
+### Evals
+Read only when `.sparkle/quality.md` turns `output-accuracy-evals` or `grounding` on (enforce or
+advise). `/sparkle:build` Step 7 runs this one command, from the repo root with stdin closed and a
+600-second timeout, on a phase that touches an LLM (`scripts/eval-run.sh`). It runs the project's
+own eval suite, with any framework, against the model it chooses, so it needs the API key where
+Step 7 and CI run. It prints one line per case on stdout, anything else on stderr:
+`pass <case-id> [<tag>...]` or `fail <case-id> [<tag>...]`, with optional `<key>=<value>` fields
+(`tokens=<n>`, a whole number, is the one Sparkle reads, for later). Tag a case `grounding` to
+count it for `grounding` too (OWASP AI Testing Guide v1 AITG-APP-11: a question about something
+the sources do not hold passes only on "not in the sources"). A line in another shape, a case id
+twice, no lines, the timeout, or a non-zero exit with no lines is `not covered`, never a pass.
+```bash
+# One command; prints one pass|fail <case-id> [<tag>...] line per case
+[Your command, e.g., python -m evals --sparkle-lines]
+```
+
 ### Coverage
 Read only when `.sparkle/quality.md` turns `diff-coverage` on (enforce or advise). `/sparkle:build`
 Step 7 then runs this in place of the test command, so it must run the whole suite. It writes
