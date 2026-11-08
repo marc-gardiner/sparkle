@@ -32,29 +32,24 @@ lists the few near-mechanical smells that are yours.
 Check the current phase's changed files against every criterion below, and return a
 Blocker / clean verdict with specific, actionable, `file:line`-anchored findings.
 
-## Agent Rules (LOAD BEFORE REVIEWING)
+## Agent Rules (IN YOUR PROMPT — a script chose them, not you)
 
-**FIRST**: Check for and load project-specific rules.
+The prompt's `## Agent Rules` block is `scripts/agent-rules-select.sh --inject`'s output, pasted
+by the session: one line per selected rule, `<rule> <TAB> <priority> <TAB> <what matched>`,
+highest priority first, then `=== RULES <n> ===` holding each rule's full text between
+`=== RULE <rule> sha256:<hash> ===` and `=== END RULE <rule> ===`. **Do not open
+`.sparkle/agent-rules/` or `.sparkle/agent-rules-index.md` yourself**, and apply no rule the block
+does not carry. `=== RULES 0 ===` means no rule matched this work. No `## Agent Rules` block at
+all: stop and report that as a Blocker.
 
 ```
-1. Check: Does .sparkle/agent-rules-index.md exist?
-   ├─> IF NO: Skip agent rules, proceed to Input Context
-   └─> IF YES: Read the index file
-
-2. Identify matching rules based on:
-   - File extensions of files being reviewed
-   - Directory paths of files involved
-   - Topics from the task description
-
-3. Load matching rule files in priority order (critical > high > medium > low)
-
-4. Apply rules during review:
+Apply the rules during review:
    - Check code against project-specific standards from rules
    - Higher priority rules override conflicting lower priority rules
    - Flag violations of rule requirements as Blocker issues
 ```
 
-**Full loading instructions**: `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md`
+**Conflicts between rules**: `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md` § Step 4
 
 ## Input Context
 

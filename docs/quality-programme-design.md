@@ -70,6 +70,11 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
 | 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
 | 52 | The tech-debt trend, nightly (Wave 3a, 2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ 52) |
+| 53 | One recorded install, for the per-pr and the nightly workflow (Marc chose 2026-11-08, 19.25.0) | The install is an `#### Install` block in `standards.md` § Test Execution Strategy, read by `scripts/lib/test-commands.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; QC12 checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ 53) |
+| 54 | A failed scheduled run opens an issue (Wave 3b item 1d, 2026-11-08, 19.25.0) | The scheduled workflow gains `issues: write` and a last step, `scripts/scheduled-issues.sh`, run with `if: ${{ !cancelled() }}`: an enforced reading that fails or is not covered, or a dimension with no readable line, opens an issue titled `sparkle quality: <id> failing on its scheduled run`, a repeat comments on it, and a pass closes it. No label; advise never opens one; a `gh` failure fails the step (§ 54) |
+| 55 | The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0) | `scripts/rules-index.sh` writes a `Freshness:` line under `Generated:`: the hashes of every rule file it read, of its own scripts and of the index's text. `scripts/agent-rules-select.sh` and `rules-index.sh --check` recompute them instead of rebuilding the index; no line, a malformed one or any difference is stale (exit 1). The preflight's freshness check uses `--check` instead of file times (§ 55) |
+| 56 | Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ 56) |
+| 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
 
 ---
 
@@ -660,7 +665,8 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
   carries the lint check command and the type check, one per line. `--setup` is the one command
   Step 7 does not have, because the developer's machine is already set up: ignite proposes the
   install command `technology.md` records, or the one the lockfile implies, and the human sees it
-  in the preview.
+  in the preview. *(Superseded 2026-11-08, § 53: `--setup` is gone; the install is the
+  `#### Install` block of `standards.md`, which the generator reads itself.)*
 - **My call; flagged.** With no test, build or lint command, ignite does not run the script (it
   would refuse), prints one line saying what to record and to run ignite again, and setup goes
   on. A preview that fails (exit 1, a topology failing its check; exit 2, the script could not
@@ -3294,8 +3300,8 @@ pushes", "Restrict deletions";
 but must not use "Restrict updates", which lets only bypass users push at all. Sparkle does not
 set that up or check it. The run id on each line lets a reader trace a reading to its run.
 
-**Not built here.** § 8's GitHub issue per failing scheduled dimension; flake detection, the
-tech-debt trend and the mutation sweep, which now have a home to write to (ROADMAP.md Phase 87
+**Not built here.** § 8's GitHub issue per failing scheduled dimension (built in § 54); flake
+detection, the tech-debt trend and the mutation sweep, which now have a home to write to (ROADMAP.md Phase 87
 Waves 3a and 4); and judging release readings.
 
 **Tested in real repos with a bare origin**: `tests/scripts/readings-record.test.sh` (append,
@@ -3331,6 +3337,8 @@ pasted rule and appends `rules=<rule>:<hash>:ok|altered,...`, or `rules=none`, a
   cost: it reads every rule file, not only the ones the index names, and runs the safety guard on
   each, which took about 4 seconds for one rule on a loaded Windows machine. A faster way, if that
   cost bites, is a hash of the rule files written into the index by the indexer.
+  **Replaced by § 55 (19.25.0):** the index now carries that hash, and the selector no longer
+  rebuilds.
 - **No rule files at all selects nothing and exits 0.** Rules are optional (preflight Step 1 of
   the freshness check skips with none), so a project with none is not an error. A missing index
   with rule files present is, exit 1.
@@ -3663,6 +3671,11 @@ fix is a recorded install command both the per-pr `--setup` and the nightly step
 a decision for Marc, not made here. Also not built: § 8's GitHub issue per failing scheduled
 dimension (§ 46 left it too), and naming which test flaked.
 
+*Note, 2026-11-08:* the install is done in § 53 (19.25.0): one `#### Install` block in
+`standards.md`, written into the per-pr file by the generator and read at run time by
+`scripts/recorded-install.sh` in the nightly file, which `flake-scan.sh --install` reads. The
+red-suite line now says whether anything was installed.
+
 **Tests and mutants.** `tests/scripts/flake-scan.test.sh` (a fake suite that exits by a counter
 file: 5/0, 0/5, 4/1, 1/4, 3/2, 2/3, mixed non-zero codes, the threshold override, a hung run, a
 missing and an unexecutable command, no `standards.md`, the placeholder, a two-line command, the
@@ -3796,3 +3809,520 @@ failing while the debt is still counted; and a round trip through `readings-reco
 doubled) and `tests/scripts/readings-branch.test.sh` (the profile reads a line with counts, and
 fails on bad counts; the nightly file passes `--as-of`). `tests/mutants/debt-trend.tsv` breaks
 each rule.
+
+## 53. One recorded install, for the per-pr and the nightly workflow (decided 2026-11-08, 19.25.0)
+
+§ 51 left this open. The per-pr file ran an install (`npm ci` and the like) that `/sparkle:ignite`
+passed as `--setup`; the scheduled file had none, because § 46's QC11 compares a scheduled
+file's whole body with what `--check` generates, and `--check` took no commands. So
+`scripts/flake-scan.sh` ran a suite that needs installed dependencies 5 times on a bare runner and
+read 0 flakes, with a "suite is red" line. `dotnet test` restores its own packages ("You don't have
+to run `dotnet restore` because it's run implicitly by all commands that require a restore to
+occur, such as ... `dotnet test`",
+[dotnet test with VSTest](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest));
+`npm test`, `bun test` and `pytest` do not.
+
+Marc chose 2026-11-08: **record one install command that both the per-pr and the nightly workflow
+read.**
+
+- **My call; flagged. Where: an `#### Install` block in `.sparkle/standards.md` § Test Execution
+  Strategy**, beside Full Suite, in the same fenced-block format, and first under Test Commands in
+  `templates/standards-template.md`. No new config key: it is where the test commands already
+  live, and `technology.md` records no install anywhere (the old `--setup` row in
+  `context/ignite/quality-topology.md` said it did). A project with nothing to install leaves the
+  placeholder.
+- **My call; flagged. One reader: `scripts/lib/test-commands.sh`'s `standards_block`**, the parse
+  `flake-scan.sh` already had (§ 51), moved there and given the heading as an argument. Every reader
+  of either block goes through it: `flake-scan.sh` (Full Suite), `scripts/recorded-install.sh` and
+  `scripts/quality-ci.sh` (Install). A heading matches when its text is the name, or the name then
+  a space and more (`Full Suite (run once ...)`), so `#### Installation notes` is not the Install
+  block. The old Full Suite match was a plain prefix; no heading in the template reads differently
+  under the new rule.
+- **My call; flagged. The per-pr file still carries the command, read by `quality-ci.sh` from the
+  working tree when it writes; `--setup` is gone.** The other path, reading the block at run time in
+  the per-pr job too, was ruled out by two facts: the project-checks job has no Sparkle checkout to
+  run a reader from (adding one would need `SPARKLE_TOKEN`, so a project without the secret, or a
+  pull request from a fork, would lose its project checks), and writing the parser into the step
+  would make `scripts/ci-parity.sh` (§ 19) list every line of it as "not run" in every phase. So
+  `quality-ci.sh` writes the block into an `install` step (named for the heading; it was `setup`),
+  or a `# install: none` comment when none is recorded, and ignite passes no install at all.
+  Nothing else called `--setup`: `commands/doctor.md` C18's fix text, ignite § 4 and two test
+  files are updated. Marc is the only user, so the flag is simply unknown now, with no hint.
+- **My call; flagged. The nightly reads the block at run time**, as the brief asked, with
+  `scripts/recorded-install.sh`, run from the Sparkle checkout as every scheduled script is. QC11
+  is unchanged: nothing in the scheduled file comes from the project. (Once `quality-ci.sh` reads
+  the block itself, `--check` could compare a baked-in nightly command too; that would have let
+  both files bake it in. Not done, because the brief said run time, and a run-time read needs no
+  regeneration after an edit.)
+- **My call; flagged. How the two cannot disagree.** The per-pr copy can go stale when the block is
+  edited and the file is not regenerated. Two checks close that:
+  - **QC12** (`quality-ci.sh --check`): the per-pr file's install step, read back by
+    `lib/test-commands.sh`'s `perpr_install_lines`, must be the block the working tree records
+    today, or both empty. `/sparkle:doctor` C18 reports it like the rest (QC1-QC12), and ignite's
+    "current" test (§ 18) already compared the preview with the file.
+  - **`recorded-install.sh` refuses while they differ.** When the checkout has the per-pr file and
+    its install step is not the recorded block, it runs nothing and reads `install: failed`, so
+    flake detection reads `not covered` until the generator runs again. A nightly reading is then
+    never taken under a different install from the one pull requests get. No per-pr file: the
+    block alone decides (QC1 already fails that state).
+- **My call; flagged. The nightly install step runs once, just before the first runner that needs
+  it, not before every runner.** Only `flake-scan.sh` needs it: it runs the project's tests.
+  `dependency-audit.sh` reads lockfiles through OSV-Scanner, and the debt trend reads
+  `structure-scan.sh`'s counts of tracked files; neither runs project code. Putting the install
+  after `dependency-audit.sh` also keeps supply-chain's reading the same whether or not flake
+  detection is on: an install could leave files (a `node_modules` tree) the audit would otherwise
+  scan. The table is `runner_installs` in `quality-ci.sh`, beside `runner_setup`.
+- **My call; flagged. `recorded-install.sh` runs the block as `flake-scan.sh` runs the suite:**
+  one `bash -e -c` script from the repo root, no input, its own process group, stopped at a timeout
+  (1800 seconds by default, `--timeout`). Its output is printed with each line prefixed `  | `, then
+  one result line, last: `install: ok`, `install: none — <why>` or `install: failed — <why>` (exit
+  code, timeout, or the per-pr file disagreeing). The prefix keeps any line the install prints from
+  passing for the result. Exit 0 for ok or none, 1 for failed; the workflow step adds `|| true` and
+  keeps the output in `../recorded-install.out`, as every scheduled step keeps its own.
+- **My call; flagged. `flake-scan.sh --install <file>` reads that last line.** `ok` goes on;
+  `none` goes on; `failed`, a missing file, or a last line that is not a result is `not covered`
+  and no run is made, never five fails read as 0. The generated step passes
+  `--install ../recorded-install.out`, through `runner_args` (§ 52's function). The install's
+  result is not a reading: it is never passed to `readings-record.sh` as a `--from`.
+- **No install recorded says so.** The red-suite line (§ 51) now ends with why the runs may all
+  have failed: `the recorded Install command ran first`, `no Install command is recorded in
+  .sparkle/standards.md § Test Execution Strategy, so nothing was installed first, and on a fresh
+  runner a suite that needs its dependencies fails every run`, or, for a hand run without
+  `--install`, that the recorded command was not run first. The step itself is always in the
+  nightly file when flake detection is on: whether a command is recorded is read at run time, so
+  "no install step" is `install: none` on the runner, not a missing step in the file.
+- **Ignite (`context/ignite/quality-topology.md` § 4a).** The `--setup` row is replaced by the
+  Install block: when it is missing or still its placeholder and the lockfile implies an install
+  (`npm ci` for a `package-lock.json`, which `npm ci` requires: "The project **must** have an
+  existing `package-lock.json` or `npm-shrinkwrap.json`",
+  [npm ci](https://docs.npmjs.com/cli/v10/commands/npm-ci); `bun install --frozen-lockfile` for a
+  Bun lockfile; `pip install -e .` for a `pyproject.toml`; nothing for .NET), ignite writes it into
+  the block before the preview, says so at the question, and puts the block back on a no.
+- **My call; flagged. The per-pr install has no timeout of its own**, as `--setup` had none: the
+  job's own limit applies, and a failed install fails the job, as before.
+
+**Not done.** A project whose code branch has no `.sparkle/` (`pr_target` other than
+`metadata_branch`) still gets the per-pr install, since it is written in, but the nightly reads
+the default branch's checkout, as flake detection already did (§ 51). Ignite's lockfile list is
+prose, not a script. The per-pr test command is still baked in from `--test` with no QC rule
+comparing it with Full Suite; only the install is checked.
+
+**Tests and mutants.** `tests/scripts/flake-scan.test.sh` (the install section: `--install` ok,
+failed, missing, an unprefixed result line, none, a hand run with and without a block; and
+`recorded-install.sh` itself: none and the placeholder, an `Installation` heading, run once from
+the root with no input, a failing line stopping the rest, a hang, the per-pr file disagreeing and
+its control, two round trips through `flake-scan.sh`, usage); `tests/scripts/quality-ci.test.sh`
+(`--setup` refused; the install step from the block, comments and placeholders left out; none
+writes a comment; QC12 after a change, an addition and a removal, and its control; the nightly
+install step's place and argument; supply-chain alone has none; no install command in the
+scheduled file, so QC11 still passes); `tests/context/ignite-ci.test.sh` (§ 4 records the install
+in the block, not as a flag). `tests/mutants/recorded-install.tsv` breaks each rule; rows in
+`flake-detection.tsv`, `ci-verdict-step.tsv` and `ignite-ci.tsv` follow the moved lines.
+## 54. A failed scheduled run opens an issue (Wave 3b item 1d, 2026-11-08, 19.25.0)
+
+ROADMAP.md Phase 87 Wave 3b item 1d: "Report a failed scheduled run where Wave 0 decided". § 8
+decided it: "A GitHub issue, one per failing dimension. A repeat failure updates the open issue
+and does not open a new one, and the next passing run closes it." Until now the generated
+`sparkle-quality-<cadence>.yml` (§ 46) went red when an enforced reading failed or was not
+covered and stored every reading on `sparkle-readings`, but opened no issue: a red run on the
+default branch is easy to miss, which is why § 8 chose an issue. Built in 19.25.0 as
+`scripts/scheduled-issues.sh` and one more step in the scheduled file.
+
+Marc chose 2026-11-08: **add `issues: write`** beside the workflow's `contents: write`. Only the
+generated workflow file changes. Sparkle changes no repository setting and creates no label.
+
+**The step.** Last in the job, after the record step:
+
+```yaml
+permissions:
+  contents: write
+  issues: write
+...
+      - name: issues
+        if: ${{ !cancelled() }}
+        working-directory: project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash ../.sparkle-plugin/scripts/scheduled-issues.sh --cadence nightly --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --url "$RUN_URL" --from ../dependency-audit.out supply-chain tech-debt-freshness
+```
+
+- **The permission.** The workflow-syntax page's `issues` row reads "Work with issues. For
+  example, `issues: write` permits an action to add a comment to an issue", and naming any
+  permission sets the rest to none: "If you specify the access for any of these permissions, all
+  of those that are not specified are set to `none`"
+  ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  So the job can push `sparkle-readings` and work with issues, and do nothing else.
+- **`gh` and its token.** "GitHub CLI is preinstalled on all GitHub-hosted runners", and a step
+  that runs it needs "an environment variable called `GH_TOKEN`" holding a token with the scopes
+  it needs ([using GitHub CLI in workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-github-cli)).
+  The token is the job's own `GITHUB_TOKEN`: "The token is also available in the `github.token`
+  context", and it "expires when the job finishes"
+  ([GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token)). `GH_REPO`
+  is set too, to "specify the GitHub repository in the `[HOST/]OWNER/REPO` format for commands
+  that otherwise operate on a local repository"
+  ([gh environment](https://cli.github.com/manual/gh_help_environment)), so `gh` never has to
+  work out the repository from the checkout's remote. An issue the token opens or closes starts no
+  other workflow: "events triggered by the `GITHUB_TOKEN` will not create a new workflow run"
+  (same GITHUB_TOKEN page; the exceptions it lists are `workflow_dispatch`, `repository_dispatch`
+  and some `pull_request` activity).
+- **`RUN_URL`** is built from `github.server_url` ("The URL of the GitHub server. For example:
+  `https://github.com`"), `github.repository` ("The owner and repository name") and
+  `github.run_id` ([contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)).
+  **Not confirmed:** that `<server>/<owner>/<repo>/actions/runs/<run id>` is the run's page; no
+  page read says so in those words. A wrong link would still leave the run id in the issue body,
+  so a reader can find the run.
+
+**`scripts/scheduled-issues.sh`.**
+
+```
+scheduled-issues.sh --cadence <nightly|weekly> --date <YYYY-MM-DD> --run <run-id> --url <run-url>
+                    --from <file> [--from <file>...] <id>...
+```
+
+It reads the same `--from` files and the same ids as `readings-record.sh`, so the generator
+writes both lines from the same `froms` and `SC_IDS`. It lists the repository's open issues once,
+then handles each id in turn:
+
+| The id's reading | No open issue with its title | An open issue with its title |
+|---|---|---|
+| enforce `fail` or `not covered — ...` | open one | comment on it (the oldest, if two) |
+| no evidence line, two, or one not in § 14's shape | open one | comment on it |
+| `pass` (enforce or advise) | nothing | close each one, with a comment |
+| advise `fail` or `not covered`, `skipped` | nothing | leave it as it is |
+
+The issue body (and each comment) gives the reading (the evidence line word for word, or why
+there is none), the run's link, cadence and run id, the date, and the commit measured (HEAD of
+the checkout, as `readings-record.sh` stores it). The first issue also says what will happen next
+and where the readings are kept. The `gh` calls, with flags from their manual pages:
+`gh issue list --state open --limit 1000 --json number,title --jq ...`, where `--state` is "Filter
+by state: {open|closed|all}" and `--limit` is the "Maximum number of issues to fetch", default 30
+([gh issue list](https://cli.github.com/manual/gh_issue_list)); `gh issue create --title <t>
+--body <b>`, where each flag would prompt if it were left out, and the new issue's URL is printed
+([gh issue create](https://cli.github.com/manual/gh_issue_create)); `gh issue comment <number>
+--body <b>` ([gh issue comment](https://cli.github.com/manual/gh_issue_comment)); and `gh issue
+close <number> --comment <b>`, "Leave a closing comment"
+([gh issue close](https://cli.github.com/manual/gh_issue_close)).
+
+Calls made while building it:
+
+- **My call; flagged. A script, not YAML.** All the logic lives in the script, run from the
+  pinned Sparkle checkout like the other scheduled steps, so it can be tested with a stub `gh`.
+  The workflow step is one line, and QC11 compares it with the rest of the body.
+- **My call; flagged. An issue is found again by its exact title, and by nothing else:**
+  `sparkle quality: <id> failing on its scheduled run`. There is no label, because a label has to
+  exist before an issue can carry it. Creating one would change the repository beyond the issues
+  themselves, and a `gh label create --force` on every run would overwrite a label a human had
+  edited. There is no hidden marker in the body either: the title alone is enough to tell
+  dimensions apart, and a body marker would only be one more thing to keep in step with it. If a
+  human renames the issue, the next failure opens a new one. That is visible and harmless.
+- **My call; flagged. The cadence is in the body, not the title.** A dimension runs at one
+  effective cadence at a time. If `quality.md` moves it from nightly to weekly, the weekly run
+  still finds and closes the issue the nightly run opened. With the cadence in the title, that
+  issue would stay open for ever.
+- **My call; flagged. An issue opens for exactly what turns the run red.** That means an enforce
+  `fail` or `not covered`, plus any id whose evidence line is missing, doubled or malformed, which
+  `readings-record.sh` refuses (exit 2), so the run is red then too. § 8 says "failing
+  dimension". An advise reading never opens an issue: advise never blocks (§ 5) and never turns
+  the run red (§ 46), and the issue is there to make a red run visible. Advise readings are shown
+  in the profile. Using one rule for "red" and "opens an issue" means the two can never disagree.
+- **My call; flagged. Any `pass` closes, including an advise one.** A dimension that failed while
+  enforced and was then moved to advise has its issue closed when it next passes. An advise
+  `fail`, an advise `not covered` or a `skipped` reading leaves an open issue as it is: it is
+  neither a failure this step tracks nor a pass.
+- **My call; flagged. A `--from` file that does not exist is read as empty**, and the reason
+  names it: `(not written: ../dependency-audit.out)`. That happens when an earlier step (the
+  OSV-Scanner install, say) failed and the checker's step was skipped. The dimension was then not
+  read, which is a failure, so it opens an issue. `readings-record.sh` refuses a missing file
+  instead, since it must never store a reading it did not get. This step has to report exactly
+  that case.
+- **My call; flagged. It runs with `if: ${{ !cancelled() }}`, not `if: always()`.** Without a
+  status function every step gets "A default status check of `success()`", so the step would be
+  skipped whenever the record step failed, which is exactly when an issue matters most. `always()`
+  "Causes the step to always execute, and returns `true`, even when canceled". The expressions
+  page warns against it and suggests `if: ${{ !cancelled() }}` instead
+  ([expressions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions)).
+  A cancelled run measured nothing, so opening issues for it would be wrong.
+- **My call; flagged. A `gh` error fails the step and is never silent, but it cannot hide the
+  readings' result.** The script tries every id. It prints `gh failed <id>: <gh's first error
+  line>` on stderr for each call that failed, and exits 1. So when the issue channel is broken,
+  the run goes red, which is the fallback alert, and the step's log says why. It does not hide
+  the readings' result: the record step's own red or green is still its own step's status. A
+  later step cannot make a failed job pass, and when the readings passed, a red issue step is
+  itself the news. `continue-on-error` was not used. It would leave the run green, so a
+  broken token would never be seen.
+- **My call; flagged. If listing the open issues fails, nothing else is tried.** Opening an issue
+  without knowing which are already open would create duplicates. A failed create, comment or
+  close does not stop the other ids.
+- **My call; flagged. Two open issues with the same title** (a human copied one, say): a failure
+  comments on the oldest, the lowest number, and a pass closes all of them.
+- **My call; flagged. The list goes up to 1000 open issues**, with a plain list, not `--search`,
+  so the match is the script's own exact comparison, not a search query's. In a repository
+  with more than 1000 open issues, an older Sparkle issue could fall outside the list, and a
+  failure would then open a second one. That is a visible duplicate, never a missed failure.
+- **My call; flagged. Exit 0 whatever the readings say.** `readings-record.sh` already decides
+  red or green from the readings (§ 46). If this step decided too, every failing night would
+  have two red steps saying the same thing. Exit 1 is a `gh` failure; exit 2 is a usage error,
+  and then no `gh` call is made.
+
+**Not done; flagged.**
+
+- A dimension switched off, or moved to `per-phase`, is no longer run on a schedule, so nothing
+  closes its open issue. A human closes it. The step knows only the ids its run measured.
+- A run that fails before Sparkle is checked out (no `SPARKLE_TOKEN`, say) cannot run the script,
+  so it opens no issue. The run is red, and the secret step names the secret.
+- A push that `readings-record.sh` could not make is not reported in an issue. It is not one
+  dimension's failure, and the run goes red.
+- The step and the record step each read the UTC date. A run that crosses midnight between them
+  dates its issue a day after its reading, as § 52 notes for the audit.
+
+**`--check`.** No new QC rule. QC11 already compares a scheduled file's whole body with what this
+Sparkle generates (§ 46), so a file without the step, or with `issues: write` taken out, fails it.
+A file written by 19.24.0 has an older pin, so it fails as QC9 until it is regenerated, as each
+release's does. `/sparkle:ignite`'s preview text (`context/ignite/quality-topology.md` § 4) now
+says the workflow opens issues.
+
+**Lens 3, declared.** GitHub only, like the rest of the scheduled file: GitHub Issues, the `gh`
+CLI and `GITHUB_TOKEN`. The readings branch stays plain git (§ 46), and a project on another CI
+still gets its readings recorded, just with no issue.
+
+**Fixed on the way.** `tests/scripts/quality-ci.test.sh`'s case with supply-chain and
+flake-detection in one nightly file expected the audit step without the `--as-of` that § 52
+added. Flake detection (§ 51) and the debt trend (§ 52) were built on separate branches, so
+that case could not pass once they were combined.
+
+**Tests and mutants.** `tests/scripts/scheduled-issues.test.sh` puts a stub `gh` first on PATH
+and stops the file if any other `gh` would be found. It also passes a fake `GH_TOKEN` and
+`GH_REPO`, so a case can never reach a real repository. The cases: the first failure opens one
+issue (title, body, one list); a repeat failure comments on the open issue and opens no new one,
+with a control where a look-alike title does not count; the oldest of two; a pass closes the
+issue, and closes every one with that title; a pass with no open issue does nothing; two
+failing dimensions open two issues; one failing and one passing; enforce `not covered`; advise
+`fail` and `skipped` (nothing done); an advise pass closes; a missing line, a missing file, two
+lines and a malformed line; `gh` failing to list, to create (the other id still handled), to
+comment and to close; and the usage refusals, with no `gh` call. `tests/scripts/quality-ci.test.sh`
+covers the permissions, the step and its `if:`, its place after the record step, `--check`
+passing, QC11 on a removed step and on a removed permission, and the weekly file's `--cadence`.
+`tests/scripts/readings-branch.test.sh` covers the permissions block.
+`tests/mutants/scheduled-issues.tsv` breaks each rule.
+## 55. The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0)
+
+**The gap.** § 47's first decision made `scripts/agent-rules-select.sh` prove the index current by
+copying `.sparkle/agent-rules/` to a temp folder, running `scripts/rules-index.sh` there and
+comparing. Right on every checkout, but 4 to 19 seconds a call on Windows, and 56b calls the
+selector on every standards and TDD dispatch. Marc chose 2026-11-08: replace it with a hash of the
+rule files that the indexer stores in the index and the selector recomputes.
+
+**What was built.** `scripts/lib/rules-freshness.sh`. The indexer puts one line right under
+`Generated:`:
+
+```
+Freshness: rules=sha256:<64 hex> indexer=sha256:<64 hex> body=sha256:<64 hex>
+```
+
+`rules_index_check` recomputes the three and returns 0 current, 1 stale with the reason, 2 when a
+file cannot be read. The selector calls it; so does a new `rules-index.sh --check`, which writes
+nothing.
+
+**The decisions.**
+
+- **`rules` covers every `*.md` file the indexer reads**, from the indexer's own
+  `find ... | LC_ALL=C sort` list: rejected rules, retired ones and files with no frontmatter
+  included, each framed as `<path under agent-rules/> TAB <line count>` and then its lines, so a
+  rename, an empty file added and a line moved between two files all change it. **My call;
+  flagged.** Hashing only the indexed rules would miss a rejected rule edited into a safe one, which
+  the index would then wrongly keep out. The cost is that editing a rejected rule in a way that
+  leaves its rejection reason unchanged also reads as stale, where the rebuild said current: a
+  false stale costs one `/sparkle:rules-index`, a false current costs a wrong selection.
+- **The canonical form forgives CRs and a missing final newline, nothing else.** **My call;
+  flagged.** `scripts/lib/lens-block.sh`'s canonical form also drops trailing blanks and leading
+  and trailing blank lines, which is right for text pasted into a prompt but wrong here: a rule
+  whose first line is blank is not indexed at all (the indexer needs `---` on line 1), so
+  forgiving a leading blank line would call a now-different index current. The hash tool
+  (`sha256sum`, else `shasum -a 256`) is lens-block.sh's. CRs go because a Windows checkout with
+  `core.autocrlf` writes them and the indexer strips them before reading anything. A missing final
+  newline goes because the indexer reads nothing different, once its Lines column counts with
+  `awk 'END { print NR }'` instead of `wc -l` (changed here, so the column moves only when the
+  hash does). Tested: a CRLF copy of every rule and of the index is current, and gives the same
+  hash as the LF tree.
+- **`indexer` covers the indexer's own scripts**: `rules-index.sh`, `rules-safety-guard.sh`,
+  `lib/rule-frontmatter.sh` and `lib/rules-freshness.sh`. **My call; flagged.** The rebuild also
+  caught an index made stale by a Sparkle upgrade, a new safety pattern rejecting a rule or a new
+  table format, and a hash of the rules alone would not. The cost: any edit to those four files,
+  a comment included, makes every project's index stale once after the upgrade. Since the
+  preflight now runs the same check (below), it regenerates the index inline before the selector
+  ever sees it. A version tag in the line was the alternative; it relies on someone remembering to
+  bump it.
+- **`body` hashes the index's own text, so a hand edit is still caught.** **My call; flagged.**
+  § 47 counted "catches a hand edit to the index too" as a reason for rebuilding, and the selector
+  reads its tables from the index, so a hand-changed priority or a deleted row would change the
+  selection without any rule changing. One more awk and hash. It covers the index less its first
+  `Generated:` line (which still stays out of the comparison) and its first `Freshness:` line.
+- **No `Freshness:` line is stale**, exit 1, saying the index was written before 19.25.0 and to run
+  `/sparkle:rules-index`. A malformed line or two of them is stale too. No backwards compatibility:
+  Marc is the only user.
+- **The preflight's freshness check uses the same check.** **My call; flagged.**
+  `context/agent-rules-loading.md` § Index Freshness step 3 compared file times. A checkout sets
+  them, so the answer depended on the machine, and once 56b wires the selector in, an index the
+  preflight called current could be refused at dispatch with exit 1. Step 3 now runs
+  `rules-index.sh --check` and regenerates on exit 1. It is one Bash call where there were Glob
+  calls; the section's "Glob and Read for existence checks" rule still covers steps 1 and 2.
+- **Speed.** Each hash is one awk and one hash process, called directly rather than through a
+  shell function in a pipe, because a fork is what costs on Git Bash. On this machine, heavily
+  loaded by other builds at the time (an empty `bash -c true` took about 100 ms), the selector
+  for one rule took 2 to 4 seconds where the rebuild took 9 to 13 seconds side by side. One
+  measurement each, not a benchmark.
+
+**Not built here.** The paste into the dispatches and the commit-guard check (the rest of 56b).
+
+**Tested**: `tests/scripts/agent-rules-select.test.sh` (a rule edited, added, deleted, renamed,
+given a leading blank line; a rejected rule edited; a hand edit and a deleted row; no line, a
+malformed line, two lines; a changed indexer script; controls: a CRLF copy, a missing final
+newline, only `Generated:` differing) and `tests/scripts/rules-index.test.sh` (the line's place and
+form, on the empty index too; CRLF and LF hash the same; the Lines column; `--check`'s exits).
+`tests/mutants/rules-select.tsv` breaks each check; its two rebuild rows are gone.
+
+## 56. Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0)
+
+**The gap.** § 47 built the selector and the hook's `rules=` field, and nothing called the
+selector: the TDD and standards agents still checked the index, matched rules and opened them
+themselves, so the record held no rules. This is 56b's wiring half. Two more pieces are built beside it on their
+own branches: a commit-guard check that the dispatches carried every selected rule, and a
+replacement for the selector's stale-index check.
+
+**What was built.** Each dispatch of `build-tdd-agent` and `build-standards-agent` pastes
+`scripts/agent-rules-select.sh --inject`'s whole output into an `## Agent Rules` section, the way
+Step 8a pastes `scripts/quality-lenses.sh --inject` (§ 20). The instruction is written once per
+page, as the lens one is: `context/build-steps/step3-tdd.md` § The Rules block (the TDD agent,
+Step 3 and every fix-loop re-entry, which Steps 7, 8a and 8b each name), `step8a-standards-check.md`
+§ The Rules block (the standards agent, each re-run included) and `context/task-quality-steps.md`
+(the no-spec path, pointing to those two). The agents' own loading steps are gone; they apply what
+the block carries and open neither `.sparkle/agent-rules/` nor its index.
+
+**The decisions.**
+
+- **Before code exists, the TDD agent's files are Scout's.** The lens loader gets the files a
+  phase changed; at Step 3 there are none. The selector is given the `files` of the task's entry
+  in Scout's graph, the list `commands/build.md` Step 2 already hands the agent as its expected
+  scope (ROADMAP.md Phase 89's measured files). A task with no graph entry passes no files, so only its topics
+  can match. **My call; flagged.** The other readings: the files the spec's phase names (prose, not
+  a list a script can read) or no files at all (every glob and path rule lost on the pass that
+  writes the code). Scout's list is a structured field, and the same one the agent is told to
+  stay inside.
+- **A fix-loop re-entry is given the files the phase has changed so far**, not Scout's list or the
+  two joined. **My call; flagged.** It is what the lens loader gets at Step 8a, so the TDD agent's
+  last dispatch and the standards dispatch see the same rules for the same files. A rule matched
+  only by a planned file not yet touched drops out at the re-entry; 56b's commit-guard check, which
+  compares the record with the selector's answer on the commit's files, is the place to decide
+  whether that matters.
+- **The block goes in the variable part of the prompt.** It changes with the files and the task,
+  so `context/cacheable-prompt-layout.md` puts it after the stable prefix: in Step 3's template
+  under `# VARIABLE SUFFIX`, in Step 8a's after the Lenses block.
+- **A refusal rebuilds once, then stops.** Exit 1 runs `scripts/rules-index.sh .sparkle` (the
+  whole of `/sparkle:rules-index`) and the selector again; a second exit 1, or an exit 2 (a rule
+  name the record cannot carry, a task file with no title and description), stops the step with
+  the selector's output shown, and the dispatch does not go out. The lens loader's exit 1 stops at
+  once, because a failing `quality.md` is the human's to fix; a stale index is a file Sparkle
+  writes, and the preflight already rebuilds it unasked (`context/agent-rules-loading.md` § Index
+  Freshness), so one rebuild here matches that.
+- **A prompt with no block is reported, not worked around.** The standards agent reports it as a
+  Blocker, as it does a missing lens; the TDD agent reports it and writes no code. **My call;
+  flagged.** Falling back to opening the rules itself would bring back the choice this phase
+  removes, unrecorded.
+
+**ROADMAP.md Phase 56's first three items, checked against the code.**
+
+- *Scope: the agentic reviewer, not implementers* — settled and removed. The lenses stay the
+  standards agent's alone (§§ 16, 20); the TDD agent is handed rules for the separate reason Phase
+  56's last item gave (Phase 22 cannot rank a rule nobody recorded), which is what that item asked
+  for.
+- *Resolve the conditional set upstream* — mostly done, so narrowed rather than removed. Which
+  lenses load is the loader's answer from the task's API flags, the LLM surface and the journey
+  design (§§ 16, 21), their text is pasted (§ 20), and the matched rule files are now pasted too.
+  Still the agent's: whether the observability lens applies to the change (its own `n/a`, "any code
+  that handles HTTP/GraphQL/gRPC…"), and reading the checklists a pasted lens names
+  (`api-rest-requirements.md`, `api-graphql-requirements.md`, `observability-checklist.md`) from
+  disk.
+- *Make the selection auditable* — the lens half is done (the Trust Ledger's evidence line per
+  lens dimension, `skipped — <reason>` included, and the kept report, §§ 14, 21, 41), so narrowed.
+  The rules a dispatch carried are only in `.git/sparkle-dispatches.log`, which is not pushed, so
+  another clone cannot inspect them; the item now asks for them in the phase record.
+
+**Not built here.** The commit-guard check that reads `rules=`, and the stale-index check's
+replacement (the other two 56b branches). `scripts/agent-rules-select.sh`'s and
+`hooks/dispatch-record.sh`'s headers still say nothing calls the selector or reads the field;
+those files belong to the other branches, so the coordinator updates the lines when combining.
+
+**Tested**: `tests/context/rules-wiring.test.sh` reads each dispatch page and both agents (every
+file with a `subagent_type` for the two agents names `agent-rules-select.sh --inject`; the paste,
+the files, the refusal and the fresh block at each re-entry; no loading step left in either
+agent), and runs the real selector once to prove the markers the agents' text names.
+`tests/mutants/rules-wiring.tsv` deletes or weakens each instruction.
+## 57. The rules a dispatch carried are checked at the commit (Phase 56 item 56b, the check, 2026-11-08)
+
+**The gap.** § 47 made a script pick the agent rules a dispatch should carry and made the hook log
+which ones it did carry, as a `rules=` field. Nothing read that field, so a dispatch that carried
+no rules, or the wrong ones, still passed. This is 56b's check; pasting the block into the TDD and
+standards dispatches is 56b's other half, built beside it.
+
+**What was built.** `scripts/commit-guard.sh` C9 rules-delivered. Wherever C6 demands the TDD or
+the standards agent and a dispatch of it is recorded in the phase, C9 runs
+`scripts/agent-rules-select.sh` once, from the worktree, with the task file and the commit's
+changed files that C7 hands `scripts/quality-lenses.sh`, and compares its list with the `rules=`
+field of the LAST dispatch of each of the two agents. Each selected rule must be there, at the
+hash of `.sparkle/agent-rules/<rule>` on disk (`lens_hash_file`, the hash the block carries), and
+marked `:ok`.
+
+**The decisions.**
+
+- **Named C9.** The next free number in the guard's own list (C4 stays reserved; `/sparkle:doctor`
+  has its own C numbers, which are a different list).
+- **Both agents, the last dispatch of each.** **My call; flagged.** The TDD and standards agents
+  are the two that load rules today. C9 judges each one only where C6 demands it (a spec task
+  always; a no-spec task for `tests-first` and `standards` when kept), and only when a dispatch of
+  it is recorded in the phase: with none, C6 already refuses. It judges the last dispatch, as C7
+  does, for two reasons. The last TDD pass and the last standards verdict are what the commit
+  holds. And the log only grows: if every dispatch were judged, one early dispatch without the
+  block could never be repaired except by starting a new phase, while judging the last one lets
+  the session repair it by dispatching again with the block.
+- **A rule the standards dispatch carried that the selector does not select now fails, as a stale
+  paste; the TDD dispatch may carry extras.** **My call; flagged** (the coordinator's, on
+  combining with § 56). The standards dispatch is given exactly the phase's changed files, so an
+  extra rule there means the block was made for other files or another task. The TDD agent's
+  first dispatch is given Scout's planned `files` for the whole task (§ 56), a superset of what one
+  phase changes: judged strictly, every phase of a multi-phase task with no fix loop would fail C9
+  for rules it was handed and did not need. An extra rule costs the agent some reading and no
+  correctness, so it passes there; a missing one still fails on both dispatches, which is the
+  defect the check exists for.
+- **`:altered` fails even when the pasted text's hash equals the file's.** **My call; flagged.**
+  C7 accepts any record whose hash matches the lens file; C9 also wants `:ok`, as the ROADMAP item
+  asked. An altered mark with the right hash means the block's header was edited, which is not
+  the selector's output either.
+- **A dispatch with no `rules=` field fails, even in a project with no agent rules.** **My call;
+  flagged.** With no rule files the selector selects nothing and exits 0 (§ 47), so the dispatch
+  owes the empty block, `rules=none`. Letting a project with no rules pass without a block would
+  make C9 vanish on every such project, and the session that skipped the selector would not be
+  caught until the first rule was learned. The empty block is two lines, and the selector's
+  `--inject` prints it.
+- **The selector refusing fails C9, once.** Exit 1 (index missing or stale) fails with "run
+  /sparkle:rules-index, amend the phase commit with the new index, then run the guard again";
+  exit 2 fails with the selector's own last line. The refusal is reported once, not once per
+  agent. There is no override.
+- **The working tree's rules are read, not origin/HEAD's.** **My call; flagged.** C7 reads
+  `quality.md` from origin/HEAD so the phase cannot lower what it owes (CR-1). Rules are read
+  from the worktree, which C1 holds equal to the commit, because the dispatch was given the
+  worktree's rules and their hashes have to match those files. A phase that deletes or edits a
+  rule file to shrink what it owes shows that in its own diff; reading the base instead is the
+  fix if that is ever seen.
+
+**Not built here.** The paste into the TDD and standards dispatches and the removal of the
+agents' own rule-loading steps (56b's other half, built beside this).
+
+**Tested**: the C9 cases in `tests/scripts/commit-guard.test.sh` (real rule files and a real
+index from `scripts/rules-index.sh`: every rule carried, one missing, a rule changed after the
+dispatch, `:altered`, `rules=none` with and without a rule selected, no field, an extra rule, a
+stale index, no rules at all, the last dispatch, a repair, no TDD or standards dispatch, an
+earlier phase's dispatch, the no-spec path, the real hook fed the real selector, no override).
+`tests/mutants/rules-delivered.tsv` breaks each rule.

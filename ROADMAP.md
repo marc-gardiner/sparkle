@@ -1806,9 +1806,9 @@ phase was found by applying it.
 ## Phase 56 — Deterministic context selection for the agentic code review
 
 **Read `build-code-reviewer-agent` below as `build-standards-agent`** (2026-11-03). Phase 61
-(7.2.0) replaced the one with the other, and the standards agent still chooses its own
-conditional checklists and `agent-rules/` files (`agents/build-standards-agent.md` § Agent Rules
-(LOAD BEFORE REVIEWING)), so the gap this phase describes is still open under the new name.
+(7.2.0) replaced the one with the other. Since 19.25.0 a script picks the standards agent's
+lenses and its `agent-rules/` files and the session pastes both (`docs/quality-programme-design.md`
+§§ 20, 56); what is left of the gap is in The move below.
 
 Added 2026-08-31 from a discussion of the heuristic *"push context to reviewers, let
 implementers pull it."* The value of the push is not volume — it is **removing the review
@@ -1861,39 +1861,24 @@ the signal is ambiguous.
 
 ### The move
 
-- [ ] **Resolve the conditional set upstream.** Have the `/sparkle:build` session read the
-      structured fields once (task type, `REST API` / `GraphQL` flags, user-journey doc
-      presence, matched rule files) and inject *exactly* the matching checklists and rule
-      files into `build-standards-agent`'s dispatch prefix. The agent stops deciding what to load;
-      it reads what it was handed. Injecting only what applies keeps the prefix lean, so
-      this does not fight the cacheable-prompt-layout constraint — it is
-      deterministic-and-lean, not deterministic-by-bloat.
-- [ ] **Make the selection auditable.** The build session writes the resolved context set
-      (which checklists, which rule files, why each) into the phase record, so a review's
-      inputs are inspectable after the fact and a missing checklist is a visible defect,
-      not an invisible one.
-- [ ] **Scope: the agentic reviewer specifically, not implementers.** An implementer
-      pulling its own context is lower-risk — its output is checked by the tests it must
-      pass and by the reviewer downstream. The reviewer is the last automated gate before a
-      human, so its input selection is where non-determinism costs the most. Do not extend
-      this to the TDD agent without a separate reason.
-- [ ] **Hand learned rules to every agent by script, and log which ones went out** (accepted
-      2026-11-07, a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 1). This is the separate reason the item above asks
-      for. Each agent picks its own `agent-rules/` files today (`context/agent-rules-loading.md`),
-      and nothing records which ones it was given, so no later step can tell whether a rule was in
-      front of the agent at all, and Phase 22 cannot rank a rule on the tasks it was used on. Do it
-      the way the lenses already work: a script picks the matching rules and pastes them into the
-      dispatch (`scripts/quality-lenses.sh --inject`), and `hooks/dispatch-record.sh` logs each
-      rule's name and hash with the dispatch. Pasting matters: on the fixture, 2 of 8 standards
-      dispatches read every lens they were only told to load (above).
-      **56a is built (19.24.0):** `scripts/agent-rules-select.sh` picks the rules (by glob, path
-      and the task's topics, from `.sparkle/agent-rules-index.md`, refusing a missing or stale
-      index) and `--inject` prints them in a hashed block; `hooks/dispatch-record.sh` logs that
-      block as a `rules=` field. **Left, as 56b:** paste the selector's `--inject` output into
-      every dispatch that loads rules today (the agents' "Agent Rules" sections and the commands
-      and context files that dispatch them), take the rule-loading steps out of the agents, and
-      add a commit-guard check, like C7 for the lenses, that refuses a commit whose dispatches did
-      not carry every selected rule at its file's hash.
+The original "scope: the reviewer only, not the TDD agent" item is settled: the lenses stay the
+standards agent's alone, and the TDD agent is handed rules for the separate reason the last item
+gives (`docs/quality-programme-design.md` § 56).
+
+- [ ] **Resolve the rest of the conditional set upstream.** The lenses (§§ 16, 20, 21: which
+      ones load is `scripts/quality-lenses.sh`'s answer from the `REST API` / `GraphQL` flags,
+      the LLM surface and the journey design, and their text is pasted) and the matched rule
+      files (§ 56) are done. Two things are still the agent's: whether the observability lens
+      applies to the change ("any code that handles HTTP/GraphQL/gRPC…", the lens's own `n/a`),
+      and reading the checklists a pasted lens names (`api-rest-requirements.md`,
+      `api-graphql-requirements.md`, `observability-checklist.md`) from disk rather than having
+      them pasted. Resolve both in the session, lean: paste only what applies.
+- [ ] **Make the rules a phase was handed part of the phase record.** The lens half is done: the
+      Trust Ledger carries one evidence line per lens dimension, `skipped — <reason>` included,
+      and the hook keeps the report (§§ 14, 21, 41). The rules a dispatch carried are only in
+      `.git/sparkle-dispatches.log` (§ 47), which stays on one machine and is not pushed, so they
+      cannot be inspected from another clone, and Phase 22 cannot rank a rule from them. Write
+      the carried rules into the phase's Trust Ledger (and the no-spec path's Quality Steps).
 
 Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23**
 (`build-code-reviewer-agent` independence, severity fast-path) and **Phase 45** (the missing
@@ -3475,13 +3460,10 @@ and writes the workflow only after a human says yes (§ 18). Drift and parity ar
 `run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only). 1b is done (19.23.0,
 § 46): a generated nightly or weekly workflow runs each scheduled dimension a script can run and
 appends its reading to the orphan `sparkle-readings` branch, the profile reads it against
-`--as-of`, and QT11 allows `enforce` once that workflow exists and passes `--check`.
-
-- [ ] **1d. Report a failed scheduled run where Wave 0 decided** (§ 8: a GitHub issue per
-      failing dimension). 1b (19.23.0, `docs/quality-programme-design.md` § 46) made the scheduled
-      workflow exit red when an enforced reading fails or is not covered, and stores every
-      reading on the `sparkle-readings` branch; it opens no issue, which needs `issues: write`
-      beside the workflow's `contents: write`.
+`--as-of`, and QT11 allows `enforce` once that workflow exists and passes `--check`. 1d is done
+(19.25.0, § 54): the scheduled workflow opens a GitHub issue per failing dimension, comments on it
+while it fails and closes it on the next pass (`scripts/scheduled-issues.sh`). Wave 3b has no open
+item.
 
 ### Wave 3c — The sparkle profile (was Phase 92)
 

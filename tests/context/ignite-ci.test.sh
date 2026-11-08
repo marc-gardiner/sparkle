@@ -68,6 +68,13 @@ t "§ 4 takes each command from where Step 7 takes it"
   expect_out '| `--build` | `.sparkle/technology.md` § Development Commands § Building'
   expect_out '| `--lint` | `.sparkle/technology.md` § Development Commands § Linting'
 
+t "§ 4 records the install in standards.md's Install block, which both workflows read, not as a flag (§ 53)"
+  OUTPUT=$(section "$QT" '^## 4[.]' '^## 5[.]')
+  expect_out '**The install is not a flag**'
+  expect_out '`#### Install` block of `.sparkle/standards.md` § Test Execution Strategy'
+  expect_out 'write it into the block'
+  expect_no_out '--setup'
+
 t "Step 7 still takes its commands from those same sections"
   OUTPUT=$(tr -d '\r' < "$STEP7")
   expect_out 'Take the command from `.sparkle/standards.md` § Test Execution Strategy'
@@ -113,8 +120,8 @@ mkdir -p "$proj/.sparkle"
 printf 'metadata_branch: main\n' > "$proj/.sparkle/sparkle-config.md"
 
 t "a preview in a temporary folder is the same file a yes writes"
-  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev" --setup "npm ci" --test "npm test" 2>&1 \
-    && bash "$CI_SH" --setup "npm ci" --test "npm test" 2>&1); STATUS=$?
+  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev" --test "npm test" 2>&1 \
+    && bash "$CI_SH" --test "npm test" 2>&1); STATUS=$?
   expect_exit 0
   if diff "$prev/$WF" "$proj/.github/workflows/$WF" >/dev/null 2>&1; then _ok
   else _no "the preview and the written file differ" "$(diff "$prev/$WF" "$proj/.github/workflows/$WF" 2>&1)"; fi
@@ -123,7 +130,7 @@ t "a preview in a temporary folder is the same file a yes writes"
 
 t "a changed command differs from the preview even though --check passes"
   prev2=$(mktemp -d "$TEST_TMP/preview.XXXXXX")
-  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev2" --setup "npm ci" --test "npm run test:all" 2>&1); STATUS=$?
+  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev2" --test "npm run test:all" 2>&1); STATUS=$?
   expect_exit 0
   OUTPUT=$(cd "$proj" && bash "$CI_SH" --check 2>&1); STATUS=$?
   expect_exit 0

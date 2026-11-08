@@ -21,7 +21,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `e2e-config.md` | `/sparkle:verify` configuration | optional (E2E projects) |
 | `ux-patterns.md` | Component-usage / behavioral-UI rules | optional (UI projects) |
 | `futures-ledger.md` | Append-only structural reading per closed task, written by `/sparkle:close`'s close-out (`commands/close.md` § Futures Ledger). Never edit or delete a row — the series is the signal. | optional (generated; present once a task has been closed) |
-| `agent-rules-index.md` | Generated index of `agent-rules/` — written by `/sparkle:rules-index`, read by every subagent via `context/agent-rules-loading.md`. Regenerate rather than hand-edit. | optional (generated; present once `/sparkle:rules-index` has run) |
+| `agent-rules-index.md` | Generated index of `agent-rules/` — written by `/sparkle:rules-index`, read by `scripts/agent-rules-select.sh`, whose output is pasted into each TDD and standards dispatch (`context/agent-rules-loading.md`). Regenerate rather than hand-edit. | optional (generated; present once `/sparkle:rules-index` has run) |
 
 > **Single-home rules — one subject, one file (no duplication):**
 > - **Anything about tests lives in `standards.md`** — how they are written, organized, named, grouped, isolated, discovered, **and the commands that run them**. There is no "how tests run" / "how tests are written" split; that split had no filename carrying it and agents guessed which side a fact belonged on.

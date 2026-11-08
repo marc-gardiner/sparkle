@@ -869,7 +869,7 @@ priority: medium               # low | medium | high | critical
 Concrete coding standards, conventions, and requirements.
 ```
 
-**Matching:** Rules are loaded when a subagent works on files matching `globs` or `paths`, or when the task description contains any of the `topics`. Multiple matching strategies can be combined in a single rule.
+**Matching:** A rule is picked when the work touches files matching `globs` or `paths`, or when the task's title or description contains any of the `topics`. Multiple matching strategies can be combined in a single rule. A script picks the rules (`scripts/agent-rules-select.sh`), and the build session pastes their text into each TDD and standards agent's prompt, so the agent never chooses its own and the dispatch record shows which rules it was given.
 
 **Priority levels:**
 
@@ -880,7 +880,7 @@ Concrete coding standards, conventions, and requirements.
 | `high` | 500 | Project-specific overrides, base standards |
 | `critical` | 900 | Security requirements, compliance, non-negotiable |
 
-When rules conflict, higher priority wins, then the more specific pattern, then the more restrictive instruction. The generated index at `.sparkle/agent-rules-index.md` carries a **Pattern Overlaps** section — which rules match the same token, listed highest-priority-first — and the reading agent applies that resolution rule against the task at hand. The index does not itself judge whether two overlapping rules actually disagree.
+When rules conflict, higher priority wins, then the more specific pattern, then the more restrictive instruction. The generated index at `.sparkle/agent-rules-index.md` carries a **Pattern Overlaps** section — which rules match the same token, listed highest-priority-first — and the agent applies that resolution rule against the task at hand, from the priority order and matched tokens listed at the top of the rules pasted into its prompt. The index does not itself judge whether two overlapping rules actually disagree.
 
 **Workflow:**
 
