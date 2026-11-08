@@ -75,10 +75,12 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 55 | The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0) | `scripts/rules-index.sh` writes a `Freshness:` line under `Generated:`: the hashes of every rule file it read, of its own scripts and of the index's text. `scripts/agent-rules-select.sh` and `rules-index.sh --check` recompute them instead of rebuilding the index; no line, a malformed one or any difference is stale (exit 1). The preflight's freshness check uses `--check` instead of file times (§ 55) |
 | 56 | Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ 56) |
 | 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
-| 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; **proposed, awaiting Marc**) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
 | 58 | Repairing a failing pull-request check, capped at three (Phase 93, Marc chose 2026-11-08, 19.26.0) | `go` offers `/sparkle:task <slug> --ci-repair` on `checks: failing:`; `context/ci-repair.md` is Step 7's fix loop reading the failing log; `scripts/ci-repair-gate.sh` holds the cap in git (a `Sparkle-CI-Repair:` trailer per attempt), recognises outside-repo failures, and checks the commit is a plain push |
-| 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
 | 59 | The weekly mutation sweep (Wave 4, was Phase 25; Marc chose the tools 2026-11-08, 19.26.0) | `scripts/mutation-sweep.sh` mutation-tests one suspect module a week (the most `fix:` commits in 28 days) with StrykerJS, Stryker.NET or mutmut; `.sparkle/mutation.md` holds the exclusions, a reason on each, and turns it on. Its test-effectiveness line is always advise, so it never gates; its counts and module ride the `sparkle-readings` line as the trend; its report is uploaded as a CI artifact, never committed (§ 59) |
+| 60 | The release rollup (Wave 4, 2026-11-08, 19.26.0) | `scripts/release-rollup.sh --ref <metadata_branch> <version>`: one markdown table of a version's closed tasks per dimension (met, missed, skipped, not covered, no evidence, missed by), read from the metadata branch only; `/sparkle:roadmap` prints it on `view <version>` and `version release`, and it never blocks (§ 60) |
+| 61 | A "covers X.Y.Z" stamp in a project's docs must equal the released version (Wave 4, 2026-11-08, 19.26.0) | `scripts/doc-accuracy.sh` reads `Covers ... X.Y.Z` stamps against the nearest manifest's version (package.json, pyproject.toml, `<Version>` in a .csproj or Directory.Build.props), else the newest `v` tag; older or newer is a finding, and a stamp it cannot judge makes the reading `not covered` (§ 61) |
+| 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
+| 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
 
 ---
 
@@ -4331,6 +4333,326 @@ stale index, no rules at all, the last dispatch, a repair, no TDD or standards d
 earlier phase's dispatch, the no-spec path, the real hook fed the real selector, no override).
 `tests/mutants/rules-delivered.tsv` breaks each rule.
 
+## 58. Repairing a failing pull-request check, capped at three (ROADMAP.md Phase 93, 2026-11-08, 19.26.0)
+
+ROADMAP.md Phase 93 had one fact built: `scripts/scout-ready.sh --checks` puts what an in-progress
+task's open pull request's checks say in column 11, and `commands/go.md` prints it as `checks:
+<value>`. What was left was the repair. After this section `go` offers one when the value is
+`failing:`, and the repair is Step 7's fix loop reading a failing CI log instead of a failing
+test run. Built in 19.26.0 as `context/ci-repair.md`, `scripts/ci-repair-gate.sh`, a third
+ceiling in `scripts/investigation-guard.sh` I9, and a `--ci-repair` flag on `/sparkle:task`.
+
+Marc chose 2026-11-08:
+
+- **D1: the repair re-enters Step 7's existing fix loop.** The same Iron Law discipline
+  (`context/iron-law.md`), the same `scripts/investigation-guard.sh` and its I9 fix ceiling, with
+  the failing check's name and its log as the failure to investigate. No new step.
+- **D2: CI attempts are not counted against a budget yet**, because Phase 43 (the spend circuit
+  breaker) is not built. ROADMAP.md Phase 43 now says repair attempts go in the same ledger when
+  it is.
+- **The cap is three attempts per pull request, root cause recorded first each time.**
+
+**The constraint held:** no new command, no new agent, no watcher, no polling. One run is: ask
+the gate, investigate, fix, prove locally, commit, ask the gate again, push, stop. The human runs
+`go` later and sees the new `checks:` value; a failure again is the next attempt.
+
+**Where the repair is entered.** **My call; flagged.** `go` prints `repair: /sparkle:task <slug>
+--ci-repair` under a `checks: failing: ...` line and runs it only on a yes; it runs neither the
+gate nor `gh` for this itself (it is a query). The flag is on `/sparkle:task`, for a task that keeps
+`spec` as well as one that drops it. The alternative, `/sparkle:build <slug> --ci-repair` for spec
+tasks, would have two entries to keep in step, and `/sparkle:build` is built around a phase gate
+that a finished task has no phase left to pass; teaching it to skip the gate is more change than
+one flag that diverts `task`'s Step 1 to the shared procedure. The cost is that a spec task is
+repaired through a command whose description says spec tasks go elsewhere; `commands/task.md` Step
+1 says the flag works for both.
+
+**Where the count lives.** **My call; flagged.** Git, as a commit trailer: the count has to be
+readable from git or the pull request, and the fix-loop logs under `.sparkle/.test-logs/` are a
+local cache that a fresh clone or another worktree starts empty. Each repair commit ends
+`Sparkle-CI-Repair: attempt <n> of 3 (<check names>)`; the count is the commits in
+`<base>..<branch>` carrying one (`ci-repair-gate.sh`, `trailers_in`). The gate refuses the fourth
+before it asks GitHub anything, so the refusal needs no network. The cap is a script and not an
+instruction. `investigation-guard.sh` I9 gets the same ceiling in the logs (`Trigger: CI repair
+...`, 3 fixes) so one run cannot loop past it either, but it only sees logs in its own checkout;
+the trailer is what holds across sessions. **Consequence, named:** an attempt that ends without a
+commit (the agent escalates, the local proof never passes) is not counted, because no trailer
+exists. That is intended: the cap counts pushes to the pull request, which is what costs the human
+a CI run, and the Iron Law's own escalation signals and I8/I9 bound a run that never reaches a
+commit.
+
+**The gate's second half.** **My call; flagged.** `--after <sha-before>` runs between the commit
+and the push and checks three things a script can know about "never force-push, never rewrite the
+pull request's history": the old tip is an ancestor of HEAD and HEAD is not it (A1); there is
+exactly one new trailer, numbered one more than before and not over the cap (A2); and
+`origin/<branch>` is an ancestor of HEAD, so a plain `git push` works (A3). The condition judged by
+the model, not the script, is **"the fix would need a destructive step"** (deleting data, history
+or a branch, migrating a datastore, changing a secret or a permission, editing files outside the
+repository). `context/ci-repair.md` tells the session to stop before acting and hand it to the
+human; no script can read a fix's intent, and a guard on tool calls belongs with Phase 43's hooks.
+
+**How "outside the repo" is recognised.** **My call; flagged.** Deterministically, per failing
+check, in this order:
+
+1. its link is not a GitHub Actions run of this repository (an external service's status, or
+   another repository's run);
+2. its failed log (`gh run view <run> --log-failed`, last 2000 lines) says one of a short list of
+   runner, network or credential failures (`OUTSIDE_RE` in the script: runner shutdown, no space
+   left, could not resolve host, `Resource not accessible by integration`, `Bad credentials`,
+   `Input required and not supplied`, a 5xx);
+3. its log names no file the repository tracks. This is deliberately conservative: a failing check
+   whose log says only `Error: Process completed with exit code 1.` is blocked, because nothing
+   shows the repository caused it. The cost is a blocked repair on a terse log, which the human
+   reads on GitHub; the other error, editing code for an outage, is the one this item exists to
+   prevent. A runner path such as `/home/runner/work/r/r/src/a.ts` matches by its tail.
+
+A pull request whose failing checks are mixed is repaired for the repairable ones and reports the
+rest as `outside:`; it blocks only when none is repairable. A signature list will miss an outage
+it does not name, and the missing-file test is what catches many of those.
+
+**Failed before the pull request existed.** **My call; flagged.** Read as: the check's workflow
+also failed on its latest run on the base branch (`gh run list --branch <base> --workflow <name>
+--limit 1`). That is `red-on-base`, a block. If that one call cannot be read, the repair goes ahead
+with a `note:` line saying it was not checked: it refines a block, so an unreadable answer does not
+stop the repair, where an unreadable *checks* answer (gh missing, not logged in) is exit 2 and does.
+A local HEAD that is not the pull request's head is `stale`, because the log would be of another
+commit. A cancelled-only run is exit 3, `NOTHING-TO-REPAIR`: only a re-run clears it.
+
+**What the repair does not run.** **My call; flagged.** Step 7's fix loop, the affected-test run
+(7.0) and the agent's own `Reproduction:` command. The standards and adversarial steps are not
+re-run on a repair commit, and `context/ci-repair.md` tells the session to say so in its report.
+The pull request's own CI is the verifier of a CI repair, and the human's review stands after it.
+If a repair turns out to carry real new behaviour, the next step is a task, not another attempt.
+
+**Out of scope, written down** (and in `context/ci-repair.md`): merge-conflict repair; any
+autonomous polling or watching; a check that failed before the pull request existed.
+
+**The gh facts leaned on**, from the manual pages fetched 2026-11-08:
+[`gh pr checks`](https://cli.github.com/manual/gh_pr_checks) (`--json` fields `bucket`, `link`,
+`name`, `workflow`, among others),
+[`gh run view`](https://cli.github.com/manual/gh_run_view) (`--log-failed`: "View the log for any
+failed steps in a run or specific job"; some lines may appear under `UNKNOWN STEP`),
+[`gh run list`](https://cli.github.com/manual/gh_run_list) (`--branch`, `--workflow`, `--limit`,
+`--json conclusion`).
+
+**Tested**: `tests/scripts/ci-repair-gate.test.sh` (a stub `gh` first on PATH, proved to be the one
+that runs: the cap at 2 and 3 used, a prose mention that is not a trailer, external and
+other-repository checks, runner and credential signatures, a log naming no tracked file, a runner
+path matched by its tail, a mixed set, one run fetched once, red-on-base, no log, no PR, a merged
+PR, a stale head, nothing failed, cancelled, gh not logged in, no override flag, and the `--after`
+checks A1-A3 with their controls); the I9 CI repair cases in
+`tests/scripts/investigation-guard.test.sh`; `tests/context/ci-repair-wiring.test.sh` (go offers the
+repair on `failing:` only and runs nothing; `task --ci-repair` diverts to the one procedure; the
+procedure's steps, blocks and out-of-scope list). `tests/mutants/ci-repair.tsv` breaks each.
+`scripts/hello-world-check.sh` was not run: it drives a real `claude` session.
+
+## 59. The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, was Phase 25, 2026-11-08, 19.26.0)
+
+ROADMAP.md Phase 87 Wave 4: "The full-codebase mutation sweep (was Phase 25). Aimed at a suspect
+module, weekly, never a standing gate." test-effectiveness already had a per-phase check (build
+Step 8b's adversarial verifier mutation-tests each phase's diff). Nothing ever attacked the code
+the phases had stopped touching. Built in 19.26.0 as `scripts/mutation-sweep.sh`, the project's
+`.sparkle/mutation.md`, and the sweep's steps in the generated weekly workflow (§ 46).
+
+Marc chose 2026-11-08: **StrykerJS for TS/JS (Node, Bun, Vue), Stryker.NET for .NET, and mutmut
+for Python**, one tool per ecosystem. Any other ecosystem reads `not covered`.
+
+**The tools, pinned in the script, read 2026-11-08.** `@stryker-mutator/core@10.1.1` (the npm
+registry's `latest`, [registry](https://registry.npmjs.org/@stryker-mutator/core)),
+`dotnet-stryker` 5.0.0 (the newest version in NuGet's list,
+[index](https://api.nuget.org/v3-flatcontainer/dotnet-stryker/index.json)), and `mutmut==3.8.1`
+(PyPI's `info.version`, uploaded 2026-10-28, [PyPI](https://pypi.org/pypi/mutmut/json)). They are
+installed only with `--install-tool`, which the weekly workflow passes:
+
+- StrykerJS: `npm install --no-save @stryker-mutator/core@10.1.1` (`--no-save` "Prevents saving
+  to `dependencies`", and `<name>@<version>` installs "the specified version",
+  [npm install](https://docs.npmjs.com/cli/v10/commands/npm-install)), then `npx stryker run
+  <config>` ("You can also use a different configuration file with a second argument to the `run`
+  command", [config file](https://stryker-mutator.io/docs/stryker-js/config-file/)).
+- Stryker.NET: `dotnet tool install dotnet-stryker --version 5.0.0 --create-manifest-if-needed`,
+  a local tool (`--version` is "The version of the tool to install"; the manifest flag creates
+  one when none is found,
+  [dotnet tool install](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-tool-install)),
+  then `dotnet stryker` ([getting started](https://stryker-mutator.io/docs/stryker-net/getting-started/)).
+- mutmut: `python3 -m pip install mutmut==3.8.1` (the `==` "specific version" form,
+  [pip install](https://pip.pypa.io/en/stable/cli/pip_install/)), then `mutmut run`.
+
+GitHub's Ubuntu 24.04 image lists Node.js 22, npm 10, Python 3.12, pip 24, .NET SDKs 8 to 10 and
+jq 1.7 ([runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)),
+so the job adds no setup action. The script reads every report with jq.
+
+**The suspect module. My call; flagged.** Chosen from git alone, with no model and no clock. A
+module is the directory a source file sits in (its own files, not its subdirectories). Of HEAD's
+non-merge commits whose committer date falls in the 28 days ending on `--as-of`, the module
+touched by the most `fix:` commits wins (a subject `fix:` or `fix(<scope>):`, either with `!`):
+the place the team keeps repairing is the place the tests are attacked. A tie goes to the most
+commits of any kind in the window, then to the path in byte order. With no fix commit, the
+most-changed module wins; with no commit, it is not covered. Test files (a `test`, `tests`,
+`__tests__`, `spec` or `specs` path part; `*.test.*`, `*.spec.*`, `test_*.py`, `*_test.*`,
+`*Tests.cs`, `*Test.cs`) and the config's excluded files are never chosen. 28 days is four weekly
+runs. "The lowest prior score" was the other option; it needs a score for every module first,
+which a sweep of one module a week never has. The committer date is set by whoever committed,
+which is fine for choosing what to sweep: it decides no verdict.
+
+**The kept config: one tool-neutral file, `.sparkle/mutation.md`. My call; flagged.** Each line
+that is not blank and not a `#` comment is `exclude: <glob> — <reason>` or
+`exclude: <file>:<line> — <reason>`, with a reason that is not empty. Anything else makes the
+reading `not covered — line <n> of .sparkle/mutation.md is not ...`, so an exclusion without its
+reason can never take effect. That is the check that a reason exists. There is no QT rule for it:
+only the sweep reads the file, and a QT rule would be a second parser of the same lines. Each
+tool's own config was the other option: three formats to hold to one rule (StrykerJS's JSON
+cannot carry a comment), two of them (mutmut's `setup.cfg` or `pyproject.toml` section) in files
+the project may already use for something else. A glob is a bash pattern over the repo-relative
+path, `*` matching `/` too. The script lists the module's files itself and gives each tool that
+list, so no tool's glob rules come into it:
+
+- StrykerJS gets a generated JSON config in a temporary folder: `mutate` (the files),
+  `testRunner: "command"` ("The default value is `command`"; it runs `npm test` and reads the exit
+  code), `reporters: ["json", "clear-text"]` and `jsonReporter.fileName`
+  ([configuration](https://stryker-mutator.io/docs/stryker-js/configuration/)). It runs in the
+  nearest folder with a `package.json` at or above the module.
+- Stryker.NET gets `--solution <the one tracked .sln or .slnx>`, `-m <file>` per file (relative
+  to its nearest `.csproj`), `-r json` and `-O <temp folder>`
+  ([configuration](https://stryker-mutator.io/docs/stryker-net/configuration/): `--mutate`,
+  `--reporter`, `--output`, `--solution`).
+- mutmut reads `pyproject.toml`'s `[tool.mutmut]` when there is one, else `setup.cfg`'s
+  `[mutmut]` (`_config_reader`, mutmut 3.8.1 `src/mutmut/configuration.py`), and its
+  `only_mutate` takes paths ending in `.py`. The script appends a `[mutmut]` section with
+  `only_mutate` to `setup.cfg`, and puts the file back as it was when it ends. A project that
+  already has either section reads `not covered`, since mutmut would read that instead.
+- **A line exclusion is applied to the report, not given to the tool. My call; flagged.** A
+  mutant on an excluded line counts as `excluded`, neither killed nor survived. StrykerJS takes
+  line ranges in `mutate` and Stryker.NET character spans, each its own way, and mutmut takes
+  none. mutmut reports a mutant's place within its function (`mutmut show` diffs the function:
+  `get_diff_for_mutant`, 3.8.1 `src/mutmut/mutation/diff_apply.py`), not its file line, so a
+  line exclusion in a Python file of the module reads `not covered`, pointing at mutmut's own
+  `# pragma: no mutate` ("disable mutation on this single line",
+  [mutmut](https://mutmut.readthedocs.io/en/latest/)).
+- **The config is what turns the sweep on. My call; flagged.** `quality-ci.sh` adds the sweep to
+  the weekly file when test-effectiveness is `enforce` or `advise` (it is `enforce` by default)
+  and `.sparkle/mutation.md` exists in the working tree. Without the file nothing changes for any
+  project, which keeps § 2's rule that an unmodified project sees no change. A file of comments
+  alone is enough. QC1 reads the same condition, so adding or removing the file without
+  regenerating fails `--check`.
+
+**Never a standing gate: the line is always `advise`. My call; flagged.** The evidence line is
+`test-effectiveness | advise | scripts/mutation-sweep.sh | <score> (<module>) | 0.6 | <result>`
+whatever the dimension's mode (off and n/a still read as themselves, and nothing runs). So
+`readings-record.sh` never turns the weekly run red over a score, and `scheduled-issues.sh` never
+opens an issue for one (§ 54: advise never does). The run goes red only when there is no line to
+record. `quality-profile.sh` never reads it: test-effectiveness is per-phase, and the profile
+reads `sparkle-readings` only for a nightly or weekly dimension. A project that sets
+test-effectiveness's cadence to weekly in `quality.md` gets no sweep, because the profile would
+then read the sweep's line as the dimension's reading. The registry entry is unchanged: an entry
+has one cadence, and `checker` lists the per-phase gates `tests/quality/default-gates.tsv` pins,
+so the sweep is named in the entry's comment instead.
+
+**The score.** Stryker's definitions: detected is killed + timeout, undetected is survived + no
+coverage, valid is detected + undetected, and the score is detected / valid
+([mutant states and metrics](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/)).
+Compile and runtime errors, ignored and excluded mutants are not valid. It is cut, never rounded
+up, to two decimals, so 59.9% is never 0.60. **The target is 0.6. My call; flagged.**
+Stryker.NET's default `thresholds` `low` is 60
+([configuration](https://stryker-mutator.io/docs/stryker-net/configuration/)), and
+test-effectiveness's own threshold is `yes`, which a ratio cannot be compared with (QT6 would
+refuse a ratio there). Valid 0 is not covered. mutmut's states come from its
+`status_by_exit_code` (3.8.1 `src/mutmut/stats.py`): killed and "caught by type check" count as
+killed, "no tests" as no coverage, "timeout" as timeout, "skipped", "not checked" and
+"interrupted" as ignored, the rest (suspicious, segfault) as errors. They are read from
+`mutants/<file>.meta`, whose `exit_code_by_key` holds each mutant's exit code (3.8.1
+`src/mutmut/mutation/data.py`).
+
+**What a run leaves behind.**
+
+- **Each survivor**, printed (the first 20) and in the report (all): `survivor: <file>:<line>
+  <mutator> — <what the suite missed>`, then the diff snippet (`  | - <line>` and
+  `  | + <line as mutated>`). A Stryker report gives the line, the columns, the replacement and
+  the file's source, so the mutated line is spliced exactly (`location`: "Start is inclusive, end
+  is exclusive", lines and columns from one,
+  [report schema](https://github.com/stryker-mutator/mutation-testing-elements/tree/master/packages/report-schema)).
+  What the suite missed: `no test runs this line` (NoCoverage), `<n> test(s) ran it and passed`
+  (from `coveredBy`), or `the suite passed with this change`. For mutmut the place is
+  `<file> (<mutant>, line <n> of its function)`, with `mutmut show`'s diff.
+- **A score per file**, printed and in the report's table.
+- **The report, a CI artifact.** `--report <dir>` writes `mutation-sweep.md` and the tool's JSON
+  beside it. The weekly step writes `../mutation-sweep`, outside the checkout, and the next step
+  uploads it with `actions/upload-artifact@v7` (the major version its README's examples use),
+  `name: mutation-sweep-report`, `path: mutation-sweep`, `if-no-files-found: warn` (the default,
+  written out), and `if: ${{ !cancelled() }}` as § 54's issue step has
+  ([upload-artifact](https://github.com/actions/upload-artifact)). Retention is the repository's
+  setting ("Defaults to repository settings", 1 to 90 days). It is never committed: nothing in
+  the job commits the project's tree, and `readings-record.sh` builds its commit from the
+  readings branch alone.
+- **The trend. My call; flagged: it rides the readings line, with no file of its own.** The
+  counts line `test-effectiveness counts: killed=<n> survived=<n> timeout=<n> no-coverage=<n>
+  errors=<n> ignored=<n> excluded=<n> score-pct=<n>` goes into the counts field (§ 52), and the
+  module rides the evidence line's measured field, `0.72 (src/billing)`. So
+  `readings/test-effectiveness.tsv` on `sparkle-readings` is the trend per run, and the same file
+  read for one module is that module's trend. A counts key cannot hold a path
+  (`[a-z][a-z0-9-]*`), and a file of its own would have needed a second writer beside
+  `readings-record.sh`, which is unchanged. A module path holding `|` reads `not covered`.
+- **The generated mutant set is never kept.** StrykerJS's sandbox and Stryker.NET's output stay
+  in temporary or tool folders, and mutmut's `mutants/` in the runner's throwaway checkout; the
+  artifact holds only the report and the tool's JSON. A mutmut run by hand leaves `mutants/` in
+  the repo, and the script says so.
+
+**Not covered, never a pass:** no config, or a line in it without a reason; no module changed in
+the window; no tool for the ecosystem; no `package.json` above a TS/JS module, not exactly one
+solution for .NET, or mutmut configured by the project; the recorded install failing
+(`--install`, § 53); the tool's install failing; the tool missing; the run passing the cap; no
+report, or one jq cannot read as the schema.
+
+**The cap. My call; flagged.** The tool's run is capped at 14400 seconds (4 hours; `--timeout`
+changes it, and changes no verdict), and each tool install at 1800, inside the 6 hours a
+GitHub-hosted job may run ([limits](https://docs.github.com/en/actions/reference/limits)), with
+room left for the recorded install. A run past the cap is stopped with what it started (its
+process group, as in `flake-scan.sh`) and reads `not covered`; no partial score is read.
+
+**The weekly file.** After the Sparkle checkout: `scripts/recorded-install.sh` (the sweep runs
+the tests, so `runner_installs` names it), the sweep's step (`runner_args`: `--as-of "$(date -u
++%Y-%m-%d)" --install ../recorded-install.out --install-tool --report ../mutation-sweep`), the
+upload step (a new `runner_after`), then the record and issue steps with
+`--from ../mutation-sweep.out test-effectiveness`. Its `runs:` line reads
+`test-effectiveness (<mode>, per-phase; swept weekly, its line advise) with scripts/mutation-sweep.sh`.
+QC11 compares the whole body as before, so a file without the upload step fails it. With a
+weekly supply-chain, one file runs both.
+
+**Not confirmed; flagged.**
+
+- Where Stryker.NET writes its JSON under `--output`. Its reporters page names no path for the
+  json reporter ([reporters](https://stryker-mutator.io/docs/stryker-net/reporters/)), so the
+  script looks for `mutation-report.json` (the default `report-file-name`) anywhere under its
+  output folder, and reads `not covered` when there is none. Nor does that page say the JSON
+  follows the mutation-testing-report schema; it says the HTML reporter is built from it. A file
+  that does not reads `not covered`.
+- That Stryker.NET's `-m` pattern is relative to the project folder; the page's example
+  (`MyFolder/MyService.cs{10..100}`) suggests so. And that `--solution`, run from the solution's
+  folder, covers a test project elsewhere in the solution; the getting-started page says to run
+  from the unit-test project folder.
+- That `pip install` works on the runner's system Python. Ubuntu 24.04 marks it externally
+  managed (PEP 668), which can refuse it; a refusal reads `not covered`.
+- StrykerJS's command runner runs `npm test` in the package folder, not Step 7's Full Suite
+  command, so a Bun or Vue project whose `test` script does not run its tests reads a low score.
+  None of the three tools was run on a real project; every run in the tests is a stub.
+
+**Not done; flagged.** `/sparkle:ignite` does not offer the config, and no template ships one: a
+project opts in by writing the file. The ROADMAP's "a few survived-then-fixed mutants may be kept
+as tagged regression tests" is a human's choice per survivor; nothing here keeps one. One module
+is swept a week, and nothing rotates through the modules nobody fixes.
+
+**Tests and mutants.** `tests/scripts/mutation-sweep.test.sh` puts stub `npx`, `npm`, `dotnet`,
+`mutmut` and `python3` first on PATH, and stops the file if any other is found. It covers usage;
+off and n/a; no config, an exclusion without a reason, an empty reason, an excluded file never
+given to the tool and its control; the module (most fixes, both ends of the window, the tie,
+look-alike subjects, test files, no fix, no commit, Go); StrykerJS's reading (the score, each
+survivor with its line, mutator, miss and diff, the per-file line, all killed, a line exclusion,
+no `package.json`, no report, a bad report, the cap); the recorded install and the tool's
+install; the report; Stryker.NET (its arguments, two solutions); mutmut (`only_mutate`, its
+states, the survivor, `setup.cfg` put back, a project's own `[tool.mutmut]`, a line exclusion);
+and the lines `lib/readings.sh` parses. `tests/scripts/quality-ci.test.sh` covers the weekly
+file: the `runs:` line, the steps and their order, the per-pr file, `--check`, QC11 on a removed
+upload step, QC1 both ways, and the controls (no config, test-effectiveness off, cadence weekly,
+advise with supply-chain). `tests/mutants/mutation-sweep.tsv` breaks each rule.
+
 ## 60. The release rollup (Wave 4, 2026-11-08, 19.26.0)
 
 ROADMAP.md Phase 87 Wave 4 asked for one markdown table per version boundary that rolls up the
@@ -4379,6 +4701,7 @@ reads no clock, no override flag. Each task file first passes `quality-evidence.
 tree emptied: counts per column, later phase wins, open task not counted, no-evidence tasks,
 version isolation, n/a, sort, header, usage errors, a bad evidence file, a missing feature).
 `tests/mutants/release-rollup.tsv` breaks each rule.
+
 ## 61. A "covers X.Y.Z" stamp in a project's docs must equal the released version (Phase 87 Wave 4, 2026-11-08, 19.26.0)
 
 documentation-accuracy's reading (`scripts/doc-accuracy.sh`, § 44) now also counts a version stamp
@@ -4432,12 +4755,11 @@ staleness, Phase 82; API spec against code, Phase 91) wait for their phases.
 prerelease, tag fallback, manifest over tag, no version, no stamp, conflicting manifests, pyproject
 and csproj, monorepo, headings and bounds that are not stamps, a fence, CRLF, a manifest bump, an
 already-stale stamp). `tests/mutants/doc-stamp.tsv` breaks each rule.
-## 62. The AI-specific family, design pass (Wave 4, 2026-11-08; proposed, awaiting Marc)
 
-> **Numbering.** Written as § 62: §§ 58-61 are claimed by builds running beside this one. Marc
-> renumbers at rebase if they land differently.
->
-> **Status: nothing here is decided or built.** Every proposal is marked **Proposed, for Marc**,
+## 62. The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions)
+
+> **Status: Marc accepted all nine decisions on 2026-11-08 (§ Decisions for Marc); nothing here
+> is built yet.** Before that, nothing here was decided or built. Every proposal is marked **Proposed, for Marc**,
 > every judgement **My call; flagged.** The decisions are listed at the end. No code, test,
 > registry entry or version changes with this section.
 
@@ -4694,6 +5016,10 @@ names none and installs nothing.
 
 ### Decisions for Marc
 
+**Marc chose 2026-11-08: all nine, as recommended below.** ROADMAP.md Phase 87 Wave 4 now
+carries them as build items: the eval runner first, then the fixture app, then what waits on
+the runner; plus the cdxgen spike and the Agentic Top 10 item for `llm-security`.
+
 1. **The OWASP AI Testing Guide is not pinned as an agent lens.** It is a set of tests run against
    a live model. Recommendation: pin it as the case catalogue for the eval suite (APP-11 for
    grounding, APP-05/APP-12 for output safety) and leave the diff review to `llm-security`.
@@ -4719,117 +5045,7 @@ names none and installs nothing.
 
 **Not done here:** no code, test, mutant row, registry entry or version bump. The ROADMAP item
 stays open and points here.
-## 58. Repairing a failing pull-request check, capped at three (ROADMAP.md Phase 93, 2026-11-08, 19.26.0)
 
-ROADMAP.md Phase 93 had one fact built: `scripts/scout-ready.sh --checks` puts what an in-progress
-task's open pull request's checks say in column 11, and `commands/go.md` prints it as `checks:
-<value>`. What was left was the repair. After this section `go` offers one when the value is
-`failing:`, and the repair is Step 7's fix loop reading a failing CI log instead of a failing
-test run. Built in 19.26.0 as `context/ci-repair.md`, `scripts/ci-repair-gate.sh`, a third
-ceiling in `scripts/investigation-guard.sh` I9, and a `--ci-repair` flag on `/sparkle:task`.
-
-Marc chose 2026-11-08:
-
-- **D1: the repair re-enters Step 7's existing fix loop.** The same Iron Law discipline
-  (`context/iron-law.md`), the same `scripts/investigation-guard.sh` and its I9 fix ceiling, with
-  the failing check's name and its log as the failure to investigate. No new step.
-- **D2: CI attempts are not counted against a budget yet**, because Phase 43 (the spend circuit
-  breaker) is not built. ROADMAP.md Phase 43 now says repair attempts go in the same ledger when
-  it is.
-- **The cap is three attempts per pull request, root cause recorded first each time.**
-
-**The constraint held:** no new command, no new agent, no watcher, no polling. One run is: ask
-the gate, investigate, fix, prove locally, commit, ask the gate again, push, stop. The human runs
-`go` later and sees the new `checks:` value; a failure again is the next attempt.
-
-**Where the repair is entered.** **My call; flagged.** `go` prints `repair: /sparkle:task <slug>
---ci-repair` under a `checks: failing: ...` line and runs it only on a yes; it runs neither the
-gate nor `gh` for this itself (it is a query). The flag is on `/sparkle:task`, for a task that keeps
-`spec` as well as one that drops it. The alternative, `/sparkle:build <slug> --ci-repair` for spec
-tasks, would have two entries to keep in step, and `/sparkle:build` is built around a phase gate
-that a finished task has no phase left to pass; teaching it to skip the gate is more change than
-one flag that diverts `task`'s Step 1 to the shared procedure. The cost is that a spec task is
-repaired through a command whose description says spec tasks go elsewhere; `commands/task.md` Step
-1 says the flag works for both.
-
-**Where the count lives.** **My call; flagged.** Git, as a commit trailer: the count has to be
-readable from git or the pull request, and the fix-loop logs under `.sparkle/.test-logs/` are a
-local cache that a fresh clone or another worktree starts empty. Each repair commit ends
-`Sparkle-CI-Repair: attempt <n> of 3 (<check names>)`; the count is the commits in
-`<base>..<branch>` carrying one (`ci-repair-gate.sh`, `trailers_in`). The gate refuses the fourth
-before it asks GitHub anything, so the refusal needs no network. The cap is a script and not an
-instruction. `investigation-guard.sh` I9 gets the same ceiling in the logs (`Trigger: CI repair
-...`, 3 fixes) so one run cannot loop past it either, but it only sees logs in its own checkout;
-the trailer is what holds across sessions. **Consequence, named:** an attempt that ends without a
-commit (the agent escalates, the local proof never passes) is not counted, because no trailer
-exists. That is intended: the cap counts pushes to the pull request, which is what costs the human
-a CI run, and the Iron Law's own escalation signals and I8/I9 bound a run that never reaches a
-commit.
-
-**The gate's second half.** **My call; flagged.** `--after <sha-before>` runs between the commit
-and the push and checks three things a script can know about "never force-push, never rewrite the
-pull request's history": the old tip is an ancestor of HEAD and HEAD is not it (A1); there is
-exactly one new trailer, numbered one more than before and not over the cap (A2); and
-`origin/<branch>` is an ancestor of HEAD, so a plain `git push` works (A3). The condition judged by
-the model, not the script, is **"the fix would need a destructive step"** (deleting data, history
-or a branch, migrating a datastore, changing a secret or a permission, editing files outside the
-repository). `context/ci-repair.md` tells the session to stop before acting and hand it to the
-human; no script can read a fix's intent, and a guard on tool calls belongs with Phase 43's hooks.
-
-**How "outside the repo" is recognised.** **My call; flagged.** Deterministically, per failing
-check, in this order:
-
-1. its link is not a GitHub Actions run of this repository (an external service's status, or
-   another repository's run);
-2. its failed log (`gh run view <run> --log-failed`, last 2000 lines) says one of a short list of
-   runner, network or credential failures (`OUTSIDE_RE` in the script: runner shutdown, no space
-   left, could not resolve host, `Resource not accessible by integration`, `Bad credentials`,
-   `Input required and not supplied`, a 5xx);
-3. its log names no file the repository tracks. This is deliberately conservative: a failing check
-   whose log says only `Error: Process completed with exit code 1.` is blocked, because nothing
-   shows the repository caused it. The cost is a blocked repair on a terse log, which the human
-   reads on GitHub; the other error, editing code for an outage, is the one this item exists to
-   prevent. A runner path such as `/home/runner/work/r/r/src/a.ts` matches by its tail.
-
-A pull request whose failing checks are mixed is repaired for the repairable ones and reports the
-rest as `outside:`; it blocks only when none is repairable. A signature list will miss an outage
-it does not name, and the missing-file test is what catches many of those.
-
-**Failed before the pull request existed.** **My call; flagged.** Read as: the check's workflow
-also failed on its latest run on the base branch (`gh run list --branch <base> --workflow <name>
---limit 1`). That is `red-on-base`, a block. If that one call cannot be read, the repair goes ahead
-with a `note:` line saying it was not checked: it refines a block, so an unreadable answer does not
-stop the repair, where an unreadable *checks* answer (gh missing, not logged in) is exit 2 and does.
-A local HEAD that is not the pull request's head is `stale`, because the log would be of another
-commit. A cancelled-only run is exit 3, `NOTHING-TO-REPAIR`: only a re-run clears it.
-
-**What the repair does not run.** **My call; flagged.** Step 7's fix loop, the affected-test run
-(7.0) and the agent's own `Reproduction:` command. The standards and adversarial steps are not
-re-run on a repair commit, and `context/ci-repair.md` tells the session to say so in its report.
-The pull request's own CI is the verifier of a CI repair, and the human's review stands after it.
-If a repair turns out to carry real new behaviour, the next step is a task, not another attempt.
-
-**Out of scope, written down** (and in `context/ci-repair.md`): merge-conflict repair; any
-autonomous polling or watching; a check that failed before the pull request existed.
-
-**The gh facts leaned on**, from the manual pages fetched 2026-11-08:
-[`gh pr checks`](https://cli.github.com/manual/gh_pr_checks) (`--json` fields `bucket`, `link`,
-`name`, `workflow`, among others),
-[`gh run view`](https://cli.github.com/manual/gh_run_view) (`--log-failed`: "View the log for any
-failed steps in a run or specific job"; some lines may appear under `UNKNOWN STEP`),
-[`gh run list`](https://cli.github.com/manual/gh_run_list) (`--branch`, `--workflow`, `--limit`,
-`--json conclusion`).
-
-**Tested**: `tests/scripts/ci-repair-gate.test.sh` (a stub `gh` first on PATH, proved to be the one
-that runs: the cap at 2 and 3 used, a prose mention that is not a trailer, external and
-other-repository checks, runner and credential signatures, a log naming no tracked file, a runner
-path matched by its tail, a mixed set, one run fetched once, red-on-base, no log, no PR, a merged
-PR, a stale head, nothing failed, cancelled, gh not logged in, no override flag, and the `--after`
-checks A1-A3 with their controls); the I9 CI repair cases in
-`tests/scripts/investigation-guard.test.sh`; `tests/context/ci-repair-wiring.test.sh` (go offers the
-repair on `failing:` only and runs nothing; `task --ci-repair` diverts to the one procedure; the
-procedure's steps, blocks and out-of-scope list). `tests/mutants/ci-repair.tsv` breaks each.
-`scripts/hello-world-check.sh` was not run: it drives a real `claude` session.
 ## 63. Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0)
 
 **The item.** ROADMAP.md Phase 87 Wave 4: "the profile orders gaps by what they cost to close,
@@ -4913,210 +5129,3 @@ order, and exit 0 when the only gaps are advise. `tests/scripts/quality-profile-
 G1-G2: gap rows change no picture, and a bad cost, state, mode, field count or distance is
 refused. `tests/mutants/gaps-by-cost.tsv` breaks each rung, each tie-break, the findings count,
 the gap rows' printing, and each of the drawing script's gap checks.
-## 59. The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, was Phase 25, 2026-11-08, 19.26.0)
-
-ROADMAP.md Phase 87 Wave 4: "The full-codebase mutation sweep (was Phase 25). Aimed at a suspect
-module, weekly, never a standing gate." test-effectiveness already had a per-phase check (build
-Step 8b's adversarial verifier mutation-tests each phase's diff). Nothing ever attacked the code
-the phases had stopped touching. Built in 19.26.0 as `scripts/mutation-sweep.sh`, the project's
-`.sparkle/mutation.md`, and the sweep's steps in the generated weekly workflow (§ 46).
-
-Marc chose 2026-11-08: **StrykerJS for TS/JS (Node, Bun, Vue), Stryker.NET for .NET, and mutmut
-for Python**, one tool per ecosystem. Any other ecosystem reads `not covered`.
-
-**The tools, pinned in the script, read 2026-11-08.** `@stryker-mutator/core@10.1.1` (the npm
-registry's `latest`, [registry](https://registry.npmjs.org/@stryker-mutator/core)),
-`dotnet-stryker` 5.0.0 (the newest version in NuGet's list,
-[index](https://api.nuget.org/v3-flatcontainer/dotnet-stryker/index.json)), and `mutmut==3.8.1`
-(PyPI's `info.version`, uploaded 2026-10-28, [PyPI](https://pypi.org/pypi/mutmut/json)). They are
-installed only with `--install-tool`, which the weekly workflow passes:
-
-- StrykerJS: `npm install --no-save @stryker-mutator/core@10.1.1` (`--no-save` "Prevents saving
-  to `dependencies`", and `<name>@<version>` installs "the specified version",
-  [npm install](https://docs.npmjs.com/cli/v10/commands/npm-install)), then `npx stryker run
-  <config>` ("You can also use a different configuration file with a second argument to the `run`
-  command", [config file](https://stryker-mutator.io/docs/stryker-js/config-file/)).
-- Stryker.NET: `dotnet tool install dotnet-stryker --version 5.0.0 --create-manifest-if-needed`,
-  a local tool (`--version` is "The version of the tool to install"; the manifest flag creates
-  one when none is found,
-  [dotnet tool install](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-tool-install)),
-  then `dotnet stryker` ([getting started](https://stryker-mutator.io/docs/stryker-net/getting-started/)).
-- mutmut: `python3 -m pip install mutmut==3.8.1` (the `==` "specific version" form,
-  [pip install](https://pip.pypa.io/en/stable/cli/pip_install/)), then `mutmut run`.
-
-GitHub's Ubuntu 24.04 image lists Node.js 22, npm 10, Python 3.12, pip 24, .NET SDKs 8 to 10 and
-jq 1.7 ([runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)),
-so the job adds no setup action. The script reads every report with jq.
-
-**The suspect module. My call; flagged.** Chosen from git alone, with no model and no clock. A
-module is the directory a source file sits in (its own files, not its subdirectories). Of HEAD's
-non-merge commits whose committer date falls in the 28 days ending on `--as-of`, the module
-touched by the most `fix:` commits wins (a subject `fix:` or `fix(<scope>):`, either with `!`):
-the place the team keeps repairing is the place the tests are attacked. A tie goes to the most
-commits of any kind in the window, then to the path in byte order. With no fix commit, the
-most-changed module wins; with no commit, it is not covered. Test files (a `test`, `tests`,
-`__tests__`, `spec` or `specs` path part; `*.test.*`, `*.spec.*`, `test_*.py`, `*_test.*`,
-`*Tests.cs`, `*Test.cs`) and the config's excluded files are never chosen. 28 days is four weekly
-runs. "The lowest prior score" was the other option; it needs a score for every module first,
-which a sweep of one module a week never has. The committer date is set by whoever committed,
-which is fine for choosing what to sweep: it decides no verdict.
-
-**The kept config: one tool-neutral file, `.sparkle/mutation.md`. My call; flagged.** Each line
-that is not blank and not a `#` comment is `exclude: <glob> — <reason>` or
-`exclude: <file>:<line> — <reason>`, with a reason that is not empty. Anything else makes the
-reading `not covered — line <n> of .sparkle/mutation.md is not ...`, so an exclusion without its
-reason can never take effect. That is the check that a reason exists. There is no QT rule for it:
-only the sweep reads the file, and a QT rule would be a second parser of the same lines. Each
-tool's own config was the other option: three formats to hold to one rule (StrykerJS's JSON
-cannot carry a comment), two of them (mutmut's `setup.cfg` or `pyproject.toml` section) in files
-the project may already use for something else. A glob is a bash pattern over the repo-relative
-path, `*` matching `/` too. The script lists the module's files itself and gives each tool that
-list, so no tool's glob rules come into it:
-
-- StrykerJS gets a generated JSON config in a temporary folder: `mutate` (the files),
-  `testRunner: "command"` ("The default value is `command`"; it runs `npm test` and reads the exit
-  code), `reporters: ["json", "clear-text"]` and `jsonReporter.fileName`
-  ([configuration](https://stryker-mutator.io/docs/stryker-js/configuration/)). It runs in the
-  nearest folder with a `package.json` at or above the module.
-- Stryker.NET gets `--solution <the one tracked .sln or .slnx>`, `-m <file>` per file (relative
-  to its nearest `.csproj`), `-r json` and `-O <temp folder>`
-  ([configuration](https://stryker-mutator.io/docs/stryker-net/configuration/): `--mutate`,
-  `--reporter`, `--output`, `--solution`).
-- mutmut reads `pyproject.toml`'s `[tool.mutmut]` when there is one, else `setup.cfg`'s
-  `[mutmut]` (`_config_reader`, mutmut 3.8.1 `src/mutmut/configuration.py`), and its
-  `only_mutate` takes paths ending in `.py`. The script appends a `[mutmut]` section with
-  `only_mutate` to `setup.cfg`, and puts the file back as it was when it ends. A project that
-  already has either section reads `not covered`, since mutmut would read that instead.
-- **A line exclusion is applied to the report, not given to the tool. My call; flagged.** A
-  mutant on an excluded line counts as `excluded`, neither killed nor survived. StrykerJS takes
-  line ranges in `mutate` and Stryker.NET character spans, each its own way, and mutmut takes
-  none. mutmut reports a mutant's place within its function (`mutmut show` diffs the function:
-  `get_diff_for_mutant`, 3.8.1 `src/mutmut/mutation/diff_apply.py`), not its file line, so a
-  line exclusion in a Python file of the module reads `not covered`, pointing at mutmut's own
-  `# pragma: no mutate` ("disable mutation on this single line",
-  [mutmut](https://mutmut.readthedocs.io/en/latest/)).
-- **The config is what turns the sweep on. My call; flagged.** `quality-ci.sh` adds the sweep to
-  the weekly file when test-effectiveness is `enforce` or `advise` (it is `enforce` by default)
-  and `.sparkle/mutation.md` exists in the working tree. Without the file nothing changes for any
-  project, which keeps § 2's rule that an unmodified project sees no change. A file of comments
-  alone is enough. QC1 reads the same condition, so adding or removing the file without
-  regenerating fails `--check`.
-
-**Never a standing gate: the line is always `advise`. My call; flagged.** The evidence line is
-`test-effectiveness | advise | scripts/mutation-sweep.sh | <score> (<module>) | 0.6 | <result>`
-whatever the dimension's mode (off and n/a still read as themselves, and nothing runs). So
-`readings-record.sh` never turns the weekly run red over a score, and `scheduled-issues.sh` never
-opens an issue for one (§ 54: advise never does). The run goes red only when there is no line to
-record. `quality-profile.sh` never reads it: test-effectiveness is per-phase, and the profile
-reads `sparkle-readings` only for a nightly or weekly dimension. A project that sets
-test-effectiveness's cadence to weekly in `quality.md` gets no sweep, because the profile would
-then read the sweep's line as the dimension's reading. The registry entry is unchanged: an entry
-has one cadence, and `checker` lists the per-phase gates `tests/quality/default-gates.tsv` pins,
-so the sweep is named in the entry's comment instead.
-
-**The score.** Stryker's definitions: detected is killed + timeout, undetected is survived + no
-coverage, valid is detected + undetected, and the score is detected / valid
-([mutant states and metrics](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/)).
-Compile and runtime errors, ignored and excluded mutants are not valid. It is cut, never rounded
-up, to two decimals, so 59.9% is never 0.60. **The target is 0.6. My call; flagged.**
-Stryker.NET's default `thresholds` `low` is 60
-([configuration](https://stryker-mutator.io/docs/stryker-net/configuration/)), and
-test-effectiveness's own threshold is `yes`, which a ratio cannot be compared with (QT6 would
-refuse a ratio there). Valid 0 is not covered. mutmut's states come from its
-`status_by_exit_code` (3.8.1 `src/mutmut/stats.py`): killed and "caught by type check" count as
-killed, "no tests" as no coverage, "timeout" as timeout, "skipped", "not checked" and
-"interrupted" as ignored, the rest (suspicious, segfault) as errors. They are read from
-`mutants/<file>.meta`, whose `exit_code_by_key` holds each mutant's exit code (3.8.1
-`src/mutmut/mutation/data.py`).
-
-**What a run leaves behind.**
-
-- **Each survivor**, printed (the first 20) and in the report (all): `survivor: <file>:<line>
-  <mutator> — <what the suite missed>`, then the diff snippet (`  | - <line>` and
-  `  | + <line as mutated>`). A Stryker report gives the line, the columns, the replacement and
-  the file's source, so the mutated line is spliced exactly (`location`: "Start is inclusive, end
-  is exclusive", lines and columns from one,
-  [report schema](https://github.com/stryker-mutator/mutation-testing-elements/tree/master/packages/report-schema)).
-  What the suite missed: `no test runs this line` (NoCoverage), `<n> test(s) ran it and passed`
-  (from `coveredBy`), or `the suite passed with this change`. For mutmut the place is
-  `<file> (<mutant>, line <n> of its function)`, with `mutmut show`'s diff.
-- **A score per file**, printed and in the report's table.
-- **The report, a CI artifact.** `--report <dir>` writes `mutation-sweep.md` and the tool's JSON
-  beside it. The weekly step writes `../mutation-sweep`, outside the checkout, and the next step
-  uploads it with `actions/upload-artifact@v7` (the major version its README's examples use),
-  `name: mutation-sweep-report`, `path: mutation-sweep`, `if-no-files-found: warn` (the default,
-  written out), and `if: ${{ !cancelled() }}` as § 54's issue step has
-  ([upload-artifact](https://github.com/actions/upload-artifact)). Retention is the repository's
-  setting ("Defaults to repository settings", 1 to 90 days). It is never committed: nothing in
-  the job commits the project's tree, and `readings-record.sh` builds its commit from the
-  readings branch alone.
-- **The trend. My call; flagged: it rides the readings line, with no file of its own.** The
-  counts line `test-effectiveness counts: killed=<n> survived=<n> timeout=<n> no-coverage=<n>
-  errors=<n> ignored=<n> excluded=<n> score-pct=<n>` goes into the counts field (§ 52), and the
-  module rides the evidence line's measured field, `0.72 (src/billing)`. So
-  `readings/test-effectiveness.tsv` on `sparkle-readings` is the trend per run, and the same file
-  read for one module is that module's trend. A counts key cannot hold a path
-  (`[a-z][a-z0-9-]*`), and a file of its own would have needed a second writer beside
-  `readings-record.sh`, which is unchanged. A module path holding `|` reads `not covered`.
-- **The generated mutant set is never kept.** StrykerJS's sandbox and Stryker.NET's output stay
-  in temporary or tool folders, and mutmut's `mutants/` in the runner's throwaway checkout; the
-  artifact holds only the report and the tool's JSON. A mutmut run by hand leaves `mutants/` in
-  the repo, and the script says so.
-
-**Not covered, never a pass:** no config, or a line in it without a reason; no module changed in
-the window; no tool for the ecosystem; no `package.json` above a TS/JS module, not exactly one
-solution for .NET, or mutmut configured by the project; the recorded install failing
-(`--install`, § 53); the tool's install failing; the tool missing; the run passing the cap; no
-report, or one jq cannot read as the schema.
-
-**The cap. My call; flagged.** The tool's run is capped at 14400 seconds (4 hours; `--timeout`
-changes it, and changes no verdict), and each tool install at 1800, inside the 6 hours a
-GitHub-hosted job may run ([limits](https://docs.github.com/en/actions/reference/limits)), with
-room left for the recorded install. A run past the cap is stopped with what it started (its
-process group, as in `flake-scan.sh`) and reads `not covered`; no partial score is read.
-
-**The weekly file.** After the Sparkle checkout: `scripts/recorded-install.sh` (the sweep runs
-the tests, so `runner_installs` names it), the sweep's step (`runner_args`: `--as-of "$(date -u
-+%Y-%m-%d)" --install ../recorded-install.out --install-tool --report ../mutation-sweep`), the
-upload step (a new `runner_after`), then the record and issue steps with
-`--from ../mutation-sweep.out test-effectiveness`. Its `runs:` line reads
-`test-effectiveness (<mode>, per-phase; swept weekly, its line advise) with scripts/mutation-sweep.sh`.
-QC11 compares the whole body as before, so a file without the upload step fails it. With a
-weekly supply-chain, one file runs both.
-
-**Not confirmed; flagged.**
-
-- Where Stryker.NET writes its JSON under `--output`. Its reporters page names no path for the
-  json reporter ([reporters](https://stryker-mutator.io/docs/stryker-net/reporters/)), so the
-  script looks for `mutation-report.json` (the default `report-file-name`) anywhere under its
-  output folder, and reads `not covered` when there is none. Nor does that page say the JSON
-  follows the mutation-testing-report schema; it says the HTML reporter is built from it. A file
-  that does not reads `not covered`.
-- That Stryker.NET's `-m` pattern is relative to the project folder; the page's example
-  (`MyFolder/MyService.cs{10..100}`) suggests so. And that `--solution`, run from the solution's
-  folder, covers a test project elsewhere in the solution; the getting-started page says to run
-  from the unit-test project folder.
-- That `pip install` works on the runner's system Python. Ubuntu 24.04 marks it externally
-  managed (PEP 668), which can refuse it; a refusal reads `not covered`.
-- StrykerJS's command runner runs `npm test` in the package folder, not Step 7's Full Suite
-  command, so a Bun or Vue project whose `test` script does not run its tests reads a low score.
-  None of the three tools was run on a real project; every run in the tests is a stub.
-
-**Not done; flagged.** `/sparkle:ignite` does not offer the config, and no template ships one: a
-project opts in by writing the file. The ROADMAP's "a few survived-then-fixed mutants may be kept
-as tagged regression tests" is a human's choice per survivor; nothing here keeps one. One module
-is swept a week, and nothing rotates through the modules nobody fixes.
-
-**Tests and mutants.** `tests/scripts/mutation-sweep.test.sh` puts stub `npx`, `npm`, `dotnet`,
-`mutmut` and `python3` first on PATH, and stops the file if any other is found. It covers usage;
-off and n/a; no config, an exclusion without a reason, an empty reason, an excluded file never
-given to the tool and its control; the module (most fixes, both ends of the window, the tie,
-look-alike subjects, test files, no fix, no commit, Go); StrykerJS's reading (the score, each
-survivor with its line, mutator, miss and diff, the per-file line, all killed, a line exclusion,
-no `package.json`, no report, a bad report, the cap); the recorded install and the tool's
-install; the report; Stryker.NET (its arguments, two solutions); mutmut (`only_mutate`, its
-states, the survivor, `setup.cfg` put back, a project's own `[tool.mutmut]`, a line exclusion);
-and the lines `lib/readings.sh` parses. `tests/scripts/quality-ci.test.sh` covers the weekly
-file: the `runs:` line, the steps and their order, the per-pr file, `--check`, QC11 on a removed
-upload step, QC1 both ways, and the controls (no config, test-effectiveness off, cadence weekly,
-advise with supply-chain). `tests/mutants/mutation-sweep.tsv` breaks each rule.
