@@ -22,7 +22,8 @@ per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`:
 
 ## Startup reads (batch — per ${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md)
 Your methodology is your **system prompt** (dispatched as `sparkle:build-tdd-agent`) — already
-loaded; do NOT read it from disk. For any task-specific docs you need (a user-journey doc,
+loaded; do NOT read it from disk. Your agent rules are in the Agent Rules block below; do NOT
+open `.sparkle/agent-rules/` or its index. For any task-specific docs you need (a user-journey doc,
 an `api-*-requirements.md`), issue those reads TOGETHER in ONE message (parallel calls),
 never one-per-turn (Rule 1). Do NOT read `standards.md` or the naming glossary excerpt —
 use the inline copies below (Rule 2).
@@ -54,7 +55,35 @@ You MUST create E2E tests for ALL "MUST" acceptance criteria.
 
 ## Discovery (minimal projection per ${CLAUDE_PLUGIN_ROOT}/context/discovery.md)
 - worktree_path, active branch
+
+## Agent Rules
+[the whole output of agent-rules-select.sh --inject, pasted unedited — see The Rules block below]
 ```
+
+**The Rules block (yours, before every dispatch of the TDD agent: this step, and every fix-loop
+re-entry in Steps 7, 8a and 8b).** A script picks the project's agent rules; the agent opens no
+rule file itself. Run, from the worktree:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/agent-rules-select.sh --inject --task .sparkle/tasks/<slug>.md <file-1> [<file-2> ...]
+```
+
+The files: at this step no code exists yet, so pass the `files` of the task's entry in Scout's
+graph, the list `commands/build.md` Step 2 hands the agent as its expected scope (none when the
+task has no graph entry: then only the task's topics can match). At a fix-loop re-entry, pass
+every file the phase has changed so far, the list Step 8a hands the lens loader. Paste its whole
+output into the prompt's `## Agent Rules` section, unedited: a summary, an excerpt or "read
+.sparkle/agent-rules/x.md" does not count, and `=== RULES 0 ===` is pasted too.
+`hooks/dispatch-record.sh` re-hashes each `=== RULE` block in the prompt you send and logs it as
+`rules=` (`docs/quality-programme-design.md` §§ 47, 56).
+
+**A refusal is not skipped.** Exit 1: the index is missing or stale. Rebuild it,
+`bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle` (the whole of `/sparkle:rules-index`;
+the index it writes rides the work branch, as the preflight's rebuild does), then run the
+selector once more. Exit 1 again: **do not dispatch**; stop the step and show the human what the
+selector printed. Exit 2: the selection could not be made (a rule file name the record cannot
+carry, a task file with no title and no `## Task Description`); stop and show its line. Never
+send the dispatch without the block, and never with a block you wrote yourself.
 
 **The dispatch blocks and returns the agent's final message.** From that return,
 **verify it contains both `RED CONFIRMED:` and `GREEN:` lines** (TDD gate evidence).

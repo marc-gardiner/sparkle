@@ -162,6 +162,7 @@ See `docs/agent-rules-examples.md` for example rule files covering:
 ## Next Steps
 
 After indexing:
-- All subagents will automatically load `agent-rules-index.md`
-- Matching rules are loaded based on files being modified
+- `scripts/agent-rules-select.sh` reads `agent-rules-index.md` to pick the matching rules, which
+  the session pastes into each TDD and standards dispatch (`context/agent-rules-loading.md`)
+- Matching rules are picked by the files being changed and the task's topics
 - Higher priority rules win on conflicts

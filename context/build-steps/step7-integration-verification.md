@@ -86,7 +86,9 @@ independent — only the test gate (7.1) precedes them. Run them in parallel as 
 concurrent **bash** invocations with PID-based management (build and lint are
 shell commands, not subagents). BOTH must pass; do not serialize lint behind build.
 Any fix-loop re-dispatch in this step (always the TDD Agent) passes the
-task's `model` and `effort`, as Step 3 does, and is a
+task's `model` and `effort`, as Step 3 does, carries a fresh Rules block
+(`scripts/agent-rules-select.sh --inject` on the files the phase has changed so far, with its
+refusal handled as `step3-tdd.md` § The Rules block says), and is a
 **synchronous** subagent dispatch (`run_in_background: false`) whose structured
 return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
