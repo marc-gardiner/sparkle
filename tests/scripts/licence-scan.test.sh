@@ -269,18 +269,48 @@ t ".NET: a file that only starts like a project file, or a build output, is not 
   run_scan --needs-sbom
   expect_out "sbom: not needed — no dependency change"
 
-t "Bun: a change to bun.lock is a dependency change, and the verifier is told Bun cannot be built"
+t "Bun: a change to bun.lock is a dependency change, and the verifier is told to build its SBOM with cdxgen"
   mk_r; mk_q "$ALLOW"
   printf 'lock\n' > "$R/bun.lock"
   run_scan --needs-sbom
   expect_out "sbom: needed — bun.lock changed"
-  expect_out "cannot build: bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock)"
-  for f in bun.lockb web/bun.lock; do
+  expect_out "build: bun . — $(git -C "$R" rev-parse --show-toplevel)/$SBOM_DIR/bun.cdx.json"
+  expect_no_out "cannot build"
+  for f in bun.lockb web/bun.lock web/bun.lockb; do
     mk_r; mk_q "$ALLOW"
     mkdir -p "$(dirname "$R/$f")"; printf 'lock\n' > "$R/$f"
     run_scan --needs-sbom
     expect_out "sbom: needed — $f changed"
   done
+
+t "Bun: bun.lockb, the binary lockfile, cannot be built (cdxgen does not parse it); the verifier is told so"
+  mk_r; mk_q "$ALLOW"
+  printf 'lock\n' > "$R/bun.lockb"
+  run_scan --needs-sbom
+  expect_out "sbom: needed — bun.lockb changed"
+  expect_out "cannot build: bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb)"
+  expect_no_out "build: bun "
+
+t "Bun: a folder at or below a bun.lock is read from it, not with npm sbom, which reads node_modules; a folder with none above it still is"
+  mk_r; mk_q "$ALLOW"
+  printf 'lock\n' > "$R/bun.lock"
+  mkdir -p "$R/packages/a"
+  printf '{"name":"a"}\n' > "$R/packages/a/package.json"
+  git -C "$R" add -A; git -C "$R" commit -qm bun
+  run_cmd bash "$SCAN" --sources "$R"
+  expect_exit 0
+  expect_out "build: bun . — bun.cdx.json"
+  expect_no_out "build: node"
+  mk_r; mk_q "$ALLOW"
+  mkdir -p "$R/web" "$R/other"
+  printf '{"name":"w"}\n' > "$R/web/package.json"; printf 'lock\n' > "$R/web/bun.lock"
+  printf '{"name":"o"}\n' > "$R/other/package.json"
+  git -C "$R" add -A; git -C "$R" commit -qm bun
+  run_cmd bash "$SCAN" --sources "$R"
+  expect_out "build: node . — node.cdx.json"
+  expect_out "build: node other — node/other.cdx.json"
+  expect_out "build: bun web — bun/web.cdx.json"
+  expect_no_out "build: node web"
 
 t ".NET: the probe lists the solution and project files, each named by the table's Manifest column, so ignite detects the dependencies surface"
   R=$(mk_repo)
@@ -364,11 +394,11 @@ t "a missing SBOM for one ecosystem is named, the others are read, and the whole
 
 t "two ecosystems not read are both named, before what was read"
   mk_rd; mk_q "$ALLOW"; change_deps
-  printf 'lock\n' > "$R/bun.lock"
+  printf 'lock\n' > "$R/bun.lockb"
   sbom "$(comp left-pad "$(lid MIT)")"
   run_scan
   expect_exit 2
-  expect_out "licence: not covered — bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock); dotnet src/Api/Api.csproj: no SBOM at $SBOM_DIR/$API; read node: 0 violation(s) among 1 component(s)"
+  expect_out "licence: not covered — bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb); dotnet src/Api/Api.csproj: no SBOM at $SBOM_DIR/$API; read node: 0 violation(s) among 1 component(s)"
 
 t "a partial read with a violation is still not covered, and the violation is printed"
   mk_rd; mk_q "$ALLOW"; change_deps
@@ -378,13 +408,13 @@ t "a partial read with a violation is still not covered, and the violation is pr
   expect_out "violation: copyleft@1.0.0"
   expect_out "; read node: 1 violation(s) among 1 component(s)"
 
-t "Bun beside Node: Bun is named not covered, whatever Node reads; without bun.lock the same repo passes"
+t "Bun's binary lockfile beside Node: bun-lockb is named not covered, whatever Node reads; without bun.lockb the same repo passes"
   mk_r; mk_q "$ALLOW"
-  printf 'lock\n' > "$R/bun.lock"
+  printf 'lock\n' > "$R/bun.lockb"
   sbom "$(comp left-pad "$(lid MIT)")"
   run_scan
   expect_exit 2
-  expect_last "licence: not covered — bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock); read node: 0 violation(s) among 1 component(s)"
+  expect_last "licence: not covered — bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb); read node: 0 violation(s) among 1 component(s)"
   mk_r; mk_q "$ALLOW"; change_deps
   sbom "$(comp left-pad "$(lid MIT)")"
   run_scan
@@ -622,14 +652,14 @@ t "every dependency file removed: nothing is left to read, not covered"
 
 t "--sources lists every SBOM by name, needs no quality.md and no change"
   mk_rd
-  printf 'lock\n' > "$R/bun.lock"; git -C "$R" add -A; git -C "$R" commit -qm bun
+  printf 'lock\n' > "$R/bun.lockb"; git -C "$R" add -A; git -C "$R" commit -qm bun
   run_cmd bash "$SCAN" --sources "$R"
   expect_exit 0
   expect_out "build: node . — node.cdx.json
 build: dotnet src/Api/Api.csproj — dotnet/src/Api/Api.csproj.cdx.json
-cannot build: bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock)"
+cannot build: bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb)"
 
-t "the table: a row with no ecosystem id is refused, and Bun's reason is read from its Tool column"
+t "the table: a row with no ecosystem id is refused, and the binary lockfile's reason is read from its Tool column"
   T2="$TEST_TMP/sbom-init-$RANDOM.md"
   sed 's/| Node (`node`) |/| Node |/' "$REPO_ROOT/context/ignite/sbom-init.md" > "$T2"
   OUTPUT=$(bash -c '. "$1"; licence_table_load "$2" && echo loaded || echo "refused: $LIC_ERR"' _ "$REPO_ROOT/scripts/lib/licence.sh" "$T2" 2>&1)
@@ -638,7 +668,76 @@ t "the table: a row with no ecosystem id is refused, and Bun's reason is read fr
   expect_out "node=
 python="
   expect_out "dotnet=
-bun=no tool builds a CycloneDX SBOM from Bun's lockfile"
+bun=
+bun-lockb=cdxgen does not parse Bun's binary lockfile"
+
+# --- Bun: cdxgen's SBOM of bun.lock (docs/quality-programme-design.md § 66) --------------
+# tests/fixtures/bun-cdxgen/bom.cdx.json is what `@cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6`
+# printed for that folder's package.json and bun.lock (FETCH_LICENSE=true, a folder with no
+# node_modules), recorded once; its only edit is the path in its SrcFile properties. These cases
+# never run cdxgen and never touch the network.
+BUNFX="$REPO_ROOT/tests/fixtures/bun-cdxgen"
+
+# mk_bun -- R, a repo whose package.json and bun.lock are the fixture's, committed, with a
+# dependency change pending (bun.lock rewritten) and the recorded SBOM where the verifier writes it.
+mk_bun() {
+  R=$(mk_repo)
+  printf '.sparkle/.local/\n' > "$R/.gitignore"
+  cp "$BUNFX/package.json" "$BUNFX/bun.lock" "$R/"
+  git -C "$R" add -A && git -C "$R" commit -qm deps
+  printf '\n' >> "$R/bun.lock"
+  mkdir -p "$R/$SBOM_DIR"
+  cp "$BUNFX/bom.cdx.json" "$R/$SBOM_DIR/bun.cdx.json"
+}
+
+t "Bun: the table's Bun row runs a pinned cdxgen (an exact version) with licences fetched and the bun type named"
+  OUTPUT=$(grep -a '^| `bun.lock` |' "$REPO_ROOT/context/ignite/sbom-init.md" | tr -d '\r')
+  expect_out "FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@"
+  expect_out " -t bun "
+  printf '%s\n' "$OUTPUT" | grep -qE 'cdxgen@[0-9]+\.[0-9]+\.[0-9]+ ' && _ok || _no "an exact cdxgen version" "$OUTPUT"
+
+t "Bun: cdxgen's recorded SBOM is read; every locked package is a component, the nested one too, and a licence off the allow-list is named"
+  mk_bun; mk_q "$ALLOW"
+  run_scan
+  expect_exit 1
+  expect_out "violation: left-pad@1.3.0 — WTFPL is not on the allow-list"
+  expect_out "read: bun — 1 violation(s) among 5 component(s), from 1 SBOM(s)"
+  expect_last "licence: 1 violation(s) among 5 component(s) — read: bun"
+
+t "Bun: the recorded SBOM lists exactly the packages bun.lock locks, at its locked versions (the fixture is what the test says it is)"
+  want=$(grep -a -oE '^    "[^"]+": \["[^"]+"' "$BUNFX/bun.lock" | sed -E 's/^    "[^"]+": \["//; s/"$//' | LC_ALL=C sort)
+  got=$(jq -r '.components[] | .name + "@" + .version' "$BUNFX/bom.cdx.json" | tr -d '\r' | LC_ALL=C sort)
+  [ "$got" = "$want" ] && _ok || _no "SBOM components = bun.lock packages" "lock: $want
+sbom: $got"
+  [ "$(jq -r '[.components[] | select((.purl // "") == "")] | length' "$BUNFX/bom.cdx.json")" = 0 ] && _ok || _no "every component has a purl" ""
+
+t "Bun: allowing the licence clears it; the same SBOM with WTFPL allowed is a pass"
+  mk_bun; mk_q "$ALLOW, WTFPL"
+  run_scan
+  expect_exit 0
+  expect_last "licence: 0 violation(s) among 5 component(s) — read: bun"
+
+t "Bun: an SBOM cdxgen built without FETCH_LICENSE carries no licences, and every component is a violation (fail closed)"
+  mk_bun; mk_q "$ALLOW, WTFPL"
+  jq 'del(.components[].licenses)' "$BUNFX/bom.cdx.json" > "$R/$SBOM_DIR/bun.cdx.json"
+  run_scan
+  expect_exit 1
+  expect_out "violation: chalk@5.3.0 — no licence data"
+  expect_last "licence: 5 violation(s) among 5 component(s) — read: bun"
+
+t "Bun: the SBOM is missing, so the reading is not covered, and the folder's package.json is not asked for a Node SBOM instead"
+  mk_bun; mk_q "$ALLOW"
+  rm "$R/$SBOM_DIR/bun.cdx.json"
+  run_scan
+  expect_exit 2
+  expect_last "licence: not covered — bun: no SBOM at $SBOM_DIR/bun.cdx.json"
+
+t "Bun: an SBOM built before the lockfile changed is stale"
+  mk_bun; mk_q "$ALLOW"
+  touch -d '2000-01-01' "$R/$SBOM_DIR/bun.cdx.json"
+  run_scan
+  expect_exit 2
+  expect_out "bun: the SBOM at $SBOM_DIR/bun.cdx.json is older than bun.lock, so it was not built after the change"
 
 # --- not covered: never a pass ---------------------------------------------------------
 
@@ -923,13 +1022,13 @@ t "evidence: off by default, an unmodified project gets no licence line"
   expect_exit 0
   [ -z "$LC" ] && _ok || _no "no licence-compliance line" "$LC"
 
-t "evidence: Bun beside Node names Bun and what was read"
+t "evidence: Bun's binary lockfile beside Node names it and what was read"
   mk_r; mk_q "$ALLOW"; mk_task
-  printf 'lock\n' > "$R/bun.lock"
+  printf 'lock\n' > "$R/bun.lockb"
   sbom "$(comp left-pad "$(lid MIT)")"
   run_qe
   expect_exit 0
-  expect_lc "  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — bun: no tool builds a CycloneDX SBOM from Bun's lockfile (bun.lock); read node: 0 violation(s) among 1 component(s)"
+  expect_lc "  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb); read node: 0 violation(s) among 1 component(s)"
 
 t "evidence: a full read of two ecosystems carries both on the checker field, and --render reads the line (§ 50)"
   mk_rd; mk_q "$ALLOW"; change_deps; mk_task

@@ -142,6 +142,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.27.0] - 2026-11-08
+
+A Bun project's licences are now read. cdxgen builds a CycloneDX SBOM straight from `bun.lock`, with
+no install, so licence-compliance no longer reads `not covered` for every repo that holds one.
+`bun.lockb`, Bun's old binary lockfile, is still not covered.
+
+### Added
+
+- **cdxgen reads `bun.lock`.** `context/ignite/sbom-init.md`'s Bun row now has a tool: `@cyclonedx/cdxgen`
+  pinned at 12.9.1, run through `npx` as `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o sbom.cdx.json .`
+  (it needs the network for licences; without them every component reads "no licence data"). A
+  spike on a Bun project found every package in `bun.lock`, nested ones included, at its locked
+  version, with a purl and an SPDX licence, valid against CycloneDX 1.6, and still correct when only
+  `bun.lock` is edited. `docs/quality-programme-design.md` § 66 has the commands and results and reverses
+  § 40 D2 and § 43 D2. A new row, `bun-lockb`, keeps the binary lockfile not covered.
+  `tests/fixtures/bun-cdxgen/` is a recorded run; no test runs cdxgen. `tests/mutants/bun-cdxgen.tsv`.
+  ROADMAP.md Phase 87, Wave 4.
+
+### Changed
+
+- **A folder at or below a `bun.lock` gets no Node SBOM.** `npm sbom` reads `node_modules`, and
+  stops with `ESBOMPROBLEMS` when there are none, so a Bun repo's Node SBOM could not be built before
+  an install. `scripts/licence-scan.sh --sources` and `--needs-sbom` list `build: bun <folder>` for it instead.
+
 ## [19.26.0] - 2026-11-08
 
 Six pieces of work in one release, finishing ROADMAP.md Phase 93 and most of Phase 87 Wave 4. When a
