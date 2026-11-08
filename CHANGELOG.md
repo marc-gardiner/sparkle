@@ -144,9 +144,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [19.26.0] - 2026-11-08
 
-`/sparkle:roadmap view <version>` and `version release` now end with a release rollup: one table
-of how that version's closed tasks fared on each quality dimension, so a release shows which
-dimensions were missed and by which tasks instead of leaving them in forty task files.
+Six pieces of work in one release, finishing ROADMAP.md Phase 93 and most of Phase 87 Wave 4. When a
+task's pull request has a failing check, `/sparkle:go` now offers a repair through Step 7's existing
+fix loop, capped at three attempts and stopped up front when the failure is outside the repo
+(`/sparkle:task <slug> --ci-repair`). A project that keeps a `.sparkle/mutation.md` gets a weekly
+mutation sweep of one suspect module, with StrykerJS, Stryker.NET or mutmut; its report is a CI
+artifact and it never blocks. The sparkle profile now lists its gaps cheapest to close first;
+`/sparkle:roadmap` prints a release rollup of each version's closed tasks per dimension; and a
+"covers X.Y.Z" stamp in a project's docs must match the version the project is at. The AI-specific
+family's standards were checked against their own pages, and Marc accepted the resulting plan.
+Design record §§ 58-63.
 
 ### Added
 
@@ -159,15 +166,6 @@ dimensions were missed and by which tasks instead of leaving them in forty task 
   stores nothing, no override. Separate from Phase 29's structural report.
   `tests/scripts/release-rollup.test.sh`; `tests/mutants/release-rollup.tsv`. Design record § 60.
 
-### Changed
-
-- `commands/roadmap.md`: `view <version>` prints the rollup under the version, and
-  `version release` prints it after the display. No new command. The ROADMAP.md item keeps the
-  gap ordering and Core Web Vitals.
-A project's docs that say they cover a version are now held to the version the project is at. If a README says `Covers v1.9.0` and the manifest says 2.0.0, documentation-accuracy counts it, the same way it counts a broken link.
-
-### Added
-
 - **`scripts/doc-accuracy.sh` reads version stamps** (ROADMAP.md Phase 87 Wave 4;
   docs/quality-programme-design.md § 61). A stamp is the word `Covers`, up to two words, then
   `x.y.z` (`**Covers:** v1.2.3`, `Covers release 1.2.3`). It must equal the nearest manifest's
@@ -176,14 +174,6 @@ A project's docs that say they cover a version are now held to the version the p
   version to judge it by makes the whole reading `not covered`, never a pass. A changelog's version
   headings, "since 1.2.3", ranges and four-part numbers are not stamps. Tests in
   `tests/scripts/doc-accuracy.test.sh`; `tests/mutants/doc-stamp.tsv`.
-When a task's pull request has a failing check, `/sparkle:go` now offers to repair it:
-`/sparkle:task <slug> --ci-repair` reads the failing check's log, investigates it as Step 7's fix
-loop does (root cause first), commits one fix and pushes it normally, then stops. It tries up to
-three times per pull request, counted from the commits in git, and it stops and tells you what to do
-when the failure is outside the repository, the cap is spent, or the fix would be destructive.
-Design record § 58.
-
-### Added
 
 - **`context/ci-repair.md`**, the one procedure for the repair, and `/sparkle:task --ci-repair`,
   which runs it for a spec or a no-spec task. `commands/go.md` prints `repair: /sparkle:task <slug>
@@ -201,19 +191,6 @@ Design record § 58.
 - **`investigation-guard.sh` I9 ceiling for `Trigger: CI repair ...`**: 3 fixes, counted apart from
   Step 7's and Step 8's.
 
-### Changed
-
-- ROADMAP.md Phase 93 is done; Phase 43 (the spend circuit breaker) now says CI repair attempts go
-  in its ledger when it is built. Until then they are counted in git and not against a budget.
-The sparkle profile now ends with a list of its gaps, cheapest to close first: every chosen
-dimension below its target or with no fresh reading, ordered by the kind of work closing it
-takes, not by how far below target it is. A reading that only needs its checker run again comes
-first, then findings a count names (fewest first), then a ratio to raise, then a dimension
-nothing can read yet. It shows wherever the profile does, in the trust package and in
-`/sparkle:go status`; `--verdict` is unchanged. ROADMAP.md Phase 87 Wave 4; design record § 63.
-
-### Added
-
 - **Gaps, cheapest to close first.** `scripts/quality-profile.sh` gives each chosen dimension
   that is `below` or `hollow` (advise ones too; "did not apply lately" is not a gap) a cost to
   close, worked out from data the profile already has, with no model and no guess at effort:
@@ -227,19 +204,6 @@ nothing can read yet. It shows wherever the profile does, in the trust package a
   number, and no cost is summed. `tests/scripts/quality-profile.test.sh` G0-G14: a case per
   rung and per tie-break, met and not-applied controls, and controls that `--verdict` keeps its
   exit and its registry order; `tests/mutants/gaps-by-cost.tsv`.
-
-### Changed
-
-- **`scripts/quality-profile-svg.sh` accepts the gap rows**, checks their shape (8 fields, mode,
-  state below or hollow, cost, distance) and draws nothing from them: the pictures keep
-  registry order. `tests/scripts/quality-profile-svg.test.sh` G1-G2.
-A project can now have its tests attacked once a week: keep a `.sparkle/mutation.md` and the
-generated weekly workflow mutation-tests one suspect module (the one with the most `fix:` commits
-in the last 28 days), with StrykerJS, Stryker.NET or mutmut. It never blocks anything. Its score
-lands on the sparkle-readings branch as a trend per run and per module, and each run's report,
-with every surviving mutant, is kept as a CI artifact, never in the repo.
-
-### Added
 
 - **`scripts/mutation-sweep.sh`, the weekly mutation sweep** (ROADMAP.md Phase 87 Wave 4, was
   Phase 25; docs/quality-programme-design.md § 59). It picks the suspect module from git alone,
@@ -258,6 +222,17 @@ with every surviving mutant, is kept as a CI artifact, never in the repo.
   record and issue steps. QC1 and QC11 hold it as they hold the other scheduled steps.
 
 ### Changed
+
+- `commands/roadmap.md`: `view <version>` prints the rollup under the version, and
+  `version release` prints it after the display. No new command. The ROADMAP.md item keeps the
+  gap ordering and Core Web Vitals.
+
+- ROADMAP.md Phase 93 is done; Phase 43 (the spend circuit breaker) now says CI repair attempts go
+  in its ledger when it is built. Until then they are counted in git and not against a budget.
+
+- **`scripts/quality-profile-svg.sh` accepts the gap rows**, checks their shape (8 fields, mode,
+  state below or hollow, cost, distance) and draws nothing from them: the pictures keep
+  registry order. `tests/scripts/quality-profile-svg.test.sh` G1-G2.
 
 - `context/quality-registry.yaml`: test-effectiveness's comment says where the sweep's weekly
   cadence lives. Its checker, cadence and target are unchanged.
