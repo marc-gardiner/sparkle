@@ -150,7 +150,8 @@ LCP, INP and CLS at the 75th percentile against web.dev's "good" thresholds, the
 the lines, and the verify capture writes the reading onto the task's latency evidence lines. A
 UI phase's latency line now reads `pending` at build Step 10 instead of `skipped`, until the walk
 fills it. No live walk has been run yet: the tests use recorded walker files only. Design record
-§ 69.
+§ 69. And `docs/quality-in-plain-words.md` explains the whole quality programme for a developer
+who has never seen Sparkle.
 
 ### Added
 
@@ -178,6 +179,11 @@ fills it. No live walk has been run yet: the tests use recorded walker files onl
   `## Core Web Vitals` section. They are a reading, not findings: the result does not change.
 - `tests/scripts/web-vitals.test.sh`, recorded walker files in `tests/fixtures/web-vitals/` (made
   by running the real snippet under a mocked browser), and `tests/mutants/web-vitals.tsv`.
+
+- **`docs/quality-in-plain-words.md`**, the quality programme in plain words: what a dimension is,
+  the four modes, how a reading is proven and what `not covered` means, where readings come from,
+  the profile, verdict and gaps, and what is deliberately not measured, each part linked to its
+  section of the design record. `README.md`'s "New here?" list links it.
 
 ### Changed
 
