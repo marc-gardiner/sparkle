@@ -142,6 +142,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.26.0] - 2026-11-08
+
+A project's docs that say they cover a version are now held to the version the project is at. If a README says `Covers v1.9.0` and the manifest says 2.0.0, documentation-accuracy counts it, the same way it counts a broken link.
+
+### Added
+
+- **`scripts/doc-accuracy.sh` reads version stamps** (ROADMAP.md Phase 87 Wave 4;
+  docs/quality-programme-design.md § 61). A stamp is the word `Covers`, up to two words, then
+  `x.y.z` (`**Covers:** v1.2.3`, `Covers release 1.2.3`). It must equal the nearest manifest's
+  version (`package.json`, `pyproject.toml`, a `*.csproj` or `Directory.Build.props` `<Version>`),
+  or, with no manifest, the newest `v<x.y.z>` tag. Older and newer both count. A stamp with no
+  version to judge it by makes the whole reading `not covered`, never a pass. A changelog's version
+  headings, "since 1.2.3", ranges and four-part numbers are not stamps. Tests in
+  `tests/scripts/doc-accuracy.test.sh`; `tests/mutants/doc-stamp.tsv`.
+
 ## [19.25.0] - 2026-11-08
 
 Five pieces of work in one release. Agent rules now reach the TDD and standards agents the way
