@@ -1,0 +1,14 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/release-rollup.sh (Wave 4, design record § 60).
+open-task-counted	scripts/release-rollup.sh	if [ -n "${CLOSEOUT[$s]+x}" ]; then CLOSED	if true; then CLOSED	tests/scripts/release-rollup
+earlier-phase-wins	scripts/release-rollup.sh	[ "$k" -ge "${KEY[$s:$id]}" ]	[ "$k" -lt "${KEY[$s:$id]}" ]	tests/scripts/release-rollup
+pass-and-fail-swapped	scripts/release-rollup.sh	if [ "${RES[$s:$id]}" = pass ]; then met	if [ "${RES[$s:$id]}" != pass ]; then met	tests/scripts/release-rollup
+no-evidence-counted-as-skipped	scripts/release-rollup.sh	else ne=$((ne + 1)); fi	else skp=$((skp + 1)); fi	tests/scripts/release-rollup
+skipped-counted-as-not-covered	scripts/release-rollup.sh	then skp=$((skp + 1))	then nc=$((nc + 1))	tests/scripts/release-rollup
+rows-unsorted	scripts/release-rollup.sh	"${!DIMS[@]}" | sort)	"${!DIMS[@]}")	tests/scripts/release-rollup
+reads-working-tree	scripts/release-rollup.sh	git show "$CID:.sparkle/tasks/$s.md" > "$f"	cat ".sparkle/tasks/$s.md" > "$f"	tests/scripts/release-rollup
+no-evidence-task-not-named	scripts/release-rollup.sh	[ "$any" = 1 ] || NOEV+=("$s")	[ "$any" = 1 ] || :	tests/scripts/release-rollup
+evidence-check-skipped	scripts/release-rollup.sh	out=$(bash "$EVID" --render "$f" 2>&1 < /dev/null) || {	out=$(true) || {	tests/scripts/release-rollup
+missing-feature-ignored	scripts/release-rollup.sh	|| fail ".sparkle/roadmap/$feat.md is listed by $VERSION but is not on $REF"	|| continue	tests/scripts/release-rollup
+override-flag-accepted	scripts/release-rollup.sh	-*) die "unknown flag	--force) shift ;; -*) die "unknown flag	tests/scripts/release-rollup
+na-dimension-not-listed	scripts/release-rollup.sh	"n/a — "*) printf 'n/a for this project	"n/b — "*) printf 'n/a for this project	tests/scripts/release-rollup
+missed-by-not-named	scripts/release-rollup.sh	else mis=$((mis + 1)); who+=("$s"); fi	else mis=$((mis + 1)); fi	tests/scripts/release-rollup
