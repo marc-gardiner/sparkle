@@ -607,7 +607,6 @@ against.
       reflection mentions it. `commands/close.md` § Extract Learnings still adds 1 when the model judges a lesson
       "confirms an existing rule", and § Promote Validated Rules promotes at 3. Needs Phase 56's rule log (which
       rules went to which task) and a real project's history (Phase 15).
-- [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/close.md` § Rule extraction runs it *after* the rules are written).
 
 The cheapest reality is what the system already generates and discards. Ranked:
 
