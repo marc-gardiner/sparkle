@@ -322,6 +322,24 @@ starts a fix loop. Step 10's evidence lines run the same scripts again
 both lines at Step 12; a Spectral error or a breaking change in an enforced dimension reads
 `fail` there.
 
+#### Step 7.4e: Evals (report-only)
+
+A project that turns `output-accuracy-evals` or `grounding` on (enforce or advise in
+`quality.md`) has its eval suite read here (`docs/quality-programme-design.md` §§ 62 and 64).
+The verifier gets the same materialized `quality.md` and task file as Step 7.4c, and after build
+and lint runs `scripts/eval-run.sh`, which decides everything: whether either dimension is on,
+whether the phase is LLM work (`scripts/llm-surface.sh`), the command (`technology.md` §
+Development Commands § Evals), and the run itself, from the checkout root with stdin closed and
+a 600-second timeout. The command prints one `pass|fail <case-id> [<tag>...] [<key>=<value>...]`
+line per case. The script keeps the lines, for HEAD, in
+`<git common dir>/sparkle-reports/<slug>/evals.txt`, and the verifier returns its `evals:` line:
+the share of cases that passed, and of the cases tagged `grounding`. **It is report-only**: it
+never changes the verdict and starts no fix loop. Step 10's evidence lines recompute each ratio
+from that record (`scripts/quality-evidence.sh`); a malformed line, no lines, no command, the
+timeout, or a non-zero exit with no lines is `not covered — <why>` there, never a pass. The run
+calls the project's model, so it needs the project's API key where Step 7 runs. Show the human
+the line at Step 12.
+
 #### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
 
 **For user-facing features (a task that keeps spec)**, verify that acceptance criteria from the user journey document actually pass.
@@ -405,6 +423,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | SBOM | any | Report-only (Step 7.4b); read at Step 10 |
 | Latency | any | Report-only (Step 7.4c); read at Step 10 |
 | API lint, breaking changes | any | Report-only (Step 7.4d); run again at Step 10 |
+| Evals | any | Report-only (Step 7.4e); read at Step 10 |
 | Coverage | any | Report-only here; Step 10's evidence line (Step 7.1) |
 | Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 

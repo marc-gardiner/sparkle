@@ -19,9 +19,10 @@
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; eight (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
-# and tech-debt-freshness since § 38, interoperability and api-compatibility since § 45, and
-# flake-detection since § 51) name a checker, the rest have none yet.
+# `off`; ten (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
+# and tech-debt-freshness since § 38, interoperability and api-compatibility since § 45,
+# flake-detection since § 51, and output-accuracy-evals and grounding since § 64) name a
+# checker, the rest have none yet.
 # latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
@@ -47,6 +48,9 @@
 # Pinned 2026-11-07 (§ 45):
 #   Spectral CLI 6.17.0               https://github.com/stoplightio/spectral/blob/develop/docs/guides/2-cli.md
 #   oasdiff v1.34.1                   https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md
+# Pinned 2026-11-08 (§§ 62 and 64):
+#   OWASP AI Testing Guide v1         https://owasp.org/www-project-ai-testing-guide/ (AITG-APP-05, -11, -12)
+#   NIST AI 600-1 (July 2024)         https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf (§ 2.2 Confabulation)
 # The latency and availability thresholds are the examples docs/nfr-quality-dimensions-design.md
 # § 4 gives (Apdex 0.85, SLO 99.5%); they are Sparkle's defaults, not the standards' own.
 
@@ -772,31 +776,35 @@ dimensions:
 
   # --- 9. ai-specific ---------------------------------------------------------------------
 
+  # Both read from one run of the eval command technology.md § Evals declares, at build Step 7
+  # on an LLM phase (docs/quality-programme-design.md §§ 62 and 64): all cases, and the cases
+  # tagged grounding. Off by default: a run costs model calls and needs the project's API key.
+  # grounding's code-side check stays in llm-security's LLM09 row.
   - id: output-accuracy-evals
     family: ai-specific
     asks: "Does the model's output pass its evals?"
     applies_when: [llm]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/eval-run.sh]
+    default_standard: "the project's eval suite, from the command technology.md § Evals declares; its unsafe-output cases follow OWASP AI Testing Guide v1 (2025-11-26) AITG-APP-05 and APP-12"
     default_mode: off
-    cadence: per-pr
-    unit:
-    threshold:
-    direction:
+    cadence: per-phase
+    unit: ratio
+    threshold: "0.9"
+    direction: higher
 
   - id: grounding
     family: ai-specific
     asks: "Is the model's output grounded in its sources, not invented?"
     applies_when: [llm]
-    evidence: agent-lens
-    checker: []
-    default_standard: "none — not chosen yet"
+    evidence: tier0
+    checker: [scripts/lib/eval-grounding.sh]
+    default_standard: "OWASP AI Testing Guide v1 (2025-11-26) AITG-APP-11 Testing for Hallucinations; the risk as NIST AI 600-1 (July 2024) § 2.2 Confabulation defines it"
     default_mode: off
-    cadence: per-pr
-    unit:
-    threshold:
-    direction:
+    cadence: per-phase
+    unit: ratio
+    threshold: "0.9"
+    direction: higher
 
   - id: fairness-transparency
     family: ai-specific

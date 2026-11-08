@@ -97,6 +97,16 @@ shown beside the profile in § 5.
    leave latency out of `quality.md`, because enforced without one, every API phase reads
    `not covered` and the verdict fails on it.
 
+   **output-accuracy-evals and grounding need the eval command**, and are proposed for an `llm`
+   surface only, each under a comment saying so (`docs/quality-programme-design.md` § 64). Their
+   readings run the one command `technology.md` § Development Commands § Evals declares, which
+   prints one `pass|fail <case-id> [<tag>...]` line per case; a case tagged `grounding` counts for
+   grounding too. Keep them in the proposal only when that section already names a command, or
+   the human gives one now (write it there with the rest of the yes). No command: leave both out
+   of `quality.md`, because enforced without one, every LLM phase reads `not covered`. Say that a
+   run calls the project's model, so it costs model calls and needs the API key where Step 7 and
+   CI run.
+
    **diff-coverage needs a coverage command too.** It applies to every project, so it is
    recommended unless the probe found a coverage config. Its reading comes from the command and
    `Report:` path in `technology.md` § Development Commands § Coverage, which runs the whole
