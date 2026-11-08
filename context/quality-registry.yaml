@@ -35,6 +35,7 @@
 # Pinned standards, checked 2026-11-03:
 #   OWASP ASVS 5.0.0                  https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release (as agents/build-standards-agent.md cites it)
 #   WCAG 2.2 AA                       https://www.w3.org/TR/WCAG22/ (also context/wcag-criteria.md)
+#   OWASP Top 10:2025                 https://top10.owasp.org/2025/ (checked 2026-11-08, § 68)
 #   OWASP API Security Top 10 2023    https://api-security.owasp.org/editions/2023/en/0x11-t10
 #   OWASP Top 10 for LLM Apps 2025    https://genai.owasp.org/llm-top-10/
 #   Apdex Technical Specification 1.1 https://en.wikipedia.org/wiki/Apdex (links the Apdex Alliance spec, V11)
@@ -280,7 +281,7 @@ dimensions:
     applies_when: [always]
     evidence: agent-lens
     checker: [agents/build-standards-agent.md, context/lenses/code-security.md, hooks/secrets-scan-guard.sh]
-    default_standard: "OWASP ASVS 5.0.0, Level 1; Level 2 for auth, payment or personal-data work"
+    default_standard: "OWASP ASVS 5.0.0, Level 1; Level 2 for auth, payment or personal-data work; and OWASP Top 10:2025"
     default_mode: enforce
     cadence: per-phase
     unit: count
