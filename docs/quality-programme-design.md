@@ -5558,9 +5558,12 @@ Further calls:
 - **No new report line.** A finding quotes the Top 10 id in its text; the report template, the
   `Lens results:` value and `standards-report-check.sh` are unchanged.
 
-**Left open.** No step in Sparkle asks for a threat model, so A06 stays "not checked". Whether the
-design task (`/sparkle:design`) or the spec task should ask for one is Marc's decision;
-ROADMAP.md carries it as one line under Wave 4.
+**Marc chose 2026-11-08: no threat-model step.** No step in Sparkle asks for a threat model, and
+none is added: A06 stays "not checked", with its reason in the table. A step that asks every
+security-relevant task for a threat model adds a question a human has to answer well, and
+Sparkle favours less surface. The two options set aside were abuse-case acceptance criteria
+written by the spec writer, and a short threat model written by `/sparkle:design`'s
+architecture agent. Reopen if a project needs either.
 
 **Tested.** `tests/quality/web-top10-rows.test.sh`: the five-cell shape; for each of the ten, its
 row, its link to its own category page, every cell filled, a verdict from the set; every `API`
