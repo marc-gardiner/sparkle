@@ -1,0 +1,338 @@
+# Sparkle's Quality Programme, in Plain Words
+
+How Sparkle decides whether work is good, and how it proves it. Written for a developer who
+has never seen Sparkle. If this page and the design record ever disagree, the design record is
+right; open an issue against this page.
+
+**Not this document:**
+- **The task lifecycle and the plugin's parts** -> [`docs/technical-guide.md`](technical-guide.md).
+- **Every decision, with its reasons** -> [`docs/quality-programme-design.md`](quality-programme-design.md).
+  Each section below names the part of that record behind it.
+- **The standard Sparkle's own code is held to** -> [`docs/guiding-principles.md`](guiding-principles.md).
+
+The programme is about craft. It asks whether the work is right, safe and easy to change, not
+how much got done.
+
+---
+
+## 1. What a quality dimension is
+
+A **quality dimension** is one question about a piece of work. "Does the code do what its
+acceptance criteria say?" is one. "Do the docs name files that exist?" is another.
+
+Sparkle knows 53 of them, in nine families. All 53 sit in one file, `context/quality-registry.yaml`.
+Each entry says what the dimension asks, what checks it, what it is measured in, and what a
+project gets by default.
+
+| Family | Dimensions |
+|---|---|
+| `behaves-correctly` | 6 |
+| `performs-and-scales` | 4 |
+| `stays-up` | 5 |
+| `protects-people-and-data` | 8 |
+| `usable-by-people` | 6 |
+| `fits-surroundings` | 4 |
+| `easy-to-change` | 8 |
+| `evidence-quality` | 8 |
+| `ai-specific` | 4 |
+
+Why 53, and why nine:
+
+- **The list is closed.** A project can only name an id the registry has. A typo is an error, not
+  a new dimension.
+- **It started as 52.** One entry, data integrity and migrations, split in two. The result is 53 ids.
+- **Seven families follow ISO/IEC 25010:2023 loosely.** The last two are Sparkle's own, because
+  the standard has no place for them: the quality of the *evidence* (did the tests prove
+  anything, did every step run), and the AI-specific dimensions.
+- **Nine is a fixed shape.** The profile (section 5) always shows nine families, so it keeps its
+  shape when a project changes its choices.
+
+Each dimension also says *how* it is checked. There are three kinds:
+
+| Kind | Who decides | How many |
+|---|---|---|
+| a script | A script or a test run, pass or fail | 24 |
+| a lens | An agent reads the change against a written checklist | 19 |
+| a person | A named person signs off, with a linked artefact | 10 |
+
+29 dimensions have a checker today. 24 do not. They are legal ids, so a project can set them
+`off` or `n/a`, but nothing reads them yet.
+
+Design record: [§ 2](quality-programme-design.md#2-the-dimension-list),
+[§ 3](quality-programme-design.md#3-the-registry-entry).
+
+---
+
+## 2. Choosing: `enforce`, `advise`, `off`, `n/a`
+
+A project picks its own in an optional file, `.sparkle/quality.md`. One entry per dimension it
+has a view on:
+
+| Mode | What it means |
+|---|---|
+| `enforce` | Checked. A failure blocks. |
+| `advise` | Checked and reported. **Never blocks.** |
+| `off` | Not checked. Shown as not covered. |
+| `n/a — <reason>` | Does not apply to this project. The reason is required, and the reviewer sees it. |
+
+Sparkle checks that file before anything reads it, and the check has no override flag. These are refused:
+
+- an id that is not in the registry;
+- `n/a` with no reason;
+- `enforce` on a dimension that has no checker. You cannot demand what nothing can measure;
+- `enforce` on a nightly or weekly dimension until the generated workflow that records it exists.
+
+**With no `quality.md`, nothing changes.** A project gets the registry's defaults, which are what
+the build already checked before the programme existed. I read them with
+`bash scripts/quality-topology-check.sh --effective` in an empty folder:
+
+```
+enforce  (14)  functional-correctness  functional-completeness  regression-safety
+               resource-use  fault-tolerance  observability  operability
+               code-security  api-security  llm-security  structure-drift
+               documentation-accuracy  test-effectiveness  process-integrity
+advise   (3)   readability-complexity  code-smells  naming-glossary
+off      (36)  everything else
+```
+
+`api-security` and `llm-security` only apply when the change touches an API or a model call. On
+any other change they read `skipped`, which is not a miss.
+
+`/sparkle:ignite` proposes a `quality.md` from what the project is: every dimension that is off
+by default, has a checker, and fits (a UI, an API, a model call, a data store, package
+dependencies). It writes the file only when you say yes. It leaves out what a config file already
+covers, such as a coverage config or Dependabot, because a config file is never a reading.
+
+One more rule: **a change is judged by the rules on the base branch.** A pull request cannot
+loosen its own bar by editing `quality.md`. The edit counts from the next pull request.
+
+Design record: [§ 5](quality-programme-design.md#5-87-d2-does-advise-ever-block-also-90-d3-91-d2),
+[§ 6](quality-programme-design.md#6-87-d3-who-may-set-na-and-who-may-attest-also-92-d3),
+[§ 26](quality-programme-design.md#26-the-baseline-what-a-project-already-covers-decided-2026-11-05-wave-3c),
+[§ 31](quality-programme-design.md#31-licence-compliance-read-from-the-sbom-decided-2026-11-06-wave-3a),
+[§ 42](quality-programme-design.md#42-a-change-is-judged-by-the-bases-quality-rules-bug-hunt-2026-11-07-19230).
+The file's shape is in `templates/quality-template.md`.
+
+---
+
+## 3. How a reading is proven
+
+**A script writes the reading. A model's say-so is not one.**
+
+For each dimension a project chose, after each build phase, `scripts/quality-evidence.sh` writes
+one *evidence line* into the task file:
+
+```
+dimension | mode | checker | measured | threshold | result
+```
+
+`result` is one of four things: `pass` or `fail` (the measured value against the threshold),
+`skipped — <reason>` (the dimension did not apply), or `not covered — <reason>`.
+
+**Not covered is its own answer.** If a reading cannot be made, it says so. It is never a pass.
+The script gives these as examples:
+
+- the flake check runs the test suite five times. A run that hangs, or a command the shell
+  cannot run, reads `not covered`. Five failures are not a flake either: they read 0, with a note
+  that the suite is red.
+- a licence reading with no fresh dependency list, or over a lockfile Sparkle cannot read (Bun's
+  binary `bun.lockb`), reads `not covered`.
+- an eval run that prints a line in the wrong shape, or none, reads `not covered`.
+- a checklist the agent was never sent reads `not covered — lens not delivered to the agent`.
+
+Where a script can count, a script counts. `naming-glossary` is the output of `glossary-lint.sh`.
+`readability-complexity` is `structure-scan.sh`'s count of changed files over the size limit.
+`documentation-accuracy` counts doc references that point at nothing.
+`licence-compliance`, `latency`, `diff-coverage` and the two eval dimensions are read from the
+output of a script, too. For naming and readability, the agent's own count was dropped as a reading
+once the script existed.
+
+**The lens dimensions are the honest exception.** There, an agent does the judging: it reads the
+diff against a written checklist. What a script proves is the shape around that judgment:
+
+1. The checklist was pasted into the agent's prompt, and a hook logged that it was.
+2. The agent's report agrees with itself (`standards-report-check.sh`). Each finding carries its
+   lens, and the counts match the findings.
+3. Only then does `quality-evidence.sh` read the value, and `commit-guard.sh` refuses the commit
+   if a lens was not sent.
+
+A model still decides whether the diff has a flaw. Sparkle can prove it was asked the right
+question and answered in a form that can be checked. It does not claim more.
+
+The ten dimensions that need a person (`solves-real-problem`, `safety`, `user-satisfaction`
+and seven more) have no checker at all. The profile shows them as having no attestation record.
+
+Design record: [§ 14](quality-programme-design.md#14-evidence-lines-decided-2026-11-04-wave-2-item-4),
+[§ 16](quality-programme-design.md#16-the-standards-agents-lenses-decided-2026-11-04-wave-2-item-6),
+[§ 20](quality-programme-design.md#20-the-lenses-are-pasted-and-the-paste-is-proven-decided-2026-11-05),
+[§ 51](quality-programme-design.md#51-flake-detection-nightly-decided-2026-11-08-wave-3a),
+[§ 64](quality-programme-design.md#64-the-eval-runner-roadmapmd-phase-87-wave-4-the-ai-specific-family-2026-11-08-19270).
+
+---
+
+## 4. Where readings come from
+
+A reading arrives one of three ways. They differ only in when they run.
+
+```mermaid
+flowchart LR
+    subgraph Phase["Per phase: /sparkle:build or /sparkle:task"]
+        S7["Step 7: tests, build, lint,<br/>and the scripts that need a run<br/>(latency, evals, diff coverage)"]
+        S8["Step 8: standards agent (lenses),<br/>adversarial verifier"]
+        S10["Step 10: quality-evidence.sh<br/>writes one line per dimension"]
+        S7 --> S10
+        S8 --> S10
+    end
+    S10 --> TL[("Trust Ledger<br/>in the task file,<br/>on the metadata branch")]
+
+    subgraph CI["In CI: generated workflows"]
+        PR["per-pr: project tests,<br/>plus the verdict job"]
+        SCH["nightly / weekly:<br/>dependency-audit, flake-scan,<br/>mutation sweep"]
+    end
+    SCH --> RB[("sparkle-readings branch<br/>readings/&lt;id&gt;.tsv")]
+    SCH -.->|"enforced and failing"| ISS["a GitHub issue,<br/>closed on the next pass"]
+
+    TL --> PROF["quality-profile.sh"]
+    RB --> PROF
+    PR --> PROF
+    PROF --> OUT["profile, gaps, verdict"]
+```
+
+**Per phase.** Each build phase runs its checks, then Step 10 writes the evidence lines into that
+phase's Trust Ledger, in the task file. A no-spec task writes them into its Quality Steps block.
+The task files live on the *metadata branch*, the branch that holds Sparkle's own records.
+
+One reading comes later. A phase that changes a web UI writes its `latency` line as `pending`,
+because the page has not been walked yet. `/sparkle:verify`'s browser walk then measures Core Web
+Vitals (LCP, INP and CLS) on each page, `scripts/web-vitals.sh` judges them, and the verify capture
+fills the pending line in with `quality-evidence.sh --web-vitals`
+(design record § 69). A phase that changes an API reads `latency` at Step 7, from Apdex.
+
+**On every pull request.** `scripts/quality-ci.sh` generates `sparkle-quality-per-pr.yml`. It runs
+the project's own test, build and lint commands, and a `sparkle-verdict` job that asks the
+question in section 5. `/sparkle:ignite` shows the file and writes it only on a yes.
+`/sparkle:doctor` reports when it has drifted from `quality.md`.
+
+**Nightly and weekly.** Some readings cannot come from a phase, because nobody is changing code
+when they are due. The generated nightly and weekly workflows run these scripts:
+
+- `dependency-audit.sh` reads `supply-chain` and `tech-debt-freshness`.
+- `flake-scan.sh` reads `flake-detection`.
+- `mutation-sweep.sh` mutation-tests one suspect module a week, the one with the most
+  `fix:` commits in the last 28 days. It runs only when the project keeps `.sparkle/mutation.md`, and its result is
+  always `advise`. It never blocks and never opens an issue.
+
+Each run then appends its lines to `readings/<id>.tsv` on `sparkle-readings`, a branch of its own
+that nothing merges. If an *enforced* dimension fails or cannot be read, a script opens one GitHub
+issue for it. A repeat failure comments on the same issue. A pass closes it.
+
+Design record: [§ 8](quality-programme-design.md#8-phase-90-the-generated-ci),
+[§ 17](quality-programme-design.md#17-the-generated-ci-first-part-decided-2026-11-05-wave-3b-item-1a),
+[§ 34](quality-programme-design.md#34-sparkle-on-the-ci-runner-and-the-verdict-step-decided-2026-11-06-wave-3c),
+[§ 46](quality-programme-design.md#46-scheduled-readings-get-a-home-decided-2026-11-07-wave-3b-item-1b),
+[§ 54](quality-programme-design.md#54-a-failed-scheduled-run-opens-an-issue-wave-3b-item-1d-2026-11-08-19250),
+[§ 59](quality-programme-design.md#59-the-weekly-mutation-sweep-roadmapmd-phase-87-wave-4-was-phase-25-2026-11-08-19260).
+
+---
+
+## 5. The profile, the verdict and the gaps
+
+`scripts/quality-profile.sh` reads all of the above from git and answers one question: **for each
+dimension the project chose, where does it stand?**
+
+For each chosen dimension (`enforce` or `advise`) it shows the latest reading, how far it is from
+the target, and whether the reading is still fresh. Each state means something exact:
+
+- **met**: the latest reading meets the target.
+- **below**: the latest reading misses it.
+- **hollow**: there is no fresh reading. Hollow counts as *not met*.
+- **not applied**: the dimension did not apply to the recent work, so it is not counted.
+
+A reading goes stale when the two most recent tasks after it recorded nothing for that dimension. A
+nightly reading goes stale after 2 days, a weekly one after 14. Release readings are hollow,
+because nothing records them yet. A skipped task is not a miss.
+
+The profile is shown to a human in two places. `/sparkle:close` puts it in the trust package, with
+the task being closed laid on top. `/sparkle:go status` shows it for the whole project.
+
+**The verdict** is the same data as a yes or no for CI: `quality-profile.sh --verdict`.
+
+- It exits 0 when every `enforce` dimension that applies is met and fresh.
+- It exits 1 otherwise, and names each dimension that is below or hollow.
+- `advise` is never counted.
+- With no reading anywhere it exits 0 and says `nothing measured yet — verdict not applied`. A
+  brand new project is not failed for having no history.
+
+**There is no overall score.** No total, no grade, no badge, and no "73 percent". A miss on
+`code-security` is not made up for by a pass on `latency`. The verdict lists dimensions, one by one.
+
+**Gaps are listed cheapest to close first.** The profile ends with the dimensions that are below
+or hollow, ordered by *the kind of work it takes to close them*, not by how far from target they are:
+
+```
+rerun  ->  fix  ->  raise  ->  build
+ |          |         |          |
+ |          |         |          nothing can read it yet: build the checker
+ |          |         below on a ratio (diff coverage, Apdex): raise a share
+ |          below on a count or a yes/no: fix the findings it names
+ hollow, and a checker exists: run it again
+```
+
+Inside a step: fewest findings first, then the one nearest its target, then id. No place in the
+order has a number, and no cost is added up. This is what a fresh project with the default topology
+prints (no task files yet), cut to its first lines:
+
+```
+GAPS, CHEAPEST TO CLOSE FIRST
+| Dimension     | Family                   | Mode    | State  | To close it        | ...
+| api-security  | protects-people-and-data | enforce | hollow | re-run its checker | ...
+| code-security | protects-people-and-data | enforce | hollow | re-run its checker | ...
+| code-smells   | easy-to-change           | advise  | hollow | re-run its checker | ...
+```
+
+The same machinery, kept apart, gives a **release rollup**. `/sparkle:roadmap` prints a table of a
+version's closed tasks: per dimension, how many met, missed, skipped, or had no evidence. It never
+blocks a release.
+
+Design record: [§ 9](quality-programme-design.md#9-phase-92-the-sparkle-profile),
+[§ 22](quality-programme-design.md#22-the-sparkle-profile-first-part-the-rows-decided-2026-11-05-wave-3c-item-1a),
+[§ 25](quality-programme-design.md#25-the-sparkle-verdict-decided-2026-11-05-wave-3c-item-2a),
+[§ 60](quality-programme-design.md#60-the-release-rollup-wave-4-2026-11-08-19260),
+[§ 63](quality-programme-design.md#63-gaps-ordered-by-cost-to-close-wave-4-2026-11-08-19260).
+
+---
+
+## 6. What is deliberately not measured
+
+Each of these was a decision, with a reason.
+
+| Not measured | Why |
+|---|---|
+| **An overall score or badge** | One number hides which dimension is weak, and lets a pass offset a miss. The programme rules it out ([§ 9](quality-programme-design.md#9-phase-92-the-sparkle-profile)). |
+| **A model's own count, where a script can count** | A model restating a number is not a reading. Naming and readability moved to scripts for this reason. |
+| **A config file as proof** | A coverage config or a Dependabot file shows intent, not a result. It is never a reading ([§ 26](quality-programme-design.md#26-the-baseline-what-a-project-already-covers-decided-2026-11-05-wave-3c)). |
+| **Anything `advise` covers, as a block** | `advise` reports and never blocks. To make it block, `enforce` it ([§ 5](quality-programme-design.md#5-87-d2-does-advise-ever-block-also-90-d3-91-d2)). |
+| **The ten person-judged dimensions** | They have no checker and no attestation record yet. They read as hollow. The record would show a name, and could not count or block anything ([§ 22](quality-programme-design.md#22-the-sparkle-profile-first-part-the-rows-decided-2026-11-05-wave-3c-item-1a)). |
+| **Release-cadence dimensions** | Nothing records a release reading yet, so these cannot be `enforce`d. |
+| **The mutation sweep as a gate** | It is a weekly trend on one module. Its line is always `advise` ([§ 59](quality-programme-design.md#59-the-weekly-mutation-sweep-roadmapmd-phase-87-wave-4-was-phase-25-2026-11-08-19260)). |
+| **Fairness, and model cost over time** | `fairness-transparency` is pinned to a standard and parked. `model-cost-drift` waits until the eval runner has run on a real project. Eval target is 0.9, not 1.0, because a model's answers vary between runs ([§ 62](quality-programme-design.md#62-the-ai-specific-family-design-pass-wave-4-2026-11-08-marc-accepted-all-nine-decisions)). |
+
+The 24 dimensions with no checker (those ten and fourteen more) are listed in the registry with an
+empty `checker`. They are not hidden. A project can set one to `advise`. It then shows as a gap,
+last in the order, because building the checker is the most work. A dimension left `off` is not in
+the profile at all.
+
+---
+
+## Reading this against the code
+
+Check this page against the code:
+
+```bash
+bash scripts/quality-topology-check.sh --effective   # the 53 rows, as a project with no quality.md gets them
+bash scripts/quality-topology-check.sh .sparkle/quality.md   # check your own choices
+bash scripts/quality-profile.sh --ref <metadata_branch> --as-of "$(date -u +%Y-%m-%d)"
+bash scripts/quality-profile.sh --ref <metadata_branch> --as-of "$(date -u +%Y-%m-%d)" --verdict
+```
+
+Run them from the project root. Each script's header comment says what it reads and when it refuses.

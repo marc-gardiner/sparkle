@@ -32,7 +32,8 @@
 #       to fill (licence-compliance's empty allow-list) fails QT9 until the human fills it.
 #       output-accuracy-evals and grounding (an `llm` surface) each carry a comment that they
 #       need the eval command technology.md § Evals declares (docs/quality-programme-design.md
-#       § 64): ignite leaves them out without one.
+#       § 64): ignite leaves them out without one. latency (a `ui` or `api` surface) carries one
+#       that an API phase needs the latency command and a UI phase the browser walk (§ 69).
 #   quality-topology-check.sh [--propose <surface>[,...]] --covered <probe-output-file | id=path[,id=path...]>
 #       What the project already covers outside Sparkle: templates/sparkle-probe.sh's
 #       `covered: <id> <path>` lines, read from a file that may hold the whole probe output, or
@@ -234,10 +235,9 @@ if [ "$PROPOSING" = 1 ]; then
     # cadence anything records a reading for today. technique-breadth has a checker but no unit;
     # accessibility is per-pr, and CI readings wait for Wave 3b item 1b. Either one, enforced,
     # would stay hollow and fail the verdict for every project that said yes.
-    # latency's checker reads an API's latency only; a UI's, Core Web Vitals, waits for Wave 4
-    # (§ 35). Proposed for a UI alone, it would read `not covered` on every phase.
-    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ] \
-       && { [ "$id" != latency ] || [[ ",$PROPOSE," == *",api,"* ]]; }; then
+    # latency reads both of its surfaces now: an API's Apdex at Step 7 (§ 35) and a UI's Core
+    # Web Vitals from /sparkle:verify's walk (§ 69), so it is proposed for either, like the rest.
+    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then
       printf '  # %s: recommended, because %s\n' "$id" "$fits"
       printf '  - id: %s\n    mode: enforce\n    standard: "%s"\n' "$id" "${REG_STANDARD[$id]}"
       # A standard that is still a blank to fill: QT9 refuses it until the human does.
@@ -247,6 +247,8 @@ if [ "$PROPOSING" = 1 ]; then
       # the second half of § 31's rule is ignite's, as latency's command is.
       case "$id" in output-accuracy-evals|grounding)
         printf '  #   only with the eval command in technology.md § Development Commands § Evals; leave it out without one, or every LLM phase reads not covered\n' ;;
+      latency)
+        printf '  #   an API phase needs the command in technology.md § Development Commands § Latency; a UI phase is read from /sparkle:verify'"'"'s browser walk (/sparkle:ignite e2e)\n' ;;
       esac
     else
       LATER+=("$id")

@@ -96,6 +96,22 @@ Checked against `ux-patterns.md` (hash `<commit-sha>`).
 
 ---
 
+## Core Web Vitals
+
+<!-- What scripts/web-vitals.sh printed over this run's walker files, pasted unchanged
+     (docs/quality-programme-design.md § 69): each metric's p75 against web.dev's "good"
+     threshold, then the share of the three that are good. A quality reading for `latency`,
+     not a finding: it never changes the Result. `n/a` in entry-point mode. -->
+
+```
+web-vitals: LCP p75 [ms] ms (good <= 2500 ms): [good | needs improvement | poor], [n] page load(s)
+web-vitals: INP p75 [ms] ms (good <= 200 ms): [...]
+web-vitals: CLS p75 [score] (good <= 0.1): [...]
+web-vitals: [1.00 | 0.66 | 0.33 | 0.00] — [g] of 3 Core Web Vitals good at p75, [N] page load(s) from [F] walker file(s)
+```
+
+---
+
 ## Next Action
 
 **If Blocker findings > 0**:

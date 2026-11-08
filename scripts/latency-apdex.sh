@@ -25,10 +25,12 @@
 # Whether the phase is latency work at all is decided here, from facts, never by a model:
 #   latency off or n/a        `latency: skipped — latency is <mode> in quality.md`
 #   scripts/api-surface.sh    yes: the command runs (Step 7) or its record is read (Step 10)
-#   a UI file changed         `skipped — ...`: a UI's latency is Core Web Vitals, which are
-#                             measured in Wave 4 (§ 11 D2), not by this command. Skipped, not
-#                             `not covered`, so a run of UI-only tasks does not make the last
-#                             API reading stale (§ 35, Marc's call)
+#   a UI file changed         `pending — ...`: a UI's latency is Core Web Vitals, which
+#                             /sparkle:verify's browser walk measures (§ 11 D2, § 69), not this
+#                             command. scripts/quality-evidence.sh writes the line `pending` and
+#                             its --web-vitals fills it from the walk; a task whose verify ran no
+#                             walk reads `skipped`, so a run of UI-only tasks with no journey
+#                             does not make the last API reading stale (§ 35, Marc's call)
 #   neither                   `skipped — the phase touches no API surface and no UI file`
 # The changed files are the ones changed since HEAD in <checkout>, tracked or untracked.
 #
@@ -45,11 +47,12 @@
 # The last line is the answer:
 #   latency: <0.00-1.00> [<T in s>][*] Apdex, T=<T>ms, <N> sample(s): <s> satisfied, <t> tolerating, <f> frustrated
 #   latency: skipped — <why>
+#   latency: pending — <why>         (a UI phase: read from /sparkle:verify's walk, § 69)
 #   latency: not covered — <why>     (no command declared, it failed, timed out, printed a line
 #                                     that is not a time, or printed none; no record for HEAD)
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
-# Exit 0 = a score, or skipped; 1 = not covered; 2 = usage/error.
+# Exit 0 = a score, skipped, or pending; 1 = not covered; 2 = usage/error.
 
 set -uo pipefail
 
@@ -113,7 +116,7 @@ case "$src" in
     for f in "${FILES[@]+"${FILES[@]}"}"; do
       case "$(printf '%s' "${f##*/}" | tr '[:upper:]' '[:lower:]')" in
         *.html|*.htm|*.css|*.scss|*.sass|*.less|*.jsx|*.tsx|*.vue|*.svelte|*.astro)
-          answer 0 "skipped — a UI file changed ($f) and no API surface did: a UI's latency is Core Web Vitals, measured in Wave 4" ;;
+          answer 0 "pending — a UI file changed ($f) and no API surface did: its Core Web Vitals are read from /sparkle:verify's browser walk (scripts/web-vitals.sh)" ;;
       esac
     done
     answer 0 "skipped — the phase touches no API surface and no UI file (${surf#api-surface: no — })" ;;

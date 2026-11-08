@@ -3508,8 +3508,6 @@ Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` caden
       19.26.0 (§ 61). Still to do: Phase 82's citation staleness check runs over the project's
       docs, and API spec against code (Phase 91). Each gets its own checker when its phase lands.
       Sparkle's own docs are Phase 94.
-- [ ] **UI Core Web Vitals.** Measured wherever Wave 0 settled the NFR record's D1 and D2 (the gap
-      ordering and the release rollup shipped in 19.26.0: §§ 63, 60).
 - [ ] **Parked: the attestation record (moved from Wave 3c, 2026-11-05).** Who attested a
       `human-attested` dimension, and the artefact, kept where a script can read it, so its spoke
       can show the attester instead of staying hollow (§ 22 D7). Parked because it could only

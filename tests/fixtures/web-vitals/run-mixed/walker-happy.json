@@ -1,0 +1,22 @@
+{
+  "run_id": "20261108T1012-a1b2",
+  "section": "happy",
+  "persona_role": "admin",
+  "persona_account": "admin@example.test",
+  "started_at": "2026-11-08T10:12:03Z",
+  "completed_at": "2026-11-08T10:14:41Z",
+  "viewport": { "width": 1280, "height": 800 },
+  "step_results": [
+    { "step_number": 1, "step_title": "Open the dashboard", "status": "PASS", "verify_checklist": [], "confirmed_selectors": {}, "selector_cache_hits": 0, "selector_cache_misses": 0, "observed_waits": [], "screenshots": ["happy-step1-after.png"], "axe_results": { "passes": 41, "violations": [], "incomplete": [] } },
+    { "step_number": 2, "step_title": "Open settings", "status": "PASS", "verify_checklist": [], "confirmed_selectors": {}, "selector_cache_hits": 0, "selector_cache_misses": 0, "observed_waits": [], "screenshots": ["happy-step2-after.png"], "axe_results": { "passes": 38, "violations": [], "incomplete": [] } },
+    { "step_number": 3, "step_title": "Read the report", "status": "PASS", "verify_checklist": [], "confirmed_selectors": {}, "selector_cache_hits": 0, "selector_cache_misses": 0, "observed_waits": [], "screenshots": ["happy-step3-after.png"], "axe_results": { "passes": 40, "violations": [], "incomplete": [] } }
+  ],
+  "web_vitals": [
+    "sparkle-web-vitals/1 doc=1762600000000.125 lcp=800 cls=0.0000 inp=none interactions=0 seal=cd942aa4",
+    "sparkle-web-vitals/1 doc=1762600000000.125 lcp=1840 cls=0.0300 inp=120 interactions=2 seal=fa98e91f",
+    "sparkle-web-vitals/1 doc=1762600004211.500 lcp=2100 cls=0.0900 inp=176 interactions=1 seal=d9821b5a",
+    "sparkle-web-vitals/1 doc=1762600009877.250 lcp=2600 cls=0.0000 inp=none interactions=0 seal=ce288090"
+  ],
+  "findings": [],
+  "gif_path": null
+}
