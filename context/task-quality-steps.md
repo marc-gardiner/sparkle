@@ -139,6 +139,6 @@ git add .sparkle/tasks/<slug>.md && git commit -m "task(<slug>): record the comm
 Exit 1: the guard names each step with no recorded dispatch. The
 commit does not count. Do not push it and do not print `Next likely`. Run each named step
 (a dropped step with no reason in `dropped` is demanded, so either run it or have the human
-approve the drop by editing the graph), amend the commit, and run the guard again. A C7 or C8
-line names the standards dispatch instead: dispatch the standards agent again, as its line says. Exit 2: fix
+approve the drop by editing the graph), amend the commit, and run the guard again. A C7, C8 or C9
+line names the standards (or, for C9, the TDD) dispatch instead: dispatch that agent again, as its line says. Exit 2: fix
 the invocation. There is no override.

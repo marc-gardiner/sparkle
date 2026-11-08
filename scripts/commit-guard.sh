@@ -60,6 +60,18 @@
 #                       carried lens and none other; strict finding headings; naming-glossary
 #                       against glossary-lint.sh's RENAMEs). No report, or one that does not
 #                       parse, FAILS (docs/quality-programme-design.md § 28, § 32).
+#   C9 rules-delivered  wherever C6 demands the TDD or the standards agent and a dispatch of it
+#                       is recorded in this phase, the LAST one carried every agent rule
+#                       scripts/agent-rules-select.sh selects now for this commit's files and
+#                       task file, at the hash of the rule file on disk and marked `:ok` -- as
+#                       hooks/dispatch-record.sh re-hashed it into the dispatch's `rules=` field
+#                       (docs/quality-programme-design.md § 47, § 57). It fails on a selected
+#                       rule missing, a hash that differs, a rule marked `:altered`, a rule
+#                       carried that the selector does not select now (a stale paste), and a
+#                       dispatch with no `rules=` field (no block at all; `rules=none`, the empty
+#                       block, passes only when the selector selects nothing -- a project with no
+#                       rules still pastes the empty block). A selector that refuses (exit 1: the
+#                       index is missing or stale) or cannot run (exit 2) FAILS, naming the fix.
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -371,6 +383,96 @@ c8_check_report() {
   fi
 }
 
+# C9 rules-delivered. The TDD and standards agents used to pick their own .sparkle/agent-rules/
+# files from the index, and nothing recorded which ones they read (ROADMAP.md Phase 56). Now the
+# session pastes scripts/agent-rules-select.sh --inject's block into each dispatch, and the hook
+# records <rule>:<hash>:<ok|altered> for each rule it found, or `none` for the empty block. The
+# selector runs here, once, on the commit's own files and task file, as C7's loader does, so
+# which rules are owed is decided now by the script. The LAST dispatch of each agent in the phase
+# is judged, as C7 judges the last standards dispatch: its work is what the commit holds, and the
+# log only grows, so a dispatch that missed a rule is repaired by dispatching again.
+C9_SELECTED=""; C9_STATE=""
+
+# c9_select <slug> -- run the selector once; C9_STATE is ok, or the failure line to report.
+c9_select() {
+  local slug="$1" out rc path fix
+  local -a files=()
+  [ -z "$C9_STATE" ] || return 0
+  while IFS= read -r -d '' path; do files+=("$path"); done < "$CHANGED_FILE"
+  out=$(cd "$WT" && bash "$PLUGIN_ROOT/scripts/agent-rules-select.sh" --task ".sparkle/tasks/$slug.md" -- ${files[@]+"${files[@]}"} 2>&1 < /dev/null); rc=$?
+  out=$(printf '%s\n' "$out" | tr -d '\r')
+  if [ "$rc" -ne 0 ]; then
+    if [ "$rc" = 1 ]; then fix="run /sparkle:rules-index (scripts/rules-index.sh), amend the phase commit with the new index, then run the guard again"
+    else fix="fix what it reports, then run the guard again"; fi
+    C9_STATE="scripts/agent-rules-select.sh could not select this phase's rules (exit $rc: $(printf '%s\n' "$out" | tail -n 1 | cut -c1-200)) -- $fix"
+    return 0
+  fi
+  C9_SELECTED=$(printf '%s\n' "$out" | awk -F'\t' 'NF >= 3 && index($1, ".sparkle/agent-rules/") == 1 { print substr($1, 22) }')
+  C9_STATE=ok
+}
+
+# c9_last_rules <log> <agent> <slug> <since> -- the `rules=` field (key included) of the LAST
+# <agent> dispatch logged for <slug> at or after epoch <since>; nothing when that dispatch has no
+# such field. Exit 1 when there is no such dispatch.
+c9_last_rules() {
+  local out
+  [ -f "$1" ] || return 1
+  out=$(awk -F'\t' -v a="$2" -v s="$3" -v t="$4" \
+    '$2 == a && $3 == s && $1+0 >= t+0 { seen = 1; r = ""; for (i = 5; i <= NF; i++) if (index($i, "rules=") == 1) r = $i } END { if (seen) print "x" r }' "$1")
+  [ -n "$out" ] || return 1
+  printf '%s' "${out#x}"
+}
+
+# c9_check_rules <slug> <common-dir> <agent>... -- judge the last dispatch of each <agent>.
+c9_check_rules() {
+  local slug="$1" common="$2" agent field carried r disk e name rest h st found
+  local -a entries
+  shift 2
+  for agent in "$@"; do
+    field=$(c9_last_rules "$common/sparkle-dispatches.log" "$agent" "$slug" "$PHASE_SINCE") || continue
+    c9_select "$slug"
+    # A selector that refused is reported once, not once per agent.
+    if [ "$C9_STATE" != ok ]; then add_fail "C9 rules-delivered: $C9_STATE"; return 0; fi
+    carried="${field#rules=}"
+    if [ -z "$field" ] || [ -z "$carried" ]; then
+      add_fail "C9 rules-delivered: the last $agent dispatch recorded for $slug in this phase carried no rules block -- paste the output of scripts/agent-rules-select.sh --inject into its prompt (the empty block when it selects nothing) and dispatch it again"
+      continue
+    fi
+    [ "$carried" = none ] && carried=""
+    entries=()
+    [ -z "$carried" ] || IFS=, read -r -a entries <<< "$carried"
+    # Every selected rule: carried, at its file's hash, unedited.
+    while IFS= read -r r; do
+      [ -n "$r" ] || continue
+      disk=""; [ -f "$WT/.sparkle/agent-rules/$r" ] && disk=$(lens_hash_file "$WT/.sparkle/agent-rules/$r")
+      found=""
+      for e in ${entries[@]+"${entries[@]}"}; do
+        [ "${e%%:*}" = "$r" ] && { found="${e#*:}"; break; }
+      done
+      if [ -z "$found" ]; then
+        add_fail "C9 rules-delivered: rule $r (.sparkle/agent-rules/$r) was not in the last $agent dispatch recorded for $slug in this phase -- paste the output of scripts/agent-rules-select.sh --inject into its prompt and dispatch it again"
+        continue
+      fi
+      h="${found%%:*}"; st="${found#*:}"
+      if [ "$st" = altered ]; then
+        add_fail "C9 rules-delivered: rule $r reached the last $agent dispatch for $slug edited (its text is not what its block's header declares) -- paste scripts/agent-rules-select.sh --inject's output unedited and dispatch it again"
+      elif [ "$h" != "$disk" ]; then
+        add_fail "C9 rules-delivered: rule $r reached the last $agent dispatch for $slug with different text (sha256 ${h:0:12}, .sparkle/agent-rules/$r is ${disk:0:12}) -- the rule changed after the dispatch; dispatch it again with scripts/agent-rules-select.sh --inject's new block"
+      elif [ "$st" != ok ]; then
+        add_fail "C9 rules-delivered: rule $r has an unreadable record in the last $agent dispatch for $slug ($e) -- dispatch it again with scripts/agent-rules-select.sh --inject's block"
+      fi
+    done <<< "$C9_SELECTED"
+    # Nothing carried that the selector does not select now: that block was made for other files.
+    for e in ${entries[@]+"${entries[@]}"}; do
+      name="${e%%:*}"; rest=$'\n'"$C9_SELECTED"$'\n'
+      case "$rest" in
+        *$'\n'"$name"$'\n'*) ;;
+        *) add_fail "C9 rules-delivered: the last $agent dispatch for $slug carried rule $name, which scripts/agent-rules-select.sh does not select for this phase's files now -- a stale paste; paste the selector's --inject output for this phase and dispatch it again" ;;
+      esac
+    done
+  done
+}
+
 c6_branch=$(git -C "$WT" branch --show-current 2>/dev/null)
 case "$c6_branch" in
   feature/*|task/*)
@@ -383,6 +485,7 @@ case "$c6_branch" in
       c6_check_workers "$c6_slug" "$c6_common" $WORKERS
       c7_check_lenses "$c6_slug" "$c6_common"
       c8_check_report "$c6_slug" "$c6_common"
+      c9_check_rules "$c6_slug" "$c6_common" build-tdd-agent build-standards-agent
     elif [ "${c6_branch#task/}" != "$c6_branch" ] && c6_task_text "$c6_slug" >/dev/null; then
       c6_before="$reasons"
       # shellcheck disable=SC2046  # one worker name per word is the point
@@ -394,6 +497,10 @@ case "$c6_branch" in
       case " $(c6_demanded_workers "$c6_slug" | tr '\n' ' ') " in
         *" build-standards-agent "*) c7_check_lenses "$c6_slug" "$c6_common"; c8_check_report "$c6_slug" "$c6_common" ;;
       esac
+      # C9 judges whichever of the two rule-carrying agents the task keeps.
+      c9_owed=$(c6_demanded_workers "$c6_slug" | grep -x -e build-tdd-agent -e build-standards-agent)
+      # shellcheck disable=SC2086  # one agent name per word
+      [ -z "$c9_owed" ] || c9_check_rules "$c6_slug" "$c6_common" $c9_owed
     fi
     ;;
 esac
