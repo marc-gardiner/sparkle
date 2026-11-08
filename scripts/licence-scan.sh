@@ -50,11 +50,14 @@
 # Usage:
 #   licence-scan.sh [--quality <quality.md>] <repo>
 #       The reading. The last line is one of:
-#         licence: <N> violation(s) among <M> component(s)   exit 0 when N is 0, else 1
+#         licence: <N> violation(s) among <M> component(s) — read: <ecosystems>
+#                                                            exit 0 when N is 0, else 1
 #         licence: skipped — no dependency change            exit 0
 #         licence: not covered — <why>                       exit 2 (an ecosystem not read, no jq,
 #                                                            no usable allow-list, no components)
-#       where <why>, when ecosystems were not read, is `<ecosystem>: <why>` for each, `; `
+#       where <ecosystems> (a full read, § 50) is every ecosystem read, each its table id, in
+#       the order of context/ignite/sbom-init.md's table, `, ` between them; and
+#       <why>, when ecosystems were not read, is `<ecosystem>: <why>` for each, `; `
 #       between them, then `; read <ecosystem>: <N> violation(s) among <M> component(s)` for
 #       each one read. Above it, one `violation: <component> — <why>` or
 #       `excepted: <component> — <reason>` line per component that is not simply allowed, and
@@ -344,12 +347,13 @@ while IFS=$'\x1e' read -r eco grp name ver lics; do
 done <<< "$rows"
 
 # --- the verdict: a partial read is never a pass (§ 43) --------------------------------
-SUMMARY=""
+SUMMARY="" RLIST=""
 for k in "${!READ[@]}"; do
   e="${READ[k]}"
   if [ "${ETOT[$e]}" -eq 0 ]; then GAPS+=("$e: no component in its SBOM(s), so nothing was read"); continue; fi
   printf 'read: %s — %s violation(s) among %s component(s), from %s SBOM(s)\n' "$e" "${EVIOL[$e]}" "${ETOT[$e]}" "${NSB[k]}"
   SUMMARY+="; read $e: ${EVIOL[$e]} violation(s) among ${ETOT[$e]} component(s)"
+  RLIST+="${RLIST:+, }$e"
 done
 if [ "${#GAPS[@]}" -gt 0 ]; then
   why="${GAPS[0]}"
@@ -357,5 +361,7 @@ if [ "${#GAPS[@]}" -gt 0 ]; then
   nc "$why$SUMMARY"
 fi
 [ "$TOTAL" -gt 0 ] || nc "no dependency file of any ecosystem is left in the repo, so there was nothing to read"
-printf 'licence: %s violation(s) among %s component(s)\n' "$VIOL" "$TOTAL"
+# A full read names every ecosystem it read (§ 50), in READ's order: plan_sources walks the
+# table's rows in order, so the list is the table's order, whatever order the SBOMs were written.
+printf 'licence: %s violation(s) among %s component(s) — read: %s\n' "$VIOL" "$TOTAL" "$RLIST"
 [ "$VIOL" -eq 0 ]

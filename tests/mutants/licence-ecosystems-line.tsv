@@ -1,0 +1,8 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § 50: each break switches off one part of naming the ecosystems a full licence read covered: scripts/licence-scan.sh puts them on its count line, in the table's order and `, ` between them, and only on a full read; scripts/quality-evidence.sh reads that one form, carries the list on the checker field, and reads a bare or malformed count line as not covered; the named test must go red.
+list-dropped	scripts/licence-scan.sh	printf 'licence: %s violation(s) among %s component(s) — read: %s\n' "$VIOL" "$TOTAL" "$RLIST"	printf 'licence: %s violation(s) among %s component(s)\n' "$VIOL" "$TOTAL"	tests/scripts/licence-scan
+list-reversed	scripts/licence-scan.sh	  RLIST+="${RLIST:+, }$e"	  RLIST="$e${RLIST:+, }$RLIST"	tests/scripts/licence-scan
+list-separator	scripts/licence-scan.sh	  RLIST+="${RLIST:+, }$e"	  RLIST+="${RLIST:+,}$e"	tests/scripts/licence-scan
+partial-line-gains-list	scripts/licence-scan.sh	  nc "$why$SUMMARY"	  nc "$why$SUMMARY — read: $RLIST"	tests/scripts/licence-scan
+evidence-list-lost	scripts/quality-evidence.sh	  M="$n" C="scripts/licence-scan.sh — read: $ecos"	  M="$n"	tests/scripts/licence-scan
+evidence-any-list	scripts/quality-evidence.sh	— read: ([[:alnum:]._-]+(, [[:alnum:]._-]+)*)$'	— read: (.*)$'	tests/scripts/licence-scan
+evidence-bare-accepted	scripts/quality-evidence.sh	LIC_COUNT_RE='^licence: ([0-9]+) violation\(s\) among [0-9]+ component\(s\) — read: ([[:alnum:]._-]+(, [[:alnum:]._-]+)*)$'	LIC_COUNT_RE='^licence: ([0-9]+) violation\(s\) among [0-9]+ component\(s\)( — read: (.*))?$'	tests/scripts/licence-scan
