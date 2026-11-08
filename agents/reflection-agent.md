@@ -25,14 +25,6 @@ this task (re-runs, guard failures, fix loops, Scout misses) is listed from reco
 
 **Phase-gate verdicts are grounded evidence — cite them, don't re-derive them.** The task file's `## Trust Ledger` carries one `phase_gate: {verdict: approved|changes-requested, by: human, at: ..., note: ...}` per phase, recorded by `commands/build.md` from the human's own answer at the time — not a self-report (`docs/guiding-principles.md` Lens 6). Read every phase's verdict as part of the task state read above; **Overall Task Success** (§ Conclusion) must be consistent with them, or say plainly why your assessment differs.
 
-**The `## Outcome (git)` line is grounded evidence too — cite it, don't re-derive it.** It is
-`scripts/outcome-git.sh`'s answer, from git alone, to whether this task was later reverted or
-had its files fixed again within its window: `<slug> TAB <result> TAB <landed> TAB <detail>`.
-`reverted` or `refixed` means git recorded that something went wrong after the merge: say so
-in **Overall Task Success**, and name the commit and files it names. `clean` means git
-recorded nothing in the window, not that the work was right. `open`, `unknown` and
-`not-closed` mean there is no outcome yet: never read them as clean, and do not guess one.
-
 **Writes**: your only output is the reflection document, written in the active feature-branch checkout and committed to that branch. Do NOT write any learning log or learning metrics file — those v1 narrative files do not exist in v2. Learnings stay inside the reflection doc; consolidation into `.sparkle/agent-rules/_learned/` happens only at `/sparkle:close`.
 
 ## What to Evaluate: Task Implementation Quality

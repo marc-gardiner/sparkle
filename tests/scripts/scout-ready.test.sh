@@ -331,13 +331,13 @@ r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny, one file; design: no op
 F="$r/.sparkle/roadmap/feat.md"
 run_guard --root "$r" "$F"
 expect_exit 0
-expect_row a-task "a-task	ready	task	-	-	-	-	-	-	spec,design	-"
+expect_row a-task "a-task	ready	task	-	-	-	-	-	-	spec,design	-	-"
 
 t "X2: a task that drops nothing shows - in the dropped column"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[]')")
 F="$r/.sparkle/roadmap/feat.md"
 run_guard --root "$r" "$F"
-expect_row a-task "a-task	ready	spec	-	-	-	-	-	-	-	-"
+expect_row a-task "a-task	ready	spec	-	-	-	-	-	-	-	-	-"
 
 t "X3: a graph written before the step list (no dropped field) still reads: entry spec, - in the column"
 r=$(mk_graph_repo)
@@ -345,16 +345,16 @@ F="$r/.sparkle/roadmap/feat.md"
 grep -v '^    dropped:' "$F" > "$F.tmp" && mv "$F.tmp" "$F"
 run_guard --root "$r" "$F"
 expect_exit 0
-expect_row a-task "a-task	ready	spec	-	-	-	-	-	-	-	-"
+expect_row a-task "a-task	ready	spec	-	-	-	-	-	-	-	-	-"
 
 t "X4: blocked and done rows carry the dropped column too"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny]')" "$(entry_d b-task '[a-task]' '[spec: tiny; verify: nothing a user sees]')")
 F="$r/.sparkle/roadmap/feat.md"
 run_guard --root "$r" "$F"
-expect_row b-task "b-task	blocked	task	a-task	-	-	-	-	-	spec,verify	-"
+expect_row b-task "b-task	blocked	task	a-task	-	-	-	-	-	spec,verify	-	-"
 close_out "$r" a-task
 run_guard --root "$r" "$F"
-expect_row a-task "a-task	done	task	-	-	-	-	-	-	spec	-"
+expect_row a-task "a-task	done	task	-	-	-	-	-	-	spec	-	-"
 
 t "X5: a task that dropped both spec and verify is at close once its code is committed, with no capture"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny; verify: nothing a user sees]')")
@@ -647,3 +647,141 @@ expect_gh_calls 0
 t "K10 control: the same run with --checks asks gh"
 run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
 expect_checks a-task "passing"
+
+# --- what git recorded after a task merged, with --outcomes (ROADMAP.md Phase 22) ---------
+# The column is scripts/outcome-git.sh's result and detail; tests/scripts/outcome-git.test.sh
+# holds the rules behind each value. Commits are dated, so the window is never the clock's.
+
+# at <date> <git args>... -- a git command whose commit is dated noon UTC on <date>.
+at() {
+  local d="$1"; shift
+  GIT_AUTHOR_DATE="${d}T12:00:00Z" GIT_COMMITTER_DATE="${d}T12:00:00Z" git "$@"
+}
+
+# mk_outcome_repo -- a graph of a-task, then b-task blocked by it; nothing closed yet.
+mk_outcome_repo() {
+  local rr
+  rr=$(mk_repo)
+  mkdir -p "$rr/.sparkle/roadmap"
+  {
+    printf -- '---\nversion: next\ntasks:\n'
+    entry a-task '[]' task
+    entry b-task '[a-task]' task
+    printf -- 'created: 2026-09-01\n---\n'
+  } > "$rr/.sparkle/roadmap/feat.md"
+  git -C "$rr" add -A
+  at 2026-09-01 -C "$rr" commit -qm "graph"
+  printf '%s' "$rr"
+}
+
+# land <repo> <slug> <date> -- the task's code and close-out on land/<slug>, merged --no-ff on
+# <date> into the branch the repo is on (what a merged pull request leaves).
+land() {
+  local rr="$1" home
+  home=$(git -C "$rr" symbolic-ref --short HEAD)
+  git -C "$rr" checkout -q -b "land/$2"
+  mkdir -p "$rr/src" "$rr/.sparkle/completed"
+  printf 'code\n' > "$rr/src/$2.txt"
+  printf 'done\n' > "$rr/.sparkle/completed/$2-closeout.md"
+  git -C "$rr" add -A
+  at "$3" -C "$rr" commit -qm "feat: $2"
+  git -C "$rr" checkout -q "$home"
+  at "$3" -C "$rr" merge -q --no-ff --no-edit "land/$2"
+}
+
+# outcome_col <slug> -- the row's twelfth column.
+outcome_col() { row "$1" | awk -F'\t' '{ print $12 }'; }
+
+# expect_outcome <slug> <value> -- the column, exactly.
+expect_outcome() {
+  local got
+  got=$(outcome_col "$1")
+  if [ "$got" = "$2" ]; then _ok; else _no "expected outcome: $2"; printf '        got: %s\n' "$got"; fi
+}
+
+# expect_outcome_starts <slug> <prefix> -- the column starts with <prefix> (the detail names
+# commit ids, which differ per run).
+expect_outcome_starts() {
+  local got
+  got=$(outcome_col "$1")
+  case "$got" in "$2"*) _ok ;; *) _no "expected outcome starting: $2"; printf '        got: %s\n' "$got" ;; esac
+}
+
+o=$(mk_outcome_repo)
+FO="$o/.sparkle/roadmap/feat.md"
+land "$o" a-task 2026-10-01
+
+t "O1: without --outcomes the outcome column is - on every row, a done one included"
+run_guard --root "$o" "$FO"
+expect_exit 0
+expect_out "a-task	done	"
+expect_outcome a-task "-"
+expect_outcome b-task "-"
+
+t "O2: --outcomes without --as-of is refused: the script never reads the clock"
+run_guard --root "$o" --outcomes "$FO"
+expect_exit 2
+expect_out "--outcomes needs --as-of"
+
+t "O2: --as-of without --outcomes is refused"
+run_guard --root "$o" --as-of 2026-11-01 "$FO"
+expect_exit 2
+expect_out "--as-of is read only with --outcomes"
+
+t "O3: an --as-of that is not a real date is a usage error"
+run_guard --root "$o" --outcomes --as-of 2026-13-01 "$FO"
+expect_exit 2
+
+t "O4: clean, once the window has closed with no revert and no fix commit"
+run_guard --root "$o" --outcomes --as-of 2026-11-01 "$FO"
+expect_exit 0
+expect_outcome_starts a-task "clean — no revert and no fix commit on its 1 file(s) 2026-10-01..2026-10-15"
+expect_outcome b-task "-"
+
+t "O5: open, not clean, while the window has not closed by --as-of"
+run_guard --root "$o" --outcomes --as-of 2026-10-05 "$FO"
+expect_outcome a-task "open — nothing by 2026-10-05; window closes 2026-10-15"
+
+t "O6: not-closed for a done row whose close-out landed after --as-of"
+run_guard --root "$o" --outcomes --as-of 2026-09-20 "$FO"
+expect_out "a-task	done	"
+expect_outcome a-task "not-closed — landed 2026-10-01, after --as-of 2026-09-20"
+
+t "O7 control: a fix commit on another file leaves the row clean"
+mkdir -p "$o/src" && printf 'x\n' > "$o/src/other.txt"
+git -C "$o" add -A
+at 2026-10-03 -C "$o" commit -qm "fix: other"
+run_guard --root "$o" --outcomes --as-of 2026-11-01 "$FO"
+expect_outcome_starts a-task "clean — "
+
+t "O7: refixed, naming the commit and the task's file"
+printf 'fixed\n' >> "$o/src/a-task.txt"
+git -C "$o" add -A
+at 2026-10-04 -C "$o" commit -qm "fix: a-task off by one"
+fx=$(git -C "$o" rev-parse HEAD)
+run_guard --root "$o" --outcomes --as-of 2026-11-01 "$FO"
+expect_outcome a-task "refixed — ${fx:0:12} on 2026-10-04 \"fix: a-task off by one\" touches src/a-task.txt"
+
+t "O8: unknown when the close-out landed in a commit with none of the task's code"
+mkdir -p "$o/.sparkle/completed" && printf 'done\n' > "$o/.sparkle/completed/b-task-closeout.md"
+git -C "$o" add -A
+at 2026-10-06 -C "$o" commit -qm "close b-task"
+run_guard --root "$o" --outcomes --as-of 2026-11-01 "$FO"
+expect_out "b-task	done	"
+expect_outcome_starts b-task "unknown — the commit that landed its close-out changes nothing outside .sparkle/"
+
+t "O9: reverted: the revert deleted the close-out, so the row is ready again, and says why"
+o2=$(mk_outcome_repo)
+FO2="$o2/.sparkle/roadmap/feat.md"
+land "$o2" a-task 2026-10-01
+at 2026-10-04 -C "$o2" revert --no-edit -m 1 HEAD >/dev/null
+rv=$(git -C "$o2" rev-parse HEAD)
+run_guard --root "$o2" --outcomes --as-of 2026-11-01 "$FO2"
+expect_exit 0
+expect_out "a-task	ready	"
+expect_outcome a-task "reverted — reverted by ${rv:0:12} on 2026-10-04"
+expect_outcome b-task "-"
+
+t "O9 control: the same repo without --outcomes shows - on the ready row"
+run_guard --root "$o2" "$FO2"
+expect_outcome a-task "-"

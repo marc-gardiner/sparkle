@@ -137,9 +137,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [19.25.0] - 2026-11-08
 
 Sparkle can now ask git whether a finished task went wrong after it merged: was one of its
-commits reverted, or did a fix commit touch its files within 14 days? `/sparkle:reflect` hands
-the answer to the reflection agent as a fact. It ranks no rule yet (ROADMAP.md Phase 22; design
-record § 48).
+commits reverted, or did a fix commit touch its files within 14 days? `/sparkle:go` shows the
+answer on the plan view's done rows. It ranks no rule yet (ROADMAP.md Phase 22; design record
+§ 48).
 
 ### Added
 
@@ -159,11 +159,17 @@ record § 48).
   A report: exit 0 on any finding, 2 for bad usage or a repo or ref it cannot read.
   `tests/scripts/outcome-git.test.sh` (real repos, dated commits, a control for each rule);
   `tests/mutants/outcome-git.tsv`.
-- **`/sparkle:reflect` shows it.** Step 3 runs it for the task on `origin/<metadata_branch>`
-  with today's UTC date and pastes its line into the reflection prompt's new `## Outcome (git)`
-  section; `agents/reflection-agent.md` treats `reverted`/`refixed` as grounded evidence for
-  Overall Task Success and never reads `open`, `unknown` or `not-closed` as clean. Most
-  reflections run before `/sparkle:close`, so the line usually says `not-closed`.
+- **The plan view shows it: `scripts/scout-ready.sh --outcomes --as-of <date>`.** A twelfth
+  column, opt-in the way `--checks` is: one `outcome-git.sh` run over the ref for every closed
+  task, its result and detail in one column (`reverted — reverted by <commit> on <date>`,
+  `refixed — <commit> on <date> "<subject>" touches <files>`, `clean — …`, `open — …`,
+  `unknown — …`, `not-closed — …`), `-` without the flag, so the preflight's calls are
+  unchanged. A task whose merge was reverted lost its close-out, so its row reads `ready`
+  again; the column still shows `reverted` there. `--outcomes` without `--as-of`, `--as-of`
+  without `--outcomes`, or a date `outcome-git.sh` refuses, exit 2. `/sparkle:go` passes
+  `--outcomes --as-of "$(date -u +%F)"` beside `--checks` and shows each value as
+  `outcome <slug>: <value>`, a fact for the human, not a step. Cases O1-O9 in
+  `tests/scripts/scout-ready.test.sh`; eight more rows in `tests/mutants/outcome-git.tsv`.
 
 ## [19.23.0] - 2026-11-07
 

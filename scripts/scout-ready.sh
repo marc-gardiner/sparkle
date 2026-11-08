@@ -98,8 +98,40 @@
 # is looked up on PATH, so a test puts a stub `gh` first on PATH. The call runs with
 # prompts off and stdin closed, so it cannot stop to ask a question.
 #
+# With --outcomes --as-of <YYYY-MM-DD>, a done row also says what git recorded after the task
+# merged (ROADMAP.md Phase 22), from ONE scripts/outcome-git.sh run over <ref> for every closed
+# task: was one of its commits reverted, or did a fix commit touch its files, within 14 days of
+# its merge, judged against the date passed. This script never reads the clock. The value is
+# outcome-git.sh's result, " — ", then its detail, word for word:
+#
+#   reverted — <detail>          a later commit reverts one of the task's commits; the detail
+#                                names the revert and its date
+#   refixed — <detail>           a later fix commit touches the task's files; the detail names
+#                                the commit, its date, its subject and the files
+#   reverted,refixed — <detail>  both, findings oldest first
+#   clean — <detail>             neither, and the window has closed. Git recorded nothing; that
+#                                is not proof the work was right
+#   open — <detail>              nothing yet, but the window has not closed by --as-of: never
+#                                read as clean
+#   unknown — <why>              the task cannot be tied to its code (split routing, a
+#                                fast-forward or a rebase merge), or outcome-git.sh gave no
+#                                line for it
+#   not-closed — <why>           its close-out landed after --as-of (asked with --slug, the one
+#                                case the full run leaves out)
+#   -                            every row without --outcomes, and every row whose task
+#                                never closed
+#
+# A row that is not done shows an outcome too when its task did close once: reverting a
+# task's merge deletes its close-out, so the row reads ready or blocked again, and
+# `reverted — ...` in this column is why.
+#
+# --outcomes is opt-in, like --checks: only /sparkle:go asks for it, so every other caller's
+# rows are as before. It stays offline (git only). --outcomes without --as-of, --as-of without
+# --outcomes, and an --as-of outcome-git.sh refuses all exit 2.
+#
 # Usage:
-#   scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] [--checks] <graph-file>
+#   scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] [--checks]
+#                  [--outcomes --as-of <YYYY-MM-DD>] <graph-file>
 #     --root <dir>   the repository (default: git top level of the current directory)
 #     --ref <ref>    where close-out documents are read from (default: HEAD). Callers
 #                    pass the metadata branch, since that is where completed state lives.
@@ -107,11 +139,13 @@
 #                    change check for a task that drops spec (default: --ref). Callers pass
 #                    origin/<pr_target>; when that is the metadata branch, --ref covers it.
 #     --checks       fill the checks column of in-progress rows from gh (above)
+#     --outcomes     fill the outcome column of done rows from scripts/outcome-git.sh (above)
+#     --as-of <date> the date --outcomes judges the window against; required with it
 #
 # Output, tab-separated, one line per task in file order:
 #   <slug>  done|in-progress|ready|blocked  entry  <blocked-by slugs not done, or ->
 #           <branch or ->  <owner or ->  <step or ->  <model or ->  <tokens or ->
-#           <dropped steps, comma-separated, or ->  <checks, or ->
+#           <dropped steps, comma-separated, or ->  <checks, or ->  <outcome, or ->
 # entry is the command that starts the task: `spec` when the task keeps spec, `task` when
 # it drops it. (This column held the graph's `route`, fast or full, before Phase 100.)
 # Columns are only ever appended, so a reader of the first ones keeps working.
@@ -127,18 +161,22 @@ set -uo pipefail
 die() { printf 'scout-ready: %s\n' "$1" >&2; exit 2; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT=""; REF="HEAD"; BASE=""; GRAPH=""; CHECKS=0
+ROOT=""; REF="HEAD"; BASE=""; GRAPH=""; CHECKS=0; OUTCOMES=0; ASOF=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) [ $# -ge 2 ] || die "--root requires a directory"; ROOT="$2"; shift 2 ;;
     --ref)  [ $# -ge 2 ] || die "--ref requires a git ref"; REF="$2"; shift 2 ;;
     --base) [ $# -ge 2 ] || die "--base requires a git ref"; BASE="$2"; shift 2 ;;
     --checks) CHECKS=1; shift ;;
-    --*) die "unknown flag '$1' — the flags are --root, --ref, --base and --checks" ;;
+    --outcomes) OUTCOMES=1; shift ;;
+    --as-of) [ $# -ge 2 ] || die "--as-of requires a date"; ASOF="$2"; shift 2 ;;
+    --*) die "unknown flag '$1' — the flags are --root, --ref, --base, --checks, --outcomes and --as-of" ;;
     *) [ -z "$GRAPH" ] || die "one graph file only"; GRAPH="$1"; shift ;;
   esac
 done
-[ -n "$GRAPH" ] || die "usage: scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] [--checks] <graph-file>"
+[ -n "$GRAPH" ] || die "usage: scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] [--checks] [--outcomes --as-of <YYYY-MM-DD>] <graph-file>"
+if [ "$OUTCOMES" = 1 ] && [ -z "$ASOF" ]; then die "--outcomes needs --as-of <YYYY-MM-DD>: the window is judged against the date you pass, never the clock"; fi
+if [ "$OUTCOMES" = 0 ] && [ -n "$ASOF" ]; then die "--as-of is read only with --outcomes"; fi
 [ -f "$GRAPH" ] || die "graph file not found: $GRAPH"
 if [ -z "$ROOT" ]; then
   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository; pass --root"
@@ -169,6 +207,31 @@ for ((i = 1; i <= N; i++)); do
     [ "$name" = "$s-closeout.md" ] && DONE[$s]=1
   done <<< "$completed"
 done
+
+# Outcomes (--outcomes): one scripts/outcome-git.sh run over REF answers for every closed task.
+# Its exit 2 (a date it refuses, say) is this script's usage error too.
+declare -A OUTCOME
+if [ "$OUTCOMES" = 1 ]; then
+  og_out=$(bash "$SCRIPT_DIR/outcome-git.sh" --root "$ROOT" --ref "$REF" --as-of "$ASOF" 2>&1) \
+    || die "$(printf '%s\n' "$og_out" | tail -n 1)"
+  while IFS=$'\t' read -r o_slug o_res _ o_det; do
+    [ -n "$o_slug" ] && [ -n "$o_res" ] && OUTCOME[$o_slug]="$o_res — $o_det"
+  done <<< "$og_out"
+fi
+
+# outcome_of <slug> [done] — the row's outcome column, one of the values in the header. Any
+# row the full run has a line for shows it: a task whose merge was reverted lost its close-out,
+# so its row is ready or blocked again, and the outcome is why. A done task the full run left
+# out is asked about by itself, which says why; any other row is -.
+outcome_of() {
+  local line res det
+  [ "$OUTCOMES" = 1 ] || { printf -- '-'; return; }
+  if [ -n "${OUTCOME[$1]+x}" ]; then printf '%s' "${OUTCOME[$1]}"; return; fi
+  [ "${2:-}" = "done" ] || { printf -- '-'; return; }
+  line=$(bash "$SCRIPT_DIR/outcome-git.sh" --root "$ROOT" --ref "$REF" --as-of "$ASOF" --slug "$1" 2>/dev/null)
+  IFS=$'\t' read -r _ res _ det <<< "$line"
+  if [ -n "$res" ]; then printf '%s — %s' "$res" "$det"; else printf 'unknown — outcome-git.sh gave no line for it'; fi
+}
 
 # show_at <ref> <path> — the file's text at <ref>; exit 1 when it is not there.
 # Not `git show <ref>:<path>`: Git Bash rewrites an argument shaped like
@@ -368,8 +431,9 @@ for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
   dropped=$(dropped_of "$i")
   if is_dropped "$dropped" spec; then entry=task; else entry=spec; fi
+  outcome=$(outcome_of "$s" "${DONE[$s]+done}")
   if [ -n "${DONE[$s]+x}" ]; then
-    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\t%s\t-\n' "$s" "$entry" "$(usage_of "$s")" "$dropped"
+    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\t%s\t-\t%s\n' "$s" "$entry" "$(usage_of "$s")" "$dropped" "$outcome"
     continue
   fi
   waiting=""
@@ -385,14 +449,14 @@ for ((i = 1; i <= N; i++)); do
   done
   branch=$(branch_of "$s" "$entry")
   if [ -n "$branch" ]; then
-    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
+    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
       "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$entry" "$branch" "$dropped")" "$dropped" \
-      "$(checks_of "$branch")"
+      "$(checks_of "$branch")" "$outcome"
   elif [ -z "$waiting" ]; then
-    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\t%s\t-\n' "$s" "$entry" "$dropped"
+    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\t%s\t-\t%s\n' "$s" "$entry" "$dropped" "$outcome"
     [ "$next" = "-" ] && next="$s"
   else
-    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\t%s\t-\n' "$s" "$entry" "$waiting" "$dropped"
+    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\t%s\t-\t%s\n' "$s" "$entry" "$waiting" "$dropped" "$outcome"
   fi
 done
 printf 'next\t%s\n' "$next"

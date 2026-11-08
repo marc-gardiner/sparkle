@@ -614,7 +614,7 @@ The cheapest reality is what the system already generates and discards. Ranked:
 | | Source | Cost | Why |
 |---|---|---|---|
 | 1 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
-| 2 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.25.0.** `scripts/outcome-git.sh` answers it; `/sparkle:reflect` shows it. Ranking rules on it is the `evidence_count` item above |
+| 2 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.25.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
 | 3 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
 | 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
 

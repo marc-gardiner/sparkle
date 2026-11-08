@@ -64,7 +64,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 44 | Documentation accuracy, read from the docs (Wave 4, 2026-11-07) | `scripts/doc-accuracy.sh` counts the paths, links, anchors and package scripts a project's README, CONTRIBUTING and `docs/` name that the change leaves unresolved; that count is the evidence line, and the lens keeps only what a script cannot judge (§ 44) |
 | 45 | API design conformance (Phase 91, 2026-11-07) | On an API phase, Spectral lints the OpenAPI documents against the project's own `.spectral.yaml` (interoperability) and oasdiff counts breaking changes (api-compatibility); no tool, document or ruleset reads `not covered` (§ 45) |
 | 46 | Scheduled readings get a home (Wave 3b item 1b, decided 2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); QT11 allows `enforce` once the workflow exists and `--check` passes (§ 46) |
-| 48 | The git outcome questions (Phase 22, 2026-11-08, 19.25.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. `/sparkle:reflect` shows the line; no rule is ranked on it yet (§ 48) |
+| 48 | The git outcome questions (Phase 22, 2026-11-08, 19.25.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. The plan view shows the line (`scout-ready.sh --outcomes`, from `/sparkle:go`); no rule is ranked on it yet (§ 48) |
 
 ---
 
@@ -3303,7 +3303,7 @@ Phase 22 asks where Sparkle learns, from outside its own inference, whether a ta
 The cheapest answer is git: was the task's commit reverted, or were its files fixed again soon
 after? `scripts/outcome-git.sh` asks that and nothing else. It is a report: it ranks no rule
 and touches no `evidence_count` (that is the next Phase 22 item, which needs Phase 56's rule
-log). `/sparkle:reflect` is the one place it is shown.
+log). The plan view is the one place it is shown.
 
 **How a task is tied to its commits.** Nothing Sparkle writes names a task's merge commit: the
 close-out is written before the pull request is opened, so it cannot, and the task file's
@@ -3347,14 +3347,25 @@ task that landed after `--as-of` was not closed as of that date, so a full run l
 `--slug` prints `not-closed`. Phase close-outs (`<slug>-phaseN-closeout.md`) are not tasks.
 **My call; flagged.**
 
-**Shown in `/sparkle:reflect`, which mostly runs before the outcome exists.** Reflection runs
-before `/sparkle:close`, and so before any merge; the line will usually say `not-closed`.
-Reflect pastes it anyway rather than carrying a condition in prose, and the agent is told
-`open`, `unknown` and `not-closed` are not clean. A reflection run on a closed task gets the real
-line. **My call; flagged.** Phase 22's own "Close the observability loop" item names the same
-timing problem for production data; a deferred check is where this line would be most useful.
+**Shown in the plan view; Marc chose 2026-11-08.** The first cut showed it in
+`/sparkle:reflect`, but reflection runs before `/sparkle:close`, and so before any merge: the
+line would almost always have said `not-closed`. The plan view is read after merges, so
+`scripts/scout-ready.sh --outcomes --as-of <date>` adds a twelfth column, opt-in the way
+`--checks` is, and `/sparkle:go` passes it with today's UTC date and shows each value as a
+fact for the human, not a step. One `outcome-git.sh` run answers for every closed task; a done
+task it left out (landed after `--as-of`) is asked about by itself with `--slug`, which says
+why. The column is outcome-git's result, ` — `, and its detail, in one field, so a reader of
+the first word gets the verdict and the rest names the commit and files to look at.
+
+**A reverted task shows its outcome on a row that is no longer done.** Reverting a task's merge
+deletes its close-out, so the plan view reads it `ready` (or `blocked`) again; the outcome
+column still says `reverted — …` there, because that is the one case where the row's state
+alone would hide why. Every other row that never closed is `-`. **My call; flagged.**
 
 **Tested in real repos**: `tests/scripts/outcome-git.test.sh` builds dated merges, squash
 merges and reverts, with a control for each rule (a revert after the window or after `--as-of`,
 a fix on other files, a `feat:` or `fixture:` subject, a fix dated before the merge, the task's
-own fix commit, a fix on `.sparkle/` only). `tests/mutants/outcome-git.tsv` breaks each rule.
+own fix commit, a fix on `.sparkle/` only). `tests/scripts/scout-ready.test.sh` cases O1-O9
+check the column: each value, `-` without the flag, the flag refused without `--as-of`, and a
+fix on another file as a control. `tests/mutants/outcome-git.tsv` breaks each rule and the
+column.
