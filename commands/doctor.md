@@ -283,10 +283,11 @@ one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
   ```
   - Exit 0 → **GREEN**.
   - Exit 1 → **YELLOW**: the pull request's CI no longer matches the topology, but no Sparkle
-    command reads the file. Name each `FAIL` line's code (QC1-QC11); fix: `regenerate it —
-    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh` with `--test`, `--build`, `--lint` (and
-    `--setup`) set to the commands Step 7 uses, from the Test Execution Strategy section of
-    `standards.md` and the Development Commands section of `technology.md`.
+    command reads the file. Name each `FAIL` line's code (QC1-QC12); fix: `regenerate it —
+    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh` with `--test`, `--build`, `--lint` set
+    to the commands Step 7 uses, from the Test Execution Strategy section of `standards.md` and
+    the Development Commands section of `technology.md` (the install it reads from that
+    section's Install block itself). For a QC12 (the Install block changed), that is all.
     For a QC3 (hand edit), add: `the regenerated file drops the hand edit; move it into the
     topology or those commands first`. For a QC9 (the file pins an older Sparkle, as after an
     upgrade), add: `the regenerated file pins this Sparkle's release tag`. For a QC11 (a

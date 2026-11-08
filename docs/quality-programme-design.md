@@ -70,6 +70,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
 | 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
 | 52 | The tech-debt trend, nightly (Wave 3a, 2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ 52) |
+| 53 | One recorded install, for the per-pr and the nightly workflow (Marc chose 2026-11-08, 19.25.0) | The install is an `#### Install` block in `standards.md` § Test Execution Strategy, read by `scripts/lib/test-commands.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; QC12 checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ 53) |
 
 ---
 
@@ -660,7 +661,8 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
   carries the lint check command and the type check, one per line. `--setup` is the one command
   Step 7 does not have, because the developer's machine is already set up: ignite proposes the
   install command `technology.md` records, or the one the lockfile implies, and the human sees it
-  in the preview.
+  in the preview. *(Superseded 2026-11-08, § 53: `--setup` is gone; the install is the
+  `#### Install` block of `standards.md`, which the generator reads itself.)*
 - **My call; flagged.** With no test, build or lint command, ignite does not run the script (it
   would refuse), prints one line saying what to record and to run ignite again, and setup goes
   on. A preview that fails (exit 1, a topology failing its check; exit 2, the script could not
@@ -3663,6 +3665,11 @@ fix is a recorded install command both the per-pr `--setup` and the nightly step
 a decision for Marc, not made here. Also not built: § 8's GitHub issue per failing scheduled
 dimension (§ 46 left it too), and naming which test flaked.
 
+*Note, 2026-11-08:* the install is done in § 53 (19.25.0): one `#### Install` block in
+`standards.md`, written into the per-pr file by the generator and read at run time by
+`scripts/recorded-install.sh` in the nightly file, which `flake-scan.sh --install` reads. The
+red-suite line now says whether anything was installed.
+
 **Tests and mutants.** `tests/scripts/flake-scan.test.sh` (a fake suite that exits by a counter
 file: 5/0, 0/5, 4/1, 1/4, 3/2, 2/3, mixed non-zero codes, the threshold override, a hung run, a
 missing and an unexecutable command, no `standards.md`, the placeholder, a two-line command, the
@@ -3796,3 +3803,112 @@ failing while the debt is still counted; and a round trip through `readings-reco
 doubled) and `tests/scripts/readings-branch.test.sh` (the profile reads a line with counts, and
 fails on bad counts; the nightly file passes `--as-of`). `tests/mutants/debt-trend.tsv` breaks
 each rule.
+
+## 53. One recorded install, for the per-pr and the nightly workflow (decided 2026-11-08, 19.25.0)
+
+§ 51 left this open. The per-pr file ran an install (`npm ci` and the like) that `/sparkle:ignite`
+passed as `--setup`; the scheduled file had none, because § 46's QC11 compares a scheduled
+file's whole body with what `--check` generates, and `--check` took no commands. So
+`scripts/flake-scan.sh` ran a suite that needs installed dependencies 5 times on a bare runner and
+read 0 flakes, with a "suite is red" line. `dotnet test` restores its own packages ("You don't have
+to run `dotnet restore` because it's run implicitly by all commands that require a restore to
+occur, such as ... `dotnet test`",
+[dotnet test with VSTest](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest));
+`npm test`, `bun test` and `pytest` do not.
+
+Marc chose 2026-11-08: **record one install command that both the per-pr and the nightly workflow
+read.**
+
+- **My call; flagged. Where: an `#### Install` block in `.sparkle/standards.md` § Test Execution
+  Strategy**, beside Full Suite, in the same fenced-block format, and first under Test Commands in
+  `templates/standards-template.md`. No new config key: it is where the test commands already
+  live, and `technology.md` records no install anywhere (the old `--setup` row in
+  `context/ignite/quality-topology.md` said it did). A project with nothing to install leaves the
+  placeholder.
+- **My call; flagged. One reader: `scripts/lib/test-commands.sh`'s `standards_block`**, the parse
+  `flake-scan.sh` already had (§ 51), moved there and given the heading as an argument. Every reader
+  of either block goes through it: `flake-scan.sh` (Full Suite), `scripts/recorded-install.sh` and
+  `scripts/quality-ci.sh` (Install). A heading matches when its text is the name, or the name then
+  a space and more (`Full Suite (run once ...)`), so `#### Installation notes` is not the Install
+  block. The old Full Suite match was a plain prefix; no heading in the template reads differently
+  under the new rule.
+- **My call; flagged. The per-pr file still carries the command, read by `quality-ci.sh` from the
+  working tree when it writes; `--setup` is gone.** The other path, reading the block at run time in
+  the per-pr job too, was ruled out by two facts: the project-checks job has no Sparkle checkout to
+  run a reader from (adding one would need `SPARKLE_TOKEN`, so a project without the secret, or a
+  pull request from a fork, would lose its project checks), and writing the parser into the step
+  would make `scripts/ci-parity.sh` (§ 19) list every line of it as "not run" in every phase. So
+  `quality-ci.sh` writes the block into an `install` step (named for the heading; it was `setup`),
+  or a `# install: none` comment when none is recorded, and ignite passes no install at all.
+  Nothing else called `--setup`: `commands/doctor.md` C18's fix text, ignite § 4 and two test
+  files are updated. Marc is the only user, so the flag is simply unknown now, with no hint.
+- **My call; flagged. The nightly reads the block at run time**, as the brief asked, with
+  `scripts/recorded-install.sh`, run from the Sparkle checkout as every scheduled script is. QC11
+  is unchanged: nothing in the scheduled file comes from the project. (Once `quality-ci.sh` reads
+  the block itself, `--check` could compare a baked-in nightly command too; that would have let
+  both files bake it in. Not done, because the brief said run time, and a run-time read needs no
+  regeneration after an edit.)
+- **My call; flagged. How the two cannot disagree.** The per-pr copy can go stale when the block is
+  edited and the file is not regenerated. Two checks close that:
+  - **QC12** (`quality-ci.sh --check`): the per-pr file's install step, read back by
+    `lib/test-commands.sh`'s `perpr_install_lines`, must be the block the working tree records
+    today, or both empty. `/sparkle:doctor` C18 reports it like the rest (QC1-QC12), and ignite's
+    "current" test (§ 18) already compared the preview with the file.
+  - **`recorded-install.sh` refuses while they differ.** When the checkout has the per-pr file and
+    its install step is not the recorded block, it runs nothing and reads `install: failed`, so
+    flake detection reads `not covered` until the generator runs again. A nightly reading is then
+    never taken under a different install from the one pull requests get. No per-pr file: the
+    block alone decides (QC1 already fails that state).
+- **My call; flagged. The nightly install step runs once, just before the first runner that needs
+  it, not before every runner.** Only `flake-scan.sh` needs it: it runs the project's tests.
+  `dependency-audit.sh` reads lockfiles through OSV-Scanner, and the debt trend reads
+  `structure-scan.sh`'s counts of tracked files; neither runs project code. Putting the install
+  after `dependency-audit.sh` also keeps supply-chain's reading the same whether or not flake
+  detection is on: an install could leave files (a `node_modules` tree) the audit would otherwise
+  scan. The table is `runner_installs` in `quality-ci.sh`, beside `runner_setup`.
+- **My call; flagged. `recorded-install.sh` runs the block as `flake-scan.sh` runs the suite:**
+  one `bash -e -c` script from the repo root, no input, its own process group, stopped at a timeout
+  (1800 seconds by default, `--timeout`). Its output is printed with each line prefixed `  | `, then
+  one result line, last: `install: ok`, `install: none — <why>` or `install: failed — <why>` (exit
+  code, timeout, or the per-pr file disagreeing). The prefix keeps any line the install prints from
+  passing for the result. Exit 0 for ok or none, 1 for failed; the workflow step adds `|| true` and
+  keeps the output in `../recorded-install.out`, as every scheduled step keeps its own.
+- **My call; flagged. `flake-scan.sh --install <file>` reads that last line.** `ok` goes on;
+  `none` goes on; `failed`, a missing file, or a last line that is not a result is `not covered`
+  and no run is made, never five fails read as 0. The generated step passes
+  `--install ../recorded-install.out`, through `runner_args` (§ 52's function). The install's
+  result is not a reading: it is never passed to `readings-record.sh` as a `--from`.
+- **No install recorded says so.** The red-suite line (§ 51) now ends with why the runs may all
+  have failed: `the recorded Install command ran first`, `no Install command is recorded in
+  .sparkle/standards.md § Test Execution Strategy, so nothing was installed first, and on a fresh
+  runner a suite that needs its dependencies fails every run`, or, for a hand run without
+  `--install`, that the recorded command was not run first. The step itself is always in the
+  nightly file when flake detection is on: whether a command is recorded is read at run time, so
+  "no install step" is `install: none` on the runner, not a missing step in the file.
+- **Ignite (`context/ignite/quality-topology.md` § 4a).** The `--setup` row is replaced by the
+  Install block: when it is missing or still its placeholder and the lockfile implies an install
+  (`npm ci` for a `package-lock.json`, which `npm ci` requires: "The project **must** have an
+  existing `package-lock.json` or `npm-shrinkwrap.json`",
+  [npm ci](https://docs.npmjs.com/cli/v10/commands/npm-ci); `bun install --frozen-lockfile` for a
+  Bun lockfile; `pip install -e .` for a `pyproject.toml`; nothing for .NET), ignite writes it into
+  the block before the preview, says so at the question, and puts the block back on a no.
+- **My call; flagged. The per-pr install has no timeout of its own**, as `--setup` had none: the
+  job's own limit applies, and a failed install fails the job, as before.
+
+**Not done.** A project whose code branch has no `.sparkle/` (`pr_target` other than
+`metadata_branch`) still gets the per-pr install, since it is written in, but the nightly reads
+the default branch's checkout, as flake detection already did (§ 51). Ignite's lockfile list is
+prose, not a script. The per-pr test command is still baked in from `--test` with no QC rule
+comparing it with Full Suite; only the install is checked.
+
+**Tests and mutants.** `tests/scripts/flake-scan.test.sh` (the install section: `--install` ok,
+failed, missing, an unprefixed result line, none, a hand run with and without a block; and
+`recorded-install.sh` itself: none and the placeholder, an `Installation` heading, run once from
+the root with no input, a failing line stopping the rest, a hang, the per-pr file disagreeing and
+its control, two round trips through `flake-scan.sh`, usage); `tests/scripts/quality-ci.test.sh`
+(`--setup` refused; the install step from the block, comments and placeholders left out; none
+writes a comment; QC12 after a change, an addition and a removal, and its control; the nightly
+install step's place and argument; supply-chain alone has none; no install command in the
+scheduled file, so QC11 still passes); `tests/context/ignite-ci.test.sh` (§ 4 records the install
+in the block, not as a flag). `tests/mutants/recorded-install.tsv` breaks each rule; rows in
+`flake-detection.tsv`, `ci-verdict-step.tsv` and `ignite-ci.tsv` follow the moved lines.
