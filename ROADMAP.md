@@ -1888,6 +1888,14 @@ the signal is ambiguous.
       dispatch (`scripts/quality-lenses.sh --inject`), and `hooks/dispatch-record.sh` logs each
       rule's name and hash with the dispatch. Pasting matters: on the fixture, 2 of 8 standards
       dispatches read every lens they were only told to load (above).
+      **56a is built (19.24.0):** `scripts/agent-rules-select.sh` picks the rules (by glob, path
+      and the task's topics, from `.sparkle/agent-rules-index.md`, refusing a missing or stale
+      index) and `--inject` prints them in a hashed block; `hooks/dispatch-record.sh` logs that
+      block as a `rules=` field. **Left, as 56b:** paste the selector's `--inject` output into
+      every dispatch that loads rules today (the agents' "Agent Rules" sections and the commands
+      and context files that dispatch them), take the rule-loading steps out of the agents, and
+      add a commit-guard check, like C7 for the lenses, that refuses a commit whose dispatches did
+      not carry every selected rule at its file's hash.
 
 Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23**
 (`build-code-reviewer-agent` independence, severity fast-path) and **Phase 45** (the missing
