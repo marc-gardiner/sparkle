@@ -1879,28 +1879,6 @@ gives (`docs/quality-programme-design.md` § 56).
       `.git/sparkle-dispatches.log` (§ 47), which stays on one machine and is not pushed, so they
       cannot be inspected from another clone, and Phase 22 cannot rank a rule from them. Write
       the carried rules into the phase's Trust Ledger (and the no-spec path's Quality Steps).
-- [ ] **Hand learned rules to every agent by script, and log which ones went out** (accepted
-      2026-11-07, a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 1). This is the separate reason the old reviewer-only
-      scope item asked for. Each agent picks its own `agent-rules/` files today (`context/agent-rules-loading.md`),
-      and nothing records which ones it was given, so no later step can tell whether a rule was in
-      front of the agent at all, and Phase 22 cannot rank a rule on the tasks it was used on. Do it
-      the way the lenses already work: a script picks the matching rules and pastes them into the
-      dispatch (`scripts/quality-lenses.sh --inject`), and `hooks/dispatch-record.sh` logs each
-      rule's name and hash with the dispatch. Pasting matters: on the fixture, 2 of 8 standards
-      dispatches read every lens they were only told to load (above).
-      **56a is built (19.24.0):** `scripts/agent-rules-select.sh` picks the rules (by glob, path
-      and the task's topics, from `.sparkle/agent-rules-index.md`, refusing a missing or stale
-      index) and `--inject` prints them in a hashed block; `hooks/dispatch-record.sh` logs that
-      block as a `rules=` field. **Left, as 56b:** paste the selector's `--inject` output into
-      every dispatch that loads rules today (the agents' "Agent Rules" sections and the commands
-      and context files that dispatch them), take the rule-loading steps out of the agents, and
-      add a commit-guard check, like C7 for the lenses, that refuses a commit whose dispatches did
-      not carry every selected rule at its file's hash.
-      **56b, in progress on three branches (2026-11-08, 19.25.0):** the dispatch wiring is built
-      (§ 56: every TDD and standards dispatch pastes the block; the agents open no rule file);
-      a commit-guard check that the dispatches carried every selected rule, and a replacement
-      for the selector's stale-index check, are built beside it. Remove this
-      item once the three are combined.
 
 Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23**
 (`build-code-reviewer-agent` independence, severity fast-path) and **Phase 45** (the missing

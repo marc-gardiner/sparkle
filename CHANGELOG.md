@@ -144,11 +144,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [19.25.0] - 2026-11-08
 
-The nightly flake check now installs the project's dependencies before it runs the tests. Until
-now it ran a suite like `npm test` five times on a bare runner, saw five failures and read no
-flakes. The install command is recorded once, in a new `#### Install` block of
-`.sparkle/standards.md` § Test Execution Strategy, and both generated CI workflows use it, so a
-pull request and the nightly run install the same thing. Design record § 53.
+Five pieces of work in one release. Agent rules now reach the TDD and standards agents the way
+the lenses do: the session pastes the rules `scripts/agent-rules-select.sh` picks into each
+dispatch, the agents no longer open rule files themselves, and commit-guard's new C9 refuses a
+phase commit whose last TDD or standards dispatch did not carry every selected rule (ROADMAP.md
+Phase 56 item 56b). The rules index proves it is current with a `Freshness:` line of hashes
+instead of a rebuild, so run `/sparkle:rules-index` once: an index written before this release is
+refused as stale. In the scheduled workflow, a failing dimension now opens a GitHub issue, which
+later failures comment on and the next pass closes (Phase 87 Wave 3b item 1d), and the nightly flake
+check runs the project's install first, from one `#### Install` block in `standards.md` that the
+per-PR workflow uses too; regenerate the workflows with `/sparkle:ignite` to pick both up. Design
+record §§ 53-57.
 
 ### Added
 
@@ -163,23 +169,6 @@ pull request and the nightly run install the same thing. Design record § 53.
 - **`scripts/lib/test-commands.sh`**, the one reader of the Full Suite and Install blocks, shared
   by `flake-scan.sh`, `recorded-install.sh` and `quality-ci.sh`.
 - **An `#### Install` block** in `templates/standards-template.md`, first under Test Commands.
-
-### Changed
-
-- **`quality-ci.sh` takes no `--setup`.** It reads the Install block itself and writes it as the
-  per-pr job's `install` step (it was `setup`), or a `# install: none` comment. The nightly file,
-  when flake detection is on, runs `recorded-install.sh` after `dependency-audit.sh` and before
-  `flake-scan.sh`, which it passes `--install`. A file written by 19.24.0 fails `--check` (QC9, its
-  pin) until regenerated, as every release's does.
-- **`/sparkle:ignite`** writes the install into the Install block, proposing the one the lockfile
-  implies when the block is still its placeholder, instead of passing `--setup`
-  (`context/ignite/quality-topology.md` § 4a).
-A failed nightly or weekly quality run now opens a GitHub issue, one per failing dimension,
-instead of only going red on the default branch, where nobody looks. While the dimension keeps
-failing, each later run adds a comment to that same issue, and the first run where it passes closes
-it. Regenerate the scheduled workflow (`/sparkle:ignite`) to pick this up. Design record § 54.
-
-### Added
 
 - **`scripts/scheduled-issues.sh`, the scheduled run's issue step** (ROADMAP.md Phase 87 Wave 3b
   item 1d, as § 8 decided). It reads the same checker output `readings-record.sh` stores. An
@@ -196,7 +185,37 @@ it. Regenerate the scheduled workflow (`/sparkle:ignite`) to pick this up. Desig
   PATH. Covers open, repeat, close, which readings count, refusals and every gh failure.
   `tests/mutants/scheduled-issues.tsv` breaks each rule.
 
+- **commit-guard C9 rules-delivered.** Wherever C6 demands the TDD or the standards agent and a
+  dispatch of it is recorded in the phase, the LAST one must have carried, in its `rules=` field
+  (`hooks/dispatch-record.sh`), every rule the selector selects now for the commit's files and
+  task file, at the hash of the rule file on disk and marked `:ok`. A selected rule missing, a
+  different hash (the rule changed after the dispatch), `:altered`, a rule carried that the
+  selector does not select now (a stale paste), and a dispatch with no `rules=` field at all each
+  fail, naming the rule and the fix. `rules=none`, the empty block, passes only when the selector
+  selects nothing. A project with no agent rules still owes the empty block. A selector that
+  refuses (a missing or stale index, exit 1) or cannot run (exit 2) fails C9, once, with the fix;
+  there is no override. `tests/mutants/rules-delivered.tsv` breaks each rule.
+
+- **`Freshness:` line in `.sparkle/agent-rules-index.md`**, right under `Generated:`:
+  `rules=sha256:<hex> indexer=sha256:<hex> body=sha256:<hex>`. `rules` covers every `*.md` file
+  the indexer reads, rejected and retired ones included, by path and text; `indexer` covers
+  `rules-index.sh`, `rules-safety-guard.sh`, `lib/rule-frontmatter.sh` and the new
+  `scripts/lib/rules-freshness.sh`; `body` covers the index less its `Generated:` and `Freshness:`
+  lines, so a hand edit is still caught. CRs and a missing final newline do not change a hash, so
+  a CRLF checkout and an LF one agree; any other change does.
+- **`scripts/rules-index.sh --check [sparkle-root]`**: exit 0 current, 1 missing or stale (with
+  the reason), 2 a usage error or a file it could not read. Writes nothing.
+
 ### Changed
+
+- **`quality-ci.sh` takes no `--setup`.** It reads the Install block itself and writes it as the
+  per-pr job's `install` step (it was `setup`), or a `# install: none` comment. The nightly file,
+  when flake detection is on, runs `recorded-install.sh` after `dependency-audit.sh` and before
+  `flake-scan.sh`, which it passes `--install`. A file written by 19.24.0 fails `--check` (QC9, its
+  pin) until regenerated, as every release's does.
+- **`/sparkle:ignite`** writes the install into the Install block, proposing the one the lockfile
+  implies when the block is still its placeholder, instead of passing `--setup`
+  (`context/ignite/quality-topology.md` § 4a).
 
 - **The generated `sparkle-quality-<cadence>.yml` asks for `issues: write` beside `contents:
   write`, and gains a last step, `issues`**, which runs `scheduled-issues.sh` with
@@ -204,19 +223,6 @@ it. Regenerate the scheduled workflow (`/sparkle:ignite`) to pick this up. Desig
   cancelled. QC11 already compares the whole scheduled body, so a file without the step or the
   permission fails `--check`. A file written by 19.24.0 fails it on its pin (QC9) until it is
   regenerated. `/sparkle:ignite`'s preview now says the workflow opens issues.
-
-### Fixed
-
-- `tests/scripts/quality-ci.test.sh`'s supply-chain-plus-flake-detection case expected the audit
-  step without the `--as-of` that 19.24.0's debt trend added. The two features were built on
-  separate branches, so that case could not pass once they were combined.
-The TDD and standards agents no longer pick their own project rules. Before each of their
-dispatches the session runs `scripts/agent-rules-select.sh --inject` and pastes the rules it
-picks into the prompt, so the dispatch record shows which rules every agent was handed, and a
-stale rules index stops the step instead of being worked around (ROADMAP.md Phase 56 item 56b,
-the wiring half; design record § 56).
-
-### Changed
 
 - **Every TDD and standards dispatch carries a Rules block.** `context/build-steps/step3-tdd.md`
   and `step8a-standards-check.md` gain an `## Agent Rules` section in the prompt template, in its
@@ -248,49 +254,10 @@ the wiring half; design record § 56).
   dispatch log).
 
 Tests in `tests/context/rules-wiring.test.sh`; breaks in `tests/mutants/rules-wiring.tsv`.
-A phase commit is now refused unless the TDD and standards agents were each handed every agent
-rule that applies to the phase's files and task, unedited and at the rule file's current text.
-The guard works out which rules apply itself, with `scripts/agent-rules-select.sh`, and reads
-what each dispatch carried from the dispatch record, so the check does not depend on anything
-the model wrote. ROADMAP.md Phase 56 item 56b, the check; design record § 57.
-
-### Added
-
-- **commit-guard C9 rules-delivered.** Wherever C6 demands the TDD or the standards agent and a
-  dispatch of it is recorded in the phase, the LAST one must have carried, in its `rules=` field
-  (`hooks/dispatch-record.sh`), every rule the selector selects now for the commit's files and
-  task file, at the hash of the rule file on disk and marked `:ok`. A selected rule missing, a
-  different hash (the rule changed after the dispatch), `:altered`, a rule carried that the
-  selector does not select now (a stale paste), and a dispatch with no `rules=` field at all each
-  fail, naming the rule and the fix. `rules=none`, the empty block, passes only when the selector
-  selects nothing. A project with no agent rules still owes the empty block. A selector that
-  refuses (a missing or stale index, exit 1) or cannot run (exit 2) fails C9, once, with the fix;
-  there is no override. `tests/mutants/rules-delivered.tsv` breaks each rule.
-
-### Changed
 
 - The commit-guard tests' and `tests/quality/default-gates.test.sh`'s dispatch fixtures write
   `rules=none` on the TDD and standards lines, as the hook records a dispatch that carried the
   empty block.
-Checking that the agent-rules index is current no longer rebuilds it. The index now carries a
-`Freshness:` line, the hashes of the rule files, of the indexer and of the index's own text, and
-`scripts/agent-rules-select.sh` recomputes them instead of re-running the indexer in a temp folder,
-which took 4 to 19 seconds a call on Windows. Run `/sparkle:rules-index` once: an index written
-before this release has no `Freshness:` line and is refused as stale. ROADMAP.md Phase 56, item 56b.
-
-### Added
-
-- **`Freshness:` line in `.sparkle/agent-rules-index.md`**, right under `Generated:`:
-  `rules=sha256:<hex> indexer=sha256:<hex> body=sha256:<hex>`. `rules` covers every `*.md` file
-  the indexer reads, rejected and retired ones included, by path and text; `indexer` covers
-  `rules-index.sh`, `rules-safety-guard.sh`, `lib/rule-frontmatter.sh` and the new
-  `scripts/lib/rules-freshness.sh`; `body` covers the index less its `Generated:` and `Freshness:`
-  lines, so a hand edit is still caught. CRs and a missing final newline do not change a hash, so
-  a CRLF checkout and an LF one agree; any other change does.
-- **`scripts/rules-index.sh --check [sparkle-root]`**: exit 0 current, 1 missing or stale (with
-  the reason), 2 a usage error or a file it could not read. Writes nothing.
-
-### Changed
 
 - **`scripts/agent-rules-select.sh`** checks the `Freshness:` line (`scripts/lib/rules-freshness.sh`)
   instead of rebuilding the index and comparing. Exit 1 on a missing line, a malformed one, two of
@@ -302,6 +269,12 @@ before this release has no `Freshness:` line and is refused as stale. ROADMAP.md
   selector would refuse.
 - **The index's Lines column** counts a last line with no newline as a line (`awk` instead of
   `wc -l`), so it moves only when the freshness hash does.
+
+### Fixed
+
+- `tests/scripts/quality-ci.test.sh`'s supply-chain-plus-flake-detection case expected the audit
+  step without the `--as-of` that 19.24.0's debt trend added. The two features were built on
+  separate branches, so that case could not pass once they were combined.
 
 ## [19.24.0] - 2026-11-08
 
