@@ -65,7 +65,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 45 | API design conformance (Phase 91, 2026-11-07) | On an API phase, Spectral lints the OpenAPI documents against the project's own `.spectral.yaml` (interoperability) and oasdiff counts breaking changes (api-compatibility); no tool, document or ruleset reads `not covered` (§ 45) |
 | 46 | Scheduled readings get a home (Wave 3b item 1b, decided 2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); QT11 allows `enforce` once the workflow exists and `--check` passes (§ 46) |
 | 47 | Agent rules picked by a script (Phase 56 item 56a, 2026-11-08) | `scripts/agent-rules-select.sh` picks the rules a dispatch carries from the index, by glob, path and the task's topics, refuses a missing or stale index, and `--inject` prints them in a hashed block that `hooks/dispatch-record.sh` logs as `rules=`; wiring it into the dispatches and a commit-guard check are item 56b (§ 47) |
-| 48 | The git outcome questions (Phase 22, 2026-11-08, 19.25.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. The plan view shows the line (`scout-ready.sh --outcomes`, from `/sparkle:go`); no rule is ranked on it yet (§ 48) |
+| 48 | The git outcome questions (Phase 22, 2026-11-08, 19.24.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. The plan view shows the line (`scout-ready.sh --outcomes`, from `/sparkle:go`); no rule is ranked on it yet (§ 48) |
 | 49 | Scout's G16 reads `quality.md` from origin/HEAD (Wave 3a, 2026-11-08) | G16 checks the `.sparkle/quality.md` on `origin/HEAD`, through the same reader as commit-guard C7, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as C7 does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ 49) |
 | 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
 | 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
@@ -2799,7 +2799,7 @@ Further calls, not settled by the decision:
   a `read: <ecosystem> — <N> violation(s) among <M> component(s), from <K> SBOM(s)` line per
   ecosystem above it. The evidence line for a full read does not name them: that needs
   `quality-evidence.sh` to read a longer count line, which is left to a later change (listed in
-  ROADMAP.md Phase 87 Wave 3a). Done in 19.26.0: § 50.
+  ROADMAP.md Phase 87 Wave 3a). Done in 19.24.0: § 50.
 - **My call; flagged. The same component in two SBOMs of one ecosystem counts once** (same
   ecosystem, group, name, version and licence entries). Two .NET projects sharing a package
   otherwise count it twice. Across ecosystems a match is not merged: an npm and a NuGet package
@@ -3372,7 +3372,7 @@ commands that dispatch them do not paste the block; no commit-guard check reads 
 index, retired and rejected rules, each matching rule with its control, order, `--inject`'s hash
 and empty block) and the `rules:` cases in `tests/hooks/dispatch-record.test.sh`.
 `tests/mutants/rules-select.tsv` breaks each rule.
-## 48. The git outcome questions (ROADMAP.md Phase 22, 2026-11-08, 19.25.0)
+## 48. The git outcome questions (ROADMAP.md Phase 22, 2026-11-08, 19.24.0)
 
 Phase 22 asks where Sparkle learns, from outside its own inference, whether a task went wrong.
 The cheapest answer is git: was the task's commit reverted, or were its files fixed again soon
@@ -3578,7 +3578,7 @@ Calls made while building:
 ROADMAP.md Phase 87 Wave 3a: "Flake detection (was Phase 63)". The other half of "Facts about the
 test run" (§ 36 was the first). § 13 put it in nightly CI because it re-runs the suite many
 times; § 46 gave a nightly reading somewhere to go. The registry's `flake-detection` entry had no
-checker, standard or target. Built in 19.27.0 as `scripts/flake-scan.sh`.
+checker, standard or target. Built in 19.24.0 as `scripts/flake-scan.sh`.
 
 Marc chose 2026-11-08: **the whole suite, 5 runs, exit codes.**
 
@@ -3675,7 +3675,7 @@ per-pr file, `--check`, QC11 over an edited step, both scripts in one file, QT11
 ROADMAP.md Phase 87 Wave 3a's "The tech-debt trend, `nightly`". tech-debt-freshness asks "Are
 dependencies current, and is known debt shrinking?"; § 38 read only the first half. This reads
 the second: the TODO/FIXME count and the files over the size limit, as a trend, stored and
-compared on the `sparkle-readings` branch § 46 built. Built in 19.28.0 as
+compared on the `sparkle-readings` branch § 46 built. Built in 19.24.0 as
 `scripts/lib/debt-trend.sh`, sourced and run by `scripts/dependency-audit.sh`.
 
 Marc chose 2026-11-08:
@@ -3702,7 +3702,7 @@ trend never uses it.
   For the first 30 nights every line reads `not covered` (no reading old enough yet), so a rule
   that took only pass or fail lines would never find one, and the trend would never start. The
   count is measured even when the line is not covered, and stored. A line with no counts (one
-  recorded before 19.28.0) is passed over.
+  recorded before 19.24.0) is passed over.
 - **My call; flagged. A line on the branch that cannot be read makes the trend not covered**,
   naming the line, rather than being skipped. The profile fails on such a line (§ 46); the audit
   still prints its other reading, so it reports instead of dying.
