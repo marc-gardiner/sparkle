@@ -513,55 +513,160 @@ expect_no_out "DROPPED VERIFY  session-store"
 
 # --- G16: the project's quality topology (ROADMAP.md Phase 87, Wave 2 item 7) ------------
 # tests/quality/fixture-topologies.test.sh runs it on the Hello World fixture's two topologies.
+# G16 reads the quality.md on origin/HEAD, never the working tree's or the task branch's own
+# copy (docs/quality-programme-design.md § 49), as G8 reads the budgets (§ 39).
 
-# qtopo <entries> -- a quality.md. Sets Q.
-qtopo() {
-  Q="$TEST_TMP/quality-$RANDOM$RANDOM.md"
-  printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$Q"
+# qyaml <entries> -- a quality.md's text holding <entries> under `dimensions:`.
+qyaml() { printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1"; }
+
+# g16_repo <origin-entries|-> -- a fresh project whose branch is origin/HEAD, with a quality.md
+# holding <origin-entries> committed there (none for -); then a task branch is checked out.
+# Sets RQ and GQ, the task branch's one-task graph.
+g16_repo() {
+  RQ=$(mk_project)
+  if [ "$1" != - ]; then
+    qyaml "$1" > "$RQ/.sparkle/quality.md"
+    git -C "$RQ" add .sparkle/quality.md && git -C "$RQ" commit -qm "quality"
+  fi
+  set_origin_head "$RQ" "$(git -C "$RQ" symbolic-ref --short HEAD)"
+  git -C "$RQ" checkout -qb task/login
+  GQ=$(graph "$RQ" "$(task login-form '[]' '[src/login.ts]' "$RQ")
+")
 }
 
-# A fresh project: the cases above have edited r's files since its graph was measured.
-r3=$(mk_project)
-GOOD3="$(task login-form '[]' '[src/login.ts]' "$r3")
-"
+# branch_quality <repo> <entries> -- the task branch's own quality.md, committed there.
+branch_quality() {
+  qyaml "$2" > "$1/.sparkle/quality.md"
+  git -C "$1" add .sparkle/quality.md && git -C "$1" commit -qm "my own quality.md"
+}
 
-t "G16: a quality.md that passes its own check passes the gate"
-qtopo '  - id: platform-support
+ENF='  - id: availability-slo
+    mode: enforce'
+OFF='  - id: availability-slo
     mode: off'
-run_guard --root "$r3" --quality "$Q" "$(graph "$r3" "$GOOD3")"
-expect_exit 0
-expect_no_out "G16"
+
+t "G16: origin/HEAD's quality.md that passes its own check passes the gate"
+  g16_repo "$OFF"
+  run_guard --root "$RQ" "$GQ"
+  expect_exit 0
+  expect_no_out "G16"
+  expect_out "quality   read from origin/HEAD ("
 
 t "G16: a dimension enforced with no checker fails the plan, with QT8's reason"
-qtopo '  - id: availability-slo
-    mode: enforce'
-run_guard --root "$r3" --quality "$Q" "$(graph "$r3" "$GOOD3")"
-expect_exit 1
-expect_out "G16 quality   $Q: QT8 enforce   availability-slo"
-expect_out "not the graph"
+  g16_repo "$ENF"
+  run_guard --root "$RQ" "$GQ"
+  expect_exit 1
+  expect_out "G16 quality   origin/HEAD ("
+  expect_out "'s .sparkle/quality.md: QT8 enforce   availability-slo"
+  expect_out "not the graph"
 
 t "G16: every problem in quality.md is its own G16 line"
-qtopo '  - id: availability-slo
-    mode: enforce
+  g16_repo "$ENF
   - id: no-such-dimension
-    mode: off'
-run_guard --root "$r3" --quality "$Q" "$(graph "$r3" "$GOOD3")"
-expect_exit 1
-expect_out "VERDICT: FAIL (2 problem(s))"
+    mode: off"
+  run_guard --root "$RQ" "$GQ"
+  expect_exit 1
+  expect_out "VERDICT: FAIL (2 problem(s))"
 
-t "G16: with no --quality, the project's own .sparkle/quality.md is read"
-r2=$(mk_project)
-printf '```yaml\ndimensions:\n  - id: availability-slo\n    mode: enforce\n```\n' > "$r2/.sparkle/quality.md"
-run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
+t "§ 49: a task branch that switches an enforced dimension off is judged by origin/HEAD's copy"
+  g16_repo "$ENF"
+  branch_quality "$RQ" "$OFF"
+  qyaml "$OFF" > "$RQ/.sparkle/quality.md"
+  run_guard --root "$RQ" "$GQ"
+  expect_exit 1
+  expect_out "QT8 enforce   availability-slo"
+  expect_out "quality   read from origin/HEAD ("
+  expect_no_out "VERDICT: PASS"
+
+t "§ 49 control: the working tree's failing quality.md is not read when origin/HEAD's passes"
+  g16_repo "$OFF"
+  branch_quality "$RQ" "$ENF"
+  qyaml "$ENF" > "$RQ/.sparkle/quality.md"
+  run_guard --root "$RQ" "$GQ"
+  expect_exit 0
+  expect_no_out "G16"
+  expect_out "VERDICT: PASS"
+
+t "§ 49: no quality.md on origin/HEAD is nothing to check, whatever the branch's copy says"
+  g16_repo -
+  branch_quality "$RQ" "$ENF"
+  run_guard --root "$RQ" "$GQ"
+  expect_exit 0
+  expect_no_out "G16 quality   "
+  expect_out "quality   none: origin/HEAD ("
+  expect_out "has no .sparkle/quality.md, so G16 has nothing to check"
+
+t "§ 49: with no origin remote, the working tree's quality.md is read, as commit-guard C7 does"
+  r2=$(mk_project)
+  qyaml "$ENF" > "$r2/.sparkle/quality.md"
+  run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
 ")"
-expect_exit 1
-expect_out "G16 quality   $r2/.sparkle/quality.md: QT8 enforce   availability-slo"
+  expect_exit 1
+  expect_out "G16 quality   $r2/.sparkle/quality.md: QT8 enforce   availability-slo"
+  expect_out "quality   the working tree's $r2/.sparkle/quality.md: there is no origin remote"
+
+t "§ 49: with no origin remote and no quality.md, there is nothing to check"
+  r2=$(mk_project)
+  run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
+")"
+  expect_exit 0
+  expect_out "quality   none: there is no origin remote, and the working tree has no .sparkle/quality.md"
+
+# An origin remote with no origin/HEAD. The task's model is not one G8 knows, so G8 reads no
+# budget (and does not stop first): the exit 2 here is G16's own.
+rnh=$(mk_project)
+git -C "$rnh" remote add origin "https://example.invalid/project.git"
+qyaml "$OFF" > "$rnh/.sparkle/quality.md"
+GNH=$(graph "$rnh" "$(task login-form '[]' '[src/login.ts]' "$rnh" gpt)
+")
+
+t "§ 49: an origin remote with no origin/HEAD stops G16 with exit 2 and the fix"
+  run_guard --root "$rnh" "$GNH"
+  expect_exit 2
+  expect_out "origin/HEAD is not set, so the quality rules cannot be read from the default branch"
+  expect_out "git remote set-head origin --auto"
+  expect_no_out "VERDICT"
 
 t "G16: drift mode does not read the topology"
-run_guard --root "$r2" --drift login-form "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
+  run_guard --root "$rnh" --drift login-form "$GNH"
+  expect_exit 0
+  expect_no_out "G16"
+  expect_no_out "quality   "
+
+t "§ 49: a real clone of a bare origin: origin/HEAD's copy is read, not the working tree's"
+  rsrc=$(mk_project)
+  qyaml "$ENF" > "$rsrc/.sparkle/quality.md"
+  git -C "$rsrc" add .sparkle/quality.md && git -C "$rsrc" commit -qm "quality"
+  bare=$(mktemp -d "$TEST_TMP/origin.XXXXXX")
+  git clone -q --bare "$rsrc" "$bare/project.git"
+  rcl=$(mktemp -d "$TEST_TMP/clone.XXXXXX")
+  git clone -q "$bare/project.git" "$rcl/work"
+  rcl="$rcl/work"
+  mkdir -p "$rcl/.sparkle/roadmap"
+  git -C "$rcl" checkout -qb task/login
+  qyaml "$OFF" > "$rcl/.sparkle/quality.md"
+  run_guard --root "$rcl" "$(graph "$rcl" "$(task login-form '[]' '[src/login.ts]' "$rcl")
 ")"
-expect_exit 0
-expect_no_out "G16"
+  expect_exit 1
+  expect_out "QT8 enforce   availability-slo"
+  expect_out "quality   read from origin/HEAD ("
+
+t "§ 49: the temp file origin/HEAD's quality.md is written to is removed when the gate exits"
+  g16_repo "$ENF"
+  qtmp=$(mktemp -d "$TEST_TMP/qtmp.XXXXXX")
+  run_cmd env TMPDIR="$qtmp" bash "$GUARD" --root "$RQ" "$GQ"
+  expect_exit 1
+  expect_out "QT8 enforce   availability-slo"
+  OUTPUT=$(ls -A "$qtmp"); STATUS=0
+  expect_no_out "scout-graph-quality"
+
+t "§ 49: --quality is gone, so a caller cannot hand G16 a file of its own"
+  g16_repo "$ENF"
+  qyaml "$OFF" > "$TEST_TMP/quality-own.md"
+  run_guard --root "$RQ" --quality "$TEST_TMP/quality-own.md" "$GQ"
+  expect_exit 2
+  expect_out "unknown flag '--quality'"
+  expect_no_out "VERDICT"
 
 # --- who runs the gate ---------------------------------------------------------
 #
@@ -784,7 +889,8 @@ t "§ 39: an origin remote with no origin/HEAD is exit 2, with the fix"
   git -C "$R38" remote add origin "https://example.invalid/project.git"
   run_guard --root "$R38" "$G38"
   expect_exit 2
-  expect_out "origin/HEAD is not set"
+  # G8's own words: since § 49 G16 also stops with exit 2 here, so exit 2 alone is not G8's.
+  expect_out "origin/HEAD is not set, so the context budgets cannot be read from the default branch"
   expect_out "git remote set-head origin --auto"
   expect_no_out "VERDICT"
 

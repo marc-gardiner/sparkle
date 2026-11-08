@@ -1,8 +1,8 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 7a: each break switches off one part of the plan-time refusal (scout-graph-check.sh G16, the QT8 and T-005 it relies on), the "not covered" line an off dimension gets, or the harness staging a topology; the named test must go red.
-g16-never-runs	scripts/scout-graph-check.sh	if [ -f "$QUALITY" ]; then	if false; then	tests/quality/fixture-topologies
-g16-failure-not-recorded	scripts/scout-graph-check.sh	fail "G16 quality   $QUALITY:	true "G16 quality   $QUALITY:	tests/quality/fixture-topologies
+g16-never-runs	scripts/scout-graph-check.sh	if [ -n "$QUALITY" ]; then	if false; then	tests/quality/fixture-topologies
+g16-failure-not-recorded	scripts/scout-graph-check.sh	fail "G16 quality   $QLABEL:	true "G16 quality   $QLABEL:	tests/quality/fixture-topologies
 g16-wrong-default-path	scripts/scout-graph-check.sh	  QUALITY="$ROOT/.sparkle/quality.md"	  QUALITY="$ROOT/.sparkle/none.md"	tests/quality/fixture-topologies
-g16-missing-quality-file-passes	scripts/scout-graph-check.sh	[ -f "$QUALITY" ] || die "--quality file does not exist	true || die "--quality file does not exist	tests/quality/fixture-topologies
+g16-quality-flag-accepted	scripts/scout-graph-check.sh	    --*) die "unknown flag '$1'	    --quality) shift 2 ;; --*) die "unknown flag '$1'	tests/quality/fixture-topologies
 g16-only-first-problem	scripts/scout-graph-check.sh	done <<< "$qfails" ;;	done <<< "$(printf '%s\n' "$qfails" | head -n 1)" ;;	tests/scripts/scout-graph-check
 qt8-on-fixture-topologies	scripts/quality-topology-check.sh	      fail "QT8 enforce	      true "QT8 enforce	tests/quality/fixture-topologies
 t005-broken-topology-passes	scripts/taxonomy-lint.sh	add "$first_line" ERROR T-005 "(the project's quality.md fails	true "$first_line" ERROR T-005 "(the project's quality.md fails	tests/quality/fixture-topologies

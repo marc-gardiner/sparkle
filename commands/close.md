@@ -345,6 +345,8 @@ FOR each active learned rule file:
 
 If any files were changed, run `/sparkle:rules-index` to update the agent-rules index. `agent-rules-index.md` is Core State, so the index update lands wherever the `_learned/` edits did (the feature branch when collapsed; `chore/sparkle-admin` when split — see the close-out § Route Bookkeeping by Taxonomy Bucket).
 
+**An unsafe learned rule is never committed.** The index leaves a rule `scripts/rules-safety-guard.sh` rejects out of the index, and that is all it does. The commit is what `hooks/learned-rules-guard.sh` stops: it runs the same guard on every `_learned/` rule a `git commit` could take in, staged or in the working tree, and blocks the commit when one fails. So if the index summary lists a `_learned/` rule as `REJECTED`, reword that rule so it no longer matches the category it names, or drop it, before you commit. There is no flag to get past it.
+
 **Note for the PR**: if consolidation merged, retired, expired, or pruned anything (a **mutating** change, vs. purely additive new evidence), the PR body must carry a line starting `REVIEW: mutating change` and the PR the `sparkle:learning-consolidation` label. The line is checked: `scripts/pr-body-guard.sh` B5 reads the branch's diff of `_learned/` and fails the body when a rule file was deleted or renamed, `superseded_by` was set, a bullet or other body line is gone, or a frontmatter line other than `derived_from`, `evidence_count`, `last_validated`, `priority`, `kind` or `kind_reason` changed, and the line is missing. A new rule, or new evidence on one, needs no line. The label is not checked.
 
 ---
