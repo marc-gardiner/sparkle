@@ -1,0 +1,21 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 4, gaps ordered by cost (docs/quality-programme-design.md § 63): each break switches off one rung of the cost key, one tie-break, the gap rows themselves, or one check the drawing script makes on a gap row
+no-checker-not-build	scripts/quality-profile.sh	[ "${CHK[$id]:-[]}" = "[]" ] || [ "$design" = 1 ]	[ "$design" = 1 ]	tests/scripts/quality-profile
+release-not-build	scripts/quality-profile.sh	records one yet" design=1 ;;	records one yet" ;;	tests/scripts/quality-profile
+rerun-after-fix	scripts/quality-profile.sh	elif [ "$state" = hollow ]; then rung=1 cost=rerun	elif [ "$state" = hollow ]; then rung=3 cost=rerun	tests/scripts/quality-profile
+ratio-is-fix	scripts/quality-profile.sh	elif [ "$unit" = ratio ]; then rung=3 cost=raise	elif false; then rung=3 cost=raise	tests/scripts/quality-profile
+raise-after-build	scripts/quality-profile.sh	rung=3 cost=raise	rung=5 cost=raise	tests/scripts/quality-profile
+findings-not-over-target	scripts/quality-profile.sh	(d == "higher") ? t - m : m - t	(d == "higher") ? t - m : m	tests/scripts/quality-profile
+yesno-no-finding	scripts/quality-profile.sh	{ print 1; exit }	{ print 0; exit }	tests/scripts/quality-profile
+most-findings-first	scripts/quality-profile.sh	-k2,2n -k3,3n	-k2,2nr -k3,3n	tests/scripts/quality-profile
+farthest-first	scripts/quality-profile.sh	-k3,3n -k4,4)	-k3,3nr -k4,4)	tests/scripts/quality-profile
+id-reversed	scripts/quality-profile.sh	-k3,3n -k4,4)	-k3,3n -k4,4r)	tests/scripts/quality-profile
+distance-key-dropped	scripts/quality-profile.sh	k=$((100 - 10#${dist/./}))	k=0	tests/scripts/quality-profile
+met-is-a-gap	scripts/quality-profile.sh	case "$state" in below|hollow) gap_add ;; esac	gap_add	tests/scripts/quality-profile
+gap-rows-not-printed	scripts/quality-profile.sh	printf '%s\n' "${OUTROWS[@]}" "${GAPROWS[@]+"${GAPROWS[@]}"}"	printf '%s\n' "${OUTROWS[@]}"	tests/scripts/quality-profile
+table-says-no-gaps	scripts/quality-profile.sh	if [ "${#GAPROWS[@]}" -eq 0 ]; then	if true; then	tests/scripts/quality-profile
+svg-gap-row-rejected	scripts/lib/profile-svg.awk	} else if ($1 == "gap") {	} else if (0) {	tests/scripts/quality-profile-svg
+svg-gap-fields-unchecked	scripts/lib/profile-svg.awk	if (NF != 8) fail	if (0) fail	tests/scripts/quality-profile-svg
+svg-gap-mode-unchecked	scripts/lib/profile-svg.awk	if ($4 != "enforce" && $4 != "advise") fail	if (0) fail	tests/scripts/quality-profile-svg
+svg-gap-state-unchecked	scripts/lib/profile-svg.awk	if ($5 !~ /^(below|hollow)$/) fail	if (0) fail	tests/scripts/quality-profile-svg
+svg-gap-cost-unchecked	scripts/lib/profile-svg.awk	if ($6 !~ /^(rerun|fix|raise|build)$/) fail	if (0) fail	tests/scripts/quality-profile-svg
+svg-gap-distance-unchecked	scripts/lib/profile-svg.awk	if (!okdist($8)) fail	if (0) fail	tests/scripts/quality-profile-svg

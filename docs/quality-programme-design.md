@@ -77,6 +77,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
 | 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; **proposed, awaiting Marc**) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
 | 58 | Repairing a failing pull-request check, capped at three (Phase 93, Marc chose 2026-11-08, 19.26.0) | `go` offers `/sparkle:task <slug> --ci-repair` on `checks: failing:`; `context/ci-repair.md` is Step 7's fix loop reading the failing log; `scripts/ci-repair-gate.sh` holds the cap in git (a `Sparkle-CI-Repair:` trailer per attempt), recognises outside-repo failures, and checks the commit is a plain push |
+| 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
 
 ---
 
@@ -4828,3 +4829,86 @@ checks A1-A3 with their controls); the I9 CI repair cases in
 repair on `failing:` only and runs nothing; `task --ci-repair` diverts to the one procedure; the
 procedure's steps, blocks and out-of-scope list). `tests/mutants/ci-repair.tsv` breaks each.
 `scripts/hello-world-check.sh` was not run: it drives a real `claude` session.
+## 63. Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0)
+
+**The item.** ROADMAP.md Phase 87 Wave 4: "the profile orders gaps by what they cost to close,
+not by how far below target they are." The release rollup and Core Web Vitals, the rest of that
+item, are not this section's. Before this, the profile had no gap list at all: the text table
+lists every chosen dimension per family in registry order, and the only list of what is wrong is
+`--verdict`'s FAIL lines, also in registry order. Nothing defined "cost to close".
+
+**The definition. My call; flagged.** A gap is a chosen dimension (enforce or advise) whose state
+is `below` or `hollow`. Its cost is the kind of work closing it takes, read from data the profile
+already has (the registry's `checker`, `unit` and `evidence`, the effective cadence, the row's
+state, measured value and target). No model is asked, and no effort is guessed. Four rungs,
+cheapest first:
+
+| Rung | When | What closing it takes |
+|---|---|---|
+| `rerun` | hollow, and the registry lists a checker that can read it (stale, no reading yet, a non-number reading, no scheduled reading in time) | run the checker that already exists: the next task, or the next scheduled run |
+| `fix` | below, on a count or a yes/no | fix the findings the reading names: the count over today's target (measured - target, or target - measured for a higher-is-better count), one for a yes/no or a line with no threshold |
+| `raise` | below, on a ratio (diff coverage, Apdex, availability) | raise a share; no count says how many things have to change |
+| `build` | the registry lists no checker, or the dimension is hollow by design: human-attested (no attestation record, § 22 D7) or a release cadence (no release checker records one) | build the thing that reads it before anything else can happen |
+
+Inside a rung: fewest findings first (only `fix` has a count), then the higher distance (nearer
+its target), then id. Ids are unique, so the order is total and the same rows always sort the
+same.
+
+*Why this order.* A re-run changes nothing in the code, so it is the least work there is; even
+when the fresh reading comes back below, the gap is then measured rather than guessed. A count
+is the one measure of size the readings carry: N findings is N things to fix, so fewer comes
+first, and no cut-off between "few" and "many" has to be invented. A ratio below its target
+carries no such count: 0.79 against 0.80 diff coverage can be one test or a rewrite of the test
+setup, and the reading cannot say which, so it sits after the counts. A dimension nothing can
+read needs a checker built before it can be measured at all, which is the most work and the
+least known. The old order, distance from target, stays as the tie-break inside a rung, where
+it still means something: of two gaps of one finding each, the one with the looser target and
+the closer reading is closer to done.
+
+**Where it shows. My call; flagged.** `--rows` prints one `gap` row per gap after all the family
+blocks, already in cost order:
+
+```
+gap  <family> <id> <mode> <state> <cost> <findings> <distance>
+```
+
+`<findings>` is the `fix` count, else `-`. The family, dimension and n/a rows are unchanged, so
+§ 22's per-family layout and the drawing still hold. The text table ends with a `GAPS, CHEAPEST
+TO CLOSE FIRST` table built from those rows (dimension, family, mode, state, what closing it
+takes, distance, note; a below row with no note says what was measured against what target), or
+one line saying there are none. The trust package and `/sparkle:go status` paste the text table
+verbatim (§ 23), so both show the gaps with no change to `context/close/trust-package.md` or
+`commands/go.md`. The pictures do not show the order: `scripts/quality-profile-svg.sh` checks a
+gap row's shape (8 fields, mode, state, cost, distance) and draws nothing from it, because the
+radar and the drill-downs are laid out by family, and a second order inside them would be read
+as a ranking.
+
+Further calls:
+
+- **Advise gaps are listed too, in the same order, with their mode shown. My call; flagged.**
+  An advise dimension is shown and not counted (§ 22 D4): the list is what the project could
+  work on, not what fails, so leaving advise out would hide gaps the project chose to see. Mode
+  is not part of the key; the verdict already says which gaps block.
+- **`--verdict` is unchanged.** It is a pass or fail, not an order: its FAIL lines stay in
+  registry order, its exit codes and closing lines are as § 25 and § 30 have them, and it never
+  prints a gap row.
+- **"did not apply lately" is not a gap**, and neither is a met dimension.
+- **A dimension with no checker is `build` whatever its state.** A below reading for one could
+  only come from a line written by hand; fixing it could not be re-measured.
+- **The human-attested part of `build` is redundant today**: every human-attested dimension in
+  the registry has `checker: []`, so no mutant row can prove it separately. It stays so that a
+  human-attested dimension given a checker later is still `build` (hollow by design) and not a
+  `rerun` that no run would ever close.
+- **No composite score.** No place in the order gets a number, and no cost is summed or compared
+  across dimensions; the rungs are kinds of work, the findings are the reading's own count.
+
+**Tested.** `tests/scripts/quality-profile.test.sh` G0-G14, over a real git fixture with two or
+more dimensions on every rung: the whole order; one case per rung (`rerun`, `fix` with a count
+over an overridden target and with a yes/no, `raise`, `build` by no checker and by release
+cadence); the three tie-breaks (fewer findings beat a higher distance; on equal findings the
+nearer target first; then id); met and not-applied controls; byte-identical rows; the text table
+in the same order; and controls that `--verdict` keeps exit 1 with its FAIL lines in registry
+order, and exit 0 when the only gaps are advise. `tests/scripts/quality-profile-svg.test.sh`
+G1-G2: gap rows change no picture, and a bad cost, state, mode, field count or distance is
+refused. `tests/mutants/gaps-by-cost.tsv` breaks each rung, each tie-break, the findings count,
+the gap rows' printing, and each of the drawing script's gap checks.

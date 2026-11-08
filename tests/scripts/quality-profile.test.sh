@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for scripts/quality-profile.sh, the sparkle profile's rows, text table and verdict (ROADMAP.md
-# Phase 87, Wave 3c items 1a and 2a; docs/quality-programme-design.md §§ 22 and 25).
+# Tests for scripts/quality-profile.sh, the sparkle profile's rows, text table, gaps and verdict (ROADMAP.md
+# Phase 87, Wave 3c items 1a and 2a, and Wave 4's gaps by cost; docs/quality-programme-design.md §§ 22, 25, 63).
 #
 # The script reads the latest evidence line per dimension from the task files on the metadata
 # branch, in commit order, and phase order inside a task, and prints one row per family and per
@@ -496,3 +496,133 @@ t "BUG-152 control: with the full history the newest task's reading counts"
   run_qp "$src" --ref meta --rows
   expect_exit 0
   expect_out "regression-safety${TAB}enforce${TAB}below${TAB}0.00${TAB}3${TAB}0${TAB}-${TAB}a-new:phase-1"
+
+# === Gaps, cheapest to close first (ROADMAP.md Phase 87 Wave 4; design record § 63) ========
+# Every chosen dimension that is below or hollow gets a gap row, after the family blocks, in
+# the order closing it costs: rerun (hollow, a checker exists) < fix (below on a count or a
+# yes/no; fewest findings first) < raise (below on a ratio) < build (nothing can read it: no
+# checker, or hollow by design). Inside a rung: fewest findings, then the higher distance, then
+# id. The fixture below puts two or more dimensions on every rung, so each tie-break decides
+# something; met and not-applied dimensions are its controls.
+
+gap_quality() { # gap_quality <file> -- the gap fixture's topology; the rest of the defaults off
+  local id
+  { printf '# Quality\n\n```yaml\ndimensions:\n'
+    for id in functional-completeness resource-use fault-tolerance operability structure-drift \
+              documentation-accuracy process-integrity; do
+      printf '  - id: %s\n    mode: off\n' "$id"
+    done
+    printf '  - id: readability-complexity\n    mode: advise\n    threshold: "2"\n'
+    printf '  - id: code-smells\n    mode: advise\n    threshold: "4"\n'
+    printf '  - id: latency\n    mode: advise\n'
+    printf '  - id: diff-coverage\n    mode: advise\n'
+    printf '  - id: naming-glossary\n    mode: advise\n    cadence: release\n'
+    printf '  - id: usability\n    mode: advise\n'
+    printf '```\n'
+  } > "$1"
+}
+
+GT="$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass')
+$(L 'llm-security | enforce | context/lenses/llm-security.md | - | 0 | skipped — llm-surface: no')
+$(L 'readability-complexity | advise | context/lenses/readability-complexity.md | 3 | 0 | fail')
+$(L 'api-security | enforce | context/lenses/api-security.md | 1 | 0 | fail')
+$(L 'code-security | enforce | context/lenses/code-security.md | 1 | 0 | fail')
+$(L 'test-effectiveness | enforce | scripts/adversarial-guard.sh | no | yes | fail')
+$(L 'code-smells | advise | context/lenses/code-smells.md | 9 | 0 | fail')
+$(L 'latency | advise | scripts/latency-apdex.sh | 0.80 | 0.85 | fail')
+$(L 'diff-coverage | advise | scripts/diff-coverage.sh | 0.40 | 0.8 | fail')"
+
+rg=$(mk_repo gaps)
+mkdir -p "$rg/.sparkle"
+gap_quality "$rg/.sparkle/quality.md"
+git -C "$rg" add -A && git -C "$rg" commit -qm "quality.md"
+git -C "$rg" checkout -q -b dev
+mkdir -p "$rg/.sparkle/tasks"
+nospec_task "$rg/.sparkle/tasks/task-g.md" "$GT"
+git -C "$rg" add -A && git -C "$rg" commit -qm "task-g"
+git -C "$rg" checkout -q -
+run_qp "$rg" --ref dev --rows
+GROWS="$OUTPUT"
+gap_ids() { printf '%s\n' "$OUTPUT" | awk -F'\t' '$1=="gap"{printf "%s ", $3}'; }
+
+t "G0: the gap fixture prints, and its gap rows come after every family block"
+expect_exit 0
+last_other=$(printf '%s\n' "$GROWS" | awk -F'\t' '$1!="gap"{n=NR} END{print n}')
+first_gap=$(printf '%s\n' "$GROWS" | awk -F'\t' '$1=="gap"{print NR; exit}')
+if [ -n "$first_gap" ] && [ "$first_gap" -gt "$last_other" ]; then _ok; else _no "gap rows are not after the family blocks" "$GROWS"; fi
+
+t "G1: the whole order: rerun, then fix (fewest findings, then nearest, then id), then raise (nearest first), then build (by id)"
+GORDER="observability regression-safety readability-complexity api-security code-security test-effectiveness code-smells latency diff-coverage naming-glossary usability "
+if [ "$(gap_ids)" = "$GORDER" ]; then _ok; else _no "gap order: $(gap_ids)" "$GROWS"; fi
+
+t "G2 rerun: a hollow dimension whose checker exists is re-run, with no findings and no distance"
+expect_row "gap${TAB}stays-up${TAB}observability${TAB}enforce${TAB}hollow${TAB}rerun${TAB}-${TAB}-"
+expect_row "gap${TAB}behaves-correctly${TAB}regression-safety${TAB}enforce${TAB}hollow${TAB}rerun${TAB}-${TAB}-"
+
+t "G3 fix: a below count names its findings over today's target (9 against 4 is 5); a yes/no is one"
+expect_row "gap${TAB}easy-to-change${TAB}code-smells${TAB}advise${TAB}below${TAB}fix${TAB}5${TAB}0.44"
+expect_row "gap${TAB}easy-to-change${TAB}readability-complexity${TAB}advise${TAB}below${TAB}fix${TAB}1${TAB}0.66"
+expect_row "gap${TAB}evidence-quality${TAB}test-effectiveness${TAB}enforce${TAB}below${TAB}fix${TAB}1${TAB}0.00"
+
+t "G4 raise: a below ratio is raised, with its distance and no count"
+expect_row "gap${TAB}performs-and-scales${TAB}latency${TAB}advise${TAB}below${TAB}raise${TAB}-${TAB}0.94"
+expect_row "gap${TAB}evidence-quality${TAB}diff-coverage${TAB}advise${TAB}below${TAB}raise${TAB}-${TAB}0.50"
+
+t "G5 build: no checker in the registry, or hollow by design (a release cadence), is built first"
+expect_row "gap${TAB}usable-by-people${TAB}usability${TAB}advise${TAB}hollow${TAB}build${TAB}-${TAB}-"
+expect_row "gap${TAB}easy-to-change${TAB}naming-glossary${TAB}advise${TAB}hollow${TAB}build${TAB}-${TAB}-"
+
+t "G6 tie-break: fewer findings beat a higher distance (code-smells, 5 at 0.44, after api-security, 1 at 0.00)"
+case "$(gap_ids)" in *"api-security code-security test-effectiveness code-smells "*) _ok ;; *) _no "code-smells is not after the 1-finding gaps: $(gap_ids)" ;; esac
+
+t "G7 tie-break: on equal findings, the nearer target first (readability-complexity at 0.66 before api-security at 0.00)"
+case "$(gap_ids)" in *"readability-complexity api-security "*) _ok ;; *) _no "the distance tie-break: $(gap_ids)" ;; esac
+
+t "G8 tie-break: on equal findings and distance, by id (api-security, code-security, test-effectiveness)"
+case "$(gap_ids)" in *"api-security code-security test-effectiveness "*) _ok ;; *) _no "the id tie-break: $(gap_ids)" ;; esac
+
+t "G9 controls: a met dimension and one that did not apply lately are not gaps"
+expect_no_out "gap${TAB}behaves-correctly${TAB}functional-correctness${TAB}"
+expect_no_out "gap${TAB}protects-people-and-data${TAB}llm-security${TAB}"
+
+t "G10: same input, byte-identical gap rows"
+run_qp "$rg" --ref dev --rows
+if [ "$OUTPUT" = "$GROWS" ]; then _ok; else _no "second run differs"; fi
+
+t "G11: the text table lists the gaps in the same order, in words"
+run_qp "$rg" --ref dev
+expect_exit 0
+expect_out "GAPS, CHEAPEST TO CLOSE FIRST"
+expect_out "| observability | stays-up | enforce | hollow | re-run its checker | - | no reading |"
+expect_out "| code-smells | easy-to-change | advise | below | fix 5 finding(s) over the target | 0.44 | measured 9, target 4 |"
+expect_out "| test-effectiveness | evidence-quality | enforce | below | fix the one failing check | 0.00 | measured no, target yes |"
+expect_out "| latency | performs-and-scales | advise | below | raise it to the target | 0.94 | measured 0.80, target 0.85 |"
+expect_out "| usability | usable-by-people | advise | hollow | build a checker: nothing reads it yet | - | no reading |"
+tids=$(printf '%s\n' "$OUTPUT" | awk '/^GAPS, CHEAPEST/{g=1; next} /^DOES NOT APPLY/{g=0} g && /^\| [a-z]/{printf "%s ", $2}')
+if [ "$tids" = "$GORDER" ]; then _ok; else _no "text gap order: $tids" "$OUTPUT"; fi
+if printf '%s\n' "$OUTPUT" | grep -Eq '[0-9]+ (of|/) [0-9]+'; then _no "a count of dimensions appears" "$OUTPUT"; else _ok; fi
+
+t "G12 control: --verdict is unchanged by the gap order: exit 1, its FAIL lines in registry order"
+run_qp "$rg" --ref dev --verdict
+expect_exit 1
+vids=$(printf '%s\n' "$OUTPUT" | awk -F'\t' '$1=="FAIL"{printf "%s ", $3}')
+rids=$(printf '%s\n' "$GROWS" | awk -F'\t' '$1=="dimension" && $4=="enforce" && ($5=="below" || $5=="hollow"){printf "%s ", $3}')
+if [ -n "$vids" ] && [ "$vids" = "$rids" ]; then _ok; else _no "verdict order '$vids' is not registry order '$rids'"; fi
+expect_no_out "gap${TAB}"
+expect_no_out "GAPS"
+
+t "G13 control: gaps on advise dimensions only leave the verdict at 0, and the table still lists them"
+only_fc_quality "$rg/.sparkle/quality.md" enforce "  - id: usability
+    mode: advise"
+run_qp "$rg" --ref dev --verdict
+expect_exit 0
+expect_out "sparkles"
+run_qp "$rg" --ref dev
+expect_out "| usability | usable-by-people | advise | hollow | build a checker: nothing reads it yet | - | no reading |"
+
+t "G14: no gap at all says so"
+only_fc_quality "$rg/.sparkle/quality.md" enforce
+run_qp "$rg" --ref dev
+expect_out "No gaps: every chosen dimension that applies is at its target, with a fresh reading."
+run_qp "$rg" --ref dev --rows
+expect_no_out "gap${TAB}"

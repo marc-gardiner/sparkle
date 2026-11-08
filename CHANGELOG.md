@@ -205,6 +205,34 @@ Design record § 58.
 
 - ROADMAP.md Phase 93 is done; Phase 43 (the spend circuit breaker) now says CI repair attempts go
   in its ledger when it is built. Until then they are counted in git and not against a budget.
+The sparkle profile now ends with a list of its gaps, cheapest to close first: every chosen
+dimension below its target or with no fresh reading, ordered by the kind of work closing it
+takes, not by how far below target it is. A reading that only needs its checker run again comes
+first, then findings a count names (fewest first), then a ratio to raise, then a dimension
+nothing can read yet. It shows wherever the profile does, in the trust package and in
+`/sparkle:go status`; `--verdict` is unchanged. ROADMAP.md Phase 87 Wave 4; design record § 63.
+
+### Added
+
+- **Gaps, cheapest to close first.** `scripts/quality-profile.sh` gives each chosen dimension
+  that is `below` or `hollow` (advise ones too; "did not apply lately" is not a gap) a cost to
+  close, worked out from data the profile already has, with no model and no guess at effort:
+  `rerun` (hollow, and the registry lists a checker that can read it), `fix` (below on a count
+  or a yes/no; the findings are the count over today's target, one for a yes/no), `raise` (below
+  on a ratio, where no count says how much work it is), `build` (the registry lists no checker,
+  or it is hollow by design: human-attested, or a release cadence no checker records). Inside a
+  rung: fewest findings first, then the one nearer its target, then id, so the order is total.
+  `--rows` prints them as `gap` rows after the family blocks; the text table ends with a
+  `GAPS, CHEAPEST TO CLOSE FIRST` table, or says there are none. No place in the order gets a
+  number, and no cost is summed. `tests/scripts/quality-profile.test.sh` G0-G14: a case per
+  rung and per tie-break, met and not-applied controls, and controls that `--verdict` keeps its
+  exit and its registry order; `tests/mutants/gaps-by-cost.tsv`.
+
+### Changed
+
+- **`scripts/quality-profile-svg.sh` accepts the gap rows**, checks their shape (8 fields, mode,
+  state below or hollow, cost, distance) and draws nothing from them: the pictures keep
+  registry order. `tests/scripts/quality-profile-svg.test.sh` G1-G2.
 
 ## [19.25.0] - 2026-11-08
 
