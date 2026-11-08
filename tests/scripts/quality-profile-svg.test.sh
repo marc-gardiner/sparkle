@@ -250,6 +250,27 @@ bad_rows mode "${ROWS/latency${TAB}advise${TAB}below/latency${TAB}watch${TAB}bel
 t "E10: a family named twice"
 bad_rows twice "$(printf '%s\n' "$ROWS" | sed 's/^family\tai-specific/family\tfits-surroundings/')" "appears twice"
 
+# --- gap rows (design record § 63): checked, never drawn -----------------------------------
+GAPS="$(
+row gap evidence-quality test-effectiveness enforce below fix 1 0.00
+row gap behaves-correctly solves-real-problem advise hollow build - -
+)"
+
+t "G1: gap rows after the families are accepted and change no picture"
+D5="$TEST_TMP/gaps"
+draw "$(printf '%s\n%s\n' "$ROWS" "$GAPS")" "$D5"
+expect_exit 0
+same=1
+for f in "$D1"/*.svg; do cmp -s "$f" "$D5/$(basename "$f")" || { same=0; _no "gap rows changed $(basename "$f")"; }; done
+[ "$same" = 1 ] && _ok
+
+t "G2: a gap row with a cost, state, mode or field count the format does not have"
+bad_rows gapcost "$(printf '%s\n%s\n' "$ROWS" "$(row gap evidence-quality test-effectiveness enforce below cheap 1 0.00)")" "gap cost 'cheap'"
+bad_rows gapstate "$(printf '%s\n%s\n' "$ROWS" "$(row gap evidence-quality test-effectiveness enforce met fix 1 0.00)")" "gap state 'met'"
+bad_rows gapmode "$(printf '%s\n%s\n' "$ROWS" "$(row gap evidence-quality test-effectiveness watch below fix 1 0.00)")" "gap mode 'watch'"
+bad_rows gapfields "$(printf '%s\n%s\n' "$ROWS" "$(row gap evidence-quality test-effectiveness enforce below fix 1)")" "a gap row has 8 fields"
+bad_rows gapdist "$(printf '%s\n%s\n' "$ROWS" "$(row gap evidence-quality test-effectiveness enforce below fix 1 0.5)")" "distance '0.5'"
+
 # --- usage ---------------------------------------------------------------------------------
 t "U1: no rows argument is a usage error (exit 2)"
 run_cmd bash "$SVG"
