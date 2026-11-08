@@ -192,6 +192,27 @@ Sparkle now has a small fixture agent app to test the AI-specific quality dimens
 ### Added
 
 - **The fixture agent app.** `benchmark/fixtures/agent-app/`: Python LangGraph, `draft` and `approve` nodes, `InMemorySaver`, one `interrupt()` before the side-effecting `send_reply`, a fake chat model, no network. `eval.py` prints `pass|fail <case-id> [tags] tokens=<n>` over ten recorded cases (one built to fail, reading 0.9, five tagged `grounding`) without importing langgraph; `--malformed` prints one broken line. Two variants, `variants/no_interrupt.py` (LLM06) and `variants/no_recursion_limit.py` (LLM10), carry one defect each for lens tests. `llm-surface.sh` says yes on all three. `tests/python/test_agent_app_fixture.py` runs the eval tests without langgraph and skips the graph tests when it is missing; `tests/mutants/agent-fixture.tsv`. ROADMAP.md Phase 87 Wave 4. docs/quality-programme-design.md § 65.
+A Bun project's licences are now read. cdxgen builds a CycloneDX SBOM straight from `bun.lock`, with
+no install, so licence-compliance no longer reads `not covered` for every repo that holds one.
+`bun.lockb`, Bun's old binary lockfile, is still not covered.
+
+### Added
+
+- **cdxgen reads `bun.lock`.** `context/ignite/sbom-init.md`'s Bun row now has a tool: `@cyclonedx/cdxgen`
+  pinned at 12.9.1, run through `npx` as `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o sbom.cdx.json .`
+  (it needs the network for licences; without them every component reads "no licence data"). A
+  spike on a Bun project found every package in `bun.lock`, nested ones included, at its locked
+  version, with a purl and an SPDX licence, valid against CycloneDX 1.6, and still correct when only
+  `bun.lock` is edited. `docs/quality-programme-design.md` § 66 has the commands and results and reverses
+  § 40 D2 and § 43 D2. A new row, `bun-lockb`, keeps the binary lockfile not covered.
+  `tests/fixtures/bun-cdxgen/` is a recorded run; no test runs cdxgen. `tests/mutants/bun-cdxgen.tsv`.
+  ROADMAP.md Phase 87, Wave 4.
+
+### Changed
+
+- **A folder at or below a `bun.lock` gets no Node SBOM.** `npm sbom` reads `node_modules`, and
+  stops with `ESBOMPROBLEMS` when there are none, so a Bun repo's Node SBOM could not be built before
+  an install. `scripts/licence-scan.sh --sources` and `--needs-sbom` list `build: bun <folder>` for it instead.
 
 ## [19.26.0] - 2026-11-08
 

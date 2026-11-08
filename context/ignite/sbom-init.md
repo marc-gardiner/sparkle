@@ -107,15 +107,23 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 | `Gemfile` | `Gemfile.lock` | Ruby (`ruby`) | `cyclonedx-ruby` | `cyclonedx-ruby -p . -o sbom.cdx.json` |
 | `composer.json` | `composer.lock` | PHP (`php`) | `cyclonedx-php-composer` | `composer CycloneDX:make-sbom --output-format=JSON --output-file=sbom.cdx.json` |
 | `*.sln` / `*.slnx` / `*.csproj` / `*.fsproj` / `*.vbproj` / `Directory.Packages.props` / `Directory.Build.props` / `Directory.Build.targets` / `packages.config` | `packages.lock.json` / `packages.*.lock.json` | .NET (NuGet) (`dotnet`) | CycloneDX's .NET tool (`dotnet tool install --global CycloneDX`; runs on .NET 8, 9 and 10) | `dotnet-CycloneDX <file> -o <folder> -F Json -fn <name>`, once per project file (`*.csproj` / `*.fsproj` / `*.vbproj`) and per `packages.config`: `<file>` is the one the `build:` line names, and `<folder>` and `<name>` split the path it names. Solutions are not built from, so several at the root need no choice |
-| — | `bun.lock` / `bun.lockb` | Bun (`bun`) | **None** — not covered: no tool builds a CycloneDX SBOM from Bun's lockfile | — |
+| `bun.lock` | — | Bun (`bun`) | `@cyclonedx/cdxgen` 12.9.1 through `npx` (Node 20 or newer; reads `bun.lock` itself, no install) | `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o sbom.cdx.json .` |
+| — | `bun.lockb` | Bun, binary lockfile (`bun-lockb`) | **None** — not covered: cdxgen does not parse Bun's binary lockfile | — |
 
-**Not covered: Bun.** No tool builds a CycloneDX SBOM from Bun's lockfile, so the Bun row has
-no Tool. Its lockfiles are dependency files: a change to one is a dependency change, and
-licence-compliance's reading names Bun `not covered` whenever it runs in a repo that holds one
-([Bun's lockfile docs](https://bun.com/docs/install/lockfile) name `bun.lock`, the text format
-since Bun v1.2, and `bun.lockb`, the binary one before it). A Bun project's `package.json` still
-matches the Node row; what that row's `npm sbom` reads from a Bun project has not been checked
-(`docs/quality-programme-design.md` §§ 40 and 42).
+**Bun is read from `bun.lock` by cdxgen.** `bun.lock` is the text lockfile since Bun v1.2, and
+`bun.lockb` the binary one before it ([Bun's lockfile docs](https://bun.com/docs/install/lockfile)).
+cdxgen's `-t bun` reads the text one and "the legacy binary lockfile (`bun.lockb`) is not parsed"
+([cdxgen README](https://github.com/cdxgen/cdxgen#npm-and-javascript-package-managers)), so
+`bun.lock` is the Bun row's manifest and `bun.lockb` has its own row with no Tool: a repo that holds
+only a `bun.lockb` reads `not covered` in licence-compliance. cdxgen reads the lockfile itself, with
+no install and no `node_modules`; it asks a registry for each licence only when
+`FETCH_LICENSE=true` is set ([README](https://github.com/cdxgen/cdxgen#resolving-licenses)), so the
+Run column sets it, and an SBOM built without it carries no licence at all (every component is then
+a violation). The version is pinned at 12.9.1, the last `@cyclonedx/cdxgen` release, which runs on
+Node 20 to 26 (the 13.x line, `@cdxgen/cdxgen`, needs Node 24). A folder at or below a `bun.lock`
+gets this SBOM and no Node one: `npm sbom` reads `node_modules`, and stops with an error when there
+are none. A workspace member cdxgen lists as a component may carry a licence looked up under its
+name; clear it with `except <member> — <reason>` (`docs/quality-programme-design.md` § 66).
 
 **The .NET names are patterns.** A `*` stands for any run of characters in a file's own name
 (`*.csproj` is every C# project file, `packages.*.lock.json` every per-project lockfile),
@@ -139,7 +147,7 @@ The name mirrors the folder, so no two folders write the same file:
 
 A lockfile adds no folder: one in a folder with no manifest of its ecosystem gets no SBOM of its
 own (its change is still a dependency change). A manifest in an ignored or deleted folder gets
-none either. `cannot build: <ecosystem>: <why>` is printed for an ecosystem it cannot list: Bun,
+none either. `cannot build: <ecosystem>: <why>` is printed for an ecosystem it cannot list: `bun-lockb`,
 or lockfiles with no manifest anywhere (`docs/quality-programme-design.md` § 43).
 
 **npm workspaces.** A workspace root and each member folder get an SBOM each. npm's docs do not
@@ -167,7 +175,7 @@ the repo root. Every `build:` line is built; there is no primary to pick. Keep e
 
 **Check tool availability** for each ecosystem with a `build:` line (`command -v <tool>` or the
 ecosystem-native equivalent). If missing and the ecosystem has an install command (all rows
-except Gradle and Bun), prompt:
+except Gradle and `bun-lockb`), prompt:
 
 ```
 <tool> is not installed. Install it now with `<install command>`? [y/N]:
