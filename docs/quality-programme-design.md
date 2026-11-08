@@ -4375,3 +4375,56 @@ reads no clock, no override flag. Each task file first passes `quality-evidence.
 tree emptied: counts per column, later phase wins, open task not counted, no-evidence tasks,
 version isolation, n/a, sort, header, usage errors, a bad evidence file, a missing feature).
 `tests/mutants/release-rollup.tsv` breaks each rule.
+## 61. A "covers X.Y.Z" stamp in a project's docs must equal the released version (Phase 87 Wave 4, 2026-11-08, 19.26.0)
+
+documentation-accuracy's reading (`scripts/doc-accuracy.sh`, § 44) now also counts a version stamp
+in a project's README, CONTRIBUTING or `docs/` that does not equal the project's released version.
+It is one more reference kind (`stamp`) in the same pass, so the evidence line's count, the
+"changed doc checked whole, untouched doc checked for what the change broke" rule and the
+`not counted` line all apply to it unchanged. The other two items of the ROADMAP entry (citation
+staleness, Phase 82; API spec against code, Phase 91) wait for their phases.
+
+**Decisions**
+
+- **What a stamp is.** The word `Covers`, up to 12 characters of markup or punctuation, up to two
+  words, then `x.y.z` with an optional `v` before and `-prerelease` after: `**Covers:** v1.2.3`,
+  `Covers release 1.2.3`. Only that word marks one, so a changelog's `## [1.2.3]` heading, "since
+  1.2.3" and "added in 1.2.3" are never stamps. Not read: a range or a bound (`Covers 1.0.0 to
+  2.0.0`, `Covers up to 2.0.0`, `1.0.0..2.0.0`) and a four-part number. **My call; flagged.** A
+  four-part .NET assembly version is left unread rather than cut to three parts, which would
+  compare a different number. Outside fenced code only, as the other references are.
+- **What "the released version" is.** **My call; flagged.** The nearest manifest's version, looking
+  in the doc's directory and then each directory above it: `package.json` `"version"`,
+  `pyproject.toml` `[project]` or `[tool.poetry]` `version`, `<Version>` in a `*.csproj` or
+  `Directory.Build.props`. Nearest, so a monorepo package's README is held to its own package, not
+  the root's. With no manifest anywhere, the newest `v<x.y.z>` tag reachable from HEAD
+  (`git describe --tags --abbrev=0 --match 'v[0-9]*'`). Manifest first because the version bump and
+  the doc edit land in the same change (as Sparkle's own releases do); a tag is made after the
+  merge, so a stamp written for the release under way would read as newer than the last tag.
+  Sources: [git describe](https://git-scm.com/docs/git-describe), [package.json
+  version](https://docs.npmjs.com/cli/v10/configuring-npm/package-json#version), [pyproject
+  version](https://packaging.python.org/en/latest/specifications/pyproject-toml/#version), and
+  MSBuild's `<Version>` as the .NET SDK page's package-properties example sets it
+  (https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props; that page has no
+  `#version` section).
+- **Equal, not "not older".** **My call; flagged.** A stamp naming a newer version than the
+  project is at fails too: the doc describes something not released. A prerelease must match whole
+  (`2.0.0-rc.1` is not `2.0.0`).
+- **A stamp that cannot be judged is never a pass.** **My call; flagged.** A stamp with no version
+  to compare (no manifest version, no tag, a manifest that does not parse, or two manifests in one
+  directory that disagree) makes the whole reading `docs: not covered`, exit 2, naming the doc and
+  why. A project with no stamp is not asked for a version. `pyproject.toml` with a dynamic version
+  has no `version` key, so such a project falls to its tag or to `not covered`.
+- **The base side.** The version is read at the base too (the manifest from `<base>`'s tree, the
+  tag from `<base>`), so a change that bumps the manifest makes an untouched doc's old stamp count
+  (it resolved at the base), while a stamp already stale at the base lands on `not counted`. At the
+  base, no version counts the stamp rather than excusing it.
+- **Not shared with `version-stamp-check.sh`.** **My call; flagged.** That script's pattern names
+  `Sparkle` and runs as one `git grep` over tracked files; this one reads stamps inside an awk pass
+  that already tracks fences and CRLF. The only shared thing would be the word `Covers`, so no lib
+  was made and `version-stamp-check.sh` and its mutant rows are untouched.
+
+**Tested**: `tests/scripts/doc-accuracy.test.sh`, the `stamp:` cases (equal, older, newer,
+prerelease, tag fallback, manifest over tag, no version, no stamp, conflicting manifests, pyproject
+and csproj, monorepo, headings and bounds that are not stamps, a fence, CRLF, a manifest bump, an
+already-stale stamp). `tests/mutants/doc-stamp.tsv` breaks each rule.

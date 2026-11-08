@@ -448,3 +448,143 @@ t "not covered: no jq when a script reference needs one"
       expect_exit 2
       expect_out "docs: not covered — jq not found" ;;
   esac
+
+# ---------------------------------------------------------------------------
+# Version stamps: "Covers ... X.Y.Z" must equal the released version
+# ---------------------------------------------------------------------------
+
+PKG2='{"name": "p", "version": "2.0.0"}'
+
+t "stamp: equal to the manifest version is no finding"
+  mk_d; put package.json "$PKG2"; put README.md '# R'; base
+  put README.md '**Covers:** v2.0.0'
+  run_da
+  expect_exit 0
+  expect_no_out "unresolved:"
+  expect_out "docs: 0 unresolved reference(s)"
+
+t "stamp: older than the manifest version is a finding"
+  mk_d; put package.json "$PKG2"; put README.md '# R'; base
+  put README.md 'Covers release 1.9.0'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:1: stamp 1.9.0 — the doc says it covers 1.9.0; the project is at 2.0.0"
+  expect_out "docs: 1 unresolved"
+
+t "stamp: newer than the manifest version is a finding too"
+  mk_d; put package.json "$PKG2"; put README.md '# R'; base
+  put README.md 'Covers version 2.1.0'
+  run_da
+  expect_exit 1
+  expect_out "stamp 2.1.0 — the doc says it covers 2.1.0; the project is at 2.0.0"
+
+t "stamp: a prerelease must match whole"
+  mk_d; put package.json '{"version": "2.0.0-rc.1"}'; put README.md '# R'; base
+  put README.md 'Covers 2.0.0-rc.1
+Covers 2.0.0'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:2: stamp 2.0.0"
+  expect_no_out "README.md:1:"
+
+t "stamp: no manifest, a v tag is the released version"
+  mk_d; put README.md '# R'; base; gc "$D" tag v3.1.0
+  put README.md 'Covers 3.0.0'
+  run_da
+  expect_exit 1
+  expect_out "the project is at 3.1.0 (the newest v* tag)"
+
+t "stamp: the manifest wins over an older tag"
+  mk_d; put package.json "$PKG2"; put README.md '# R'; base; gc "$D" tag v1.0.0
+  put README.md 'Covers 2.0.0'
+  run_da
+  expect_exit 0
+
+t "stamp: a stamp with no manifest version and no tag is not covered, never a pass"
+  mk_d; put README.md '# R'; base
+  put README.md 'Covers 1.0.0'
+  run_da
+  expect_exit 2
+  expect_out "docs: not covered — README.md says it covers 1.0.0, but the released version is unknown"
+
+t "stamp: no stamp and no version is not a problem"
+  mk_d; put README.md '# R'; base
+  put README.md 'Nothing about versions here.'
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved"
+
+t "stamp: two manifests that disagree leave no version"
+  mk_d; put package.json "$PKG2"; put pyproject.toml '[project]
+name = "p"
+version = "2.5.0"'; put README.md '# R'; base
+  put README.md 'Covers 2.0.0'
+  run_da
+  expect_exit 2
+  expect_out "unreadable or its files disagree"
+
+t "stamp: pyproject and csproj versions are read"
+  mk_d; put pyproject.toml '[project]
+name = "p"
+version = "4.0.0"'; put README.md '# R'; base
+  put README.md 'Covers 4.0.0'
+  run_da
+  expect_exit 0
+  mk_d; put src/App.csproj '<Project><PropertyGroup><Version>5.0.0</Version></PropertyGroup></Project>'; put src/README.md '# R'; base
+  put src/README.md 'Covers 4.0.0'
+  run_da
+  expect_exit 1
+  expect_out "the project is at 5.0.0"
+
+t "stamp: a monorepo package's README is held to its own package"
+  mk_d; put package.json '{"version": "1.0.0"}'; put packages/a/package.json '{"version": "7.0.0"}'; put packages/a/README.md '# A'; base
+  put packages/a/README.md 'Covers 7.0.0'
+  run_da
+  expect_exit 0
+  put packages/a/README.md 'Covers 1.0.0'
+  run_da
+  expect_exit 1
+  expect_out "packages/a/README.md:1: stamp 1.0.0"
+
+t "stamp: a changelog heading, 'since' and 'added in' are not stamps"
+  mk_d; put package.json "$PKG2"; put docs/history.md '# H'; base
+  put docs/history.md '## [1.0.0] - 2020-01-01
+Added in 1.1.0, since 1.2.0.
+Covers changes since 1.3.0
+Covers 1.0.0 to 1.5.0
+Covers up to 1.6.0
+Covers 1.0.0..1.7.0
+Covers 1.2.3.4'
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved"
+
+t "stamp: one inside a fenced block is not read"
+  mk_d; put package.json "$PKG2"; put README.md '# R'; base
+  put README.md '```
+Covers 1.0.0
+```'
+  run_da
+  expect_exit 0
+
+t "stamp: a CRLF doc is read"
+  mk_d; put package.json "$PKG2"; put README.md '# R'; base
+  printf '# R\r\nCovers 1.0.0\r\n' > "$D/README.md"
+  run_da
+  expect_exit 1
+  expect_out "unresolved: README.md:2: stamp 1.0.0"
+
+t "stamp: a change that bumps the manifest makes an untouched doc's stamp stale"
+  mk_d; put package.json "$PKG2"; put README.md 'Covers 2.0.0'; base
+  put package.json '{"version": "2.1.0"}'
+  run_da
+  expect_exit 1
+  expect_out "stamp 2.0.0 — the doc says it covers 2.0.0; the project is at 2.1.0"
+  expect_out "(it resolved at HEAD)"
+
+t "stamp: an untouched doc already stale at the base is not this change's doing"
+  mk_d; put package.json "$PKG2"; put README.md 'Covers 1.0.0'; base
+  put src/a.py 'x'
+  run_da
+  expect_exit 0
+  expect_out "not counted: 1 reference(s) already broken"
