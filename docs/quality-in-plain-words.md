@@ -202,6 +202,12 @@ flowchart LR
 phase's Trust Ledger, in the task file. A no-spec task writes them into its Quality Steps block.
 The task files live on the *metadata branch*, the branch that holds Sparkle's own records.
 
+One reading comes later. A phase that changes a web UI writes its `latency` line as `pending`,
+because the page has not been walked yet. `/sparkle:verify`'s browser walk then measures Core Web
+Vitals (LCP, INP and CLS) on each page, `scripts/web-vitals.sh` judges them, and the verify capture
+fills the pending line in with `quality-evidence.sh --web-vitals`
+(design record § 69). A phase that changes an API reads `latency` at Step 7, from Apdex.
+
 **On every pull request.** `scripts/quality-ci.sh` generates `sparkle-quality-per-pr.yml`. It runs
 the project's own test, build and lint commands, and a `sparkle-verdict` job that asks the
 question in section 5. `/sparkle:ignite` shows the file and writes it only on a yes.
