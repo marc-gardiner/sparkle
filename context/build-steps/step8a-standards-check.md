@@ -41,7 +41,8 @@ Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`) instead of `cd
 ## Startup reads (batch — per ${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md)
 Your methodology is your **system prompt** (dispatched as `sparkle:build-standards-agent`) —
 already loaded; do NOT read it from disk. Your lenses are in the Lenses block below (your
-Step 0.5); do NOT read lens files from disk. Batch the changed files, and the
+Step 0.5); do NOT read lens files from disk. Your agent rules are in the Agent Rules block
+below; do NOT open `.sparkle/agent-rules/` or its index. Batch the changed files, and the
 `api-*-requirements.md` checklists a pasted lens names (api-security and documentation-accuracy
 do), into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
 `standards.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
@@ -50,6 +51,9 @@ do), into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
 
 ## Lenses
 [the whole output of quality-lenses.sh --inject, pasted unedited — see The Lenses block below]
+
+## Agent Rules
+[the whole output of agent-rules-select.sh --inject, pasted unedited — see The Rules block below]
 
 Your output MUST include:
 1. Standards findings, each opening with its heading line:
@@ -75,6 +79,21 @@ re-hashes each `=== LENS` block in the prompt you send, and `scripts/commit-guar
 refuses the phase commit unless the last standards dispatch of the phase carried every `load`
 lens at its file's hash (`docs/quality-programme-design.md` § 20).
 
+**The Rules block (yours, before every dispatch of this step, fix-loop re-runs included).**
+Run, from the worktree, with the same task file and files as the Lenses block:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/agent-rules-select.sh --inject --task .sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...]
+```
+
+Paste its whole output into the prompt's `## Agent Rules` section, unedited, `=== RULES 0 ===`
+included; the agent opens no rule file itself. **A refusal is not skipped.** Exit 1: the index is
+missing or stale; rebuild it, `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle`, and
+run the selector once more. Exit 1 again: **do not dispatch**; stop the step and show the human
+what the selector printed. Exit 2: the selection could not be made; stop and show its line.
+`hooks/dispatch-record.sh` logs the rules the prompt carried as `rules=`
+(`docs/quality-programme-design.md` §§ 47, 56).
+
 **The report check (yours, every time the agent returns, before you read its verdict).**
 `hooks/dispatch-record.sh` keeps the agent's report on disk; a script checks that it agrees
 with itself (each lens's `Lens results:` value against the findings tagged with it, by the
@@ -86,7 +105,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh [WORKTREE_PATH] <sl
 ```
 
 Exit 0: go on to the loop logic. Exit 1: dispatch the standards agent once more (the same
-prompt, a fresh Lenses block), with the check's failure lines pasted under a
+prompt, a fresh Lenses block and Rules block), with the check's failure lines pasted under a
 `## Your last report did not agree with itself` heading, then run the check again. Exit 1 a
 second time: **stop**, show the failure lines and the report to the human, and let them decide;
 do not act on its verdict. This re-dispatch is not a fix iteration. Exit 2: fix the invocation.
@@ -94,7 +113,7 @@ do not act on its verdict. This re-dispatch is not a fix iteration. Exit 2: fix 
 (`docs/quality-programme-design.md` § 32).
 
 **LOOP LOGIC:**
-- If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, as Step 3) → Re-run the affected tests → Integration verify → re-run this step
+- If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, and with a fresh Rules block, as Step 3) → Re-run the affected tests → Integration verify → re-run this step
 - If no Blocker issues → handle security recommendations (below), then proceed to Step 8b
 - Maximum 2 fix iterations per phase, shared with Step 8b's (`investigation-guard.sh` I9 counts the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 8), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
@@ -110,7 +129,7 @@ debugging — build it, and expect no investigation record.
 After the Standards Agent completes, parse the Security Section from its output:
 
 1. **IN-SPRINT Upgrades:**
-   - If any IN-SPRINT upgrades recommended, spawn TDD Agent to apply them (at the task's `model` and `effort`, as Step 3)
+   - If any IN-SPRINT upgrades recommended, spawn TDD Agent to apply them (at the task's `model` and `effort`, and with a fresh Rules block, as Step 3)
    - Re-run the affected tests to verify upgrade doesn't break functionality
    - Re-run the Standards Agent to verify fixes
 

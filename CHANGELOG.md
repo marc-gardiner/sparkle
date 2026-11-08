@@ -210,6 +210,44 @@ it. Regenerate the scheduled workflow (`/sparkle:ignite`) to pick this up. Desig
 - `tests/scripts/quality-ci.test.sh`'s supply-chain-plus-flake-detection case expected the audit
   step without the `--as-of` that 19.24.0's debt trend added. The two features were built on
   separate branches, so that case could not pass once they were combined.
+The TDD and standards agents no longer pick their own project rules. Before each of their
+dispatches the session runs `scripts/agent-rules-select.sh --inject` and pastes the rules it
+picks into the prompt, so the dispatch record shows which rules every agent was handed, and a
+stale rules index stops the step instead of being worked around (ROADMAP.md Phase 56 item 56b,
+the wiring half; design record § 56).
+
+### Changed
+
+- **Every TDD and standards dispatch carries a Rules block.** `context/build-steps/step3-tdd.md`
+  and `step8a-standards-check.md` gain an `## Agent Rules` section in the prompt template, in its
+  variable part, holding `scripts/agent-rules-select.sh --inject`'s whole output, unedited, the
+  empty `=== RULES 0 ===` block included, and a § The Rules block saying how to run it. The TDD
+  agent's first dispatch passes the selector the `files` of the task's entry in Scout's graph,
+  since no code exists yet; every fix-loop re-entry (Steps 7, 8a and 8b, which each now say
+  "a fresh Rules block") passes the files the phase has changed so far; the standards dispatch
+  passes the Lenses block's files. `context/task-quality-steps.md` says the same for
+  `/sparkle:task`'s no-spec path, and `commands/build.md` Step 2 hands Scout's list to the
+  selector too.
+- **A selector refusal is not skipped.** Exit 1 (a missing or stale index): the session rebuilds
+  the index with `scripts/rules-index.sh` and runs the selector once more; a second exit 1, or an
+  exit 2, stops the step and the dispatch does not go out.
+- **The two agents no longer load rules themselves.** The "Agent Rules" sections of
+  `agents/build-tdd-agent.md` and `agents/build-standards-agent.md` lose their
+  check-the-index, match and load steps: they apply the rules in the pasted block, open neither
+  `.sparkle/agent-rules/` nor its index, and report a prompt with no block (the standards agent
+  as a Blocker; the TDD agent writes no code). What each does with a rule is unchanged.
+- **`context/agent-rules-loading.md`** now says rules arrive pasted, with a table of the
+  dispatches that carry them and the files each passes; its matching steps describe what the
+  selector does, and its integration template becomes how to wire a dispatch. § Index Freshness
+  is unchanged. `CLAUDE.md`, `README.md`, `commands/rules-index.md`,
+  `context/sparkle-manifest.md` and `docs/technical-guide.md` say the same in a line each.
+- **ROADMAP.md Phase 56** is trimmed to what is left: the "reviewer only" scope item is settled
+  and removed; "resolve the conditional set upstream" and "make the selection auditable" are
+  narrowed to the parts not yet done (the observability lens's own applicability and the
+  checklists a lens names, still read by the agent; the carried rules, still only in the local
+  dispatch log).
+
+Tests in `tests/context/rules-wiring.test.sh`; breaks in `tests/mutants/rules-wiring.tsv`.
 
 ## [19.24.0] - 2026-11-08
 

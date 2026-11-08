@@ -72,6 +72,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 52 | The tech-debt trend, nightly (Wave 3a, 2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ 52) |
 | 53 | One recorded install, for the per-pr and the nightly workflow (Marc chose 2026-11-08, 19.25.0) | The install is an `#### Install` block in `standards.md` § Test Execution Strategy, read by `scripts/lib/test-commands.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; QC12 checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ 53) |
 | 54 | A failed scheduled run opens an issue (Wave 3b item 1d, 2026-11-08, 19.25.0) | The scheduled workflow gains `issues: write` and a last step, `scripts/scheduled-issues.sh`, run with `if: ${{ !cancelled() }}`: an enforced reading that fails or is not covered, or a dimension with no readable line, opens an issue titled `sparkle quality: <id> failing on its scheduled run`, a repeat comments on it, and a pass closes it. No label; advise never opens one; a `gh` failure fails the step (§ 54) |
+| 56 | Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ 56) |
 
 ---
 
@@ -4102,3 +4103,79 @@ covers the permissions, the step and its `if:`, its place after the record step,
 passing, QC11 on a removed step and on a removed permission, and the weekly file's `--cadence`.
 `tests/scripts/readings-branch.test.sh` covers the permissions block.
 `tests/mutants/scheduled-issues.tsv` breaks each rule.
+## 56. Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0)
+
+**The gap.** § 47 built the selector and the hook's `rules=` field, and nothing called the
+selector: the TDD and standards agents still checked the index, matched rules and opened them
+themselves, so the record held no rules. This is 56b's wiring half. Two more pieces are built beside it on their
+own branches: a commit-guard check that the dispatches carried every selected rule, and a
+replacement for the selector's stale-index check.
+
+**What was built.** Each dispatch of `build-tdd-agent` and `build-standards-agent` pastes
+`scripts/agent-rules-select.sh --inject`'s whole output into an `## Agent Rules` section, the way
+Step 8a pastes `scripts/quality-lenses.sh --inject` (§ 20). The instruction is written once per
+page, as the lens one is: `context/build-steps/step3-tdd.md` § The Rules block (the TDD agent,
+Step 3 and every fix-loop re-entry, which Steps 7, 8a and 8b each name), `step8a-standards-check.md`
+§ The Rules block (the standards agent, each re-run included) and `context/task-quality-steps.md`
+(the no-spec path, pointing to those two). The agents' own loading steps are gone; they apply what
+the block carries and open neither `.sparkle/agent-rules/` nor its index.
+
+**The decisions.**
+
+- **Before code exists, the TDD agent's files are Scout's.** The lens loader gets the files a
+  phase changed; at Step 3 there are none. The selector is given the `files` of the task's entry
+  in Scout's graph, the list `commands/build.md` Step 2 already hands the agent as its expected
+  scope (ROADMAP.md Phase 89's measured files). A task with no graph entry passes no files, so only its topics
+  can match. **My call; flagged.** The other readings: the files the spec's phase names (prose, not
+  a list a script can read) or no files at all (every glob and path rule lost on the pass that
+  writes the code). Scout's list is a structured field, and the same one the agent is told to
+  stay inside.
+- **A fix-loop re-entry is given the files the phase has changed so far**, not Scout's list or the
+  two joined. **My call; flagged.** It is what the lens loader gets at Step 8a, so the TDD agent's
+  last dispatch and the standards dispatch see the same rules for the same files. A rule matched
+  only by a planned file not yet touched drops out at the re-entry; 56b's commit-guard check, which
+  compares the record with the selector's answer on the commit's files, is the place to decide
+  whether that matters.
+- **The block goes in the variable part of the prompt.** It changes with the files and the task,
+  so `context/cacheable-prompt-layout.md` puts it after the stable prefix: in Step 3's template
+  under `# VARIABLE SUFFIX`, in Step 8a's after the Lenses block.
+- **A refusal rebuilds once, then stops.** Exit 1 runs `scripts/rules-index.sh .sparkle` (the
+  whole of `/sparkle:rules-index`) and the selector again; a second exit 1, or an exit 2 (a rule
+  name the record cannot carry, a task file with no title and description), stops the step with
+  the selector's output shown, and the dispatch does not go out. The lens loader's exit 1 stops at
+  once, because a failing `quality.md` is the human's to fix; a stale index is a file Sparkle
+  writes, and the preflight already rebuilds it unasked (`context/agent-rules-loading.md` § Index
+  Freshness), so one rebuild here matches that.
+- **A prompt with no block is reported, not worked around.** The standards agent reports it as a
+  Blocker, as it does a missing lens; the TDD agent reports it and writes no code. **My call;
+  flagged.** Falling back to opening the rules itself would bring back the choice this phase
+  removes, unrecorded.
+
+**ROADMAP.md Phase 56's first three items, checked against the code.**
+
+- *Scope: the agentic reviewer, not implementers* — settled and removed. The lenses stay the
+  standards agent's alone (§§ 16, 20); the TDD agent is handed rules for the separate reason Phase
+  56's last item gave (Phase 22 cannot rank a rule nobody recorded), which is what that item asked
+  for.
+- *Resolve the conditional set upstream* — mostly done, so narrowed rather than removed. Which
+  lenses load is the loader's answer from the task's API flags, the LLM surface and the journey
+  design (§§ 16, 21), their text is pasted (§ 20), and the matched rule files are now pasted too.
+  Still the agent's: whether the observability lens applies to the change (its own `n/a`, "any code
+  that handles HTTP/GraphQL/gRPC…"), and reading the checklists a pasted lens names
+  (`api-rest-requirements.md`, `api-graphql-requirements.md`, `observability-checklist.md`) from
+  disk.
+- *Make the selection auditable* — the lens half is done (the Trust Ledger's evidence line per
+  lens dimension, `skipped — <reason>` included, and the kept report, §§ 14, 21, 41), so narrowed.
+  The rules a dispatch carried are only in `.git/sparkle-dispatches.log`, which is not pushed, so
+  another clone cannot inspect them; the item now asks for them in the phase record.
+
+**Not built here.** The commit-guard check that reads `rules=`, and the stale-index check's
+replacement (the other two 56b branches). `scripts/agent-rules-select.sh`'s and
+`hooks/dispatch-record.sh`'s headers still say nothing calls the selector or reads the field;
+those files belong to the other branches, so the coordinator updates the lines when combining.
+
+**Tested**: `tests/context/rules-wiring.test.sh` reads each dispatch page and both agents (every
+file with a `subagent_type` for the two agents names `agent-rules-select.sh --inject`; the paste,
+the files, the refusal and the fresh block at each re-entry; no loading step left in either
+agent), and runs the real selector once to prove the markers the agents' text names.
+`tests/mutants/rules-wiring.tsv` deletes or weakens each instruction.

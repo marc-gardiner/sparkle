@@ -47,20 +47,21 @@ the patterns `AC-[A-Z]+-\d+`, `Work Item Type:`, or spec-section headers
 (`## [A-Z]`, `### [A-Z]`) that are **new** to the task file, load and apply
 `${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md` before making any edits.
 
-**SECOND** — Load project-specific rules:
+**SECOND** — Project-specific rules are in your prompt; a script chose them, not you.
+The prompt's `## Agent Rules` block is `scripts/agent-rules-select.sh --inject`'s output, pasted
+by the session: one line per selected rule, `<rule> <TAB> <priority> <TAB> <what matched>`,
+highest priority first, then `=== RULES <n> ===` holding each rule's full text between
+`=== RULE <rule> sha256:<hash> ===` and `=== END RULE <rule> ===`. **Do not open
+`.sparkle/agent-rules/` or `.sparkle/agent-rules-index.md` yourself**, and apply no rule the block
+does not carry. `=== RULES 0 ===` means no rule matched this work. No `## Agent Rules` block at
+all: stop and report that in your output, and write no code.
 
 ```
-1. Check: Does .sparkle/agent-rules-index.md exist?
-   ├─> IF NO: Skip agent rules, proceed to Input Context
-   └─> IF YES: Read the index file
-2. Identify matching rules based on test file patterns, file extensions,
-   directories, and task keywords.
-3. Load matching rule files in priority order (critical > high > medium > low).
-4. Apply rules while writing tests AND implementing:
+Apply rules while writing tests AND implementing:
    - Rules are ADDITIVE except where they conflict; higher priority wins.
 ```
 
-**Full loading instructions**: `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md`
+**Conflicts between rules**: `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md` § Step 4
 
 ## Input Context
 
