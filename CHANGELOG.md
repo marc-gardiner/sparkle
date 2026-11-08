@@ -142,6 +142,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.27.0] - 2026-11-08
+
+The `llm-security` lens now checks an agent's code against the OWASP Top 10 for Agentic Applications
+(2026) as well as the LLM Top 10 (2025). A phase that gives a model tools, memory or other agents to
+talk to is checked for delegated credentials, sandboxed code, memory writes, agent-to-agent
+messages, planner-to-executor cascades, approval screens built by code, and stop paths. Design
+record § 67.
+
+### Added
+
+- **Seven agentic rows in the `llm-security` checklist.** `context/api-llm-requirements.md` gains
+  `ASI03:2026` (Identity and Privilege Abuse), `ASI05` (Unexpected Code Execution), `ASI06` (Memory
+  and Context Poisoning), `ASI07` (Insecure Inter-Agent Communication), `ASI08` (Cascading
+  Failures), `ASI09` (Human-Agent Trust Exploitation) and `ASI10` (Rogue Agents), in the same five
+  columns as the LLM rows, each linked to the document and each with a Blocker condition. The ids
+  and names are copied from the OWASP PDF (version 2026, December 2025), which was read in full; a
+  list under the table says which rows check each of the ten risks. A finding cites the row's id
+  (`ASI07:2026`). Rows the diff does not touch are `n/a`, as before.
+- **A test and ten mutant breaks for the rows.** `tests/quality/llm-agentic-rows.test.sh` pins the
+  five-cell shape, each new row and its link, the citations in the sharpened rows, the "checked by"
+  list, the pinned-standard paragraph, the lens and the registry, with seven controls that each fail
+  on a broken copy. `tests/mutants/llm-agentic-rows.tsv`.
+
+### Changed
+
+- **Four LLM rows say what the agentic risk adds.** `LLM01` (Agent Goal Hijack, `ASI01`: an agent's
+  goal and permitted actions come from code, not from content it reads), `LLM03` (Agentic Supply
+  Chain, `ASI04`: prompts, tool descriptions and agent cards loaded at run time are pinned and from
+  an allowlist), `LLM06` (Tool Misuse, `ASI02`: arguments and scope checked in code, exact tool
+  names) and `LLM10` (a per-task budget for costly tools). `LLM03`'s and `LLM06`'s Blocker cells each
+  gain one condition, so those two cases now block under `enforce`.
+- **`llm-security`'s registry entry names both standards.** `asks` and `default_standard` in
+  `context/quality-registry.yaml` now include the OWASP Top 10 for Agentic Applications 2026; the
+  lens's heading and report title say the same. No dimension, checker or target changes.
+
 ## [19.26.0] - 2026-11-08
 
 Six pieces of work in one release, finishing ROADMAP.md Phase 93 and most of Phase 87 Wave 4. When a
