@@ -601,7 +601,7 @@ rest of this phase, because they generate the outcome labels the rest of it corr
 against.
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
-- [ ] Re-base `evidence_count` on outcomes (the git outcome questions, which `scripts/outcome-git.sh` answers since 19.25.0) rather than on the reflecting agent's self-report.
+- [ ] Re-base `evidence_count` on outcomes (the git outcome questions, which `scripts/outcome-git.sh` answers since 19.24.0) rather than on the reflecting agent's self-report.
       **Accepted 2026-11-07** (a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 2): rank each learned rule on what happened to the tasks it was
       actually handed to — reverted, hotfixed, or the same files fixed again within N days — not on how often a
       reflection mentions it. `commands/close.md` § Extract Learnings still adds 1 when the model judges a lesson
@@ -613,7 +613,7 @@ The cheapest reality is what the system already generates and discards. Ranked:
 | | Source | Cost | Why |
 |---|---|---|---|
 | 1 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
-| 2 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.25.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
+| 2 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.24.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
 | 3 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
 | 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
 
@@ -3457,10 +3457,11 @@ row.
 project run shows which Wave 3 checkers matter, and gives Wave 1b's exit check the API and UI work
 it needs.
 
-### Wave 3a — New checkers
+### Wave 3a — New checkers: done (19.24.0, 2026-11-08)
 
-Precondition: Wave 2.
-
+Flake detection and the tech-debt trend read nightly; Scout's G16 checks the default branch's
+`quality.md`; a full licence read names its ecosystems. See `CHANGELOG.md` 19.24.0 and design
+record §§ 49-52.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 
