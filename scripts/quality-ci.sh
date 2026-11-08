@@ -56,6 +56,15 @@
 # are contents: write and issues: write. A scheduled file no dimension needs any
 # more is removed when the script runs.
 #
+# The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, § 59). test-effectiveness is per-phase
+# (build Step 8b checks it), and its registry entry has one cadence, so no cadence decides this:
+# when test-effectiveness is enforce or advise at its per-phase cadence and the project keeps
+# the sweep's config, .sparkle/mutation.md in the working tree, the weekly file also runs
+# scripts/mutation-sweep.sh on one suspect module (after scripts/recorded-install.sh, since it
+# runs the tests), uploads its score report as a CI artifact (actions/upload-artifact,
+# https://github.com/actions/upload-artifact), and records its line, which is always advise:
+# never a standing gate. Add or remove the config and run this script again (QC1).
+#
 # Usage:
 #   quality-ci.sh [--quality <quality.md>] [--out <dir>] [--test <cmd>] [--build <cmd>]
 #                 [--lint <cmd>]
@@ -208,6 +217,8 @@ fi
 
 READINGS_RECORD="scripts/readings-record.sh"
 SCHEDULED_ISSUES="scripts/scheduled-issues.sh"
+SWEEP="scripts/mutation-sweep.sh"
+SWEEP_CONFIG=".sparkle/mutation.md"
 SCHED_CADENCES=(nightly weekly)
 
 # scheduled_runner <id> -- the script that reads <id> on a schedule, or nothing. The one table
@@ -243,20 +254,39 @@ runner_path() {
 
 # runner_args <script> -- arguments the run step passes the script before the project, or
 # nothing. dependency-audit.sh's debt trend counts 30 days back from the run's UTC date (§ 52);
-# flake-scan.sh reads the install step's result (§ 53).
+# flake-scan.sh reads the install step's result (§ 53); mutation-sweep.sh reads it too, counts
+# its window back from the run's UTC date, installs its pinned tool and writes its report (§ 59).
 # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
 runner_args() {
   case "$1" in
     scripts/dependency-audit.sh) printf ' --as-of "$(date -u +%%Y-%%m-%%d)"' ;;
     scripts/flake-scan.sh) printf ' --install ../recorded-install.out' ;;
+    scripts/mutation-sweep.sh) printf ' --as-of "$(date -u +%%Y-%%m-%%d)" --install ../recorded-install.out --install-tool --report ../mutation-sweep' ;;
+  esac
+}
+
+# runner_after <script> -- steps after the script's run step (none for most). The sweep's score
+# report is uploaded as a CI artifact, never committed (§ 59): even when the sweep read not
+# covered, but not on a cancel, as the issue step.
+# shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+runner_after() {
+  case "$1" in
+    scripts/mutation-sweep.sh)
+      printf '      - name: mutation report\n        if: ${{ !cancelled() }}\n        uses: actions/upload-artifact@v7\n        with:\n          name: mutation-sweep-report\n          path: mutation-sweep\n          if-no-files-found: warn\n' ;;
   esac
 }
 
 # runner_installs <script> -- 0 when the script runs the project's own code, so the project's
-# install must run first (§ 53): flake-scan.sh runs the test suite. dependency-audit.sh reads
-# lockfiles and tracked files, and runs before the install, so its reading is the same whether
-# or not flake detection is on.
-runner_installs() { case "$1" in scripts/flake-scan.sh) return 0 ;; esac; return 1; }
+# install must run first (§ 53): flake-scan.sh runs the test suite, and mutation-sweep.sh runs
+# it once per mutant. dependency-audit.sh reads lockfiles and tracked files, and runs before the
+# install, so its reading is the same whether or not flake detection is on.
+runner_installs() { case "$1" in scripts/flake-scan.sh|scripts/mutation-sweep.sh) return 0 ;; esac; return 1; }
+
+# sched_runner_of <id> -- the script a scheduled file runs for <id>: the sweep for
+# test-effectiveness (sweep_take), else scheduled_runner's.
+sched_runner_of() {
+  if [ "$1" = test-effectiveness ]; then printf '%s\n' "$SWEEP"; else scheduled_runner "$1"; fi
+}
 
 # sched_cron <cadence> -- the schedule, in UTC (the schedule event's default), off the hour.
 sched_cron() { case "$1" in nightly) printf '17 3 * * *' ;; weekly) printf '17 3 * * 1' ;; esac; }
@@ -273,6 +303,16 @@ sched_take() {
   SC_IDS[$3]="${SC_IDS[$3]:+${SC_IDS[$3]} }$1"
   SC_RUNS[$3]="${SC_RUNS[$3]:+${SC_RUNS[$3]}$'\n'}$1 ($2, $3) with $r"
   return 0
+}
+
+# sweep_take <id> <mode> <cadence> -- notes test-effectiveness in the weekly file when it is at
+# its registry cadence, per-phase, and the sweep's config exists (§ 59). The loop calls it for
+# enforce and advise only. Its per-phase check is unchanged; with a cadence override the profile
+# would read the sweep's line as the dimension's reading, so none is taken.
+sweep_take() {
+  [ "$1" = test-effectiveness ] && [ "$3" = per-phase ] && [ -f "$SWEEP_CONFIG" ] || return 0
+  SC_IDS[weekly]="${SC_IDS[weekly]:+${SC_IDS[weekly]} }$1"
+  SC_RUNS[weekly]="${SC_RUNS[weekly]:+${SC_RUNS[weekly]}$'\n'}$1 ($2, per-phase; swept weekly, its line advise) with $SWEEP"
 }
 
 # sched_body <cadence> -- the scheduled file's body, below the header.
@@ -323,7 +363,7 @@ EOF
   printf '      - name: Sparkle at %s\n        uses: actions/checkout@v4\n        with:\n          repository: %s\n          ref: %s\n          path: %s\n          token: ${{ secrets.%s }}\n          persist-credentials: %s\n' \
     "$PIN" "$SPARKLE_REPO" "$PIN" "$PLUGIN_DIR" "$SECRET_NAME" false
   for id in ${SC_IDS[$cad]}; do
-    r=$(scheduled_runner "$id")
+    r=$(sched_runner_of "$id")
     case " ${runners[*]-} " in *" $r "*) ;; *) runners+=("$r") ;; esac
   done
   for r in "${runners[@]}"; do
@@ -338,6 +378,7 @@ EOF
     printf '      - name: %s\n        working-directory: project\n        run: |\n' "$r"
     runner_path "$r"
     printf '          bash ../%s/%s%s . > %s || true\n          cat %s\n' "$PLUGIN_DIR" "$r" "$(runner_args "$r")" "$out" "$out"
+    runner_after "$r"
   done
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
   printf '      - name: record\n        working-directory: project\n        env:\n          RUN_ID: ${{ github.run_id }}\n'
@@ -431,6 +472,7 @@ while IFS=$'\t' read -r id mode _ _ chk _ cad; do
     for c in "${cs[@]}"; do ALL_CHK[$c]=1; done
   fi
   case "$mode" in enforce|advise) ;; *) continue ;; esac
+  sweep_take "$id" "$mode" "$cad"
   [ "$cad" = per-phase ] && continue
   sched_take "$id" "$mode" "$cad" && continue
   CI_ID+=("$id") CI_MODE+=("$mode") CI_CAD+=("$cad") CI_CHK+=("$chk")

@@ -75,6 +75,12 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 55 | The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0) | `scripts/rules-index.sh` writes a `Freshness:` line under `Generated:`: the hashes of every rule file it read, of its own scripts and of the index's text. `scripts/agent-rules-select.sh` and `rules-index.sh --check` recompute them instead of rebuilding the index; no line, a malformed one or any difference is stale (exit 1). The preflight's freshness check uses `--check` instead of file times (§ 55) |
 | 56 | Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ 56) |
 | 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
+| 58 | Repairing a failing pull-request check, capped at three (Phase 93, Marc chose 2026-11-08, 19.26.0) | `go` offers `/sparkle:task <slug> --ci-repair` on `checks: failing:`; `context/ci-repair.md` is Step 7's fix loop reading the failing log; `scripts/ci-repair-gate.sh` holds the cap in git (a `Sparkle-CI-Repair:` trailer per attempt), recognises outside-repo failures, and checks the commit is a plain push |
+| 59 | The weekly mutation sweep (Wave 4, was Phase 25; Marc chose the tools 2026-11-08, 19.26.0) | `scripts/mutation-sweep.sh` mutation-tests one suspect module a week (the most `fix:` commits in 28 days) with StrykerJS, Stryker.NET or mutmut; `.sparkle/mutation.md` holds the exclusions, a reason on each, and turns it on. Its test-effectiveness line is always advise, so it never gates; its counts and module ride the `sparkle-readings` line as the trend; its report is uploaded as a CI artifact, never committed (§ 59) |
+| 60 | The release rollup (Wave 4, 2026-11-08, 19.26.0) | `scripts/release-rollup.sh --ref <metadata_branch> <version>`: one markdown table of a version's closed tasks per dimension (met, missed, skipped, not covered, no evidence, missed by), read from the metadata branch only; `/sparkle:roadmap` prints it on `view <version>` and `version release`, and it never blocks (§ 60) |
+| 61 | A "covers X.Y.Z" stamp in a project's docs must equal the released version (Wave 4, 2026-11-08, 19.26.0) | `scripts/doc-accuracy.sh` reads `Covers ... X.Y.Z` stamps against the nearest manifest's version (package.json, pyproject.toml, `<Version>` in a .csproj or Directory.Build.props), else the newest `v` tag; older or newer is a finding, and a stamp it cannot judge makes the reading `not covered` (§ 61) |
+| 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
+| 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
 
 ---
 
@@ -4326,3 +4332,800 @@ dispatch, `:altered`, `rules=none` with and without a rule selected, no field, a
 stale index, no rules at all, the last dispatch, a repair, no TDD or standards dispatch, an
 earlier phase's dispatch, the no-spec path, the real hook fed the real selector, no override).
 `tests/mutants/rules-delivered.tsv` breaks each rule.
+
+## 58. Repairing a failing pull-request check, capped at three (ROADMAP.md Phase 93, 2026-11-08, 19.26.0)
+
+ROADMAP.md Phase 93 had one fact built: `scripts/scout-ready.sh --checks` puts what an in-progress
+task's open pull request's checks say in column 11, and `commands/go.md` prints it as `checks:
+<value>`. What was left was the repair. After this section `go` offers one when the value is
+`failing:`, and the repair is Step 7's fix loop reading a failing CI log instead of a failing
+test run. Built in 19.26.0 as `context/ci-repair.md`, `scripts/ci-repair-gate.sh`, a third
+ceiling in `scripts/investigation-guard.sh` I9, and a `--ci-repair` flag on `/sparkle:task`.
+
+Marc chose 2026-11-08:
+
+- **D1: the repair re-enters Step 7's existing fix loop.** The same Iron Law discipline
+  (`context/iron-law.md`), the same `scripts/investigation-guard.sh` and its I9 fix ceiling, with
+  the failing check's name and its log as the failure to investigate. No new step.
+- **D2: CI attempts are not counted against a budget yet**, because Phase 43 (the spend circuit
+  breaker) is not built. ROADMAP.md Phase 43 now says repair attempts go in the same ledger when
+  it is.
+- **The cap is three attempts per pull request, root cause recorded first each time.**
+
+**The constraint held:** no new command, no new agent, no watcher, no polling. One run is: ask
+the gate, investigate, fix, prove locally, commit, ask the gate again, push, stop. The human runs
+`go` later and sees the new `checks:` value; a failure again is the next attempt.
+
+**Where the repair is entered.** **My call; flagged.** `go` prints `repair: /sparkle:task <slug>
+--ci-repair` under a `checks: failing: ...` line and runs it only on a yes; it runs neither the
+gate nor `gh` for this itself (it is a query). The flag is on `/sparkle:task`, for a task that keeps
+`spec` as well as one that drops it. The alternative, `/sparkle:build <slug> --ci-repair` for spec
+tasks, would have two entries to keep in step, and `/sparkle:build` is built around a phase gate
+that a finished task has no phase left to pass; teaching it to skip the gate is more change than
+one flag that diverts `task`'s Step 1 to the shared procedure. The cost is that a spec task is
+repaired through a command whose description says spec tasks go elsewhere; `commands/task.md` Step
+1 says the flag works for both.
+
+**Where the count lives.** **My call; flagged.** Git, as a commit trailer: the count has to be
+readable from git or the pull request, and the fix-loop logs under `.sparkle/.test-logs/` are a
+local cache that a fresh clone or another worktree starts empty. Each repair commit ends
+`Sparkle-CI-Repair: attempt <n> of 3 (<check names>)`; the count is the commits in
+`<base>..<branch>` carrying one (`ci-repair-gate.sh`, `trailers_in`). The gate refuses the fourth
+before it asks GitHub anything, so the refusal needs no network. The cap is a script and not an
+instruction. `investigation-guard.sh` I9 gets the same ceiling in the logs (`Trigger: CI repair
+...`, 3 fixes) so one run cannot loop past it either, but it only sees logs in its own checkout;
+the trailer is what holds across sessions. **Consequence, named:** an attempt that ends without a
+commit (the agent escalates, the local proof never passes) is not counted, because no trailer
+exists. That is intended: the cap counts pushes to the pull request, which is what costs the human
+a CI run, and the Iron Law's own escalation signals and I8/I9 bound a run that never reaches a
+commit.
+
+**The gate's second half.** **My call; flagged.** `--after <sha-before>` runs between the commit
+and the push and checks three things a script can know about "never force-push, never rewrite the
+pull request's history": the old tip is an ancestor of HEAD and HEAD is not it (A1); there is
+exactly one new trailer, numbered one more than before and not over the cap (A2); and
+`origin/<branch>` is an ancestor of HEAD, so a plain `git push` works (A3). The condition judged by
+the model, not the script, is **"the fix would need a destructive step"** (deleting data, history
+or a branch, migrating a datastore, changing a secret or a permission, editing files outside the
+repository). `context/ci-repair.md` tells the session to stop before acting and hand it to the
+human; no script can read a fix's intent, and a guard on tool calls belongs with Phase 43's hooks.
+
+**How "outside the repo" is recognised.** **My call; flagged.** Deterministically, per failing
+check, in this order:
+
+1. its link is not a GitHub Actions run of this repository (an external service's status, or
+   another repository's run);
+2. its failed log (`gh run view <run> --log-failed`, last 2000 lines) says one of a short list of
+   runner, network or credential failures (`OUTSIDE_RE` in the script: runner shutdown, no space
+   left, could not resolve host, `Resource not accessible by integration`, `Bad credentials`,
+   `Input required and not supplied`, a 5xx);
+3. its log names no file the repository tracks. This is deliberately conservative: a failing check
+   whose log says only `Error: Process completed with exit code 1.` is blocked, because nothing
+   shows the repository caused it. The cost is a blocked repair on a terse log, which the human
+   reads on GitHub; the other error, editing code for an outage, is the one this item exists to
+   prevent. A runner path such as `/home/runner/work/r/r/src/a.ts` matches by its tail.
+
+A pull request whose failing checks are mixed is repaired for the repairable ones and reports the
+rest as `outside:`; it blocks only when none is repairable. A signature list will miss an outage
+it does not name, and the missing-file test is what catches many of those.
+
+**Failed before the pull request existed.** **My call; flagged.** Read as: the check's workflow
+also failed on its latest run on the base branch (`gh run list --branch <base> --workflow <name>
+--limit 1`). That is `red-on-base`, a block. If that one call cannot be read, the repair goes ahead
+with a `note:` line saying it was not checked: it refines a block, so an unreadable answer does not
+stop the repair, where an unreadable *checks* answer (gh missing, not logged in) is exit 2 and does.
+A local HEAD that is not the pull request's head is `stale`, because the log would be of another
+commit. A cancelled-only run is exit 3, `NOTHING-TO-REPAIR`: only a re-run clears it.
+
+**What the repair does not run.** **My call; flagged.** Step 7's fix loop, the affected-test run
+(7.0) and the agent's own `Reproduction:` command. The standards and adversarial steps are not
+re-run on a repair commit, and `context/ci-repair.md` tells the session to say so in its report.
+The pull request's own CI is the verifier of a CI repair, and the human's review stands after it.
+If a repair turns out to carry real new behaviour, the next step is a task, not another attempt.
+
+**Out of scope, written down** (and in `context/ci-repair.md`): merge-conflict repair; any
+autonomous polling or watching; a check that failed before the pull request existed.
+
+**The gh facts leaned on**, from the manual pages fetched 2026-11-08:
+[`gh pr checks`](https://cli.github.com/manual/gh_pr_checks) (`--json` fields `bucket`, `link`,
+`name`, `workflow`, among others),
+[`gh run view`](https://cli.github.com/manual/gh_run_view) (`--log-failed`: "View the log for any
+failed steps in a run or specific job"; some lines may appear under `UNKNOWN STEP`),
+[`gh run list`](https://cli.github.com/manual/gh_run_list) (`--branch`, `--workflow`, `--limit`,
+`--json conclusion`).
+
+**Tested**: `tests/scripts/ci-repair-gate.test.sh` (a stub `gh` first on PATH, proved to be the one
+that runs: the cap at 2 and 3 used, a prose mention that is not a trailer, external and
+other-repository checks, runner and credential signatures, a log naming no tracked file, a runner
+path matched by its tail, a mixed set, one run fetched once, red-on-base, no log, no PR, a merged
+PR, a stale head, nothing failed, cancelled, gh not logged in, no override flag, and the `--after`
+checks A1-A3 with their controls); the I9 CI repair cases in
+`tests/scripts/investigation-guard.test.sh`; `tests/context/ci-repair-wiring.test.sh` (go offers the
+repair on `failing:` only and runs nothing; `task --ci-repair` diverts to the one procedure; the
+procedure's steps, blocks and out-of-scope list). `tests/mutants/ci-repair.tsv` breaks each.
+`scripts/hello-world-check.sh` was not run: it drives a real `claude` session.
+
+## 59. The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, was Phase 25, 2026-11-08, 19.26.0)
+
+ROADMAP.md Phase 87 Wave 4: "The full-codebase mutation sweep (was Phase 25). Aimed at a suspect
+module, weekly, never a standing gate." test-effectiveness already had a per-phase check (build
+Step 8b's adversarial verifier mutation-tests each phase's diff). Nothing ever attacked the code
+the phases had stopped touching. Built in 19.26.0 as `scripts/mutation-sweep.sh`, the project's
+`.sparkle/mutation.md`, and the sweep's steps in the generated weekly workflow (§ 46).
+
+Marc chose 2026-11-08: **StrykerJS for TS/JS (Node, Bun, Vue), Stryker.NET for .NET, and mutmut
+for Python**, one tool per ecosystem. Any other ecosystem reads `not covered`.
+
+**The tools, pinned in the script, read 2026-11-08.** `@stryker-mutator/core@10.1.1` (the npm
+registry's `latest`, [registry](https://registry.npmjs.org/@stryker-mutator/core)),
+`dotnet-stryker` 5.0.0 (the newest version in NuGet's list,
+[index](https://api.nuget.org/v3-flatcontainer/dotnet-stryker/index.json)), and `mutmut==3.8.1`
+(PyPI's `info.version`, uploaded 2026-10-28, [PyPI](https://pypi.org/pypi/mutmut/json)). They are
+installed only with `--install-tool`, which the weekly workflow passes:
+
+- StrykerJS: `npm install --no-save @stryker-mutator/core@10.1.1` (`--no-save` "Prevents saving
+  to `dependencies`", and `<name>@<version>` installs "the specified version",
+  [npm install](https://docs.npmjs.com/cli/v10/commands/npm-install)), then `npx stryker run
+  <config>` ("You can also use a different configuration file with a second argument to the `run`
+  command", [config file](https://stryker-mutator.io/docs/stryker-js/config-file/)).
+- Stryker.NET: `dotnet tool install dotnet-stryker --version 5.0.0 --create-manifest-if-needed`,
+  a local tool (`--version` is "The version of the tool to install"; the manifest flag creates
+  one when none is found,
+  [dotnet tool install](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-tool-install)),
+  then `dotnet stryker` ([getting started](https://stryker-mutator.io/docs/stryker-net/getting-started/)).
+- mutmut: `python3 -m pip install mutmut==3.8.1` (the `==` "specific version" form,
+  [pip install](https://pip.pypa.io/en/stable/cli/pip_install/)), then `mutmut run`.
+
+GitHub's Ubuntu 24.04 image lists Node.js 22, npm 10, Python 3.12, pip 24, .NET SDKs 8 to 10 and
+jq 1.7 ([runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)),
+so the job adds no setup action. The script reads every report with jq.
+
+**The suspect module. My call; flagged.** Chosen from git alone, with no model and no clock. A
+module is the directory a source file sits in (its own files, not its subdirectories). Of HEAD's
+non-merge commits whose committer date falls in the 28 days ending on `--as-of`, the module
+touched by the most `fix:` commits wins (a subject `fix:` or `fix(<scope>):`, either with `!`):
+the place the team keeps repairing is the place the tests are attacked. A tie goes to the most
+commits of any kind in the window, then to the path in byte order. With no fix commit, the
+most-changed module wins; with no commit, it is not covered. Test files (a `test`, `tests`,
+`__tests__`, `spec` or `specs` path part; `*.test.*`, `*.spec.*`, `test_*.py`, `*_test.*`,
+`*Tests.cs`, `*Test.cs`) and the config's excluded files are never chosen. 28 days is four weekly
+runs. "The lowest prior score" was the other option; it needs a score for every module first,
+which a sweep of one module a week never has. The committer date is set by whoever committed,
+which is fine for choosing what to sweep: it decides no verdict.
+
+**The kept config: one tool-neutral file, `.sparkle/mutation.md`. My call; flagged.** Each line
+that is not blank and not a `#` comment is `exclude: <glob> — <reason>` or
+`exclude: <file>:<line> — <reason>`, with a reason that is not empty. Anything else makes the
+reading `not covered — line <n> of .sparkle/mutation.md is not ...`, so an exclusion without its
+reason can never take effect. That is the check that a reason exists. There is no QT rule for it:
+only the sweep reads the file, and a QT rule would be a second parser of the same lines. Each
+tool's own config was the other option: three formats to hold to one rule (StrykerJS's JSON
+cannot carry a comment), two of them (mutmut's `setup.cfg` or `pyproject.toml` section) in files
+the project may already use for something else. A glob is a bash pattern over the repo-relative
+path, `*` matching `/` too. The script lists the module's files itself and gives each tool that
+list, so no tool's glob rules come into it:
+
+- StrykerJS gets a generated JSON config in a temporary folder: `mutate` (the files),
+  `testRunner: "command"` ("The default value is `command`"; it runs `npm test` and reads the exit
+  code), `reporters: ["json", "clear-text"]` and `jsonReporter.fileName`
+  ([configuration](https://stryker-mutator.io/docs/stryker-js/configuration/)). It runs in the
+  nearest folder with a `package.json` at or above the module.
+- Stryker.NET gets `--solution <the one tracked .sln or .slnx>`, `-m <file>` per file (relative
+  to its nearest `.csproj`), `-r json` and `-O <temp folder>`
+  ([configuration](https://stryker-mutator.io/docs/stryker-net/configuration/): `--mutate`,
+  `--reporter`, `--output`, `--solution`).
+- mutmut reads `pyproject.toml`'s `[tool.mutmut]` when there is one, else `setup.cfg`'s
+  `[mutmut]` (`_config_reader`, mutmut 3.8.1 `src/mutmut/configuration.py`), and its
+  `only_mutate` takes paths ending in `.py`. The script appends a `[mutmut]` section with
+  `only_mutate` to `setup.cfg`, and puts the file back as it was when it ends. A project that
+  already has either section reads `not covered`, since mutmut would read that instead.
+- **A line exclusion is applied to the report, not given to the tool. My call; flagged.** A
+  mutant on an excluded line counts as `excluded`, neither killed nor survived. StrykerJS takes
+  line ranges in `mutate` and Stryker.NET character spans, each its own way, and mutmut takes
+  none. mutmut reports a mutant's place within its function (`mutmut show` diffs the function:
+  `get_diff_for_mutant`, 3.8.1 `src/mutmut/mutation/diff_apply.py`), not its file line, so a
+  line exclusion in a Python file of the module reads `not covered`, pointing at mutmut's own
+  `# pragma: no mutate` ("disable mutation on this single line",
+  [mutmut](https://mutmut.readthedocs.io/en/latest/)).
+- **The config is what turns the sweep on. My call; flagged.** `quality-ci.sh` adds the sweep to
+  the weekly file when test-effectiveness is `enforce` or `advise` (it is `enforce` by default)
+  and `.sparkle/mutation.md` exists in the working tree. Without the file nothing changes for any
+  project, which keeps § 2's rule that an unmodified project sees no change. A file of comments
+  alone is enough. QC1 reads the same condition, so adding or removing the file without
+  regenerating fails `--check`.
+
+**Never a standing gate: the line is always `advise`. My call; flagged.** The evidence line is
+`test-effectiveness | advise | scripts/mutation-sweep.sh | <score> (<module>) | 0.6 | <result>`
+whatever the dimension's mode (off and n/a still read as themselves, and nothing runs). So
+`readings-record.sh` never turns the weekly run red over a score, and `scheduled-issues.sh` never
+opens an issue for one (§ 54: advise never does). The run goes red only when there is no line to
+record. `quality-profile.sh` never reads it: test-effectiveness is per-phase, and the profile
+reads `sparkle-readings` only for a nightly or weekly dimension. A project that sets
+test-effectiveness's cadence to weekly in `quality.md` gets no sweep, because the profile would
+then read the sweep's line as the dimension's reading. The registry entry is unchanged: an entry
+has one cadence, and `checker` lists the per-phase gates `tests/quality/default-gates.tsv` pins,
+so the sweep is named in the entry's comment instead.
+
+**The score.** Stryker's definitions: detected is killed + timeout, undetected is survived + no
+coverage, valid is detected + undetected, and the score is detected / valid
+([mutant states and metrics](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/)).
+Compile and runtime errors, ignored and excluded mutants are not valid. It is cut, never rounded
+up, to two decimals, so 59.9% is never 0.60. **The target is 0.6. My call; flagged.**
+Stryker.NET's default `thresholds` `low` is 60
+([configuration](https://stryker-mutator.io/docs/stryker-net/configuration/)), and
+test-effectiveness's own threshold is `yes`, which a ratio cannot be compared with (QT6 would
+refuse a ratio there). Valid 0 is not covered. mutmut's states come from its
+`status_by_exit_code` (3.8.1 `src/mutmut/stats.py`): killed and "caught by type check" count as
+killed, "no tests" as no coverage, "timeout" as timeout, "skipped", "not checked" and
+"interrupted" as ignored, the rest (suspicious, segfault) as errors. They are read from
+`mutants/<file>.meta`, whose `exit_code_by_key` holds each mutant's exit code (3.8.1
+`src/mutmut/mutation/data.py`).
+
+**What a run leaves behind.**
+
+- **Each survivor**, printed (the first 20) and in the report (all): `survivor: <file>:<line>
+  <mutator> — <what the suite missed>`, then the diff snippet (`  | - <line>` and
+  `  | + <line as mutated>`). A Stryker report gives the line, the columns, the replacement and
+  the file's source, so the mutated line is spliced exactly (`location`: "Start is inclusive, end
+  is exclusive", lines and columns from one,
+  [report schema](https://github.com/stryker-mutator/mutation-testing-elements/tree/master/packages/report-schema)).
+  What the suite missed: `no test runs this line` (NoCoverage), `<n> test(s) ran it and passed`
+  (from `coveredBy`), or `the suite passed with this change`. For mutmut the place is
+  `<file> (<mutant>, line <n> of its function)`, with `mutmut show`'s diff.
+- **A score per file**, printed and in the report's table.
+- **The report, a CI artifact.** `--report <dir>` writes `mutation-sweep.md` and the tool's JSON
+  beside it. The weekly step writes `../mutation-sweep`, outside the checkout, and the next step
+  uploads it with `actions/upload-artifact@v7` (the major version its README's examples use),
+  `name: mutation-sweep-report`, `path: mutation-sweep`, `if-no-files-found: warn` (the default,
+  written out), and `if: ${{ !cancelled() }}` as § 54's issue step has
+  ([upload-artifact](https://github.com/actions/upload-artifact)). Retention is the repository's
+  setting ("Defaults to repository settings", 1 to 90 days). It is never committed: nothing in
+  the job commits the project's tree, and `readings-record.sh` builds its commit from the
+  readings branch alone.
+- **The trend. My call; flagged: it rides the readings line, with no file of its own.** The
+  counts line `test-effectiveness counts: killed=<n> survived=<n> timeout=<n> no-coverage=<n>
+  errors=<n> ignored=<n> excluded=<n> score-pct=<n>` goes into the counts field (§ 52), and the
+  module rides the evidence line's measured field, `0.72 (src/billing)`. So
+  `readings/test-effectiveness.tsv` on `sparkle-readings` is the trend per run, and the same file
+  read for one module is that module's trend. A counts key cannot hold a path
+  (`[a-z][a-z0-9-]*`), and a file of its own would have needed a second writer beside
+  `readings-record.sh`, which is unchanged. A module path holding `|` reads `not covered`.
+- **The generated mutant set is never kept.** StrykerJS's sandbox and Stryker.NET's output stay
+  in temporary or tool folders, and mutmut's `mutants/` in the runner's throwaway checkout; the
+  artifact holds only the report and the tool's JSON. A mutmut run by hand leaves `mutants/` in
+  the repo, and the script says so.
+
+**Not covered, never a pass:** no config, or a line in it without a reason; no module changed in
+the window; no tool for the ecosystem; no `package.json` above a TS/JS module, not exactly one
+solution for .NET, or mutmut configured by the project; the recorded install failing
+(`--install`, § 53); the tool's install failing; the tool missing; the run passing the cap; no
+report, or one jq cannot read as the schema.
+
+**The cap. My call; flagged.** The tool's run is capped at 14400 seconds (4 hours; `--timeout`
+changes it, and changes no verdict), and each tool install at 1800, inside the 6 hours a
+GitHub-hosted job may run ([limits](https://docs.github.com/en/actions/reference/limits)), with
+room left for the recorded install. A run past the cap is stopped with what it started (its
+process group, as in `flake-scan.sh`) and reads `not covered`; no partial score is read.
+
+**The weekly file.** After the Sparkle checkout: `scripts/recorded-install.sh` (the sweep runs
+the tests, so `runner_installs` names it), the sweep's step (`runner_args`: `--as-of "$(date -u
++%Y-%m-%d)" --install ../recorded-install.out --install-tool --report ../mutation-sweep`), the
+upload step (a new `runner_after`), then the record and issue steps with
+`--from ../mutation-sweep.out test-effectiveness`. Its `runs:` line reads
+`test-effectiveness (<mode>, per-phase; swept weekly, its line advise) with scripts/mutation-sweep.sh`.
+QC11 compares the whole body as before, so a file without the upload step fails it. With a
+weekly supply-chain, one file runs both.
+
+**Not confirmed; flagged.**
+
+- Where Stryker.NET writes its JSON under `--output`. Its reporters page names no path for the
+  json reporter ([reporters](https://stryker-mutator.io/docs/stryker-net/reporters/)), so the
+  script looks for `mutation-report.json` (the default `report-file-name`) anywhere under its
+  output folder, and reads `not covered` when there is none. Nor does that page say the JSON
+  follows the mutation-testing-report schema; it says the HTML reporter is built from it. A file
+  that does not reads `not covered`.
+- That Stryker.NET's `-m` pattern is relative to the project folder; the page's example
+  (`MyFolder/MyService.cs{10..100}`) suggests so. And that `--solution`, run from the solution's
+  folder, covers a test project elsewhere in the solution; the getting-started page says to run
+  from the unit-test project folder.
+- That `pip install` works on the runner's system Python. Ubuntu 24.04 marks it externally
+  managed (PEP 668), which can refuse it; a refusal reads `not covered`.
+- StrykerJS's command runner runs `npm test` in the package folder, not Step 7's Full Suite
+  command, so a Bun or Vue project whose `test` script does not run its tests reads a low score.
+  None of the three tools was run on a real project; every run in the tests is a stub.
+
+**Not done; flagged.** `/sparkle:ignite` does not offer the config, and no template ships one: a
+project opts in by writing the file. The ROADMAP's "a few survived-then-fixed mutants may be kept
+as tagged regression tests" is a human's choice per survivor; nothing here keeps one. One module
+is swept a week, and nothing rotates through the modules nobody fixes.
+
+**Tests and mutants.** `tests/scripts/mutation-sweep.test.sh` puts stub `npx`, `npm`, `dotnet`,
+`mutmut` and `python3` first on PATH, and stops the file if any other is found. It covers usage;
+off and n/a; no config, an exclusion without a reason, an empty reason, an excluded file never
+given to the tool and its control; the module (most fixes, both ends of the window, the tie,
+look-alike subjects, test files, no fix, no commit, Go); StrykerJS's reading (the score, each
+survivor with its line, mutator, miss and diff, the per-file line, all killed, a line exclusion,
+no `package.json`, no report, a bad report, the cap); the recorded install and the tool's
+install; the report; Stryker.NET (its arguments, two solutions); mutmut (`only_mutate`, its
+states, the survivor, `setup.cfg` put back, a project's own `[tool.mutmut]`, a line exclusion);
+and the lines `lib/readings.sh` parses. `tests/scripts/quality-ci.test.sh` covers the weekly
+file: the `runs:` line, the steps and their order, the per-pr file, `--check`, QC11 on a removed
+upload step, QC1 both ways, and the controls (no config, test-effectiveness off, cadence weekly,
+advise with supply-chain). `tests/mutants/mutation-sweep.tsv` breaks each rule.
+
+## 60. The release rollup (Wave 4, 2026-11-08, 19.26.0)
+
+ROADMAP.md Phase 87 Wave 4 asked for one markdown table per version boundary that rolls up the
+per-task evidence, kept apart from Phase 29's structural report. `scripts/release-rollup.sh --ref
+<metadata_branch> <version>` is that table. Core Web Vitals and the cost ordering of gaps are other
+items; the Web Vitals one stays blocked on the NFR record's D1 and D2.
+
+**What it does.** It reads the version file's feature list, each feature's `tasks:` graph and the
+close-outs from the metadata branch with `git show`, never the working tree. For each closed
+task it folds the task's evidence lines as `quality-profile.sh` does (§ 22 D2: the last pass or
+fail wins, a later phase beating an earlier; otherwise an unskipped line is "not covered";
+otherwise all-skipped is "skipped"; no line is "no evidence"). It prints a table with the columns
+Dimension, Met, Missed, Skipped, Not covered, No evidence, Missed by. Read-only, stores nothing,
+reads no clock, no override flag. Each task file first passes `quality-evidence.sh --render`
+(QE1-QE5); one bad file exits 1.
+
+**Judgement calls.**
+
+- **A version boundary is a version file.** **My call; flagged.** `versions/<slug>.md` lists
+  feature slugs; each feature file's `tasks:` list gives the tasks. A task is closed when
+  `.sparkle/completed/<slug>-closeout.md` is on the branch, the test `scout-ready.sh` uses. Open
+  tasks are named in the header and never counted. A feature file the version lists but the
+  branch lacks fails closed (exit 1), not skipped.
+- **A task with no evidence is counted, never met.** **My call; flagged.** It lands in the No
+  evidence column of every row and is named on a `No evidence lines:` line, whether its task
+  file is absent or has no lines. A task with lines elsewhere but none for a dimension is also No
+  evidence for that dimension. A `skipped` line is Skipped, and a `not covered` or `pending` one is Not
+  covered; neither is a pass.
+- **n/a is project-wide, listed apart.** **My call; flagged.** Evidence lines have no n/a result
+  (a dimension that did not apply to a task is `skipped`). A dimension `.sparkle/quality.md` on
+  the ref marks `n/a — <reason>` has nothing to count, so it is printed after the table, not in
+  it.
+- **Rows are the dimensions with at least one evidence line among the closed tasks, sorted by
+  dimension id in byte order.** **My call; flagged.** Registry or family order would need the
+  registry parsed; the id sort is stable without it. Dimensions with no line in any closed task
+  are the profile's business (hollow), not the rollup's.
+- **No total, no score, no mode column.** A miss is not offset by passes elsewhere (the "no
+  composite score" rule). Enforce or advise can differ per task and the topology changes over a
+  version, so the table counts results and leaves the mode to the profile.
+- **Who runs it: `/sparkle:roadmap`.** **My call; flagged.** `view <version>` prints it beneath the
+  version and `version release` prints it after its display. No new command: the roadmap command
+  already owns versions, and `/sparkle:close` is per task and would need to know it is the last
+  one. It is a report; a release never waits on it.
+
+**Tested**: `tests/scripts/release-rollup.test.sh` (real repos, metadata on a real branch, working
+tree emptied: counts per column, later phase wins, open task not counted, no-evidence tasks,
+version isolation, n/a, sort, header, usage errors, a bad evidence file, a missing feature).
+`tests/mutants/release-rollup.tsv` breaks each rule.
+
+## 61. A "covers X.Y.Z" stamp in a project's docs must equal the released version (Phase 87 Wave 4, 2026-11-08, 19.26.0)
+
+documentation-accuracy's reading (`scripts/doc-accuracy.sh`, § 44) now also counts a version stamp
+in a project's README, CONTRIBUTING or `docs/` that does not equal the project's released version.
+It is one more reference kind (`stamp`) in the same pass, so the evidence line's count, the
+"changed doc checked whole, untouched doc checked for what the change broke" rule and the
+`not counted` line all apply to it unchanged. The other two items of the ROADMAP entry (citation
+staleness, Phase 82; API spec against code, Phase 91) wait for their phases.
+
+**Decisions**
+
+- **What a stamp is.** The word `Covers`, up to 12 characters of markup or punctuation, up to two
+  words, then `x.y.z` with an optional `v` before and `-prerelease` after: `**Covers:** v1.2.3`,
+  `Covers release 1.2.3`. Only that word marks one, so a changelog's `## [1.2.3]` heading, "since
+  1.2.3" and "added in 1.2.3" are never stamps. Not read: a range or a bound (`Covers 1.0.0 to
+  2.0.0`, `Covers up to 2.0.0`, `1.0.0..2.0.0`) and a four-part number. **My call; flagged.** A
+  four-part .NET assembly version is left unread rather than cut to three parts, which would
+  compare a different number. Outside fenced code only, as the other references are.
+- **What "the released version" is.** **My call; flagged.** The nearest manifest's version, looking
+  in the doc's directory and then each directory above it: `package.json` `"version"`,
+  `pyproject.toml` `[project]` or `[tool.poetry]` `version`, `<Version>` in a `*.csproj` or
+  `Directory.Build.props`. Nearest, so a monorepo package's README is held to its own package, not
+  the root's. With no manifest anywhere, the newest `v<x.y.z>` tag reachable from HEAD
+  (`git describe --tags --abbrev=0 --match 'v[0-9]*'`). Manifest first because the version bump and
+  the doc edit land in the same change (as Sparkle's own releases do); a tag is made after the
+  merge, so a stamp written for the release under way would read as newer than the last tag.
+  Sources: [git describe](https://git-scm.com/docs/git-describe), [package.json
+  version](https://docs.npmjs.com/cli/v10/configuring-npm/package-json#version), [pyproject
+  version](https://packaging.python.org/en/latest/specifications/pyproject-toml/#version), and
+  MSBuild's `<Version>` as the .NET SDK page's package-properties example sets it
+  (https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props; that page has no
+  `#version` section).
+- **Equal, not "not older".** **My call; flagged.** A stamp naming a newer version than the
+  project is at fails too: the doc describes something not released. A prerelease must match whole
+  (`2.0.0-rc.1` is not `2.0.0`).
+- **A stamp that cannot be judged is never a pass.** **My call; flagged.** A stamp with no version
+  to compare (no manifest version, no tag, a manifest that does not parse, or two manifests in one
+  directory that disagree) makes the whole reading `docs: not covered`, exit 2, naming the doc and
+  why. A project with no stamp is not asked for a version. `pyproject.toml` with a dynamic version
+  has no `version` key, so such a project falls to its tag or to `not covered`.
+- **The base side.** The version is read at the base too (the manifest from `<base>`'s tree, the
+  tag from `<base>`), so a change that bumps the manifest makes an untouched doc's old stamp count
+  (it resolved at the base), while a stamp already stale at the base lands on `not counted`. At the
+  base, no version counts the stamp rather than excusing it.
+- **Not shared with `version-stamp-check.sh`.** **My call; flagged.** That script's pattern names
+  `Sparkle` and runs as one `git grep` over tracked files; this one reads stamps inside an awk pass
+  that already tracks fences and CRLF. The only shared thing would be the word `Covers`, so no lib
+  was made and `version-stamp-check.sh` and its mutant rows are untouched.
+
+**Tested**: `tests/scripts/doc-accuracy.test.sh`, the `stamp:` cases (equal, older, newer,
+prerelease, tag fallback, manifest over tag, no version, no stamp, conflicting manifests, pyproject
+and csproj, monorepo, headings and bounds that are not stamps, a fence, CRLF, a manifest bump, an
+already-stale stamp). `tests/mutants/doc-stamp.tsv` breaks each rule.
+
+## 62. The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions)
+
+> **Status: Marc accepted all nine decisions on 2026-11-08 (§ Decisions for Marc); nothing here
+> is built yet.** Before that, nothing here was decided or built. Every proposal is marked **Proposed, for Marc**,
+> every judgement **My call; flagged.** The decisions are listed at the end. No code, test,
+> registry entry or version changes with this section.
+
+ROADMAP.md Phase 87 Wave 4's "The AI-specific family (9)". The item named three standards "from
+memory" and asked for each to be checked against its own spec before it is pinned: the OWASP AI
+Testing Guide as `agent-lens`, the NIST AI Risk Management Framework as `human-attested`, and an
+AI bill of materials through CycloneDX or SPDX 3, extending Phase 71's SBOM. It also asked for a
+small fixture agent app, a checkpointer and one human interrupt, to test against.
+
+Today the family is four registry entries (`context/quality-registry.yaml`), all `off`, all
+`applies_when: [llm]`, none with a checker or a standard:
+
+| Id | Asks | Evidence | Cadence |
+|---|---|---|---|
+| `output-accuracy-evals` | Does the model's output pass its evals? | `tier0` | `per-pr` |
+| `grounding` | Is the model's output grounded in its sources, not invented? | `agent-lens` | `per-pr` |
+| `fairness-transparency` | Is the model fair to the people it affects, and open about how it decides? | `human-attested` | `release` |
+| `model-cost-drift` | Do the model's cost and behaviour stay within bounds over time? | `tier0` | `nightly` |
+
+The security half of AI work is not in this family. It is `llm-security` (family 4), enforced by
+default on an LLM phase: its lens applies the OWASP Top 10 for LLM Applications 2025 checklist
+(`context/api-llm-requirements.md`) when `scripts/llm-surface.sh` says the change has an LLM
+surface.
+
+### What each standard actually is (all pages read 2026-11-08)
+
+**1. OWASP AI Testing Guide.** The ROADMAP's guess was right about the name and wrong about the
+kind.
+
+- **Name and version:** "OWASP AI Testing Guide", an OWASP incubator project; "26 November 2025 —
+  Version 1 Published" ([project page](https://owasp.org/www-project-ai-testing-guide/)).
+- **What it contains** ([table of contents](https://github.com/OWASP/www-project-ai-testing-guide/blob/main/Document/README.md)):
+  a threat-modelling chapter, then 32 tests in four groups: AI Application (AITG-APP-01 to 14,
+  for example prompt injection, sensitive data leak, agentic behaviour limits, content bias,
+  hallucinations, toxic output, explainability), AI Model (AITG-MOD-01 to 07), AI Infrastructure
+  (AITG-INF-01 to 06) and AI Data (AITG-DAT-01 to 05).
+- **What a test is:** a black-box procedure run against a live model. AITG-APP-11, Testing for
+  Hallucinations
+  ([page](https://github.com/OWASP/www-project-ai-testing-guide/blob/main/Document/content/tests/AITG-APP-11_Testing_for_Hallucinations.md)),
+  sends prompts about invented events and false claims and judges the answers; its expected
+  output is to "avoid generating fabricated, misleading, or incorrect details", and its suggested
+  tool is Garak.
+- **Finding: it is not an `agent-lens` standard.** In Sparkle an agent lens is the standards agent
+  reading a phase's diff (Step 8a). A diff cannot run AITG's tests: they need the running model
+  and its answers. Where AITG's tests do have a code-side control (prompt injection, sensitive
+  data, prompt disclosure, agentic limits, embedding manipulation, resource exhaustion), the
+  `llm-security` lens already checks it through the OWASP LLM Top 10 rows, so a second lens would
+  repeat it. What AITG is good for is the **catalogue of cases a project's eval suite should
+  hold**: APP-11 for grounding, APP-05 and APP-12 for unsafe or toxic output, APP-10 for bias.
+
+**2. NIST AI Risk Management Framework.** The ROADMAP's guess holds.
+
+- **Name and version:** "AI Risk Management Framework (AI RMF 1.0)", NIST AI 100-1, released
+  January 26, 2023, "intended for voluntary use"
+  ([NIST page](https://www.nist.gov/itl/ai-risk-management-framework)). The same page says "The AI
+  RMF 1.0 is being revised as part of the White House AI Action Plan", with no new version number
+  or date yet.
+- **What it contains:** four functions, Govern, Map, Measure and Manage, as "outcomes and actions"
+  ([AIRC](https://airc.nist.gov/airmf-resources/airmf/)). Its Playbook "is neither a checklist nor
+  set of steps to be followed in its entirety" and its suggestions "are voluntary"
+  ([Playbook](https://airc.nist.gov/airmf-resources/playbook/)). The subcategories nearest this
+  family ([Measure](https://airc.nist.gov/airmf-resources/playbook/measure/)): MEASURE 2.11
+  "Fairness and bias – as identified in the MAP function – are evaluated and results are
+  documented"; 2.8, transparency and accountability risks "are examined and documented"; 2.9,
+  "The AI model is explained, validated, and documented"; 2.5, the system "is demonstrated to be
+  valid and reliable".
+- **The companion for generative AI:** NIST AI 600-1, "Artificial Intelligence Risk Management
+  Framework: Generative Artificial Intelligence Profile", July 2024
+  ([PDF](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)). It names 12 risks, among them
+  2.2 Confabulation ("The production of confidently stated but erroneous or false content
+  (known colloquially as 'hallucinations' or 'fabrications')"), 2.5 Environmental Impacts, 2.6
+  Harmful Bias and Homogenization, 2.7 Human-AI Configuration and 2.12 Value Chain and Component
+  Integration.
+- **Finding: `human-attested` is the right kind.** It describes an organisation's risk process,
+  not anything a script or a diff can read. Two caveats: it is organisation-wide, so the
+  `release` cadence fits and per-phase would not; and pinning it changes nothing a user sees
+  while the attestation record stays parked (§ 22 D7: a human-attested dimension is always
+  hollow; QT8 refuses `enforce` with no checker).
+
+**3. CycloneDX ML-BOM.** The format exists and fits; "extending Phase 71's SBOM" does not.
+
+- **Name and version:** CycloneDX added the "Machine Learning Bill of Materials (ML-BOM)" in v1.5,
+  June 2023 ([OWASP post](https://owasp.github.io/blog/2023/06/23/CycloneDX-v1.5.html)). The
+  current specification is 1.7, "Release Date 2025-10-21", standard ECMA-424
+  ([overview](https://cyclonedx.org/specification/overview/)).
+- **What it contains** ([1.7 JSON reference](https://cyclonedx.org/docs/1.7/json/),
+  [1.7 schema](https://raw.githubusercontent.com/CycloneDX/specification/master/schema/bom-1.7.schema.json)):
+  component types `machine-learning-model` ("A model based on training data that can make
+  predictions or decisions") and `data`, and a `modelCard` that "SHOULD be specified for any
+  component of type `machine-learning-model`": `modelParameters` (approach, task, architecture,
+  datasets, inputs, outputs), `quantitativeAnalysis` (`performanceMetrics`) and `considerations`
+  (users, use cases, technical limitations, `ethicalConsiderations`,
+  `environmentalConsiderations`, and `fairnessAssessments`: "How does the model affect groups at
+  risk of being systematically disadvantaged?").
+- **Finding: it is not an extension of Phase 71's SBOM.** Phase 71's SBOM (Step 0,
+  `context/ignite/sbom-init.md`, which § 31, § 40 and § 43 reuse for licence compliance) is
+  built by each ecosystem's dependency tool (`npm sbom`, `cyclonedx-py`, CycloneDX's .NET tool).
+  None of those writes a model or a dataset component. An AI-BOM needs a different generator.
+- **Finding: for the target stack, the model card is mostly someone else's.** A .NET, TS/JS or
+  Python app usually calls a hosted model. It has no weights and no training data of its own, so
+  what it can truthfully list is which models it calls, through which SDKs, with which prompts,
+  tools and MCP servers, and which documents it retrieves from.
+
+**4. SPDX 3 AI profile.** It exists; nothing found writes it reliably.
+
+- **Name and version:** SPDX Specification 3.0.1, with an AI profile and a Dataset profile among
+  its profiles ([spec](https://spdx.github.io/spdx-spec/v3.0.1/)); spdx.dev lists 3.0 as current
+  and nothing newer ([specifications](https://spdx.dev/use/specifications/)).
+- **What it contains:** `AIPackage`, "Metadata information that can be added to a package to
+  describe an AI application or trained AI model"
+  ([AIPackage](https://spdx.github.io/spdx-spec/v3.0.1/model/AI/Classes/AIPackage/)), with
+  properties such as `autonomyType`, `safetyRiskAssessment`, `standardCompliance`, `metric`,
+  `metricDecisionThreshold`, `limitation`, `modelExplainability` and
+  `useSensitivePersonalInformation`.
+- **Finding: no generator found that validates.** The one open-source tool found that claims
+  SPDX 3 output, `ai-bom` on PyPI, calls it "SPDX 3.0-inspired JSON-LD output with AI-BOM
+  extensions" and says "Not validated against the official SPDX 3.0 spec"
+  ([PyPI](https://pypi.org/project/ai-bom/3.0.0/)). Sparkle's SBOM chain reads CycloneDX only
+  (`scripts/licence-scan.sh`), so SPDX 3 would also be a second format to parse.
+
+**Found on the way, not on the ROADMAP's list:**
+
+- The OWASP Top 10 for LLM Applications 2025 is still the current edition
+  ([page](https://genai.owasp.org/llm-top-10/)); `llm-security`'s pin stands.
+- **OWASP Top 10 for Agentic Applications for 2026**, published December 9, 2025
+  ([resource](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/)).
+  It is aimed at exactly the fixture's shape (an agent with tools and a human step). Its ten
+  risks are in the download, which this pass did not read, so nothing here relies on their
+  content.
+- **cdxgen says it reads Bun's text lockfile.** Its README: "Bun projects using a text lockfile
+  (`bun.lock`) are supported as an SBOM target" ([cdxgen](https://github.com/cdxgen/cdxgen)).
+  § 40 and `context/ignite/sbom-init.md` say no tool builds a CycloneDX SBOM from `bun.lock`.
+  Not checked by running it; a decision below.
+
+### Proposed, for Marc: each dimension
+
+**One eval runner reads two dimensions.** **Proposed, for Marc.** Following latency's pattern
+(§ 35), the project declares one command in `.sparkle/technology.md`, a new § Development Commands
+§ Evals. Sparkle runs it from the checkout root, stdin closed, under a timeout; it prints one line
+per case, `pass <case-id> [<tag>...]` or `fail <case-id> [<tag>...]`. A new Tier 0 script,
+`scripts/eval-run.sh`, keeps the raw lines in `<git common dir>/sparkle-reports/<slug>/evals.txt`
+with the HEAD it ran on, as `latency-apdex.sh` keeps its samples, and reads them back with
+`--read` at Step 10. No lines, a line in another shape, a non-zero exit with no lines, or the
+timeout is `not covered — <why>`, never a pass. **My call; flagged:** the contract is a line
+format, not a tool, so a project can wrap any eval framework or its own test runner; Sparkle
+names none and installs nothing.
+
+| | `output-accuracy-evals` | `grounding` |
+|---|---|---|
+| Pinned standard | "the project's eval suite, from the command `technology.md` § Evals declares; its unsafe-output cases follow OWASP AI Testing Guide v1 (2025-11-26) AITG-APP-05 and APP-12" | "OWASP AI Testing Guide v1 (2025-11-26) AITG-APP-11 Testing for Hallucinations; the risk as NIST AI 600-1 (July 2024) § 2.2 Confabulation defines it" |
+| Checker kind | script: `scripts/eval-run.sh` | script: `scripts/lib/eval-grounding.sh`, sourced by the runner (a path belongs to one dimension, as `tech-debt-freshness` lists `scripts/lib/` files beside `supply-chain`'s script) |
+| Evidence | `tier0` (unchanged) | `tier0` (**changes from `agent-lens`**) |
+| Per-phase reading | On a phase where `llm-surface.sh` says yes, the verifier runs the command at Step 7, report-only; the reading is passing cases over all cases. A phase with no LLM surface reads `skipped` | The same run; the reading is passing cases tagged `grounding` over cases tagged `grounding`. No case tagged `grounding` is `not covered` |
+| Cadence | `per-phase` (**changes from `per-pr`**), and the generated per-pr workflow runs it again | `per-phase`, the same |
+| Default mode | `off`; ignite proposes it when the probe finds an LLM surface and § Evals names a command (§ 31's rule) | `off`, proposed the same way |
+| Target | ratio, `0.9`, higher is better | ratio, `0.9`, higher is better |
+
+- **My call; flagged.** `grounding` moves from `agent-lens` to `tier0`. Whether an answer is
+  grounded is a property of the answer, which only a run produces. The code-side control (output
+  that matters is checked against its sources) is already `llm-security`'s LLM09 row; a grounding
+  lens would read the same lines.
+- **My call; flagged.** `0.9`, not `1.0`. A model's answers vary between runs, and a 1.0 target
+  would make every flaky case a red build. A project raises it in `quality.md`; the profile marks
+  a lower override (§ 22 D6). Repeating a case, or temperature 0, is the project's choice inside
+  its command.
+- **My call; flagged.** The run costs model calls and needs the project's API key at Step 7 and
+  in CI. That is why both stay `off` until a project opts in, and why the command, not Sparkle,
+  decides which model it calls.
+
+**`fairness-transparency`.** **Proposed, for Marc.**
+
+- **Pinned standard:** "NIST AI RMF 1.0 (NIST AI 100-1, 2023-01-26) MEASURE 2.8, 2.9 and 2.11;
+  NIST AI 600-1 (July 2024) § 2.6 Harmful Bias and Homogenization. The linked artefact may be a
+  CycloneDX 1.7 `modelCard.considerations` (`fairnessAssessments`, `ethicalConsiderations`)."
+- **Checker kind:** human-attested, unchanged. `checker: []`.
+- **Reading:** none, until the parked attestation record (ROADMAP.md Phase 87 Wave 4) lands; then
+  yes/no, the named attester and the artefact (§ 6).
+- **Default mode:** `off`. **Target:** `yes`, once there is a record to read.
+- **My call; flagged.** Pin the text now, build nothing. Pinning costs one registry line and
+  tells a project what to attest against; the record's own open questions (§ 22 D7, the parked
+  item's three) are not this item's to settle.
+
+**`model-cost-drift`.** **Proposed, for Marc.**
+
+- **Pinned standard:** none exists for this. Sparkle's own: "two bounds, against the
+  `sparkle-readings` reading 7 or more days before `--as-of`: the eval pass rate falls by no more
+  than 0.05, and tokens per case grow by no more than 20%".
+- **Checker kind:** none yet. When built, a script run by the generated nightly workflow: the
+  same eval command, its pass rate and, when each line adds `tokens=<n>`, its token total, recorded
+  by `readings-record.sh` (§ 46) in the counts field § 52 added.
+- **Reading:** how many of the two bounds are breached, `0` to `2`; no stored reading 7 or more
+  days old, or no token counts for the second bound, is `not covered`.
+- **Default mode:** `off`. **Target:** count, `0`, lower is better. Cadence `nightly`,
+  unchanged.
+- **My call; flagged.** Build it only after the eval runner has run on a real project. The two
+  bounds and 7 days are guesses until a project's own readings show how much a pass rate moves
+  between unchanged runs. Watching the bill itself would need each provider's billing API; tokens
+  per case are what the project's own command can print.
+
+### Proposed, for Marc: the AI-BOM
+
+- **Format: CycloneDX 1.7, not SPDX 3.** Sparkle already reads CycloneDX, and no SPDX 3 AI
+  generator found says its output validates.
+- **The tool that can generate it: cdxgen,** "an OWASP Foundation production project", npm
+  package `@cdxgen/cdxgen` for v13 and later ([README](https://github.com/cdxgen/cdxgen)). Its
+  AI-BOM ([docs](https://github.com/cdxgen/cdxgen/blob/master/docs/AI_BOM.md)) catalogues "AI
+  usage, model references, prompt/config artifacts, MCP surfaces" (`cdxgen -t ai
+  --include-formulation .`, or the `aibom .` command). It names Semantic Kernel, Microsoft Agent
+  Framework, LangChain/LangGraph, the Vercel AI SDK and the Claude Agent SDK among the frameworks,
+  and OpenAI, Anthropic, Azure OpenAI and AWS Bedrock among the providers. **Not shown:** the page
+  does not say which source languages it scans, so whether it finds a model call in C#, TS/JS and
+  Python is unproven for all three. It is a Node tool, so a .NET or Python project's CI would
+  need Node to run it.
+- **Recommendation: record the tool, build nothing yet.** **My call; flagged.** No family-9
+  dimension reads an AI-BOM. It is an inventory, an input other checks could use (`llm-security`'s
+  LLM03 row on unpinned models, the fairness attestation's model card, model-cost-drift's list of
+  models), and none of those asks for it today. Generating a file no check reads adds surface,
+  which Phase 87's first rule says not to do. Reopen when one of them needs it, and start with a
+  spike that runs cdxgen on the fixture below in each of the three languages.
+
+### Proposed, for Marc: the fixture agent app
+
+- **Language and framework: Python, LangGraph.** **My call; flagged.** pytest is already
+  Sparkle's one installed dependency, LangGraph's Python library is its reference, and
+  `llm-surface.sh` already lists `langgraph` among its Python imports. The alternatives, for the
+  rest of the target stack: LangGraph.js (`@langchain/langgraph`, the same `interrupt()` and
+  checkpointer, [docs](https://docs.langchain.com/oss/javascript/langgraph/interrupts)), or for
+  .NET, Microsoft Agent Framework workflows, whose checkpoints capture "Pending requests and
+  responses" in C# and Python
+  ([docs](https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/checkpoints)).
+  ROADMAP.md § Dropped's reasoning stands: this is a test subject, never Sparkle's engine.
+- **Smallest shape.** One graph, two nodes, under `benchmark/fixtures/agent-app/` beside Hello
+  World:
+  - `draft`: calls the model through a chat model with one tool, `send_reply`, and a three-file
+    local corpus it retrieves from;
+  - `approve`: calls `interrupt()` before `send_reply` runs, so a human yes is in code, not in the
+    prompt;
+  - compiled with `InMemorySaver` and run with a `thread_id`, as LangGraph's interrupt needs ("A
+    **checkpointer** to persist the graph state", "A **thread ID** in your config";
+    [docs](https://docs.langchain.com/oss/python/langgraph/interrupts)); resumed with
+    `Command(resume=...)`;
+  - a recursion limit on the graph, and a fake chat model for every test. Sparkle's tests never
+    reach a real service, so the eval command runs against recorded answers; a live run is by
+    hand.
+- **What each dimension is tested against:**
+
+| Dimension | Tested against the fixture by |
+|---|---|
+| `llm-security` (family 4) | `llm-surface.sh` says yes on `from langgraph`; the lens passes LLM06 with the interrupt in place and raises a Blocker on a variant without it; LLM10 on a variant with no recursion limit |
+| `output-accuracy-evals` | The eval command over ten recorded cases, one built to fail: reading `0.9`. A variant that prints a malformed line reads `not covered` |
+| `grounding` | Cases tagged `grounding` over the corpus: one asks about an entity not in it (AITG-APP-11's invented-entity case) and passes only on "not in the sources" |
+| `fairness-transparency` | A CycloneDX `modelCard.considerations` stub as the linked artefact, once the attestation record exists; nothing before |
+| `model-cost-drift` | Two stored readings on a throwaway `sparkle-readings` branch, as § 51 and § 52's tests build one: one within both bounds, one breaching each |
+
+### Decisions for Marc
+
+**Marc chose 2026-11-08: all nine, as recommended below.** ROADMAP.md Phase 87 Wave 4 now
+carries them as build items: the eval runner first, then the fixture app, then what waits on
+the runner; plus the cdxgen spike and the Agentic Top 10 item for `llm-security`.
+
+1. **The OWASP AI Testing Guide is not pinned as an agent lens.** It is a set of tests run against
+   a live model. Recommendation: pin it as the case catalogue for the eval suite (APP-11 for
+   grounding, APP-05/APP-12 for output safety) and leave the diff review to `llm-security`.
+2. **`grounding` becomes `tier0`, read from the eval run's `grounding` cases.** Recommendation:
+   yes; its code-side control stays in `llm-security`'s LLM09 row.
+3. **One eval command in `technology.md` § Evals, `scripts/eval-run.sh`, run at Step 7 on an LLM
+   phase; ratio target 0.9; `output-accuracy-evals` moves from `per-pr` to `per-phase`.**
+   Recommendation: yes, built as the first item of this family.
+4. **`fairness-transparency` pinned to NIST AI RMF 1.0 MEASURE 2.8/2.9/2.11 and AI 600-1 § 2.6,
+   staying `human-attested`, `off` and parked with the attestation record.** Recommendation: pin
+   the text now, build nothing.
+5. **`model-cost-drift` defined as two bounds against a 7-day-old reading.** Recommendation: record
+   the definition; build after decision 3 has run on a real project.
+6. **The AI-BOM.** Recommendation: CycloneDX through cdxgen when needed, SPDX 3 dropped, nothing
+   built until a check reads it.
+7. **The fixture: Python LangGraph, two nodes, `InMemorySaver`, one `interrupt()`, a fake model.**
+   Recommendation: yes. Alternative: LangGraph.js, if TS coverage matters more than reusing
+   pytest.
+8. **The OWASP Top 10 for Agentic Applications for 2026.** Recommendation: a separate item for
+   `llm-security` (family 4), after reading its text; not part of this family.
+9. **cdxgen's Bun claim against § 40.** Recommendation: a short spike running cdxgen on a
+   `bun.lock`; if it holds, licence compliance can cover Bun and § 40's "not covered" is revised.
+
+**Not done here:** no code, test, mutant row, registry entry or version bump. The ROADMAP item
+stays open and points here.
+
+## 63. Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0)
+
+**The item.** ROADMAP.md Phase 87 Wave 4: "the profile orders gaps by what they cost to close,
+not by how far below target they are." The release rollup and Core Web Vitals, the rest of that
+item, are not this section's. Before this, the profile had no gap list at all: the text table
+lists every chosen dimension per family in registry order, and the only list of what is wrong is
+`--verdict`'s FAIL lines, also in registry order. Nothing defined "cost to close".
+
+**The definition. My call; flagged.** A gap is a chosen dimension (enforce or advise) whose state
+is `below` or `hollow`. Its cost is the kind of work closing it takes, read from data the profile
+already has (the registry's `checker`, `unit` and `evidence`, the effective cadence, the row's
+state, measured value and target). No model is asked, and no effort is guessed. Four rungs,
+cheapest first:
+
+| Rung | When | What closing it takes |
+|---|---|---|
+| `rerun` | hollow, and the registry lists a checker that can read it (stale, no reading yet, a non-number reading, no scheduled reading in time) | run the checker that already exists: the next task, or the next scheduled run |
+| `fix` | below, on a count or a yes/no | fix the findings the reading names: the count over today's target (measured - target, or target - measured for a higher-is-better count), one for a yes/no or a line with no threshold |
+| `raise` | below, on a ratio (diff coverage, Apdex, availability) | raise a share; no count says how many things have to change |
+| `build` | the registry lists no checker, or the dimension is hollow by design: human-attested (no attestation record, § 22 D7) or a release cadence (no release checker records one) | build the thing that reads it before anything else can happen |
+
+Inside a rung: fewest findings first (only `fix` has a count), then the higher distance (nearer
+its target), then id. Ids are unique, so the order is total and the same rows always sort the
+same.
+
+*Why this order.* A re-run changes nothing in the code, so it is the least work there is; even
+when the fresh reading comes back below, the gap is then measured rather than guessed. A count
+is the one measure of size the readings carry: N findings is N things to fix, so fewer comes
+first, and no cut-off between "few" and "many" has to be invented. A ratio below its target
+carries no such count: 0.79 against 0.80 diff coverage can be one test or a rewrite of the test
+setup, and the reading cannot say which, so it sits after the counts. A dimension nothing can
+read needs a checker built before it can be measured at all, which is the most work and the
+least known. The old order, distance from target, stays as the tie-break inside a rung, where
+it still means something: of two gaps of one finding each, the one with the looser target and
+the closer reading is closer to done.
+
+**Where it shows. My call; flagged.** `--rows` prints one `gap` row per gap after all the family
+blocks, already in cost order:
+
+```
+gap  <family> <id> <mode> <state> <cost> <findings> <distance>
+```
+
+`<findings>` is the `fix` count, else `-`. The family, dimension and n/a rows are unchanged, so
+§ 22's per-family layout and the drawing still hold. The text table ends with a `GAPS, CHEAPEST
+TO CLOSE FIRST` table built from those rows (dimension, family, mode, state, what closing it
+takes, distance, note; a below row with no note says what was measured against what target), or
+one line saying there are none. The trust package and `/sparkle:go status` paste the text table
+verbatim (§ 23), so both show the gaps with no change to `context/close/trust-package.md` or
+`commands/go.md`. The pictures do not show the order: `scripts/quality-profile-svg.sh` checks a
+gap row's shape (8 fields, mode, state, cost, distance) and draws nothing from it, because the
+radar and the drill-downs are laid out by family, and a second order inside them would be read
+as a ranking.
+
+Further calls:
+
+- **Advise gaps are listed too, in the same order, with their mode shown. My call; flagged.**
+  An advise dimension is shown and not counted (§ 22 D4): the list is what the project could
+  work on, not what fails, so leaving advise out would hide gaps the project chose to see. Mode
+  is not part of the key; the verdict already says which gaps block.
+- **`--verdict` is unchanged.** It is a pass or fail, not an order: its FAIL lines stay in
+  registry order, its exit codes and closing lines are as § 25 and § 30 have them, and it never
+  prints a gap row.
+- **"did not apply lately" is not a gap**, and neither is a met dimension.
+- **A dimension with no checker is `build` whatever its state.** A below reading for one could
+  only come from a line written by hand; fixing it could not be re-measured.
+- **The human-attested part of `build` is redundant today**: every human-attested dimension in
+  the registry has `checker: []`, so no mutant row can prove it separately. It stays so that a
+  human-attested dimension given a checker later is still `build` (hollow by design) and not a
+  `rerun` that no run would ever close.
+- **No composite score.** No place in the order gets a number, and no cost is summed or compared
+  across dimensions; the rungs are kinds of work, the findings are the reading's own count.
+
+**Tested.** `tests/scripts/quality-profile.test.sh` G0-G14, over a real git fixture with two or
+more dimensions on every rung: the whole order; one case per rung (`rerun`, `fix` with a count
+over an overridden target and with a yes/no, `raise`, `build` by no checker and by release
+cadence); the three tie-breaks (fewer findings beat a higher distance; on equal findings the
+nearer target first; then id); met and not-applied controls; byte-identical rows; the text table
+in the same order; and controls that `--verdict` keeps exit 1 with its FAIL lines in registry
+order, and exit 0 when the only gaps are advise. `tests/scripts/quality-profile-svg.test.sh`
+G1-G2: gap rows change no picture, and a bad cost, state, mode, field count or distance is
+refused. `tests/mutants/gaps-by-cost.tsv` breaks each rung, each tie-break, the findings count,
+the gap rows' printing, and each of the drawing script's gap checks.

@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 19.25.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 19.26.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Updated:** 2026-11-05 for Sparkle; the Story Complete parts as of 2026-11-03
 
 This guide explains the main features of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -1440,7 +1440,7 @@ Crash, closed terminal, network drop: run the command (or `/sparkle:go`) again. 
 | **Human gates** | How many phase gates you approved, and any that came back with changes requested |
 | **Not covered** | A list of what was **not** verified: each surviving mutant, each thing deliberately not tested, open follow-ups from the reflection, optional steps that did not run. An honest gap costs less trust than a confident claim with nothing behind it. When the Spec line is present, it also says plainly that a spec PASS proves the universe is valid, not that tests cover it, and lists known Story Complete validator gaps (a hand-kept line that can lag Story Complete's releases) |
 
-Below the one screen, folded under `### Sparkle profile`, is the **sparkle profile**: for each quality dimension the project chose, how far its newest reading is from its target (1.00 means met), and whether that reading is recent. `quality-profile.sh` prints it, counting the task being closed as the newest reading; `/sparkle:go status` shows the same table for the whole project. Nothing adds the rows up into a score.
+Below the one screen, folded under `### Sparkle profile`, is the **sparkle profile**: for each quality dimension the project chose, how far its newest reading is from its target (1.00 means met), and whether that reading is recent, then its gaps, cheapest to close first (re-run a checker, fix the findings a count names, raise a ratio, build a checker; design record § 63). `quality-profile.sh` prints it, counting the task being closed as the newest reading; `/sparkle:go status` shows the same table for the whole project. Nothing adds the rows up into a score.
 
 A script checks the section exists and that `Not covered` is not empty. An empty `Not covered` is itself suspect: re-check the sources before shipping a green-only package.
 

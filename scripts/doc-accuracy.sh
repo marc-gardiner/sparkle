@@ -73,6 +73,29 @@
 #                2.9.1.4)
 #            A file is looked for at the repo root, beside the doc, and under each cd target.
 #
+#   stamp    a version stamp: the word `Covers`, up to 12 characters of markup or punctuation, up to
+#            two words (version, release, the project's name), then x.y.z, a v before it and a
+#            -prerelease after it allowed: `**Covers:** v1.2.3`, `Covers release 1.2.3`. Only that
+#            word marks one, so a changelog's `## [1.2.3]` heading, "since 1.2.3" and "added in
+#            1.2.3" are history, not stamps (as scripts/version-stamp-check.sh reads Sparkle's own,
+#            Phase 94; its pattern names Sparkle, a project's does not, so the two do not share
+#            one). A range or a bound ("Covers 1.0.0 to 2.0.0", "Covers up to 2.0.0", 1.0.0..2.0.0)
+#            and a four-part number (1.2.3.4) are not read as stamps. A stamp must EQUAL the
+#            released version: an older one is stale, and a newer one is as wrong (the doc
+#            describes something that is not released). The released version is the NEAREST
+#            manifest's, looking in the doc's directory and then each one above it to the root: a
+#            package.json "version", a pyproject.toml [project] or [tool.poetry] version, a
+#            <Version> in a *.csproj or Directory.Build.props (so a monorepo package's README is
+#            held to its own package). Manifest first, because the bump and the doc edit land in
+#            the same change; a tag is made after the merge, so a stamp written for the release
+#            under way would read as newer than the tag. No manifest anywhere: the newest
+#            v<x.y.z> tag reachable from HEAD (from <base> when reading the base). Two manifests
+#            in one directory that disagree, or one that cannot be parsed, leave no version.
+#            Docs: git describe, https://git-scm.com/docs/git-describe; package.json "version",
+#            https://docs.npmjs.com/cli/v10/configuring-npm/package-json#version; pyproject
+#            [project] version, https://packaging.python.org/en/latest/specifications/pyproject-toml/#version;
+#            MSBuild Version, https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props (its package-properties example sets <Version>)
+#
 # NOT COVERED, and why:
 #   - External URLs (http:, https:, mailto:, any scheme, //host). Fetching them per phase is
 #     slow, flaky and needs the network. They are counted on the `not checked:` line, never as
@@ -95,6 +118,9 @@
 #     counts, and says so.
 #   - A doc in scope it cannot read, git failing, a <base> that is not a commit, or no jq when
 #     a script reference needs one: no reading at all, `docs: not covered — <why>`, exit 2.
+#   - A stamp it cannot judge: there is one and no released version (no manifest version, no
+#     tag, or an unreadable or disagreeing manifest): no reading at all, exit 2. A project with
+#     no stamp and no version is not affected: nothing is wrong, and nothing was asked.
 #
 # Usage:
 #   doc-accuracy.sh [--base <rev>] <repo>
@@ -176,6 +202,7 @@ done
 #   S  a package script (extra: npm or pnpm, then `any` for a workspace option)
 #   F  a command's file (extra: sh, python, node or exec)
 #   X  a placeholder in a command (not checked)
+#   V  a version stamp (ref: the version it names)
 # shellcheck disable=SC2016  # an awk program, not a shell string
 EXTRACT_AWK='
 function emit(kind, ref, cd, extra) { printf "%s\037%d\037%s\037%s\037%s\037%s\n", FILENAME, FNR, kind, ref, cd, extra }
@@ -243,6 +270,34 @@ function seg(s,   n, a, i, w, k, name, any, tool, file, skipnext) {
   if (placeholder(file)) { emit("X", file, "", ""); return 1 }
   emit("F", file, CD, tool); return 1
 }
+# A version stamp: "Covers", up to 12 characters of markup or punctuation, up to two words
+# (version, release, the project name), then x.y.z (an optional v before it, an optional
+# -prerelease after it). Emits V with the version, v dropped. Not a stamp: a range or a bound
+# (a "to", "through", "since" ... word before it; " to ", "..", "-<digit>" after it), and a
+# four-part number (1.2.3.4), which is not read at all.
+function stamps(s,   i, rest, k, ok, m, after, word) {
+  while ((i = index(s, "Covers")) > 0) {
+    rest = substr(s, i + 6); s = rest
+    match(rest, /^[^A-Za-z0-9]*/)
+    if (RLENGTH > 12) continue
+    rest = substr(rest, RLENGTH + 1)
+    ok = 0
+    for (k = 0; k <= 2; k++) {
+      if (match(rest, /^v?[0-9]+\.[0-9]+\.[0-9]+/)) { ok = 1; break }
+      if (!match(rest, /^[A-Za-z][A-Za-z0-9_.-]*[ \t]+/)) break
+      word = tolower(substr(rest, 1, RLENGTH)); sub(/[ \t]+$/, "", word)
+      if (word ~ /^(to|through|from|since|until|before|after|prior|and|or|between|up|below|above|under|over)$/) { ok = -1; break }
+      rest = substr(rest, RLENGTH + 1)
+    }
+    if (ok != 1) continue
+    m = substr(rest, 1, RLENGTH); after = substr(rest, RLENGTH + 1)
+    if (after ~ /^\.[0-9]/) continue
+    if (match(after, /^-[A-Za-z][0-9A-Za-z.]*/)) { m = m substr(after, 1, RLENGTH); after = substr(after, RLENGTH + 1) }
+    if (after ~ /^-[0-9]/ || after ~ /^\.\./ || after ~ /^[ \t]+(to|through)[ \t]/) continue
+    sub(/^v/, "", m)
+    emit("V", m, "", "")
+  }
+}
 # Every command segment on a line; 1 when any was a command reference.
 function commands(s,   n, parts, i, got) {
   gsub(/&&|\|\||;|\|/, "\n", s)
@@ -295,6 +350,7 @@ indent(line) < 4 && match(t, /^\[[^]]+\]:[ \t]*/) {
     else outside = outside piece[k] " "
   }
   links(outside)
+  stamps(outside)
 }
 '
 
@@ -559,12 +615,96 @@ resolve_script() { # <where> <doc> <name> <cd> <npm|pnpm [any]>
   return 1
 }
 
+# --- version stamps: what "the released version" is ----------------------------------------
+# The nearest manifest's version, looking in the doc's directory and then each directory above it
+# up to the root: a package.json "version", a pyproject.toml [project] or [tool.poetry] version,
+# a <Version> in a *.csproj or Directory.Build.props. Nearest, so a monorepo package's README is
+# held to its own package. Two manifests in one directory that disagree, or one that cannot be
+# read, leave no version (never a guess). No manifest anywhere: the newest v<x.y.z> tag reachable
+# from HEAD (from <base> when reading the base). Why the manifest first: the bump and the doc
+# edit land in the same change, as a release does; the tag is made after the merge, so a stamp
+# written for the release under way would read as newer than the tag.
+dir_names() { # <where> <dir> -- the names of the files directly in <dir>
+  if [ "$1" = now ]; then
+    tr '\0' '\n' < "$LIST.all" | awk -v d="$2" '{ if (d == "") { if (index($0, "/") == 0) print } else if (index($0, d "/") == 1) { r = substr($0, length(d) + 2); if (index(r, "/") == 0) print r } }'
+  else
+    git -C "$ROOT" ls-tree --name-only "$BASE_ID" ${2:+"$2/"} 2>/dev/null | awk -v d="$2" '{ r = (d == "") ? $0 : substr($0, length(d) + 2); if (index(r, "/") == 0) print r }'
+  fi
+}
+# dir_version <where> <dir> -- DV: the version its manifests name; 0 one, 1 none, 2 conflict or unreadable.
+dir_version() {
+  local where="$1" d="$2" n p v found=$'\n' count=0 bad=0
+  while IFS= read -r n; do
+    p="${d:+$d/}$n"; v=""
+    case "$n" in
+      package.json)
+        if [ -z "$JQ_OK" ]; then
+          command -v jq >/dev/null 2>&1 && JQ_OK=1 || nc "jq not found, so package.json versions could not be read"
+        fi
+        if v=$(read_at "$where" "$p" 2>/dev/null | jq -r 'if type == "object" and (.version | type) == "string" then .version else empty end' 2>/dev/null); then :; else bad=1; fi ;;
+      pyproject.toml)
+        v=$(read_at "$where" "$p" 2>/dev/null | tr -d '\r' | awk '/^\[/ { sec = ($0 ~ /^\[(project|tool\.poetry)\][ \t]*(#.*)?$/) } sec && match($0, /^version[ \t]*=[ \t]*"[^"]*"/) { s = substr($0, RSTART, RLENGTH); sub(/^[^"]*"/, "", s); sub(/"$/, "", s); print s; exit }') ;;
+      *.csproj|Directory.Build.props)
+        v=$(read_at "$where" "$p" 2>/dev/null | tr -d '\r' | sed -n 's:.*<Version>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*</Version>.*:\1:p' | head -n 1) ;;
+      *) continue ;;
+    esac
+    v="${v%%$'\n'*}"; v="${v#v}"
+    [ -n "$v" ] || continue
+    [[ "$found" == *$'\n'"$v"$'\n'* ]] || { found+="$v"$'\n'; count=$((count + 1)); }
+    DV="$v"
+  done < <(dir_names "$where" "$d")
+  [ "$bad" = 0 ] || return 2
+  [ "$count" -le 1 ] || return 2
+  [ "$count" -eq 1 ] || return 1
+  return 0
+}
+declare -A RELEASED=()
+# released <where> <doc> -- REL (the version) and REL_SRC (where it came from); 1 when there is none.
+released() {
+  local where="$1" doc="$2" d rc key rev t
+  d="${doc%/*}"; [ "$d" = "$doc" ] && d=""
+  key="$where:$d"
+  if [ -z "${RELEASED[$key]+x}" ]; then
+    REL="" REL_SRC=""
+    while :; do
+      DV=""; dir_version "$where" "$d"; rc=$?
+      if [ "$rc" = 0 ]; then REL="$DV"; REL_SRC="the manifest in ${d:-the repository root}"; break; fi
+      if [ "$rc" = 2 ]; then REL_SRC="the manifest in ${d:-the repository root} is unreadable or its files disagree"; break; fi
+      [ -n "$d" ] || {
+        if [ "$where" = now ]; then rev=HEAD; else rev="$BASE_ID"; fi
+        t=$(git -C "$ROOT" describe --tags --abbrev=0 --match 'v[0-9]*' "$rev" 2>/dev/null) || t=""
+        t="${t#v}"
+        if [[ "$t" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z][0-9A-Za-z.]*)?$ ]]; then REL="$t"; REL_SRC="the newest v* tag"
+        else REL_SRC="no manifest version and no v<x.y.z> tag"; fi
+        break
+      }
+      case "$d" in */*) d="${d%/*}" ;; *) d="" ;; esac
+    done
+    RELEASED[$key]="$REL|$REL_SRC"
+  fi
+  REL="${RELEASED[$key]%%|*}"; REL_SRC="${RELEASED[$key]#*|}"
+  [ -n "$REL" ]
+}
+resolve_stamp() { # <where> <doc> <version the doc names>
+  local where="$1" doc="$2" v="$3"
+  KIND="stamp"
+  if ! released "$where" "$doc"; then
+    # A stamp that cannot be judged is never a pass. Now: no reading at all. At the base: counted.
+    [ "$where" = now ] && nc "$doc says it covers $v, but the released version is unknown ($REL_SRC)"
+    return 0
+  fi
+  [ "$v" = "$REL" ] && return 0
+  WHY="the doc says it covers $v; the project is at $REL ($REL_SRC)"
+  return 1
+}
+
 resolve() { # <where> <doc> <kind> <ref> <cd> <extra>
   case "$3" in
     L) resolve_link "$1" "$2" "$4" ;;
     P) resolve_path "$1" "$2" "$4" ;;
     F) resolve_file "$1" "$2" "$4" "$5" "$6" ;;
     S) resolve_script "$1" "$2" "$4" "$5" "$6" ;;
+    V) resolve_stamp "$1" "$2" "$4" ;;
     X) return 2 ;;
     *) KIND=unclassified; WHY="an unknown record kind '$3'"; return 1 ;;
   esac

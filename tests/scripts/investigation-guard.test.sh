@@ -419,6 +419,26 @@ t "I9: a TDD fix log that names no Step 7 or Step 8 trigger fails — its ceilin
   expect_out "I9 ceiling"
   expect_out "Trigger"
 
+t "I9: a CI repair loop may apply three fixes (one per attempt, three attempts per PR)"
+  fixlog tdd-ci-repair-x-iter-1.md "npm test a" "CI repair tests"
+  fixlog tdd-ci-repair-x-iter-2.md "npm test b" "CI repair tests"
+  fixlog tdd-ci-repair-x-iter-3.md "npm test c" "CI repair lint"
+  run_guard "$TEST_TMP"/tdd-ci-repair-x-iter-*.md
+  expect_exit 0
+
+t "I9: a fourth CI repair fix fails, over its ceiling of 3, and says to go to a human"
+  fixlog tdd-ci-repair-x-iter-4.md "npm test d" "CI repair tests"
+  run_guard "$TEST_TMP"/tdd-ci-repair-x-iter-*.md
+  expect_exit 1
+  expect_out "I9 ceiling: tdd-ci-repair-x (CI repair) applied 4 fixes, over its ceiling of 3 — escalate to a human"
+
+t "I9: CI repair fixes and Step 7 fixes of one slug are counted apart"
+  fixlog tdd-mix-iter-1.md "npm test a" "Step 7 regression"
+  fixlog tdd-mix-iter-2.md "npm test b" "Step 7 regression"
+  fixlog tdd-mix-iter-3.md "npm test c" "CI repair tests"
+  run_guard "$TEST_TMP"/tdd-mix-iter-*.md
+  expect_exit 0
+
 t "I9: a bold Trigger label reads the same"
   printf '**Trigger:** Step 7 regression\n**Fix Applied:** yes\n**Reproduction:** npm test\n**Root Cause:** skew\n**Falsifying Observation:** passes at 0\n' > "$TEST_TMP/tdd-p5-iter-1.md"
   run_guard "$TEST_TMP/tdd-p5-iter-1.md"
