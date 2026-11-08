@@ -6,6 +6,23 @@ This document defines how subagents load and apply user-supplied rules from Spar
 
 Users can supply project-specific instructions in `.sparkle/agent-rules/`. These rules are indexed in `.sparkle/agent-rules-index.md` and loaded contextually based on file patterns, paths, or topics.
 
+## The selector script (not wired in yet)
+
+`scripts/agent-rules-select.sh` makes the choice in Steps 1-3 below as a script, the way
+`scripts/quality-lenses.sh` chooses the lenses: give it `--task <task file>` and the changed
+files, and it prints each matching rule with its priority and what matched it (`glob:`, `path:`,
+`topic:` and the token), highest priority first, then by path. Same input, same output.
+`--inject` adds the rules' text in a `=== RULES <n> ===` block with a hash per rule, which
+`hooks/dispatch-record.sh` re-hashes and logs as a `rules=` field; nothing matched prints the
+empty block. It refuses (exit 1) when the index is missing or stale, meaning not what
+`scripts/rules-index.sh` would build from the rule files now. Its header gives the exact matching
+rules: a glob with no `/` is tried against the file name, a path matches at a folder boundary, and
+a topic matches whole words in the task's title and `## Task Description` only.
+
+**Nothing calls it yet.** Until ROADMAP.md Phase 56's item 56b pastes its output into each
+dispatch and commit-guard checks the paste, every agent still loads its own rules by the steps
+below.
+
 ## Loading Workflow (REQUIRED FOR ALL SUBAGENTS)
 
 ### Step 1: Check for Index
