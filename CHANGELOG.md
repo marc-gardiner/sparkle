@@ -134,6 +134,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.28.0] - 2026-11-08
+
+tech-debt-freshness now answers both halves of its question. Besides "are dependencies current",
+the nightly run asks "is known debt shrinking": it counts the TODO/FIXME/HACK/XXX markers and the
+source files over 500 lines, and compares that with the reading stored about 30 days earlier on
+the `sparkle-readings` branch. The dimension misses when either half does; until a reading 30
+days old exists, it reads not covered, never a pass. Design record § 52.
+
+### Added
+
+- **The tech-debt trend, nightly** (ROADMAP.md Phase 87 Wave 3a). `scripts/lib/debt-trend.sh`,
+  tech-debt-freshness's second checker, sourced by `scripts/dependency-audit.sh`. The debt count
+  is `scripts/structure-scan.sh`'s own `TODO_MARKERS` plus `LARGE_FILES`; nothing counts a
+  second way. It is compared with the stored tech-debt-freshness reading dated latest on or
+  before `--as-of` minus 30 days that carries a debt count. With an `origin` remote the audit
+  fetches `sparkle-readings` itself, since a CI checkout has one commit of one branch.
+  Marc's two decisions: the same dimension (the registry stays at 53), and "shrinking" means no
+  higher than about 30 days ago.
+- **`--as-of <YYYY-MM-DD>` on `scripts/dependency-audit.sh`**, the day the trend counts back
+  from. The generated nightly workflow passes the run's UTC date (`scripts/quality-ci.sh`'s new
+  `runner_args`). With no `--as-of`, the trend half is not covered; no clock is read.
+- **A counts field on a stored reading.** A `sparkle-readings` line may end with a fifth
+  tab-separated field, `<key>=<n>` pairs (`debt=41 todo=38 large=3 behind=2`), the raw numbers a
+  later run compares against. The checker prints them on a `<id> counts: ...` line and
+  `scripts/readings-record.sh` stores them; `scripts/lib/readings.sh` defines and checks the
+  shape. A line without counts reads as before, and the profile and `--verdict` read the
+  evidence part only.
+
+### Changed
+
+- **tech-debt-freshness's line covers both halves.** Measured is the packages a major version
+  behind plus the debt items added since the old reading (0 when the count fell or held), so
+  with the default threshold 0 a package behind, or any new debt, misses; shrinking debt never
+  offsets a package behind. Either half not covered makes the line not covered, naming each
+  reason. The debt is counted before OSV-Scanner runs, so a night that cannot read the
+  dependencies still stores the count. The registry entry lists both checkers, its standard
+  names the trend, and `default_mode` stays `off`.
+- The nightly workflow's audit step now reads
+  `dependency-audit.sh --as-of "$(date -u +%Y-%m-%d)" .`. A nightly file written by an earlier
+  release already fails `quality-ci.sh --check` on its pin (QC9) until the generator is run
+  again; running it picks up the new step too.
+
 ## [19.23.0] - 2026-11-07
 
 One release for a day of quality-programme work. The checks that judge a change now read the

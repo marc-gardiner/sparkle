@@ -42,5 +42,5 @@ qt11-never-fires	scripts/quality-topology-check.sh	        nightly|weekly|releas
 qt11-reads-the-override	scripts/quality-topology-check.sh	case "${REG_CAD[$id]}" in	case "${CAD_OF[$id]:-${REG_CAD[$id]}}" in	tests/scripts/dependency-audit
 qt11-refuses-advise	scripts/quality-topology-check.sh	    elif [ "$known" = 1 ] && [ "$base" = enforce ]; then	    elif [ "$known" = 1 ]; then	tests/scripts/dependency-audit
 registry-supply-chain-no-checker	context/quality-registry.yaml	    checker: [scripts/dependency-audit.sh]	    checker: []	tests/scripts/dependency-audit
-registry-freshness-no-checker	context/quality-registry.yaml	    checker: [scripts/lib/deps-dev.sh]	    checker: []	tests/scripts/dependency-audit
+registry-freshness-no-checker	context/quality-registry.yaml	    checker: [scripts/lib/deps-dev.sh, scripts/lib/debt-trend.sh]	    checker: []	tests/scripts/dependency-audit
 registry-bar-medium	context/quality-registry.yaml	min-severity=high (CVSS	min-severity=medium (CVSS	tests/scripts/dependency-audit

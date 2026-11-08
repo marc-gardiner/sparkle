@@ -3461,12 +3461,6 @@ Precondition: Wave 2.
       1b is done (19.23.0, § 46), so it is next (order agreed 2026-11-06: the dependency audit,
       then 1b, then flake detection): its runner goes in `scripts/quality-ci.sh`'s
       `scheduled_runner`, and its readings on the `sparkle-readings` branch.
-- [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
-      shrinking": the TODO/FIXME count and the files over the size limit, read as a trend. Its
-      first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`
-      (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
-      dimension's checker today; the trend adds its own. A nightly reading has a home since
-      19.23.0 (§ 46), the `sparkle-readings` branch.
 - [ ] **Scout's G16 still reads `quality.md` from the working tree.** `scripts/scout-graph-check.sh`
       G16 checks `<root>/.sparkle/quality.md`, so a task branch that switches a dimension off in
       its own copy is checked against that copy. Same hole as the budget, another file
