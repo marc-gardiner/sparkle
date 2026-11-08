@@ -8,15 +8,13 @@
 # the measured numbers really measured, and the graph free of loops.
 #
 # Usage:
-#   scout-graph-check.sh [--root <dir>] [--quality <file>] <graph-file>
+#   scout-graph-check.sh [--root <dir>] <graph-file>
 #   scout-graph-check.sh [--root <dir>] --drift <slug> <graph-file>
 #
 #     --root <dir>     the repository the task files live in (default: the git
 #                      top level of the current directory). Needed because the
 #                      graph file may be a copy materialized from a branch tip
 #                      (`git show <metadata_branch>:.sparkle/roadmap/<feat>.md`).
-#     --quality <file> check this quality topology instead of
-#                      <root>/.sparkle/quality.md (G16)
 #     --drift <slug>   MODE SELECTION, not an override: re-measure one task and
 #                      report how far its files have moved since Scout measured
 #                      them. Report-only, always exit 0: nothing acts on it and
@@ -76,9 +74,20 @@
 #                    scripts/quality-topology-check.sh. Its QT8 refuses a dimension
 #                    set to enforce that nothing checks, so the plan is refused before
 #                    any code is written, for a task that drops spec as for one that
-#                    keeps it (taxonomy-lint.sh T-005 asks again at /sparkle:spec). No
-#                    quality.md, nothing to check. The fix is the human's, in quality.md,
-#                    not Scout's in the graph.
+#                    keeps it (taxonomy-lint.sh T-005 asks again at /sparkle:spec). The
+#                    topology is the .sparkle/quality.md on origin/HEAD, read as G8 reads
+#                    the budgets, through lib/metadata-branch.sh's mb_base_quality into a
+#                    temp file. Never the working tree's or the branch's own copy: a task
+#                    branch could switch a dimension off there and be checked against its
+#                    own edit (docs/quality-programme-design.md § 49). No quality.md on
+#                    origin/HEAD is nothing to check. No origin remote at all reads the
+#                    working tree's quality.md, as commit-guard C7 does (§ 42): a project
+#                    with no remote has no default branch. An origin remote with no
+#                    origin/HEAD is exit 2, with the fix `git remote set-head origin
+#                    --auto`. There is no --quality flag: a caller could hand G16 a file
+#                    of its own. The `quality` line says which copy was checked. The fix
+#                    is the human's, in quality.md on the default branch, not Scout's in
+#                    the graph.
 #   (verify) `verify` is dropped like any step, with a reason (G12). A dropped `verify`
 #                    is the second thing only a human may approve; see the approval line.
 # On PASS the gate also prints one `note` line per dropped quality step, and one per
@@ -111,28 +120,22 @@ MEASURE="$SCRIPT_DIR/scout-measure.sh"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 DEFAULT_BUDGET=400000
 
-ROOT=""; DRIFT=""; GRAPH=""; QUALITY=""
+ROOT=""; DRIFT=""; GRAPH=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)   [ $# -ge 2 ] || die "--root requires a directory"; ROOT="$2"; shift 2 ;;
     --drift)  [ $# -ge 2 ] || die "--drift requires a task slug"; DRIFT="$2"; shift 2 ;;
-    --quality) [ $# -ge 2 ] || die "--quality requires a file"; QUALITY="$2"; shift 2 ;;
-    --*) die "unknown flag '$1' — the flags are --root, --quality and --drift, and this gate has no override flags (the context budgets are read from origin/HEAD, so there is no --config)" ;;
+    --*) die "unknown flag '$1' — the flags are --root and --drift, and this gate has no override flags (the context budgets and the quality topology are read from origin/HEAD, so there is no --config and no --quality)" ;;
     *) [ -z "$GRAPH" ] || die "one graph file only (got '$GRAPH' and '$1')"; GRAPH="$1"; shift ;;
   esac
 done
 
-[ -n "$GRAPH" ] || die "usage: scout-graph-check.sh [--root <dir>] [--quality <file>] [--drift <slug>] <graph-file>"
+[ -n "$GRAPH" ] || die "usage: scout-graph-check.sh [--root <dir>] [--drift <slug>] <graph-file>"
 [ -f "$GRAPH" ] || die "graph file not found: $GRAPH"
 if [ -z "$ROOT" ]; then
   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository; pass --root"
 fi
 [ -d "$ROOT" ] || die "--root is not a directory: $ROOT"
-if [ -n "$QUALITY" ]; then
-  [ -f "$QUALITY" ] || die "--quality file does not exist: $QUALITY"
-else
-  QUALITY="$ROOT/.sparkle/quality.md"
-fi
 
 # shellcheck source=lib/taxonomy-sets.sh
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
@@ -207,6 +210,35 @@ BUDGETS_FROM=""
 config_budget() {
   mb_budget "$ROOT" "$1" "$DEFAULT_BUDGET" || die "$MB_WHY"
   BUDGETS_FROM=$MB_BUDGET_FROM
+}
+
+# g16_topology -- which quality.md G16 checks (docs/quality-programme-design.md § 49):
+# origin/HEAD's, written to a temp file by lib/metadata-branch.sh's mb_base_quality, the reader
+# commit-guard C7 and the standards report check use, so they cannot disagree. Sets QUALITY (the
+# file to check; empty when there is none), QLABEL (what the G16 lines call it) and QUALITY_FROM
+# (the `quality` line). Dies (exit 2) when there is an origin remote but no origin/HEAD.
+QUALITY=""; QLABEL=""; QUALITY_FROM=""; QTMP=""
+trap '[ -z "$QTMP" ] || rm -f "$QTMP"' EXIT
+g16_topology() {
+  local id rc
+  QTMP=$(mktemp "${TMPDIR:-/tmp}/scout-graph-quality.XXXXXX") || die "cannot make a temp file"
+  mb_base_quality "$ROOT" "$QTMP"; rc=$?
+  case "$rc" in
+    0) id=$(mb_origin_head "$ROOT")
+       if git -C "$ROOT" cat-file -e "$id:.sparkle/quality.md" 2>/dev/null; then
+         QUALITY=$QTMP; QLABEL="origin/HEAD (${id:0:12})'s .sparkle/quality.md"
+         QUALITY_FROM="read from $QLABEL"
+       else
+         QUALITY_FROM="none: origin/HEAD (${id:0:12}) has no .sparkle/quality.md, so G16 has nothing to check"
+       fi ;;
+    1) if [ -f "$ROOT/.sparkle/quality.md" ]; then
+         QUALITY="$ROOT/.sparkle/quality.md"; QLABEL=$QUALITY
+         QUALITY_FROM="the working tree's $QLABEL: there is no origin remote, so there is no default branch to read it from"
+       else
+         QUALITY_FROM="none: there is no origin remote, and the working tree has no .sparkle/quality.md"
+       fi ;;
+    *) die "$MB_WHY" ;;
+  esac
 }
 
 # measure_total <task-index> — "tokens dependents tests" from scout-measure.sh.
@@ -436,22 +468,24 @@ done
 
 # G16: the project's quality topology passes its own check. A dimension enforced
 # with nothing to check it (QT8) is refused here, when the plan is made, and not
-# after the code is written. No quality.md, nothing to check.
-if [ -f "$QUALITY" ]; then
+# after the code is written. origin/HEAD's quality.md (g16_topology); none, nothing to check.
+g16_topology
+if [ -n "$QUALITY" ]; then
   qout=$(bash "$TOPO" "$QUALITY" 2>&1); qrc=$?
   case "$qrc" in
     0) ;;
     1) qfails=$(printf '%s\n' "$qout" | grep '^FAIL  ') || qfails="FAIL  it failed and named no problem"
        while IFS= read -r l; do
-         fail "G16 quality   $QUALITY: ${l#FAIL  } — fix quality.md (the human's call), not the graph"
+         fail "G16 quality   $QLABEL: ${l#FAIL  } — fix quality.md (the human's call), not the graph"
        done <<< "$qfails" ;;
-    *) die "scripts/quality-topology-check.sh could not run on $QUALITY (exit $qrc): $qout" ;;
+    *) die "scripts/quality-topology-check.sh could not run on $QLABEL (exit $qrc): $qout" ;;
   esac
 fi
 
 # --- report -----------------------------------------------------------------
 
 [ -z "$BUDGETS_FROM" ] || printf 'budgets   %s\n' "$BUDGETS_FROM"
+printf 'quality   %s\n' "$QUALITY_FROM"
 if [ "${#FAILS[@]}" -eq 0 ]; then
   printf 'ok    %s task(s): fields, steps, budgets, blocked_by and measurements all check\n' "$N"
   [ "${#NOTES[@]}" -eq 0 ] || printf '%s\n' "${NOTES[@]}"

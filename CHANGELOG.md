@@ -265,6 +265,28 @@ answer on the plan view's done rows. It ranks no rule yet (ROADMAP.md Phase 22; 
   `--outcomes --as-of "$(date -u +%F)"` beside `--checks` and shows each value as
   `outcome <slug>: <value>`, a fact for the human, not a step. Cases O1-O9 in
   `tests/scripts/scout-ready.test.sh`; eight more rows in `tests/mutants/outcome-git.tsv`.
+## [19.25.2] - 2026-11-08
+
+Scout's gate now checks the project's quality topology as the default branch has it. A task
+branch that switches a dimension off, or deletes `quality.md`, in its own copy no longer gets its
+plan past G16; the edit counts once it is merged. Design record § 49.
+
+### Fixed
+
+- **G16 reads `quality.md` from `origin/HEAD`.** `scripts/scout-graph-check.sh` G16 checked
+  `<root>/.sparkle/quality.md`, the working tree's copy, so a branch was checked against its own
+  edit. It now writes the `.sparkle/quality.md` on `origin/HEAD` to a temp file, through
+  `mb_base_quality` (`scripts/lib/metadata-branch.sh`), the reader commit-guard C7 and the
+  standards report check already use, and checks that. No `quality.md` on `origin/HEAD` is
+  nothing to check. No `origin` remote reads the working tree's file, as C7 does. An `origin`
+  remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto`, as G8 is. A new
+  `quality` line says which copy was checked. The temp file is removed on exit.
+
+### Removed
+
+- **`scout-graph-check.sh --quality`.** It let a caller point G16 at any file, the same hole as
+  the `--config` flag § 39 removed. No command or context file passed it; only tests did. It is
+  now an unknown flag (exit 2).
 
 ## [19.23.0] - 2026-11-07
 
