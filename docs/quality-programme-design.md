@@ -5242,6 +5242,7 @@ is a stub that prints lines: no model and no network. `tests/mutants/eval-runner
 check. `tests/mutants/latency-budget.tsv` and `tests/mutants/diff-coverage.tsv` each had one row
 whose text moved with the evidence script's new `case`; both now break the same call on its new
 line.
+
 ## 65. The fixture agent app (Phase 87 Wave 4, 2026-11-08, 19.27.0)
 
 **The item.** § 62's "fixture agent app", which Marc chose on 2026-11-08 ("Marc chose 2026-11-08:
@@ -5387,7 +5388,6 @@ a missing or stale Bun SBOM is `not covered`; `--needs-sbom` and `--sources` lis
 `node` for a folder at or below a `bun.lock`, with a control that a sibling folder is still built with
 `npm sbom`; `bun.lockb` is `not covered` with its reason read from the table; and the fixture matches its lockfile.
 `tests/mutants/bun-cdxgen.tsv` breaks each of these.
----
 
 ## 67. The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0)
 
@@ -5489,6 +5489,7 @@ Appendix C (a map from the OWASP Non-Human Identities Top 10) were read but not 
 above is made from each risk's mitigations, and the appendices cross-reference ids, not controls.
 Appendix B (CycloneDX and the AI-BOM) says nothing a check could read. AIVSS, the Threats and
 Mitigations guide and the NHI Top 10 are not pinned.
+
 ## 68. The OWASP Top 10:2025 in `code-security` (Wave 4, 2026-11-08, 19.27.0)
 
 Marc added this item on 2026-11-08: `code-security` pinned OWASP ASVS 5.0.0 and never cited the
