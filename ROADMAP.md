@@ -3461,12 +3461,6 @@ it needs.
 
 Precondition: Wave 2.
 
-- [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
-      shrinking": the TODO/FIXME count and the files over the size limit, read as a trend. Its
-      first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`
-      (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
-      dimension's checker today; the trend adds its own. A nightly reading has a home since
-      19.23.0 (§ 46), the `sparkle-readings` branch.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 

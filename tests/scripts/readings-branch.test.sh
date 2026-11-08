@@ -163,6 +163,24 @@ t "bad line: a line for another dimension in a dimension's file fails the profil
   expect_exit 1
   expect_out "the line is for tech-debt-freshness"
 
+t "counts (§ 52): a line carrying a counts field is read like any other"
+  blob=$(printf '2026-11-05\tr1\t%s\tsupply-chain | advise | scripts/dependency-audit.sh | 0 | 0 | pass\tdebt=3 todo=2 large=1\n' "$head_b" | git -C "$b" hash-object -w --stdin)
+  tree=$(printf '100644 blob %s\tsupply-chain.tsv\n' "$blob" | git -C "$b" mktree)
+  tree=$(printf '040000 tree %s\treadings\n' "$tree" | git -C "$b" mktree)
+  git -C "$b" update-ref refs/heads/sparkle-readings "$(git -C "$b" commit-tree "$tree" -m counts)"
+  OUTPUT=$(cd "$b" && bash "$QP" --ref main --rows --as-of 2026-11-07 2>&1); STATUS=$?
+  expect_exit 0
+  expect_row "${DIM}advise${TAB}met${TAB}1.00${TAB}0${TAB}0${TAB}advise${TAB}readings:2026-11-05:r1"
+
+t "counts: a counts field that is not <key>=<n> pairs fails the profile, as any bad line does"
+  blob=$(printf '2026-11-05\tr1\t%s\tsupply-chain | advise | scripts/dependency-audit.sh | 0 | 0 | pass\tdebt=3 debt=4\n' "$head_b" | git -C "$b" hash-object -w --stdin)
+  tree=$(printf '100644 blob %s\tsupply-chain.tsv\n' "$blob" | git -C "$b" mktree)
+  tree=$(printf '040000 tree %s\treadings\n' "$tree" | git -C "$b" mktree)
+  git -C "$b" update-ref refs/heads/sparkle-readings "$(git -C "$b" commit-tree "$tree" -m dup-key)"
+  OUTPUT=$(cd "$b" && bash "$QP" --ref main --rows --as-of 2026-11-07 2>&1); STATUS=$?
+  expect_exit 1
+  expect_out "counts 'debt=3 debt=4' are not <key>=<n> pairs"
+
 t "release: a chosen release dimension reads hollow, and needs no --as-of"
   rr=$(mk_repo release); mkdir -p "$rr/.sparkle"
   printf '# Q\n\n```yaml\ndimensions:\n  - id: capacity-scalability\n    mode: advise\n```\n' > "$rr/.sparkle/quality.md"
@@ -232,7 +250,7 @@ t "QC: the nightly file runs the audit, then the record step; contents: write is
   expect_out $'permissions:\n  contents: write\n\njobs:'
   expect_no_out "concurrency"
   expect_out "          ref: v$VERSION"
-  expect_out "bash ../.sparkle-plugin/scripts/dependency-audit.sh . > ../dependency-audit.out || true"
+  expect_out "bash ../.sparkle-plugin/scripts/dependency-audit.sh --as-of \"\$(date -u +%Y-%m-%d)\" . > ../dependency-audit.out || true"
   expect_out 'run: bash ../.sparkle-plugin/scripts/readings-record.sh --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --from ../dependency-audit.out supply-chain'
 
 t "QC: the per-pr file no longer lists a dimension a scheduled file runs, and its verdict passes --as-of"

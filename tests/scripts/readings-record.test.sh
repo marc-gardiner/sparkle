@@ -156,6 +156,27 @@ t "refuse: a line not in the evidence shape (five fields)"
   expect_exit 2
   expect_out "six"
 
+t "counts (§ 52): a '<id> counts:' line goes on the end of that id's stored line, after a tab"
+  new_proj; out "$TEST_TMP/oc1" "$SC_PASS" "$TD_FAIL_ADV" "tech-debt-freshness counts: debt=3 todo=2 large=1"
+  rec --date 2026-11-06 --run 1 --from "$TEST_TMP/oc1" supply-chain tech-debt-freshness
+  expect_exit 0
+  OUTPUT=$(remote_file tech-debt-freshness)
+  expect_out "${TD_FAIL_ADV}${TAB}debt=3 todo=2 large=1"
+  # control: an id with no counts line is stored as before, four fields
+  OUTPUT=$(remote_file supply-chain | awk -F'\t' '{ print NF }')
+  [ "$OUTPUT" = 4 ] && _ok || _no "supply-chain's line should have four fields" "$OUTPUT"
+
+t "counts: a counts line that is not <key>=<n> pairs, or two for one id, records nothing"
+  new_proj; out "$TEST_TMP/oc2" "$TD_FAIL_ADV" "tech-debt-freshness counts: debt=03"
+  rec --date 2026-11-06 --run 1 --from "$TEST_TMP/oc2" tech-debt-freshness
+  expect_exit 2
+  expect_out "the counts line for tech-debt-freshness cannot be recorded: 'debt=03'"
+  out "$TEST_TMP/oc3" "$TD_FAIL_ADV" "tech-debt-freshness counts: debt=3" "tech-debt-freshness counts: debt=4"
+  rec --date 2026-11-06 --run 1 --from "$TEST_TMP/oc3" tech-debt-freshness
+  expect_exit 2
+  expect_out "two counts lines for tech-debt-freshness"
+  git -C "$O" rev-parse --verify -q sparkle-readings > /dev/null && _no "nothing may be pushed" || _ok
+
 t "refuse: a date earlier than the file's last line; origin's tip stays where it was"
   new_proj; out "$TEST_TMP/o12" "$SC_PASS"
   rec --date 2026-11-06 --run 1 --from "$TEST_TMP/o12" supply-chain
