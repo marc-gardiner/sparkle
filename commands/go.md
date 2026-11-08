@@ -49,7 +49,8 @@ not restate them, so they cannot drift apart.
    ```bash
    git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> \
-     --base origin/<pr_target> --checks "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
+     --base origin/<pr_target> --checks --outcomes --as-of "$(date -u +%F)" \
+     "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
    ```
 
    Print the task's row. Its seventh column is the step (columns are only ever
@@ -68,6 +69,15 @@ not restate them, so they cannot drift apart.
    when each is printed). Show it as `checks: <value>` under the row; `-` (no open pull
    request) shows nothing. It is a fact for the human, not a step: it does not change
    which command runs, and `go` never says checks pass from anything but that column.
+
+   The twelfth column (filled because of `--outcomes`, git only, judged against the UTC date
+   passed) is what git recorded after a closed task merged, from `scripts/outcome-git.sh`:
+   `reverted — …`, `refixed — …`, `reverted,refixed — …`, `clean — …`, `open — …`,
+   `unknown — …` or `not-closed — …` (the script's header says when each is printed). For
+   each of the feature's rows where it is not `-`, show `outcome <slug>: <value>` under the
+   task's row, word for word. A reverted task's row reads `ready` again (the revert deleted its
+   close-out), and this line is why. It is a fact for the human, not a step: it changes no
+   command, and `go` never calls a task's work right or wrong from anything but that column.
 
 3. **The task is in no feature's graph** (it was started before Scout, or outside
    Sparkle) → fall back to team status and say why. Do not infer a step from prose.
