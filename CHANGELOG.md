@@ -134,6 +134,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.25.1] - 2026-11-08
+
+An unsafe learned rule can no longer be committed. Until now the safety scan over
+`.sparkle/agent-rules/_learned/` ran only when the index was rebuilt: a rule that failed it was
+left out of the index, but the file itself was committed, pushed and merged, and the next
+rebuild's note was the only trace. A new hook runs the same scan before every commit and blocks
+it. ROADMAP.md Phase 22 (22b).
+
+### Added
+
+- **`hooks/learned-rules-guard.sh`**, a `PreToolUse` hook on Bash registered in
+  `hooks/hooks.json`. Before every `git commit` it runs `scripts/rules-safety-guard.sh` on each
+  added or modified `_learned/` `.md` file: the staged copy, and the working-tree copy of each
+  modified or untracked one, under any `.sparkle/` in the repository. A rule that fails (or that
+  the guard cannot scan) blocks the commit with exit 2, naming the file and the category. A deleted
+  rule never blocks. No override. Tests in `tests/hooks/learned-rules-guard.test.sh`, breaks in
+  `tests/mutants/rules-write-gate.tsv`.
+
+### Changed
+
+- `commands/close.md` § Rule extraction, Reindex: a `_learned/` rule the index lists as `REJECTED`
+  is reworded or dropped before the commit, because the hook refuses the commit otherwise.
+  `commands/rules-index.md` says the index rebuild alone does not stop a commit.
+  `docs/technical-guide.md`'s gate table and `CLAUDE.md`'s tree list the hook.
+
+### Notes
+
+- What was on disk before the fix: `commands/close.md` § Rule extraction writes the rules, then
+  § Reindex runs `/sparkle:rules-index`; `scripts/rules-index.sh:118-123` records a rejected rule
+  and keeps going, and exits 0 with rejections (its header, lines 24-25). Close then commits the
+  `_learned/` files (§ The close-out, the collapsed and split commits). No script ran over that
+  commit: close never runs `scripts/commit-guard.sh`, and neither hook read rule content.
+- My call; flagged: a hook, not a new `scripts/commit-guard.sh` check. Close never runs
+  commit-guard, and running it there would trip C6 (no agent dispatches in a close), so a check
+  there would need a flag to skip C6, which the no-override rule forbids. A hook is the one place
+  every commit Claude makes passes through.
+- My call; flagged: the hook also blocks on an unsafe rule that is in the working tree but not
+  staged. `git commit -a`, a commit naming paths and `git add x && git commit` take working-tree
+  content the index does not hold yet when the hook runs; scanning the working tree too covers all
+  three without reading the command's shape, at the cost of blocking an unrelated commit while an
+  unsafe rule sits uncommitted.
+- My call; flagged: only `_learned/` rules, not the hand-written rules beside them. The item is
+  about what `/sparkle:close` writes; a person's own rule file is theirs to commit, and the index
+  still leaves an unsafe one out.
+- Not covered: a commit made outside Claude Code, and commits that `git merge`, `cherry-pick` or
+  `rebase` create (their rule files were committed once already).
+
 ## [19.23.0] - 2026-11-07
 
 One release for a day of quality-programme work. The checks that judge a change now read the

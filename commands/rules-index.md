@@ -86,6 +86,11 @@ role hijacking, non-dev content, safety bypass, data exfiltration, scope creep)
 live in that script, so this file cannot drift from what actually runs. No
 override flag exists for it, same convention as `scripts/commit-guard.sh`.
 
+Leaving a rule out of the index does not stop the file being committed. For learned
+rules (`agent-rules/_learned/`, written by `/sparkle:close`) that is
+`hooks/learned-rules-guard.sh`'s job: it runs the same guard before every `git commit`
+and blocks the commit while an unsafe one is staged or in the working tree.
+
 Allowed content is software development material: coding standards, architecture
 patterns, testing conventions, documentation standards, error handling, security
 practices for code, performance guidelines, API design, schema conventions, git
