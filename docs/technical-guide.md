@@ -470,6 +470,7 @@ flowchart LR
     Eff --> CI["quality-ci.sh<br/>.github/workflows/sparkle-quality-per-pr.yml"]
     CI --> CIV["sparkle-verdict job<br/>Sparkle at its release tag runs --verdict"]
     CI --> Sched["sparkle-quality-nightly.yml / -weekly.yml<br/>the scheduled checker, then readings-record.sh"]
+    Sched --> Iss["scheduled-issues.sh<br/>a GitHub issue per failing dimension, closed on a pass"]
     Sched --> RB["sparkle-readings branch<br/>readings/&lt;id&gt;.tsv, orphan, append-only"]
     RB --> Prof
 

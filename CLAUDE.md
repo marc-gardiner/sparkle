@@ -246,9 +246,10 @@ sparkle/
 │   ├── doc-accuracy.sh          # documentation-accuracy's reading: paths, links, anchors and package scripts a project's README, CONTRIBUTING and docs/ name that the change leaves unresolved; quality-evidence.sh runs it; URLs are not fetched
 │   ├── api-spec-lint.sh         # interoperability's reading: Spectral's error count over the project's OpenAPI documents, against its own .spectral.yaml, on an API phase; the verifier runs it at Step 7, quality-evidence.sh again at Step 10 (Phase 91)
 │   ├── api-breaking.sh          # api-compatibility's reading: oasdiff's breaking changes (ERR) between HEAD's OpenAPI documents and the phase's; run like api-spec-lint.sh
-│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands, after the Install block standards.md records; CI dimensions it cannot run listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag), and sparkle-quality-nightly.yml / -weekly.yml for each scheduled dimension a script can run (that script, then readings-record.sh); --check is QC1…QC11, run by doctor C18
+│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands, after the Install block standards.md records; CI dimensions it cannot run listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag), and sparkle-quality-nightly.yml / -weekly.yml for each scheduled dimension a script can run (that script, then readings-record.sh, then scheduled-issues.sh); --check is QC1…QC12, run by doctor C18
 │   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict --as-of <the run's UTC date>
 │   ├── readings-record.sh       # a scheduled run's record step: appends each dimension's evidence line, with the date, run id and commit, to readings/<id>.tsv on the orphan sparkle-readings branch and pushes, retrying a refused push (Wave 3b item 1b)
+│   ├── scheduled-issues.sh      # a scheduled run's issue step: one GitHub issue per enforced dimension that failed or was not read, found again by its exact title, commented on while it fails, closed on the next pass; gh, no labels (Wave 3b item 1d)
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); the lens dimensions from the kept standards report, once standards-report-check.sh passes it; naming-glossary from its own glossary-lint.sh run, readability-complexity from its own structure-scan.sh --per-file run, latency from latency-apdex.sh --read, diff-coverage from diff-coverage.sh --kept; --render for the trust package (QE1…QE5)
@@ -456,7 +457,8 @@ registry + quality.md ─► quality-topology-check.sh --effective
   ├─ CI      quality-ci.sh ─► .github/workflows/sparkle-quality-per-pr.yml (ignite offers it; doctor C18):
   │          Step 7's commands, and the verdict (quality-ci-verdict.sh, Sparkle pinned at its tag)
   │          └─► sparkle-quality-nightly.yml / -weekly.yml: the scheduled checker, then
-  │              readings-record.sh ─► readings/<id>.tsv on the orphan sparkle-readings branch
+  │              readings-record.sh ─► readings/<id>.tsv on the orphan sparkle-readings branch,
+  │              then scheduled-issues.sh ─► a GitHub issue per failing dimension, closed on a pass
   └─ report  quality-profile.sh --as-of <date> ─► the sparkle profile in the trust package and
              /sparkle:go status, task files plus sparkle-readings, stale per the registry's stale_after
              (quality-profile-svg.sh draws it; no command shows the pictures yet);

@@ -71,6 +71,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
 | 52 | The tech-debt trend, nightly (Wave 3a, 2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ 52) |
 | 53 | One recorded install, for the per-pr and the nightly workflow (Marc chose 2026-11-08, 19.25.0) | The install is an `#### Install` block in `standards.md` § Test Execution Strategy, read by `scripts/lib/test-commands.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; QC12 checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ 53) |
+| 54 | A failed scheduled run opens an issue (Wave 3b item 1d, 2026-11-08, 19.25.0) | The scheduled workflow gains `issues: write` and a last step, `scripts/scheduled-issues.sh`, run with `if: ${{ !cancelled() }}`: an enforced reading that fails or is not covered, or a dimension with no readable line, opens an issue titled `sparkle quality: <id> failing on its scheduled run`, a repeat comments on it, and a pass closes it. No label; advise never opens one; a `gh` failure fails the step (§ 54) |
 
 ---
 
@@ -3296,8 +3297,8 @@ pushes", "Restrict deletions";
 but must not use "Restrict updates", which lets only bypass users push at all. Sparkle does not
 set that up or check it. The run id on each line lets a reader trace a reading to its run.
 
-**Not built here.** § 8's GitHub issue per failing scheduled dimension; flake detection, the
-tech-debt trend and the mutation sweep, which now have a home to write to (ROADMAP.md Phase 87
+**Not built here.** § 8's GitHub issue per failing scheduled dimension (built in § 54); flake
+detection, the tech-debt trend and the mutation sweep, which now have a home to write to (ROADMAP.md Phase 87
 Waves 3a and 4); and judging release readings.
 
 **Tested in real repos with a bare origin**: `tests/scripts/readings-record.test.sh` (append,
@@ -3912,3 +3913,192 @@ install step's place and argument; supply-chain alone has none; no install comma
 scheduled file, so QC11 still passes); `tests/context/ignite-ci.test.sh` (§ 4 records the install
 in the block, not as a flag). `tests/mutants/recorded-install.tsv` breaks each rule; rows in
 `flake-detection.tsv`, `ci-verdict-step.tsv` and `ignite-ci.tsv` follow the moved lines.
+## 54. A failed scheduled run opens an issue (Wave 3b item 1d, 2026-11-08, 19.25.0)
+
+ROADMAP.md Phase 87 Wave 3b item 1d: "Report a failed scheduled run where Wave 0 decided". § 8
+decided it: "A GitHub issue, one per failing dimension. A repeat failure updates the open issue
+and does not open a new one, and the next passing run closes it." Until now the generated
+`sparkle-quality-<cadence>.yml` (§ 46) went red when an enforced reading failed or was not
+covered and stored every reading on `sparkle-readings`, but opened no issue: a red run on the
+default branch is easy to miss, which is why § 8 chose an issue. Built in 19.25.0 as
+`scripts/scheduled-issues.sh` and one more step in the scheduled file.
+
+Marc chose 2026-11-08: **add `issues: write`** beside the workflow's `contents: write`. Only the
+generated workflow file changes. Sparkle changes no repository setting and creates no label.
+
+**The step.** Last in the job, after the record step:
+
+```yaml
+permissions:
+  contents: write
+  issues: write
+...
+      - name: issues
+        if: ${{ !cancelled() }}
+        working-directory: project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash ../.sparkle-plugin/scripts/scheduled-issues.sh --cadence nightly --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --url "$RUN_URL" --from ../dependency-audit.out supply-chain tech-debt-freshness
+```
+
+- **The permission.** The workflow-syntax page's `issues` row reads "Work with issues. For
+  example, `issues: write` permits an action to add a comment to an issue", and naming any
+  permission sets the rest to none: "If you specify the access for any of these permissions, all
+  of those that are not specified are set to `none`"
+  ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  So the job can push `sparkle-readings` and work with issues, and do nothing else.
+- **`gh` and its token.** "GitHub CLI is preinstalled on all GitHub-hosted runners", and a step
+  that runs it needs "an environment variable called `GH_TOKEN`" holding a token with the scopes
+  it needs ([using GitHub CLI in workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-github-cli)).
+  The token is the job's own `GITHUB_TOKEN`: "The token is also available in the `github.token`
+  context", and it "expires when the job finishes"
+  ([GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token)). `GH_REPO`
+  is set too, to "specify the GitHub repository in the `[HOST/]OWNER/REPO` format for commands
+  that otherwise operate on a local repository"
+  ([gh environment](https://cli.github.com/manual/gh_help_environment)), so `gh` never has to
+  work out the repository from the checkout's remote. An issue the token opens or closes starts no
+  other workflow: "events triggered by the `GITHUB_TOKEN` will not create a new workflow run"
+  (same GITHUB_TOKEN page; the exceptions it lists are `workflow_dispatch`, `repository_dispatch`
+  and some `pull_request` activity).
+- **`RUN_URL`** is built from `github.server_url` ("The URL of the GitHub server. For example:
+  `https://github.com`"), `github.repository` ("The owner and repository name") and
+  `github.run_id` ([contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)).
+  **Not confirmed:** that `<server>/<owner>/<repo>/actions/runs/<run id>` is the run's page; no
+  page read says so in those words. A wrong link would still leave the run id in the issue body,
+  so a reader can find the run.
+
+**`scripts/scheduled-issues.sh`.**
+
+```
+scheduled-issues.sh --cadence <nightly|weekly> --date <YYYY-MM-DD> --run <run-id> --url <run-url>
+                    --from <file> [--from <file>...] <id>...
+```
+
+It reads the same `--from` files and the same ids as `readings-record.sh`, so the generator
+writes both lines from the same `froms` and `SC_IDS`. It lists the repository's open issues once,
+then handles each id in turn:
+
+| The id's reading | No open issue with its title | An open issue with its title |
+|---|---|---|
+| enforce `fail` or `not covered — ...` | open one | comment on it (the oldest, if two) |
+| no evidence line, two, or one not in § 14's shape | open one | comment on it |
+| `pass` (enforce or advise) | nothing | close each one, with a comment |
+| advise `fail` or `not covered`, `skipped` | nothing | leave it as it is |
+
+The issue body (and each comment) gives the reading (the evidence line word for word, or why
+there is none), the run's link, cadence and run id, the date, and the commit measured (HEAD of
+the checkout, as `readings-record.sh` stores it). The first issue also says what will happen next
+and where the readings are kept. The `gh` calls, with flags from their manual pages:
+`gh issue list --state open --limit 1000 --json number,title --jq ...`, where `--state` is "Filter
+by state: {open|closed|all}" and `--limit` is the "Maximum number of issues to fetch", default 30
+([gh issue list](https://cli.github.com/manual/gh_issue_list)); `gh issue create --title <t>
+--body <b>`, where each flag would prompt if it were left out, and the new issue's URL is printed
+([gh issue create](https://cli.github.com/manual/gh_issue_create)); `gh issue comment <number>
+--body <b>` ([gh issue comment](https://cli.github.com/manual/gh_issue_comment)); and `gh issue
+close <number> --comment <b>`, "Leave a closing comment"
+([gh issue close](https://cli.github.com/manual/gh_issue_close)).
+
+Calls made while building it:
+
+- **My call; flagged. A script, not YAML.** All the logic lives in the script, run from the
+  pinned Sparkle checkout like the other scheduled steps, so it can be tested with a stub `gh`.
+  The workflow step is one line, and QC11 compares it with the rest of the body.
+- **My call; flagged. An issue is found again by its exact title, and by nothing else:**
+  `sparkle quality: <id> failing on its scheduled run`. There is no label, because a label has to
+  exist before an issue can carry it. Creating one would change the repository beyond the issues
+  themselves, and a `gh label create --force` on every run would overwrite a label a human had
+  edited. There is no hidden marker in the body either: the title alone is enough to tell
+  dimensions apart, and a body marker would only be one more thing to keep in step with it. If a
+  human renames the issue, the next failure opens a new one. That is visible and harmless.
+- **My call; flagged. The cadence is in the body, not the title.** A dimension runs at one
+  effective cadence at a time. If `quality.md` moves it from nightly to weekly, the weekly run
+  still finds and closes the issue the nightly run opened. With the cadence in the title, that
+  issue would stay open for ever.
+- **My call; flagged. An issue opens for exactly what turns the run red.** That means an enforce
+  `fail` or `not covered`, plus any id whose evidence line is missing, doubled or malformed, which
+  `readings-record.sh` refuses (exit 2), so the run is red then too. § 8 says "failing
+  dimension". An advise reading never opens an issue: advise never blocks (§ 5) and never turns
+  the run red (§ 46), and the issue is there to make a red run visible. Advise readings are shown
+  in the profile. Using one rule for "red" and "opens an issue" means the two can never disagree.
+- **My call; flagged. Any `pass` closes, including an advise one.** A dimension that failed while
+  enforced and was then moved to advise has its issue closed when it next passes. An advise
+  `fail`, an advise `not covered` or a `skipped` reading leaves an open issue as it is: it is
+  neither a failure this step tracks nor a pass.
+- **My call; flagged. A `--from` file that does not exist is read as empty**, and the reason
+  names it: `(not written: ../dependency-audit.out)`. That happens when an earlier step (the
+  OSV-Scanner install, say) failed and the checker's step was skipped. The dimension was then not
+  read, which is a failure, so it opens an issue. `readings-record.sh` refuses a missing file
+  instead, since it must never store a reading it did not get. This step has to report exactly
+  that case.
+- **My call; flagged. It runs with `if: ${{ !cancelled() }}`, not `if: always()`.** Without a
+  status function every step gets "A default status check of `success()`", so the step would be
+  skipped whenever the record step failed, which is exactly when an issue matters most. `always()`
+  "Causes the step to always execute, and returns `true`, even when canceled". The expressions
+  page warns against it and suggests `if: ${{ !cancelled() }}` instead
+  ([expressions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions)).
+  A cancelled run measured nothing, so opening issues for it would be wrong.
+- **My call; flagged. A `gh` error fails the step and is never silent, but it cannot hide the
+  readings' result.** The script tries every id. It prints `gh failed <id>: <gh's first error
+  line>` on stderr for each call that failed, and exits 1. So when the issue channel is broken,
+  the run goes red, which is the fallback alert, and the step's log says why. It does not hide
+  the readings' result: the record step's own red or green is still its own step's status. A
+  later step cannot make a failed job pass, and when the readings passed, a red issue step is
+  itself the news. `continue-on-error` was not used. It would leave the run green, so a
+  broken token would never be seen.
+- **My call; flagged. If listing the open issues fails, nothing else is tried.** Opening an issue
+  without knowing which are already open would create duplicates. A failed create, comment or
+  close does not stop the other ids.
+- **My call; flagged. Two open issues with the same title** (a human copied one, say): a failure
+  comments on the oldest, the lowest number, and a pass closes all of them.
+- **My call; flagged. The list goes up to 1000 open issues**, with a plain list, not `--search`,
+  so the match is the script's own exact comparison, not a search query's. In a repository
+  with more than 1000 open issues, an older Sparkle issue could fall outside the list, and a
+  failure would then open a second one. That is a visible duplicate, never a missed failure.
+- **My call; flagged. Exit 0 whatever the readings say.** `readings-record.sh` already decides
+  red or green from the readings (§ 46). If this step decided too, every failing night would
+  have two red steps saying the same thing. Exit 1 is a `gh` failure; exit 2 is a usage error,
+  and then no `gh` call is made.
+
+**Not done; flagged.**
+
+- A dimension switched off, or moved to `per-phase`, is no longer run on a schedule, so nothing
+  closes its open issue. A human closes it. The step knows only the ids its run measured.
+- A run that fails before Sparkle is checked out (no `SPARKLE_TOKEN`, say) cannot run the script,
+  so it opens no issue. The run is red, and the secret step names the secret.
+- A push that `readings-record.sh` could not make is not reported in an issue. It is not one
+  dimension's failure, and the run goes red.
+- The step and the record step each read the UTC date. A run that crosses midnight between them
+  dates its issue a day after its reading, as § 52 notes for the audit.
+
+**`--check`.** No new QC rule. QC11 already compares a scheduled file's whole body with what this
+Sparkle generates (§ 46), so a file without the step, or with `issues: write` taken out, fails it.
+A file written by 19.24.0 has an older pin, so it fails as QC9 until it is regenerated, as each
+release's does. `/sparkle:ignite`'s preview text (`context/ignite/quality-topology.md` § 4) now
+says the workflow opens issues.
+
+**Lens 3, declared.** GitHub only, like the rest of the scheduled file: GitHub Issues, the `gh`
+CLI and `GITHUB_TOKEN`. The readings branch stays plain git (§ 46), and a project on another CI
+still gets its readings recorded, just with no issue.
+
+**Fixed on the way.** `tests/scripts/quality-ci.test.sh`'s case with supply-chain and
+flake-detection in one nightly file expected the audit step without the `--as-of` that § 52
+added. Flake detection (§ 51) and the debt trend (§ 52) were built on separate branches, so
+that case could not pass once they were combined.
+
+**Tests and mutants.** `tests/scripts/scheduled-issues.test.sh` puts a stub `gh` first on PATH
+and stops the file if any other `gh` would be found. It also passes a fake `GH_TOKEN` and
+`GH_REPO`, so a case can never reach a real repository. The cases: the first failure opens one
+issue (title, body, one list); a repeat failure comments on the open issue and opens no new one,
+with a control where a look-alike title does not count; the oldest of two; a pass closes the
+issue, and closes every one with that title; a pass with no open issue does nothing; two
+failing dimensions open two issues; one failing and one passing; enforce `not covered`; advise
+`fail` and `skipped` (nothing done); an advise pass closes; a missing line, a missing file, two
+lines and a malformed line; `gh` failing to list, to create (the other id still handled), to
+comment and to close; and the usage refusals, with no `gh` call. `tests/scripts/quality-ci.test.sh`
+covers the permissions, the step and its `if:`, its place after the record step, `--check`
+passing, QC11 on a removed step and on a removed permission, and the weekly file's `--cadence`.
+`tests/scripts/readings-branch.test.sh` covers the permissions block.
+`tests/mutants/scheduled-issues.tsv` breaks each rule.
