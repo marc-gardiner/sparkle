@@ -51,7 +51,15 @@ function okdist(d) { return d == "-" || d ~ /^(0\.[0-9][0-9]|1\.00)$/ }
     if (NF != 4) fail("an na row has 4 fields; this one has " NF)
     if (nf == 0 || $2 != fam[nf]) fail("n/a dimension '" $3 "' is not under its family's row")
     k = ++nn[nf]; nid[nf, k] = $3; nreason[nf, k] = $4
-  } else fail("row kind '" $1 "' is not in the row format (family, dimension, na)")
+  } else if ($1 == "gap") {
+    # The gaps, cheapest to close first (design record § 63). Checked, never drawn: the
+    # pictures keep registry order, and the order of work is the text table's.
+    if (NF != 8) fail("a gap row has 8 fields; this one has " NF)
+    if ($4 != "enforce" && $4 != "advise") fail("gap mode '" $4 "' is not in the row format")
+    if ($5 !~ /^(below|hollow)$/) fail("gap state '" $5 "' is not in the row format (a gap is below or hollow)")
+    if ($6 !~ /^(rerun|fix|raise|build)$/) fail("gap cost '" $6 "' is not in the row format (rerun, fix, raise, build)")
+    if (!okdist($8)) fail("distance '" $8 "' is neither - nor 1.00 nor a value cut to two places")
+  } else fail("row kind '" $1 "' is not in the row format (family, dimension, na, gap)")
 }
 
 END {
