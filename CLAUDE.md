@@ -227,6 +227,7 @@ sparkle/
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
+│   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch (Phase 56a; nothing calls it until 56b)
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, and no agent .md in a subfolder; --map prints the capability map
 │   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
@@ -262,6 +263,7 @@ sparkle/
 │   ├── lib/readings.sh          # the sparkle-readings line format, a date's day number, and the registry's stale_after block; readings-record.sh, quality-profile.sh and quality-registry-check.sh (Q10) share it
 │   ├── lib/deps-dev.sh          # tech-debt-freshness's checker: deps.dev v3 GetPackage's default version, and the major-version comparison; dependency-audit.sh sources it
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
+│   ├── lib/rules-block.sh       # the rules block format and record, on lens-block.sh's hash; agent-rules-select.sh and dispatch-record.sh share it
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   ├── lib/task-records.sh      # a task's Trust Ledger, Guard & Recovery Log and fix-loop logs; capture-facts.sh and sparkle-findings.sh share it
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
