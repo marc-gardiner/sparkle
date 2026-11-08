@@ -889,7 +889,8 @@ t "§ 39: an origin remote with no origin/HEAD is exit 2, with the fix"
   git -C "$R38" remote add origin "https://example.invalid/project.git"
   run_guard --root "$R38" "$G38"
   expect_exit 2
-  expect_out "origin/HEAD is not set"
+  # G8's own words: since § 49 G16 also stops with exit 2 here, so exit 2 alone is not G8's.
+  expect_out "origin/HEAD is not set, so the context budgets cannot be read from the default branch"
   expect_out "git remote set-head origin --auto"
   expect_no_out "VERDICT"
 
