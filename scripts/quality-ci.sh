@@ -11,9 +11,14 @@
 #   - A header naming this script and the source, the sha256 of the effective topology
 #     (topology-sha256), and the sha256 of every line after the header (body-sha256).
 #   - One job, project-checks, on pull_request. It runs what /sparkle:build Step 7 runs: the
-#     project's own setup, test, build and lint commands, given below. A category with no
-#     command reads `n/a`, as the verifier marks it. So a project with no quality.md gets
-#     one per-pr job running today's checks, and nothing else.
+#     project's own test, build and lint commands, given below. A category with no command
+#     reads `n/a`, as the verifier marks it. So a project with no quality.md gets one per-pr job
+#     running today's checks, and nothing else. Before them it runs the project's install, which
+#     Step 7 never needs (the developer's machine is set up): the Install block of
+#     .sparkle/standards.md § Test Execution Strategy in the working tree, read by
+#     lib/test-commands.sh (§ 53). The scheduled file's scripts/recorded-install.sh reads the same
+#     block when it runs, so the two install the same thing; QC12 fails the per-pr file once the
+#     block changes, and recorded-install.sh refuses to run while they differ.
 #   - When interoperability or api-compatibility is enforce or advise (ROADMAP.md Phase 91,
 #     § 45), project-checks also runs the API checks Step 7 runs, from tools the project does
 #     not need Sparkle for: Spectral over the OpenAPI documents with the project's .spectral.yaml
@@ -43,19 +48,21 @@
 # table in scheduled_runner below; today scripts/dependency-audit.sh, for supply-chain and
 # tech-debt-freshness, and scripts/flake-scan.sh, for flake-detection, § 51),
 # sparkle-quality-<cadence>.yml: on a cron schedule and by hand, one job
-# that checks the project out into project/, Sparkle at the same pin, runs each script, then
+# that checks the project out into project/, Sparkle at the same pin, runs each script (the ones
+# that run the project's code, today flake-scan.sh, after scripts/recorded-install.sh), then
 # scripts/readings-record.sh, which appends the run's readings to the sparkle-readings branch
 # and pushes it. Its one permission is contents: write. A scheduled file no dimension needs any
 # more is removed when the script runs.
 #
 # Usage:
-#   quality-ci.sh [--quality <quality.md>] [--out <dir>] [--setup <cmd>] [--test <cmd>]
-#                 [--build <cmd>] [--lint <cmd>]
+#   quality-ci.sh [--quality <quality.md>] [--out <dir>] [--test <cmd>] [--build <cmd>]
+#                 [--lint <cmd>]
 #       From the project root (it reads .sparkle/sparkle-config.md's metadata_branch). Write <dir>/sparkle-quality-per-pr.yml (default .github/workflows, from the current
 #       directory). At least one of --test, --build, --lint is needed: a job with nothing to
 #       run would be an empty check. /sparkle:build Step 7 takes them from standards.md § Test
-#       Execution Strategy and technology.md § Development Commands. A quality.md that fails
-#       its own check writes nothing.
+#       Execution Strategy and technology.md § Development Commands. The install is not a flag:
+#       it is read from standards.md (above). A quality.md that fails its own check writes
+#       nothing.
 #   quality-ci.sh --check [--quality <quality.md>] [--out <dir>]
 #       The Tier 0 validator, over the files in <dir>.
 #
@@ -85,6 +92,10 @@
 #                 this topology now: the same dimensions, scripts, schedule, permissions, record
 #                 step and pin (a different pin is reported as QC9). Nothing in it comes from the
 #                 project's commands, so the whole body can be compared, not only its parts
+#   QC12 install  the project-checks job's install step is the Install block .sparkle/standards.md
+#                 records in the working tree today, or there is none and nothing is recorded:
+#                 the scheduled file reads that block when it runs, so a stale per-pr file would
+#                 install something else
 #
 # Both modes need the metadata branch and this Sparkle's version; without either they exit 2.
 # Line endings: the file is written LF; a CRLF checkout is read with the CRs taken off.
@@ -109,6 +120,8 @@ PLUGIN_DIR=".sparkle-plugin"
 . "$SCRIPT_DIR/lib/api-spec.sh"
 # shellcheck source=lib/metadata-branch.sh
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
+# shellcheck source=lib/test-commands.sh
+. "$SCRIPT_DIR/lib/test-commands.sh"
 
 # metadata_branch -- the project's metadata branch: `metadata_branch:` in the working tree's
 # .sparkle/sparkle-config.md, read by lib/metadata-branch.sh's mb_config_key, when it is a
@@ -144,12 +157,12 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] && [ -n "$2" ] || die "$1 takes a path"
       if [ "$1" = --quality ]; then QUALITY="$2"; else OUT="$2"; fi
       shift 2 ;;
-    --setup|--test|--build|--lint)
+    --test|--build|--lint)
       k="${1#--}"
       [ $# -ge 2 ] && [ -n "$2" ] || die "$1 takes a command"
       [ -z "${CMD[$k]+x}" ] || die "$1 given twice — give each command once (a multi-line command is one argument)"
       CMD[$k]="$2"; CMDS=$((CMDS + 1)); shift 2 ;;
-    -*) die "unknown flag '$1' — this script takes --check, --quality, --out and the four commands, and has no override flags" ;;
+    -*) die "unknown flag '$1' — this script takes --check, --quality, --out and the three commands, and has no override flags" ;;
     *) die "unexpected argument '$1'" ;;
   esac
 done
@@ -167,6 +180,8 @@ VERSION=$(tr -d '\r' < "$SCRIPT_DIR/../.claude-plugin/plugin.json" 2>/dev/null \
 PIN="v$VERSION"
 MB=$(metadata_branch) \
   || die "no metadata_branch in .sparkle/sparkle-config.md (or not a plain branch name) — the verdict job reads that branch; run from the project root"
+# The project's install (§ 53), from the working tree, as quality.md and the metadata branch are.
+INSTALL_CMD=$(standards_block .sparkle/standards.md Install)
 
 # --- the effective topology ------------------------------------------------------
 
@@ -223,13 +238,21 @@ runner_path() {
 }
 
 # runner_args <script> -- arguments the run step passes the script before the project, or
-# nothing. dependency-audit.sh's debt trend counts 30 days back from the run's UTC date (§ 52).
+# nothing. dependency-audit.sh's debt trend counts 30 days back from the run's UTC date (§ 52);
+# flake-scan.sh reads the install step's result (§ 53).
 # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
 runner_args() {
   case "$1" in
     scripts/dependency-audit.sh) printf ' --as-of "$(date -u +%%Y-%%m-%%d)"' ;;
+    scripts/flake-scan.sh) printf ' --install ../recorded-install.out' ;;
   esac
 }
+
+# runner_installs <script> -- 0 when the script runs the project's own code, so the project's
+# install must run first (§ 53): flake-scan.sh runs the test suite. dependency-audit.sh reads
+# lockfiles and tracked files, and runs before the install, so its reading is the same whether
+# or not flake detection is on.
+runner_installs() { case "$1" in scripts/flake-scan.sh) return 0 ;; esac; return 1; }
 
 # sched_cron <cadence> -- the schedule, in UTC (the schedule event's default), off the hour.
 sched_cron() { case "$1" in nightly) printf '17 3 * * *' ;; weekly) printf '17 3 * * 1' ;; esac; }
@@ -250,7 +273,7 @@ sched_take() {
 
 # sched_body <cadence> -- the scheduled file's body, below the header.
 sched_body() {
-  local cad="$1" l id r out froms="" runners=()
+  local cad="$1" l id r out froms="" runners=() installed=''
   printf '#\n# The %s readings (Sparkle'"'"'s docs/quality-programme-design.md § 46). Each run measures\n' "$cad"
   printf '# the dimensions below with the script named, then %s appends one\n' "$READINGS_RECORD"
   printf '# reading per dimension to the sparkle-readings branch, where scripts/quality-profile.sh\n'
@@ -300,6 +323,11 @@ EOF
   for r in "${runners[@]}"; do
     out="../$(basename "$r" .sh).out"
     froms+=" --from $out"
+    if [ -z "$installed" ] && runner_installs "$r"; then
+      installed=1
+      printf '      - name: scripts/recorded-install.sh\n        working-directory: project\n        run: |\n'
+      printf '          bash ../%s/scripts/recorded-install.sh . > ../recorded-install.out || true\n          cat ../recorded-install.out\n' "$PLUGIN_DIR"
+    fi
     runner_setup "$r"
     printf '      - name: %s\n        working-directory: project\n        run: |\n' "$r"
     runner_path "$r"
@@ -404,8 +432,19 @@ step() {
   if [ -n "${CMD[$1]+x}" ]; then
     printf '      - name: %s\n        run: |\n' "$2"
     printf '%s\n' "${CMD[$1]}" | sed 's/\r$//; s/^/          /'
-  elif [ "$1" != setup ]; then
+  else
     printf '      # %s: n/a — no command given\n' "$2"
+  fi
+}
+
+# install_step -- the install step (§ 53), from the Install block standards.md records, or a
+# comment saying none is. lib/test-commands.sh's perpr_install_lines reads it back.
+install_step() {
+  if [ -n "$INSTALL_CMD" ]; then
+    printf '      - name: install\n        run: |\n'
+    printf '%s\n' "$INSTALL_CMD" | sed 's/^/          /'
+  else
+    printf '      # install: none — .sparkle/standards.md § Test Execution Strategy records no Install command\n'
   fi
 }
 
@@ -429,7 +468,8 @@ body() {
   cat <<'EOF'
 #
 # The first job runs what /sparkle:build Step 7 runs: the project's own test, build and lint
-# commands, so a pull request is held to the checks each phase already passed.
+# commands, so a pull request is held to the checks each phase already passed. It installs
+# first, with the Install command .sparkle/standards.md records (§ 53).
 #
 # The second, sparkle-verdict, asks whether the project sparkles: every dimension it enforces at
 # target and fresh (Sparkle's docs/quality-programme-design.md §§ 25 and 34). It runs Sparkle's
@@ -453,7 +493,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 EOF
-  step setup setup; step test tests; step build build; step lint lint
+  install_step; step test tests; step build build; step lint lint
   api_steps
   verdict_job
 }
@@ -635,6 +675,10 @@ else
   elif [ "$runs" = 0 ]; then
     fail "QC7 job       $F's project-checks job runs no test, build or lint command"
   fi
+
+  # QC12: the install step is the Install block standards.md records today (§ 53).
+  [ "$(printf '%s\n' "$text" | perpr_install_lines)" = "$INSTALL_CMD" ] \
+    || fail "QC12 install  $F does not install what .sparkle/standards.md § Test Execution Strategy's Install block records today, and the scheduled file installs that — run scripts/quality-ci.sh again"
 
   # QC10: the API steps, as they would be written today (§ 45).
   exp=$(api_steps)
