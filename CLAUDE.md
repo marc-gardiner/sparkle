@@ -228,7 +228,7 @@ sparkle/
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
-│   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed, pasted into every TDD and standards dispatch (Phase 56)
+│   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch (Phase 56a; nothing calls it until 56b)
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, and no agent .md in a subfolder; --map prints the capability map
 │   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
@@ -273,6 +273,7 @@ sparkle/
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   ├── lib/task-records.sh      # a task's Trust Ledger, Guard & Recovery Log and fix-loop logs; capture-facts.sh and sparkle-findings.sh share it
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
+│   ├── lib/rules-freshness.sh   # the agent-rules index's Freshness line: hashes of the rule files, the indexer and the index's text; rules-index.sh writes it, agent-rules-select.sh and rules-index.sh --check recompute it
 │   ├── lib/metadata-branch.sh   # the metadata branch: its name in HEAD's sparkle-config.md, the commit to read it from, a config key; approved-graph.sh and quality-evidence.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
