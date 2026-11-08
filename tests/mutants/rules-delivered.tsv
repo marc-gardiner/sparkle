@@ -15,3 +15,5 @@ c9-first-dispatch-counts	scripts/commit-guard.sh	{ seen = 1; r = ""; for (i = 5;
 c9-boundary-ignored	scripts/commit-guard.sh	$2 == a && $3 == s && $1+0 >= t+0 { seen = 1; r = ""	$2 == a && $3 == s && $1+0 >= 0 { seen = 1; r = ""	tests/scripts/commit-guard
 c9-selector-not-given-files	scripts/commit-guard.sh	--task ".sparkle/tasks/$slug.md" -- ${files[@]+"${files[@]}"} 2>&1	--task ".sparkle/tasks/$slug.md" -- 2>&1	tests/scripts/commit-guard
 c9-rule-names-misread	scripts/commit-guard.sh	{ print substr($1, 22) }	{ print substr($1, 21) }	tests/scripts/commit-guard
+c9-tdd-extras-fail	scripts/commit-guard.sh	    [ "$agent" = build-tdd-agent ] && continue	    :	tests/scripts/commit-guard
+c9-all-extras-pass	scripts/commit-guard.sh	    [ "$agent" = build-tdd-agent ] && continue	    continue	tests/scripts/commit-guard
