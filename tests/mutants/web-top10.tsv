@@ -1,0 +1,14 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of the code-security lens's OWASP Top 10:2025 rows and table, and of the registry's naming of that second standard (ROADMAP.md Phase 87, Wave 4; docs/quality-programme-design.md § 68). The A06 not-checked reason and the section 7 source tag are checked on one row each. A category's tag check (check_why) is covered by its control only: every category has two or more tagged rows, so one edit cannot untag one.
+link-wrong-page	context/lenses/code-security.md	https://top10.owasp.org/2025/A07_2025-Authentication_Failures/	https://example.com/a07	tests/quality/web-top10-rows
+verdict-outside-set	context/lenses/code-security.md	| Injection | covered |	| Injection | mostly fine |	tests/quality/web-top10-rows
+verdict-emptied	context/lenses/code-security.md	| Cryptographic Failures | covered |	| Cryptographic Failures |  |	tests/quality/web-top10-rows
+not-checked-reason-dropped	context/lenses/code-security.md	Missing or weak control design, threat models and secure design patterns need the design in hand, not a diff; Sparkle has no step that asks for a threat model	no	tests/quality/web-top10-rows
+owned-lens-gone	context/lenses/code-security.md	Logger, structure and tracing are the `observability` lens's	Logger, structure and tracing are the `observability-gone` lens's	tests/quality/web-top10-rows
+api-id-without-row	context/lenses/code-security.md	(API1:2023, API5:2023, API7:2023)	(API1:2023, API5:2023, API77:2023)	tests/quality/web-top10-rows
+script-gone	context/lenses/code-security.md	`scripts/dependency-audit.sh`	`scripts/dependency-gone.sh`	tests/quality/web-top10-rows
+section7-source-dropped	context/lenses/code-security.md	[A04:2025; 11.5.1 L2]	<EMPTY>	tests/quality/web-top10-rows
+section7-id-dropped	context/lenses/code-security.md	[A01:2025; 8.2.1 L1]	[8.2.1 L1]	tests/quality/web-top10-rows
+header-date-dropped	context/lenses/code-security.md	(checked 2026-11-08; the official site lists it as the current edition)	(the official site lists it as the current edition)	tests/quality/web-top10-rows
+registry-standard-drops-top10	context/quality-registry.yaml	personal-data work; and OWASP Top 10:2025"	personal-data work"	tests/quality/web-top10-rows
+registry-comment-drops-link	context/quality-registry.yaml	#   OWASP Top 10:2025                 https://top10.owasp.org/2025/ (checked 2026-11-08, § 68)	#   OWASP Top 10:2025                 (checked 2026-11-08, § 68)	tests/quality/web-top10-rows
+original-asvs-row-dropped	context/lenses/code-security.md	□ Path traversal: File paths validated and canonicalized      [5.3.2 L1]	<EMPTY>	tests/quality/web-top10-rows

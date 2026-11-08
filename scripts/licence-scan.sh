@@ -40,8 +40,13 @@
 # untracked, as scripts/quality-evidence.sh's phase files are). A name there with a `*` is a
 # pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 40).
 #
+# Bun (§ 66): a bun.lock is the manifest of the `bun` row, built with cdxgen, which reads the lockfile
+# itself (no install, no node_modules). A folder at or below a bun.lock is read from it, so the
+# Node row builds no SBOM of its own there: `npm sbom` reads node_modules, and fails without them.
+# Bun's binary lockfile, bun.lockb, has no tool (cdxgen does not parse it).
+#
 # Fail closed (§ 43): an ecosystem the scan could not read is never a pass for the repo. That is
-# an ecosystem with no SBOM tool (Bun), lockfiles and no manifest, or for any one folder a
+# an ecosystem with no SBOM tool (Bun's bun.lockb), lockfiles and no manifest, or for any one folder a
 # missing SBOM, one older than a changed dependency file (of any ecosystem: every SBOM is rebuilt
 # at each dependency change), or one that is not CycloneDX; or SBOMs that list no component. Any
 # of these makes the whole reading `not covered`, naming each ecosystem and folder and what was
@@ -117,18 +122,33 @@ done < <({ git -C "$ROOT" diff -z --name-only HEAD 2>/dev/null
 joined() { local IFS=,; printf '%s' "$*" | sed 's/,/, /g'; }
 
 # --- the SBOMs the repo needs, one per folder of an ecosystem (§ 43) ---------------------
+# bun_covers <folder> -- 0 when the folder, or one above it, holds a bun.lock in the repo (tracked,
+# or untracked and not ignored: the same list plan_sources reads).
+bun_covers() {
+  local p="$1" f
+  while :; do
+    for f in ${BUN_LOCKS[@]+"${BUN_LOCKS[@]}"}; do [ "$f" = "$p" ] && return 0; done
+    [ "$p" = . ] && return 1
+    case "$p" in */*) p="${p%/*}" ;; *) p=. ;; esac
+  done
+}
 # plan_sources -- SRC_ECO, SRC_FROM (the folder the tool runs in, or .NET's file), SRC_NAME (the
 # SBOM's name under SBOM_DIR) and SRC_LABEL per SBOM; GAPS, each ecosystem no SBOM can be built for.
 # A lockfile adds no folder: one in a folder with no manifest of its ecosystem builds nothing (it
 # is still a dependency change), and an ecosystem with lockfiles only is a GAP.
 plan_sources() {
-  local f i j eco nc d n seen
-  local -a files=() fecos=() fkinds=() mine=() dirs=()
+  local f i j eco nc d n seen covered
+  local -a files=() fecos=() fkinds=() mine=() dirs=() kept=()
   while IFS= read -r -d '' f; do
     [ -n "$f" ] && [ -f "$ROOT/$f" ] && licence_eco_of "$f" || continue
     files+=("$f") fecos+=("$LE") fkinds+=("$LK")
   done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard 2>/dev/null | LC_ALL=C sort -zu)
-  SRC_ECO=() SRC_FROM=() SRC_NAME=() SRC_LABEL=() GAPS=()
+  SRC_ECO=() SRC_FROM=() SRC_NAME=() SRC_LABEL=() GAPS=() BUN_LOCKS=()
+  for i in "${!files[@]}"; do
+    [ "${files[i]##*/}" = bun.lock ] || continue
+    d="${files[i]%/*}"; [ "$d" != "${files[i]}" ] || d=.
+    BUN_LOCKS+=("$d")
+  done
   for i in "${!LIC_ECOS[@]}"; do
     eco="${LIC_ECOS[i]}" nc="${LIC_ECO_NC[i]}" mine=() dirs=()
     for j in "${!files[@]}"; do
@@ -142,6 +162,16 @@ plan_sources() {
       if [ "$d" = . ]; then dirs=(. ${dirs[@]+"${dirs[@]}"}); else dirs+=("$d"); fi
     done
     [ "${#mine[@]}" -gt 0 ] || continue
+    covered=0
+    if [ "$eco" = node ]; then
+      # A folder at or below a bun.lock is built with cdxgen from it (§ 66), not with npm sbom.
+      kept=()
+      for d in ${dirs[@]+"${dirs[@]}"}; do
+        if bun_covers "$d"; then covered=1; else kept+=("$d"); fi
+      done
+      dirs=()
+      for d in ${kept[@]+"${kept[@]}"}; do dirs+=("$d"); done
+    fi
     if [ -n "$nc" ]; then GAPS+=("$eco: $nc ($(joined "${mine[@]}"))"); continue; fi
     if [ "$eco" = dotnet ]; then
       n=0
@@ -153,7 +183,7 @@ plan_sources() {
       [ "$n" -gt 0 ] || GAPS+=("dotnet: no project file or packages.config to build an SBOM from")
       continue
     fi
-    [ "${#dirs[@]}" -gt 0 ] || { GAPS+=("$eco: no manifest to build an SBOM from, only $(joined "${mine[@]}")"); continue; }
+    [ "${#dirs[@]}" -gt 0 ] || [ "$covered" = 1 ] || { GAPS+=("$eco: no manifest to build an SBOM from, only $(joined "${mine[@]}")"); continue; }
     # One SBOM per folder that holds a manifest: the repo root's is <eco>.cdx.json, any other
     # folder's mirrors its path under <eco>/, so no two folders share a file.
     for d in "${dirs[@]}"; do

@@ -1,0 +1,37 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.27.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md §§ 62 and 64): the eval runner, output-accuracy-evals and grounding.
+ratio-rounds-up	scripts/eval-run.sh	ratio() { local q=$(( $1 * 10000 / $2 ));	ratio() { local q=$(( ($1 * 10000 + $2 - 1) / $2 ));	tests/scripts/eval-run
+any-verdict	scripts/eval-run.sh	(w[1] != "pass" && w[1] != "fail")	(0)	tests/scripts/eval-run
+case-id-twice	scripts/eval-run.sh	if (w[2] in seen) bad(	if (0) bad(	tests/scripts/eval-run
+case-id-any	scripts/eval-run.sh	if (w[2] !~ /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/) bad(	if (0) bad(	tests/scripts/eval-run
+field-is-a-tag	scripts/eval-run.sh	if (w[i] ~ /=/) {	if (0) {	tests/scripts/eval-run
+field-any-shape	scripts/eval-run.sh	if (w[i] !~ /^[A-Za-z][A-Za-z0-9_]*=[^=]+$/) bad(	if (0) bad(	tests/scripts/eval-run
+tokens-not-number	scripts/eval-run.sh	if (w[i] !~ /^tokens=[0-9]+$/) bad(	if (0) bad(	tests/scripts/eval-run
+tokens-twice	scripts/eval-run.sh	if (tk != "-") bad(	if (0) bad(	tests/scripts/eval-run
+tag-any-shape	scripts/eval-run.sh	else bad("a tag is not letters, digits and . _ -")	else tags = tags " " w[i]	tests/scripts/eval-run
+tokens-partial-sum	scripts/eval-run.sh	(notk || n == 0 ? "" : tok)	(n == 0 ? "" : tok)	tests/scripts/eval-run
+zero-lines-read	scripts/eval-run.sh	[ "$N" -gt 0 ] || { WHY=	[ "$N" -ge 0 ] || { WHY=	tests/scripts/eval-run
+no-lines-exit-unnamed	scripts/eval-run.sh	if [ "$rc" -ne 0 ] && ! grep -q . "$out"; then	if false; then	tests/scripts/eval-run
+exit-with-lines-refused	scripts/eval-run.sh	if [ "$rc" -ne 0 ] && ! grep -q . "$out"; then	if [ "$rc" -ne 0 ]; then	tests/scripts/eval-run
+exit-not-named	scripts/eval-run.sh	[ "$rc" -eq 0 ] || line="$line; the command exited $rc"	:	tests/scripts/eval-run
+no-watchdog	scripts/eval-run.sh	( sleep "$TIMEOUT"; : > "$flag";	( sleep 60; : > "$flag";	tests/scripts/eval-run
+timeout-not-named	scripts/eval-run.sh	[ ! -e "$flag" ] || fail_kept	true || fail_kept	tests/scripts/eval-run
+stderr-is-lines	scripts/eval-run.sh	exec bash -c "$cmds") > "$out" 2> "$err" < /dev/null &	exec bash -c "$cmds") > "$out" 2>&1 < /dev/null &	tests/scripts/eval-run
+stdin-open	scripts/eval-run.sh	exec bash -c "$cmds") > "$out" 2> "$err" < /dev/null &	exec bash -c "$cmds") > "$out" 2> "$err" &	tests/scripts/eval-run
+runs-when-both-off	scripts/eval-run.sh	on "$m1" || on "$m2" \	true \	tests/scripts/eval-run
+read-off-not-skipped	scripts/eval-run.sh	on "$m" || answer 0 "skipped — $READ is	true || answer 0 "skipped — $READ is	tests/scripts/eval-run
+no-llm-still-runs	scripts/eval-run.sh	answer 0 "skipped — the phase touches no LLM surface (	: "(	tests/scripts/eval-run
+llm-read-from-cwd	scripts/eval-run.sh	surf=$(cd "$ROOT" && bash	surf=$(bash	tests/scripts/eval-run
+placeholder-is-a-command	scripts/eval-run.sh	$0 !~ /^[[:space:]]*(#|\[|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/eval-run
+many-commands-run	scripts/eval-run.sh	[ "$ncmd" -eq 1 ] || fail_kept	true || fail_kept	tests/scripts/eval-run
+stale-record-read	scripts/eval-run.sh	[ "$rec_head" = "$HEAD_ID" ] \	true \	tests/scripts/eval-run
+read-ignores-lines	scripts/eval-run.sh	sed -n '/^lines:$/,$p' "$REC" | sed 1d > "$lines"	: > "$lines"	tests/scripts/eval-run
+read-not-covered-ignored	scripts/eval-run.sh	"not covered — "?*) uncovered "${status#not covered — }" ;;	"not covered — "?*) ;;	tests/scripts/eval-run
+no-grounding-case-read	scripts/eval-run.sh	[ "$gn" -gt 0 ] || uncovered "no case is tagged grounding	true || uncovered "no case is tagged grounding	tests/scripts/eval-run
+grounding-tag-prefix	scripts/lib/eval-grounding.sh	if (tg[i] == tag) g = 1	if (index(tg[i], tag) == 1) g = 1	tests/scripts/eval-run
+grounding-all-cases	scripts/lib/eval-grounding.sh	if (g) { tot++;	if (1) { tot++;	tests/scripts/eval-run
+evals-not-read	scripts/quality-evidence.sh	        *) evals_reading "$id" ;;	        *) M=1.0000 ;;	tests/scripts/eval-run
+evals-line-not-parsed	scripts/quality-evidence.sh	sed -n 's/^evals: \([01]\.[0-9][0-9][0-9][0-9]\) — .*$/\1/p'	sed -n 's/^NEVER\(x\)$/\1/p'	tests/scripts/eval-run
+grounding-wrong-checker	scripts/quality-evidence.sh	        grounding) C=scripts/lib/eval-grounding.sh ;;	        grounding) C=scripts/eval-run.sh ;;	tests/scripts/eval-run
+no-eval-command-note	scripts/quality-topology-check.sh	printf '  #   only with the eval command in	: '  #   only with the eval command in	tests/scripts/eval-run
+oae-no-checker	context/quality-registry.yaml	    checker: [scripts/eval-run.sh]	    checker: []	tests/scripts/eval-run
+grounding-no-checker	context/quality-registry.yaml	    checker: [scripts/lib/eval-grounding.sh]	    checker: []	tests/scripts/eval-run

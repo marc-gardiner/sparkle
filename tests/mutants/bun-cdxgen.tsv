@@ -1,0 +1,9 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § 66: each break switches off one part of reading Bun through cdxgen's SBOM of bun.lock: the table's Bun rows (the manifest, the pinned command, the licence flag, the binary-lockfile row), and scripts/licence-scan.sh's rule that a folder at or below a bun.lock gets no Node SBOM.
+bun-lock-a-lockfile	context/ignite/sbom-init.md	| `bun.lock` | — | Bun (`bun`) |	| — | `bun.lock` | Bun (`bun`) |	tests/scripts/licence-scan
+bun-pin-dropped	context/ignite/sbom-init.md	npx --yes @cyclonedx/cdxgen@12.9.1 -t bun	npx --yes @cyclonedx/cdxgen -t bun	tests/scripts/licence-scan
+bun-licence-flag-dropped	context/ignite/sbom-init.md	FETCH_LICENSE=true npx --yes	npx --yes	tests/scripts/licence-scan
+node-built-under-bun	scripts/licence-scan.sh	if bun_covers "$d"; then covered=1; else kept+=("$d"); fi	kept+=("$d")	tests/scripts/licence-scan
+bun-lock-above-ignored	scripts/licence-scan.sh	    case "$p" in */*) p="${p%/*}" ;; *) p=. ;; esac	    case "$p" in */*) return 1 ;; *) p=. ;; esac	tests/scripts/licence-scan
+bun-covered-folder-a-gap	scripts/licence-scan.sh	[ "${#dirs[@]}" -gt 0 ] || [ "$covered" = 1 ] || {	[ "${#dirs[@]}" -gt 0 ] || {	tests/scripts/licence-scan
+bun-locks-wrong-files	scripts/licence-scan.sh	[ "${files[i]##*/}" = bun.lock ] || continue	[ "${files[i]##*/}" != bun.lock ] || continue	tests/scripts/licence-scan
+bun-root-lock-not-root	scripts/licence-scan.sh	    d="${files[i]%/*}"; [ "$d" != "${files[i]}" ] || d=.	    d="${files[i]%/*}"	tests/scripts/licence-scan

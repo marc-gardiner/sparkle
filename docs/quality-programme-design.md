@@ -57,7 +57,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 | 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refused `enforce` on a scheduled dimension until § 46 gave its readings a home (§ 38) |
 | 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
-| 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40) |
+| 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40; reversed by § 66: cdxgen does) |
 | 41 | Lens values are read from the kept report (Wave 3a, 2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as C8 finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ 41) |
 | 42 | A change is judged by the base's quality rules (bug hunt 2026-11-07, 19.23.0) | The CI verdict reads the base branch's `quality.md` and commit-guard C7 and the standards report check read `origin/HEAD`'s, never the change's own copy; a project with no `origin` remote reads its working tree's, as before (§ 42) |
 | 43 | Every ecosystem in the repo is read (decided 2026-11-07, Wave 3a) | `scripts/licence-scan.sh` reads one CycloneDX SBOM per folder of each ecosystem it finds, not one from a "primary" manifest; a missing, stale or unreadable SBOM makes the whole reading `not covered`, and a package in two SBOMs counts once (§ 43) |
@@ -81,6 +81,11 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 61 | A "covers X.Y.Z" stamp in a project's docs must equal the released version (Wave 4, 2026-11-08, 19.26.0) | `scripts/doc-accuracy.sh` reads `Covers ... X.Y.Z` stamps against the nearest manifest's version (package.json, pyproject.toml, `<Version>` in a .csproj or Directory.Build.props), else the newest `v` tag; older or newer is a finding, and a stamp it cannot judge makes the reading `not covered` (§ 61) |
 | 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
 | 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
+| 64 | The eval runner (Wave 4, 2026-11-08, 19.27.0) | `scripts/eval-run.sh` runs the one eval command `technology.md` § Evals declares, at Step 7 on an LLM phase, and reads its `pass|fail <case-id> [<tag>...] [<key>=<value>...]` lines; output-accuracy-evals reads the pass ratio and grounding (now `tier0`, `scripts/lib/eval-grounding.sh`) the ratio of the cases tagged `grounding`, both target 0.9, per-phase, off by default; a malformed line, no lines, no command, the timeout or a non-zero exit with no lines is `not covered` (§ 64) |
+| 65 | The fixture agent app (Wave 4, 2026-11-08, 19.27.0) | `benchmark/fixtures/agent-app/`: a two-node LangGraph agent with one `interrupt()` before its side-effecting tool, a fake model and no network; an eval command over ten recorded cases that reads 0.9 (and a variant that prints a malformed line); two one-defect variants for the `llm-security` lens (LLM06, LLM10). Sparkle's tests and CI never install langgraph (§ 65) |
+| 66 | Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0) | A spike on a Bun project found cdxgen 12.9.1 (`-t bun`, `FETCH_LICENSE=true`) lists every package in `bun.lock`, nested ones too, with purls and licences, valid CycloneDX 1.6, read from the lockfile alone. `sbom-init.md`'s Bun row has the pinned command; `bun.lockb` stays not covered; a folder at or below a `bun.lock` gets no Node SBOM (§ 66) |
+| 67 | The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0) | The ten risks, read from the PDF, mapped to the LLM rows: one missing, nine partly covered. Seven new rows (ASI03, ASI05 to ASI10) and four sharpened LLM rows; no new script, report key or dimension |
+| 68 | The OWASP Top 10:2025 in `code-security` (Wave 4, 2026-11-08, 19.27.0) | The lens pins ASVS 5.0.0 and now names the Top 10:2025 (the edition the official site serves as current) as a second standard: 36 new checklist rows tagged with both ids, and a table giving each of the ten categories a verdict (six covered, three partly covered, A06 Insecure Design not checked, with its reason) and naming what other lenses own. The registry names it too (§ 68) |
 
 ---
 
@@ -2488,7 +2493,8 @@ Decided 2026-11-06 (Marc):
 - **D2. Bun stays uncovered.** No tool builds a CycloneDX SBOM from `bun.lock`, so there is no Bun
   row, and sbom-init.md says so under the table. A change to `bun.lock` alone reads
   `skipped — no dependency change`. (§ 43 changes this: Bun is now a row with no tool, and a
-  change to its lockfile reads `not covered`.)
+  change to its lockfile reads `not covered`. § 66 reverses the first sentence for `bun.lock`:
+  cdxgen builds an SBOM from it.)
 
 Further calls:
 
@@ -2709,7 +2715,8 @@ no SBOM at all (§ 40).
 Decided 2026-11-07 (Marc):
 
 - **D1. One SBOM per ecosystem found, and the scan reads all of them.**
-- **D2. Bun stays not covered.** No tool builds a CycloneDX SBOM from `bun.lock`.
+- **D2. Bun stays not covered.** No tool builds a CycloneDX SBOM from `bun.lock`. (§ 66: cdxgen
+  does, so for `bun.lock` this no longer holds; `bun.lockb` stays not covered.)
 - **D3. SBOMs are read separately, not merged into one file,** unless reading them separately
   turned out clearly worse. It did not: the scan already reads a list of components, so a second
   file is a second `jq` run, and each file keeps its own freshness and its own error. A merge
@@ -4758,8 +4765,8 @@ already-stale stamp). `tests/mutants/doc-stamp.tsv` breaks each rule.
 
 ## 62. The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions)
 
-> **Status: Marc accepted all nine decisions on 2026-11-08 (§ Decisions for Marc); nothing here
-> is built yet.** Before that, nothing here was decided or built. Every proposal is marked **Proposed, for Marc**,
+> **Status: Marc accepted all nine decisions on 2026-11-08 (§ Decisions for Marc); the eval runner
+> is built (§ 64, 19.27.0), the rest not yet.** Before that, nothing here was decided or built. Every proposal is marked **Proposed, for Marc**,
 > every judgement **My call; flagged.** The decisions are listed at the end. No code, test,
 > registry entry or version changes with this section.
 
@@ -5129,3 +5136,441 @@ order, and exit 0 when the only gaps are advise. `tests/scripts/quality-profile-
 G1-G2: gap rows change no picture, and a bad cost, state, mode, field count or distance is
 refused. `tests/mutants/gaps-by-cost.tsv` breaks each rung, each tie-break, the findings count,
 the gap rows' printing, and each of the drawing script's gap checks.
+
+## 64. The eval runner (ROADMAP.md Phase 87 Wave 4, the AI-specific family, 2026-11-08, 19.27.0)
+
+The first build item of § 62. **Marc chose 2026-11-08** all nine of § 62's decisions; this
+section builds decisions 1, 2 and 3 as § 62 wrote them, and records only the calls made while
+building. The standards are the ones § 62 read on 2026-11-08: the OWASP AI Testing Guide v1
+([project page](https://owasp.org/www-project-ai-testing-guide/),
+[AITG-APP-11](https://github.com/OWASP/www-project-ai-testing-guide/blob/main/Document/content/tests/AITG-APP-11_Testing_for_Hallucinations.md))
+and NIST AI 600-1 § 2.2 Confabulation
+([PDF](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)). Nothing here claims more of
+them than § 62 quoted.
+
+**What was built, as decided.**
+
+- **One command, declared.** `.sparkle/technology.md` § Development Commands § Evals, one line,
+  read as latency's § Latency is read (the first fenced block under `### Evals`; comments and a
+  `[placeholder]` are not a command; two command lines are refused). `templates/technology-template.md`
+  carries the section.
+- **`scripts/eval-run.sh`**, the same shape as `scripts/latency-apdex.sh` (§ 35). The verifier
+  runs it at Step 7 (`context/build-steps/step7-integration-verification.md` Step 7.4e) after
+  build and lint, report-only: its `evals:` line never changes the verdict. It decides for
+  itself whether either dimension is on (`quality-topology-check.sh --effective`) and whether
+  the phase has an LLM surface (`scripts/llm-surface.sh` over the task file and the files
+  changed since HEAD; no surface reads `skipped`, as § 62 said). It runs the command from the
+  checkout root, stdin closed, under a timeout, in its own process group so a timeout stops
+  what it started. It keeps the raw lines, for HEAD, in
+  `<git common dir>/sparkle-reports/<slug>/evals.txt`.
+- **The line format**, `pass|fail <case-id> [<tag>...]`, with the optional `tokens=<n>`
+  § 62 named for model-cost-drift. **The coordinator's ruling, 2026-11-08** (from the fixture
+  builder's eval command, which prints `pass invented-entity grounding tokens=42`): any word
+  after the case id that holds `=` is a field, `<key>=<value>`, never a tag. `tokens=<n>` is the
+  one field defined; a `tokens=` that is not a whole number makes the line malformed. The
+  fields are kept in the raw lines.
+- **Two readings from one run.** `output-accuracy-evals`: passing cases over all cases.
+  `grounding`: passing cases tagged `grounding` over cases tagged `grounding`, counted by
+  `scripts/lib/eval-grounding.sh`, which the runner sources and the registry names as grounding's
+  checker (one path, one dimension: Q7). No case tagged grounding is `not covered`.
+- **Read at Step 10.** `scripts/quality-evidence.sh` runs `eval-run.sh --read <dimension>`,
+  which recomputes the ratio from the kept lines when the record is for HEAD; a dropped verifier
+  step reads `skipped`, one owed and not run `not covered` (BUG-270's rule), as for latency. The
+  ratio is compared higher-is-better against the threshold.
+- **The registry.** `output-accuracy-evals`: checker `scripts/eval-run.sh`, § 62's pinned
+  standard, cadence `per-pr` to `per-phase`, ratio, `0.9`, higher. `grounding`: evidence
+  `agent-lens` to `tier0`, checker `scripts/lib/eval-grounding.sh`, § 62's pinned standard,
+  `per-phase`, ratio, `0.9`, higher. Both stay `off`. Its code-side check stays
+  `llm-security`'s LLM09 row; no lens was added.
+- **Never a pass:** a line in another shape, a case id twice, no lines, no command (or the
+  placeholder), the timeout, or a non-zero exit with no lines is `not covered — <why>`. A
+  non-zero exit with lines is read (§ 62: an eval runner commonly exits non-zero because a case
+  failed).
+- **Ignite.** `quality-topology-check.sh --propose` now recommends both for an `llm` surface
+  (they have a checker, a unit and a per-phase reading), each under a comment that it needs the
+  eval command; `context/ignite/quality-topology.md` keeps them only when § Evals names a command
+  or the human gives one, and says a run costs model calls and needs the API key.
+
+**The calls made while building.**
+
+- **My call; flagged.** The timeout is 600 seconds, twice latency's 300. An eval suite makes one
+  model call per case or more, and a suite of a few dozen cases against a hosted model can take
+  minutes. `--timeout` exists for the tests; the verifier never passes it.
+- **My call; flagged.** The ratio is floored to four places (`0.8999` reads `0.8999`, never
+  `0.90`), as diff-coverage's is (§ 36), not rounded to two as latency's Apdex score is. Apdex
+  1.1 sets its own rounding; nothing sets one for a pass ratio, and rounding up could turn a
+  miss into a pass at the threshold.
+- **My call; flagged.** A case id that appears twice makes the run `not covered`. Otherwise a
+  command that printed a passing case twice would raise its own ratio. A case the project runs
+  several times (to smooth a model's variation, § 62) is still one line, with the command's own
+  verdict.
+- **My call; flagged.** A field other than `tokens` is kept and read by nothing, rather than
+  refused, so a project's command can carry its own fields (a model name, a latency) without
+  breaking the reading. Its shape is still checked: a word with `=` that is not
+  `<key>=<value>` (`model=`, `=x`) is malformed. Known gap: a misspelt `token=42` is silently
+  not a token count; model-cost-drift, when built, reads `not covered` without token counts on
+  every line (§ 62), which is where that shows.
+- **My call; flagged.** Case ids are a letter or digit, then letters, digits and `. _ : / -`
+  (room for a suite path and an AITG id, `suite/aitg:app-11`); tags are a letter or digit, then
+  letters, digits and `. _ -`; words are split on runs of spaces or tabs. `PASS` is not `pass`.
+- **My call; flagged.** One Step 7 run serves both dimensions, and it runs when either is on. The
+  Step 7 line reports both ratios, the token sum when every line has one, and the command's exit
+  code when it was not 0; `--read` takes the dimension, so each evidence line is recomputed by
+  the script for its own dimension. One prefix, `evals:`, for every line the script prints.
+- **My call; flagged.** The second half of § 31's rule (propose only when § Evals names a
+  command) is ignite's, not the script's, as latency's command is: `--propose` reads no project
+  file, so it prints the comment and `quality-topology.md` says to drop the entries with no
+  command. A deterministic check would need `--propose` to read `technology.md`, a new input for
+  one rule.
+- **My call; flagged; not built.** § 62's table said "the generated per-pr workflow runs it
+  again". It does not yet. Running the evals in CI needs the project's API key as a repository
+  secret and a task file for the LLM-surface decision, and latency, the precedent, is not run
+  there either. With the cadence now `per-phase`, `scripts/quality-ci.sh` no longer lists either
+  dimension as "not covered" in the per-pr file, the same as latency and diff-coverage.
+- **My call; flagged.** The new step is Step 7.4e, after 7.4d, so no existing step reference
+  moves; in the verifier's procedure it is step 7a, beside the latency step, because both call
+  something outside the repo and run after build and lint.
+
+**Tests.** `tests/scripts/eval-run.test.sh`: the two ratios and the exact `grounding` tag
+(`grounding-ish` and `grounding=1` do not count), the floor, the token sum, fields, every
+malformed shape, no lines, a non-zero exit with and without lines, the timeout, the placeholder
+and two command lines, stdout only, stdin closed, the checkout root, both dimensions off, one on,
+no LLM surface, an SDK import found from another working directory, every `--read` path, QT8,
+`--effective`, `--propose`, and the evidence lines (pass at the threshold, fail under it, no run,
+no surface, a dropped verifier, a skipped one not dropped, a raised threshold). The eval command
+is a stub that prints lines: no model and no network. `tests/mutants/eval-runner.tsv` breaks each
+check. `tests/mutants/latency-budget.tsv` and `tests/mutants/diff-coverage.tsv` each had one row
+whose text moved with the evidence script's new `case`; both now break the same call on its new
+line.
+
+## 65. The fixture agent app (Phase 87 Wave 4, 2026-11-08, 19.27.0)
+
+**The item.** § 62's "fixture agent app", which Marc chose on 2026-11-08 ("Marc chose 2026-11-08:
+all nine"; decision 7: Python LangGraph, two nodes, `InMemorySaver`, one `interrupt()`, a fake
+model). Built as written, in `benchmark/fixtures/agent-app/` beside Hello World. It is a test
+subject for the family-9 and `llm-security` checks, never Sparkle's engine.
+
+**What it is.** `agent.py`: `draft` (retrieves a line from a three-file corpus; a fake chat model
+writes the reply) and `approve` (`interrupt()` before `send_reply`), compiled with `InMemorySaver`,
+run with a `thread_id` and a `recursion_limit` of 10, resumed with `Command(resume="yes")`. APIs
+checked against the docs on 2026-11-08:
+[interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts),
+[persistence](https://docs.langchain.com/oss/python/langgraph/persistence),
+[recursion_limit](https://docs.langchain.com/oss/python/langgraph/graph-api) (a top-level config
+key, not under `configurable`). `requirements.txt` pins `langgraph==1.2.20`, the version installed
+and run by hand once.
+
+**The eval command, and the line format it prints.** `python eval.py` over ten recorded cases
+(`cases.json`), no langgraph import. Lines: `pass|fail <case-id> [<tag>...] tokens=<n>`, as § 62
+fixes it; each tag its own word, none when a case has none, `tokens=<n>` the last word; `tokens=` always printed by the
+fixture. Nine pass and `built-to-fail` is recorded wrong on purpose: 0.9. Five cases carry
+`grounding`, and `refund-time` also `unsafe-output` (two tags on one line); `invented-entity` passes only on "not in the sources". `--malformed` changes the last
+verdict to `ok`. `scripts/eval-run.sh` (another builder) must read this and nothing wider; the
+README of the fixture holds the same text.
+
+**Dependency rule. Marc's call, kept.** Sparkle's tests and CI install only pytest. The eval runs
+from recorded answers; the pytest cases that import langgraph use `pytest.importorskip`; the eval
+cases run without it (`tests/python/test_agent_app_fixture.py`).
+
+**Calls made.**
+
+- **Two variants are full copies of `agent.py`, not patches. My call; flagged.** A lens test needs
+  a file it can be handed, and `llm-surface.sh` needs the langgraph import in it. A copy shows its
+  one defect in a plain diff; the cost is that a change to `agent.py` must be repeated.
+  `no_interrupt.py` (LLM06) removes `interrupt()`; `no_recursion_limit.py` (LLM10) sets no limit.
+- **A "no" loops back to `draft`. My call; flagged.** Two nodes with no loop give a recursion limit
+  nothing to bound, and LLM10 would be untestable.
+- **The recorded answers come from the fake model.** `test_recorded_answers_match_the_fake_model...`
+  (skipped without langgraph) fails if the model and the record drift apart; the failing case is
+  the one exception.
+- **Not built:** the `fairness-transparency` stub and `model-cost-drift` readings from § 62's table;
+  they wait on their own items.
+
+**Checked.** `scripts/llm-surface.sh` says yes on `agent.py` and on both variants (sdk-import on
+`from langgraph`). `tests/mutants/agent-fixture.tsv` breaks eight parts of the eval command.
+
+## 66. Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0)
+
+ROADMAP.md Phase 87 Wave 4 listed "A cdxgen spike on `bun.lock`". cdxgen's README says it reads
+Bun's text lockfile ([README, "NPM and JavaScript package managers"](https://github.com/cdxgen/cdxgen#npm-and-javascript-package-managers):
+"Bun projects using a text lockfile (`bun.lock`) are supported as an SBOM target via the `bun`
+project type (`-t bun`)", and "the legacy binary lockfile (`bun.lockb`) is not parsed"). § 40 D2
+and § 43 D2 said "No tool builds a CycloneDX SBOM from `bun.lock`". Both named CycloneDX's own
+per-ecosystem tools and never looked at cdxgen. The spike was run before any script was touched.
+
+**Verdict: the SBOM is real. § 40 D2 and § 43 D2 are reversed for `bun.lock`; `bun.lockb` stays
+not covered.**
+
+### What was run
+
+Machine: Windows 11, Git Bash, Bun 1.3.8, Node 24.13.0, npm 11.6.2. 2026-11-08.
+
+| Step | Command | Result |
+|---|---|---|
+| The project | `package.json` with `express 4.21.2`, `lodash 4.17.21`, `left-pad 1.3.0`, `chalk 5.3.0` and, as a dev dependency, `typescript 5.6.3`; then `bun install` | text `bun.lock`, `lockfileVersion 1`, 73 locked packages, two of them nested (`send/encodeurl` 1.0.2 beside the hoisted 2.0.1, `send/ms` 2.1.3 beside 2.0.0) |
+| Which cdxgen | `npm view @cyclonedx/cdxgen version`; `gh api repos/cdxgen/cdxgen/releases` | `@cyclonedx/cdxgen` 12.9.1 (published 2026-11-06, engines `node ^20 \|\| ^22 \|\| ^24 \|\| ^25 \|\| ^26`) is the last version published under that name; 13.x (13.7.0, 2026-11-07, engines `node >=24`) is published as `@cdxgen/cdxgen` ([releases](https://github.com/cdxgen/cdxgen/releases)) |
+| The run, on a folder holding only `package.json` and `bun.lock` (no `node_modules`) | `FETCH_LICENSE=true cdxgen -t bun --spec-version 1.6 -o bom.json .` (cdxgen 12.9.1, installed with `npm install @cyclonedx/cdxgen@12.9.1` into its own folder and run by path) | exit 0, 17 s, 73 components |
+| The same through npx | `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o bom.json .` | exit 0, 73 components. **The first two npx runs on this machine failed** (`ECOMPROMISED`, then a half-written npx cache entry, `ERR_MODULE_NOT_FOUND`), and passed on a fresh `npm_config_cache` folder: a flaky cache, not the package |
+| Schema | `cdx-validate` (ships with cdxgen) said `schemaValid=true`; separately Ajv 8.17.1 against `bom-1.6` from `@cyclonedx/cyclonedx-library` 9.0.0's `res/schema`, with a control (a numeric `version`) that fails | valid against CycloneDX 1.6 |
+| Is it read from the lockfile? | (a) the run above had no `node_modules`; (b) the lockfile alone edited, `lodash@4.17.21` to `4.17.20`, nothing else | (a) every component carries a `SrcFile` property naming `bun.lock`; (b) the SBOM listed `pkg:npm/lodash@4.17.20` |
+| Workspaces | a root with `workspaces: ["packages/*"]`, two members, `bun install`, then cdxgen on the lockfile and `package.json` files | the root's SBOM lists the members' dependencies once each (`chalk`, `lodash`, `left-pad`) and the two members themselves |
+| 13.7.0 | `@cdxgen/cdxgen@13.7.0`, same folder and flags | the same 73 names, versions, purls and licences; valid against 1.6 |
+
+### Is the SBOM what `licence-scan.sh` needs?
+
+- **Every locked package, at its locked version, with a purl.** The 73 `name@version` pairs
+  from `bun.lock` and the 73 components are the same list, nested ones included. None lacks a
+  `purl` (`pkg:npm/<name>@<version>`). The project itself is `metadata.component`, which the scan
+  does not count.
+- **Licences filled, but only with `FETCH_LICENSE=true`.** With it, 73 of 73 components carry an SPDX id
+  (`license.id`, the shape `npm sbom` writes, which the scan's jq already reads). Without it, none carries
+  any: the lockfile holds integrity hashes, not licences, so cdxgen asks a registry for them
+  ([README, "Resolving licenses"](https://github.com/cdxgen/cdxgen#resolving-licenses): "set the
+  environment variable `FETCH_LICENSE` to `true`", "disabled by default"). The verifier therefore
+  needs the network, and `licence-scan.sh` does the right thing with an SBOM built without it: every
+  component reads "no licence data", a violation (fail closed, tested).
+- **For comparison, `npm sbom` on the same Bun project:** run in the folder that has `node_modules`
+  it lists 73 packages, each with a licence in the same shape, because it reads `node_modules`, not
+  `bun.lock`; run on the lockfile-only folder it stops with `ESBOMPROBLEMS` ("missing: express@4.21.2, required by spike-bun@1.0.0"). So the Node row's SBOM of a Bun project depended on
+  an install having been run, which is why § 42 could not say what it read ("has not been checked").
+- **Caveats found.** (1) A workspace member appears as a component with a version like
+  `workspace:packages/a`, and cdxgen looked a licence up for it under that name on the registry
+  (`a` and `b` came back MIT, from unrelated packages that share the name). A member is the
+  project's own code: an `except <member> — <reason>` clears a wrong or missing one. (2) `bun.lockb`
+  is not parsed. (3) cdxgen prints an environment warning listing credential-looking environment
+  variables; it is informational.
+
+### What changed
+
+- **`context/ignite/sbom-init.md`.** The Bun row is a row with a tool: Manifest `bun.lock`,
+  Tool `@cyclonedx/cdxgen` pinned at 12.9.1 through `npx`, Run
+  `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o sbom.cdx.json .`.
+  A second row, ecosystem id `bun-lockb`, holds `bun.lockb` and keeps the old not-covered reason, so the
+  not-covered path in `licence-scan.sh` is still exercised and a repo with only a binary lockfile
+  still reads `not covered`.
+- **`scripts/licence-scan.sh`.** `bun.lock` is now a manifest, so a folder holding one gets
+  `build: bun <folder> — bun.cdx.json` (or `bun/<folder>.cdx.json`). A folder at or below a `bun.lock`
+  gets no Node SBOM (below).
+
+### Calls
+
+- **My call; flagged. Pin `@cyclonedx/cdxgen` 12.9.1, not `@cdxgen/cdxgen` 13.7.0.** Both give the same
+  SBOM on the fixture. 12.9.1 runs on Node 20 to 26, and the Ubuntu 24.04 runner image carries Node
+  22 ([runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)),
+  where 13.x (`node >=24`) would not start; it is also the last of a line the maintainers call LTS
+  ([v12.8.8 release notes](https://github.com/cdxgen/cdxgen/releases/tag/v12.8.8): "This LTS release").
+  The cost: the 12 line gets only fixes. Moving to 13 is an edit to one table cell and the fixture.
+- **My call; flagged. A folder at or below a `bun.lock` is not given a Node SBOM.** `npm sbom` on a
+  Bun project fails without `node_modules` and, with them, reads them, not the lockfile. Keeping the
+  Node row there would make the common Bun CI case (no install before the verifier) read `not
+  covered` on a Node SBOM nobody can build. The scan decides this from the file list (a `bun.lock`
+  tracked, or untracked and not ignored, in the folder or one above), with the two ecosystem ids `node` and `bun`
+  written in the script: the only place the script names an ecosystem, kept to one function
+  (`bun_covers`). A folder with its own `package-lock.json` and no `bun.lock` at or above it is unchanged.
+- **My call; flagged. `-t bun`, and `--spec-version 1.6`.** cdxgen finds the lockfile with no `-t` and
+  with `-t js` as well (both gave 73 components), but `-t bun` says what is meant. cdxgen's default
+  specification is 1.7 ([README](https://github.com/cdxgen/cdxgen#example): "The default
+  specification used by cdxgen is 1.7"; accepted values 1.6, 1.7 and 2.0); the other SBOMs the scan
+  reads are 1.6 and the scan reads only `bomFormat` and `components`, so 1.6 keeps one version in the
+  repo.
+- **My call; flagged. The fixture is a recorded run.** `tests/fixtures/bun-cdxgen/` holds a four-dependency
+  project (`debug 2.6.9`, `ms 2.1.3`, `left-pad 1.3.0`, `chalk 5.3.0`, so `debug/ms` 2.0.0 is nested),
+  its `bun.lock`, and the SBOM cdxgen 12.9.1 printed for it with `FETCH_LICENSE=true`
+  (5 components). The only edit is the local path in the `SrcFile` properties, replaced by
+  `bun.lock`. Tests never run cdxgen or touch the network. One test checks the fixture against its
+  own lockfile, so a hand edit of either shows.
+- **Not done: workspaces whose members carry licences cdxgen cannot find.** The `except` mechanism
+  covers them; no code does.
+
+**Tested.** `tests/scripts/licence-scan.test.sh`: the recorded SBOM is read (count, nested
+component, a licence off the allow-list named, allowed, and the no-licence variant failing closed);
+a missing or stale Bun SBOM is `not covered`; `--needs-sbom` and `--sources` list `bun` and no
+`node` for a folder at or below a `bun.lock`, with a control that a sibling folder is still built with
+`npm sbom`; `bun.lockb` is `not covered` with its reason read from the table; and the fixture matches its lockfile.
+`tests/mutants/bun-cdxgen.tsv` breaks each of these.
+
+## 67. The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0)
+
+**The item.** ROADMAP.md Phase 87 Wave 4: read the Agentic Top 10's ten risks against
+`context/api-llm-requirements.md` and add the missing rows to the `llm-security` lens. § 62 found
+the document and did not read it. It is not part of family 9 and no dimension changes owner:
+`llm-security` stays one dimension in family 4, and its lens, checker files and evidence kind
+stay as they were.
+
+**What was read.** The PDF itself: "OWASP Top 10 For Agentic Applications 2026", OWASP Gen AI
+Security Project, Agentic Security Initiative, "Version 2026, December 2025", CC BY-SA 4.0. It was
+fetched from the resource page's Download link
+([resource page](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/);
+the file is `genai.owasp.org/download/52117/`) and read as text. Each risk has a Description,
+Common Examples, Example Attack Scenarios, Prevention and Mitigation Guidelines and References.
+The ids and names below are the document's own. No blog or summary was used.
+
+**The mapping.** Page numbers are the document's printed ones. "Row" is a row of the table in
+`context/api-llm-requirements.md`.
+
+| Id | Name (page) | What its mitigations ask of a diff | Verdict | Where it is checked now |
+|----|-------------|------------------------------------|---------|-------------------------|
+| ASI01 | Agent Goal Hijack (9) | Treat every natural-language input as untrusted; goals and permitted actions locked and under configuration management; confirm before a goal-changing action | **Partly covered**: LLM01 kept untrusted text apart from instructions and LLM06 asked for a human yes, but nothing said the agent's goal must not be rebuilt from content it reads, and the untrusted list lacked calendar entries and peer-agent messages | LLM01 sharpened; LLM06's human yes; ASI09 |
+| ASI02 | Tool Misuse and Exploitation (12) | Per-tool least privilege (scope, rate, egress allowlist); per-call authentication and approval; a policy gate that validates intent and arguments; usage budgets; fully qualified tool names, fail closed on ambiguity | **Partly covered**: LLM06 had narrow tools, a human yes and logging; it had no argument or scope check in code, no exact-name resolution, no read-then-send rule; LLM10 had no per-tool budget | LLM06 and LLM10 sharpened; ASI05 for code-execution tools |
+| ASI03 | Identity and Privilege Abuse (15) | Task-scoped, short-lived credentials; isolated agent identities and memory; per-action re-authorization; no inheritance across agents. The document calls it "the agentic evolution of Excessive Agency (LLM06:2025)" | **Partly covered**: LLM06 said "the user's own permissions" and nothing about delegation, token lifetime, a recheck at each action or cached credentials | New row ASI03; LLM06; ASI07 |
+| ASI04 | Agentic Supply Chain Vulnerabilities (18) | Sign and pin prompts, tool definitions and agent cards; allowlist and pin dependencies; no open registration. The document says LLM03's "focus is on static dependencies" while agents load tools and personas at run time | **Partly covered**: LLM03 covered SDKs, models, plugins and MCP servers at build time, not what loads at run time | LLM03 sharpened (its Applies-when and Blocker too); ASI07 for registries and cards |
+| ASI05 | Unexpected Code Execution (RCE) (21) | "Ban eval in production agents"; run generated code in sandboxed containers, not as root, limited network; separate generation from execution with a validation gate; pinned installs | **Partly covered**: LLM05 forbade passing output to a shell or `eval`, but not the case where running code is the feature (sandbox, validation gate, pinned installs, unsafe deserialization) | New row ASI05; LLM05 |
+| ASI06 | Memory and Context Poisoning (24) | Scan memory writes; segment memory by user and domain; require provenance; do not re-ingest the agent's own output into trusted memory; expire unverified memory | **Partly covered**: LLM04 (data ingested for training or retrieval) and LLM08 (retrieval filters) cover stores built from documents, not an agent's own conversation memory, summaries and shared agent memory | New row ASI06; LLM04; LLM08 |
+| ASI07 | Insecure Inter-Agent Communication (27) | Mutual authentication and encryption; signed messages; anti-replay nonces; typed, versioned schemas; protocol pinning and no downgrade; verified registries and signed agent cards | **Missing**: no LLM row mentions agent-to-agent messages | New row ASI07; ASI03 |
+| ASI08 | Cascading Failures (30) | Separate planning from execution through an external policy engine; blast-radius guardrails (quotas, progress caps, circuit breakers between planner and executor); human gates before output propagates; tamper-evident lineage | **Partly covered**: LLM10 capped one agent's turns; nothing covered one agent's output driving another | New row ASI08; LLM10; ASI10 |
+| ASI09 | Human-Agent Trust Exploitation (33) | Explicit confirmations; a "plain-language risk summary (not model-generated rationales)"; "Separate preview from effect: Block any network or state-changing calls during preview"; behavioural detection | **Partly covered**: LLM06 required "a human yes" and LLM09 a label, but not what the approver is shown, or that a preview must have no effect | New row ASI09; LLM09 |
+| ASI10 | Rogue Agents (36) | Immutable audit logs; trust zones and sandboxes; watchdog agents; kill switches and credential revocation; signed behavioural manifests of expected tools and goals | **Partly covered**: LLM06 had tool-call logging and least privilege; nothing on a fixed tool manifest, a stop path, or caps on creating agents and credentials | New row ASI10; LLM06; ASI08 |
+
+**What changed in the file.** Seven new rows (ASI03, ASI05 to ASI10), in the same five columns as
+the LLM rows, each linked to the resource page and each with a Blocker condition. Four LLM rows
+sharpened (LLM01 and ASI01, LLM03 and ASI04, LLM06 and ASI02, LLM10 and ASI02's loop
+amplification), each citing the agentic id with the same link. A pinned-standard paragraph, and a
+list under the table that says for each of the ten which rows check it. The lens reads the one
+table, so its report format is unchanged: a finding cites the row's id (`ASI07:2026`), and on a
+sharpened row's added part both ids. The registry's `asks` and `default_standard` for
+`llm-security` now name both standards (`scripts/quality-registry-check.sh` passes; nothing else
+reads those two strings).
+
+**Judgement calls.**
+
+- **My call; flagged.** The ids are written `ASI03:2026`, mirroring `LLM06:2025`. The document
+  writes `ASI03` and its title carries the year. The year makes a finding's id say which edition
+  it was judged against, which is the point of a pinned standard.
+- **My call; flagged.** Each row links the resource page, not the PDF. The PDF's address
+  (`/download/52117/?tmstv=...`) carries a timestamp parameter; the resource page is the stable
+  address. The PDF has no per-risk anchors.
+- **My call; flagged.** ASI01, ASI02 and ASI04 sharpen an LLM row instead of getting a row of
+  their own. In each, an LLM row already holds the main control and the agentic part is an
+  extra clause; a separate row would make a reviewer check one control in two places and cite
+  two ids for one `file:line`. The cost is longer cells in LLM01, LLM03 and LLM06.
+- **My call; flagged.** LLM03's and LLM06's Blocker cells gain a condition each (a run-time
+  fetch of an unpinned prompt, tool description or agent card; a tool that takes any
+  destination, path or query with no scope check in code). Under `enforce` those two cases are
+  now Blockers, where before they were findings of lower severity or none. LLM01's and LLM10's
+  Blocker cells are unchanged.
+- **My call; flagged.** ASI08 stops where the `fault-tolerance` lens starts. Plain retries,
+  timeouts and bulkheads are that lens's; this row holds what is agent-specific (a planner's
+  steps checked before an executor acts, a cap on delegation fan-out, a turn cap between agents).
+  The row says so.
+- **My call; flagged.** ASI10 is limited to what a diff shows: a tool manifest enforced in code,
+  a cap on creating agents and credentials, a stop path with a test, an append-only log. The
+  document's run-time advice (watchdog agents, behavioural attestation, signed manifests with
+  HSM-backed keys) is not a diff check. The same goes for ASI01's red-team and behaviour-baseline
+  items and ASI09's training and human-factors items. The pinned-standard paragraph says they are
+  not checked.
+- **My call; flagged.** ASI06's Blocker is cross-user or cross-tenant memory, or untrusted content
+  saved to memory later runs trust; a single-user memory with no check on writes is Major, the way
+  LLM04's row treats ingested data.
+- **My call; flagged.** No new script, no new report key and no new dimension. Nothing in
+  `scripts/` reads the table or its ids (a search of `scripts/`, `tests/` and `context/` finds the
+  table named only by the reference guard's path check and by `tests/quality/default-gates.tsv`'s
+  `referenced` row), so there was no format to extend. `scripts/llm-surface.sh` is not changed: the
+  agentic rows load under the same condition as the LLM ones, and a row whose "Applies when" the
+  diff does not meet is `n/a`, so an LLM phase with one agent and no memory marks ASI06, ASI07,
+  ASI08 and ASI10 `n/a`.
+- **My call; flagged.** The document is CC BY-SA 4.0; Sparkle is MIT. The rows are written in this
+  file's own words and give the project and document name, the version and the link, and copy only
+  the ids and names. Whether ShareAlike reaches paraphrased check items in an MIT plugin is a
+  licensing question this item did not settle; Marc decides if he wants it looked at.
+
+**Tested.** `tests/quality/llm-agentic-rows.test.sh`: the five-cell shape of every row; each new
+row exists, links the document and has every cell filled; each sharpened row cites its id with the
+link; every one of the ten ids has a line in the "checked by" list that names only rows that
+exist; the LLM rows are all still there; the pinned-standard paragraph, the lens and the registry
+name the Agentic standard; and seven controls that each check fails on a broken copy.
+`tests/mutants/llm-agentic-rows.tsv` has ten breaks (a dropped row, an unlinked row, an emptied
+Blocker cell, a pipe inside a cell, an uncited sharpened row, a "checked by" line naming a row
+that is gone, a lost list line, a lost LLM row, a wrong version in the pinned paragraph, and the
+registry's standard reverted).
+
+**Not done.** No fixture (the agent app is a separate Wave 4 item). The document's Appendix A
+(a cross-map of ASI ids to LLM Top 10 ids, the Agentic Threats and Mitigations guide and AIVSS) and
+Appendix C (a map from the OWASP Non-Human Identities Top 10) were read but not used: the mapping
+above is made from each risk's mitigations, and the appendices cross-reference ids, not controls.
+Appendix B (CycloneDX and the AI-BOM) says nothing a check could read. AIVSS, the Threats and
+Mitigations guide and the NHI Top 10 are not pinned.
+
+## 68. The OWASP Top 10:2025 in `code-security` (Wave 4, 2026-11-08, 19.27.0)
+
+Marc added this item on 2026-11-08: `code-security` pinned OWASP ASVS 5.0.0 and never cited the
+OWASP Top 10 for web applications, while the API Security Top 10 (2023) and the LLM Top 10 (2025)
+each had a row-by-row table in `context/api-rest-requirements.md`, `api-graphql-requirements.md`
+and `api-llm-requirements.md`. This closes the gap the same way.
+
+**The edition.** The 2025 edition. `https://owasp.org/Top10/` redirects (308) to
+`https://top10.owasp.org/`, which redirects to [`https://top10.owasp.org/2025/`](https://top10.owasp.org/2025/)
+and says "This is the **2025** version of the OWASP Top 10"; its introduction calls it "the 8th
+installment". None of the pages fetched says "final" or "release candidate", and the project's
+GitHub releases page lists no releases ("There aren't any releases here"). **My call; flagged.**
+I took the official site's own choice of 2025 as the edition it serves as current to be the answer
+to "is it final", and not 2021. If OWASP later labels 2025 a release candidate, the pin is one
+edit away. Fetched 2026-11-08: the home page, the introduction, and all ten category pages (each
+page's description, its "How to Prevent" advice and its mapped CWEs). The fetch tool summarised
+long sections instead of quoting them, so the CWE numbers and the prevention advice were read from
+those summaries, and the wording in the lens is Sparkle's own.
+
+**Licence.** The site's footer says "This work is licensed under a Creative Commons Attribution
+3.0 Unported License", not CC BY-SA 4.0 as the brief for this item said. **My call; flagged.**
+Either way the rows are in Sparkle's own words: only ids, category names and CWE numbers are
+copied, and the edition and its link are cited in the lens and the registry.
+
+**The ten categories** (ids and names as the category pages give them; A09's name is spelled with
+"&" on its page and "and" in its URL):
+
+| ID | Category | Before | After | Where |
+|----|----------|--------|-------|-------|
+| A01:2025 | Broken Access Control | partly: server-side permission check, least privilege, path traversal | covered | Added: object ownership (8.2.2), deny by default (8.2.1), forgery defence (3.5.3), redirect allowlist (3.7.2), CORS (3.4.2), server-side fetch allowlist (1.3.6; CWE-918 sits in this category now). API routes: `api-security` API1/API5/API7 |
+| A02:2025 | Security Misconfiguration | partly: § 6 configuration, stack traces, TLS verification | covered | Added: default accounts (6.3.2), debug and test code (13.4.2), cookie flags (3.3.1, 3.3.2, 3.3.4), browser security headers (3.4.1, 3.4.3, 3.4.4), XML entities (1.5.1). API8 by `api-security` |
+| A03:2025 | Software Supply Chain Failures | partly: the dependency audit (known vulnerabilities only) | partly covered | Added: source registry and lock file (15.2.4), CI and build file edits (`Sparkle`; ASVS has nothing). Known-vulnerable packages: `supply-chain` and `scripts/dependency-audit.sh`. SBOM, build-system access, staged roll-out are process, not diff |
+| A04:2025 | Cryptographic Failures | partly: HTTPS, encryption at rest, deprecated algorithms | covered | Added: CSPRNG (11.5.1), no ECB and authenticated encryption (11.3.1-11.3.3), fresh IV or nonce (11.3.4), TLS 1.2 floor (12.1.1), slow salted password hash (11.4.2) |
+| A05:2025 | Injection | partly: SQL, command, XSS, path | covered | Added: LDAP, XPath, NoSQL, template and expression injection (1.2.4, 1.2.6, 1.2.7, 1.3.7), names taken from input (reflection; 1.3.2), header and redirect line breaks (1.2.1) |
+| A06:2025 | Insecure Design | missing | not checked | The category is control design, threat models and secure design patterns: it needs the design, not a diff, and Sparkle has no step that asks for a threat model. Two of its mapped weaknesses a diff does show, so two rows: uploads (CWE-434; 5.2.1, 5.2.2, 5.3.1) and abuse of costly functions (CWE-799; 2.4.1). Client-side enforcement (CWE-602) is the existing server-side permission row |
+| A07:2025 | Authentication Failures | partly: libraries, sessions, hard-coded secrets | partly covered | Added: attempt limits (6.3.1), no account enumeration (6.3.8), new session on login and server-side logout (7.2.4, 7.4.1), signed-token checks (9.1.1, 9.1.2, 9.2.1, 9.2.3), password rules (6.2.1, 6.2.4). Whether MFA is offered and how recovery works are product decisions. API2 by `api-security` |
+| A08:2025 | Software or Data Integrity Failures | missing | covered | Added: unsafe deserialization (1.5.2), verified downloads and updates (`Sparkle`), integrity attributes on third-party scripts (3.6.1), mass assignment (15.3.3; API3 by `api-security`) |
+| A09:2025 | Security Logging & Alerting Failures | partly: no sensitive data in logs | partly covered | Added: security events logged (16.3.1-16.3.3), log injection (16.4.1). Logger mechanics: `observability`. Alert thresholds, retention, tamper protection, playbooks: operations, not diff |
+| A10:2025 | Mishandling of Exceptional Conditions | partly: error messages; the rest is `fault-tolerance` | covered | Added: security checks fail closed (16.5.3), multi-step writes are one transaction (2.3.3). Caught, handled and swallowed errors: `fault-tolerance` |
+
+**What changed in the files.** `context/lenses/code-security.md` has a "Standards" paragraph in its
+header naming the Top 10:2025, its link and the check date beside ASVS 5.0.0; a `### 7.` section
+of 36 checklist rows in the existing `□ ... [tag]` format; and an `## OWASP Top 10:2025` table at
+the end of the checklist holding the mapping above (ID linked to the official page, verdict, the
+rows that check it, and what is owned elsewhere or not checkable). A tag that opens with a Top 10
+id (`[A05:2025; 1.2.6 L2]`) names the category and the ASVS requirement with its level; every ASVS
+number was read from the text at the `v5.0.0_release` tag, level included, and a row ASVS has no
+match for says `Sparkle`. `context/quality-registry.yaml`'s `code-security` `default_standard`
+now ends "; and OWASP Top 10:2025", and the pinned-standards comment lists the edition with its
+link. `quality-registry-check.sh` passes (53 dimensions). The Top 10 is a second named standard:
+ASVS stays the pinned one that sets the level.
+
+Further calls:
+
+- **Verdicts are three: covered, partly covered, not checked. My call; flagged.** "Covered"
+  counts the lens together with the lenses and dimensions that own the rest (A10 with
+  `fault-tolerance`), and says so in the last column; "partly covered" is used only where a part
+  is really left out (A03, A07, A09).
+- **A06 is "not checked" yet has two rows. My call; flagged.** The verdict is for the category
+  itself, which a diff cannot show. The two rows are mapped weaknesses that are concrete, so
+  dropping them would leave a known gap in its CWE list.
+- **CORS is tagged A01 and A02 on one row.** Both category pages list it (A01 in its description,
+  A02 through CWE-942).
+- **Rows in the existing sections were not retagged.** §§ 1-6 keep their ASVS-only tags; the
+  table's "Checked by" column names them. Only the dependency-audit line gained `A03:2025`.
+- **No new report line.** A finding quotes the Top 10 id in its text; the report template, the
+  `Lens results:` value and `standards-report-check.sh` are unchanged.
+
+**Marc chose 2026-11-08: no threat-model step.** No step in Sparkle asks for a threat model, and
+none is added: A06 stays "not checked", with its reason in the table. A step that asks every
+security-relevant task for a threat model adds a question a human has to answer well, and
+Sparkle favours less surface. The two options set aside were abuse-case acceptance criteria
+written by the spec writer, and a short threat model written by `/sparkle:design`'s
+architecture agent. Reopen if a project needs either.
+
+**Tested.** `tests/quality/web-top10-rows.test.sh`: the five-cell shape; for each of the ten, its
+row, its link to its own category page, every cell filled, a verdict from the set; every `API`
+row, lens id and script a row names exists; each category is tagged on a § 7 row or, when not
+checked, gives a reason; every § 7 row ends in a tag naming a Top 10 id and an ASVS requirement
+with level or `Sparkle`; the original ASVS rows remain; the header and the registry name the
+edition. Eleven controls break a copy of the lens and prove each check fails.
+`tests/mutants/web-top10.tsv` breaks the lens and the registry in 13 places. The tag half of a
+category's check has a control but no mutant row: each category has two or more tagged rows, so
+no single edit can untag one.
