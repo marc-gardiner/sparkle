@@ -1,0 +1,12 @@
+# Sealed lines that context/verify/web-vitals.js returned, run under a mocked browser on
+# 2026-11-08 (docs/quality-programme-design.md § 69): no live page. The test builds walker files
+# from them. One per line: <name> <line>.
+lcp-unsupported sparkle-web-vitals/1 doc=1762600200000.000 lcp=unsupported cls=0.0000 inp=none interactions=0 seal=8ce51e51
+all-unsupported sparkle-web-vitals/1 doc=1762600201000.000 lcp=unsupported cls=unsupported inp=unsupported interactions=0 seal=36321ab2
+no-lcp-no-inp sparkle-web-vitals/1 doc=1762600202000.000 lcp=none cls=0.0000 inp=none interactions=0 seal=7fbb8d0a
+hidden sparkle-web-vitals/1 doc=1762600031000.750 lcp=hidden cls=0.0000 inp=96 interactions=1 seal=a68bcb6c
+good-a sparkle-web-vitals/1 doc=1762600100000.000 lcp=1200 cls=0.0040 inp=48 interactions=1 seal=19d950f9
+good-b sparkle-web-vitals/1 doc=1762600104000.000 lcp=1100 cls=0.0000 inp=200 interactions=1 seal=43ab1446
+poor-m sparkle-web-vitals/1 doc=1762600020000.500 lcp=3200 cls=0.1200 inp=240 interactions=1 seal=0024d828
+arrival sparkle-web-vitals/1 doc=1762600000000.125 lcp=800 cls=0.0000 inp=none interactions=0 seal=cd942aa4
+leave sparkle-web-vitals/1 doc=1762600000000.125 lcp=1840 cls=0.0300 inp=120 interactions=2 seal=fa98e91f

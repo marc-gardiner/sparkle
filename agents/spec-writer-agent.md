@@ -342,9 +342,9 @@ A project's `quality.md` turns a dimension on; this is where that bites
 - **UI work while `latency` is `enforce` or `advise`:** one `AC-PERF` block for `latency`
   with a Core Web Vitals budget. Name the standard's bands, not numbers: "LCP, INP and CLS are
   in the 'good' band at the 75th percentile ([web.dev](https://web.dev/articles/vitals))".
-  `latency` has no checker yet, so `**Verified by**` says it is not measured until
-  `/sparkle:verify`'s E2E walk reads Core Web Vitals (ROADMAP.md Phase 87, Wave 4). Write no
-  `AC-PERF` block while `latency` is `off`.
+  `**Verified by**: scripts/web-vitals.sh, over /sparkle:verify's browser walk` (it reads the
+  Core Web Vitals the E2E walker records on each page; `docs/quality-programme-design.md` § 69).
+  Write no `AC-PERF` block while `latency` is `off`.
 
 ```markdown
 #### AC-VERIFY-2: The settings page holds to the accessibility standard

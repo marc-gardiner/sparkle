@@ -172,12 +172,12 @@ t "latency off (the default) is skipped, and the command is not run"
   expect_out "latency: skipped — latency is off in quality.md"
   [ ! -e "$L/ran.flag" ] && _ok || _no "the command ran"
 
-t "a UI-only phase is skipped: Core Web Vitals are measured in Wave 4"
+t "a UI-only phase is pending: its Core Web Vitals are read from /sparkle:verify's walk (§ 69)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf 'export const A = 1\n' > "$L/page.tsx"
   run_la
   expect_exit 0
-  expect_out "latency: skipped — a UI file changed (page.tsx) and no API surface did: a UI's latency is Core Web Vitals, measured in Wave 4"
+  expect_out "latency: pending — a UI file changed (page.tsx) and no API surface did: its Core Web Vitals are read from /sparkle:verify's browser walk (scripts/web-vitals.sh)"
 
 t "a phase with no API surface and no UI file is skipped"
   mk_q "$Q_ON"; API=no mk_l "10"
@@ -273,12 +273,13 @@ t "--standard prints the file's standard, else the registry's"
   run_cmd bash "$TOPO" --standard latency
   expect_out "Apdex Technical Specification 1.1 (service, T=300ms)"
 
-t "propose: an API proposes latency; a UI alone lists it as staying off"
+t "propose: an API proposes latency, and so does a UI alone: the walk reads its Core Web Vitals (§ 69)"
   run_cmd bash "$TOPO" --propose api
   expect_out "  - id: latency"
   run_cmd bash "$TOPO" --propose ui
+  expect_out "  - id: latency"
+  run_cmd bash "$TOPO" --propose llm
   expect_no_out "  - id: latency"
-  expect_out "#   latency"
 
 # ---------------------------------------------------------------------------
 # --read: the record the Step 7 run kept
@@ -344,11 +345,11 @@ t "evidence: no Step 7 run is not covered, never a pass"
   run_qe
   expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
 
-t "evidence: a UI-only phase reads skipped, so it does not make the API reading stale"
+t "evidence: a UI-only phase reads pending, for /sparkle:verify's walk to fill (§ 69)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf '<p>hi</p>\n' > "$L/index.html"
   run_qe
-  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — a UI file changed (index.html) and no API surface did: a UI's latency is Core Web Vitals, measured in Wave 4"
+  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | pending"
 
 t "evidence: a dropped verifier step reads skipped"
   VLINE='- verifier: skipped — docs only' mk_l "10"

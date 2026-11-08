@@ -94,6 +94,12 @@ short record of how the task went, built from the logs and numbers that already 
 `e2e.md` and `entry-point.md` load it after their report is committed. A run that ends `FAIL` does not write it; the task is going
 back to build.
 
+The capture also fills latency's UI half. A browser walk reads each page's Core Web Vitals
+(LCP, INP, CLS) through a fixed snippet, `context/verify/web-vitals.js`; `scripts/web-vitals.sh`
+judges them at the 75th percentile against web.dev's "good" thresholds, the report shows its
+lines, and the capture writes them onto the task's `pending` latency evidence lines
+(`docs/quality-programme-design.md` § 69).
+
 ## Usage
 
 ```

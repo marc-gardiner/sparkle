@@ -47,6 +47,7 @@ The orchestrator provides:
 4. **`product.md` content** — for persona pain-point context when judging confidence on UX findings
 5. **Run metadata** — `run_id`, journey id, task id (if applicable), feature id (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections walked
 6. **Output paths** — where to write the report, where artifacts live
+7. **Core Web Vitals lines** — what `scripts/web-vitals.sh` printed over the run's walker files, every line starting `web-vitals:` (the orchestrator ran it; `docs/quality-programme-design.md` § 69)
 
 ## Workflow
 
@@ -159,6 +160,7 @@ Write `.sparkle/e2e/e2e-<slug>.md` (task-scoped) or `.sparkle/e2e/e2e-<journey-i
 - A **WCAG** line on each `class: accessibility` finding, from its `axe_tags` (or, if missing, the `tags` of its `axe_violation` evidence), written exactly as `${CLAUDE_PLUGIN_ROOT}/context/wcag-criteria.md` says. Never name a criterion that table does not give you. A merged finding lists every criterion its occurrences carry.
 - **Journey Coverage** by section — checklist style, per-step PASS/FAIL with finding IDs linked
 - **UX Pattern Conformance** table from Step 6
+- **Core Web Vitals** — the `web-vitals:` lines from input 7, pasted exactly as given, in a code block. Do not round, restate, judge or reorder them, and do not compute anything from the walkers' `web_vitals` arrays yourself. They are a quality reading (latency's UI half), not findings: they raise no finding and never change the result in Step 9. A `not covered — <why>` line is pasted the same way.
 - **Next Action** — branch on whether Blocker count is 0:
   - Blocker > 0: instruct user to feed the report to `/sparkle:build <slug>`. Do NOT direct them to E2E spec generation.
   - Blocker == 0: confirm PASS, point at the E2E spec path the spec writer will produce.
