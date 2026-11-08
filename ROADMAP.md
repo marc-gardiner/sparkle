@@ -3496,9 +3496,6 @@ out at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` se
 
 Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` cadence, shipped in 19.26.0: docs/quality-programme-design.md § 59.)
 
-- [ ] **The AI-specific family (9): the fixture agent app.** `benchmark/fixtures/agent-app/`: Python
-      LangGraph, two nodes, `InMemorySaver`, one `interrupt()` before a side-effecting tool, a fake
-      model, no network (§ 62; § Dropped records why it is a test subject, not Sparkle's engine).
 - [ ] **The AI-specific family (9): what waits on the eval runner.** `model-cost-drift`: how many of
       two bounds are breached (the pass rate falls by more than 0.05; tokens per case grow by more
       than 20%) against a stored reading 7 or more days old; build after the eval runner has run on a

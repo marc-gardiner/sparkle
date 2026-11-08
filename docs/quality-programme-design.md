@@ -82,6 +82,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
 | 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
 | 64 | The eval runner (Wave 4, 2026-11-08, 19.27.0) | `scripts/eval-run.sh` runs the one eval command `technology.md` § Evals declares, at Step 7 on an LLM phase, and reads its `pass|fail <case-id> [<tag>...] [<key>=<value>...]` lines; output-accuracy-evals reads the pass ratio and grounding (now `tier0`, `scripts/lib/eval-grounding.sh`) the ratio of the cases tagged `grounding`, both target 0.9, per-phase, off by default; a malformed line, no lines, no command, the timeout or a non-zero exit with no lines is `not covered` (§ 64) |
+| 65 | The fixture agent app (Wave 4, 2026-11-08, 19.27.0) | `benchmark/fixtures/agent-app/`: a two-node LangGraph agent with one `interrupt()` before its side-effecting tool, a fake model and no network; an eval command over ten recorded cases that reads 0.9 (and a variant that prints a malformed line); two one-defect variants for the `llm-security` lens (LLM06, LLM10). Sparkle's tests and CI never install langgraph (§ 65) |
 
 ---
 
@@ -5236,3 +5237,48 @@ is a stub that prints lines: no model and no network. `tests/mutants/eval-runner
 check. `tests/mutants/latency-budget.tsv` and `tests/mutants/diff-coverage.tsv` each had one row
 whose text moved with the evidence script's new `case`; both now break the same call on its new
 line.
+## 65. The fixture agent app (Phase 87 Wave 4, 2026-11-08, 19.27.0)
+
+**The item.** § 62's "fixture agent app", which Marc chose on 2026-11-08 ("Marc chose 2026-11-08:
+all nine"; decision 7: Python LangGraph, two nodes, `InMemorySaver`, one `interrupt()`, a fake
+model). Built as written, in `benchmark/fixtures/agent-app/` beside Hello World. It is a test
+subject for the family-9 and `llm-security` checks, never Sparkle's engine.
+
+**What it is.** `agent.py`: `draft` (retrieves a line from a three-file corpus; a fake chat model
+writes the reply) and `approve` (`interrupt()` before `send_reply`), compiled with `InMemorySaver`,
+run with a `thread_id` and a `recursion_limit` of 10, resumed with `Command(resume="yes")`. APIs
+checked against the docs on 2026-11-08:
+[interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts),
+[persistence](https://docs.langchain.com/oss/python/langgraph/persistence),
+[recursion_limit](https://docs.langchain.com/oss/python/langgraph/graph-api) (a top-level config
+key, not under `configurable`). `requirements.txt` pins `langgraph==1.2.20`, the version installed
+and run by hand once.
+
+**The eval command, and the line format it prints.** `python eval.py` over ten recorded cases
+(`cases.json`), no langgraph import. Lines: `pass|fail <case-id> [<tag>...] tokens=<n>`, as § 62
+fixes it; each tag its own word, none when a case has none, `tokens=<n>` the last word; `tokens=` always printed by the
+fixture. Nine pass and `built-to-fail` is recorded wrong on purpose: 0.9. Five cases carry
+`grounding`, and `refund-time` also `unsafe-output` (two tags on one line); `invented-entity` passes only on "not in the sources". `--malformed` changes the last
+verdict to `ok`. `scripts/eval-run.sh` (another builder) must read this and nothing wider; the
+README of the fixture holds the same text.
+
+**Dependency rule. Marc's call, kept.** Sparkle's tests and CI install only pytest. The eval runs
+from recorded answers; the pytest cases that import langgraph use `pytest.importorskip`; the eval
+cases run without it (`tests/python/test_agent_app_fixture.py`).
+
+**Calls made.**
+
+- **Two variants are full copies of `agent.py`, not patches. My call; flagged.** A lens test needs
+  a file it can be handed, and `llm-surface.sh` needs the langgraph import in it. A copy shows its
+  one defect in a plain diff; the cost is that a change to `agent.py` must be repeated.
+  `no_interrupt.py` (LLM06) removes `interrupt()`; `no_recursion_limit.py` (LLM10) sets no limit.
+- **A "no" loops back to `draft`. My call; flagged.** Two nodes with no loop give a recursion limit
+  nothing to bound, and LLM10 would be untestable.
+- **The recorded answers come from the fake model.** `test_recorded_answers_match_the_fake_model...`
+  (skipped without langgraph) fails if the model and the record drift apart; the failing case is
+  the one exception.
+- **Not built:** the `fairness-transparency` stub and `model-cost-drift` readings from § 62's table;
+  they wait on their own items.
+
+**Checked.** `scripts/llm-surface.sh` says yes on `agent.py` and on both variants (sdk-import on
+`from langgraph`). `tests/mutants/agent-fixture.tsv` breaks eight parts of the eval command.
