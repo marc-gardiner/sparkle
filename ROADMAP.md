@@ -3467,11 +3467,6 @@ Precondition: Wave 2.
       (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
       dimension's checker today; the trend adds its own. A nightly reading has a home since
       19.23.0 (§ 46), the `sparkle-readings` branch.
-- [ ] **Scout's G16 still reads `quality.md` from the working tree.** `scripts/scout-graph-check.sh`
-      G16 checks `<root>/.sparkle/quality.md`, so a task branch that switches a dimension off in
-      its own copy is checked against that copy. Same hole as the budget, another file
-      (`docs/quality-programme-design.md` § 39 "Not fixed here"); read it from `origin/HEAD` the
-      same way (Marc, 2026-11-07).
 - [ ] **The evidence line names the ecosystems a full read covered.** A partial read already
       names each ecosystem read and not read; a full read's line is the bare count, because
       `scripts/quality-evidence.sh` reads a count line only in its exact form (§ 43). Let it read
