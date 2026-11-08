@@ -75,6 +75,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 55 | The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0) | `scripts/rules-index.sh` writes a `Freshness:` line under `Generated:`: the hashes of every rule file it read, of its own scripts and of the index's text. `scripts/agent-rules-select.sh` and `rules-index.sh --check` recompute them instead of rebuilding the index; no line, a malformed one or any difference is stale (exit 1). The preflight's freshness check uses `--check` instead of file times (§ 55) |
 | 56 | Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ 56) |
 | 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
+| 58 | Repairing a failing pull-request check, capped at three (Phase 93, Marc chose 2026-11-08, 19.26.0) | `go` offers `/sparkle:task <slug> --ci-repair` on `checks: failing:`; `context/ci-repair.md` is Step 7's fix loop reading the failing log; `scripts/ci-repair-gate.sh` holds the cap in git (a `Sparkle-CI-Repair:` trailer per attempt), recognises outside-repo failures, and checks the commit is a plain push |
 
 ---
 
@@ -4326,3 +4327,115 @@ dispatch, `:altered`, `rules=none` with and without a rule selected, no field, a
 stale index, no rules at all, the last dispatch, a repair, no TDD or standards dispatch, an
 earlier phase's dispatch, the no-spec path, the real hook fed the real selector, no override).
 `tests/mutants/rules-delivered.tsv` breaks each rule.
+
+## 58. Repairing a failing pull-request check, capped at three (ROADMAP.md Phase 93, 2026-11-08, 19.26.0)
+
+ROADMAP.md Phase 93 had one fact built: `scripts/scout-ready.sh --checks` puts what an in-progress
+task's open pull request's checks say in column 11, and `commands/go.md` prints it as `checks:
+<value>`. What was left was the repair. After this section `go` offers one when the value is
+`failing:`, and the repair is Step 7's fix loop reading a failing CI log instead of a failing
+test run. Built in 19.26.0 as `context/ci-repair.md`, `scripts/ci-repair-gate.sh`, a third
+ceiling in `scripts/investigation-guard.sh` I9, and a `--ci-repair` flag on `/sparkle:task`.
+
+Marc chose 2026-11-08:
+
+- **D1: the repair re-enters Step 7's existing fix loop.** The same Iron Law discipline
+  (`context/iron-law.md`), the same `scripts/investigation-guard.sh` and its I9 fix ceiling, with
+  the failing check's name and its log as the failure to investigate. No new step.
+- **D2: CI attempts are not counted against a budget yet**, because Phase 43 (the spend circuit
+  breaker) is not built. ROADMAP.md Phase 43 now says repair attempts go in the same ledger when
+  it is.
+- **The cap is three attempts per pull request, root cause recorded first each time.**
+
+**The constraint held:** no new command, no new agent, no watcher, no polling. One run is: ask
+the gate, investigate, fix, prove locally, commit, ask the gate again, push, stop. The human runs
+`go` later and sees the new `checks:` value; a failure again is the next attempt.
+
+**Where the repair is entered.** **My call; flagged.** `go` prints `repair: /sparkle:task <slug>
+--ci-repair` under a `checks: failing: ...` line and runs it only on a yes; it runs neither the
+gate nor `gh` for this itself (it is a query). The flag is on `/sparkle:task`, for a task that keeps
+`spec` as well as one that drops it. The alternative, `/sparkle:build <slug> --ci-repair` for spec
+tasks, would have two entries to keep in step, and `/sparkle:build` is built around a phase gate
+that a finished task has no phase left to pass; teaching it to skip the gate is more change than
+one flag that diverts `task`'s Step 1 to the shared procedure. The cost is that a spec task is
+repaired through a command whose description says spec tasks go elsewhere; `commands/task.md` Step
+1 says the flag works for both.
+
+**Where the count lives.** **My call; flagged.** Git, as a commit trailer: the count has to be
+readable from git or the pull request, and the fix-loop logs under `.sparkle/.test-logs/` are a
+local cache that a fresh clone or another worktree starts empty. Each repair commit ends
+`Sparkle-CI-Repair: attempt <n> of 3 (<check names>)`; the count is the commits in
+`<base>..<branch>` carrying one (`ci-repair-gate.sh`, `trailers_in`). The gate refuses the fourth
+before it asks GitHub anything, so the refusal needs no network. The cap is a script and not an
+instruction. `investigation-guard.sh` I9 gets the same ceiling in the logs (`Trigger: CI repair
+...`, 3 fixes) so one run cannot loop past it either, but it only sees logs in its own checkout;
+the trailer is what holds across sessions. **Consequence, named:** an attempt that ends without a
+commit (the agent escalates, the local proof never passes) is not counted, because no trailer
+exists. That is intended: the cap counts pushes to the pull request, which is what costs the human
+a CI run, and the Iron Law's own escalation signals and I8/I9 bound a run that never reaches a
+commit.
+
+**The gate's second half.** **My call; flagged.** `--after <sha-before>` runs between the commit
+and the push and checks three things a script can know about "never force-push, never rewrite the
+pull request's history": the old tip is an ancestor of HEAD and HEAD is not it (A1); there is
+exactly one new trailer, numbered one more than before and not over the cap (A2); and
+`origin/<branch>` is an ancestor of HEAD, so a plain `git push` works (A3). The condition judged by
+the model, not the script, is **"the fix would need a destructive step"** (deleting data, history
+or a branch, migrating a datastore, changing a secret or a permission, editing files outside the
+repository). `context/ci-repair.md` tells the session to stop before acting and hand it to the
+human; no script can read a fix's intent, and a guard on tool calls belongs with Phase 43's hooks.
+
+**How "outside the repo" is recognised.** **My call; flagged.** Deterministically, per failing
+check, in this order:
+
+1. its link is not a GitHub Actions run of this repository (an external service's status, or
+   another repository's run);
+2. its failed log (`gh run view <run> --log-failed`, last 2000 lines) says one of a short list of
+   runner, network or credential failures (`OUTSIDE_RE` in the script: runner shutdown, no space
+   left, could not resolve host, `Resource not accessible by integration`, `Bad credentials`,
+   `Input required and not supplied`, a 5xx);
+3. its log names no file the repository tracks. This is deliberately conservative: a failing check
+   whose log says only `Error: Process completed with exit code 1.` is blocked, because nothing
+   shows the repository caused it. The cost is a blocked repair on a terse log, which the human
+   reads on GitHub; the other error, editing code for an outage, is the one this item exists to
+   prevent. A runner path such as `/home/runner/work/r/r/src/a.ts` matches by its tail.
+
+A pull request whose failing checks are mixed is repaired for the repairable ones and reports the
+rest as `outside:`; it blocks only when none is repairable. A signature list will miss an outage
+it does not name, and the missing-file test is what catches many of those.
+
+**Failed before the pull request existed.** **My call; flagged.** Read as: the check's workflow
+also failed on its latest run on the base branch (`gh run list --branch <base> --workflow <name>
+--limit 1`). That is `red-on-base`, a block. If that one call cannot be read, the repair goes ahead
+with a `note:` line saying it was not checked: it refines a block, so an unreadable answer does not
+stop the repair, where an unreadable *checks* answer (gh missing, not logged in) is exit 2 and does.
+A local HEAD that is not the pull request's head is `stale`, because the log would be of another
+commit. A cancelled-only run is exit 3, `NOTHING-TO-REPAIR`: only a re-run clears it.
+
+**What the repair does not run.** **My call; flagged.** Step 7's fix loop, the affected-test run
+(7.0) and the agent's own `Reproduction:` command. The standards and adversarial steps are not
+re-run on a repair commit, and `context/ci-repair.md` tells the session to say so in its report.
+The pull request's own CI is the verifier of a CI repair, and the human's review stands after it.
+If a repair turns out to carry real new behaviour, the next step is a task, not another attempt.
+
+**Out of scope, written down** (and in `context/ci-repair.md`): merge-conflict repair; any
+autonomous polling or watching; a check that failed before the pull request existed.
+
+**The gh facts leaned on**, from the manual pages fetched 2026-11-08:
+[`gh pr checks`](https://cli.github.com/manual/gh_pr_checks) (`--json` fields `bucket`, `link`,
+`name`, `workflow`, among others),
+[`gh run view`](https://cli.github.com/manual/gh_run_view) (`--log-failed`: "View the log for any
+failed steps in a run or specific job"; some lines may appear under `UNKNOWN STEP`),
+[`gh run list`](https://cli.github.com/manual/gh_run_list) (`--branch`, `--workflow`, `--limit`,
+`--json conclusion`).
+
+**Tested**: `tests/scripts/ci-repair-gate.test.sh` (a stub `gh` first on PATH, proved to be the one
+that runs: the cap at 2 and 3 used, a prose mention that is not a trailer, external and
+other-repository checks, runner and credential signatures, a log naming no tracked file, a runner
+path matched by its tail, a mixed set, one run fetched once, red-on-base, no log, no PR, a merged
+PR, a stale head, nothing failed, cancelled, gh not logged in, no override flag, and the `--after`
+checks A1-A3 with their controls); the I9 CI repair cases in
+`tests/scripts/investigation-guard.test.sh`; `tests/context/ci-repair-wiring.test.sh` (go offers the
+repair on `failing:` only and runs nothing; `task --ci-repair` diverts to the one procedure; the
+procedure's steps, blocks and out-of-scope list). `tests/mutants/ci-repair.tsv` breaks each.
+`scripts/hello-world-check.sh` was not run: it drives a real `claude` session.

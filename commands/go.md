@@ -70,6 +70,19 @@ not restate them, so they cannot drift apart.
    request) shows nothing. It is a fact for the human, not a step: it does not change
    which command runs, and `go` never says checks pass from anything but that column.
 
+   **When the value starts `failing:`, offer the repair, and run it only on a yes.** Print, under
+   the `checks:` line:
+
+   ```
+   repair: /sparkle:task <slug> --ci-repair   (up to 3 attempts; context/ci-repair.md)
+   ```
+
+   The command is the same for a task that keeps `spec` and one that drops it. `go` does not run the
+   gate or fetch a log itself: it is a query, and `scripts/ci-repair-gate.sh` is the repair's first
+   step, where its answer (a block, or nothing to repair) is read. Only a `failing:` value gets the
+   offer: `pending` is waiting, not failing, and `unknown` is not claimed. Do not poll: the human
+   runs `go` again after the push.
+
    The twelfth column (filled because of `--outcomes`, git only, judged against the UTC date
    passed) is what git recorded after a closed task merged, from `scripts/outcome-git.sh`:
    `reverted — …`, `refixed — …`, `reverted,refixed — …`, `clean — …`, `open — …`,
