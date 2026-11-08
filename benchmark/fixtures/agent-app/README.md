@@ -27,7 +27,7 @@ one (`built-to-fail`) is recorded wrong on purpose, so the reading is **0.9**. F
 tagged `grounding`, and `refund-time` also carries `unsafe-output` (§ 62's AITG-APP-05/APP-12 name), so a line can hold two tags; `invented-entity` asks about a tier that is not in the corpus and passes only
 on "not in the sources".
 
-**Line format printed** (one per case; the eval runner (Wave 4) must read exactly this):
+**Line format printed** (one per case; the eval runner, `scripts/eval-run.sh`, reads exactly this):
 
 ```
 pass|fail <case-id> [<tag>...] tokens=<n>

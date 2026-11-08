@@ -144,11 +144,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [19.27.0] - 2026-11-08
 
-A project with a model call can now hold its model's answers to its own eval suite. It declares
-one eval command in `technology.md` § Evals that prints a `pass` or `fail` line per case; each
-LLM phase runs it at Step 7, and `output-accuracy-evals` and `grounding` read the pass ratio of
-all cases and of the cases tagged `grounding`, target 0.9. Both stay off until the project opts
-in, because a run calls the model and needs its API key. Design record § 64.
+Five pieces of work in one release, all from ROADMAP.md Phase 87 Wave 4. A project with a model
+call can now hold its model's answers to its own eval suite: it declares one eval command in
+`technology.md` § Evals, each LLM phase runs it at Step 7, and `output-accuracy-evals` and
+`grounding` read the pass ratio, target 0.9; both stay off until the project opts in, because a run
+calls the model and needs its API key. A small LangGraph fixture agent app gives those checks
+something to test against. A Bun project's licences are now read, from a CycloneDX SBOM cdxgen
+builds straight from `bun.lock`. And the two security lenses name two more OWASP lists:
+`llm-security` checks an agent's code against the Top 10 for Agentic Applications (2026), and
+`code-security` checks the web Top 10:2025 beside ASVS 5.0.0. Design record §§ 64-68.
 
 ### Added
 
@@ -170,6 +174,42 @@ in, because a run calls the model and needs its API key. Design record § 64.
 - `tests/scripts/eval-run.test.sh` (its eval command is a stub that prints lines: no model, no
   network) and `tests/mutants/eval-runner.tsv`.
 
+- **The fixture agent app.** `benchmark/fixtures/agent-app/`: Python LangGraph, `draft` and `approve` nodes, `InMemorySaver`, one `interrupt()` before the side-effecting `send_reply`, a fake chat model, no network. `eval.py` prints `pass|fail <case-id> [tags] tokens=<n>` over ten recorded cases (one built to fail, reading 0.9, five tagged `grounding`) without importing langgraph; `--malformed` prints one broken line. Two variants, `variants/no_interrupt.py` (LLM06) and `variants/no_recursion_limit.py` (LLM10), carry one defect each for lens tests. `llm-surface.sh` says yes on all three. `tests/python/test_agent_app_fixture.py` runs the eval tests without langgraph and skips the graph tests when it is missing; `tests/mutants/agent-fixture.tsv`. ROADMAP.md Phase 87 Wave 4. docs/quality-programme-design.md § 65.
+
+- **cdxgen reads `bun.lock`.** `context/ignite/sbom-init.md`'s Bun row now has a tool: `@cyclonedx/cdxgen`
+  pinned at 12.9.1, run through `npx` as `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o sbom.cdx.json .`
+  (it needs the network for licences; without them every component reads "no licence data"). A
+  spike on a Bun project found every package in `bun.lock`, nested ones included, at its locked
+  version, with a purl and an SPDX licence, valid against CycloneDX 1.6, and still correct when only
+  `bun.lock` is edited. `docs/quality-programme-design.md` § 66 has the commands and results and reverses
+  § 40 D2 and § 43 D2. A new row, `bun-lockb`, keeps the binary lockfile not covered.
+  `tests/fixtures/bun-cdxgen/` is a recorded run; no test runs cdxgen. `tests/mutants/bun-cdxgen.tsv`.
+  ROADMAP.md Phase 87, Wave 4.
+
+- **Seven agentic rows in the `llm-security` checklist.** `context/api-llm-requirements.md` gains
+  `ASI03:2026` (Identity and Privilege Abuse), `ASI05` (Unexpected Code Execution), `ASI06` (Memory
+  and Context Poisoning), `ASI07` (Insecure Inter-Agent Communication), `ASI08` (Cascading
+  Failures), `ASI09` (Human-Agent Trust Exploitation) and `ASI10` (Rogue Agents), in the same five
+  columns as the LLM rows, each linked to the document and each with a Blocker condition. The ids
+  and names are copied from the OWASP PDF (version 2026, December 2025), which was read in full; a
+  list under the table says which rows check each of the ten risks. A finding cites the row's id
+  (`ASI07:2026`). Rows the diff does not touch are `n/a`, as before.
+- **A test and ten mutant breaks for the rows.** `tests/quality/llm-agentic-rows.test.sh` pins the
+  five-cell shape, each new row and its link, the citations in the sharpened rows, the "checked by"
+  list, the pinned-standard paragraph, the lens and the registry, with seven controls that each fail
+  on a broken copy. `tests/mutants/llm-agentic-rows.tsv`.
+
+- **The OWASP Top 10:2025 in `code-security`** (`context/lenses/code-security.md`). A second
+  named standard beside ASVS 5.0.0, which stays pinned. A new `### 7.` holds 36 rows, each tagged
+  with its Top 10 id and its ASVS 5.0.0 requirement and level (`[A05:2025; 1.2.6 L2]`), or
+  `Sparkle` where ASVS has no match. A table at the end maps all ten categories: a verdict, the
+  rows that check it, and what is owned by another lens or dimension (`api-security`,
+  `observability`, `fault-tolerance`, `supply-chain`, `scripts/dependency-audit.sh`) or cannot be
+  read from a diff. A06 Insecure Design is stated as not checked, with the reason.
+- `tests/quality/web-top10-rows.test.sh`: each category has its row, linked to its official page,
+  with every cell filled and a verdict from the set; every lens, API row and script a row names
+  exists; every § 7 row cites a source. `tests/mutants/web-top10.tsv` breaks each of those.
+
 ### Changed
 
 - **`output-accuracy-evals`** gets its checker (`scripts/eval-run.sh`), a pinned standard (the
@@ -187,54 +227,10 @@ in, because a run calls the model and needs its API key. Design record § 64.
   `context/task-quality-steps.md`, `docs/technical-guide.md` and `CLAUDE.md` name Step 7.4e.
   Two mutant rows (`tests/mutants/latency-budget.tsv`, `tests/mutants/diff-coverage.tsv`) follow
   the evidence script's reading calls to their new lines.
-Sparkle now has a small fixture agent app to test the AI-specific quality dimensions against: a two-node LangGraph agent with a human-approval pause, a fake model and an eval command whose reading is a known 0.9. It is a test subject only; nothing in a project changes.
-
-### Added
-
-- **The fixture agent app.** `benchmark/fixtures/agent-app/`: Python LangGraph, `draft` and `approve` nodes, `InMemorySaver`, one `interrupt()` before the side-effecting `send_reply`, a fake chat model, no network. `eval.py` prints `pass|fail <case-id> [tags] tokens=<n>` over ten recorded cases (one built to fail, reading 0.9, five tagged `grounding`) without importing langgraph; `--malformed` prints one broken line. Two variants, `variants/no_interrupt.py` (LLM06) and `variants/no_recursion_limit.py` (LLM10), carry one defect each for lens tests. `llm-surface.sh` says yes on all three. `tests/python/test_agent_app_fixture.py` runs the eval tests without langgraph and skips the graph tests when it is missing; `tests/mutants/agent-fixture.tsv`. ROADMAP.md Phase 87 Wave 4. docs/quality-programme-design.md § 65.
-A Bun project's licences are now read. cdxgen builds a CycloneDX SBOM straight from `bun.lock`, with
-no install, so licence-compliance no longer reads `not covered` for every repo that holds one.
-`bun.lockb`, Bun's old binary lockfile, is still not covered.
-
-### Added
-
-- **cdxgen reads `bun.lock`.** `context/ignite/sbom-init.md`'s Bun row now has a tool: `@cyclonedx/cdxgen`
-  pinned at 12.9.1, run through `npx` as `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o sbom.cdx.json .`
-  (it needs the network for licences; without them every component reads "no licence data"). A
-  spike on a Bun project found every package in `bun.lock`, nested ones included, at its locked
-  version, with a purl and an SPDX licence, valid against CycloneDX 1.6, and still correct when only
-  `bun.lock` is edited. `docs/quality-programme-design.md` § 66 has the commands and results and reverses
-  § 40 D2 and § 43 D2. A new row, `bun-lockb`, keeps the binary lockfile not covered.
-  `tests/fixtures/bun-cdxgen/` is a recorded run; no test runs cdxgen. `tests/mutants/bun-cdxgen.tsv`.
-  ROADMAP.md Phase 87, Wave 4.
-
-### Changed
 
 - **A folder at or below a `bun.lock` gets no Node SBOM.** `npm sbom` reads `node_modules`, and
   stops with `ESBOMPROBLEMS` when there are none, so a Bun repo's Node SBOM could not be built before
   an install. `scripts/licence-scan.sh --sources` and `--needs-sbom` list `build: bun <folder>` for it instead.
-The `llm-security` lens now checks an agent's code against the OWASP Top 10 for Agentic Applications
-(2026) as well as the LLM Top 10 (2025). A phase that gives a model tools, memory or other agents to
-talk to is checked for delegated credentials, sandboxed code, memory writes, agent-to-agent
-messages, planner-to-executor cascades, approval screens built by code, and stop paths. Design
-record § 67.
-
-### Added
-
-- **Seven agentic rows in the `llm-security` checklist.** `context/api-llm-requirements.md` gains
-  `ASI03:2026` (Identity and Privilege Abuse), `ASI05` (Unexpected Code Execution), `ASI06` (Memory
-  and Context Poisoning), `ASI07` (Insecure Inter-Agent Communication), `ASI08` (Cascading
-  Failures), `ASI09` (Human-Agent Trust Exploitation) and `ASI10` (Rogue Agents), in the same five
-  columns as the LLM rows, each linked to the document and each with a Blocker condition. The ids
-  and names are copied from the OWASP PDF (version 2026, December 2025), which was read in full; a
-  list under the table says which rows check each of the ten risks. A finding cites the row's id
-  (`ASI07:2026`). Rows the diff does not touch are `n/a`, as before.
-- **A test and ten mutant breaks for the rows.** `tests/quality/llm-agentic-rows.test.sh` pins the
-  five-cell shape, each new row and its link, the citations in the sharpened rows, the "checked by"
-  list, the pinned-standard paragraph, the lens and the registry, with seven controls that each fail
-  on a broken copy. `tests/mutants/llm-agentic-rows.tsv`.
-
-### Changed
 
 - **Four LLM rows say what the agentic risk adds.** `LLM01` (Agent Goal Hijack, `ASI01`: an agent's
   goal and permitted actions come from code, not from content it reads), `LLM03` (Agentic Supply
@@ -245,27 +241,6 @@ record § 67.
 - **`llm-security`'s registry entry names both standards.** `asks` and `default_standard` in
   `context/quality-registry.yaml` now include the OWASP Top 10 for Agentic Applications 2026; the
   lens's heading and report title say the same. No dimension, checker or target changes.
-The `code-security` lens now checks the OWASP Top 10:2025 as well as ASVS 5.0.0. Every one of the
-ten categories has a verdict in the lens (covered, partly covered, or not checked, with the
-reason), and 36 new checklist rows cover what a diff can show for the ones ASVS-tagged rows had
-missed: object-level access, forgery and CORS, cookie flags and headers, random sources and
-cipher modes, login throttling and token checks, unsafe deserialization and mass assignment,
-security events in logs, and failing closed. Design record § 68.
-
-### Added
-
-- **The OWASP Top 10:2025 in `code-security`** (`context/lenses/code-security.md`). A second
-  named standard beside ASVS 5.0.0, which stays pinned. A new `### 7.` holds 36 rows, each tagged
-  with its Top 10 id and its ASVS 5.0.0 requirement and level (`[A05:2025; 1.2.6 L2]`), or
-  `Sparkle` where ASVS has no match. A table at the end maps all ten categories: a verdict, the
-  rows that check it, and what is owned by another lens or dimension (`api-security`,
-  `observability`, `fault-tolerance`, `supply-chain`, `scripts/dependency-audit.sh`) or cannot be
-  read from a diff. A06 Insecure Design is stated as not checked, with the reason.
-- `tests/quality/web-top10-rows.test.sh`: each category has its row, linked to its official page,
-  with every cell filled and a verdict from the set; every lens, API row and script a row names
-  exists; every § 7 row cites a source. `tests/mutants/web-top10.tsv` breaks each of those.
-
-### Changed
 
 - `context/quality-registry.yaml`: the `code-security` entry's `default_standard` names the
   Top 10:2025 beside ASVS 5.0.0, and the pinned-standards comment lists it with its link.
