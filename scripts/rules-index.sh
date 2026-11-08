@@ -20,19 +20,32 @@
 # (context/agent-rules-loading.md: higher priority wins, then more specific, then
 # more restrictive), so what it needed was the ordered list, not a verdict.
 #
-# Usage: rules-index.sh [sparkle-root]      (default: ./.sparkle)
+# THE FRESHNESS LINE. Under `Generated:` the index carries
+#   Freshness: rules=sha256:<hex> indexer=sha256:<hex> body=sha256:<hex>
+# the hash of every rule file it read, of this indexer's own scripts, and of the index's own
+# text (scripts/lib/rules-freshness.sh says exactly what each covers). A reader proves the index
+# is what this script would write now by recomputing them, in well under a second, instead of
+# rebuilding it (docs/quality-programme-design.md § 55).
+#
+# Usage: rules-index.sh [sparkle-root]           (default: ./.sparkle)
+#        rules-index.sh --check [sparkle-root]   is the index current? writes nothing
 # Exit 0 = index written (rejections and warnings are recorded IN it, not failures
 #          of the build), 2 = usage error, a missing Sparkle root, or a safety-guard
 #          tooling failure — in which case no index is written, because a partial
 #          index that omits an unscanned rule is worse than a stale one.
+# --check: exit 0 = current (`rules-index: current — <index>`), 1 = missing or stale
+#          (`rules-index: stale — <why>; run /sparkle:rules-index`), 2 = usage error, a missing
+#          Sparkle root, or a file that could not be read.
 
 set -o pipefail
 
 PROG=rules-index
 die() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 2; }
 
+CHECK=0
+if [ "${1:-}" = "--check" ]; then CHECK=1; shift; fi
 case "${1:-}" in
-  -*) die "unknown flag '$1' — usage: rules-index.sh [sparkle-root]" ;;
+  -*) die "unknown flag '$1' — usage: rules-index.sh [--check] [sparkle-root]" ;;
 esac
 [ $# -le 1 ] || die "too many arguments (got $#, expected at most 1)"
 
@@ -42,10 +55,30 @@ ROOT="${1:-.sparkle}"
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd) || die "cannot resolve script directory"
 SAFETY="$SCRIPT_DIR/rules-safety-guard.sh"
 [ -f "$SAFETY" ] || die "rules-safety-guard.sh not found beside this script"
+# shellcheck source=lib/rules-freshness.sh
+. "$SCRIPT_DIR/lib/rules-freshness.sh"
 
 RULES_DIR="$ROOT/agent-rules"
 INDEX="$ROOT/agent-rules-index.md"
+
+if [ "$CHECK" = 1 ]; then
+  rules_index_check "$ROOT"
+  case $? in
+    0) echo "$PROG: current — $INDEX"; exit 0 ;;
+    1)
+      if [ "$RULES_INDEX_WHY" = missing ]; then
+        echo "$PROG: stale — $INDEX is missing; run /sparkle:rules-index"
+      else
+        echo "$PROG: stale — $INDEX: $RULES_INDEX_WHY; run /sparkle:rules-index"
+      fi
+      exit 1 ;;
+    *) die "could not hash the rule files or the index under $ROOT" ;;
+  esac
+fi
+
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+TMP=$(mktemp -d) || die "cannot create a temp directory"
+trap 'rm -rf "$TMP"' EXIT
 
 # ---------------------------------------------------------------------------
 # Step 1 — scan
@@ -57,15 +90,17 @@ if [ ! -d "$RULES_DIR" ]; then
     printf 'Generated: %s\n' "$NOW"
     printf 'Indexed: 0 rules (0 human-authored, 0 learned) | Rejected: 0 | Warnings: 0\n\n'
     printf 'No rule files yet. Add `.md` files with frontmatter to `agent-rules/`, then re-run.\n'
-  } > "$INDEX" || die "cannot write $INDEX"
+  } > "$TMP/index.md" || die "cannot write $INDEX"
+  rules_stamp_index "$TMP/index.md" "$(rules_tree_hash "$RULES_DIR")" "$INDEX" || die "cannot hash the index or write $INDEX"
   echo "$PROG: created $RULES_DIR — add your rule files there"
   echo "$PROG: 0 rules indexed, 0 rejected, 0 warnings"
   echo "$PROG: index written to $INDEX"
   exit 0
 fi
 
-TMP=$(mktemp -d) || die "cannot create a temp directory"
-trap 'rm -rf "$TMP"' EXIT
+# The rules= hash is taken before the rules are read, so a rule edited mid-run leaves the
+# index stale, never stamped current over text it did not read.
+RULES_HASH=$(rules_tree_hash "$RULES_DIR") || die "cannot read the rule files under $RULES_DIR to hash them"
 TOKENS="$TMP/tokens.tsv"      # kind \t token \t rule \t priority \t prio-value \t lines
 RULES="$TMP/rules.tsv"        # rule \t display-name \t priority \t lines \t origin
 REJECTS="$TMP/rejects.txt"
@@ -152,7 +187,9 @@ while IFS= read -r f; do
     warn "$rel: priority '$priority' is not one of low|medium|high|critical — indexed as medium"
     priority=medium; pval=300
   fi
-  lines=$(wc -l < "$f" | tr -d ' ')
+  # Lines as awk counts them: a last line with no newline is a line, so the column changes
+  # only when the freshness hash does (scripts/lib/rules-freshness.sh's canonical form).
+  lines=$(awk 'END { print NR }' "$f")
 
   if [ "$(fm_scalar "$fm" auto_generated)" = "true" ]; then
     origin=learned; n_learned=$((n_learned + 1))
@@ -292,7 +329,8 @@ emit_token_table() {   # <kind> <first-column-header>
   else
     printf '_No token is claimed by more than one rule._\n'
   fi
-} > "$INDEX" || die "cannot write $INDEX"
+} > "$TMP/index.md" || die "cannot write $INDEX"
+rules_stamp_index "$TMP/index.md" "$RULES_HASH" "$INDEX" || die "cannot hash the index or write $INDEX"
 
 # ---------------------------------------------------------------------------
 # Summary
