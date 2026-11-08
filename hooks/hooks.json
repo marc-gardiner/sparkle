@@ -13,6 +13,11 @@
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/secrets-scan-guard.sh",
             "description": "Block a git commit/push whose added content matches a known credential shape (defense in depth, not a replacement for GitHub secret scanning)"
+          },
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/learned-rules-guard.sh",
+            "description": "Block a git commit while a learned rule (.sparkle/agent-rules/_learned/) that fails scripts/rules-safety-guard.sh is staged or in the working tree, so an unsafe rule is never committed"
           }
         ]
       }

@@ -1543,6 +1543,7 @@ A **gate script** answers a question with an exit code, never an LLM's opinion. 
 |---|---|---|
 | Before a shell command | `protected-branch-guard.sh` | Blocks a commit on a protected branch, and anything else that lands one there (merge, revert, cherry-pick, `am`, a pull that would merge) |
 | Before a shell command | `secrets-scan-guard.sh` | Blocks a commit or push whose added lines look like a credential |
+| Before a shell command | `learned-rules-guard.sh` | Blocks a commit while a learned rule in `.sparkle/agent-rules/_learned/` fails `rules-safety-guard.sh`, staged or in the working tree. The index rebuild only leaves such a rule out of the index; this stops it being committed |
 | After a subagent runs | `dispatch-record.sh` | Records the dispatch, and which lenses it carried, so `commit-guard.sh` can show each kept quality step's agent ran and the standards agent got every lens. Never blocks |
 | Permission request (reads) | `auto-approve-plugin-reads.sh` | Skips permission prompts for the plugin's own files |
 | Session end | session-end log hook | Writes a transcript log and telemetry, **only** when `SPARKLE_SESSION_LOGS=1` |
