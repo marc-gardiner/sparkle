@@ -7,7 +7,8 @@
 # project-checks, runs what /sparkle:build Step 7 runs: the project's own test, build and lint
 # commands. A dimension set to enforce or advise at a CI cadence is listed in the file as
 # "not covered", with every checker the registry names for it, unless a scheduled file runs it
-# (item 1b; those files are tests/scripts/readings-branch.test.sh's). The header names the source and a hash of the effective topology, and a hash of the rest
+# (item 1b; those files are tests/scripts/readings-branch.test.sh's, apart from flake-detection's
+# runner, scripts/flake-scan.sh, at the end of this file, § 51). The header names the source and a hash of the effective topology, and a hash of the rest
 # of the file, so the validator (--check) can tell a stale file from a hand-edited one.
 #
 # Every case runs against the REAL registry and taxonomy: accessibility (per-pr, two checkers),
@@ -529,3 +530,78 @@ t "check QC9: a verdict job with no pin at all fails"
   in_proj --check
   expect_exit 1
   expect_out "QC9"
+
+# ---------------------------------------------------------------------------
+# The scheduled runner for flake-detection (docs/quality-programme-design.md § 51)
+# ---------------------------------------------------------------------------
+
+NIGHTLY=".github/workflows/sparkle-quality-nightly.yml"
+FLAKE_ADV='  - id: flake-detection
+    mode: advise'
+
+t "scheduled: flake-detection on writes the nightly file, which runs flake-scan.sh then records it"
+  new_proj; mk_quality "$FLAKE_ADV"
+  in_proj --test "npm test"
+  expect_exit 0
+  expect_out "wrote $NIGHTLY (1 reading(s) a run"
+  OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
+  expect_out "#   runs: flake-detection (advise, nightly) with scripts/flake-scan.sh"
+  expect_out $'      - name: scripts/flake-scan.sh\n        working-directory: project\n        run: |\n          bash ../.sparkle-plugin/scripts/flake-scan.sh . > ../flake-scan.out || true\n          cat ../flake-scan.out'
+  expect_out '--run "$RUN_ID" --from ../flake-scan.out flake-detection'
+
+t "scheduled: the nightly file carries no project command, and no OSV-Scanner setup for flake-scan.sh alone"
+  OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
+  expect_no_out "npm test"
+  expect_no_out "setup-go"
+
+t "scheduled: the per-pr file no longer lists flake-detection as not covered"
+  OUTPUT=$(file_text)
+  expect_no_out "not covered: flake-detection"
+
+t "scheduled control: with flake-detection off, no nightly file, and nothing about it anywhere"
+  new_proj
+  in_proj --test "npm test"
+  [ ! -e "$P/$NIGHTLY" ] && _ok || _no "a nightly file was written with nothing on"
+  OUTPUT=$(file_text)
+  expect_no_out "flake-detection"
+
+t "scheduled: --check passes over the generated nightly file that runs flake-scan.sh (QC1, QC11)"
+  new_proj; mk_quality "$FLAKE_ADV"
+  in_proj --test "npm test"
+  in_proj --check
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "scheduled: QC11 still holds with flake-scan.sh in the file: its step edited, hash recomputed, fails"
+  f="$P/$NIGHTLY"
+  sed -i 's|flake-scan.sh . >|flake-scan.sh --timeout 60 . >|' "$f"
+  n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
+  body=$(sed -n "$((n + 1)),\$p" "$f" | tr -d '\r' | sha)
+  sed -i "${n}s/.*/# body-sha256: $body/" "$f"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC11 scheduled"
+  expect_no_out "QC3"
+
+t "scheduled: with supply-chain too, one file runs both scripts and records both, in registry order"
+  new_proj; mk_quality '  - id: supply-chain
+    mode: advise
+  - id: flake-detection
+    mode: advise'
+  in_proj --test "npm test"
+  OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
+  expect_out "bash ../.sparkle-plugin/scripts/dependency-audit.sh . > ../dependency-audit.out || true"
+  expect_out "bash ../.sparkle-plugin/scripts/flake-scan.sh . > ../flake-scan.out || true"
+  expect_out '--from ../dependency-audit.out --from ../flake-scan.out supply-chain flake-detection'
+  in_proj --check
+  expect_exit 0
+
+t "scheduled: QT11 allows enforce on flake-detection once the generated nightly file runs it"
+  new_proj; mk_quality '  - id: flake-detection
+    mode: enforce'
+  OUTPUT=$(cd "$P" && bash "$TOPO_SH" 2>&1); STATUS=$?
+  expect_exit 1
+  expect_out "QT11 scheduled flake-detection"
+  in_proj --test "npm test"
+  OUTPUT=$(cd "$P" && bash "$TOPO_SH" 2>&1); STATUS=$?
+  expect_exit 0

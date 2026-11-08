@@ -307,6 +307,38 @@ over a Node-and-.NET repo looked the same as one over Node alone. Design record 
   joined by `, `, reads `not covered`, never a pass. Six new cases in
   `tests/scripts/licence-scan.test.sh`, and four existing ones now check the exact line;
   `tests/mutants/licence-ecosystems-line.tsv`.
+## [19.27.0] - 2026-11-08
+
+Flake detection has a checker. Turn `flake-detection` on in `quality.md` and the generated
+nightly workflow runs the project's whole test suite 5 times and records how many runs disagreed
+with the rest on the `sparkle-readings` branch, so a suite that passes and fails at random shows
+up as a number instead of a shrug. It says the suite is flaky, not which test. Design record § 51.
+
+### Added
+
+- **`scripts/flake-scan.sh`.** It runs the Full Suite command from `.sparkle/standards.md` §
+  Test Execution Strategy (the command `/sparkle:build` Step 7 runs) 5 times, from the repo root
+  with no input, as one `bash -e` script. Exit code 0 is a pass, any other a fail. The reading is
+  the smaller of the two counts: 5/0 and 0/5 are 0, 4/1 is 1, 3/2 is 2; target 0, lower is
+  better. Five failures read 0, with a line saying the suite is red, not flaky. A run that does
+  not finish within `--timeout` (1800 seconds a run by default) is stopped and the reading is
+  `not covered`, as is a command that exits 126 or 127 (it could not be run), no `standards.md`,
+  or a Full Suite block still at its placeholder. It prints one § 14 evidence line, which
+  `scripts/readings-record.sh` stores unchanged, and never the suite's own output whole.
+- **The nightly workflow runs it.** `scripts/quality-ci.sh`'s `scheduled_runner` table names it
+  for `flake-detection`, so with the dimension on, `sparkle-quality-nightly.yml` gets a
+  `scripts/flake-scan.sh` step and records its line. The command is read from the checkout when
+  the step runs, not written into the file, so `--check`'s QC11 still compares the whole body.
+  The nightly job runs no install step, so a command that needs `npm ci` or the like first fails
+  every run there and reads 0, with the red-suite line saying so (design record § 51, not done).
+
+### Changed
+
+- **The registry's `flake-detection` entry** names `scripts/flake-scan.sh` as its checker, a
+  standard that states the 5 runs and the exit-code rule, and unit `count`, threshold `0`,
+  direction `lower`. It stays `off` by default and `nightly`. `--propose` still does not
+  recommend it: it has no per-phase reading, so it is listed as not yet checkable. QT11 now lets
+  a project enforce it once the generated nightly file runs it.
 
 ## [19.23.0] - 2026-11-07
 
