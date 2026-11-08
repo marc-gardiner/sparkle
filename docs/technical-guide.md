@@ -502,7 +502,11 @@ runs `scripts/ci-parity.sh` in Step 7 (7.4a) and reports any command in the proj
 did not run; that is a report, never a gate. When `latency` is on and the phase touches an API,
 it also runs `scripts/latency-apdex.sh` (7.4c), which runs the command `technology.md` § Latency
 declares and scores its response times by Apdex; Step 10's evidence line recomputes the score
-from that run's record. `quality-profile-svg.sh` writes its pictures to
+from that run's record. When `output-accuracy-evals` or `grounding` is on and the phase has an
+LLM surface, it runs `scripts/eval-run.sh` (7.4e) the same way: the command `technology.md` §
+Evals declares prints one `pass|fail <case-id>` line per case, and Step 10 reads the pass ratio,
+and the ratio of the cases tagged `grounding`, from that run's record. `quality-profile-svg.sh`
+writes its pictures to
 `.sparkle/.local/profile/`; no command shows them yet.
 
 On an existing codebase the probe's

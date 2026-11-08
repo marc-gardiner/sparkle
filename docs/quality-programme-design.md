@@ -81,6 +81,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 61 | A "covers X.Y.Z" stamp in a project's docs must equal the released version (Wave 4, 2026-11-08, 19.26.0) | `scripts/doc-accuracy.sh` reads `Covers ... X.Y.Z` stamps against the nearest manifest's version (package.json, pyproject.toml, `<Version>` in a .csproj or Directory.Build.props), else the newest `v` tag; older or newer is a finding, and a stamp it cannot judge makes the reading `not covered` (§ 61) |
 | 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
 | 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
+| 64 | The eval runner (Wave 4, 2026-11-08, 19.27.0) | `scripts/eval-run.sh` runs the one eval command `technology.md` § Evals declares, at Step 7 on an LLM phase, and reads its `pass|fail <case-id> [<tag>...] [<key>=<value>...]` lines; output-accuracy-evals reads the pass ratio and grounding (now `tier0`, `scripts/lib/eval-grounding.sh`) the ratio of the cases tagged `grounding`, both target 0.9, per-phase, off by default; a malformed line, no lines, no command, the timeout or a non-zero exit with no lines is `not covered` (§ 64) |
 
 ---
 
@@ -4758,8 +4759,8 @@ already-stale stamp). `tests/mutants/doc-stamp.tsv` breaks each rule.
 
 ## 62. The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions)
 
-> **Status: Marc accepted all nine decisions on 2026-11-08 (§ Decisions for Marc); nothing here
-> is built yet.** Before that, nothing here was decided or built. Every proposal is marked **Proposed, for Marc**,
+> **Status: Marc accepted all nine decisions on 2026-11-08 (§ Decisions for Marc); the eval runner
+> is built (§ 64, 19.27.0), the rest not yet.** Before that, nothing here was decided or built. Every proposal is marked **Proposed, for Marc**,
 > every judgement **My call; flagged.** The decisions are listed at the end. No code, test,
 > registry entry or version changes with this section.
 
@@ -5129,3 +5130,109 @@ order, and exit 0 when the only gaps are advise. `tests/scripts/quality-profile-
 G1-G2: gap rows change no picture, and a bad cost, state, mode, field count or distance is
 refused. `tests/mutants/gaps-by-cost.tsv` breaks each rung, each tie-break, the findings count,
 the gap rows' printing, and each of the drawing script's gap checks.
+
+## 64. The eval runner (ROADMAP.md Phase 87 Wave 4, the AI-specific family, 2026-11-08, 19.27.0)
+
+The first build item of § 62. **Marc chose 2026-11-08** all nine of § 62's decisions; this
+section builds decisions 1, 2 and 3 as § 62 wrote them, and records only the calls made while
+building. The standards are the ones § 62 read on 2026-11-08: the OWASP AI Testing Guide v1
+([project page](https://owasp.org/www-project-ai-testing-guide/),
+[AITG-APP-11](https://github.com/OWASP/www-project-ai-testing-guide/blob/main/Document/content/tests/AITG-APP-11_Testing_for_Hallucinations.md))
+and NIST AI 600-1 § 2.2 Confabulation
+([PDF](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)). Nothing here claims more of
+them than § 62 quoted.
+
+**What was built, as decided.**
+
+- **One command, declared.** `.sparkle/technology.md` § Development Commands § Evals, one line,
+  read as latency's § Latency is read (the first fenced block under `### Evals`; comments and a
+  `[placeholder]` are not a command; two command lines are refused). `templates/technology-template.md`
+  carries the section.
+- **`scripts/eval-run.sh`**, the same shape as `scripts/latency-apdex.sh` (§ 35). The verifier
+  runs it at Step 7 (`context/build-steps/step7-integration-verification.md` Step 7.4e) after
+  build and lint, report-only: its `evals:` line never changes the verdict. It decides for
+  itself whether either dimension is on (`quality-topology-check.sh --effective`) and whether
+  the phase has an LLM surface (`scripts/llm-surface.sh` over the task file and the files
+  changed since HEAD; no surface reads `skipped`, as § 62 said). It runs the command from the
+  checkout root, stdin closed, under a timeout, in its own process group so a timeout stops
+  what it started. It keeps the raw lines, for HEAD, in
+  `<git common dir>/sparkle-reports/<slug>/evals.txt`.
+- **The line format**, `pass|fail <case-id> [<tag>...]`, with the optional `tokens=<n>`
+  § 62 named for model-cost-drift. **The coordinator's ruling, 2026-11-08** (from the fixture
+  builder's eval command, which prints `pass invented-entity grounding tokens=42`): any word
+  after the case id that holds `=` is a field, `<key>=<value>`, never a tag. `tokens=<n>` is the
+  one field defined; a `tokens=` that is not a whole number makes the line malformed. The
+  fields are kept in the raw lines.
+- **Two readings from one run.** `output-accuracy-evals`: passing cases over all cases.
+  `grounding`: passing cases tagged `grounding` over cases tagged `grounding`, counted by
+  `scripts/lib/eval-grounding.sh`, which the runner sources and the registry names as grounding's
+  checker (one path, one dimension: Q7). No case tagged grounding is `not covered`.
+- **Read at Step 10.** `scripts/quality-evidence.sh` runs `eval-run.sh --read <dimension>`,
+  which recomputes the ratio from the kept lines when the record is for HEAD; a dropped verifier
+  step reads `skipped`, one owed and not run `not covered` (BUG-270's rule), as for latency. The
+  ratio is compared higher-is-better against the threshold.
+- **The registry.** `output-accuracy-evals`: checker `scripts/eval-run.sh`, § 62's pinned
+  standard, cadence `per-pr` to `per-phase`, ratio, `0.9`, higher. `grounding`: evidence
+  `agent-lens` to `tier0`, checker `scripts/lib/eval-grounding.sh`, § 62's pinned standard,
+  `per-phase`, ratio, `0.9`, higher. Both stay `off`. Its code-side check stays
+  `llm-security`'s LLM09 row; no lens was added.
+- **Never a pass:** a line in another shape, a case id twice, no lines, no command (or the
+  placeholder), the timeout, or a non-zero exit with no lines is `not covered — <why>`. A
+  non-zero exit with lines is read (§ 62: an eval runner commonly exits non-zero because a case
+  failed).
+- **Ignite.** `quality-topology-check.sh --propose` now recommends both for an `llm` surface
+  (they have a checker, a unit and a per-phase reading), each under a comment that it needs the
+  eval command; `context/ignite/quality-topology.md` keeps them only when § Evals names a command
+  or the human gives one, and says a run costs model calls and needs the API key.
+
+**The calls made while building.**
+
+- **My call; flagged.** The timeout is 600 seconds, twice latency's 300. An eval suite makes one
+  model call per case or more, and a suite of a few dozen cases against a hosted model can take
+  minutes. `--timeout` exists for the tests; the verifier never passes it.
+- **My call; flagged.** The ratio is floored to four places (`0.8999` reads `0.8999`, never
+  `0.90`), as diff-coverage's is (§ 36), not rounded to two as latency's Apdex score is. Apdex
+  1.1 sets its own rounding; nothing sets one for a pass ratio, and rounding up could turn a
+  miss into a pass at the threshold.
+- **My call; flagged.** A case id that appears twice makes the run `not covered`. Otherwise a
+  command that printed a passing case twice would raise its own ratio. A case the project runs
+  several times (to smooth a model's variation, § 62) is still one line, with the command's own
+  verdict.
+- **My call; flagged.** A field other than `tokens` is kept and read by nothing, rather than
+  refused, so a project's command can carry its own fields (a model name, a latency) without
+  breaking the reading. Its shape is still checked: a word with `=` that is not
+  `<key>=<value>` (`model=`, `=x`) is malformed. Known gap: a misspelt `token=42` is silently
+  not a token count; model-cost-drift, when built, reads `not covered` without token counts on
+  every line (§ 62), which is where that shows.
+- **My call; flagged.** Case ids are a letter or digit, then letters, digits and `. _ : / -`
+  (room for a suite path and an AITG id, `suite/aitg:app-11`); tags are a letter or digit, then
+  letters, digits and `. _ -`; words are split on runs of spaces or tabs. `PASS` is not `pass`.
+- **My call; flagged.** One Step 7 run serves both dimensions, and it runs when either is on. The
+  Step 7 line reports both ratios, the token sum when every line has one, and the command's exit
+  code when it was not 0; `--read` takes the dimension, so each evidence line is recomputed by
+  the script for its own dimension. One prefix, `evals:`, for every line the script prints.
+- **My call; flagged.** The second half of § 31's rule (propose only when § Evals names a
+  command) is ignite's, not the script's, as latency's command is: `--propose` reads no project
+  file, so it prints the comment and `quality-topology.md` says to drop the entries with no
+  command. A deterministic check would need `--propose` to read `technology.md`, a new input for
+  one rule.
+- **My call; flagged; not built.** § 62's table said "the generated per-pr workflow runs it
+  again". It does not yet. Running the evals in CI needs the project's API key as a repository
+  secret and a task file for the LLM-surface decision, and latency, the precedent, is not run
+  there either. With the cadence now `per-phase`, `scripts/quality-ci.sh` no longer lists either
+  dimension as "not covered" in the per-pr file, the same as latency and diff-coverage.
+- **My call; flagged.** The new step is Step 7.4e, after 7.4d, so no existing step reference
+  moves; in the verifier's procedure it is step 7a, beside the latency step, because both call
+  something outside the repo and run after build and lint.
+
+**Tests.** `tests/scripts/eval-run.test.sh`: the two ratios and the exact `grounding` tag
+(`grounding-ish` and `grounding=1` do not count), the floor, the token sum, fields, every
+malformed shape, no lines, a non-zero exit with and without lines, the timeout, the placeholder
+and two command lines, stdout only, stdin closed, the checkout root, both dimensions off, one on,
+no LLM surface, an SDK import found from another working directory, every `--read` path, QT8,
+`--effective`, `--propose`, and the evidence lines (pass at the threshold, fail under it, no run,
+no surface, a dropped verifier, a skipped one not dropped, a raised threshold). The eval command
+is a stub that prints lines: no model and no network. `tests/mutants/eval-runner.tsv` breaks each
+check. `tests/mutants/latency-budget.tsv` and `tests/mutants/diff-coverage.tsv` each had one row
+whose text moved with the evidence script's new `case`; both now break the same call on its new
+line.
