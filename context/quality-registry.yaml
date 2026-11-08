@@ -656,9 +656,12 @@ dimensions:
 
   # --- 8. evidence-quality ----------------------------------------------------------------
 
-  # The per-phase mutation check. The weekly full-codebase sweep (Wave 4) is a second checker
-  # of this same dimension at another cadence; an entry has one cadence, so the sweep's
-  # `weekly` is recorded when it lands, not here.
+  # The per-phase mutation check. The weekly mutation sweep (Wave 4, scripts/mutation-sweep.sh,
+  # docs/quality-programme-design.md § 59) is a second checker of this same dimension at another
+  # cadence. An entry has one cadence, so the sweep's `weekly` is not here: scripts/quality-ci.sh
+  # schedules it when this dimension is enforce or advise and the project keeps
+  # .sparkle/mutation.md. It is not in `checker` either, which lists the per-phase gates
+  # tests/quality/default-gates.tsv pins; its line is always advise, never a gate.
   - id: test-effectiveness
     family: evidence-quality
     asks: "Would the tests catch the code being broken?"

@@ -3494,15 +3494,8 @@ out at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` se
 
 ### Wave 4 — What is left
 
-Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
+Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` cadence, shipped in 19.26.0: docs/quality-programme-design.md § 59.)
 
-- [ ] **The full-codebase mutation sweep (was Phase 25).** Aimed at a suspect module, weekly, never
-      a standing gate. What a run leaves behind: a score report (score, killed and survived counts,
-      per file) kept as a CI artifact, never committed; each survivor logged with a line reference,
-      a diff snippet and what the suite missed; a score trend per run and per module; and the
-      mutation config, with one reason per excluded file or line, as the only artifact kept in the
-      repo. A few survived-then-fixed mutants may be kept as tagged regression tests; never the
-      generated set.
 - [ ] **The AI-specific family (9).** Pin its standards after checking each against its own spec
       (this list is from memory): the OWASP AI Testing Guide as `agent-lens`, the NIST AI Risk
       Management Framework as `human-attested`, and an AI bill of materials through CycloneDX or

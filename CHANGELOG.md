@@ -233,6 +233,38 @@ nothing can read yet. It shows wherever the profile does, in the trust package a
 - **`scripts/quality-profile-svg.sh` accepts the gap rows**, checks their shape (8 fields, mode,
   state below or hollow, cost, distance) and draws nothing from them: the pictures keep
   registry order. `tests/scripts/quality-profile-svg.test.sh` G1-G2.
+A project can now have its tests attacked once a week: keep a `.sparkle/mutation.md` and the
+generated weekly workflow mutation-tests one suspect module (the one with the most `fix:` commits
+in the last 28 days), with StrykerJS, Stryker.NET or mutmut. It never blocks anything. Its score
+lands on the sparkle-readings branch as a trend per run and per module, and each run's report,
+with every surviving mutant, is kept as a CI artifact, never in the repo.
+
+### Added
+
+- **`scripts/mutation-sweep.sh`, the weekly mutation sweep** (ROADMAP.md Phase 87 Wave 4, was
+  Phase 25; docs/quality-programme-design.md § 59). It picks the suspect module from git alone,
+  runs the pinned tool for its ecosystem (StrykerJS 10.1.1 for TS/JS, Stryker.NET 5.0.0 for C#,
+  mutmut 3.8.1 for Python; anything else reads `not covered`), and prints each survivor with its
+  line, a diff snippet and what the suite missed, a score per file, a counts line and a
+  test-effectiveness evidence line that is always `advise`. Score = (killed + timeout) / (killed
+  + timeout + survived + no coverage), target 0.6. A missing config, a failed install, a missing
+  tool, no report or a run past the 4-hour cap is `not covered`, never a pass.
+- **`.sparkle/mutation.md`, the sweep's config:** one `exclude: <glob> — <reason>` or
+  `exclude: <file>:<line> — <reason>` per line, and a reason on every one, or the sweep refuses.
+  It is the only file the sweep keeps in the repo, and keeping it is what turns the sweep on.
+- **The weekly workflow runs it.** `scripts/quality-ci.sh` adds the sweep to
+  `sparkle-quality-weekly.yml` when test-effectiveness is enforce or advise and the config exists:
+  the recorded install, the sweep, an `actions/upload-artifact@v7` step for its report, then the
+  record and issue steps. QC1 and QC11 hold it as they hold the other scheduled steps.
+
+### Changed
+
+- `context/quality-registry.yaml`: test-effectiveness's comment says where the sweep's weekly
+  cadence lives. Its checker, cadence and target are unchanged.
+- Two mutant rows follow the moved lines: `recorded-install.tsv`'s `ci-every-runner-installs`
+  (`runner_installs` now names the sweep too) and `scheduled-issues.tsv`'s
+  `qc-issue-step-on-success-only`, whose `if: ${{ !cancelled() }}` the upload step now also
+  carries, so the row names the issue step's line.
 
 ## [19.25.0] - 2026-11-08
 
