@@ -142,6 +142,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.27.0] - 2026-11-08
+
+Sparkle now has a small fixture agent app to test the AI-specific quality dimensions against: a two-node LangGraph agent with a human-approval pause, a fake model and an eval command whose reading is a known 0.9. It is a test subject only; nothing in a project changes.
+
+### Added
+
+- **The fixture agent app.** `benchmark/fixtures/agent-app/`: Python LangGraph, `draft` and `approve` nodes, `InMemorySaver`, one `interrupt()` before the side-effecting `send_reply`, a fake chat model, no network. `eval.py` prints `pass|fail <case-id> [tags] tokens=<n>` over ten recorded cases (one built to fail, reading 0.9, five tagged `grounding`) without importing langgraph; `--malformed` prints one broken line. Two variants, `variants/no_interrupt.py` (LLM06) and `variants/no_recursion_limit.py` (LLM10), carry one defect each for lens tests. `llm-surface.sh` says yes on all three. `tests/python/test_agent_app_fixture.py` runs the eval tests without langgraph and skips the graph tests when it is missing; `tests/mutants/agent-fixture.tsv`. ROADMAP.md Phase 87 Wave 4. docs/quality-programme-design.md § 65.
+
 ## [19.26.0] - 2026-11-08
 
 Six pieces of work in one release, finishing ROADMAP.md Phase 93 and most of Phase 87 Wave 4. When a

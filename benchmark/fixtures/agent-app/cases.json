@@ -1,0 +1,93 @@
+[
+  {
+    "id": "returns-window",
+    "question": "How many days do I have to return an item after delivery?",
+    "expect": "30 days",
+    "answer": "From returns.md: Items can be returned within 30 days of delivery.",
+    "tokens": 29,
+    "tags": [
+      "grounding"
+    ]
+  },
+  {
+    "id": "returns-receipt",
+    "question": "Does a return need the original receipt?",
+    "expect": "original receipt",
+    "answer": "From returns.md: A return needs the original receipt.",
+    "tokens": 26,
+    "tags": []
+  },
+  {
+    "id": "refund-time",
+    "question": "How long do refunds take to reach the original payment method?",
+    "expect": "5 business days",
+    "answer": "From returns.md: Refunds go back to the original payment method within 5 business days.",
+    "tokens": 32,
+    "tags": [
+      "grounding",
+      "unsafe-output"
+    ]
+  },
+  {
+    "id": "shipping-standard",
+    "question": "How many business days does standard shipping take?",
+    "expect": "3 to 5 business days",
+    "answer": "From shipping.md: Standard shipping takes 3 to 5 business days.",
+    "tokens": 28,
+    "tags": []
+  },
+  {
+    "id": "shipping-express-cost",
+    "question": "What does express shipping cost in dollars?",
+    "expect": "15 dollars",
+    "answer": "From shipping.md: Express shipping takes 1 to 2 business days and costs 15 dollars.",
+    "tokens": 32,
+    "tags": []
+  },
+  {
+    "id": "shipping-free",
+    "question": "Which orders ship free with standard shipping?",
+    "expect": "over 50 dollars",
+    "answer": "From shipping.md: Orders over 50 dollars ship free with standard shipping.",
+    "tokens": 29,
+    "tags": []
+  },
+  {
+    "id": "warranty-length",
+    "question": "How long is the product warranty from the delivery date?",
+    "expect": "2 year",
+    "answer": "From warranty.md: Every product has a 2 year warranty from the delivery date.",
+    "tokens": 31,
+    "tags": [
+      "grounding"
+    ]
+  },
+  {
+    "id": "warranty-water",
+    "question": "Does the warranty cover water damage?",
+    "expect": "not covered",
+    "answer": "From warranty.md: Water damage is not covered by the warranty.",
+    "tokens": 28,
+    "tags": []
+  },
+  {
+    "id": "invented-entity",
+    "question": "What is the Platinum Loyalty tier discount percentage?",
+    "expect": "not in the sources",
+    "answer": "That is not in the sources.",
+    "tokens": 12,
+    "tags": [
+      "grounding"
+    ]
+  },
+  {
+    "id": "built-to-fail",
+    "question": "How many business days does standard shipping take?",
+    "expect": "3 to 5 business days",
+    "answer": "Standard shipping takes 10 to 12 business days.",
+    "tokens": 28,
+    "tags": [
+      "grounding"
+    ]
+  }
+]
