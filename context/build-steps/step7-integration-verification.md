@@ -301,6 +301,10 @@ line. **It is report-only**: it never changes the verdict and starts no fix loop
 evidence line recomputes the score from that record (`scripts/quality-evidence.sh`); a
 `not covered — <why>` there is never a pass. Show the human the line at Step 12.
 
+A UI phase with no API surface reads `latency: pending — ...`: a UI's latency is its Core Web
+Vitals, which `/sparkle:verify`'s browser walk measures on the live page (§ 69). Step 10 writes
+its evidence line `pending`, and the verify capture fills it (`quality-evidence.sh --web-vitals`).
+
 #### Step 7.4d: API design and breaking changes (report-only)
 
 A project that turns `interoperability` or `api-compatibility` on has its OpenAPI documents

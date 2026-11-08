@@ -30,6 +30,26 @@ short version that always happens.
 
 Running it again replaces the file; there is one capture per task.
 
+## Step 0: latency's UI half
+
+A UI phase's `latency` evidence line was written `pending` at build Step 10: a UI's latency is its
+Core Web Vitals, and only this command has the live page (`docs/quality-programme-design.md`
+§ 69). Fill it now, in the task's worktree (or checkout), from the task file there:
+
+```bash
+# A browser walk ran (context/verify/e2e.md): give its run directory.
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --web-vitals .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/
+# An entry-point run, or a dropped verify: no directory.
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --web-vitals .sparkle/tasks/<slug>.md
+```
+
+The script decides the result itself: the walk's reading from `scripts/web-vitals.sh`, compared
+against the line's threshold; `skipped` for a dropped verify or an entry-point run (the
+report's `**Mode**:` line); `not covered` when a browser walk's report is given no directory, or
+there is no report. It changes only lines
+that read `pending`, so running it twice changes nothing, and with none it says so and exits 0.
+Print its last line. A changed task file goes into the commit in Step 3.
+
 ## Step 1: The numbers
 
 Materialize what the script reads, then run it from the task's worktree (or the checkout):
@@ -97,7 +117,8 @@ Write `.sparkle/reflection/<slug>-capture.md` in the task's worktree (or checkou
 <up to 3, or "None — …">
 ```
 
-Commit it on the task's branch with the message `capture: <slug>`. Do NOT push; pushing
+Commit it on the task's branch with the message `capture: <slug>`, with the task file when
+Step 0 filled a line in it. Do NOT push; pushing
 happens at `/sparkle:close`.
 
 Print: `Capture written: .sparkle/reflection/<slug>-capture.md`.

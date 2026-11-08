@@ -32,6 +32,7 @@ E2E phase gate) are stated there.
     │            ├─ negatives: one walker per negative path (parallel where same-persona)
     │            └─ errors:    one walker per error scenario (parallel where same-persona)
     │
+    ├─ Step 3.5  Core Web Vitals: scripts/web-vitals.sh over the walker files
     ├─ Step 4    Spawn Synthesizer agent — strips walker reasoning,
     │            applies evidence gate, dedupes, severity rubric, ux conformance
     │
@@ -250,6 +251,25 @@ A walker is complete iff its `walker-<section>.json` exists. Nothing else record
 
 ---
 
+### Step 3.5: Core Web Vitals
+
+Every walker ran `context/verify/web-vitals.js` on each page it walked and kept the sealed lines
+in its `web_vitals` array (walker Step 4h). Read them with the script, not by eye:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/web-vitals.sh .sparkle/e2e/artifacts/<run-id>/
+```
+
+It reads the walkers' own `walker-<section>.json` files (never the `.stripped.json` copies),
+checks each line's seal, and prints each metric's p75 against web.dev's "good" threshold, then
+the share of the three that are good (`docs/quality-programme-design.md` § 69). Keep every line
+it printed, `not covered — <why>` included, for the synthesizer (Step 4, item 7). Run it
+whether or not latency is on: it only reads files, and the report shows the numbers either way.
+It is not a finding and does not change the result. The evidence line is written later, from
+the same files, by the capture (Step 9).
+
+---
+
 ### Step 4: Spawn Synthesizer Agent
 
 Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "E2E synthesis for run <run-id>"`. The prompt MUST include:
@@ -262,6 +282,7 @@ Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model:
 6. Output paths:
    - Report: `.sparkle/e2e/e2e-<slug>.md` or `.sparkle/e2e/e2e-<journey-id>-<YYYYMMDD-HHMM>.md`
    - Artifacts directory (read-only for synthesizer): `.sparkle/e2e/artifacts/<run-id>/`
+7. The `web-vitals:` lines Step 3.5 printed, verbatim
 
 The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESIZER STATUS` line and counts from that return (no polling).
 
@@ -371,7 +392,8 @@ Do NOT auto-invoke /sparkle:build. The user drives the next step.
 ### Step 9: The capture
 
 Unless the result is `FAIL`, load `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` and write
-the capture. It is the last thing a verify run does, whichever mode ran.
+the capture. It is the last thing a verify run does, whichever mode ran. Give it this run's
+directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills latency's pending lines from it.
 
 ---
 

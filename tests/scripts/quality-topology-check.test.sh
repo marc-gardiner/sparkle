@@ -177,7 +177,7 @@ t "effective: the last field is the registry's default mode, so a raised dimensi
   expect_exit 0
   expect_out "accessibility${TAB}enforce${TAB}named${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off"
   expect_out "code-security${TAB}enforce${TAB}named${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce"
-  expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}scripts/latency-apdex.sh${TAB}off"
+  expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}scripts/latency-apdex.sh,scripts/web-vitals.sh${TAB}off"
   bad=$(printf '%s\n' "$OUTPUT" | awk -F'\t' 'NF != 7' | head -1)
   [ -z "$bad" ] && _ok || _no "every row has seven fields" "$bad"
 

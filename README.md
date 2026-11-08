@@ -17,6 +17,7 @@ Sparkle is about doing software engineering well, not doing more of it faster. [
 - The whole pipeline on one page, lane by lane → [`docs/field-guide.html`](docs/field-guide.html) (open it in a browser)
 - Using Sparkle, no engineering background assumed → [`docs/user-guide.md`](docs/user-guide.md)
 - How it's built, with diagrams → [`docs/technical-guide.md`](docs/technical-guide.md)
+- How Sparkle decides work is good, and proves it → [`docs/quality-in-plain-words.md`](docs/quality-in-plain-words.md)
 - Contributing to Sparkle itself → [`docs/guiding-principles.md`](docs/guiding-principles.md)
 
 ## Contents

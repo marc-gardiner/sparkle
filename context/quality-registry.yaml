@@ -23,7 +23,8 @@
 # and tech-debt-freshness since § 38, interoperability and api-compatibility since § 45,
 # flake-detection since § 51, and output-accuracy-evals and grounding since § 64) name a
 # checker, the rest have none yet.
-# latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
+# latency, one of Phase 64's five, names two (scripts/latency-apdex.sh, an API's Apdex; and
+# scripts/web-vitals.sh, a UI's Core Web Vitals from /sparkle:verify's walk, § 69) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
 # path still belongs to one dimension only: the validator fails a path two entries both list.
@@ -53,6 +54,8 @@
 # Pinned 2026-11-08 (§§ 62 and 64):
 #   OWASP AI Testing Guide v1         https://owasp.org/www-project-ai-testing-guide/ (AITG-APP-05, -11, -12)
 #   NIST AI 600-1 (July 2024)         https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf (§ 2.2 Confabulation)
+# Read 2026-11-08 (§ 69): latency's UI half, Core Web Vitals, "good" at the 75th percentile
+#   https://web.dev/articles/vitals, /lcp (<= 2.5 s), /inp (<= 200 ms), /cls (<= 0.1)
 # The latency and availability thresholds are the examples docs/nfr-quality-dimensions-design.md
 # § 4 gives (Apdex 0.85, SLO 99.5%); they are Sparkle's defaults, not the standards' own.
 
@@ -161,7 +164,7 @@ dimensions:
     asks: "Does it respond fast enough for the people and systems that use it?"
     applies_when: [ui, api]
     evidence: tier0
-    checker: [scripts/latency-apdex.sh]
+    checker: [scripts/latency-apdex.sh, scripts/web-vitals.sh]
     default_standard: "Apdex Technical Specification 1.1 (service, T=300ms); Core Web Vitals LCP/INP/CLS as of 2024 (UI)"
     default_mode: off
     cadence: per-phase
