@@ -1,0 +1,37 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.28.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md § 69): latency's UI half, Core Web Vitals read from /sparkle:verify's browser walk by scripts/web-vitals.sh, and the pending latency lines quality-evidence.sh --web-vitals fills. Each break undoes one rule; the named test must go red. No --base needed.
+seal-not-checked	scripts/web-vitals.sh	[ "$(fnv1a "${l% seal=*}")" = "$seal" ] ||	true ||	tests/scripts/web-vitals
+fnv-prime-wrong	scripts/web-vitals.sh	h=$(( ((h ^ c) * 16777619) & 0xFFFFFFFF ))	h=$(( ((h ^ c) * 16777618) & 0xFFFFFFFF ))	tests/scripts/web-vitals
+unsupported-left-out	scripts/web-vitals.sh	[ "${m#*=}" != unsupported ] ||	true ||	tests/scripts/web-vitals
+stripped-copy-read	scripts/web-vitals.sh	[[ "${f##*/}" =~ ^walker-[A-Za-z0-9_-]+\.json$ ]] && FILES+=("$f")	FILES+=("$f")	tests/scripts/web-vitals
+no-array-passes	scripts/web-vitals.sh	[ "$n" -gt 0 ] || uncovered	true || uncovered	tests/scripts/web-vitals
+two-arrays-pass	scripts/web-vitals.sh	[ "$n" -eq 1 ] || uncovered	true || uncovered	tests/scripts/web-vitals
+non-string-passes	scripts/web-vitals.sh	[[ "$rest" =~ ^[[:space:],]*$ ]] || uncovered	true || uncovered	tests/scripts/web-vitals
+empty-array-passes	scripts/web-vitals.sh	[ "${#LINES[@]}" -gt 0 ] || uncovered	true || uncovered	tests/scripts/web-vitals
+shape-not-checked	scripts/web-vitals.sh	[[ "$l" =~ $LINE_RE ]] || uncovered	[[ "$l" =~ $LINE_RE ]] || true	tests/scripts/web-vitals
+inp-mismatch-passes	scripts/web-vitals.sh	if { [ "$inp" = none ] && [ "$nint" != 0 ]; } || { [ "$inp" != none ] && [ "$nint" = 0 ]; }; then	if false; then	tests/scripts/web-vitals
+no-dedupe	scripts/web-vitals.sh	[ -n "${KEEP[$k]+x}" ] || KEYS+=("$k")	KEYS+=("$k")	tests/scripts/web-vitals
+hidden-counted	scripts/web-vitals.sh	[[ "$lcp" =~ ^[0-9]+$ ]] && LCP+=("$lcp")	LCP+=("${lcp/hidden/0}")	tests/scripts/web-vitals
+p75-floor	scripts/web-vitals.sh	r=$(( (3 * n + 3) / 4 ))	r=$(( (3 * n + 2) / 4 ))	tests/scripts/web-vitals
+no-lcp-passes	scripts/web-vitals.sh	[ "${#LCP[@]}" -gt 0 ] || uncovered	true || uncovered	tests/scripts/web-vitals
+no-inp-passes	scripts/web-vitals.sh	[ "${#INP[@]}" -gt 0 ] || uncovered	true || uncovered	tests/scripts/web-vitals
+good-exclusive	scripts/web-vitals.sh	if [ "$3" -le "$4" ]; then band=good	if [ "$3" -lt "$4" ]; then band=good	tests/scripts/web-vitals
+poor-inclusive	scripts/web-vitals.sh	elif [ "$3" -le "$5" ]; then band="needs improvement"	elif [ "$3" -lt "$5" ]; then band="needs improvement"	tests/scripts/web-vitals
+few-not-marked	scripts/web-vitals.sh	[ "$7" -ge 4 ] || { mark="*"; FEW=1; }	true || { mark="*"; FEW=1; }	tests/scripts/web-vitals
+share-rounded	scripts/web-vitals.sh	2) share=0.66 ;;	2) share=0.67 ;;	tests/scripts/web-vitals
+lcp-threshold	scripts/web-vitals.sh	judge LCP "$v ms" "$v" 2500 4000	judge LCP "$v ms" "$v" 3000 4000	tests/scripts/web-vitals
+inp-threshold	scripts/web-vitals.sh	judge INP "$v ms" "$v" 200 500	judge INP "$v ms" "$v" 250 500	tests/scripts/web-vitals
+cls-threshold	scripts/web-vitals.sh	"$v" 1000 2500 "0.1"	"$v" 1500 2500 "0.1"	tests/scripts/web-vitals
+qe-pending-not-read	scripts/quality-evidence.sh	    "0:latency: pending — "?*) R=pending; return 0 ;;	<EMPTY>	tests/scripts/web-vitals
+qe-fills-any-line	scripts/quality-evidence.sh	/^[[:space:]]*-[[:space:]]+latency[[:space:]]+\|.*\|[[:space:]]*pending[[:space:]]*$/ { print NR }	/^[[:space:]]*-[[:space:]]+latency[[:space:]]+\|/ { print NR }	tests/scripts/web-vitals
+qe-fills-outside-ledger	scripts/quality-evidence.sh	    sec != "Trust Ledger" && sec != "Quality Steps" { next }	    { }	tests/scripts/web-vitals
+qe-default-threshold	scripts/quality-evidence.sh	if awk -v m="$M" -v t="$D_THR"	if awk -v m="$M" -v t="0.85"	tests/scripts/web-vitals
+qe-walk-uncovered-passes	scripts/quality-evidence.sh	"1:web-vitals: not covered — "?*) R="not covered — ${last#web-vitals: not covered — }" ;;	"1:web-vitals: not covered — "?*) R=pass ;;	tests/scripts/web-vitals
+qe-drop-not-read	scripts/quality-evidence.sh	elif why=$(bash "$SCRIPT_DIR/step-dropped.sh"	elif false && why=$(bash "$SCRIPT_DIR/step-dropped.sh"	tests/scripts/web-vitals
+qe-entry-point-not-skipped	scripts/quality-evidence.sh	entry-point) R="skipped — /sparkle:verify ran the entry point	entry-pointx) R="skipped — /sparkle:verify ran the entry point	tests/scripts/web-vitals
+qe-browser-skipped	scripts/quality-evidence.sh	browser) R="not covered — the verify report	browser) R="skipped — the verify report	tests/scripts/web-vitals
+qe-no-report-skipped	scripts/quality-evidence.sh	*) R="not covered — no verify report	*) R="skipped — no verify report	tests/scripts/web-vitals
+qe-bad-dir-accepted	scripts/quality-evidence.sh	[ -z "$WHERE" ] || [ -d "$WHERE" ] || die "no run directory at	true || die "no run directory at	tests/scripts/web-vitals
+qe-render-reason	scripts/quality-evidence.sh	if [ "$D_ID" = latency ]; then reason="still pending: never filled from /sparkle:verify's browser walk"	if false; then reason="still pending: never filled from /sparkle:verify's browser walk"	tests/scripts/web-vitals
+ui-phase-skipped	scripts/latency-apdex.sh	answer 0 "pending — a UI file changed	answer 0 "skipped — a UI file changed	tests/scripts/web-vitals
+registry-one-checker	context/quality-registry.yaml	checker: [scripts/latency-apdex.sh, scripts/web-vitals.sh]	checker: [scripts/latency-apdex.sh]	tests/scripts/web-vitals
+ui-not-proposed	scripts/quality-topology-check.sh	if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then	if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ] && { [ "$id" != latency ] || [[ ",$PROPOSE," == *",api,"* ]]; }; then	tests/scripts/latency-apdex

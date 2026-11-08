@@ -86,6 +86,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 66 | Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0) | A spike on a Bun project found cdxgen 12.9.1 (`-t bun`, `FETCH_LICENSE=true`) lists every package in `bun.lock`, nested ones too, with purls and licences, valid CycloneDX 1.6, read from the lockfile alone. `sbom-init.md`'s Bun row has the pinned command; `bun.lockb` stays not covered; a folder at or below a `bun.lock` gets no Node SBOM (§ 66) |
 | 67 | The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0) | The ten risks, read from the PDF, mapped to the LLM rows: one missing, nine partly covered. Seven new rows (ASI03, ASI05 to ASI10) and four sharpened LLM rows; no new script, report key or dimension |
 | 68 | The OWASP Top 10:2025 in `code-security` (Wave 4, 2026-11-08, 19.27.0) | The lens pins ASVS 5.0.0 and now names the Top 10:2025 (the edition the official site serves as current) as a second standard: 36 new checklist rows tagged with both ids, and a table giving each of the ten categories a verdict (six covered, three partly covered, A06 Insecure Design not checked, with its reason) and naming what other lenses own. The registry names it too (§ 68) |
+| 69 | Core Web Vitals, read from the browser walk (Wave 4, 2026-11-08, 19.28.0) | latency's UI half: the E2E walker runs `context/verify/web-vitals.js` on each page and keeps its sealed lines; `scripts/web-vitals.sh` judges LCP, INP and CLS at the nearest-rank p75 against web.dev's good thresholds (worst page under four loads, marked) and reads the share of the three that are good; a UI phase's latency line is `pending` at Step 10 and the verify capture fills it (`quality-evidence.sh --web-vitals`); a bad seal, an unsupported metric, no line or no sample is `not covered`; no live walk was run (§ 69) |
 
 ---
 
@@ -5574,3 +5575,148 @@ edition. Eleven controls break a copy of the lens and prove each check fails.
 `tests/mutants/web-top10.tsv` breaks the lens and the registry in 13 places. The tag half of a
 category's check has a control but no mutant row: each category has two or more tagged rows, so
 no single edit can untag one.
+
+## 69. Core Web Vitals, read from the browser walk (ROADMAP.md Phase 87 Wave 4, 2026-11-08, 19.28.0)
+
+Wave 4's last performance item. Where it is measured was settled in § 11 D2: "UI Core Web Vitals
+are measured during `/sparkle:verify`'s E2E walk, which already has the live page", while backend
+Apdex stays at Step 7 (§ 35). § 35 left the UI half as one rule: a UI-only phase read `skipped — ...
+measured in Wave 4`. This section fills it.
+
+**No live walk was run.** Everything here was built and tested against recorded walker files. The
+fixture lines in `tests/fixtures/web-vitals/` were made by running the real snippet under a mocked
+browser in Node (no page, no network), so their seals come from the snippet's own JavaScript. Whether
+the numbers the snippet reads in Claude-in-Chrome are what the browser reports is still to be seen
+on a real project.
+
+**The standard, as read 2026-11-08.** [web.dev/articles/vitals](https://web.dev/articles/vitals):
+"a good threshold to measure is the 75th percentile of page loads", and a page passes when it meets
+the targets "for all three of the Core Web Vitals metrics". The bands, from each metric's article:
+
+| Metric | Good | Poor | Source |
+|---|---|---|---|
+| LCP | 2.5 s or less | over 4.0 s | [web.dev/articles/lcp](https://web.dev/articles/lcp) |
+| INP | 200 ms or less | over 500 ms | [web.dev/articles/inp](https://web.dev/articles/inp) |
+| CLS | 0.1 or less | over 0.25 | [web.dev/articles/cls](https://web.dev/articles/cls) |
+
+Between the two is "needs improvement". The definitions the snippet follows come from the same
+pages: LCP ignores a page hidden before it painted ("those pages should be ignored when calculating
+LCP") and is measured from `activationStart` for a prerendered page; CLS is the largest session
+window, a burst with "less than 1-second in between each shift and a maximum of 5 seconds for the
+total window duration", leaving out shifts with `hadRecentInput`; INP is the worst interaction, but
+"we ignore one highest interaction for every 50 interactions", and only clicks, taps and key presses
+count. The browser APIs: `PerformanceObserver.observe()`'s `durationThreshold` defaults to 104 ms
+and its "lowest possible threshold is 16ms"
+([MDN](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver/observe)); an event's
+`interactionId` is 0 when it is not part of an interaction
+([MDN](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceEventTiming/interactionId));
+with `buffered`, `observe()` itself copies the entries already recorded into the observer's buffer
+and only queues the callback ([Performance Timeline, observe()](https://w3c.github.io/performance-timeline/#observe-method)),
+so `takeRecords()` straight after it returns them; the timeline "will always have a
+`visibility-state` entry with a `startTime` of 0"
+([MDN](https://developer.mozilla.org/en-US/docs/Web/API/VisibilityStateEntry)). The walker's tool
+"returns the result of the last expression" (`mcp__claude-in-chrome__javascript_tool`'s own
+description).
+
+**What was built.**
+
+- **`context/verify/web-vitals.js`**, the snippet (a previous builder's draft, kept after checking
+  each claim above against its source; three changes: `keep` is set once, not per observer; a note
+  that a buffered `event` entry is one of 104 ms or more, so short interactions before the first run
+  are not seen; and a note on what the seal does not prove). The walker reads it once and passes it
+  unchanged to `javascript_tool` when it arrives on a page and again before it leaves (walker Step
+  4h). Each run returns `sparkle-web-vitals/1 doc=<timeOrigin> lcp=<ms|none|hidden|unsupported>
+  cls=<score|unsupported> inp=<ms|none|unsupported> interactions=<n> seal=<8 hex>`, which the walker
+  appends, verbatim, to a `web_vitals` array in its `walker-<section>.json`.
+- **`scripts/web-vitals.sh <run-dir>`**, the Tier 0 reading. It reads every `walker-<section>.json`
+  in the run's directory, checks every line's shape and seal, keeps the last line of each document,
+  and prints each metric's p75 and band, then `web-vitals: <share> — <g> of 3 Core Web Vitals good
+  at p75, <N> page load(s) from <F> walker file(s)`.
+- **`/sparkle:verify`**: `context/verify/e2e.md` Step 3.5 runs the script after the walkers, and the
+  synthesizer pastes its lines into the report's new `## Core Web Vitals` section. The capture's new
+  Step 0 runs `scripts/quality-evidence.sh --web-vitals <task-file> [<run-dir>]`, which runs the
+  script again over the same files and writes the evidence line: the number is computed by a script
+  both times and copied by no model, as § 35's `--read` does for Apdex.
+
+**The calls made while building.**
+
+- **My call; flagged. It joins `latency`; it is not a dimension of its own.** The registry already
+  names it in latency's standard ("Core Web Vitals LCP/INP/CLS as of 2024 (UI)"), latency's
+  `applies_when` is `[ui, api]`, and § 35 split the dimension by surface. A new id would change the
+  closed set of 53 (`canonical-taxonomy.md`) for a reading the registry already owns. So latency now
+  has two checkers, `[scripts/latency-apdex.sh, scripts/web-vitals.sh]`, one path each (Q7), and one
+  unit and threshold: ratio, 0.85, higher is better.
+- **My call; flagged. The measured value is the share of the three metrics that are good at p75**,
+  cut to two places (1.00, 0.66, 0.33, 0.00), compared against latency's threshold like the Apdex
+  score. At the default 0.85 only all three good passes, which is web.dev's assessment. A project
+  that lowers latency's threshold to 0.6 accepts two of three; the threshold is one number for both
+  halves, so that is the price of one dimension. The per-metric numbers are in the report, not on
+  the line.
+- **My call; flagged. A UI phase's line is written `pending` at Step 10, and the verify capture
+  fills it.** The walk happens after the build, so no Step 10 can read it. `pending` is the shape
+  `process-integrity` already uses (written at Step 10, filled at Step 12), QE4 already allows it,
+  and the profile already counts a task with only pending lines as a miss. `--web-vitals` fills
+  every pending latency line in the task file with the same reading: one walk measures the finished
+  task, which holds every UI phase's change. A line is filled once; a second run changes nothing.
+- **My call; flagged; this changes § 35's rule for UI phases.** Before, a UI-only phase read
+  `skipped`, so a run of UI-only tasks did not make the last API reading stale (§ 35, Marc's call).
+  Now it reads `pending`, and the capture turns it into a reading, `skipped` or `not covered`:
+  - a walk: the reading, or the script's `not covered — <why>`;
+  - verify dropped in Scout's approved graph (`scripts/step-dropped.sh`, never a task-file line):
+    `skipped — verify dropped: <reason>`;
+  - an entry-point run, read from the verify report's `**Mode**: entry-point` line: `skipped`. A
+    task with no journey has no page; latency is not a security dimension, so it fails open (§ 7),
+    and Marc's call holds for those tasks;
+  - a browser walk's report with no run directory given, or no report: `not covered`.
+  Known gaps: the `**Mode**` line is written by a model (the synthesizer, or the entry-point
+  session), so a wrong one could turn a walk into a skip; and a UI phase whose verify ends `FAIL`,
+  or whose capture is never written, stays `pending`, a miss in the profile, until a passing verify.
+- **My call; flagged. Too few samples: no minimum, and p75 is the nearest rank**, the
+  ceil(0.75 × n)-th smallest. With fewer than four page loads that is the largest, so a short walk is
+  judged by its worst page, and the metric is marked `*` (as Apdex 1.1 § 5.2 marks a small group,
+  § 35). A minimum would make most walks, which visit a handful of pages, `not covered` on every
+  task; judging by the worst page cannot make a slow page look fast.
+- **My call; flagged. A sample is a page load**, one `doc=` (the document's `timeOrigin`) per walker
+  file, its last line kept: the walker runs the snippet on arrival (to start the observers) and
+  before it leaves, and the second line has seen the input. A hidden or `none` LCP gives no LCP
+  sample; a `none` INP (no interaction on that page) gives no INP sample; CLS always gives one.
+  A single-page app is one document, so its later views add input but no LCP, as web.dev counts it.
+- **My call; flagged. What is never a pass.** As the brief set: no directory, no walker file, a
+  file that cannot be read, a bad seal, an unsupported metric. Also: a walker file with no
+  `web_vitals` array, two arrays, an array holding anything but strings, or an empty one (every
+  section walks pages, so a section with no line missed them); a line in another shape (including
+  `sparkle-web-vitals/2`); `inp=none` with interactions above 0, or the reverse, which the snippet
+  never prints; and a metric with no sample at all. The orchestrator's `.stripped.json` copies and
+  a partial file saved under another name are not read: only `walker-<letters, digits, - and _>.json`.
+- **My call; flagged. The seal catches a slip, not a forger.** FNV-1a (32-bit) over the line before
+  ` seal=`: a model that retypes or "tidies" a line breaks it. Anyone who knows FNV-1a can seal a
+  line, so it proves the copy, not the page. The script's FNV-1a is in bash arithmetic (CI's awk is
+  mawk, which has no `xor`); the recorded fixtures, sealed by the JavaScript, prove the two agree.
+- **My call; flagged. It is a reading, not a finding.** The synthesizer pastes the lines and raises
+  nothing from them, and they never change the verify result: the gate for a quality dimension is
+  the profile and the CI verdict, as for every other reading. The walker is told not to judge the
+  numbers either.
+- **My call; flagged. `--propose` now offers latency for a `ui` surface too**, with one comment line
+  saying an API phase needs the latency command and a UI phase the browser walk. § 35 kept it API-only
+  because a UI-only phase could only read `not covered`; it can now be read, and without a walk it
+  reads `skipped`, so proposing it no longer fails the verdict by itself.
+  `context/ignite/quality-topology.md` keeps it for a UI-only project when it has browser E2E.
+- **Known gaps.** Parallel walkers share one Chrome window, so a walker whose tab is in the
+  background loads its pages hidden: those give no LCP sample, correctly, but a run where every
+  page loaded hidden reads `not covered`. Interactions under 16 ms are not observed and shorter than
+  104 ms ones before the first run are not buffered; both are inside INP's good band, so they can
+  only shift the one-in-50 rule. A back/forward-cache restore is not counted as a new page load.
+  This is lab data from one walk, not the field data web.dev's 75th percentile is defined over.
+
+**Tests.** `tests/scripts/web-vitals.test.sh`: the recorded mixed run (0.66: LCP needs improvement,
+INP and CLS good, a document measured twice, a hidden page, a stripped copy beside it) and good run
+(1.00, `*`, INP at exactly 200 ms); the nearest rank over eight samples; each threshold at and one
+past good and poor; 0.33 cut, not rounded; and every not-covered rule, each with its message. Then
+the evidence lines: the walk fills only pending lines, at the line's own threshold, once; the
+entry-point, browser, no-report and dropped-verify cases (the drop from Scout's graph on the
+metadata branch, and a drop written only in the task file, which does not count); a run directory
+that does not exist is refused and writes nothing; `--render`; and the whole chain, a UI phase
+written `pending` at Step 10 and filled from the walk. `tests/mutants/web-vitals.tsv` breaks 36
+rules. `latency-apdex.test.sh` and `quality-topology-check.test.sh` cases moved with the new UI
+line, the two checkers and the UI proposal, and rows in `latency-budget.tsv`, `licence-scan.tsv`
+and `quality-topology.tsv` whose text moved now break the same rule on its new line.
