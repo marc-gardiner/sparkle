@@ -753,3 +753,96 @@ t "issues control: the weekly file's issue step names its own cadence"
   OUTPUT=$(cat "$P/.github/workflows/sparkle-quality-weekly.yml" 2>/dev/null)
   expect_out 'scheduled-issues.sh --cadence weekly --date'
   expect_no_out '--cadence nightly'
+
+# --- the weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, docs/quality-programme-design.md § 59)
+# test-effectiveness stays per-phase; the project's .sparkle/mutation.md, the sweep's config, is
+# what adds scripts/mutation-sweep.sh to the weekly file while the dimension is enforce or advise.
+
+WEEKLY=".github/workflows/sparkle-quality-weekly.yml"
+mk_sweep_config() { mkdir -p "$P/.sparkle"; printf '# Mutation sweep config\n' > "$P/.sparkle/mutation.md"; }
+
+t "sweep: with the config, and test-effectiveness enforced by default, the weekly file runs the sweep"
+  new_proj; mk_sweep_config
+  in_proj --test "npm test"
+  expect_exit 0
+  OUTPUT=$(cat "$P/$WEEKLY" 2>/dev/null)
+  expect_out '#   runs: test-effectiveness (enforce, per-phase; swept weekly, its line advise) with scripts/mutation-sweep.sh'
+  expect_out "cron: '17 3 * * 1'"
+  expect_out 'bash ../.sparkle-plugin/scripts/mutation-sweep.sh --as-of "$(date -u +%Y-%m-%d)" --install ../recorded-install.out --install-tool --report ../mutation-sweep . > ../mutation-sweep.out || true'
+  expect_out $'      - name: mutation report\n        if: ${{ !cancelled() }}\n        uses: actions/upload-artifact@v7\n        with:\n          name: mutation-sweep-report\n          path: mutation-sweep\n          if-no-files-found: warn'
+  expect_out 'readings-record.sh --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --from ../mutation-sweep.out test-effectiveness'
+  expect_out 'scheduled-issues.sh --cadence weekly --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --url "$RUN_URL" --from ../mutation-sweep.out test-effectiveness'
+
+t "sweep: the recorded install runs before the sweep, the upload after it, then the record step"
+  ln_of() { grep -n -- "$1" "$P/$WEEKLY" | head -1 | cut -d: -f1; }
+  a=$(ln_of '- name: scripts/recorded-install.sh'); b=$(ln_of '- name: scripts/mutation-sweep.sh')
+  c=$(ln_of '- name: mutation report'); d=$(ln_of '- name: record')
+  [ -n "$a" ] && [ -n "$b" ] && [ -n "$c" ] && [ -n "$d" ] && [ "$a" -lt "$b" ] && [ "$b" -lt "$c" ] && [ "$c" -lt "$d" ] \
+    && _ok || _no "steps out of order: install $a, sweep $b, upload $c, record $d"
+
+t "sweep: the per-pr file does not list test-effectiveness as not covered (it is per-phase)"
+  OUTPUT=$(cat "$P/$WF")
+  expect_no_out "test-effectiveness"
+
+t "sweep: --check passes over the weekly file"
+  in_proj --check
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "sweep: QC11 fails a weekly file whose upload step was taken out, hash recomputed"
+  f="$P/$WEEKLY"; cp "$f" "$TEST_TMP/weekly.keep"
+  n=$(grep -n -- '      - name: mutation report' "$f" | cut -d: -f1)
+  sed -i "${n},$((n + 6))d" "$f"
+  n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
+  body=$(sed -n "$((n + 1)),\$p" "$f" | tr -d '\r' | sha)
+  sed -i "${n}s/.*/# body-sha256: $body/" "$f"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC11 scheduled"
+  expect_no_out "QC3"
+  cp "$TEST_TMP/weekly.keep" "$f"
+
+t "sweep: the config removed, the weekly file fails QC1, and the generator removes it"
+  rm -f "$P/.sparkle/mutation.md"
+  in_proj --check
+  expect_exit 1
+  expect_out "sparkle-quality-weekly.yml: no enforce or advise dimension runs weekly"
+  in_proj --test "npm test"
+  [ ! -f "$P/$WEEKLY" ] && _ok || _no "the weekly file is still there"
+
+t "sweep: the config added and the file not regenerated fails QC1 (missing)"
+  mk_sweep_config
+  in_proj --check
+  expect_exit 1
+  expect_out "sparkle-quality-weekly.yml not found: test-effectiveness run(s) weekly"
+
+t "sweep control: no config, no weekly file"
+  new_proj
+  in_proj --test "npm test"
+  [ ! -f "$P/$WEEKLY" ] && _ok || _no "a weekly file was written with no sweep config"
+
+t "sweep control: test-effectiveness off, no weekly file even with the config"
+  new_proj; mk_sweep_config; mk_quality '  - id: test-effectiveness
+    mode: off'
+  in_proj --test "npm test"
+  [ ! -f "$P/$WEEKLY" ] && _ok || _no "a weekly file was written with test-effectiveness off"
+
+t "sweep control: test-effectiveness moved to weekly by quality.md is not swept (its reading would gate)"
+  new_proj; mk_sweep_config; mk_quality '  - id: test-effectiveness
+    mode: advise
+    cadence: weekly'
+  in_proj --test "npm test"
+  [ ! -f "$P/$WEEKLY" ] && _ok || _no "the sweep was scheduled for a weekly-cadence test-effectiveness"
+
+t "sweep: advise test-effectiveness is swept too, and shares the weekly file with supply-chain"
+  new_proj; mk_sweep_config; mk_quality '  - id: supply-chain
+    mode: advise
+    cadence: weekly
+  - id: test-effectiveness
+    mode: advise'
+  in_proj --test "npm test"
+  OUTPUT=$(cat "$P/$WEEKLY" 2>/dev/null)
+  expect_out '#   runs: test-effectiveness (advise, per-phase; swept weekly, its line advise) with scripts/mutation-sweep.sh'
+  expect_out '--from ../dependency-audit.out --from ../mutation-sweep.out supply-chain test-effectiveness'
+  in_proj --check
+  expect_exit 0
