@@ -19,9 +19,9 @@
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; seven (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
-# and tech-debt-freshness since § 38, and interoperability and api-compatibility since § 45)
-# name a checker, the rest have none yet.
+# `off`; eight (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
+# and tech-debt-freshness since § 38, interoperability and api-compatibility since § 45, and
+# flake-detection since § 51) name a checker, the rest have none yet.
 # latency, one of Phase 64's five, names one too (scripts/latency-apdex.sh) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
@@ -682,18 +682,20 @@ dimensions:
     threshold: "0.8"
     direction: higher
 
+  # The whole suite, 5 runs, exit codes compared (docs/quality-programme-design.md § 51). The
+  # nightly workflow scripts/quality-ci.sh generates runs it; its readings go on sparkle-readings.
   - id: flake-detection
     family: evidence-quality
     asks: "Do the tests give the same answer on every run?"
     applies_when: [always]
     evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
+    checker: [scripts/flake-scan.sh]
+    default_standard: "none — Sparkle's own rule: the Full Suite command (standards.md § Test Execution Strategy) run 5 times; the count of runs whose exit code (0 pass, any other fail) disagrees with the rest. It does not name the test that flaked, and 5 failures are a red suite, not a flake"
     default_mode: off
     cadence: nightly
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   # scripts/adversarial-techniques.sh chooses the techniques Step 8b runs (Wave 1a); the techniques
   # themselves run inside test-effectiveness's checker.
