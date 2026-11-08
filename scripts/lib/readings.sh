@@ -10,12 +10,17 @@
 # config key.
 #
 # One line per run, appended, never edited, tab-separated:
-#   <date> TAB <run> TAB <commit> TAB <id> | <mode> | <checker> | <measured> | <threshold> | <result>
+#   <date> TAB <run> TAB <commit> TAB <id> | <mode> | <checker> | <measured> | <threshold> | <result> [TAB <counts>]
 #     date    the run's UTC date, YYYY-MM-DD
 #     run     the run id (the GitHub Actions run id, or any name a person recording by hand
 #             gives: letters, digits, dot, dash, underscore)
 #     commit  the full commit id of the project the run measured
-#     the rest  the evidence line the checker printed, in § 14's shape, word for word
+#     the evidence line  the one the checker printed, in § 14's shape, word for word
+#     counts  optional (docs/quality-programme-design.md § 52): the raw numbers behind the
+#             reading, for a later run to compare against, as the checker printed them on its
+#             `<id> counts: ...` line. `<key>=<n>` pairs one space apart, each key once; a key is
+#             lowercase letters, digits and dashes, starting with a letter; n is a whole number
+#             of at most 9 digits with no leading zero. A line without counts reads as before.
 #
 # How old a reading may be: the `stale_after:` block at the end of context/quality-registry.yaml,
 # one row per scheduled cadence (nightly and weekly in days, release in releases).
@@ -55,13 +60,17 @@ readings_days() {
 }
 
 # readings_split <line> -- splits one stored line. Sets RL_DATE RL_RUN RL_COMMIT RL_EV (the
-# evidence part) and RL_ID RL_MODE RL_CHK RL_MEAS RL_THR RL_RES, and returns 0; or sets RL_WHY
-# and returns 1 when the line is not in the format above.
+# evidence part), RL_COUNTS (empty when the line has none) and RL_ID RL_MODE RL_CHK RL_MEAS
+# RL_THR RL_RES, and returns 0; or sets RL_WHY and returns 1 when the line is not in the format
+# above.
 readings_split() {
   local line="${1%$'\r'}" rest
-  RL_DATE="" RL_RUN="" RL_COMMIT="" RL_EV="" RL_WHY=""
-  IFS=$'\t' read -r RL_DATE RL_RUN RL_COMMIT RL_EV rest <<< "$line"
-  if [ -n "$rest" ] || [ -z "$RL_EV" ]; then RL_WHY="expected four tab-separated fields: date, run, commit, evidence line"; return 1; fi
+  RL_DATE="" RL_RUN="" RL_COMMIT="" RL_EV="" RL_COUNTS="" RL_WHY=""
+  IFS=$'\t' read -r RL_DATE RL_RUN RL_COMMIT RL_EV RL_COUNTS rest <<< "$line"
+  if [ -n "$rest" ] || [ -z "$RL_EV" ]; then RL_WHY="expected four tab-separated fields: date, run, commit, evidence line (and a fifth, counts, when the checker printed them)"; return 1; fi
+  if [ -n "$RL_COUNTS" ] && ! readings_counts_ok "$RL_COUNTS"; then
+    RL_WHY="counts '$RL_COUNTS' are not <key>=<n> pairs, one space apart, each key once"; return 1
+  fi
   readings_date_ok "$RL_DATE" || { RL_WHY="date '$RL_DATE' is not a real YYYY-MM-DD date"; return 1; }
   readings_run_ok "$RL_RUN" || { RL_WHY="run '$RL_RUN' is not a run id (letters, digits, '.', '-', '_')"; return 1; }
   [[ "$RL_COMMIT" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || { RL_WHY="commit '$RL_COMMIT' is not a full commit id"; return 1; }
@@ -70,6 +79,29 @@ readings_split() {
 
 # readings_run_ok <run> -- 0 when <run> is a run id: 1 to 64 letters, digits, '.', '-' or '_'.
 readings_run_ok() { [[ "$1" =~ ^[A-Za-z0-9._-]{1,64}$ ]]; }
+
+# readings_counts_ok <counts> -- 0 when <counts> has the counts field's shape (above).
+readings_counts_ok() {
+  local t seen=" "
+  [[ "$1" =~ ^[a-z][a-z0-9-]*=(0|[1-9][0-9]{0,8})(\ [a-z][a-z0-9-]*=(0|[1-9][0-9]{0,8}))*$ ]] || return 1
+  # shellcheck disable=SC2086  # split on the single spaces the pattern above allows
+  for t in $1; do
+    case "$seen" in *" ${t%%=*} "*) return 1 ;; esac
+    seen="$seen${t%%=*} "
+  done
+  return 0
+}
+
+# readings_count <counts> <key> -- prints <key>'s number from a counts field that passed
+# readings_counts_ok; returns 1 when the field has no such key.
+readings_count() {
+  local t
+  # shellcheck disable=SC2086  # split on the single spaces readings_counts_ok allows
+  for t in $1; do
+    if [ "${t%%=*}" = "$2" ]; then printf '%s\n' "${t#*=}"; return 0; fi
+  done
+  return 1
+}
 
 # readings_evidence_split <evidence line> -- sets RL_ID RL_MODE RL_CHK RL_MEAS RL_THR RL_RES from
 # `<id> | <mode> | <checker> | <measured> | <threshold> | <result>` (§ 14) and returns 0; or sets

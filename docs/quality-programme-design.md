@@ -69,6 +69,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 49 | Scout's G16 reads `quality.md` from origin/HEAD (Wave 3a, 2026-11-08) | G16 checks the `.sparkle/quality.md` on `origin/HEAD`, through the same reader as commit-guard C7, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as C7 does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ 49) |
 | 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
 | 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
+| 52 | The tech-debt trend, nightly (Wave 3a, 2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ 52) |
 
 ---
 
@@ -2255,7 +2256,8 @@ The dependency-audit half of Wave 3a's "Readings that change without a commit": 
 dimensions, both `cadence: nightly`, that had no checker. `supply-chain` asks "Are its
 dependencies free of known vulnerabilities?"; `tech-debt-freshness` asks "Are dependencies
 current, and is known debt shrinking?", and this reads its first half only. The TODO/FIXME
-trend is still its own ROADMAP item. Built in 19.17.0 as `scripts/dependency-audit.sh`.
+trend is still its own ROADMAP item. Built in 19.17.0 as `scripts/dependency-audit.sh`. *Since
+§ 52:* the same script reads the second half too, the debt trend.
 
 Decided 2026-11-06 (Marc):
 
@@ -3668,3 +3670,129 @@ evidence line `readings-record.sh` parses, the registry row, QT11 and `--propose
 `tests/scripts/quality-ci.test.sh` (the nightly file's step and record line, no setup step, the
 per-pr file, `--check`, QC11 over an edited step, both scripts in one file, QT11 with the file).
 `tests/mutants/flake-detection.tsv` breaks each rule.
+## 52. The tech-debt trend, nightly (Wave 3a, 2026-11-08)
+
+ROADMAP.md Phase 87 Wave 3a's "The tech-debt trend, `nightly`". tech-debt-freshness asks "Are
+dependencies current, and is known debt shrinking?"; § 38 read only the first half. This reads
+the second: the TODO/FIXME count and the files over the size limit, as a trend, stored and
+compared on the `sparkle-readings` branch § 46 built. Built in 19.28.0 as
+`scripts/lib/debt-trend.sh`, sourced and run by `scripts/dependency-audit.sh`.
+
+Marc chose 2026-11-08:
+
+- **D1. The same dimension.** No new dimension: tech-debt-freshness misses its target when
+  either half misses, dependencies behind or debt not shrinking. The registry stays at 53.
+- **D2. "Shrinking" is "no higher than about 30 days ago".** The debt count is compared with the
+  stored reading closest to 30 days before `--as-of`. With no stored reading that old, the trend
+  half is `not covered`, never a pass.
+
+**The count.** `scripts/structure-scan.sh`'s own two numbers from a snapshot of the repo:
+`TODO_MARKERS` (lines in tracked source files holding TODO, FIXME, HACK or XXX) plus
+`LARGE_FILES` (tracked non-test source files over its `SOURCE_LINE_LIMIT`, 500 lines by
+default). Nothing here counts a second way. The snapshot's `SCAN_DATE` line reads the clock; the
+trend never uses it.
+
+- **My call; flagged. "Closest to 30 days" is the latest stored date on or before `--as-of` minus
+  30 days.** Day numbers come from `lib/readings.sh`'s `readings_days`, so a reading exactly 30
+  days old counts and one 29 days old does not. Two lines on that date: the later one in the file.
+  A reading 400 days old is used when nothing newer is old enough; with nightly runs the one
+  picked is about 30 days old. A newer reading inside the window is never the one compared: a
+  run 10 days ago would make "shrinking" mean "no higher than 10 days ago".
+- **My call; flagged. Any line with a debt count can be the old reading, whatever its result.**
+  For the first 30 nights every line reads `not covered` (no reading old enough yet), so a rule
+  that took only pass or fail lines would never find one, and the trend would never start. The
+  count is measured even when the line is not covered, and stored. A line with no counts (one
+  recorded before 19.28.0) is passed over.
+- **My call; flagged. A line on the branch that cannot be read makes the trend not covered**,
+  naming the line, rather than being skipped. The profile fails on such a line (§ 46); the audit
+  still prints its other reading, so it reports instead of dying.
+
+**The shape: one line carries both halves, and a counts field carries their raw numbers.**
+
+```
+<date> TAB <run> TAB <commit> TAB <id> | <mode> | <checker> | <measured> | <threshold> | <result> [TAB <counts>]
+2026-11-08	19283746	<40-hex commit id>	tech-debt-freshness | advise | scripts/lib/deps-dev.sh | 2 | 0 | fail	debt=41 todo=38 large=3 behind=0
+```
+
+- **My call; flagged. Measured is the packages behind plus the debt items added**
+  (`max(0, now - then)`). The profile works out distance from `measured` against today's
+  threshold and ignores the line's result (§ 22), so the one number has to say both halves. With
+  the default threshold 0 it misses exactly when either half does, which is D1. Debt that fell
+  counts as 0 added, never as a credit: shrinking debt does not offset a package behind. A
+  project that raises the threshold to n allows n of the two together, not n of each.
+- **My call; flagged. The raw numbers go in an optional fifth tab-separated field**, `counts`:
+  `<key>=<n>` pairs one space apart, each key once (a lowercase key; n a whole number, at most 9
+  digits, no leading zero). § 14's six fields have no room: `measured` must be a number the
+  profile can compare, and `result` is pass, fail, not covered or skipped. The checker prints a
+  `<id> counts: ...` line, which `readings-record.sh` stores at the end of that id's line (at most
+  one per id, checked against the shape, or nothing is recorded). `lib/readings.sh`'s
+  `readings_split` accepts the field and checks it, so the profile and `--verdict` read the
+  evidence part as before, and a line without counts reads as before. The field is general: a
+  later scheduled checker that needs history (flake detection, say) can use it too.
+- **Keys today:** `debt` (the compared number), `todo`, `large`, and `behind` when the
+  dependency half was read.
+- **My call; flagged. Either half not covered makes the line not covered,** naming both reasons
+  when both are (`not covered — <dependency reason>; debt trend: <why>`). A known miss on one half
+  with the other unread could have read `fail`, but its measured number would be a lower bound
+  dressed as a reading. `not covered` fails closed: the profile reads it as no reading, so an
+  enforced dimension goes hollow and the verdict counts it.
+- **My call; flagged. The debt is counted before OSV-Scanner runs,** so a night OSV-Scanner or
+  deps.dev cannot answer still prints and stores the count, and next month's comparison has it.
+
+**How the nightly job reads past readings.** The scheduled workflow's `actions/checkout` fetches
+one commit: "Only a single commit is fetched by default, for the ref/SHA that triggered the
+workflow" (`fetch-depth` "Default: 1"; [actions/checkout](https://github.com/actions/checkout)).
+So `sparkle-readings` is not on the runner until something fetches it; `readings-record.sh`
+fetches it to append, after the audit. The audit fetches it the same way, first: `git ls-remote
+--exit-code origin refs/heads/sparkle-readings`, then `git fetch origin
++refs/heads/sparkle-readings:refs/remotes/origin/sparkle-readings`, then `git show
+<tip>:readings/tech-debt-freshness.tsv`. The checkout's persisted token makes the fetch
+authenticated ("This enables your scripts to run authenticated git commands", same page). No
+network beyond the git remote.
+
+- **My call; flagged.** With an `origin` remote, only origin's branch counts: unreachable is not
+  covered, never a fall-back to a stale local copy. With no `origin` (a run by hand in a clone
+  with no remote), the local `sparkle-readings` branch is read.
+
+**Where the code goes.** `scripts/lib/debt-trend.sh`, a sourced file like `lib/deps-dev.sh`, and
+the dimension's second checker in the registry: Q7 allows one dimension per checker path, and
+`structure-scan.sh` is readability-complexity's (§ 33). `dependency-audit.sh` was already the
+scheduled runner for tech-debt-freshness in `quality-ci.sh`'s `scheduled_runner` table, so that
+table does not change.
+
+- **My call; flagged. The workflow file does change, by one argument.** The trend needs a date
+  to count back from, and no script reads the clock, so the audit takes `--as-of` and the
+  generated step passes `--as-of "$(date -u +%Y-%m-%d)"`, as the verdict step does (§ 46). It
+  comes from a new `runner_args` function beside `runner_path`, not from the `scheduled_runner`
+  table, which another builder is extending in parallel. The audit and record steps each read
+  the UTC date; a run that crosses midnight between them stores a reading dated a day after the
+  date it counted back from, which moves nothing that matters. A nightly file generated by
+  19.23.0 fails `--check` (QC9, its pin) until the generator is run again, as every release's
+  does.
+- **My call; flagged.** No `--as-of` makes the trend half not covered, not a usage error, so a
+  hand run without it still prints supply-chain's reading. A malformed `--as-of` is a usage error
+  (exit 2).
+
+**The registry.** `checker: [scripts/lib/deps-dev.sh, scripts/lib/debt-trend.sh]`;
+`default_standard` adds the trend; `default_mode: off`, `cadence: nightly`, unit `count`,
+threshold `0`, direction `lower` unchanged. The evidence line's checker field stays the first,
+`scripts/lib/deps-dev.sh`, so lines already stored match new ones.
+
+**Not done.** `structure-scan.sh`'s line limit is its default 500; a project cannot set the
+trend's limit (a changed limit would also make two readings incomparable). A structure-scan
+failure, or output with no numbers, reads not covered; no test provokes either, as the script
+has no test seam. The trend's own numbers are not drawn anywhere: the profile shows the one
+measured value.
+
+**Tests and mutants.** `tests/scripts/dependency-audit.test.sh`: real `structure-scan.sh` runs
+and real readings branches (a bare origin written by the real record step from a second clone,
+so the audit must fetch), with a reading 31 days old and the count lower, equal and higher; 30
+and 29 days (the boundary); one 10 days old; none at all; an origin with no branch; an
+unreachable origin; both-halves misses (deps fine + debt up; deps behind + debt down); the
+control that neither a newer reading inside 30 days nor an older one is compared; a line with no
+counts passed over and a not covered night's count used; a bad line; no `--as-of`; OSV-Scanner
+failing while the debt is still counted; and a round trip through `readings-record.sh`.
+`tests/scripts/readings-record.test.sh` (the counts line stored, and refused when malformed or
+doubled) and `tests/scripts/readings-branch.test.sh` (the profile reads a line with counts, and
+fails on bad counts; the nightly file passes `--as-of`). `tests/mutants/debt-trend.tsv` breaks
+each rule.

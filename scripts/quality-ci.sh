@@ -222,6 +222,15 @@ runner_path() {
   esac
 }
 
+# runner_args <script> -- arguments the run step passes the script before the project, or
+# nothing. dependency-audit.sh's debt trend counts 30 days back from the run's UTC date (§ 52).
+# shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+runner_args() {
+  case "$1" in
+    scripts/dependency-audit.sh) printf ' --as-of "$(date -u +%%Y-%%m-%%d)"' ;;
+  esac
+}
+
 # sched_cron <cadence> -- the schedule, in UTC (the schedule event's default), off the hour.
 sched_cron() { case "$1" in nightly) printf '17 3 * * *' ;; weekly) printf '17 3 * * 1' ;; esac; }
 
@@ -294,7 +303,7 @@ EOF
     runner_setup "$r"
     printf '      - name: %s\n        working-directory: project\n        run: |\n' "$r"
     runner_path "$r"
-    printf '          bash ../%s/%s . > %s || true\n          cat %s\n' "$PLUGIN_DIR" "$r" "$out" "$out"
+    printf '          bash ../%s/%s%s . > %s || true\n          cat %s\n' "$PLUGIN_DIR" "$r" "$(runner_args "$r")" "$out" "$out"
   done
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
   printf '      - name: record\n        working-directory: project\n        env:\n          RUN_ID: ${{ github.run_id }}\n'
