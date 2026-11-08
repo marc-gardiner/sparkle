@@ -494,6 +494,18 @@ t "stamp: no manifest, a v tag is the released version"
   expect_exit 1
   expect_out "the project is at 3.1.0 (the newest v* tag)"
 
+t "stamp: with an older base, the base's tag is read at the base, not at HEAD"
+  # A tag-only project: the doc was right at the base (v1.0.0), and HEAD carries v1.1.0. The
+  # stamp went stale in this change, so it counts. Reading the base's tag at HEAD would make it
+  # look already broken at the base and drop it. With the default base (HEAD) the two are one.
+  mk_d; put README.md 'Covers 1.0.0'; base; gc "$D" tag v1.0.0
+  first=$(git -C "$D" rev-parse HEAD)
+  put src/a.py 'x'; gc "$D" add -A && gc "$D" commit -qm change; gc "$D" tag v1.1.0
+  run_da --base "$first"
+  expect_exit 1
+  expect_out "stamp 1.0.0 — the doc says it covers 1.0.0; the project is at 1.1.0 (the newest v* tag) (it resolved at $first)"
+  expect_out "not counted: 0 reference(s)"
+
 t "stamp: the manifest wins over an older tag"
   mk_d; put package.json "$PKG2"; put README.md '# R'; base; gc "$D" tag v1.0.0
   put README.md 'Covers 2.0.0'
