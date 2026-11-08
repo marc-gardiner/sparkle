@@ -1,6 +1,6 @@
 ---
 description: Fix a bug or make a change — Scout sizes it first, and a small one runs straight through
-argument-hint: [request | task-slug] [--slug <slug>] [--full]
+argument-hint: [request | task-slug] [--slug <slug>] [--full] [--ci-repair]
 ---
 
 # TASK Command - Start Work
@@ -132,6 +132,11 @@ Parse $ARGUMENTS:
         Validate against ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md
         (charset [a-z0-9-], ≤ 60 chars); invalid → reject with a corrected suggestion
     The remainder is the argument
+    IF it contains `--ci-repair`:
+        The argument must be the slug of a task that has a branch and an open pull request
+        (otherwise STOP: "--ci-repair repairs the failing checks of a task's open pull
+        request: pass its slug."). Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and
+        nothing else in this command: Steps 2-5 do not run. Spec and no-spec tasks alike.
 
 IF the argument is empty:
     Ask user: "What would you like to do?"
@@ -405,6 +410,16 @@ User: /sparkle:task Fix null pointer exception in user service
 → No-spec path: TDD agent, one affected-test run, then verifier, standards and adversarial
   agents (a step the graph dropped with a reason is skipped), commit, commit check passes
 → Next likely: /sparkle:verify fix-null-pointer-in-user-service
+```
+
+### Example 1b: A pull request's check fails
+```
+User: /sparkle:go
+→ fix-null-pointer-in-user-service · close · checks: failing: tests
+→ Offers: /sparkle:task fix-null-pointer-in-user-service --ci-repair
+User: yes
+→ ci-repair-gate.sh: PROCEED attempt 1 of 3; the TDD Agent investigates the failing log (Iron Law),
+  one commit with a Sparkle-CI-Repair trailer, a plain push, stop. (context/ci-repair.md)
 ```
 
 ### Example 2: A request that is really several tasks
