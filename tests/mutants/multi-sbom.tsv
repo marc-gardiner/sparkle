@@ -3,8 +3,8 @@ eco-id-from-tool-column	scripts/lib/licence.sh	id = ""; if (match(c[4], /`[^`]+`
 row-without-id-accepted	scripts/lib/licence.sh	      if (id == "") { print "X\t-\t" $0; next }	<EMPTY>	tests/scripts/licence-scan
 bun-reason-unread	scripts/lib/licence.sh	if (match(c[5], /not covered: /))	if (0)	tests/scripts/licence-scan
 lockfile-read-as-manifest	scripts/lib/licence.sh	LE="${LIC_NAME_ECO[i]}" LK="${LIC_NAME_KIND[i]}"	LE="${LIC_NAME_ECO[i]}" LK=M	tests/scripts/licence-scan
-bun-row-gone	context/ignite/sbom-init.md	| — | `bun.lock` / `bun.lockb` | Bun (`bun`) | **None** — not covered: no tool builds a CycloneDX SBOM from Bun's lockfile | — |	<EMPTY>	tests/scripts/licence-scan
-bun-lockb-gone	context/ignite/sbom-init.md	 / `bun.lockb` | Bun	 | Bun	tests/scripts/licence-scan
+bun-row-gone	context/ignite/sbom-init.md	| — | `bun.lockb` | Bun, binary lockfile (`bun-lockb`) | **None** — not covered: cdxgen does not parse Bun's binary lockfile | — |	<EMPTY>	tests/scripts/licence-scan
+bun-lockb-gone	context/ignite/sbom-init.md	| — | `bun.lockb` | Bun, binary	| — | — | Bun, binary	tests/scripts/licence-scan
 node-id-gone	context/ignite/sbom-init.md	| Node (`node`) |	| Node |	tests/scripts/licence-scan
 ignored-files-counted	scripts/licence-scan.sh	  done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard 2>/dev/null | LC_ALL=C sort -zu)	  done < <(git -C "$ROOT" ls-files -z --cached --others 2>/dev/null | LC_ALL=C sort -zu)	tests/scripts/licence-scan
 deleted-files-counted	scripts/licence-scan.sh	    [ -n "$f" ] && [ -f "$ROOT/$f" ] && licence_eco_of "$f" || continue	    [ -n "$f" ] && licence_eco_of "$f" || continue	tests/scripts/licence-scan

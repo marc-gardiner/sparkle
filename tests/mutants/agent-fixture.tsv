@@ -1,0 +1,10 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 4, the fixture agent app (docs/quality-programme-design.md § 65): each break changes what the fixture eval command prints, so the reading is no longer 0.9 or the malformed variant is no longer malformed.
+verdict-always-pass	benchmark/fixtures/agent-app/eval.py	if c["expect"].lower() in c["answer"].lower() else "fail"	if True else "fail"	py:tests/python/test_agent_app_fixture.py
+verdict-case-sensitive	benchmark/fixtures/agent-app/eval.py	c["expect"].lower() in c["answer"].lower()	c["expect"] in c["answer"]	py:tests/python/test_agent_app_fixture.py
+tags-dropped	benchmark/fixtures/agent-app/eval.py	parts.extend(c["tags"])	pass	py:tests/python/test_agent_app_fixture.py
+tags-always-printed	benchmark/fixtures/agent-app/eval.py	if c.get("tags"):	if True:	py:tests/python/test_agent_app_fixture.py
+tokens-dropped	benchmark/fixtures/agent-app/eval.py	parts.append(f"tokens={c['tokens']}")	pass	py:tests/python/test_agent_app_fixture.py
+malformed-not-broken	benchmark/fixtures/agent-app/eval.py	out[-1] = out[-1].replace("pass ", "ok ", 1)	out[-1] = out[-1].replace("zzz ", "ok ", 1)	py:tests/python/test_agent_app_fixture.py
+malformed-flag-ignored	benchmark/fixtures/agent-app/eval.py	"--malformed" in argv)))	False)))	py:tests/python/test_agent_app_fixture.py
+unknown-flag-accepted	benchmark/fixtures/agent-app/eval.py	if any(a != "--malformed" for a in argv):	if False:	py:tests/python/test_agent_app_fixture.py
+tags-comma-joined	benchmark/fixtures/agent-app/eval.py	parts.extend(c["tags"])	parts.append(",".join(c["tags"]))	py:tests/python/test_agent_app_fixture.py

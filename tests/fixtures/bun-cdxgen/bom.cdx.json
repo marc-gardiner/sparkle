@@ -1,0 +1,950 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:87ce6a56-b866-423f-8fab-a2e2ca58458d",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-08T20:39:44Z",
+    "tools": {
+      "components": [
+        {
+          "group": "@cyclonedx",
+          "name": "cdxgen",
+          "version": "12.9.1",
+          "purl": "pkg:npm/%40cyclonedx/cdxgen@12.9.1",
+          "type": "application",
+          "bom-ref": "pkg:npm/@cyclonedx/cdxgen@12.9.1",
+          "publisher": "OWASP Foundation",
+          "authors": [
+            {
+              "name": "OWASP Foundation"
+            }
+          ]
+        }
+      ]
+    },
+    "authors": [
+      {
+        "name": "OWASP Foundation"
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "build"
+      }
+    ],
+    "component": {
+      "name": "bun-fixture",
+      "group": "",
+      "version": "1.0.0",
+      "purl": "pkg:npm/bun-fixture@1.0.0",
+      "bom-ref": "pkg:npm/bun-fixture@1.0.0",
+      "properties": [],
+      "type": "application"
+    },
+    "properties": [
+      {
+        "name": "cdx:bom:componentTypes",
+        "value": "npm"
+      },
+      {
+        "name": "cdx:bom:componentSrcFiles",
+        "value": "bun.lock"
+      }
+    ]
+  },
+  "components": [
+    {
+      "group": "",
+      "name": "chalk",
+      "version": "5.3.0",
+      "description": "Terminal string styling done right",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "74b8ad1bbf5df8657535bfd561c083162bc978ad618ae92df508d13553ac52d4f2d6b475609b26a46193677a89a2cfaec3b5a6585e3053005df63c63a1c142db"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "url": "https://opensource.org/licenses/MIT",
+            "properties": [
+              {
+                "name": "cdx:license:category",
+                "value": "Permissive"
+              },
+              {
+                "name": "cdx:license:foss",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:osiApproved",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:fsfLibre",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:deprecated",
+                "value": "false"
+              }
+            ]
+          }
+        }
+      ],
+      "purl": "pkg:npm/chalk@5.3.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/chalk/-/chalk-5.3.0.tgz"
+        }
+      ],
+      "type": "library",
+      "bom-ref": "pkg:npm/chalk@5.3.0",
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "bun.lock"
+        },
+        {
+          "name": "ResolvedUrl",
+          "value": "https://registry.npmjs.org/chalk/-/chalk-5.3.0.tgz"
+        },
+        {
+          "name": "cdx:npm:packageCreatedTime",
+          "value": "2013-08-03T00:21:56.318Z"
+        },
+        {
+          "name": "cdx:npm:lastModifiedTime",
+          "value": "2026-09-27T03:40:44.615Z"
+        },
+        {
+          "name": "cdx:npm:publishTime",
+          "value": "2023-06-29T10:58:11.887Z"
+        },
+        {
+          "name": "cdx:npm:publisher",
+          "value": "sindresorhus"
+        },
+        {
+          "name": "cdx:npm:publisherEmail",
+          "value": "sindresorhus@gmail.com"
+        },
+        {
+          "name": "cdx:npm:maintainerSet",
+          "value": "sindresorhus, sindresorhus@gmail.com, qix, josh@junon.me"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSet",
+          "value": "sindresorhus, sindresorhus@gmail.com, qix, josh@junon.me"
+        },
+        {
+          "name": "cdx:npm:maintainerSetCount",
+          "value": "4"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSetCount",
+          "value": "4"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapCount",
+          "value": "4"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapRatio",
+          "value": "1.00"
+        },
+        {
+          "name": "cdx:npm:versionCount",
+          "value": "46"
+        },
+        {
+          "name": "cdx:npm:releaseGapDays",
+          "value": "202.67"
+        },
+        {
+          "name": "cdx:npm:releaseGapBaselineDays",
+          "value": "53.11"
+        },
+        {
+          "name": "cdx:npm:releaseGapSampleSize",
+          "value": "36"
+        },
+        {
+          "name": "cdx:npm:releaseCadenceCompressionRatio",
+          "value": "3.82"
+        },
+        {
+          "name": "cdx:npm:priorVersion",
+          "value": "5.2.0"
+        },
+        {
+          "name": "cdx:npm:priorPublishTime",
+          "value": "2022-12-08T18:46:27.169Z"
+        },
+        {
+          "name": "cdx:npm:priorPublisher",
+          "value": "sindresorhus"
+        },
+        {
+          "name": "cdx:npm:artifactIntegrity",
+          "value": "sha512-dLitG79d+GV1Nb/VYcCDFivJeK1hiukt9QjRNVOsUtTy1rR1YJsmpGGTZ3qJos+uw7WmWF4wUwBd9jxjocFC2w=="
+        },
+        {
+          "name": "cdx:npm:artifactShasum",
+          "value": "67c20a7ebef70e7f3970a01f90fa210cb6860385"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 1,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 1,
+                "value": "bun.lock"
+              }
+            ],
+            "concludedValue": "bun.lock"
+          }
+        ]
+      }
+    },
+    {
+      "group": "",
+      "name": "debug",
+      "version": "2.6.9",
+      "description": "small debugging utility",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6c2ec496b7496899cf6c03fed44a2d62fa99b1bdde725e708ba05f8ba0494d470da30a7a72fb298348d7ce74532838e6fc4ec076014155e00f54c35c286b0730"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "url": "https://opensource.org/licenses/MIT",
+            "properties": [
+              {
+                "name": "cdx:license:category",
+                "value": "Permissive"
+              },
+              {
+                "name": "cdx:license:foss",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:osiApproved",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:fsfLibre",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:deprecated",
+                "value": "false"
+              }
+            ]
+          }
+        }
+      ],
+      "purl": "pkg:npm/debug@2.6.9",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/debug/-/debug-2.6.9.tgz"
+        }
+      ],
+      "type": "library",
+      "bom-ref": "pkg:npm/debug@2.6.9",
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "bun.lock"
+        },
+        {
+          "name": "ResolvedUrl",
+          "value": "https://registry.npmjs.org/debug/-/debug-2.6.9.tgz"
+        },
+        {
+          "name": "cdx:npm:packageCreatedTime",
+          "value": "2011-11-29T01:11:23.618Z"
+        },
+        {
+          "name": "cdx:npm:lastModifiedTime",
+          "value": "2025-09-13T17:25:19.913Z"
+        },
+        {
+          "name": "cdx:npm:publishTime",
+          "value": "2017-09-22T13:32:35.541Z"
+        },
+        {
+          "name": "cdx:npm:publisher",
+          "value": "tootallnate"
+        },
+        {
+          "name": "cdx:npm:publisherEmail",
+          "value": "nathan@tootallnate.net"
+        },
+        {
+          "name": "cdx:npm:maintainerSet",
+          "value": "thebigredgeek, rhyneandrew@gmail.com, kolban, kolban1@kolban.com, tootallnate, nathan@tootallnate.net, tjholowaychuk, tj@vision-media.ca"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSet",
+          "value": "thebigredgeek, rhyneandrew@gmail.com, kolban, kolban1@kolban.com, tootallnate, nathan@tootallnate.net, tjholowaychuk, tj@vision-media.ca"
+        },
+        {
+          "name": "cdx:npm:maintainerSetCount",
+          "value": "8"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSetCount",
+          "value": "8"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapCount",
+          "value": "8"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapRatio",
+          "value": "1.00"
+        },
+        {
+          "name": "cdx:npm:versionCount",
+          "value": "78"
+        },
+        {
+          "name": "cdx:npm:releaseGapDays",
+          "value": "28.74"
+        },
+        {
+          "name": "cdx:npm:releaseGapBaselineDays",
+          "value": "10.64"
+        },
+        {
+          "name": "cdx:npm:releaseGapSampleSize",
+          "value": "50"
+        },
+        {
+          "name": "cdx:npm:releaseCadenceCompressionRatio",
+          "value": "2.70"
+        },
+        {
+          "name": "cdx:npm:priorVersion",
+          "value": "3.0.1"
+        },
+        {
+          "name": "cdx:npm:priorPublishTime",
+          "value": "2017-08-24T19:44:31.890Z"
+        },
+        {
+          "name": "cdx:npm:priorPublisher",
+          "value": "tootallnate"
+        },
+        {
+          "name": "cdx:npm:artifactIntegrity",
+          "value": "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="
+        },
+        {
+          "name": "cdx:npm:artifactShasum",
+          "value": "5d128515df134ff327e90a4c93f4e077a536341f"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 1,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 1,
+                "value": "bun.lock"
+              }
+            ],
+            "concludedValue": "bun.lock"
+          }
+        ]
+      }
+    },
+    {
+      "group": "",
+      "name": "left-pad",
+      "version": "1.3.0",
+      "description": "String left pad",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5c8e4c3f354d0298c0ca1433a615fc06498ab0a5310f82ddc8adb88997901a29c137dc93413ddb165081cbf695c761eb35ca901ac768b7c821ae3cabbcc0a810"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "WTFPL",
+            "url": "https://opensource.org/licenses/WTFPL",
+            "properties": [
+              {
+                "name": "cdx:license:category",
+                "value": "Public Domain"
+              },
+              {
+                "name": "cdx:license:foss",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:osiApproved",
+                "value": "false"
+              },
+              {
+                "name": "cdx:license:fsfLibre",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:deprecated",
+                "value": "false"
+              }
+            ]
+          }
+        }
+      ],
+      "purl": "pkg:npm/left-pad@1.3.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz"
+        }
+      ],
+      "type": "library",
+      "bom-ref": "pkg:npm/left-pad@1.3.0",
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "bun.lock"
+        },
+        {
+          "name": "ResolvedUrl",
+          "value": "https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz"
+        },
+        {
+          "name": "cdx:npm:packageCreatedTime",
+          "value": "2014-03-14T09:09:20.762Z"
+        },
+        {
+          "name": "cdx:npm:lastModifiedTime",
+          "value": "2024-04-16T05:01:57.431Z"
+        },
+        {
+          "name": "cdx:npm:publishTime",
+          "value": "2018-04-09T01:10:45.796Z"
+        },
+        {
+          "name": "cdx:npm:publisher",
+          "value": "stevemao"
+        },
+        {
+          "name": "cdx:npm:publisherEmail",
+          "value": "maochenyan@gmail.com"
+        },
+        {
+          "name": "cdx:npm:maintainerSet",
+          "value": "sebmck, sebmck@gmail.com, stevemao, maochenyan@gmail.com, westlac, cameron.westland@autodesk.com"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSet",
+          "value": "sebmck, sebmck@gmail.com, stevemao, maochenyan@gmail.com, westlac, cameron.westland@autodesk.com"
+        },
+        {
+          "name": "cdx:npm:maintainerSetCount",
+          "value": "6"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSetCount",
+          "value": "6"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapCount",
+          "value": "6"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapRatio",
+          "value": "1.00"
+        },
+        {
+          "name": "cdx:npm:versionCount",
+          "value": "15"
+        },
+        {
+          "name": "cdx:npm:releaseGapDays",
+          "value": "142.81"
+        },
+        {
+          "name": "cdx:npm:releaseGapBaselineDays",
+          "value": "21.71"
+        },
+        {
+          "name": "cdx:npm:releaseGapSampleSize",
+          "value": "13"
+        },
+        {
+          "name": "cdx:npm:releaseCadenceCompressionRatio",
+          "value": "6.58"
+        },
+        {
+          "name": "cdx:npm:priorVersion",
+          "value": "1.2.0"
+        },
+        {
+          "name": "cdx:npm:priorPublishTime",
+          "value": "2017-11-17T05:48:38.934Z"
+        },
+        {
+          "name": "cdx:npm:priorPublisher",
+          "value": "stevemao"
+        },
+        {
+          "name": "cdx:npm:artifactIntegrity",
+          "value": "sha512-XI5MPzVNApjAyhQzphX8BkmKsKUxD4LdyK24iZeQGinBN9yTQT3bFlCBy/aVx2HrNcqQGsdot8ghrjyrvMCoEA=="
+        },
+        {
+          "name": "cdx:npm:artifactShasum",
+          "value": "5b8a3a7765dfe001261dde915589e782f8c94d1e"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Public Domain"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 1,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 1,
+                "value": "bun.lock"
+              }
+            ],
+            "concludedValue": "bun.lock"
+          }
+        ]
+      }
+    },
+    {
+      "group": "",
+      "name": "ms",
+      "version": "2.1.3",
+      "description": "Tiny millisecond conversion utility",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e85973b9b4cb646dc9d9afcd542025784863ceae68c601f268253dc985ef70bb2fa1568726afece715c8ebf5d73fab73ed1f7100eb479d23bfb57b45dd645394"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "url": "https://opensource.org/licenses/MIT",
+            "properties": [
+              {
+                "name": "cdx:license:category",
+                "value": "Permissive"
+              },
+              {
+                "name": "cdx:license:foss",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:osiApproved",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:fsfLibre",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:deprecated",
+                "value": "false"
+              }
+            ]
+          }
+        }
+      ],
+      "purl": "pkg:npm/ms@2.1.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz"
+        }
+      ],
+      "type": "library",
+      "bom-ref": "pkg:npm/ms@2.1.3",
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "bun.lock"
+        },
+        {
+          "name": "ResolvedUrl",
+          "value": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz"
+        },
+        {
+          "name": "cdx:npm:packageCreatedTime",
+          "value": "2011-12-21T19:38:08.664Z"
+        },
+        {
+          "name": "cdx:npm:lastModifiedTime",
+          "value": "2025-09-08T19:56:54.242Z"
+        },
+        {
+          "name": "cdx:npm:publishTime",
+          "value": "2020-12-08T13:54:35.223Z"
+        },
+        {
+          "name": "cdx:npm:publisher",
+          "value": "styfle"
+        },
+        {
+          "name": "cdx:npm:publisherEmail",
+          "value": "steven@ceriously.com"
+        },
+        {
+          "name": "cdx:npm:maintainerSet",
+          "value": "elsigh, lsimon@commoner.com, leerobinson, lrobinson2011@gmail.com, hankvercel, hank@vercel.com, okbel, belen@vercel.com, samsisle, samko9522@gmail.com, cleishm, chris@leishman.org, nazarenooviedo, nazareno@basement.studio, chibicode, shu@chibicode.com, gielcobben, g.cobben@gmail.com, jaredpalmer, jared@palmer.net, jkrems, jan.krems@gmail.com, prateekbh, prateek89born@gmail.com, kikobeats, josefrancisco.verdu@gmail.com, gmonaco, gbmonaco@google.com, housseindjirdeh, houssein.djirdeh@gmail.com, developit, jason@developit.ca, spanicker, shubhie@gmail.com, keanulee, npm@keanulee.com, atcastle, atcastle@gmail.com, janicklas-ralph, janicklasralph036@gmail.com, skllcrn, skllcrn@zeit.co, paco, pvco.coursey@gmail.com, guybedford, guybedford@gmail.com, ragojose, ragojosefrancisco@gmail.com, williamli, williamli@bbi.io, msweeneydev, mail@msweeneydev.com, coetry, allenhai03@gmail.com, rabaut, rabautse@gmail.com, lfades, luisito453@gmail.com, mfix22, mrfix84@gmail.com, ijjk, jj@jjsweb.site, arzafran, franco@basement.studio, umegaya, iyatomi@gmail.com, timer, timer150@gmail.com, anatrajkovska, ana.trajkovska2015@gmail.com, paulogdm, paulogdemitri@gmail.com, andybitz, artzbitz@gmail.com, mglagola, mark.glagola@gmail.com, lucleray, luc.leray@gmail.com, zeit-bot, team@zeit.co, styfle, steven@ceriously.com, juancampa, juancampa@gmail.com, dav-is, mail@connordav.is, quietshu, ds303077135@gmail.com, joecohens, joecohenr@gmail.com, codetheory, thecodetheory@gmail.com, matheuss, matheus.frndes@gmail.com, igorklopov, igor@klopov.com, leo, mindrun@icloud.com, nkzawa, naoyuki.kanezawa@gmail.com, tootallnate, nathan@tootallnate.net, rauchg, rauchg@gmail.com, timneutkens, tim@timneutkens.nl, javivelasco, javier.velasco86@gmail.com, iamevilrabbit, hello@evilrabb.it"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSet",
+          "value": "alexaltea, alexandro@phi.nz, anatrajkovska, ana.trajkovska2015@gmail.com, andybitz, artzbitz@gmail.com, arunoda, arunoda.susiripala@gmail.com, arzafran, franco@basement.studio, atcastle, atcastle@gmail.com, b3nnyl, ciao@sylin.me, caarlos0, caarlos0@gmail.com, codetheory, thecodetheory@gmail.com, coetry, allenhai03@gmail.com, dav-is, mail@connordav.is, fivepointseven, fivepointseven@icloud.com, guybedford, guybedford@gmail.com, hharnisc, hharnisc@gmail.com, huvik, lukas@huvar.cz, iamevilrabbit, hello@evilrabb.it, igorklopov, igor@klopov.com, ijjk, jj@jjsweb.site, janicklas-ralph, janicklasralph036@gmail.com, javivelasco, javier.velasco86@gmail.com, joecohens, joecohenr@gmail.com, juancampa, juancampa@gmail.com, leo, leo@zeit.co, lfades, luisito453@gmail.com, lucleray, luc.leray@gmail.com, manovotny, manovotny@gmail.com, marcosnils, marcosnils@gmail.com, matheuss, me@matheus.top, mfix22, mrfix84@gmail.com, mglagola, mark.glagola@gmail.com, msweeneydev, mail@msweeneydev.com, nkzawa, naoyuki.kanezawa@gmail.com, olliv, olli@zeit.co, paco, pvco.coursey@gmail.com, paulogdm, paulogdemitri@gmail.com, quietshu, ds303077135@gmail.com, rabaut, rabautse@gmail.com, ragojose, ragojosefrancisco@gmail.com, rauchg, rauchg@gmail.com, sarupbanskota, sbanskota08@gmail.com, skllcrn, skllcrn@zeit.co, sophearak, t.sophearak@gmail.com, styfle, steven@ceriously.com, timer, timer150@gmail.com, timneutkens, tim@timneutkens.nl, tootallnate, nathan@tootallnate.net, umegaya, iyatomi@gmail.com, williamli, williamli@bbi.io, zeit-bot, team@zeit.co"
+        },
+        {
+          "name": "cdx:npm:maintainerSetCount",
+          "value": "110"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSetCount",
+          "value": "98"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapCount",
+          "value": "72"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapRatio",
+          "value": "0.53"
+        },
+        {
+          "name": "cdx:npm:maintainerSetPartialDrift",
+          "value": "true"
+        },
+        {
+          "name": "cdx:npm:versionCount",
+          "value": "32"
+        },
+        {
+          "name": "cdx:npm:releaseGapDays",
+          "value": "550.85"
+        },
+        {
+          "name": "cdx:npm:releaseGapBaselineDays",
+          "value": "106.82"
+        },
+        {
+          "name": "cdx:npm:releaseGapSampleSize",
+          "value": "17"
+        },
+        {
+          "name": "cdx:npm:releaseCadenceCompressionRatio",
+          "value": "5.16"
+        },
+        {
+          "name": "cdx:npm:priorVersion",
+          "value": "2.1.2"
+        },
+        {
+          "name": "cdx:npm:priorPublishTime",
+          "value": "2019-06-06T17:31:55.859Z"
+        },
+        {
+          "name": "cdx:npm:priorPublisher",
+          "value": "styfle"
+        },
+        {
+          "name": "cdx:npm:artifactIntegrity",
+          "value": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="
+        },
+        {
+          "name": "cdx:npm:artifactShasum",
+          "value": "574c8138ce1d2b5861f0b44579dbadd60c6615b2"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 1,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 1,
+                "value": "bun.lock"
+              }
+            ],
+            "concludedValue": "bun.lock"
+          }
+        ]
+      },
+      "tags": [
+        "cloud",
+        "icloud"
+      ]
+    },
+    {
+      "group": "",
+      "name": "ms",
+      "version": "2.0.0",
+      "description": "Tiny milisecond conversion utility",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4e9a7ad0fe885090d3b8eabfe59f1c76c93326e8dfc2a7ce4e4af02308fb211212a679099d3e92c89e0f08f9c63281630bd75d85a979295218b40b7dee2c74e4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "url": "https://opensource.org/licenses/MIT",
+            "properties": [
+              {
+                "name": "cdx:license:category",
+                "value": "Permissive"
+              },
+              {
+                "name": "cdx:license:foss",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:osiApproved",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:fsfLibre",
+                "value": "true"
+              },
+              {
+                "name": "cdx:license:deprecated",
+                "value": "false"
+              }
+            ]
+          }
+        }
+      ],
+      "purl": "pkg:npm/ms@2.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ms/-/ms-2.0.0.tgz"
+        }
+      ],
+      "type": "library",
+      "bom-ref": "pkg:npm/ms@2.0.0",
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "bun.lock"
+        },
+        {
+          "name": "ResolvedUrl",
+          "value": "https://registry.npmjs.org/ms/-/ms-2.0.0.tgz"
+        },
+        {
+          "name": "cdx:npm:packageCreatedTime",
+          "value": "2011-12-21T19:38:08.664Z"
+        },
+        {
+          "name": "cdx:npm:lastModifiedTime",
+          "value": "2025-09-08T19:56:54.242Z"
+        },
+        {
+          "name": "cdx:npm:publishTime",
+          "value": "2017-05-16T12:26:06.610Z"
+        },
+        {
+          "name": "cdx:npm:publisher",
+          "value": "leo"
+        },
+        {
+          "name": "cdx:npm:publisherEmail",
+          "value": "leo@zeit.co"
+        },
+        {
+          "name": "cdx:npm:maintainerSet",
+          "value": "leo, leo@zeit.co, rauchg, rauchg@gmail.com"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSet",
+          "value": "leo, leo@zeit.co, rauchg, rauchg@gmail.com"
+        },
+        {
+          "name": "cdx:npm:maintainerSetCount",
+          "value": "4"
+        },
+        {
+          "name": "cdx:npm:priorMaintainerSetCount",
+          "value": "4"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapCount",
+          "value": "4"
+        },
+        {
+          "name": "cdx:npm:maintainerOverlapRatio",
+          "value": "1.00"
+        },
+        {
+          "name": "cdx:npm:versionCount",
+          "value": "32"
+        },
+        {
+          "name": "cdx:npm:releaseGapDays",
+          "value": "57.61"
+        },
+        {
+          "name": "cdx:npm:releaseGapBaselineDays",
+          "value": "106.82"
+        },
+        {
+          "name": "cdx:npm:releaseGapSampleSize",
+          "value": "13"
+        },
+        {
+          "name": "cdx:npm:releaseCadenceCompressionRatio",
+          "value": "0.54"
+        },
+        {
+          "name": "cdx:npm:priorVersion",
+          "value": "1.0.0"
+        },
+        {
+          "name": "cdx:npm:priorPublishTime",
+          "value": "2017-03-19T21:43:15.128Z"
+        },
+        {
+          "name": "cdx:npm:priorPublisher",
+          "value": "leo"
+        },
+        {
+          "name": "cdx:npm:artifactIntegrity",
+          "value": "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="
+        },
+        {
+          "name": "cdx:npm:artifactShasum",
+          "value": "5608aeadfc00be6c2901df5f9861788de0d597c8"
+        },
+        {
+          "name": "cdx:license:category",
+          "value": "Permissive"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "field": "purl",
+            "confidence": 1,
+            "methods": [
+              {
+                "technique": "manifest-analysis",
+                "confidence": 1,
+                "value": "bun.lock"
+              }
+            ],
+            "concludedValue": "bun.lock"
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:npm/chalk@5.3.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/debug@2.6.9",
+      "dependsOn": [
+        "pkg:npm/ms@2.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/left-pad@1.3.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/ms@2.1.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/ms@2.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/bun-fixture@1.0.0",
+      "dependsOn": [
+        "pkg:npm/chalk@5.3.0",
+        "pkg:npm/debug@2.6.9",
+        "pkg:npm/left-pad@1.3.0",
+        "pkg:npm/ms@2.1.3"
+      ]
+    }
+  ],
+  "annotations": [
+    {
+      "bom-ref": "metadata-annotations",
+      "subjects": [
+        "pkg:npm/bun-fixture@1.0.0"
+      ],
+      "annotator": {
+        "component": {
+          "group": "@cyclonedx",
+          "name": "cdxgen",
+          "version": "12.9.1",
+          "purl": "pkg:npm/%40cyclonedx/cdxgen@12.9.1",
+          "type": "application",
+          "bom-ref": "pkg:npm/@cyclonedx/cdxgen@12.9.1",
+          "publisher": "OWASP Foundation",
+          "authors": [
+            {
+              "name": "OWASP Foundation"
+            }
+          ]
+        }
+      },
+      "timestamp": "2026-11-08T20:39:44Z",
+      "text": "This Software Bill-of-Materials (SBOM) document was created on Sunday, November 8, 2026 with cdxgen. The data was captured during the build lifecycle phase. The document describes an application named 'bun-fixture' with version '1.0.0'."
+    }
+  ]
+}

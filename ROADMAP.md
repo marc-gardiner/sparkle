@@ -3496,18 +3496,6 @@ out at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` se
 
 Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` cadence, shipped in 19.26.0: docs/quality-programme-design.md § 59.)
 
-- [ ] **The AI-specific family (9): the eval runner, built first.** Marc accepted all nine of
-      § 62's recommendations on 2026-11-08. One eval command declared in `technology.md` § Evals;
-      a new `scripts/eval-run.sh` runs it at Step 7 on an LLM phase (`scripts/llm-surface.sh` says
-      yes) and reads `pass|fail <case-id> [tags]` lines. `output-accuracy-evals` reads the pass
-      ratio, target 0.9, and moves from `per-pr` to `per-phase`; `grounding` becomes `tier0`, read
-      from the cases tagged `grounding` (its code-side check stays in `llm-security`'s LLM09 row).
-      The OWASP AI Testing Guide v1 is the case list (AITG-APP-11 for grounding, APP-05 and APP-12
-      for unsafe output), not an agent lens. Both dimensions stay off until a project opts in: a run
-      costs model calls and needs an API key.
-- [ ] **The AI-specific family (9): the fixture agent app.** `benchmark/fixtures/agent-app/`: Python
-      LangGraph, two nodes, `InMemorySaver`, one `interrupt()` before a side-effecting tool, a fake
-      model, no network (§ 62; § Dropped records why it is a test subject, not Sparkle's engine).
 - [ ] **The AI-specific family (9): what waits on the eval runner.** `model-cost-drift`: how many of
       two bounds are breached (the pass rate falls by more than 0.05; tokens per case grow by more
       than 20%) against a stored reading 7 or more days old; build after the eval runner has run on a
@@ -3515,12 +3503,6 @@ Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` caden
       2.9 and 2.11, and NIST AI 600-1 § 2.6), human-attested, off, parked with the attestation record.
       The AI-BOM: CycloneDX through cdxgen once a check reads it; SPDX 3 is dropped (no generator
       whose output validates).
-- [ ] **A cdxgen spike on `bun.lock`.** cdxgen's README says it reads Bun's text `bun.lock`, which
-      contradicts § 40's "no tool builds a CycloneDX SBOM from bun.lock". Run it on a small Bun
-      project; if the SBOM is real, revise § 40 and `scripts/licence-scan.sh`'s Bun case.
-- [ ] **The OWASP Top 10 for Agentic Applications (2026), for `llm-security`.** Published
-      2025-12-09; not yet read (§ 62). Read its ten risks against `context/api-llm-requirements.md`
-      and add the missing rows to the `llm-security` lens. Not part of family 9.
 - [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.23.0
       (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44), and the version stamp in
       19.26.0 (§ 61). Still to do: Phase 82's citation staleness check runs over the project's
