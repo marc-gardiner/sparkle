@@ -57,6 +57,22 @@ def test_eval_malformed_variant_breaks_exactly_one_line():
     assert len(lines) == 10 and len(bad) == 1 and bad[0].startswith("ok ")
 
 
+def test_eval_lines_read_crafted_cases_the_recorded_ones_never_reach():
+    # The recorded cases never test these branches: every answer matches its expected text in
+    # the same case, every case has a tags key, and the last case is the failing one.
+    ev = load(APP / "eval.py", "agent_app_eval")
+    cases = [
+        {"id": "mixed-case", "expect": "Thirty Days", "answer": "within thirty days", "tokens": 3},
+        {"id": "no-tags-key", "expect": "yes", "answer": "yes", "tokens": 1},
+    ]
+    assert ev.lines(cases) == ["pass mixed-case tokens=3", "pass no-tags-key tokens=1"]
+    # control: a missing expected text still fails
+    assert ev.lines([{"id": "miss", "expect": "x", "answer": "y", "tokens": 1}]) == ["fail miss tokens=1"]
+    # --malformed breaks a last line that passed, not only one that failed
+    assert ev.lines(cases, malformed=True)[-1] == "ok no-tags-key tokens=1"
+    assert ev.lines(cases, malformed=True)[0] == "pass mixed-case tokens=3"
+
+
 def test_eval_refuses_an_unknown_flag():
     r = run_eval("--force")
     assert r.returncode == 2 and r.stdout == ""
