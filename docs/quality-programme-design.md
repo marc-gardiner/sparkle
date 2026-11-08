@@ -64,6 +64,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 44 | Documentation accuracy, read from the docs (Wave 4, 2026-11-07) | `scripts/doc-accuracy.sh` counts the paths, links, anchors and package scripts a project's README, CONTRIBUTING and `docs/` name that the change leaves unresolved; that count is the evidence line, and the lens keeps only what a script cannot judge (§ 44) |
 | 45 | API design conformance (Phase 91, 2026-11-07) | On an API phase, Spectral lints the OpenAPI documents against the project's own `.spectral.yaml` (interoperability) and oasdiff counts breaking changes (api-compatibility); no tool, document or ruleset reads `not covered` (§ 45) |
 | 46 | Scheduled readings get a home (Wave 3b item 1b, decided 2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); QT11 allows `enforce` once the workflow exists and `--check` passes (§ 46) |
+| 48 | The git outcome questions (Phase 22, 2026-11-08, 19.25.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. `/sparkle:reflect` shows the line; no rule is ranked on it yet (§ 48) |
 
 ---
 
@@ -3295,3 +3296,65 @@ orphan branch, exit codes, refusals, a push race through a pre-push hook) and
 `tests/scripts/readings-branch.test.sh` (`--as-of`, fresh and stale per cadence, replay, same
 bytes, a bad line, QT11, the scheduled file and QC1, QC8, QC9 and QC11, the verdict, Q10).
 `tests/mutants/readings-branch.tsv` breaks each rule.
+
+## 48. The git outcome questions (ROADMAP.md Phase 22, 2026-11-08, 19.25.0)
+
+Phase 22 asks where Sparkle learns, from outside its own inference, whether a task went wrong.
+The cheapest answer is git: was the task's commit reverted, or were its files fixed again soon
+after? `scripts/outcome-git.sh` asks that and nothing else. It is a report: it ranks no rule
+and touches no `evidence_count` (that is the next Phase 22 item, which needs Phase 56's rule
+log). `/sparkle:reflect` is the one place it is shown.
+
+**How a task is tied to its commits.** Nothing Sparkle writes names a task's merge commit: the
+close-out is written before the pull request is opened, so it cannot, and the task file's
+`**Merge Commit**:` line exists only for a local merge and is the session's own word. What git
+does record is the commit that brought `.sparkle/completed/<slug>-closeout.md` onto the
+metadata branch. In the default collapsed routing (`pr_target == metadata_branch`,
+`context/branch-routing.md`) the close-out rides the task's own pull request, so on the
+branch's first-parent line that commit is the task's merge or squash commit. Its commits are it
+and the ones it brought in; its files are what it changed against its first parent.
+**My call; flagged.** It is the only tie that git records rather than a model; where it does
+not hold, the script says `unknown` instead of guessing: split routing (the close-out lands
+through `chore/sparkle-admin`, apart from the code), a fast-forward, or a rebase merge whose
+last commit holds only the close-out. A rebase merge whose last commit also holds code is read
+as that one commit, an under-count git gives no way to detect.
+
+**`.sparkle/` is not the task's code.** Every close touches Sparkle's own records, and later
+bookkeeping touches them again; counting those would make every task look re-fixed.
+**My call; flagged.**
+
+**Which commits count.** A revert is a later commit whose message carries git revert's
+`This reverts commit <id>` (https://git-scm.com/docs/git-revert: the full id by default, an
+abbreviated one with `--reference`), matched by prefix of 7 or more hex digits against the
+task's commits. A fix is a later non-merge commit whose subject has the Conventional Commits
+type `fix`, with any scope and `!`, in any case (https://www.conventionalcommits.org/en/v1.0.0/
+rules 1 and 15: types are not case-sensitive), the convention `context/pr-conventions.md` names.
+`hotfix:` counts too: it is not a Conventional Commits type, but it is common, and a commit
+calling itself a hotfix is a fix. **My call; flagged.**
+
+**The window and the date.** `--days 14` by default: two weeks is long enough for a follow-up
+fix to land after a release or sprint review, and short enough that ordinary later work on the
+same files is not read as a fix of this task. **My call; flagged.** Days are UTC days of git's
+committer date; the window runs from the landing day to the landing day + N, inclusive.
+`--as-of <date>` is required and means the end of that UTC day: a commit dated after it is not
+seen, so the same repository and date give the same line however many commits arrive later,
+and the window has closed only when `--as-of` is on or after its last day. Before that, a task
+with no finding reads `open`, never `clean`. Nothing reads the clock (the § 46 rule).
+
+**Which tasks are closed.** Every close-out a first-parent commit ever added, not only those on
+the tip: reverting a task's merge deletes its close-out too, and that is the case to report. A
+task that landed after `--as-of` was not closed as of that date, so a full run leaves it out and
+`--slug` prints `not-closed`. Phase close-outs (`<slug>-phaseN-closeout.md`) are not tasks.
+**My call; flagged.**
+
+**Shown in `/sparkle:reflect`, which mostly runs before the outcome exists.** Reflection runs
+before `/sparkle:close`, and so before any merge; the line will usually say `not-closed`.
+Reflect pastes it anyway rather than carrying a condition in prose, and the agent is told
+`open`, `unknown` and `not-closed` are not clean. A reflection run on a closed task gets the real
+line. **My call; flagged.** Phase 22's own "Close the observability loop" item names the same
+timing problem for production data; a deferred check is where this line would be most useful.
+
+**Tested in real repos**: `tests/scripts/outcome-git.test.sh` builds dated merges, squash
+merges and reverts, with a control for each rule (a revert after the window or after `--as-of`,
+a fix on other files, a `feat:` or `fixture:` subject, a fix dated before the merge, the task's
+own fix commit, a fix on `.sparkle/` only). `tests/mutants/outcome-git.tsv` breaks each rule.

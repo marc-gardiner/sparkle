@@ -134,6 +134,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.25.0] - 2026-11-08
+
+Sparkle can now ask git whether a finished task went wrong after it merged: was one of its
+commits reverted, or did a fix commit touch its files within 14 days? `/sparkle:reflect` hands
+the answer to the reflection agent as a fact. It ranks no rule yet (ROADMAP.md Phase 22; design
+record § 48).
+
+### Added
+
+- **`scripts/outcome-git.sh`: the git outcome questions** (ROADMAP.md Phase 22, moved from its
+  "Ask git the outcome questions" item). For each closed task, or one `--slug`, it prints one
+  tab-separated line: `reverted` (a later commit's message carries git revert's "This reverts
+  commit <id>" for the task's landing commit or one it brought in, a merge's revert included),
+  `refixed` (a later `fix:`/`fix(x)!:`/`hotfix:` commit, any case, touches a file the task
+  changed, named with the commit), `clean`, `open` (the window has not closed by `--as-of`, so it
+  is not clean), `unknown` (the task cannot be tied to its code) or `not-closed`. A task is tied
+  to its commits by the commit on the ref's first-parent line that added its
+  `.sparkle/completed/<slug>-closeout.md`: in the default collapsed routing that is the task's
+  own merge or squash commit, and its files are what that commit changed outside `.sparkle/`.
+  Split routing, a fast-forward or a rebase merge leave the close-out's commit with no code, and
+  the task reads `unknown`. The window is `--days N` (default 14) after the landing day, judged
+  against a required `--as-of <date>`; commits dated after it are not seen, and no clock is read.
+  A report: exit 0 on any finding, 2 for bad usage or a repo or ref it cannot read.
+  `tests/scripts/outcome-git.test.sh` (real repos, dated commits, a control for each rule);
+  `tests/mutants/outcome-git.tsv`.
+- **`/sparkle:reflect` shows it.** Step 3 runs it for the task on `origin/<metadata_branch>`
+  with today's UTC date and pastes its line into the reflection prompt's new `## Outcome (git)`
+  section; `agents/reflection-agent.md` treats `reverted`/`refixed` as grounded evidence for
+  Overall Task Success and never reads `open`, `unknown` or `not-closed` as clean. Most
+  reflections run before `/sparkle:close`, so the line usually says `not-closed`.
+
 ## [19.23.0] - 2026-11-07
 
 One release for a day of quality-programme work. The checks that judge a change now read the
