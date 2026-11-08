@@ -73,7 +73,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 53 | One recorded install, for the per-pr and the nightly workflow (Marc chose 2026-11-08, 19.25.0) | The install is an `#### Install` block in `standards.md` § Test Execution Strategy, read by `scripts/lib/test-commands.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; QC12 checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ 53) |
 | 54 | A failed scheduled run opens an issue (Wave 3b item 1d, 2026-11-08, 19.25.0) | The scheduled workflow gains `issues: write` and a last step, `scripts/scheduled-issues.sh`, run with `if: ${{ !cancelled() }}`: an enforced reading that fails or is not covered, or a dimension with no readable line, opens an issue titled `sparkle quality: <id> failing on its scheduled run`, a repeat comments on it, and a pass closes it. No label; advise never opens one; a `gh` failure fails the step (§ 54) |
 | 56 | Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ 56) |
-| 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok`, and nothing else; no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
+| 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
 
 ---
 
@@ -4207,10 +4207,15 @@ marked `:ok`.
   holds. And the log only grows: if every dispatch were judged, one early dispatch without the
   block could never be repaired except by starting a new phase, while judging the last one lets
   the session repair it by dispatching again with the block.
-- **A rule carried that the selector does not select now fails, as a stale paste.** **My call;
-  flagged.** It means the block was made for other files or another task. The cost: a TDD
-  dispatch given a block for files the phase later dropped fails, and is repaired by dispatching
-  it again with the phase's block.
+- **A rule the standards dispatch carried that the selector does not select now fails, as a stale
+  paste; the TDD dispatch may carry extras.** **My call; flagged** (the coordinator's, on
+  combining with § 56). The standards dispatch is given exactly the phase's changed files, so an
+  extra rule there means the block was made for other files or another task. The TDD agent's
+  first dispatch is given Scout's planned `files` for the whole task (§ 56), a superset of what one
+  phase changes: judged strictly, every phase of a multi-phase task with no fix loop would fail C9
+  for rules it was handed and did not need. An extra rule costs the agent some reading and no
+  correctness, so it passes there; a missing one still fails on both dispatches, which is the
+  defect the check exists for.
 - **`:altered` fails even when the pasted text's hash equals the file's.** **My call; flagged.**
   C7 accepts any record whose hash matches the lens file; C9 also wants `:ok`, as the ROADMAP item
   asked. An altered mark with the right hash means the block's header was edited, which is not

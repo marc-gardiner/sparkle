@@ -1481,13 +1481,33 @@ t "C9: a dispatch with no rules= field carried no block and fails -- the TDD dis
   expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block -- paste the output of scripts/agent-rules-select.sh --inject into its prompt (the empty block when it selects nothing)"
   expect_no_out "build-standards-agent dispatch recorded for demo in this phase carried no rules block"
 
-t "C9: a rule carried that the selector does not select now fails, as a stale paste"
+t "C9: a rule the standards dispatch carried that the selector does not select now fails, as a stale paste"
   mk_rules 1
   log_rr_all "$(rr_field python.md style.md go.md)"
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch for demo carried rule go.md, which scripts/agent-rules-select.sh does not select for this phase's files now"
+  expect_out "C9 rules-delivered: the last build-standards-agent dispatch for demo carried rule go.md, which scripts/agent-rules-select.sh does not select for this phase's files now"
   expect_no_out "rule python.md"
+
+t "C9: the TDD dispatch may carry an extra rule (Step 3 selects from the whole task's planned files)"
+  mk_rules 1
+  log_dispatch "$RR" build-verifier-agent demo
+  log_dispatch "$RR" build-adversarial-verifier-agent demo
+  log_rr build-tdd-agent "$(rr_field python.md style.md go.md)"
+  log_rr build-standards-agent "$(rr_field python.md style.md)"
+  run_guard "$RR"
+  expect_no_out "C9 rules-delivered"
+
+t "C9: an extra rule on the TDD dispatch does not excuse a missing one"
+  mk_rules 1
+  log_dispatch "$RR" build-verifier-agent demo
+  log_dispatch "$RR" build-adversarial-verifier-agent demo
+  log_rr build-tdd-agent "$(rr_field style.md go.md)"
+  log_rr build-standards-agent "$(rr_field python.md style.md)"
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: rule python.md (.sparkle/agent-rules/python.md) was not in the last build-tdd-agent dispatch"
+  expect_no_out "carried rule go.md"
 
 t "C9: a stale index fails C9 with the selector's refusal and the fix, never passes"
   mk_rules 1

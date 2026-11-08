@@ -66,8 +66,10 @@
 #                       task file, at the hash of the rule file on disk and marked `:ok` -- as
 #                       hooks/dispatch-record.sh re-hashed it into the dispatch's `rules=` field
 #                       (docs/quality-programme-design.md § 47, § 57). It fails on a selected
-#                       rule missing, a hash that differs, a rule marked `:altered`, a rule
-#                       carried that the selector does not select now (a stale paste), and a
+#                       rule missing, a hash that differs, a rule marked `:altered`, a rule the
+#                       standards dispatch carried that the selector does not select now (a stale
+#                       paste; the TDD dispatch may carry extras, since Step 3 selects from Scout's
+#                       planned files for the whole task, a superset of one phase's), and a
 #                       dispatch with no `rules=` field (no block at all; `rules=none`, the empty
 #                       block, passes only when the selector selects nothing -- a project with no
 #                       rules still pastes the empty block). A selector that refuses (exit 1: the
@@ -463,6 +465,10 @@ c9_check_rules() {
       fi
     done <<< "$C9_SELECTED"
     # Nothing carried that the selector does not select now: that block was made for other files.
+    # The TDD dispatch is exempt: Step 3 selects from Scout's planned files for the whole task, a
+    # superset of what one phase changes, so an extra rule there is expected and harmless; a
+    # missing one is still a fail above. The standards dispatch is given the changed files.
+    [ "$agent" = build-tdd-agent ] && continue
     for e in ${entries[@]+"${entries[@]}"}; do
       name="${e%%:*}"; rest=$'\n'"$C9_SELECTED"$'\n'
       case "$rest" in
