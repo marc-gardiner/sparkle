@@ -64,6 +64,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 44 | Documentation accuracy, read from the docs (Wave 4, 2026-11-07) | `scripts/doc-accuracy.sh` counts the paths, links, anchors and package scripts a project's README, CONTRIBUTING and `docs/` name that the change leaves unresolved; that count is the evidence line, and the lens keeps only what a script cannot judge (§ 44) |
 | 45 | API design conformance (Phase 91, 2026-11-07) | On an API phase, Spectral lints the OpenAPI documents against the project's own `.spectral.yaml` (interoperability) and oasdiff counts breaking changes (api-compatibility); no tool, document or ruleset reads `not covered` (§ 45) |
 | 46 | Scheduled readings get a home (Wave 3b item 1b, decided 2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); QT11 allows `enforce` once the workflow exists and `--check` passes (§ 46) |
+| 49 | Scout's G16 reads `quality.md` from origin/HEAD (Wave 3a, 2026-11-08) | G16 checks the `.sparkle/quality.md` on `origin/HEAD`, through the same reader as commit-guard C7, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as C7 does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ 49) |
 
 ---
 
@@ -489,7 +490,8 @@ did not settle:
 - **My call; flagged.** G16 reads `<root>/.sparkle/quality.md` from the working tree, as
   `/sparkle:doctor` does, and Scout's call in `context/scout.md` S4 passes no `--quality`.
   `/sparkle:spec` passes the `<metadata_branch>` copy instead. The two are one file in solo
-  mode; if a team's ever differ, S4 can pass that copy with `--quality`.
+  mode; if a team's ever differ, S4 can pass that copy with `--quality`. Changed in § 49: G16
+  reads `origin/HEAD`'s copy, and `--quality` is gone.
 - **My call; flagged.** A G16 failure is not Scout's to fix. S4 tells it to print the lines and
   stop, never to edit `quality.md`: the topology is the project's decision, not the planner's.
 - **My call; flagged.** "Not covered" is the wording `quality-evidence.sh` already writes for a
@@ -2448,7 +2450,7 @@ Not fixed here:
   `<root>/.sparkle/quality.md`, so a branch's own topology is what G16 sees. Whether that is the
   same hole depends on which copy of the topology a task should be held to, which is § 4's
   question and not this item's. Marc, 2026-11-07: treat it as the same hole; it is a ROADMAP.md
-  Phase 87 Wave 3a item.
+  Phase 87 Wave 3a item. Now fixed: G16 reads `origin/HEAD`'s `quality.md` (§ 49).
 
 ## 40. .NET in the SBOM table (decided 2026-11-06)
 
@@ -2672,7 +2674,7 @@ fewer at C7.
   metadata branch's copy with `--quality` (`context/task-quality-steps.md`), and the standards
   report check it runs now reads `origin/HEAD`'s.
 - **Not changed here:** Scout's G16 (`scout-graph-check.sh`) still reads the working tree's
-  `quality.md`; it is its own ROADMAP.md Phase 87 Wave 3a item.
+  `quality.md`; it is its own ROADMAP.md Phase 87 Wave 3a item. Fixed in § 49.
 
 `tests/scripts/quality-ci-verdict.test.sh`, `tests/scripts/commit-guard.test.sh` and
 `tests/scripts/standards-report-check.test.sh` hold the cases (search `BUG-271` and `CR-1`), and
@@ -3295,3 +3297,75 @@ orphan branch, exit codes, refusals, a push race through a pre-push hook) and
 `tests/scripts/readings-branch.test.sh` (`--as-of`, fresh and stale per cadence, replay, same
 bytes, a bad line, QT11, the scheduled file and QC1, QC8, QC9 and QC11, the verdict, Q10).
 `tests/mutants/readings-branch.tsv` breaks each rule.
+
+## 49. Scout's G16 reads `quality.md` from origin/HEAD (Wave 3a, 2026-11-08)
+
+§ 39 moved G8's context budgets to `origin/HEAD` and named the same hole in G16 ("Not fixed
+here"). `scripts/scout-graph-check.sh` G16 ran `quality-topology-check.sh` over
+`<root>/.sparkle/quality.md`, the working tree's copy. Take a default branch whose `quality.md`
+enforces a dimension nothing checks (QT8 refuses it). A task branch that set that dimension to
+`off` in its own copy, or deleted the file, got its graph past G16, and the plan went ahead under
+a topology nobody had merged. Marc decided 2026-11-07 to read it from `origin/HEAD`, as the
+budget is read.
+
+- **D1. G16 checks `origin/HEAD`'s `quality.md`.** A new function in the gate, `g16_topology`,
+  calls `mb_base_quality` (`scripts/lib/metadata-branch.sh`, § 42 D2). That function writes the
+  `.sparkle/quality.md` on `origin/HEAD` to a temp file (`mktemp`, removed by an `EXIT` trap), and
+  G16 hands that file to `quality-topology-check.sh`. commit-guard C7 and the standards report
+  check already read through `mb_base_quality`, so the three cannot disagree about which copy is
+  the project's. The G16 lines name it `origin/HEAD (<id>)'s .sparkle/quality.md`, not the temp
+  path. *Why:* changing the default branch's `quality.md` takes a merged PR, as in §§ 29 and 39.
+- **D2. `--quality` is gone.** It let a caller check any file in place of the project's. No
+  command or context file passed it (`context/scout.md` S4 runs the gate with no flag); only
+  `tests/scripts/scout-graph-check.test.sh` and `tests/quality/fixture-topologies.test.sh` did. A
+  caller that passed the working tree's file, or one of its own, would reopen the hole, so it goes
+  the way of `--config` (§ 39 D2): an unknown flag, exit 2. The tests now commit their topology
+  and point `origin/HEAD` at it, or run with no remote.
+- **D3. The gate says which copy it checked.** One line, `quality   <where>`, after the
+  `budgets` line, on a pass and on a fail: `read from origin/HEAD (<id>)'s .sparkle/quality.md`,
+  `none: ...` and why, or the working tree's file when there is no remote. `--drift` reads no
+  topology and prints no such line.
+
+What each case is now:
+
+| Case | G16 |
+|---|---|
+| `origin/HEAD` has a `quality.md` | That copy is checked |
+| `origin/HEAD` has none | Nothing to check, whatever the branch's copy says |
+| No `origin` remote at all | The working tree's `quality.md`, when there is one, as before |
+| An `origin` remote, but `origin/HEAD` is not set | Exit 2: `origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto` |
+| The working tree or the task branch edits `quality.md` | Not read (with a remote) |
+| `--quality <file>` | Unknown flag, exit 2 |
+
+Further calls, not settled by the item:
+
+- **My call; flagged.** No `origin` remote reads the working tree's `quality.md`, where § 39's
+  budget takes its default. That is § 42's call for the same file (C7 and the standards report
+  check), and G16 reads through the same function, so the three agree. The budget's default is a
+  cap a branch cannot lift; "no topology" is not a cap: it would stop G16 checking a topology the
+  project wrote, in the one setup that has no other copy. A remote is set in `.git/config`, which
+  no commit carries, so a task branch cannot remove one to get its working tree read.
+- **My call; flagged.** No `quality.md` on `origin/HEAD` is nothing to check, as the item said,
+  not a check of the registry defaults. `mb_base_quality` writes an empty `dimensions:` file in
+  that case, which C7 needs (it must know each lens's mode); G16 has nothing to ask of the
+  defaults, so it looks whether `origin/HEAD` has the file and skips the check when it does not.
+- **My call; flagged.** `--quality` is removed, not kept. Keeping it would leave the gate a flag
+  that swaps the file it judges, which § 39 D2 ruled out for the budgets. It had no caller outside
+  the tests. `tests/mutants/fixture-topologies.tsv`'s `g16-missing-quality-file-passes` broke the
+  check on that flag's file; it is replaced by `g16-quality-flag-accepted`.
+- **My call; flagged.** An `origin` remote with no `origin/HEAD` is exit 2 from G16 as from G8. In
+  most graphs G8 stops first with the same fix; a graph whose model G8 does not know reaches G16,
+  which then stops on its own.
+
+Not fixed here:
+
+- **QT11 reads the workflow files from the current directory.** `quality-topology-check.sh` QT11
+  looks for `.github/workflows/sparkle-quality-<cadence>.yml` under the directory the gate is run
+  from, which is the working tree. A branch cannot switch a dimension off through it (QT11 only
+  refuses an `enforce`), but it could add a workflow file that lets an enforced scheduled
+  dimension past G16 before that workflow is merged. It matters only once a default-branch
+  topology enforces a scheduled dimension the default branch has no workflow for.
+
+`tests/scripts/scout-graph-check.test.sh` holds the cases (search `§ 49`), one of them in a real
+clone of a bare origin, and `tests/mutants/g16-origin-head.tsv` breaks each rule; the G16 rows in
+`tests/mutants/fixture-topologies.tsv` now name the new lines.

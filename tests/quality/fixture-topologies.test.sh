@@ -175,12 +175,16 @@ plan_refuses() {
     expect_out "G16 quality   $r/.sparkle/quality.md: QT8 enforce   $id"
     expect_no_out "approval"
 
-  t "$name: --quality names the topology to check when it is not in the working tree"
-    r=$(mk_sut)
+  t "$name: with an origin, the topology on origin/HEAD is checked, even when the branch has none"
+    r=$(mk_sut "$Q")
+    set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
+    git -C "$r" checkout -qb task/hello
+    git -C "$r" rm -q .sparkle/quality.md && git -C "$r" commit -qm "no topology on my branch"
     f=$(mk_graph "$r")
-    run_cmd bash "$GRAPH_CHECK" --root "$r" --quality "$Q" "$f"
+    run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
     expect_exit 1
-    expect_out "G16 quality   $Q: QT8 enforce   $id"
+    expect_out "G16 quality   origin/HEAD ("
+    expect_out "'s .sparkle/quality.md: QT8 enforce   $id"
 
   t "$name: a spec task against it fails T-005 at /sparkle:spec"
     mk_spec
@@ -193,12 +197,12 @@ plan_refuses() {
 plan_refuses small-cli "$TOPOS/small-cli.quality.md" platform-support
 plan_refuses ui-api "$TOPOS/ui-api.quality.md" ux-consistency
 
-t "G16: a --quality file that does not exist exits 2, never a pass with no topology"
+t "G16: --quality is gone (exit 2), so a caller cannot name a topology of its own"
   r=$(mk_sut)
   f=$(mk_graph "$r")
   run_cmd bash "$GRAPH_CHECK" --root "$r" --quality "$TEST_TMP/nope.md" "$f"
   expect_exit 2
-  expect_out "--quality file does not exist"
+  expect_out "unknown flag '--quality'"
 
 # ---------------------------------------------------------------------------
 # An off dimension shows as "not covered"
