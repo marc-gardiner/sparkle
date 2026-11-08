@@ -287,6 +287,26 @@ plan past G16; the edit counts once it is merged. Design record § 49.
 - **`scout-graph-check.sh --quality`.** It let a caller point G16 at any file, the same hole as
   the `--config` flag § 39 removed. No command or context file passed it; only tests did. It is
   now an unknown flag (exit 2).
+## [19.26.0] - 2026-11-08
+
+A licence reading that passes now says which ecosystems it read. Before, only a partial read
+named them; a full read's evidence line said `scripts/licence-scan.sh` and a count, so a pass
+over a Node-and-.NET repo looked the same as one over Node alone. Design record § 50.
+
+### Changed
+
+- **The full-read count line names its ecosystems.** `scripts/licence-scan.sh`'s last line on a
+  full read is now `licence: <N> violation(s) among <M> component(s) — read: <ecosystems>`: every
+  ecosystem read, by its id in `context/ignite/sbom-init.md`'s table, in the table's order,
+  `, ` between them (`read: node, dotnet`). The partial-read `not covered` line is unchanged.
+- **The evidence line carries the list.** `scripts/quality-evidence.sh` reads the count line only
+  in that one form and writes the list into the evidence line's checker field:
+  `licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass`.
+  `--render` prints it in the trust package as it is; the profile reads only the measured value
+  and the result, which do not change. A count line with no list, or a list that is not ids
+  joined by `, `, reads `not covered`, never a pass. Six new cases in
+  `tests/scripts/licence-scan.test.sh`, and four existing ones now check the exact line;
+  `tests/mutants/licence-ecosystems-line.tsv`.
 
 ## [19.23.0] - 2026-11-07
 

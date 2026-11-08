@@ -3473,10 +3473,6 @@ Precondition: Wave 2.
       (19.17.0, `docs/quality-programme-design.md` § 38) through `scripts/lib/deps-dev.sh`, the
       dimension's checker today; the trend adds its own. A nightly reading has a home since
       19.23.0 (§ 46), the `sparkle-readings` branch.
-- [ ] **The evidence line names the ecosystems a full read covered.** A partial read already
-      names each ecosystem read and not read; a full read's line is the bare count, because
-      `scripts/quality-evidence.sh` reads a count line only in its exact form (§ 43). Let it read
-      `licence: <N> violation(s) among <M> component(s) — read: <ecosystems>` and carry the list.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 
