@@ -142,6 +142,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.26.0] - 2026-11-08
+
+`/sparkle:roadmap view <version>` and `version release` now end with a release rollup: one table
+of how that version's closed tasks fared on each quality dimension, so a release shows which
+dimensions were missed and by which tasks instead of leaving them in forty task files.
+
+### Added
+
+- **`scripts/release-rollup.sh --ref <metadata_branch> <version>`.** Reads the version file's
+  features, their `tasks:` graphs and the close-outs from the metadata branch with `git show`,
+  folds each closed task's evidence lines the way the profile does, and prints a markdown table
+  (dimension, met, missed, skipped, not covered, no evidence, missed by) sorted by dimension id.
+  A task with no evidence line is counted and named, never met; open tasks are named and not
+  counted; dimensions the project marked n/a are listed apart. No total, no score. Read-only,
+  stores nothing, no override. Separate from Phase 29's structural report.
+  `tests/scripts/release-rollup.test.sh`; `tests/mutants/release-rollup.tsv`. Design record § 60.
+
+### Changed
+
+- `commands/roadmap.md`: `view <version>` prints the rollup under the version, and
+  `version release` prints it after the display. No new command. The ROADMAP.md item keeps the
+  gap ordering and Core Web Vitals.
+
 ## [19.25.0] - 2026-11-08
 
 Five pieces of work in one release. Agent rules now reach the TDD and standards agents the way

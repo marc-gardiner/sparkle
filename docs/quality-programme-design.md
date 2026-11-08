@@ -4326,3 +4326,52 @@ dispatch, `:altered`, `rules=none` with and without a rule selected, no field, a
 stale index, no rules at all, the last dispatch, a repair, no TDD or standards dispatch, an
 earlier phase's dispatch, the no-spec path, the real hook fed the real selector, no override).
 `tests/mutants/rules-delivered.tsv` breaks each rule.
+
+## 60. The release rollup (Wave 4, 2026-11-08, 19.26.0)
+
+ROADMAP.md Phase 87 Wave 4 asked for one markdown table per version boundary that rolls up the
+per-task evidence, kept apart from Phase 29's structural report. `scripts/release-rollup.sh --ref
+<metadata_branch> <version>` is that table. Core Web Vitals and the cost ordering of gaps are other
+items; the Web Vitals one stays blocked on the NFR record's D1 and D2.
+
+**What it does.** It reads the version file's feature list, each feature's `tasks:` graph and the
+close-outs from the metadata branch with `git show`, never the working tree. For each closed
+task it folds the task's evidence lines as `quality-profile.sh` does (§ 22 D2: the last pass or
+fail wins, a later phase beating an earlier; otherwise an unskipped line is "not covered";
+otherwise all-skipped is "skipped"; no line is "no evidence"). It prints a table with the columns
+Dimension, Met, Missed, Skipped, Not covered, No evidence, Missed by. Read-only, stores nothing,
+reads no clock, no override flag. Each task file first passes `quality-evidence.sh --render`
+(QE1-QE5); one bad file exits 1.
+
+**Judgement calls.**
+
+- **A version boundary is a version file.** **My call; flagged.** `versions/<slug>.md` lists
+  feature slugs; each feature file's `tasks:` list gives the tasks. A task is closed when
+  `.sparkle/completed/<slug>-closeout.md` is on the branch, the test `scout-ready.sh` uses. Open
+  tasks are named in the header and never counted. A feature file the version lists but the
+  branch lacks fails closed (exit 1), not skipped.
+- **A task with no evidence is counted, never met.** **My call; flagged.** It lands in the No
+  evidence column of every row and is named on a `No evidence lines:` line, whether its task
+  file is absent or has no lines. A task with lines elsewhere but none for a dimension is also No
+  evidence for that dimension. A `skipped` line is Skipped, and a `not covered` or `pending` one is Not
+  covered; neither is a pass.
+- **n/a is project-wide, listed apart.** **My call; flagged.** Evidence lines have no n/a result
+  (a dimension that did not apply to a task is `skipped`). A dimension `.sparkle/quality.md` on
+  the ref marks `n/a — <reason>` has nothing to count, so it is printed after the table, not in
+  it.
+- **Rows are the dimensions with at least one evidence line among the closed tasks, sorted by
+  dimension id in byte order.** **My call; flagged.** Registry or family order would need the
+  registry parsed; the id sort is stable without it. Dimensions with no line in any closed task
+  are the profile's business (hollow), not the rollup's.
+- **No total, no score, no mode column.** A miss is not offset by passes elsewhere (the "no
+  composite score" rule). Enforce or advise can differ per task and the topology changes over a
+  version, so the table counts results and leaves the mode to the profile.
+- **Who runs it: `/sparkle:roadmap`.** **My call; flagged.** `view <version>` prints it beneath the
+  version and `version release` prints it after its display. No new command: the roadmap command
+  already owns versions, and `/sparkle:close` is per task and would need to know it is the last
+  one. It is a report; a release never waits on it.
+
+**Tested**: `tests/scripts/release-rollup.test.sh` (real repos, metadata on a real branch, working
+tree emptied: counts per column, later phase wins, open task not counted, no-evidence tasks,
+version isolation, n/a, sort, header, usage errors, a bad evidence file, a missing feature).
+`tests/mutants/release-rollup.tsv` breaks each rule.
