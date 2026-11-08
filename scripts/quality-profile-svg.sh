@@ -17,6 +17,8 @@
 # The rows are checked before anything is written: the field count per row kind, the states,
 # modes and distances the row format allows, each dimension and n/a row under its own family's
 # row, family names that are slugs (each names a file), and exactly nine families (§ 22 D5).
+# Gap rows (the gaps, cheapest to close first; § 63) are checked the same way and drawn
+# nowhere: the pictures keep registry order.
 # No picture counts, ranks or averages anything: there is no composite score.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.

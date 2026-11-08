@@ -3514,8 +3514,7 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
       to do: Phase 82's citation staleness check runs over the project's docs; API spec against
       code (Phase 91); and a "covers X.Y.Z" stamp must equal the released version. Each gets its
       own checker when its phase lands. Sparkle's own docs are Phase 94.
-- [ ] **Gaps ordered by cost, the release rollup, and Core Web Vitals.** The profile orders gaps by
-      what they cost to close, not by how far below target they are. One markdown table per
+- [ ] **The release rollup, and Core Web Vitals.** One markdown table per
       version boundary rolls up the per-task evidence, kept separate from Phase 29's structural
       report. UI Core Web Vitals are measured wherever Wave 0 settled the NFR record's D1 and D2.
 - [ ] **Parked: the attestation record (moved from Wave 3c, 2026-11-05).** Who attested a
