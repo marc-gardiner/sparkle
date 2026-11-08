@@ -3455,12 +3455,6 @@ it needs.
 
 Precondition: Wave 2.
 
-- [ ] **Flake detection (was Phase 63).** `nightly`, because it re-runs the suite many times. It
-      sits beside `build-verifier-agent` or in a script gate, not in the adversarial agent. Its
-      other half, diff coverage, is done (`docs/quality-programme-design.md` § 36). Wave 3b item
-      1b is done (19.23.0, § 46), so it is next (order agreed 2026-11-06: the dependency audit,
-      then 1b, then flake detection): its runner goes in `scripts/quality-ci.sh`'s
-      `scheduled_runner`, and its readings on the `sparkle-readings` branch.
 - [ ] **The tech-debt trend, `nightly`.** tech-debt-freshness's second question, "is known debt
       shrinking": the TODO/FIXME count and the files over the size limit, read as a trend. Its
       first question, whether dependencies are current, is read by `scripts/dependency-audit.sh`
