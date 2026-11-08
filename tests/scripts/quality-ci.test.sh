@@ -590,7 +590,7 @@ t "scheduled: with supply-chain too, one file runs both scripts and records both
     mode: advise'
   in_proj --test "npm test"
   OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
-  expect_out "bash ../.sparkle-plugin/scripts/dependency-audit.sh . > ../dependency-audit.out || true"
+  expect_out "bash ../.sparkle-plugin/scripts/dependency-audit.sh --as-of \"\$(date -u +%Y-%m-%d)\" . > ../dependency-audit.out || true"
   expect_out "bash ../.sparkle-plugin/scripts/flake-scan.sh . > ../flake-scan.out || true"
   expect_out '--from ../dependency-audit.out --from ../flake-scan.out supply-chain flake-detection'
   in_proj --check
