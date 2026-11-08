@@ -14,7 +14,7 @@ si-create-failure-swallowed	scripts/scheduled-issues.sh	printf 'gh failed %s: ca
 si-override-flag	scripts/scheduled-issues.sh	    --cadence|--date|--run|--url|--from)	    --cadence|--date|--run|--url|--from|--force)	tests/scripts/scheduled-issues
 si-url-unchecked	scripts/scheduled-issues.sh	[[ "$URL" =~ ^https://[^[:space:]]+$ ]] || die	true || die	tests/scripts/scheduled-issues
 qc-issues-permission-read	scripts/quality-ci.sh	  issues: write	  issues: read	tests/scripts/quality-ci
-qc-issue-step-on-success-only	scripts/quality-ci.sh	if: ${{ !cancelled() }}	if: ${{ success() }}	tests/scripts/quality-ci
+qc-issue-step-on-success-only	scripts/quality-ci.sh	name: issues\n        if: ${{ !cancelled() }}	name: issues\n        if: ${{ success() }}	tests/scripts/quality-ci
 qc-no-issue-step-header	scripts/quality-ci.sh	  printf '      - name: issues	  : printf '      - name: issues	tests/scripts/quality-ci
 qc-issue-step-no-froms	scripts/quality-ci.sh	"$PLUGIN_DIR" "$SCHEDULED_ISSUES" "$cad" "$froms"	"$PLUGIN_DIR" "$SCHEDULED_ISSUES" "$cad" ""	tests/scripts/quality-ci
 qc-issue-step-fixed-cadence	scripts/quality-ci.sh	"$SCHEDULED_ISSUES" "$cad"	"$SCHEDULED_ISSUES" nightly	tests/scripts/quality-ci
