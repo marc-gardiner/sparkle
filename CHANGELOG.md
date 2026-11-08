@@ -221,6 +221,42 @@ pick their own rules until ROADMAP.md Phase 56's item 56b wires it in. Design re
   fields are written exactly as before.
 - Tests: `tests/scripts/agent-rules-select.test.sh`, ten new `rules:` cases in
   `tests/hooks/dispatch-record.test.sh`, and `tests/mutants/rules-select.tsv`.
+## [19.25.0] - 2026-11-08
+
+Sparkle can now ask git whether a finished task went wrong after it merged: was one of its
+commits reverted, or did a fix commit touch its files within 14 days? `/sparkle:go` shows the
+answer on the plan view's done rows. It ranks no rule yet (ROADMAP.md Phase 22; design record
+§ 48).
+
+### Added
+
+- **`scripts/outcome-git.sh`: the git outcome questions** (ROADMAP.md Phase 22, moved from its
+  "Ask git the outcome questions" item). For each closed task, or one `--slug`, it prints one
+  tab-separated line: `reverted` (a later commit's message carries git revert's "This reverts
+  commit <id>" for the task's landing commit or one it brought in, a merge's revert included),
+  `refixed` (a later `fix:`/`fix(x)!:`/`hotfix:` commit, any case, touches a file the task
+  changed, named with the commit), `clean`, `open` (the window has not closed by `--as-of`, so it
+  is not clean), `unknown` (the task cannot be tied to its code) or `not-closed`. A task is tied
+  to its commits by the commit on the ref's first-parent line that added its
+  `.sparkle/completed/<slug>-closeout.md`: in the default collapsed routing that is the task's
+  own merge or squash commit, and its files are what that commit changed outside `.sparkle/`.
+  Split routing, a fast-forward or a rebase merge leave the close-out's commit with no code, and
+  the task reads `unknown`. The window is `--days N` (default 14) after the landing day, judged
+  against a required `--as-of <date>`; commits dated after it are not seen, and no clock is read.
+  A report: exit 0 on any finding, 2 for bad usage or a repo or ref it cannot read.
+  `tests/scripts/outcome-git.test.sh` (real repos, dated commits, a control for each rule);
+  `tests/mutants/outcome-git.tsv`.
+- **The plan view shows it: `scripts/scout-ready.sh --outcomes --as-of <date>`.** A twelfth
+  column, opt-in the way `--checks` is: one `outcome-git.sh` run over the ref for every closed
+  task, its result and detail in one column (`reverted — reverted by <commit> on <date>`,
+  `refixed — <commit> on <date> "<subject>" touches <files>`, `clean — …`, `open — …`,
+  `unknown — …`, `not-closed — …`), `-` without the flag, so the preflight's calls are
+  unchanged. A task whose merge was reverted lost its close-out, so its row reads `ready`
+  again; the column still shows `reverted` there. `--outcomes` without `--as-of`, `--as-of`
+  without `--outcomes`, or a date `outcome-git.sh` refuses, exit 2. `/sparkle:go` passes
+  `--outcomes --as-of "$(date -u +%F)"` beside `--checks` and shows each value as
+  `outcome <slug>: <value>`, a fact for the human, not a step. Cases O1-O9 in
+  `tests/scripts/scout-ready.test.sh`; eight more rows in `tests/mutants/outcome-git.tsv`.
 
 ## [19.23.0] - 2026-11-07
 

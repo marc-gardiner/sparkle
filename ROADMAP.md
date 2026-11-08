@@ -601,7 +601,7 @@ rest of this phase, because they generate the outcome labels the rest of it corr
 against.
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
-- [ ] Re-base `evidence_count` on outcomes (the git outcome questions below) rather than on the reflecting agent's self-report.
+- [ ] Re-base `evidence_count` on outcomes (the git outcome questions, which `scripts/outcome-git.sh` answers since 19.25.0) rather than on the reflecting agent's self-report.
       **Accepted 2026-11-07** (a read of how Sparkle improves itself (2026-11-07), whose four recommendations Marc accepted that day; recommendation 2): rank each learned rule on what happened to the tasks it was
       actually handed to — reverted, hotfixed, or the same files fixed again within N days — not on how often a
       reflection mentions it. `commands/close.md` § Extract Learnings still adds 1 when the model judges a lesson
@@ -613,11 +613,10 @@ The cheapest reality is what the system already generates and discards. Ranked:
 | | Source | Cost | Why |
 |---|---|---|---|
 | 1 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
-| 2 | **Post-merge git archaeology** | ~zero | Git already knows |
+| 2 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.25.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
 | 3 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
 | 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
 
-- [ ] **Ask git the outcome questions.** Sparkle already treats git as its database and never queries outcomes: was the commit reverted, hotfixed, or were the same files re-touched by a fix commit within N days? One `git log`, no new infrastructure, and a usable proxy for "we got it wrong."
 - [ ] **Close the observability loop.** The task file already carries the Observable Location. Something must come back *later* and check whether the expected signal appeared — `/sparkle:reflect` runs before merge and deploy, so production data does not exist yet. This needs a deferred check (`/sparkle:outcome <slug>` or a scheduled sweep), not a tweak to reflect.
 - [ ] **Make the ratio visible.** Each gate records an `evidence:` class alongside its verdict; `/sparkle:doctor` reports the run's grounding ratio; a task completing with zero grounded gates outside the test loop is flagged. A metric only changes behaviour when it is shown.
 
