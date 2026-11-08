@@ -34,6 +34,7 @@ You do **NOT** synthesize across sections (that's the synthesizer agent), you do
 │ Responsibilities:                                               │
 │ • Drive your assigned section in a Chrome tab                   │
 │ • Inject axe-core after each navigation                         │
+│ • Run the Core Web Vitals snippet on every page, keep its lines │
 │ • Capture screenshots before/after state-changing actions       │
 │ • Cache confirmed selectors for re-runs                         │
 │ • Emit findings with MANDATORY evidence                         │
@@ -65,7 +66,7 @@ You drive Chrome via the Claude-in-Chrome MCP. Before invoking these tools you m
 - `mcp__claude-in-chrome__form_input` — typing into form fields
 - `mcp__claude-in-chrome__computer` — clicks, scrolls, hovers
 - `mcp__claude-in-chrome__read_console_messages` — pattern-filtered console scraping (NEVER unfiltered)
-- `mcp__claude-in-chrome__javascript_tool` — token injection, axe-core injection, storage reads/clears
+- `mcp__claude-in-chrome__javascript_tool` — token injection, axe-core injection, the Core Web Vitals snippet, storage reads/clears
 - `mcp__claude-in-chrome__take_screenshot` (or the project's canonical screenshot tool) — before/after snapshots
 - `mcp__claude-in-chrome__gif_creator` — optional whole-section recording
 
@@ -173,6 +174,22 @@ UX deviations get `class: "ux-consistency"` and severity per §8.1 of the spec. 
 
 A finding without evidence MUST NOT be emitted. If you cannot capture evidence for an issue you observed, capture a generic before/after screenshot of the page state — that is the floor. The synthesizer drops evidence-less findings at its evidence gate.
 
+#### 4h. Core Web Vitals (MANDATORY on every page)
+Read `${CLAUDE_PLUGIN_ROOT}/context/verify/web-vitals.js` once, at the start of the section.
+Pass its whole text, **unchanged**, as `javascript_tool`'s `text`:
+
+- when you arrive on a page (a load that changes the URL; this starts its observers), and
+- again just before you leave that page, and before the section ends (this reading has seen
+  your clicks, taps and key presses on it).
+
+Each run returns one line, `sparkle-web-vitals/1 doc=... seal=...`. Append it, **exactly as
+returned**, to the `web_vitals` array of your output (Step 7), in the order you got it. Do not
+round, reformat, summarise or judge it, and never write one yourself: the line is sealed, and
+`scripts/web-vitals.sh` refuses a line whose seal does not match (`docs/quality-programme-design.md`
+§ 69). A run that throws, or returns anything else, is not recorded; say so in your
+completion summary, not in the array. Do not edit or shorten the snippet: the numbers follow web.dev's
+definitions only as written. It is not a finding: the reading, not you, judges the numbers.
+
 ### Step 5: Section Cleanup
 
 Run any cleanup the journey doc declares for the section (e.g., archive a created workshop, delete seeded users). Cleanup failures emit a `severity: Major, class: "functional"` finding — they don't block other walkers but are worth surfacing.
@@ -223,6 +240,9 @@ Write `.sparkle/e2e/artifacts/<run-id>/walker-<section>.json` matching this sche
       }
     }
   ],
+  "web_vitals": [
+    "sparkle-web-vitals/1 doc=<timeOrigin> lcp=<ms|none|hidden|unsupported> cls=<score|unsupported> inp=<ms|none|unsupported> interactions=<n> seal=<8 hex>"
+  ],
   "findings": [
     {
       "id": "E2E-<BLK|MAJ|MIN>-NN",
@@ -250,6 +270,7 @@ Write `.sparkle/e2e/artifacts/<run-id>/walker-<section>.json` matching this sche
 - `evidence` MUST be non-empty for every finding. The synthesizer drops empty-evidence findings.
 - `axe_violation` evidence forces `confidence: high` and `class: accessibility`.
 - Selector `priority` MUST reflect the strategy actually chosen as primary (no aspirational claims).
+- `web_vitals` holds only the lines `context/verify/web-vitals.js` returned (Step 4h), verbatim. A section that walked a page and has no line reads `not covered` for latency's UI half.
 
 ## Critical Rules
 

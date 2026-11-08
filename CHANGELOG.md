@@ -142,6 +142,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.28.0] - 2026-11-08
+
+`latency` now reads a UI too. During `/sparkle:verify`'s browser walk, the E2E walker runs one
+fixed snippet on every page and keeps the sealed line it returns; `scripts/web-vitals.sh` judges
+LCP, INP and CLS at the 75th percentile against web.dev's "good" thresholds, the E2E report shows
+the lines, and the verify capture writes the reading onto the task's latency evidence lines. A
+UI phase's latency line now reads `pending` at build Step 10 instead of `skipped`, until the walk
+fills it. No live walk has been run yet: the tests use recorded walker files only. Design record
+§ 69.
+
+### Added
+
+- **`context/verify/web-vitals.js`**, the Core Web Vitals snippet (ROADMAP.md Phase 87 Wave 4;
+  design record § 69). The walker passes it, unchanged, to `javascript_tool` when it arrives on a
+  page and again before it leaves (new walker Step 4h), and copies each returned
+  `sparkle-web-vitals/1 ... seal=<8 hex>` line into a `web_vitals` array in its
+  `walker-<section>.json`. It follows web.dev's definitions: the last LCP entry before the page was
+  first hidden, from `activationStart`; CLS as the largest session window of shifts without recent
+  input; INP as the worst interaction, less one per 50. The seal is FNV-1a over the line.
+- **`scripts/web-vitals.sh`**, the reading. It reads the walkers' own files in a run's directory
+  (never the `.stripped.json` copies), checks each seal, keeps one line per page load (the last),
+  and prints each metric's nearest-rank p75 against its good threshold (LCP 2500 ms, INP 200 ms,
+  CLS 0.1; poor above 4000 ms, 500 ms, 0.25), then the share of the three that are good (1.00,
+  0.66, 0.33, 0.00). Under four page loads p75 is the worst page, marked `*`. No directory, no
+  walker file, a file with no lines, a bad seal, an unsupported metric, a line in another shape,
+  or a metric with no sample is `not covered`, never a pass.
+- **`quality-evidence.sh --web-vitals <task-file> [<run-dir>]`**: the verify capture (new Step 0
+  of `context/verify/capture.md`) fills every `pending` latency line with the walk's share,
+  compared against the line's threshold (at the default 0.85, only all three good passes). With no
+  directory it reads `skipped` for a verify Scout's graph dropped or an entry-point run (the
+  report's `**Mode**:` line), else `not covered`.
+- `/sparkle:verify`'s browser walk runs `scripts/web-vitals.sh` after the walkers (new Step 3.5 of
+  `context/verify/e2e.md`), and the synthesizer pastes its lines into the report's new
+  `## Core Web Vitals` section. They are a reading, not findings: the result does not change.
+- `tests/scripts/web-vitals.test.sh`, recorded walker files in `tests/fixtures/web-vitals/` (made
+  by running the real snippet under a mocked browser), and `tests/mutants/web-vitals.tsv`.
+
+### Changed
+
+- `scripts/latency-apdex.sh`: a UI phase with no API surface reads `latency: pending — ...`
+  instead of `skipped — ... measured in Wave 4`, and `quality-evidence.sh` writes its line
+  `pending`. A pending latency line in `--render` reads "still pending: never filled from
+  /sparkle:verify's browser walk".
+- The registry's `latency` lists two checkers, `scripts/latency-apdex.sh` and
+  `scripts/web-vitals.sh`.
+- `quality-topology-check.sh --propose` now offers latency for a `ui` surface as well as an `api`
+  one, with a comment on what each half needs; `context/ignite/quality-topology.md` keeps it for a
+  UI-only project when it has browser E2E.
+- `agents/spec-writer-agent.md`: a UI `AC-PERF` block's `Verified by` names `scripts/web-vitals.sh`.
+- Mutant rows whose text moved: `latency-budget.tsv` (`proposed-for-ui` is now
+  `latency-not-proposed`, `no-checker`), `licence-scan.tsv` and `quality-topology.tsv` (the propose
+  condition is one line now).
+
 ## [19.27.0] - 2026-11-08
 
 Five pieces of work in one release, all from ROADMAP.md Phase 87 Wave 4. A project with a model

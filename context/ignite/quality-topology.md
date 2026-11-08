@@ -90,12 +90,15 @@ shown beside the profile in § 5.
    exempt with its reason (`; except <package> — <reason>`). The check refuses the empty one
    (QT9), so a yes that leaves it blank is caught at § 3 step 2, not written.
 
-   **latency needs a command**, and is proposed for an `api` surface only (a UI's latency, Core
-   Web Vitals, is not checked yet). Its reading runs the one command `technology.md` §
-   Development Commands § Latency declares, which prints one response time in ms per line.
-   Ask the human for that command and write it there with the rest of the yes. No command:
-   leave latency out of `quality.md`, because enforced without one, every API phase reads
-   `not covered` and the verdict fails on it.
+   **latency has two halves**, and is proposed for an `api` or a `ui` surface. An API's reading
+   runs the one command `technology.md` § Development Commands § Latency declares, which prints
+   one response time in ms per line. When an `api` surface was detected, ask the human for that
+   command and write it there with the rest of the yes. No command: leave latency out of
+   `quality.md`, because enforced without one, every API phase reads `not covered` and the
+   verdict fails on it. A UI's reading is its Core Web Vitals, measured by `/sparkle:verify`'s
+   browser walk (`docs/quality-programme-design.md` § 69), and needs no command: for a `ui`
+   surface alone, keep latency when the project has browser E2E (`/sparkle:ignite e2e`), or
+   the human says it will. A task verified without a walk reads `skipped`, never a pass.
 
    **output-accuracy-evals and grounding need the eval command**, and are proposed for an `llm`
    surface only, each under a comment saying so (`docs/quality-programme-design.md` § 64). Their
