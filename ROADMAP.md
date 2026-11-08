@@ -3507,7 +3507,10 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
       Management Framework as `human-attested`, and an AI bill of materials through CycloneDX or
       SPDX 3, extending Phase 71's SBOM. Add a small fixture agent app with a checkpointer and one
       human interrupt to test against (LangGraph is the likely stack; § Dropped records why it is a
-      test subject and not Sparkle's engine).
+      test subject and not Sparkle's engine). **The design pass is done and awaits Marc's
+      decisions:** `docs/quality-programme-design.md` § 62 checks each standard against its own
+      pages, proposes each dimension's standard, checker, reading, mode and target, and ends with
+      the decisions to make. Nothing is built until Marc decides.
 - [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.23.0
       (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44): paths, links, anchors
       and package scripts the project's README, CONTRIBUTING and `docs/` name must resolve. Still

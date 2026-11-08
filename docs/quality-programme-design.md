@@ -75,6 +75,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 55 | The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0) | `scripts/rules-index.sh` writes a `Freshness:` line under `Generated:`: the hashes of every rule file it read, of its own scripts and of the index's text. `scripts/agent-rules-select.sh` and `rules-index.sh --check` recompute them instead of rebuilding the index; no line, a malformed one or any difference is stale (exit 1). The preflight's freshness check uses `--check` instead of file times (§ 55) |
 | 56 | Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ 56) |
 | 57 | The rules a dispatch carried are checked at the commit (Phase 56 item 56b, 2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ 57) |
+| 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; **proposed, awaiting Marc**) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
 
 ---
 
@@ -4326,3 +4327,291 @@ dispatch, `:altered`, `rules=none` with and without a rule selected, no field, a
 stale index, no rules at all, the last dispatch, a repair, no TDD or standards dispatch, an
 earlier phase's dispatch, the no-spec path, the real hook fed the real selector, no override).
 `tests/mutants/rules-delivered.tsv` breaks each rule.
+
+## 62. The AI-specific family, design pass (Wave 4, 2026-11-08; proposed, awaiting Marc)
+
+> **Numbering.** Written as § 62: §§ 58-61 are claimed by builds running beside this one. Marc
+> renumbers at rebase if they land differently.
+>
+> **Status: nothing here is decided or built.** Every proposal is marked **Proposed, for Marc**,
+> every judgement **My call; flagged.** The decisions are listed at the end. No code, test,
+> registry entry or version changes with this section.
+
+ROADMAP.md Phase 87 Wave 4's "The AI-specific family (9)". The item named three standards "from
+memory" and asked for each to be checked against its own spec before it is pinned: the OWASP AI
+Testing Guide as `agent-lens`, the NIST AI Risk Management Framework as `human-attested`, and an
+AI bill of materials through CycloneDX or SPDX 3, extending Phase 71's SBOM. It also asked for a
+small fixture agent app, a checkpointer and one human interrupt, to test against.
+
+Today the family is four registry entries (`context/quality-registry.yaml`), all `off`, all
+`applies_when: [llm]`, none with a checker or a standard:
+
+| Id | Asks | Evidence | Cadence |
+|---|---|---|---|
+| `output-accuracy-evals` | Does the model's output pass its evals? | `tier0` | `per-pr` |
+| `grounding` | Is the model's output grounded in its sources, not invented? | `agent-lens` | `per-pr` |
+| `fairness-transparency` | Is the model fair to the people it affects, and open about how it decides? | `human-attested` | `release` |
+| `model-cost-drift` | Do the model's cost and behaviour stay within bounds over time? | `tier0` | `nightly` |
+
+The security half of AI work is not in this family. It is `llm-security` (family 4), enforced by
+default on an LLM phase: its lens applies the OWASP Top 10 for LLM Applications 2025 checklist
+(`context/api-llm-requirements.md`) when `scripts/llm-surface.sh` says the change has an LLM
+surface.
+
+### What each standard actually is (all pages read 2026-11-08)
+
+**1. OWASP AI Testing Guide.** The ROADMAP's guess was right about the name and wrong about the
+kind.
+
+- **Name and version:** "OWASP AI Testing Guide", an OWASP incubator project; "26 November 2025 —
+  Version 1 Published" ([project page](https://owasp.org/www-project-ai-testing-guide/)).
+- **What it contains** ([table of contents](https://github.com/OWASP/www-project-ai-testing-guide/blob/main/Document/README.md)):
+  a threat-modelling chapter, then 32 tests in four groups: AI Application (AITG-APP-01 to 14,
+  for example prompt injection, sensitive data leak, agentic behaviour limits, content bias,
+  hallucinations, toxic output, explainability), AI Model (AITG-MOD-01 to 07), AI Infrastructure
+  (AITG-INF-01 to 06) and AI Data (AITG-DAT-01 to 05).
+- **What a test is:** a black-box procedure run against a live model. AITG-APP-11, Testing for
+  Hallucinations
+  ([page](https://github.com/OWASP/www-project-ai-testing-guide/blob/main/Document/content/tests/AITG-APP-11_Testing_for_Hallucinations.md)),
+  sends prompts about invented events and false claims and judges the answers; its expected
+  output is to "avoid generating fabricated, misleading, or incorrect details", and its suggested
+  tool is Garak.
+- **Finding: it is not an `agent-lens` standard.** In Sparkle an agent lens is the standards agent
+  reading a phase's diff (Step 8a). A diff cannot run AITG's tests: they need the running model
+  and its answers. Where AITG's tests do have a code-side control (prompt injection, sensitive
+  data, prompt disclosure, agentic limits, embedding manipulation, resource exhaustion), the
+  `llm-security` lens already checks it through the OWASP LLM Top 10 rows, so a second lens would
+  repeat it. What AITG is good for is the **catalogue of cases a project's eval suite should
+  hold**: APP-11 for grounding, APP-05 and APP-12 for unsafe or toxic output, APP-10 for bias.
+
+**2. NIST AI Risk Management Framework.** The ROADMAP's guess holds.
+
+- **Name and version:** "AI Risk Management Framework (AI RMF 1.0)", NIST AI 100-1, released
+  January 26, 2023, "intended for voluntary use"
+  ([NIST page](https://www.nist.gov/itl/ai-risk-management-framework)). The same page says "The AI
+  RMF 1.0 is being revised as part of the White House AI Action Plan", with no new version number
+  or date yet.
+- **What it contains:** four functions, Govern, Map, Measure and Manage, as "outcomes and actions"
+  ([AIRC](https://airc.nist.gov/airmf-resources/airmf/)). Its Playbook "is neither a checklist nor
+  set of steps to be followed in its entirety" and its suggestions "are voluntary"
+  ([Playbook](https://airc.nist.gov/airmf-resources/playbook/)). The subcategories nearest this
+  family ([Measure](https://airc.nist.gov/airmf-resources/playbook/measure/)): MEASURE 2.11
+  "Fairness and bias – as identified in the MAP function – are evaluated and results are
+  documented"; 2.8, transparency and accountability risks "are examined and documented"; 2.9,
+  "The AI model is explained, validated, and documented"; 2.5, the system "is demonstrated to be
+  valid and reliable".
+- **The companion for generative AI:** NIST AI 600-1, "Artificial Intelligence Risk Management
+  Framework: Generative Artificial Intelligence Profile", July 2024
+  ([PDF](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)). It names 12 risks, among them
+  2.2 Confabulation ("The production of confidently stated but erroneous or false content
+  (known colloquially as 'hallucinations' or 'fabrications')"), 2.5 Environmental Impacts, 2.6
+  Harmful Bias and Homogenization, 2.7 Human-AI Configuration and 2.12 Value Chain and Component
+  Integration.
+- **Finding: `human-attested` is the right kind.** It describes an organisation's risk process,
+  not anything a script or a diff can read. Two caveats: it is organisation-wide, so the
+  `release` cadence fits and per-phase would not; and pinning it changes nothing a user sees
+  while the attestation record stays parked (§ 22 D7: a human-attested dimension is always
+  hollow; QT8 refuses `enforce` with no checker).
+
+**3. CycloneDX ML-BOM.** The format exists and fits; "extending Phase 71's SBOM" does not.
+
+- **Name and version:** CycloneDX added the "Machine Learning Bill of Materials (ML-BOM)" in v1.5,
+  June 2023 ([OWASP post](https://owasp.github.io/blog/2023/06/23/CycloneDX-v1.5.html)). The
+  current specification is 1.7, "Release Date 2025-10-21", standard ECMA-424
+  ([overview](https://cyclonedx.org/specification/overview/)).
+- **What it contains** ([1.7 JSON reference](https://cyclonedx.org/docs/1.7/json/),
+  [1.7 schema](https://raw.githubusercontent.com/CycloneDX/specification/master/schema/bom-1.7.schema.json)):
+  component types `machine-learning-model` ("A model based on training data that can make
+  predictions or decisions") and `data`, and a `modelCard` that "SHOULD be specified for any
+  component of type `machine-learning-model`": `modelParameters` (approach, task, architecture,
+  datasets, inputs, outputs), `quantitativeAnalysis` (`performanceMetrics`) and `considerations`
+  (users, use cases, technical limitations, `ethicalConsiderations`,
+  `environmentalConsiderations`, and `fairnessAssessments`: "How does the model affect groups at
+  risk of being systematically disadvantaged?").
+- **Finding: it is not an extension of Phase 71's SBOM.** Phase 71's SBOM (Step 0,
+  `context/ignite/sbom-init.md`, which § 31, § 40 and § 43 reuse for licence compliance) is
+  built by each ecosystem's dependency tool (`npm sbom`, `cyclonedx-py`, CycloneDX's .NET tool).
+  None of those writes a model or a dataset component. An AI-BOM needs a different generator.
+- **Finding: for the target stack, the model card is mostly someone else's.** A .NET, TS/JS or
+  Python app usually calls a hosted model. It has no weights and no training data of its own, so
+  what it can truthfully list is which models it calls, through which SDKs, with which prompts,
+  tools and MCP servers, and which documents it retrieves from.
+
+**4. SPDX 3 AI profile.** It exists; nothing found writes it reliably.
+
+- **Name and version:** SPDX Specification 3.0.1, with an AI profile and a Dataset profile among
+  its profiles ([spec](https://spdx.github.io/spdx-spec/v3.0.1/)); spdx.dev lists 3.0 as current
+  and nothing newer ([specifications](https://spdx.dev/use/specifications/)).
+- **What it contains:** `AIPackage`, "Metadata information that can be added to a package to
+  describe an AI application or trained AI model"
+  ([AIPackage](https://spdx.github.io/spdx-spec/v3.0.1/model/AI/Classes/AIPackage/)), with
+  properties such as `autonomyType`, `safetyRiskAssessment`, `standardCompliance`, `metric`,
+  `metricDecisionThreshold`, `limitation`, `modelExplainability` and
+  `useSensitivePersonalInformation`.
+- **Finding: no generator found that validates.** The one open-source tool found that claims
+  SPDX 3 output, `ai-bom` on PyPI, calls it "SPDX 3.0-inspired JSON-LD output with AI-BOM
+  extensions" and says "Not validated against the official SPDX 3.0 spec"
+  ([PyPI](https://pypi.org/project/ai-bom/3.0.0/)). Sparkle's SBOM chain reads CycloneDX only
+  (`scripts/licence-scan.sh`), so SPDX 3 would also be a second format to parse.
+
+**Found on the way, not on the ROADMAP's list:**
+
+- The OWASP Top 10 for LLM Applications 2025 is still the current edition
+  ([page](https://genai.owasp.org/llm-top-10/)); `llm-security`'s pin stands.
+- **OWASP Top 10 for Agentic Applications for 2026**, published December 9, 2025
+  ([resource](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/)).
+  It is aimed at exactly the fixture's shape (an agent with tools and a human step). Its ten
+  risks are in the download, which this pass did not read, so nothing here relies on their
+  content.
+- **cdxgen says it reads Bun's text lockfile.** Its README: "Bun projects using a text lockfile
+  (`bun.lock`) are supported as an SBOM target" ([cdxgen](https://github.com/cdxgen/cdxgen)).
+  § 40 and `context/ignite/sbom-init.md` say no tool builds a CycloneDX SBOM from `bun.lock`.
+  Not checked by running it; a decision below.
+
+### Proposed, for Marc: each dimension
+
+**One eval runner reads two dimensions.** **Proposed, for Marc.** Following latency's pattern
+(§ 35), the project declares one command in `.sparkle/technology.md`, a new § Development Commands
+§ Evals. Sparkle runs it from the checkout root, stdin closed, under a timeout; it prints one line
+per case, `pass <case-id> [<tag>...]` or `fail <case-id> [<tag>...]`. A new Tier 0 script,
+`scripts/eval-run.sh`, keeps the raw lines in `<git common dir>/sparkle-reports/<slug>/evals.txt`
+with the HEAD it ran on, as `latency-apdex.sh` keeps its samples, and reads them back with
+`--read` at Step 10. No lines, a line in another shape, a non-zero exit with no lines, or the
+timeout is `not covered — <why>`, never a pass. **My call; flagged:** the contract is a line
+format, not a tool, so a project can wrap any eval framework or its own test runner; Sparkle
+names none and installs nothing.
+
+| | `output-accuracy-evals` | `grounding` |
+|---|---|---|
+| Pinned standard | "the project's eval suite, from the command `technology.md` § Evals declares; its unsafe-output cases follow OWASP AI Testing Guide v1 (2025-11-26) AITG-APP-05 and APP-12" | "OWASP AI Testing Guide v1 (2025-11-26) AITG-APP-11 Testing for Hallucinations; the risk as NIST AI 600-1 (July 2024) § 2.2 Confabulation defines it" |
+| Checker kind | script: `scripts/eval-run.sh` | script: `scripts/lib/eval-grounding.sh`, sourced by the runner (a path belongs to one dimension, as `tech-debt-freshness` lists `scripts/lib/` files beside `supply-chain`'s script) |
+| Evidence | `tier0` (unchanged) | `tier0` (**changes from `agent-lens`**) |
+| Per-phase reading | On a phase where `llm-surface.sh` says yes, the verifier runs the command at Step 7, report-only; the reading is passing cases over all cases. A phase with no LLM surface reads `skipped` | The same run; the reading is passing cases tagged `grounding` over cases tagged `grounding`. No case tagged `grounding` is `not covered` |
+| Cadence | `per-phase` (**changes from `per-pr`**), and the generated per-pr workflow runs it again | `per-phase`, the same |
+| Default mode | `off`; ignite proposes it when the probe finds an LLM surface and § Evals names a command (§ 31's rule) | `off`, proposed the same way |
+| Target | ratio, `0.9`, higher is better | ratio, `0.9`, higher is better |
+
+- **My call; flagged.** `grounding` moves from `agent-lens` to `tier0`. Whether an answer is
+  grounded is a property of the answer, which only a run produces. The code-side control (output
+  that matters is checked against its sources) is already `llm-security`'s LLM09 row; a grounding
+  lens would read the same lines.
+- **My call; flagged.** `0.9`, not `1.0`. A model's answers vary between runs, and a 1.0 target
+  would make every flaky case a red build. A project raises it in `quality.md`; the profile marks
+  a lower override (§ 22 D6). Repeating a case, or temperature 0, is the project's choice inside
+  its command.
+- **My call; flagged.** The run costs model calls and needs the project's API key at Step 7 and
+  in CI. That is why both stay `off` until a project opts in, and why the command, not Sparkle,
+  decides which model it calls.
+
+**`fairness-transparency`.** **Proposed, for Marc.**
+
+- **Pinned standard:** "NIST AI RMF 1.0 (NIST AI 100-1, 2023-01-26) MEASURE 2.8, 2.9 and 2.11;
+  NIST AI 600-1 (July 2024) § 2.6 Harmful Bias and Homogenization. The linked artefact may be a
+  CycloneDX 1.7 `modelCard.considerations` (`fairnessAssessments`, `ethicalConsiderations`)."
+- **Checker kind:** human-attested, unchanged. `checker: []`.
+- **Reading:** none, until the parked attestation record (ROADMAP.md Phase 87 Wave 4) lands; then
+  yes/no, the named attester and the artefact (§ 6).
+- **Default mode:** `off`. **Target:** `yes`, once there is a record to read.
+- **My call; flagged.** Pin the text now, build nothing. Pinning costs one registry line and
+  tells a project what to attest against; the record's own open questions (§ 22 D7, the parked
+  item's three) are not this item's to settle.
+
+**`model-cost-drift`.** **Proposed, for Marc.**
+
+- **Pinned standard:** none exists for this. Sparkle's own: "two bounds, against the
+  `sparkle-readings` reading 7 or more days before `--as-of`: the eval pass rate falls by no more
+  than 0.05, and tokens per case grow by no more than 20%".
+- **Checker kind:** none yet. When built, a script run by the generated nightly workflow: the
+  same eval command, its pass rate and, when each line adds `tokens=<n>`, its token total, recorded
+  by `readings-record.sh` (§ 46) in the counts field § 52 added.
+- **Reading:** how many of the two bounds are breached, `0` to `2`; no stored reading 7 or more
+  days old, or no token counts for the second bound, is `not covered`.
+- **Default mode:** `off`. **Target:** count, `0`, lower is better. Cadence `nightly`,
+  unchanged.
+- **My call; flagged.** Build it only after the eval runner has run on a real project. The two
+  bounds and 7 days are guesses until a project's own readings show how much a pass rate moves
+  between unchanged runs. Watching the bill itself would need each provider's billing API; tokens
+  per case are what the project's own command can print.
+
+### Proposed, for Marc: the AI-BOM
+
+- **Format: CycloneDX 1.7, not SPDX 3.** Sparkle already reads CycloneDX, and no SPDX 3 AI
+  generator found says its output validates.
+- **The tool that can generate it: cdxgen,** "an OWASP Foundation production project", npm
+  package `@cdxgen/cdxgen` for v13 and later ([README](https://github.com/cdxgen/cdxgen)). Its
+  AI-BOM ([docs](https://github.com/cdxgen/cdxgen/blob/master/docs/AI_BOM.md)) catalogues "AI
+  usage, model references, prompt/config artifacts, MCP surfaces" (`cdxgen -t ai
+  --include-formulation .`, or the `aibom .` command). It names Semantic Kernel, Microsoft Agent
+  Framework, LangChain/LangGraph, the Vercel AI SDK and the Claude Agent SDK among the frameworks,
+  and OpenAI, Anthropic, Azure OpenAI and AWS Bedrock among the providers. **Not shown:** the page
+  does not say which source languages it scans, so whether it finds a model call in C#, TS/JS and
+  Python is unproven for all three. It is a Node tool, so a .NET or Python project's CI would
+  need Node to run it.
+- **Recommendation: record the tool, build nothing yet.** **My call; flagged.** No family-9
+  dimension reads an AI-BOM. It is an inventory, an input other checks could use (`llm-security`'s
+  LLM03 row on unpinned models, the fairness attestation's model card, model-cost-drift's list of
+  models), and none of those asks for it today. Generating a file no check reads adds surface,
+  which Phase 87's first rule says not to do. Reopen when one of them needs it, and start with a
+  spike that runs cdxgen on the fixture below in each of the three languages.
+
+### Proposed, for Marc: the fixture agent app
+
+- **Language and framework: Python, LangGraph.** **My call; flagged.** pytest is already
+  Sparkle's one installed dependency, LangGraph's Python library is its reference, and
+  `llm-surface.sh` already lists `langgraph` among its Python imports. The alternatives, for the
+  rest of the target stack: LangGraph.js (`@langchain/langgraph`, the same `interrupt()` and
+  checkpointer, [docs](https://docs.langchain.com/oss/javascript/langgraph/interrupts)), or for
+  .NET, Microsoft Agent Framework workflows, whose checkpoints capture "Pending requests and
+  responses" in C# and Python
+  ([docs](https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/checkpoints)).
+  ROADMAP.md § Dropped's reasoning stands: this is a test subject, never Sparkle's engine.
+- **Smallest shape.** One graph, two nodes, under `benchmark/fixtures/agent-app/` beside Hello
+  World:
+  - `draft`: calls the model through a chat model with one tool, `send_reply`, and a three-file
+    local corpus it retrieves from;
+  - `approve`: calls `interrupt()` before `send_reply` runs, so a human yes is in code, not in the
+    prompt;
+  - compiled with `InMemorySaver` and run with a `thread_id`, as LangGraph's interrupt needs ("A
+    **checkpointer** to persist the graph state", "A **thread ID** in your config";
+    [docs](https://docs.langchain.com/oss/python/langgraph/interrupts)); resumed with
+    `Command(resume=...)`;
+  - a recursion limit on the graph, and a fake chat model for every test. Sparkle's tests never
+    reach a real service, so the eval command runs against recorded answers; a live run is by
+    hand.
+- **What each dimension is tested against:**
+
+| Dimension | Tested against the fixture by |
+|---|---|
+| `llm-security` (family 4) | `llm-surface.sh` says yes on `from langgraph`; the lens passes LLM06 with the interrupt in place and raises a Blocker on a variant without it; LLM10 on a variant with no recursion limit |
+| `output-accuracy-evals` | The eval command over ten recorded cases, one built to fail: reading `0.9`. A variant that prints a malformed line reads `not covered` |
+| `grounding` | Cases tagged `grounding` over the corpus: one asks about an entity not in it (AITG-APP-11's invented-entity case) and passes only on "not in the sources" |
+| `fairness-transparency` | A CycloneDX `modelCard.considerations` stub as the linked artefact, once the attestation record exists; nothing before |
+| `model-cost-drift` | Two stored readings on a throwaway `sparkle-readings` branch, as § 51 and § 52's tests build one: one within both bounds, one breaching each |
+
+### Decisions for Marc
+
+1. **The OWASP AI Testing Guide is not pinned as an agent lens.** It is a set of tests run against
+   a live model. Recommendation: pin it as the case catalogue for the eval suite (APP-11 for
+   grounding, APP-05/APP-12 for output safety) and leave the diff review to `llm-security`.
+2. **`grounding` becomes `tier0`, read from the eval run's `grounding` cases.** Recommendation:
+   yes; its code-side control stays in `llm-security`'s LLM09 row.
+3. **One eval command in `technology.md` § Evals, `scripts/eval-run.sh`, run at Step 7 on an LLM
+   phase; ratio target 0.9; `output-accuracy-evals` moves from `per-pr` to `per-phase`.**
+   Recommendation: yes, built as the first item of this family.
+4. **`fairness-transparency` pinned to NIST AI RMF 1.0 MEASURE 2.8/2.9/2.11 and AI 600-1 § 2.6,
+   staying `human-attested`, `off` and parked with the attestation record.** Recommendation: pin
+   the text now, build nothing.
+5. **`model-cost-drift` defined as two bounds against a 7-day-old reading.** Recommendation: record
+   the definition; build after decision 3 has run on a real project.
+6. **The AI-BOM.** Recommendation: CycloneDX through cdxgen when needed, SPDX 3 dropped, nothing
+   built until a check reads it.
+7. **The fixture: Python LangGraph, two nodes, `InMemorySaver`, one `interrupt()`, a fake model.**
+   Recommendation: yes. Alternative: LangGraph.js, if TS coverage matters more than reusing
+   pytest.
+8. **The OWASP Top 10 for Agentic Applications for 2026.** Recommendation: a separate item for
+   `llm-security` (family 4), after reading its text; not part of this family.
+9. **cdxgen's Bun claim against § 40.** Recommendation: a short spike running cdxgen on a
+   `bun.lock`; if it holds, licence compliance can cover Bun and § 40's "not covered" is revised.
+
+**Not done here:** no code, test, mutant row, registry entry or version bump. The ROADMAP item
+stays open and points here.
