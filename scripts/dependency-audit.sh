@@ -8,8 +8,16 @@
 #   supply-chain         the vulnerability groups at or above the min-severity its standard
 #                        names (min-severity=high by default, CVSS 7.0), among every package
 #                        OSV-Scanner found
-#   tech-debt-freshness  the npm and NuGet packages whose major version is below that of
-#                        deps.dev's default version (scripts/lib/deps-dev.sh, its checker)
+#   tech-debt-freshness  two halves, one line (docs/quality-programme-design.md § 52): the npm
+#                        and NuGet packages whose major version is below that of deps.dev's
+#                        default version (scripts/lib/deps-dev.sh), and whether the debt count
+#                        (TODO/FIXME/HACK/XXX markers plus source files over the line limit,
+#                        scripts/structure-scan.sh's TODO_MARKERS + LARGE_FILES) is no higher
+#                        than the stored reading from 30 or more days before --as-of
+#                        (scripts/lib/debt-trend.sh). Its measured value is the packages behind
+#                        plus the debt items added since that reading (none when the count fell
+#                        or held), so with the default threshold 0 it misses when either half
+#                        does. Either half not covered makes the line not covered.
 #
 # The run: `osv-scanner scan source --format json --all-packages -r <repo>`. OSV-Scanner reads
 # the lockfiles it supports itself (https://google.github.io/osv-scanner/supported-languages-and-lockfiles/:
@@ -36,14 +44,22 @@
 #     freshness names it on a `not counted:` line and counts the rest.
 #   - No osv-scanner, a major version other than 2, exit 127, exit 128, output that is not its
 #     JSON, no curl or jq, or deps.dev unreachable, reads `not covered — <why>`, never a pass.
+#   - The debt trend: no --as-of, structure-scan.sh unable to count, no sparkle-readings branch
+#     (fetched from origin when there is one), or no stored line with a debt count dated 30 or
+#     more days before --as-of, reads `not covered — ...debt trend: <why>`, never a pass. The
+#     count is still printed on the counts line, so the record step stores it for next month.
 #
 # Usage:
-#   dependency-audit.sh [--quality <quality.md>] <repo>
+#   dependency-audit.sh [--quality <quality.md>] [--as-of <YYYY-MM-DD>] <repo>
 #       --quality is the project's quality.md, as scripts/quality-evidence.sh takes it (left out:
 #       the topology check's own default, .sparkle/quality.md in the current directory).
-#       Prints `vulnerability:`, `behind:` and `not counted:` lines, one summary line per
-#       dimension read, then the two evidence lines (docs/quality-programme-design.md § 14),
-#       supply-chain first:
+#       --as-of is the run's UTC date, passed by the caller (the generated nightly workflow
+#       passes `date -u +%Y-%m-%d`); the debt trend counts 30 days back from it. Never read from
+#       a clock here. Left out, the trend half is not covered.
+#       Prints `vulnerability:`, `behind:`, `not counted:` and `debt:` lines, one summary line per
+#       dimension read, `tech-debt-freshness counts: debt=<n> todo=<n> large=<n>[ behind=<n>]`
+#       when the debt was counted (scripts/readings-record.sh stores it on the reading's line),
+#       then the two evidence lines (docs/quality-programme-design.md § 14), supply-chain first:
 #         <id> | <mode> | <checker> | <measured> | <threshold> | <result>
 #       Exit 0 when every line read passes (or none is on), 1 when one fails, 2 when one that is
 #       on is not covered, or on a usage error.
@@ -58,19 +74,25 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 # shellcheck source=lib/deps-dev.sh
 . "$SCRIPT_DIR/lib/deps-dev.sh"
+# shellcheck source=lib/readings.sh
+. "$SCRIPT_DIR/lib/readings.sh"
+# shellcheck source=lib/debt-trend.sh
+. "$SCRIPT_DIR/lib/debt-trend.sh"
 
-USAGE="usage: dependency-audit.sh [--quality <quality.md>] <repo>"
-QUALITY="" ROOT=""
+USAGE="usage: dependency-audit.sh [--quality <quality.md>] [--as-of <YYYY-MM-DD>] <repo>"
+QUALITY="" ROOT="" AS_OF=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --quality) [ $# -ge 2 ] && [ -n "$2" ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
-    -*) die "unknown flag '$1' — the one flag is --quality; there is no override" ;;
+    --as-of) [ $# -ge 2 ] && [ -n "$2" ] || die "--as-of takes a date, YYYY-MM-DD"; AS_OF="$2"; shift 2 ;;
+    -*) die "unknown flag '$1' — the flags are --quality and --as-of; there is no override" ;;
     *) [ -z "$ROOT" ] || die "one repo only — $USAGE"; ROOT="$1"; shift ;;
   esac
 done
 [ -n "$ROOT" ] || die "$USAGE"
 [ -d "$ROOT" ] || die "not a directory: $ROOT"
 [ -z "$QUALITY" ] || [ -f "$QUALITY" ] || die "quality.md not found: $QUALITY"
+[ -z "$AS_OF" ] || readings_date_ok "$AS_OF" || die "--as-of '$AS_OF' is not a real date written YYYY-MM-DD"
 ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || die "not a git repository: $ROOT"
 
 eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1 < /dev/null); rc=$?
@@ -102,8 +124,32 @@ measured() {
   LINE[$1]="$1 | ${MODE[$1]} | ${CHK[$1]} | $2 | ${THR[$1]} | $r"
 }
 
+# trend_join -- tech-debt-freshness's line from both halves: the dependency half's line as the
+# freshness section left it, and the debt trend's growth or reason (§ 52).
+trend_join() {
+  local id=tech-debt-freshness add
+  [ -n "${LINE[$id]+x}" ] || nc "$id" "the dependency half was not read"
+  case "${LINE[$id]}" in
+    *"| not covered — "*) [ -z "$TREND_WHY" ] || LINE[$id]="${LINE[$id]}; debt trend: $TREND_WHY" ;;
+    *)
+      if [ -n "$TREND_WHY" ]; then
+        nc "$id" "debt trend: $TREND_WHY"
+      else
+        add=$TREND_GROWTH; [ "$add" -gt 0 ] || add=0
+        printf 'tech-debt-freshness: %s package(s) behind + %s debt item(s) added = %s\n' "$DEPS_BEHIND" "$add" "$((DEPS_BEHIND + add))"
+        measured "$id" "$((DEPS_BEHIND + add))"
+      fi ;;
+  esac
+}
+
 finish() {
-  local id ex=0
+  local id ex=0 l
+  if [ -n "${ON[tech-debt-freshness]+x}" ]; then
+    for l in ${TREND_MSG[@]+"${TREND_MSG[@]}"}; do printf '%s\n' "$l"; done
+    trend_join
+    [ -z "$DT_DEBT" ] || printf 'tech-debt-freshness counts: debt=%s todo=%s large=%s%s\n' \
+      "$DT_DEBT" "$((10#$DT_TODO))" "$((10#$DT_LARGE))" "${DEPS_BEHIND:+ behind=$DEPS_BEHIND}"
+  fi
   for id in "${IDS[@]}"; do printf '%s\n' "${LINE[$id]}"; done
   for id in "${IDS[@]}"; do
     [ -n "${ON[$id]+x}" ] || continue
@@ -116,6 +162,29 @@ finish() {
 }
 
 [ "${#ON[@]}" -gt 0 ] || finish
+
+# --- the debt trend: tech-debt-freshness's second half (§ 52) -------------------------------
+# Read before OSV-Scanner runs, so a night that cannot read the dependencies still counts the
+# debt, and the record step stores the count for a later night to compare with.
+TREND_WHY="" TREND_GROWTH="" TREND_MSG=() DEPS_BEHIND="" DT_DEBT=""
+if [ -n "${ON[tech-debt-freshness]+x}" ]; then
+  if ! dt_now "$ROOT"; then
+    TREND_WHY="$DT_WHY"
+  else
+    TREND_MSG+=("debt: $DT_DEBT now — $DT_TODO TODO/FIXME/HACK/XXX marker(s), $DT_LARGE source file(s) over $DT_LIMIT lines")
+    if [ -z "$AS_OF" ]; then
+      TREND_WHY="no --as-of date, so there is no day to count $DT_WINDOW days back from"
+    elif ! dt_branch "$ROOT" || ! dt_then "$ROOT" "$DT_REF" "$AS_OF"; then
+      TREND_WHY="$DT_WHY"
+    else
+      TREND_GROWTH=$((DT_DEBT - DT_THEN))
+      if [ "$TREND_GROWTH" -gt 0 ]; then w="up $TREND_GROWTH"
+      elif [ "$TREND_GROWTH" -lt 0 ]; then w="down $((0 - TREND_GROWTH))"
+      else w="unchanged"; fi
+      TREND_MSG+=("debt: $DT_THEN on $DT_THEN_DATE (run $DT_THEN_RUN), $DT_THEN_AGE day(s) before $AS_OF — $w")
+    fi
+  fi
+fi
 
 # --- supply-chain's bar, from its standard -------------------------------------------------
 MIN="" MINW=""
@@ -273,6 +342,7 @@ if [ -n "${ON[tech-debt-freshness]+x}" ] && [ -z "${LINE[tech-debt-freshness]+x}
       nc tech-debt-freshness "no package could be checked ($SKIP not counted)"
     else
       printf 'tech-debt-freshness: %s of %s checked package(s) are a major version or more behind; %s not counted\n' "$BEHIND" "$CHECKED" "$SKIP"
+      DEPS_BEHIND="$BEHIND"
       measured tech-debt-freshness "$BEHIND"
     fi
   fi

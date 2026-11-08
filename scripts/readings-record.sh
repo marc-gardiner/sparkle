@@ -14,6 +14,9 @@
 # the run's date, its run id and the commit it measured (HEAD of the current checkout) in front,
 # and appends it to readings/<id>.tsv. Every line it was given is recorded, `not covered` ones
 # too: the profile counts only pass and fail as readings, and a missing night shows as stale.
+# When the checker also printed a `<id> counts: <key>=<n> ...` line (at most one per id), its
+# counts go on the end of the stored line, after a tab: the raw numbers a later run compares
+# against (tech-debt-freshness's debt count, docs/quality-programme-design.md § 52).
 #
 # How it writes. Without touching the working tree or the current branch: it fetches the
 # branch's tip from origin, builds the new commit on top of it with a temporary index (git
@@ -35,7 +38,8 @@
 #     <id>    a dimension to record; its line must appear exactly once across the --from files
 #
 # Refusals (exit 2, nothing pushed): a usage error; an id not in taxonomy://QUALITY_DIMENSIONS;
-# no line, or two lines, for an id; a line not in § 14's shape; a date earlier than the last line
+# no line, or two lines, for an id; a line not in § 14's shape; two counts lines for an id, or
+# one that is not <key>=<n> pairs (lib/readings.sh's shape); a date earlier than the last line
 # already in that dimension's file (the file stays in date order); no `origin` remote; and a push
 # still refused after 5 tries.
 #
@@ -83,9 +87,17 @@ COMMIT=$(git rev-parse --verify --quiet 'HEAD^{commit}') || die "the checkout ha
 git remote get-url origin > /dev/null 2>&1 || die "no origin remote: the readings branch is pushed to origin"
 
 # --- the lines: one per id, in § 14's shape ------------------------------------------------
-declare -A LINE_OF=()
+declare -A LINE_OF=() COUNTS_OF=()
 while IFS= read -r l || [ -n "$l" ]; do
   l="${l%$'\r'}"
+  if [[ "$l" =~ ^([a-z][a-z0-9-]*)\ counts:\ (.*)$ ]]; then
+    first="${BASH_REMATCH[1]}" counts="${BASH_REMATCH[2]}"
+    [ -n "${WANT[$first]+x}" ] || continue
+    readings_counts_ok "$counts" || die "the counts line for $first cannot be recorded: '$counts' is not <key>=<n> pairs, one space apart, each key once"
+    [ -z "${COUNTS_OF[$first]+x}" ] || die "two counts lines for $first in the --from output — a run records one reading per dimension"
+    COUNTS_OF[$first]="$counts"
+    continue
+  fi
   [[ "$l" == *" | "* ]] || continue
   first="${l%% | *}"
   [ -n "${WANT[$first]+x}" ] || continue
@@ -121,7 +133,7 @@ tip() {
 
 # build <parent or empty> -- the commit that appends every line to its file; prints its id.
 build() {
-  local parent="$1" id path old last tree
+  local parent="$1" id path old last tree cnt
   rm -f "$TMP/index"
   if [ -n "$parent" ]; then GIT_INDEX_FILE="$TMP/index" git read-tree "$parent" || die "cannot read $parent"
   else GIT_INDEX_FILE="$TMP/index" git read-tree --empty || die "cannot start an empty index"; fi
@@ -136,7 +148,8 @@ build() {
         || die "$path's last reading is dated $RL_DATE, after --date $DATE: a file stays in date order"
     fi
     { [ -z "$old" ] || printf '%s\n' "$old"
-      printf '%s\t%s\t%s\t%s\n' "$DATE" "$RUN" "$COMMIT" "${LINE_OF[$id]}"
+      cnt=""; [ -z "${COUNTS_OF[$id]+x}" ] || cnt=$'\t'"${COUNTS_OF[$id]}"
+      printf '%s\t%s\t%s\t%s%s\n' "$DATE" "$RUN" "$COMMIT" "${LINE_OF[$id]}" "$cnt"
     } > "$TMP/blob"
     blob=$(git hash-object -w --no-filters "$TMP/blob") || die "cannot write $path"
     GIT_INDEX_FILE="$TMP/index" git update-index --add --cacheinfo "100644,$blob,$path" || die "cannot stage $path"

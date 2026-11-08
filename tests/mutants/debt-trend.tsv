@@ -1,0 +1,27 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 52): each break switches off one rule of the tech-debt trend: scripts/lib/debt-trend.sh (the 30-day window, which stored reading is compared, the fetch), scripts/dependency-audit.sh (both halves on one line, --as-of), the counts field in scripts/lib/readings.sh and scripts/readings-record.sh, the generated workflow's --as-of in scripts/quality-ci.sh, and the registry entry; the named test must go red.
+window-shorter	scripts/lib/debt-trend.sh	DT_WINDOW=30	DT_WINDOW=10	tests/scripts/dependency-audit
+window-off-by-one	scripts/lib/debt-trend.sh	[ "$day" -le "$cut" ]	[ "$day" -lt "$cut" ]	tests/scripts/dependency-audit
+window-ignored	scripts/lib/debt-trend.sh	[ "$day" -le "$cut" ] && [ "$day" -ge "$best" ]	[ "$day" -ge "$best" ]	tests/scripts/dependency-audit
+oldest-not-newest	scripts/lib/debt-trend.sh	[ "$day" -ge "$best" ]	[ "$best" -lt 0 ]	tests/scripts/dependency-audit
+no-count-line-used	scripts/lib/debt-trend.sh	v=$(readings_count "$RL_COUNTS" debt) || continue	v=$(readings_count "$RL_COUNTS" debt) || v=0	tests/scripts/dependency-audit
+bad-line-skipped	scripts/lib/debt-trend.sh	readings_split "$l" || { DT_WHY=	readings_split "$l" || continue; true || { DT_WHY=	tests/scripts/dependency-audit
+not-fetched	scripts/lib/debt-trend.sh	if ! git -C "$1" fetch --quiet --no-tags origin	if false && git -C "$1" fetch --quiet --no-tags origin	tests/scripts/dependency-audit
+origin-not-asked	scripts/lib/debt-trend.sh	  if git -C "$1" remote get-url origin > /dev/null 2>&1; then	  if false; then	tests/scripts/dependency-audit
+no-reading-passes	scripts/dependency-audit.sh	    elif ! dt_branch "$ROOT" || ! dt_then "$ROOT" "$DT_REF" "$AS_OF"; then	    elif false; then	tests/scripts/dependency-audit
+no-as-of-passes	scripts/dependency-audit.sh	    if [ -z "$AS_OF" ]; then	    if false; then	tests/scripts/dependency-audit
+as-of-unvalidated	scripts/dependency-audit.sh	[ -z "$AS_OF" ] || readings_date_ok "$AS_OF" || die	[ -z "$AS_OF" ] || true || die	tests/scripts/dependency-audit
+trend-not-covered-ignored	scripts/dependency-audit.sh	        nc "$id" "debt trend: $TREND_WHY"	        measured "$id" "$DEPS_BEHIND"	tests/scripts/dependency-audit
+growth-not-added	scripts/dependency-audit.sh	        measured "$id" "$((DEPS_BEHIND + add))"	        measured "$id" "$DEPS_BEHIND"	tests/scripts/dependency-audit
+shrink-offsets-behind	scripts/dependency-audit.sh	[ "$add" -gt 0 ] || add=0	:	tests/scripts/dependency-audit
+trend-reason-dropped	scripts/dependency-audit.sh	[ -z "$TREND_WHY" ] || LINE[$id]="${LINE[$id]}; debt trend: $TREND_WHY"	:	tests/scripts/dependency-audit
+counts-line-lost	scripts/dependency-audit.sh	[ -z "$DT_DEBT" ] || printf 'tech-debt-freshness counts:	[ -n "$DT_DEBT" ] || printf 'tech-debt-freshness counts:	tests/scripts/dependency-audit
+behind-not-in-counts	scripts/dependency-audit.sh	      DEPS_BEHIND="$BEHIND"	<EMPTY>	tests/scripts/dependency-audit
+counts-leading-zero	scripts/lib/readings.sh	=(0|[1-9][0-9]{0,8})(\ [a-z]	=([0-9]+)(\ [a-z]	tests/scripts/readings-record
+counts-key-twice	scripts/lib/readings.sh	    case "$seen" in *" ${t%%=*} "*) return 1 ;; esac	<EMPTY>	tests/scripts/readings-branch
+split-counts-unchecked	scripts/lib/readings.sh	  if [ -n "$RL_COUNTS" ] && ! readings_counts_ok "$RL_COUNTS"; then	  if false; then	tests/scripts/readings-branch
+split-no-fifth-field	scripts/lib/readings.sh	read -r RL_DATE RL_RUN RL_COMMIT RL_EV RL_COUNTS rest	read -r RL_DATE RL_RUN RL_COMMIT RL_EV rest	tests/scripts/readings-branch
+rec-counts-dropped	scripts/readings-record.sh	    COUNTS_OF[$first]="$counts"	    :	tests/scripts/readings-record
+rec-two-counts-accepted	scripts/readings-record.sh	[ -z "${COUNTS_OF[$first]+x}" ] || die "two counts lines	true || die "two counts lines	tests/scripts/readings-record
+rec-counts-unchecked	scripts/readings-record.sh	readings_counts_ok "$counts" || die "the counts line	true || die "the counts line	tests/scripts/readings-record
+ci-no-as-of	scripts/quality-ci.sh	    scripts/dependency-audit.sh) printf ' --as-of	    scripts/no-such-runner.sh) printf ' --as-of	tests/scripts/readings-branch
+registry-no-trend-checker	context/quality-registry.yaml	    checker: [scripts/lib/deps-dev.sh, scripts/lib/debt-trend.sh]	    checker: [scripts/lib/deps-dev.sh]	tests/scripts/dependency-audit
