@@ -46,7 +46,7 @@ whole suite on `ubuntu-latest`. `.github/workflows/tests-windows.yml` runs on
 `windows-latest`, under the Git for Windows bash that `shell: bash` means there:
 
 - **Every pull request** runs a subset: the harness itself (`tests/lib/`), two of
-  the five hook test files (`hook-common`, the input reader three of the four hooks share,
+  the six hook test files (`hook-common`, the input reader four of the five hooks share,
   and `auto-approve-plugin-reads`), the three files whose shipped code broke on
   Windows before (the session-end hook, status-helper, closeout-usage), and pytest.
   The list, with the reason for each file, is in the workflow. A line that names a
