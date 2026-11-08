@@ -534,7 +534,9 @@ mk_build() {
 
 # log_dispatch <repo> <agent> <slug> [epoch] — what the hook writes. The epoch defaults to
 # now, which is after every fixture commit, so it falls inside the phase being checked. A
-# standards dispatch also carries every lens file, unedited, as a normal run's does (C7 below).
+# standards dispatch also carries every lens file, unedited, as a normal run's does (C7 below),
+# and the standards and TDD dispatches carry the empty rules block, as a normal run's does in a
+# project with no agent rules (C9 below).
 CG_ROOT=$(cd "$(dirname "$GUARD")/.." && pwd)
 # shellcheck source=../../scripts/lib/lens-block.sh
 . "$CG_ROOT/scripts/lib/lens-block.sh"
@@ -573,7 +575,9 @@ std_report() {
 }
 log_dispatch() {
   if [ "$2" = build-standards-agent ]; then
-    printf '%s\t%s\t%s\t\t%s\t%s\n' "${4:-$(date +%s)}" "$2" "$3" "$(lens_field_except)" "$(std_report "$1" "$3" "$(lens_field_except)")" >> "$1/.git/sparkle-dispatches.log"
+    printf '%s\t%s\t%s\t\t%s\t%s\trules=none\n' "${4:-$(date +%s)}" "$2" "$3" "$(lens_field_except)" "$(std_report "$1" "$3" "$(lens_field_except)")" >> "$1/.git/sparkle-dispatches.log"
+  elif [ "$2" = build-tdd-agent ]; then
+    printf '%s\t%s\t%s\t\trules=none\n' "${4:-$(date +%s)}" "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
   else
     printf '%s\t%s\t%s\n' "${4:-$(date +%s)}" "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
   fi
@@ -1057,8 +1061,9 @@ t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouch
 # phase carried every lens the loader lists as `load`, at the hash of the file on disk.
 
 # log_raw <repo> <agent> <slug> <epoch> <fifth field> -- one hook line, written as given, with a
-# clean report for the lenses it carried (C8 below): C7's cases are about the lenses alone.
-log_raw() { printf '%s\t%s\t%s\t\t%s\t%s\n' "$4" "$2" "$3" "$5" "$(std_report "$1" "$3" "$5")" >> "$1/.git/sparkle-dispatches.log"; }
+# clean report for the lenses it carried (C8 below) and the empty rules block (C9 below): C7's
+# cases are about the lenses alone.
+log_raw() { printf '%s\t%s\t%s\t\t%s\t%s\trules=none\n' "$4" "$2" "$3" "$5" "$(std_report "$1" "$3" "$5")" >> "$1/.git/sparkle-dispatches.log"; }
 # log_others <repo> <slug> -- the three workers other than standards, now.
 log_others() {
   local w
@@ -1218,7 +1223,9 @@ t "C7: the real hook, sent the real loader's --inject output, records what C7 ac
     L13=$(mk_build task/demo)
     log_others "$L13" demo
     { printf 'slug: demo\n\n## Files Changed\n.sparkle/tasks/demo.md\n\n'
-      (cd "$L13" && bash "$CG_ROOT/scripts/quality-lenses.sh" --inject --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md); } > "$TEST_TMP/l13-prompt.txt"
+      (cd "$L13" && bash "$CG_ROOT/scripts/quality-lenses.sh" --inject --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md)
+      # ...and the rules block, empty here: the fixture has no agent rules (C9).
+      (cd "$L13" && bash "$CG_ROOT/scripts/agent-rules-select.sh" --inject --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md 2>/dev/null); } > "$TEST_TMP/l13-prompt.txt"
     # The agent's result: a clean report with a value for each lens it was handed (C8).
     l13_ids=$(cd "$L13" && bash "$CG_ROOT/scripts/quality-lenses.sh" --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md \
       | awk -F'\t' '$1 == "load" { n = $2; sub(/^.*\//, "", n); sub(/\.md$/, "", n); print n }' | tr '\n' ' ')
@@ -1294,7 +1301,7 @@ log_report() {
   mkdir -p "$1/.git/sparkle-reports/$2"
   # shellcheck disable=SC2086  # one lens id per word
   printf '%s\n\n- Lens results: {%s}\n' "$3" "$(clean_results $ALL_LENSES)" > "$1/.git/sparkle-reports/$2/r8.md"
-  printf '%s\tbuild-standards-agent\t%s\t\t%s\treport=r8\n' "$(date +%s)" "$2" "$(lens_field_except)" >> "$1/.git/sparkle-dispatches.log"
+  printf '%s\tbuild-standards-agent\t%s\t\t%s\treport=r8\trules=none\n' "$(date +%s)" "$2" "$(lens_field_except)" >> "$1/.git/sparkle-dispatches.log"
 }
 
 t "C8: a report whose Lens results contradict its findings fails the commit, naming the rule"
@@ -1359,6 +1366,221 @@ t "C8: a check that cannot run (exit 2) fails C8, never passes"
   run_guard "$C8h"
   expect_exit 1
   expect_out "C8 report-agrees: scripts/standards-report-check.sh could not run (exit 2"
+
+# --- C9 rules-delivered (docs/quality-programme-design.md § 47, § 57) -------------------------
+#
+# The TDD and standards agents used to pick their own .sparkle/agent-rules/ files, and nothing
+# recorded which ones they read. Now the session pastes `scripts/agent-rules-select.sh --inject`
+# into each dispatch, hooks/dispatch-record.sh records each pasted rule's hash in a `rules=` field
+# (`rules=none` for the empty block), and C9 refuses the phase commit unless the LAST dispatch of
+# each of the two agents carried every rule the selector selects now, at its file's hash, marked
+# ok, and nothing else. Most fixtures here build real rule files and a real index.
+
+# mk_rules <py: 1|0> -- a spec build on task/demo whose base commit holds three rules, indexed by
+# the real scripts/rules-index.sh: python.md and style.md match `*.py`, go.md matches `*.go`. The
+# phase commit adds src/a.py (1: python.md and style.md are selected) or src/a.txt (0: nothing
+# is). Sets RR.
+rr_rule() {
+  printf -- '---\nname: %s\npriority: high\nglobs: [%s]\npaths: []\ntopics: []\n---\n\n# %s\n\nUse four spaces for indentation.\n' \
+    "${1%.md}" "$2" "$1" > "$RR/.sparkle/agent-rules/$1"
+}
+rr_index() { bash "$CG_ROOT/scripts/rules-index.sh" "$RR/.sparkle" >/dev/null 2>&1 || echo "rules-index.sh failed in $RR" >&2; }
+mk_rules() {
+  RR=$(mk_build task/demo)
+  mkdir -p "$RR/.sparkle/agent-rules" "$RR/src"
+  rr_rule python.md '"*.py"'; rr_rule style.md '"*.py"'; rr_rule go.md '"*.go"'
+  rr_index
+  git -C "$RR" add -A && git -C "$RR" commit -qm "rules"
+  if [ "$1" = 1 ]; then printf 'x = 1\n' > "$RR/src/a.py"; else printf 'x\n' > "$RR/src/a.txt"; fi
+  git -C "$RR" add -A && git -C "$RR" commit -qm "build(demo): phase 1"
+}
+# rr_field <rule>... -- the rules= field the hook writes for those rules pasted unedited;
+# rules=none for none.
+rr_field() {
+  local r out=""
+  for r in "$@"; do out="${out:+$out,}$r:$(lens_hash_file "$RR/.sparkle/agent-rules/$r"):ok"; done
+  printf 'rules=%s' "${out:-none}"
+}
+# log_rr <agent> <rules field, or "" for none> -- one hook line for demo, now. A standards line
+# also carries every lens and a clean kept report, so C7 and C8 pass.
+log_rr() {
+  local line
+  line="$(date +%s)"$'\t'"$1"$'\tdemo\t'
+  if [ "$1" = build-standards-agent ]; then
+    line="$line"$'\t'"$(lens_field_except)"$'\t'"$(std_report "$RR" demo "$(lens_field_except)")"
+  fi
+  [ -z "$2" ] || line="$line"$'\t'"$2"
+  printf '%s\n' "$line" >> "$RR/.git/sparkle-dispatches.log"
+}
+# log_rr_all <rules field> -- all four workers; the TDD and standards dispatches carry <field>.
+log_rr_all() {
+  log_dispatch "$RR" build-verifier-agent demo
+  log_dispatch "$RR" build-adversarial-verifier-agent demo
+  log_rr build-tdd-agent "$1"
+  log_rr build-standards-agent "$1"
+}
+
+t "C9: TDD and standards dispatches that carried every selected rule at its file's hash pass"
+  mk_rules 1
+  log_rr_all "$(rr_field python.md style.md)"
+  run_guard "$RR"
+  expect_exit 0
+  expect_no_out "C9"
+
+t "C9: one selected rule left out fails and names only that rule, for each agent"
+  mk_rules 1
+  log_rr_all "$(rr_field python.md)"
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-tdd-agent dispatch recorded for demo in this phase -- paste the output of scripts/agent-rules-select.sh --inject"
+  expect_out "C9 rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-standards-agent dispatch"
+  expect_no_out "rule python.md"
+
+t "C9: a rule whose file changed after the dispatch fails, and says the text differs"
+  mk_rules 1
+  log_rr_all "$(rr_field python.md style.md)"
+  printf '\nAlso: no tabs.\n' >> "$RR/.sparkle/agent-rules/style.md"
+  rr_index
+  git -C "$RR" add -A && git -C "$RR" commit -q --amend --no-edit
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: rule style.md reached the last build-tdd-agent dispatch for demo with different text"
+  expect_no_out "rule python.md"
+
+t "C9: a rule the hook marked altered fails, even at its file's hash"
+  mk_rules 1
+  log_rr_all "$(rr_field python.md style.md | sed 's/:ok$/:altered/')"
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: rule style.md reached the last build-tdd-agent dispatch for demo edited"
+  expect_no_out "rule python.md"
+
+t "C9: the empty block (rules=none) passes when the selector selects nothing"
+  mk_rules 0
+  log_rr_all rules=none
+  run_guard "$RR"
+  expect_exit 0
+  expect_no_out "C9"
+
+t "C9: the empty block (rules=none) fails when the selector selects a rule"
+  mk_rules 1
+  log_rr_all rules=none
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: rule python.md (.sparkle/agent-rules/python.md) was not in the last build-tdd-agent dispatch"
+  expect_out "C9 rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-standards-agent dispatch"
+
+t "C9: a dispatch with no rules= field carried no block and fails -- the TDD dispatch is judged too"
+  mk_rules 1
+  log_dispatch "$RR" build-verifier-agent demo
+  log_dispatch "$RR" build-adversarial-verifier-agent demo
+  log_rr build-tdd-agent ""
+  log_rr build-standards-agent "$(rr_field python.md style.md)"
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block -- paste the output of scripts/agent-rules-select.sh --inject into its prompt (the empty block when it selects nothing)"
+  expect_no_out "build-standards-agent dispatch recorded for demo in this phase carried no rules block"
+
+t "C9: a rule carried that the selector does not select now fails, as a stale paste"
+  mk_rules 1
+  log_rr_all "$(rr_field python.md style.md go.md)"
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch for demo carried rule go.md, which scripts/agent-rules-select.sh does not select for this phase's files now"
+  expect_no_out "rule python.md"
+
+t "C9: a stale index fails C9 with the selector's refusal and the fix, never passes"
+  mk_rules 1
+  log_rr_all "$(rr_field python.md style.md)"
+  # A rule edited and committed without rebuilding the index: the selector refuses (exit 1).
+  printf '\nAlso: no tabs.\n' >> "$RR/.sparkle/agent-rules/go.md"
+  git -C "$RR" add -A && git -C "$RR" commit -q --amend --no-edit
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: scripts/agent-rules-select.sh could not select this phase's rules (exit 1:"
+  expect_out "run /sparkle:rules-index (scripts/rules-index.sh), amend the phase commit with the new index"
+  n=$(printf '%s\n' "$OUTPUT" | grep -c "could not select this phase's rules")
+  if [ "$n" = 1 ]; then _ok; else _no "the selector's refusal should be reported once, not once per agent (got $n)"; fi
+
+t "C9: a project with no agent rules at all still owes the empty block -- a dispatch with none fails"
+  R9=$(mk_build task/demo)
+  for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$R9" "$w" demo; done
+  printf '%s\tbuild-tdd-agent\tdemo\n' "$(date +%s)" >> "$R9/.git/sparkle-dispatches.log"
+  run_guard "$R9"
+  expect_exit 1
+  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
+  expect_no_out "build-standards-agent dispatch recorded for demo in this phase carried no rules block"
+
+t "C9: the last dispatch counts -- an earlier one that carried the rules does not cover it"
+  mk_rules 1
+  log_rr_all "$(rr_field python.md style.md)"
+  log_rr build-tdd-agent ""
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
+
+t "C9: a later dispatch with the rules repairs an earlier one without them"
+  mk_rules 1
+  log_rr build-tdd-agent ""
+  log_rr_all "$(rr_field python.md style.md)"
+  run_guard "$RR"
+  expect_exit 0
+  expect_no_out "C9"
+
+t "C9 control: a phase with no TDD or standards dispatch does not run C9 -- C6 refuses it"
+  mk_rules 1
+  log_dispatch "$RR" build-verifier-agent demo
+  log_dispatch "$RR" build-adversarial-verifier-agent demo
+  run_guard "$RR"
+  expect_exit 1
+  expect_out "C6 workers-dispatched: no dispatch of build-tdd-agent"
+  expect_no_out "C9"
+
+t "C9: a TDD dispatch from an earlier phase is not judged -- C6 refuses, C9 adds nothing"
+  P9=$(mk_phases task/demo)
+  printf '%s\tbuild-tdd-agent\tdemo\n' "$T0" >> "$P9/.git/sparkle-dispatches.log"
+  for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$P9" "$w" demo "$T2"; done
+  run_guard "$P9"
+  expect_exit 1
+  expect_out "build-tdd-agent was dispatched for demo only before this phase began"
+  expect_no_out "C9"
+
+t "C9 no-spec: a kept tests-first step demands the rules block on the TDD dispatch"
+  F9=$(mk_fast demo "")
+  for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$F9" "$w" demo; done
+  printf '%s\tbuild-tdd-agent\tdemo\n' "$(date +%s)" >> "$F9/.git/sparkle-dispatches.log"
+  run_guard "$F9"
+  expect_exit 1
+  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
+
+t "C9 no-spec: tests-first and standards dropped with reasons owe no rules, even if dispatched"
+  F9b=$(mk_fast demo "[tests-first: docs only; standards: docs only]")
+  for w in build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$F9b" "$w" demo; done
+  printf '%s\tbuild-tdd-agent\tdemo\n' "$(date +%s)" >> "$F9b/.git/sparkle-dispatches.log"
+  printf '%s\tbuild-standards-agent\tdemo\n' "$(date +%s)" >> "$F9b/.git/sparkle-dispatches.log"
+  run_guard "$F9b"
+  expect_exit 0
+  expect_no_out "C9"
+
+t "C9: the real hook, sent the real selector's --inject output, records what C9 accepts"
+  if ! command -v jq >/dev/null 2>&1; then _ok; else
+    mk_rules 1
+    log_dispatch "$RR" build-verifier-agent demo
+    log_dispatch "$RR" build-adversarial-verifier-agent demo
+    log_rr build-standards-agent "$(rr_field python.md style.md)"
+    { printf 'slug: demo\n\n'
+      (cd "$RR" && bash "$CG_ROOT/scripts/agent-rules-select.sh" --inject --task .sparkle/tasks/demo.md src/a.py); } > "$TEST_TMP/r9-prompt.txt"
+    jq -cn --rawfile p "$TEST_TMP/r9-prompt.txt" --arg c "$RR" \
+      '{hook_event_name:"PostToolUse", tool_name:"Agent", cwd:$c, tool_input:{subagent_type:"sparkle:build-tdd-agent", prompt:$p}, tool_response:{agentId:"r9", content:[{type:"text", text:"TDD AGENT COMPLETE"}]}}' \
+      | (cd "$RR" && bash "$CG_ROOT/hooks/dispatch-record.sh")
+    run_guard "$RR"
+    expect_exit 0
+    expect_no_out "C9"
+  fi
+
+t "C9: it has no override -- --skip-rules is rejected, not honoured"
+  run_guard "$RR" --skip-rules
+  expect_exit 2
 
 # === Bug-hunt regression cases ============================================
 # Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a

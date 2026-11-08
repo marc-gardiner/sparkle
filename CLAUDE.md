@@ -219,7 +219,7 @@ sparkle/
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── sparkle-findings.sh      # what a task says about Sparkle itself, from records, stamped with the version; close commits it beside the close-out, sends nothing (Phase 55)
 │   ├── learned-rules-ratio.sh   # the close-out's learned-rules line: rules by kind, checks landed, rules retired for a check (Phase 88)
-│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its kept report agrees with itself
+│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its kept report agrees with itself, C9 the TDD and standards dispatches carried every selected agent rule
 │   ├── standards-report-check.sh # does the standards report agree with itself: each lens's Lens results value against its tagged findings, by mode; tags, keys, headings; naming against glossary-lint (Step 8a, commit-guard C8)
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
 │   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
@@ -281,7 +281,7 @@ sparkle/
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
 │   ├── learned-rules-guard.sh        # blocks a commit while a learned rule fails rules-safety-guard.sh (Phase 22)
-│   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses it carried (C6, C7 read it); keeps the standards report under .git/sparkle-reports/ (C8 checks it)
+│   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses and rules it carried (C6, C7, C9 read it); keeps the standards report under .git/sparkle-reports/ (C8 checks it)
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
 ├── tools/                  # Opt-in developer tooling (context-status-line)
