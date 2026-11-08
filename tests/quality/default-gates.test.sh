@@ -294,7 +294,10 @@ for mode in spec no-spec; do
     printf -- '- Lens results: {%s}\n' "${results%, }" > "$repo/.git/sparkle-reports/demo/dg.md"
     for w in $pinned; do
       if [ "$w" = build-standards-agent ]; then
-        printf '%s\t%s\t%s\t\tlenses=%s\treport=dg\n' "$(date +%s)" "$w" demo "${lenses%,}" >> "$repo/.git/sparkle-dispatches.log"
+        printf '%s\t%s\t%s\t\tlenses=%s\treport=dg\trules=none\n' "$(date +%s)" "$w" demo "${lenses%,}" >> "$repo/.git/sparkle-dispatches.log"
+      elif [ "$w" = build-tdd-agent ]; then
+        # The standards and TDD dispatches carry the empty rules block: no agent rules (C9).
+        printf '%s\t%s\t%s\t\trules=none\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"
       else
         printf '%s\t%s\t%s\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"
       fi
