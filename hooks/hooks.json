@@ -53,7 +53,7 @@
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/templates/claude_hook_session_end.sh",
-            "description": "Generate Markdown log from Claude Code session transcript for reflection analysis",
+            "description": "Generate Markdown log from Claude Code session transcript for reflection analysis. Does nothing unless SPARKLE_SESSION_LOGS=1. Claude Code gives SessionEnd hooks a 1.5 second budget, and a timeout set on a plugin hook does not raise it (https://code.claude.com/docs/en/hooks#sessionend), so the timeout below is advisory; a user who wants logs sets CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS",
             "timeout": 60
           }
         ]

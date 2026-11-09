@@ -113,7 +113,7 @@ Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT
 - Classify every basename against the manifest using its **Drift Classification Rule** (case-fold based, general — never hard-code individual filenames). Severities:
   - **COLLISION** (two paths case-fold to the same canonical name, both content-bearing) → **RED**, fix: `/sparkle:doctor --normalize` (keeps canonical, archives the variant for manual merge).
   - **VARIANT** (single mis-cased file, e.g. `Product.md` → `product.md`) or **MISPLACED** → **YELLOW**, fix: `/sparkle:doctor --normalize`.
-  - **MISSING** required canonical file/dir → **YELLOW**, fix: `Run /sparkle:ignite (or restore <file>)`.
+  - **MISSING** required canonical file → **YELLOW**, fix: `Run /sparkle:ignite (or restore <file>)`. A canonical folder that is absent (or empty) is **not** MISSING: Sparkle creates each one when it first writes into it.
   - **STRAY** (unknown file) → **ℹ INFO**, advisory only — never flagged for deletion.
 - No drift → GREEN.
 

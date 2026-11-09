@@ -24,4 +24,4 @@ agent:
 
 hooks:
   # Local pre-commit / session hooks actually in use, if any. Leave empty if none.
-  - [e.g. .agent-logs/claude_hook_session_end.sh]
+  - [e.g. .husky/pre-commit]

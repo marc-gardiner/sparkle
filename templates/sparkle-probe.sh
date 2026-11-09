@@ -15,7 +15,7 @@
 # The last section, `=== QUALITY ===`, lists the quality configs the project already has
 # (`covered: <dimension-id> <path>`), for ignite's topology step.
 #
-# Usage: bash .agent-logs/sparkle-probe.sh [metadata_branch]
+# Usage: bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" [metadata_branch]  (run in place; never copied into a project)
 #   metadata_branch defaults to the remote HEAD branch, else `main`.
 
 set +e  # never abort the probe on a failed sub-probe

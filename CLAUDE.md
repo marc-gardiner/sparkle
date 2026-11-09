@@ -197,10 +197,10 @@ sparkle/
 │   ├── e2e-config-template.md
 │   ├── e2e-report-template.md
 │   ├── ux-patterns-template.md
-│   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
-│   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
+│   ├── claude_hook_session_end.sh    # Session logging hook (run in place by hooks/hooks.json's SessionEnd entry; never copied into a project)
+│   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (run by the hook above, from the plugin)
 │   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts); --usage for the close-out
-│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery); its QUALITY section lists config files that already cover a dimension
+│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once, in place, by /sparkle:ignite discovery; never copied into a project); its QUALITY section lists config files that already cover a dimension
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md; quality-evidence.sh runs it for naming-glossary's reading
