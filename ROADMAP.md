@@ -3859,22 +3859,13 @@ a task keeps decide where it starts and what runs. What changed, slice by slice,
 
 ---
 
-## Phase 101 — Four stages: spec, build, verify, close: done except one item (12.0.0 to 16.0.0, 2026-10-31 to 2026-11-01)
+## Phase 101 — Four stages: spec, build, verify, close: done (12.0.0 to 16.0.0, 2026-10-31 to 2026-11-01; Hello World re-recorded 2026-11-09)
 
 `/sparkle:plan` became `/sparkle:spec`, `/sparkle:ship` became `/sparkle:close`, `/sparkle:verify` is a
 required stage that runs the real thing the way a user would, and learning is captured at verify and
-close, with `/sparkle:reflect` an optional deeper look. See `CHANGELOG.md`. The one open item is the
-last step on the roadmap, taken after everything above it is clear:
-
-- [ ] **Run the Hello World check and re-record its baselines.** Run
-      `bash scripts/hello-world-check.sh` (it drives a real `claude` session). Then re-record the
-      Hello World baselines in `benchmark/baselines/`: they were recorded with `reflect` in the
-      sequence (`task -> reflect -> ship`), and the sequence is now `task -> verify -> close`, so
-      their numbers are not comparable to a new run. Reword "one fast task" in the fixture's
-      `CLAUDE.md` (line 21) and `.sparkle/product.md` (line 106) at the same time, to "one task that
-      drops `spec`": the model reads both during a run, so changing them changes what is measured
-      and belongs with the re-record, not before it. Also run the full `bash tests/run.sh` once
-      (hours on Windows) now that the docs pass and bump have landed.
+close, with `/sparkle:reflect` an optional deeper look. The Hello World fixture's wording moved to
+"one task that drops `spec`" and its baseline was re-recorded for the new sequence
+(`benchmark/baselines/hello-world-19.28.0.json`). See `CHANGELOG.md`.
 
 ---
 
