@@ -1,0 +1,28 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 82 (the citation-staleness part merged from Phase 39): scripts/citation-staleness.sh and the citation grammar in scripts/lib/citations.awk. Each break undoes one rule; the named test must go red. Not rowed: the CR strip in citations.awk (a CR after a token is a boundary either way) and the one-NOW for uncommitted lines (two blame runs in the same second tie anyway, so a break would survive by luck).
+pre-boundary-dropped	scripts/lib/citations.awk	    if (pre ~ /[-A-Za-z0-9_.@+\/:]/) continue	<EMPTY>	tests/scripts/citation-staleness
+post-boundary-dropped	scripts/lib/citations.awk	    if (post ~ /[A-Za-z0-9_]/) continue	<EMPTY>	tests/scripts/citation-staleness
+zero-line-read	scripts/lib/citations.awk	    if (n < 1 || m < n) continue	    if (m < n) continue	tests/scripts/citation-staleness
+reverse-range-read	scripts/lib/citations.awk	    if (n < 1 || m < n) continue	    if (n < 1) continue	tests/scripts/citation-staleness
+dot-slash-kept	scripts/lib/citations.awk	    while (substr(p, 1, 2) == "./") p = substr(p, 3)	<EMPTY>	tests/scripts/citation-staleness
+path-shape-dropped	scripts/lib/citations.awk	    if (p ~ /\/$/ || p ~ /\/\// || p ~ /(^|\/)\.\.?(\/|$)/) continue	<EMPTY>	tests/scripts/citation-staleness
+root-segment-dropped	scripts/lib/citations.awk	    if (!(seg in root)) continue	<EMPTY>	tests/scripts/citation-staleness
+changelog-read	scripts/citation-staleness.sh	':(exclude,glob)**/CHANGELOG.md'	':(exclude)no-such-path'	tests/scripts/citation-staleness
+completed-read	scripts/citation-staleness.sh	':(exclude).sparkle/completed'	':(exclude)no-such-path'	tests/scripts/citation-staleness
+tasks-read	scripts/citation-staleness.sh	':(exclude).sparkle/tasks'	':(exclude)no-such-path'	tests/scripts/citation-staleness
+sweep-blame-past-end	scripts/citation-staleness.sh	      if (len[$3] >= $5) for (i = $4; i <= $5; i++) print $3 "\t" i }' \	      for (i = $4; i <= $5; i++) print $3 "\t" i }' \	tests/scripts/citation-staleness
+sweep-untracked-blamed	scripts/citation-staleness.sh	    if ! grep -qxF -- "$f" "$WORK/tracked"; then	    if false; then	tests/scripts/citation-staleness
+sweep-short-file-passes	scripts/citation-staleness.sh	      if (len[$3] < $5) { print "  MISSING  " cite " cites " ref " -- " $3 " has " len[$3] " lines"; next }	<EMPTY>	tests/scripts/citation-staleness
+sweep-first-line-only	scripts/citation-staleness.sh	      for (i = $4; i <= $5; i++) if (t[$3 SUBSEP i]	      for (i = $4; i <= $4; i++) if (t[$3 SUBSEP i]	tests/scripts/citation-staleness
+sweep-tie-flags	scripts/citation-staleness.sh	      if (best > mine)	      if (best >= mine)	tests/scripts/citation-staleness
+sweep-never-flags	scripts/citation-staleness.sh	      if (best > mine)	      if (0)	tests/scripts/citation-staleness
+base-header-guard-both	scripts/citation-staleness.sh	    hdr && /^--- / {	    /^--- / {	tests/scripts/citation-staleness
+base-header-guard-both	scripts/citation-staleness.sh	    hdr && /^\+\+\+ / {	    /^\+\+\+ / {	tests/scripts/citation-staleness
+base-header-guard-plus	scripts/citation-staleness.sh	    hdr && /^\+\+\+ / {	    /^\+\+\+ / {	tests/scripts/citation-staleness
+base-own-line-checked	scripts/citation-staleness.sh	    added[$1 SUBSEP $2] { next }	<EMPTY>	tests/scripts/citation-staleness
+base-past-end-reported	scripts/citation-staleness.sh	      if (blen[f] < M) next	<EMPTY>	tests/scripts/citation-staleness
+base-deleted-not-missing	scripts/citation-staleness.sh	      if (st[f] == "D") { print	      if (0) { print	tests/scripts/citation-staleness
+base-edit-not-stale	scripts/citation-staleness.sh	          if (a <= M && a + b - 1 >= N) { hit = 1; break }	<EMPTY>	tests/scripts/citation-staleness
+base-removal-no-shift	scripts/citation-staleness.sh	          if (a + b - 1 < N) off += hd[f, k]	<EMPTY>	tests/scripts/citation-staleness
+base-insert-inside-passes	scripts/citation-staleness.sh	          if (a >= N && a < M) { hit = 1; break }	<EMPTY>	tests/scripts/citation-staleness
+base-insert-below-stale	scripts/citation-staleness.sh	          if (a >= N && a < M) { hit = 1; break }	          if (a >= N && a <= M) { hit = 1; break }	tests/scripts/citation-staleness
+base-insert-no-shift	scripts/citation-staleness.sh	          if (a < N) off += hd[f, k]	<EMPTY>	tests/scripts/citation-staleness
