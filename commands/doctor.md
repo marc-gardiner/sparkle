@@ -295,23 +295,23 @@ one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
     dimensions until it is regenerated`.
   - Exit 2 → **YELLOW**, `could not run the CI check — <its message>`.
 
-### C19: citation staleness
+### C19: line numbers in lasting docs
 
-Lists citations (`path:N` or `path:N-M`, the grammar in `scripts/lib/citations.awk`) whose cited
-lines changed after the line citing them (ROADMAP.md Phase 82). Script-backed — run it from the
-project root and report its output:
+Lists every line-number citation (`path:N` or `path:N-M`, the grammar in
+`scripts/lib/citations.awk`) in the project's lasting docs: READMEs, `docs/`, and the lasting
+`.sparkle/` files (ROADMAP.md Phase 82). A line number goes stale as soon as a line is added
+above it; a file plus a function, heading or section name survives edits and can be searched
+for. Script-backed — run it from the project root and report its output:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/citation-staleness.sh
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/line-cite-check.sh
 ```
 
-- Exit 0 → **GREEN**, with the citation count.
-- Exit 1 → **ℹ INFO**, advisory: the count, and every `STALE` and `MISSING` line as the script
-  prints it. A flagged citation may still be right (the code moved but the claim holds), and an
-  unflagged one is not proven right (an edit to the citing line resets its date), so this never
-  blocks and there is nothing to override. Fix: `re-read each cited line and correct the
-  citation, or the claim`.
-- Exit 2 → **YELLOW**, `could not run the citation check — <its message>`.
+- Exit 0 → **GREEN**.
+- Exit 1 → **ℹ INFO**, advisory: the count, and the first few listed lines as the script prints
+  them. It never blocks and there is nothing to override. Fix: `replace path:N with the file
+  plus the function, heading or section it points at`.
+- Exit 2 → **YELLOW**, `could not run the line-citation check — <its message>`.
 
 ---
 
@@ -336,7 +336,7 @@ SPARKLE DOCTOR
   C16 mutation config ................ ℹ INFO  (no mutation baseline established)
   C17 quality topology ............... ℹ INFO  (no quality.md — the registry's defaults apply: 14 enforced, 3 advised)
   C18 generated CI ................... ℹ INFO  (no generated CI yet — /sparkle:ignite offers it)
-  C19 citation staleness ............. ℹ INFO  3 of 40 citations flagged (docs/setup.md:12 cites src/app.py:40 — STALE …)
+  C19 line numbers in docs ........... ℹ INFO  3 line citations (docs/setup.md:12 cites src/app.py:40 …) — name the function, heading or section instead
 
 DOCTOR: 6 green, 2 yellow, 1 red
 ```

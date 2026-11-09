@@ -1,0 +1,20 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 82: scripts/line-cite-check.sh lists line-number citations in lasting docs, read by the grammar in scripts/lib/citations.awk. Each break undoes one rule; the named test must go red. Not rowed: the CR strip in citations.awk (a CR after a token is a boundary either way, so the break changes nothing).
+pre-boundary-dropped	scripts/lib/citations.awk	    if (pre ~ /[-A-Za-z0-9_.@+\/:]/) continue	<EMPTY>	tests/scripts/line-cite-check
+post-boundary-dropped	scripts/lib/citations.awk	    if (post ~ /[A-Za-z0-9_]/) continue	<EMPTY>	tests/scripts/line-cite-check
+zero-line-read	scripts/lib/citations.awk	    if (n < 1 || m < n) continue	    if (m < n) continue	tests/scripts/line-cite-check
+reverse-range-read	scripts/lib/citations.awk	    if (n < 1 || m < n) continue	    if (n < 1) continue	tests/scripts/line-cite-check
+dot-slash-kept	scripts/lib/citations.awk	    while (substr(p, 1, 2) == "./") p = substr(p, 3)	<EMPTY>	tests/scripts/line-cite-check
+path-shape-dropped	scripts/lib/citations.awk	    if (p ~ /\/$/ || p ~ /\/\// || p ~ /(^|\/)\.\.?(\/|$)/) continue	<EMPTY>	tests/scripts/line-cite-check
+root-segment-dropped	scripts/lib/citations.awk	    if (!(seg in root)) continue	<EMPTY>	tests/scripts/line-cite-check
+changelog-read	scripts/line-cite-check.sh	':(exclude,glob)**/CHANGELOG.md'	':(exclude)no-such-path'	tests/scripts/line-cite-check
+completed-read	scripts/line-cite-check.sh	':(exclude).sparkle/completed'	':(exclude)no-such-path'	tests/scripts/line-cite-check
+reflection-read	scripts/line-cite-check.sh	':(exclude).sparkle/reflection'	':(exclude)no-such-path'	tests/scripts/line-cite-check
+tasks-read	scripts/line-cite-check.sh	':(exclude).sparkle/tasks'	':(exclude)no-such-path'	tests/scripts/line-cite-check
+research-read	scripts/line-cite-check.sh	':(exclude).sparkle/research'	':(exclude)no-such-path'	tests/scripts/line-cite-check
+node-modules-read	scripts/line-cite-check.sh	':(exclude,glob)**/node_modules/**'	':(exclude)no-such-path'	tests/scripts/line-cite-check
+vendor-read	scripts/line-cite-check.sh	':(exclude,glob)**/vendor/**'	':(exclude)no-such-path'	tests/scripts/line-cite-check
+missing-path-passes	scripts/line-cite-check.sh	    [ -e "$ROOT/$p" ] || die "no such file or folder in the repo: $p"	<EMPTY>	tests/scripts/line-cite-check
+readme-dropped	scripts/line-cite-check.sh	  SPECS=(':(glob)**/README*' docs	  SPECS=(docs	tests/scripts/line-cite-check
+roadmap-dropped	scripts/line-cite-check.sh	.sparkle/quality.md .sparkle/roadmap)	.sparkle/quality.md)	tests/scripts/line-cite-check
+untracked-not-read	scripts/line-cite-check.sh	G grep -n -I --no-color --untracked -E	G grep -n -I --no-color -E	tests/scripts/line-cite-check
+found-exits-zero	scripts/line-cite-check.sh	  exit 1	  exit 0	tests/scripts/line-cite-check

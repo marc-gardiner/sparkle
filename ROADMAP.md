@@ -1697,9 +1697,10 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
       names and shipping `archaeology` would contradict that in the same release); whether
       `UNKNOWN` counts as success (it must, and no later metric may reward verdict density);
       write-back scope; and the cost bound.
-- [ ] **Code-annotation write-back stays deferred behind Phase 39 (citation staleness).** An
-      annotation pointing from a code site at a finding is a citation like any other, and drifts
-      like one.
+- [ ] **Code-annotation write-back names the finding, never a line.** An annotation pointing from
+      a code site at a finding, or from a finding at a code site, is a citation like any other: it
+      names the file plus the function, heading or section, the rule `scripts/line-cite-check.sh`
+      holds lasting docs to (Phase 82, 2026-11-09).
 
 ---
 
@@ -3195,7 +3196,7 @@ their pieces and does not restate them.
 
 | Neighbour | Owns | Boundary |
 |---|---|---|
-| Phase 39 | Whether a cited line has *drifted* since it was written (git-date proxy) | This phase checks the anchor *exists and is in range* at the moment an agent emits it. Reuse Phase 39's `path:N` grammar, `scripts/lib/citations.awk` (shipped with `scripts/citation-staleness.sh`); do not define a second one. |
+| Phase 39 (merged below) | Keeping line numbers out of lasting docs (`scripts/line-cite-check.sh`) | A line number is fine only in short-lived output read at once, such as a review finding; this phase checks those anchors *exist and are in range* at the moment an agent emits them. Reuse the `path:N` grammar, `scripts/lib/citations.awk`; do not define a second one. |
 | Phase 56 | Who selects the reviewer's context | Untouched. See the correction item below. |
 | Phase 22 | `evidence_count` as a self-report | Untouched. A learned rule pointing at a real reflection proves the reflection exists, not that the lesson is right, so it is not built here. |
 | Phase 77 | The verifier quoting the test runner's own summary line | Untouched. |
@@ -3243,9 +3244,10 @@ their pieces and does not restate them.
       checklist. Whether the gate itself should show the phase's ledger block is not decided
       anywhere. Decide it there, not here.
 
-### Merged from Phase 39 — Citation staleness: cheap drift detection between docs/comments and the code they cite
+### Merged from Phase 39 — Line numbers in lasting docs: name the code instead
 
-*Merged 2026-11-03: built first (2026-11-09); the grounding guard reuses its citation grammar.*
+*Merged 2026-11-03. Redesigned 2026-11-09 (Marc): instead of detecting stale line citations,
+lasting docs do not carry them. The grounding guard reuses the citation grammar.*
 
 Added 2026-08-18, from a conversation about managing coherent truth across an AI-engineered
 codebase. Phase 22 names the constraint at the gate level — deciding what to build and learning
@@ -3261,50 +3263,33 @@ to a staleness check Sparkle has, and it works by full regenerate-and-diff (bott
 code), on demand only — not incremental, not triggered by drift, and not something a comment or
 a `standards.md` claim participates in at all.
 
-The fix doesn't need a model for the detection step, only for the fix step, and the two should
-stay separate:
-
-**Manual sweep, 2026-08-20 — sizes the problem this phase would automate.** Checked
+**Manual sweep, 2026-08-20 — sizes the problem.** Checked
 `ROADMAP.md`'s ~30 `file:line` citations by hand against current file content (2 skipped as
 unverifiable: one names an external repo this one can't see, one is a self-contained quote from
 an archived doc). Of the 28 checked, 10 had drifted — wrong line, in a few cases pointing at
 unrelated or blank content — concentrated in citations sitting inside still-open items rather
 than shipped-phase historical narrative (which correctly isn't held to this; it's describing a
-past state on purpose). All 10 corrected in this pass. A ~36% hand-checked drift rate over one
-file, done once, is the case for building the automated version rather than repeating this by
-hand at the next resequence.
+past state on purpose). All 10 corrected in this pass.
+
+**The design (Marc, 2026-11-09).** A doc that points at a specific line goes stale almost at
+once, and detecting that afterwards (a `git blame` date proxy was built and dropped the same day)
+only says "maybe". Lasting docs name the file plus a function, heading or section instead: a name
+survives edits and can be searched for. A line number is fine only in short-lived output that is
+read at once (a review finding, which this phase's `--anchors` checks) or in a link pinned to a
+commit.
 
 **Shipped (unreleased, 2026-11-09):** the grammar (`scripts/lib/citations.awk`), the check
-(`scripts/citation-staleness.sh`: `git blame` over the repo, or `--base <rev>` carrying each
-citation into a changed file through the diff), advisory with no override flag, `/sparkle:doctor`
-C19, and the proxy's weakness named in the script and in C19. See `CHANGELOG.md`. Its first run
-over this repo's `ROADMAP.md` and `docs/` flagged 43 of 86 citations (18 MISSING, 25 possibly
-stale); nobody has fixed them yet.
+(`scripts/line-cite-check.sh`, advisory, no override flag: every `path:N` in a project's READMEs,
+`docs/` and lasting `.sparkle/` files, or in the paths it is given), `/sparkle:doctor` C19, and
+the documentation agent told to name, not number. See `CHANGELOG.md`. Over this repo's
+`ROADMAP.md` and `docs/` it lists 86 line citations today (Phase 94 rewrites them).
 
-- [ ] **Route Tier 2 (the actual re-grounding) narrowly, never as a full-repo sweep.** A flagged
-      citation inside a task's own diff goes to `build-documentation-agent`, which is already
-      dispatched against that diff — feed it the flagged list instead of adding a new agent. A
-      flagged citation from drift introduced outside a Sparkle task (manual edits, external PRs)
-      queues for a periodic sweep, not a per-commit one. Still to decide: which build step runs
-      `citation-staleness.sh --base <the phase's base>` (Step 10, beside the documentation agent's
-      dispatch, is the obvious place) and on `/sparkle:task`'s no-spec path, and whether its
-      `MOVED` lines are fixed by the agent or by a script (the new numbers are already printed).
-- [ ] **A stored citation index, only if one run proves slow.** The item asked for an index
-      like `agent-rules-index.md`, refreshed instead of rebuilt by every consumer. Today one
-      `git grep` builds it per run, so a stored file would add a thing to keep fresh. The time
-      goes to `git blame`, one call per cited file, not to the index: the sweep over
-      `ROADMAP.md` and `docs/` (86 citations, about 50 files) took about a minute on Windows,
-      and `--base` blames nothing. Build an index when a real repo's run is too slow for doctor
-      or a build step, and a blame cache before that.
-- [ ] **Measure the proxy before building its v2.** An unrelated edit to the citing line (a typo
-      fix) resets its date without anyone re-checking the claim, and a line shifted under a
-      citation by edits above it keeps its old date, so the sweep can miss both (`--base` catches
-      the shift; the sweep does not). The v2 is an explicit re-check marker carrying a hash of
-      the cited lines, refreshed only on a deliberate re-check. Count the misses on a real repo
-      first.
-- [ ] **Run it over the project's docs as documentation-accuracy's checker** (Phase 87's family 7
-      item) and over this repo's `ROADMAP.md` and `docs/` (Phase 94's "Reuse Phase 39" item;
-      where it runs is Phase 94's D1).
+- [ ] **Run it where docs are written, not only in doctor.** A lasting doc a task touches could
+      be checked in the build session after the documentation agent returns (Step 10) and on
+      `/sparkle:task`'s no-spec path, reading only the docs the change touched. Decide whether
+      that reports or sends the list back to the documentation agent once.
+- [ ] **Read it as documentation-accuracy's checker** for a project's docs (Phase 87's family 7
+      item), once a reading that counts line citations is wanted there.
 
 ---
 
@@ -3574,8 +3559,9 @@ Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` caden
       whose output validates).
 - [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.23.0
       (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44), and the version stamp in
-      19.26.0 (§ 61). Still to do: Phase 82's citation staleness check runs over the project's
-      docs, and API spec against code (Phase 91). Each gets its own checker when its phase lands.
+      19.26.0 (§ 61). Still to do: Phase 82's line-citation check (`scripts/line-cite-check.sh`,
+      shipped unreleased as doctor C19) read as a checker over the project's docs, and API spec
+      against code (Phase 91). Each gets its own checker when its phase lands.
       Sparkle's own docs are Phase 94.
 - [ ] **Parked: the attestation record (moved from Wave 3c, 2026-11-05).** Who attested a
       `human-attested` dimension, and the artefact, kept where a script can read it, so its spoke
@@ -3805,8 +3791,11 @@ better dropped from prose than checked.
       today's four stages; whether `tools/context-status-line` needs WSL or works under Git Bash;
       the Story Complete guide's build diagram numbering its boxes 1–8 instead of the real steps;
       the Claude Code claims no fetched page supported (listed in the docs PR).
-- [ ] **Reuse Phase 39 for citations.** Run its staleness check over `docs/` as well as
-      `ROADMAP.md`; do not build a second one.
+- [ ] **Line citations: name the code instead.** Rewrite this repo's existing `path:N`
+      citations in `ROADMAP.md` and `docs/` to the file plus the function, heading or section they
+      point at (`bash scripts/line-cite-check.sh ROADMAP.md docs` lists them; 86 on 2026-11-09),
+      then run that command in CI so no new one lands. Phase 82 owns the check; do not build a
+      second one.
 - [ ] **Act on the `agnix` spike (run 2026-11-09).** Source: <https://github.com/agent-sh/agnix>
       (Apache-2.0, Rust; npm, pip, brew and cargo installs, plus a Windows release zip). Pinned
       v0.61.0, which it says has 760 rules (170 for Claude Code). Ran from the release zip in a
@@ -3818,7 +3807,7 @@ better dropped from prose than checked.
       The `SessionEnd` hook sets `timeout: 60` (CC-HK-010), but agnix says plugin SessionEnd hooks
       get a 1.5 second budget whatever the timeout says; check Claude Code's hooks page, and if
       so, make `claude_hook_session_end.sh` hand its work to a background process.
-      *False positives.* XML-001 on `templates/options-analysis-template.md:106,110`: `<claim>`
+      *False positives.* XML-001 on `templates/options-analysis-template.md`'s `<claim>`
       and `<unknown>` are fill-in placeholders, not tags. VER-001 (no tool versions pinned) is
       advice for projects that declare `[tool_versions]`.
       *Rules that do not fit a plugin.* CC-MEM-014 (`CLAUDE.md` is 649 lines, advice is under
