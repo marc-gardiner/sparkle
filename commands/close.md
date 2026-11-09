@@ -525,7 +525,7 @@ This file determines the close strategy from `sparkle-config.md` (or asks the us
 
 Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`. For this command specifically:
 
-- **Title prefix**: `[sparkle:feature]` — e.g., `[sparkle:feature] fix-auth-null-pointer: <task description>`
+- **Title**: the project's own commit style, per `pr-conventions.md` § 2.3 (e.g. `fix(fix-auth-null-pointer): <task description>` in a Conventional Commits project) — no `[sparkle:*]` prefix
 - **Labels**: `sparkle:feature`; add `sparkle:learning-consolidation` if rules consolidation changed `_learned/` files
 - **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
 - **Mutating callout**: add the `REVIEW: mutating change` line if rules consolidation merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations. `pr-body-guard.sh` B5 fails the body without it when the branch's `_learned/` diff shows such a change (§ Rule extraction, Note for the PR)

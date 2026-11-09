@@ -849,3 +849,87 @@ t "B5 control: the same branch against its own base reads the diff and fails on 
   lr_body "$R"
   expect_exit 1
   expect_out "FAIL  B5"
+
+# --- B6: an added agent-written reference document is named in Verification ----
+
+# b6_run <repo> <body-text> -- runs the guard (against branch 'base') with the given body.
+b6_run() {
+  local body="$TEST_TMP/b6.$RANDOM.md"
+  printf '%s\n' "$2" > "$body"
+  OUTPUT=$(cd "$1" && bash "$PR_GUARD" "$body" base 2>&1)
+  STATUS=$?
+}
+
+# b6_repo <file>... -- a repo whose feature branch adds the named files under .sparkle/.
+b6_repo() {
+  local d f
+  d=$(lr_repo)
+  mkdir -p "$d/.sparkle"
+  for f in "$@"; do printf 'generated\n' > "$d/.sparkle/$f"; done
+  lr_commit "$d"
+  printf '%s' "$d"
+}
+
+B6_ALL="## Intent
+
+Set up Sparkle.
+
+## Story
+
+- 🎯 **Goal** — init.
+
+## Verification
+
+- ✅ product.md — built from README and package.json; check the persona list
+- ✅ standards.md — built from the lint config; check the test command"
+
+t "B6: an added reference document the Verification section does not name fails"
+  R=$(b6_repo product.md standards.md)
+  b6_run "$R" "$(good_body)"
+  expect_exit 1
+  expect_out "FAIL  B6"
+  expect_out "product.md standards.md"
+
+t "B6 control: the same branch passes once Verification names both"
+  R=$(b6_repo product.md standards.md)
+  b6_run "$R" "$B6_ALL"
+  expect_exit 0
+  expect_out "ok    B6"
+
+t "B6: naming only one of two added documents still fails, naming the other"
+  R=$(b6_repo product.md architecture.md)
+  b6_run "$R" "$B6_ALL"
+  expect_exit 1
+  expect_out "architecture.md"
+
+t "B6: a name that appears only in Intent does not count"
+  R=$(b6_repo technology.md)
+  b6_run "$R" "## Intent
+
+Adds technology.md.
+
+## Story
+
+- 🎯 **Goal** — init.
+
+## Verification
+
+- ✅ Tests pass."
+  expect_exit 1
+  expect_out "FAIL  B6"
+
+t "B6 control: a branch that adds no reference document prints no B6 line"
+  R=$(lr_repo)
+  printf 'x\n' > "$R/x.txt"; lr_commit "$R"
+  b6_run "$R" "$(good_body)"
+  expect_exit 0
+  expect_no_out "B6"
+
+t "B6 control: editing a reference document the base already has needs no naming"
+  R=$(lr_repo)
+  mkdir -p "$R/.sparkle"; printf 'one\n' > "$R/.sparkle/product.md"; lr_commit "$R"
+  git -C "$R" branch -f base HEAD
+  printf 'two\n' > "$R/.sparkle/product.md"; lr_commit "$R"
+  b6_run "$R" "$(good_body)"
+  expect_exit 0
+  expect_no_out "B6"

@@ -119,6 +119,8 @@ ls -d apps packages services libs modules projects 2>/dev/null
 
 If brownfield detected, launch **parallel explorer subagents** to discover the codebase. Use the Task tool with `subagent_type: "Explore"`.
 
+**Every agent below also reports mismatches.** If a document already in the project (README, the project's `CLAUDE.md`, `docs/`, a CONTRIBUTING file) says something the code disagrees with, such as a wrong count ("all 94 fixtures must pass" when there are 133) or a command that no longer exists, the agent adds a `DOC MISMATCH:` line to its output: the file, what it says, and what the code shows. Do not fix it and do not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`ignite-flow.md`, the PR step).
+
 **Launch these agents IN PARALLEL:**
 
 **Agent 1: Tech Stack Discovery**

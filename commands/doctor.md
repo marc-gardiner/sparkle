@@ -84,7 +84,9 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 - Requires a PR CLI (C4 vocabulary). Unavailable → ℹ INFO skip.
 - ```bash
-  gh pr list --state merged --search "sparkle" --limit 20 --json number,title,mergeCommit
+  # one call per label in pr-conventions.md § 2.5 (sparkle:feature, sparkle:chore-admin,
+  # sparkle:learning-consolidation, sparkle:ignite, sparkle:migration), merged together:
+  gh pr list --state merged --label <sparkle:label> --limit 20 --json number,title,mergeCommit
   ```
 - For each merged sparkle PR, verify the metadata branch contains its merge commit:
   ```bash

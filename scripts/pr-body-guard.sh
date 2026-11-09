@@ -37,6 +37,9 @@
 #                      line starting "REVIEW: mutating change". Read from the
 #                      branch's diff, never from what the body or the model says
 #                      happened. A new rule, or new evidence on one, needs no line
+#   B6 reference-docs  each .sparkle/{product,standards,architecture,technology}.md the
+#                      branch ADDS is named in the Verification section (read from the
+#                      diff; what it was built from and the claims to check are prose)
 #
 # WARNING checks (W*):
 #   W1 no-empty        no heading with nothing under it
@@ -326,6 +329,30 @@ if [ -n "$lr_list" ]; then
     pass B5 "learned rules merged, retired, expired or pruned (${lr_mutating%; }); the body carries 'REVIEW: mutating change'"
   else
     fail B5 "learned rules merged, retired, expired or pruned (${lr_mutating%; }), but no line starts 'REVIEW: mutating change' (commands/close.md § Rule extraction)"
+  fi
+fi
+
+# --- B6 an added agent-written reference document is named in Verification -----
+# context/pr-conventions.md § 1.3: ignite's explorer agents write product.md,
+# standards.md, architecture.md and technology.md, and every later command treats them
+# as fact. A PR that adds one must point the reviewer at it: Verification names the
+# file (what it was built from, and the claims to check, are prose this cannot read).
+# Read from the diff, not from the body. Only an ADDED file counts: a PR that edits one
+# already on the base is not new agent output the reviewer has never seen.
+b6_list=$(git -c core.quotepath=off diff --no-color --no-ext-diff --no-renames --name-only --diff-filter=A \
+  "$lr_base" HEAD -- .sparkle/product.md .sparkle/standards.md .sparkle/architecture.md .sparkle/technology.md 2>/dev/null) \
+  || die "B6 cannot read the branch's diff of the .sparkle reference documents against $BASE"
+if [ -n "$b6_list" ]; then
+  b6_ver=$(section_of Verification)
+  b6_missing=""
+  while IFS= read -r b6_path; do
+    [ -n "$b6_path" ] || continue
+    [[ $b6_ver == *"${b6_path##*/}"* ]] || b6_missing+=" ${b6_path##*/}"
+  done <<< "$b6_list"
+  if [ -n "$b6_missing" ]; then
+    fail B6 "the branch adds agent-written reference document(s) that Verification does not name:$b6_missing (context/pr-conventions.md § 1.3)"
+  else
+    pass B6 "every added agent-written reference document is named in Verification"
   fi
 fi
 

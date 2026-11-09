@@ -880,12 +880,16 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
    ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-6. Open a PR to `<metadata_branch>` via `gh`, title prefixed `[sparkle:ignite]`, following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
+6. Open a PR to `<metadata_branch>` via `gh`, title per `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (the project's own commit style, e.g. `chore(sparkle): initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
+   The body follows § 1.2 and two more rules, both written for this PR:
+   - **Name each agent-written document** (`pr-conventions.md` § 1.3). `Verification` gets one bullet for each of `.sparkle/product.md`, `standards.md`, `architecture.md` and `technology.md` that this PR adds: what the explorer agents built it from, and the 3-5 claims most worth a human checking (a count, a command, a version, a name). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves one out.
+   - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Launch Explorer Subagents (Brownfield Only)`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
+   Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh <body-file>` and publish that same file with `--body-file`.
 7. Print the PR URL, then switch back to the previous branch.
 
 **If the PR CLI is missing or unauthenticated**: halt before PR creation, leave the branch pushed, and print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
 
-**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the Sparkle files on the metadata branch. Tell the user to merge the `[sparkle:ignite]` PR before starting their first task.
+**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the Sparkle files on the metadata branch. Tell the user to merge the init PR before starting their first task.
 
 ---
 
@@ -921,14 +925,14 @@ Files created/updated:
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
     - sparkle:* PR labels    - Provisioned (6) [or: skipped — no PR CLI]
-    - Init PR: [URL]         - [sparkle:ignite] → <metadata_branch>
+    - Init PR: [URL]         - sparkle:ignite → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
   Session Logging:
     - .agent-logs/           - Session logging scripts
     - .claude/settings.local.json - Hook configuration
 
 Next steps:
-  [If a PR was opened] Merge the [sparkle:ignite] PR first: [URL]
+  [If a PR was opened] Merge the init PR first: [URL]
 
   For any change — Scout splits it into session-sized tasks:
     /sparkle:task "<request>"
