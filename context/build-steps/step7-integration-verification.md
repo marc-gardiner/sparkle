@@ -58,6 +58,13 @@ solution, then runs its tests).
 Integration tests and their prerequisites (services up, database seeded, env vars) are
 recorded in the same section; run them per what it says rather than assuming.
 
+**Known failures.** `.sparkle/standards.md` § Known Failures lists tests that already fail on
+the target branch. The verifier reports a listed test that fails as `known_failures:`, and it
+does not count against `verdict`: do not send it to the fix loop and do not let a TDD agent
+touch it. Show the list at the phase gate. A failing test that is not listed is a failure, as
+before, however old it looks. A `known_now_passing:` entry means the row is stale: tell the
+human, and remove the row in the same commit when they agree.
+
 **With `diff-coverage` on, the coverage command is the test command** (one run, not two;
 `docs/quality-programme-design.md` § 36). Before dispatching, read the dimension's mode:
 

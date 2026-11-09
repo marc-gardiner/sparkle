@@ -478,6 +478,37 @@ setups below.
 
 ---
 
+### Story Complete Spec Gate Offer (Greenfield + Brownfield)
+
+Offer the opt-in spec gate (`CLAUDE.md` § Story Complete Spec Gate) when the project keeps a
+Story Complete universe. Find the universes folder:
+
+1. `nsm-context root` when `command -v nsm-context` succeeds. It prints the absolute path of the
+   universes folder on stdout and exits 1 (reason on stderr) when it cannot resolve one
+   ([Story Complete](https://github.com/marc-gardiner/story-complete): `nsm-context --help`). It prints a
+   path even when the folder does not exist yet, so use it only if that directory exists.
+2. Otherwise a `.story-complete.toml` at the repo root (its folder setting names the universes
+   folder), or a `universes/` folder at the repo root.
+
+Each subfolder of the universes folder is one universe. If there are none, say nothing and skip.
+Otherwise list them and ask which one to gate on, or none. On a pick, add a `## Story Complete`
+section to `.sparkle/sparkle-config.md` with `- **universe_path**: <repo-relative path>`
+(format: `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Story Complete), then
+confirm with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence`. Show its `spec:` line; on
+`ERROR` (for example `nsm-validate` is not installed) keep the key and print the line, since it
+names the fix. When nobody can be asked (a non-interactive run), write nothing and add one line to
+the summary naming the universes found and how to set the key by hand.
+
+### Known Failures (Greenfield + Brownfield)
+
+After `.sparkle/standards.md` is written, run its Full Suite command once. For each test that
+fails, run that test alone on the target branch (`pr_target`) in a throwaway worktree
+(`git worktree add --detach <path> origin/<pr_target>`). Where it fails there too, it is a known
+failure: ask whether to add a row to standards.md § Known Failures (test id, what fails, since
+when or which branch, why it is known). When nobody can be asked, add the row and say so in the
+summary. A test that fails only here is not a known failure: report it, do not list it. No Full
+Suite command, or nothing fails: skip.
+
 ### Optional E2E Setup (Greenfield + Brownfield)
 
 After CLAUDE.md is in place, prompt the user about E2E configuration. This step is **optional** — E2E is purely additive and projects without `e2e-config.md` are unaffected.

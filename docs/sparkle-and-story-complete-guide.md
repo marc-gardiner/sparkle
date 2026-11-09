@@ -1725,7 +1725,7 @@ If your project keeps its spec as a Story Complete universe, Sparkle can refuse 
    nsm-validate --help
    ```
 2. **Keep the universe inside the repo Sparkle is building.** `universe_path` is repo-relative, for example `universe/my-product`.
-3. **Set the key** in `.sparkle/sparkle-config.md`:
+3. **Set the key** in `.sparkle/sparkle-config.md` (`/sparkle:ignite` offers this when it finds a universes folder; the lines below are the by-hand form):
    ```markdown
    ## Story Complete
 
