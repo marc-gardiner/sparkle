@@ -409,272 +409,54 @@ Ignite copies no logging script and writes no hook. The file says how to tell th
 
 #### Why CLAUDE.md Matters
 
-The `CLAUDE.md` file is **critical** for proper Sparkle workflow operation:
+Claude Code reads `CLAUDE.md` at the start of every session. The Sparkle block in it is short on
+purpose (`templates/CLAUDE-template.md`, 25 lines at most): `/sparkle:go` is the starting point, the
+three rules for working with branches, and a pointer to where everything else lives. Without it a
+session does not know the project uses Sparkle.
 
-1. **Provides Project Context to Claude Code** - When Claude Code opens a project, it reads `CLAUDE.md` to understand how to work with the codebase
-2. **Documents Sparkle** - Explains where task tracking, context, and progress files are located
-3. **Defines the Workflow** - Scout splits work into tasks; each task's steps (which it keeps and which it drops) pick its commands
-4. **Establishes Standards** - 12-Factor App, Observability, API conventions
-5. **Configures Model Selection** - Documents which models to use for which operations
+#### Apply the Sparkle block
 
-**Without a properly configured CLAUDE.md:**
-- Claude Code won't know about the project's Sparkle setup
-- Workflows like `/sparkle:build` may not function correctly
-- Context files won't be loaded properly
-- Quality standards won't be enforced
+The template is one block, wrapped in `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`. Append it
+as it is: add no heading, no `# CLAUDE.md` title and no intro line of your own. The markers, not a
+heading, say whether Sparkle is already there.
 
----
-
-#### Check for Existing CLAUDE.md
+Run this with the Bash tool, so the user's own text is never retyped. It handles all three cases:
 
 ```bash
-ls CLAUDE.md 2>/dev/null
+T="${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md"
+if [ ! -f CLAUDE.md ]; then
+  cp "$T" CLAUDE.md                                   # no file: it holds just the block
+elif grep -q '^<!-- sparkle:begin -->$' CLAUDE.md && grep -q '^<!-- sparkle:end -->$' CLAUDE.md; then
+  # block present: replace exactly the lines from begin to end, in place
+  awk -v tpl="$T" '
+    /^<!-- sparkle:begin -->$/ && !done { while ((getline l < tpl) > 0) print l; skip = 1; done = 1; next }
+    skip && /^<!-- sparkle:end -->$/ { skip = 0; next }
+    !skip { print }
+  ' CLAUDE.md > CLAUDE.md.sparkle-new && mv CLAUDE.md.sparkle-new CLAUDE.md
+else
+  # no block: append it after the user's text, one blank line between
+  { cat CLAUDE.md; printf '\n'; cat "$T"; } > CLAUDE.md.sparkle-new && mv CLAUDE.md.sparkle-new CLAUDE.md
+fi
 ```
 
-**CASE A: No CLAUDE.md exists** → Proceed to `§ Fresh Install (No Existing CLAUDE.md)`
+Run again on a file that has the block, it changes only the block. A file with just one of the two
+markers counts as "no block": show it to the user and ask before appending a second copy.
 
-**CASE B: CLAUDE.md exists** → Proceed to `§ Merge with Existing CLAUDE.md`
-
----
-
-#### Fresh Install (No Existing CLAUDE.md)
-
-When no `CLAUDE.md` exists, copy the template from the plugin:
-
-```bash
-cp "${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md" ./CLAUDE.md
+**Output to user** (one line, naming which case ran):
 ```
-
-**Output to user:**
+CLAUDE.md: created | updated the Sparkle block in place | appended the Sparkle block
 ```
-CLAUDE.MD INSTALLED
-
-A new CLAUDE.md file has been created for this project with Sparkle
-configuration. This file tells Claude Code how to work with this codebase.
-
-Key sections included:
-- Sparkle (file locations, workflow)
-- Workflow (Scout, and the steps each task keeps)
-- Product Roadmap Management
-- Progressive Context Loading
-- Model Selection Strategy
-- Subagent Architecture
-
-Review and customize CLAUDE.md as needed for your project-specific requirements.
-```
-
-Proceed to `§ Verify CLAUDE.md Installation` (there is nothing to merge on a fresh install, so
-this skips `§ Merge with Existing CLAUDE.md` specifically — everything after Verify still runs).
-
----
-
-#### Merge with Existing CLAUDE.md
-
-When a `CLAUDE.md` already exists, we need to merge the Sparkle-specific sections without losing existing project documentation.
-
-**Analyze Existing CLAUDE.md**
-
-Read the existing `CLAUDE.md` and check for:
-1. Does it already contain a "## Sparkle" (or older "## Memory") section?
-2. Does it already contain Sparkle command references?
-3. What project-specific content exists that must be preserved?
-
-```bash
-# Check if already has Sparkle content
-grep -lE "^## (Sparkle|Memory)$" CLAUDE.md 2>/dev/null
-grep -l "sparkle-" CLAUDE.md 2>/dev/null
-```
-
-**If Sparkle content already exists:**
-```
-CLAUDE.MD ALREADY CONFIGURED
-
-Your CLAUDE.md already contains Sparkle configuration.
-No changes needed.
-
-To update to the latest template, you can:
-1. Run: /sparkle:ignite --force-claude-md
-2. Or manually merge from: ${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md
-```
-Proceed to `§ Verify CLAUDE.md Installation` (nothing to merge — the check above already
-confirmed Sparkle content is present; Verify runs its own, stricter section check).
-
-**If NO Sparkle content exists:**
-
-**Present Merge Options**
-
-```
-CLAUDE.MD UPDATE REQUIRED
-
-Your project has an existing CLAUDE.md file, but it doesn't contain
-the Sparkle configuration needed for workflow commands.
-
-Current CLAUDE.md contents:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-[Show first 30 lines of existing CLAUDE.md]
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-OPTIONS:
-
-  1. APPEND Sparkle configuration (Recommended)
-     Keep your existing content and add Sparkle sections at the end.
-     Your project-specific documentation is preserved.
-
-  2. PREPEND Sparkle configuration
-     Add Sparkle sections at the beginning, followed by your content.
-     Ensures Claude Code sees Sparkle config first.
-
-  3. REPLACE with Sparkle template
-     Replace entire CLAUDE.md with the Sparkle template.
-     ⚠️  Your existing content will be lost (backup created).
-
-  4. SKIP - I'll merge manually
-     Don't modify CLAUDE.md. You'll need to merge manually.
-     Template location: ${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md
-
-How would you like to proceed? [1/2/3/4]:
-```
-
-**If user selects 1 (Append):**
-
-Do this with the Read and Write tools — **never** a shell heredoc (a single-quoted `<< 'HEREDOC'` delimiter would write the literal text `${EXISTING}`/`${TEMPLATE}` into the file and destroy the merge; this also violates the plugin's own Tool Usage Rule):
-
-1. **Read** the existing `CLAUDE.md`.
-2. **Read** `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md`.
-3. **Write** `CLAUDE.md` with the existing content, then a separator, then the template:
-   ```
-   <existing CLAUDE.md content>
-
-   ---
-
-   # Sparkle Configuration
-   # (Added by /sparkle:ignite)
-
-   <CLAUDE-template.md content>
-   ```
-
-**Output:**
-```
-CLAUDE.MD UPDATED (Appended)
-
-Sparkle configuration has been appended to your CLAUDE.md.
-Your existing project documentation has been preserved.
-
-Structure:
-- [Your existing content]
-- ---
-- [Sparkle Configuration]
-
-Review the merged file to ensure it meets your needs.
-```
-
-**If user selects 2 (Prepend):**
-
-Same Read + Write approach as Append (never a shell heredoc), with the order reversed:
-
-1. **Read** the existing `CLAUDE.md`.
-2. **Read** `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md`.
-3. **Write** `CLAUDE.md` with the template, then a separator, then the existing content:
-   ```
-   <CLAUDE-template.md content>
-
-   ---
-
-   # Project-Specific Documentation
-   # (Original CLAUDE.md content follows)
-
-   <existing CLAUDE.md content>
-   ```
-
-**Output:**
-```
-CLAUDE.MD UPDATED (Prepended)
-
-Sparkle configuration has been added to the beginning of your CLAUDE.md.
-Your existing project documentation follows after a separator.
-
-Structure:
-- [Sparkle Configuration]
-- ---
-- [Your existing content]
-
-Review the merged file to ensure it meets your needs.
-```
-
-**If user selects 3 (Replace):**
-
-```bash
-# Create backup
-cp CLAUDE.md CLAUDE.md.backup.$(date +%Y%m%d_%H%M%S)
-
-# Copy template
-cp "${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md" ./CLAUDE.md
-```
-
-**Output:**
-```
-CLAUDE.MD REPLACED
-
-Your original CLAUDE.md has been backed up to:
-  CLAUDE.md.backup.[timestamp]
-
-The new CLAUDE.md contains the full Sparkle template.
-
-To restore your original content:
-  cp CLAUDE.md.backup.[timestamp] CLAUDE.md
-
-To merge your original content manually:
-  Review the backup file and add project-specific sections to the new CLAUDE.md.
-```
-
-**If user selects 4 (Skip):**
-
-```
-CLAUDE.MD NOT MODIFIED
-
-You'll need to manually merge the Sparkle configuration.
-
-Template location:
-  ${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md
-
-Copy the template contents into your CLAUDE.md, or append it to preserve
-your existing documentation.
-
-⚠️  Warning: Some Sparkle workflow commands may not function correctly
-    until CLAUDE.md contains the Sparkle configuration.
-```
-
----
 
 #### Verify CLAUDE.md Installation
 
-After installation or merge, verify the file contains required sections.
+Use the **Grep** tool (not Bash): search `CLAUDE.md` for `^<!-- sparkle:begin -->$` and for
+`^<!-- sparkle:end -->$`. Each must match exactly once. If either does not:
 
-**IMPORTANT**: Use the **Grep** tool (not Bash) for each check below:
-
-1. Grep for `^## Sparkle` (or the older `^## Memory`) in `CLAUDE.md`
-2. Grep for `### Workflow` (or the older `Complexity Levels`) in `CLAUDE.md`
-3. Grep for `sparkle:build` in `CLAUDE.md`
-4. Grep for `Progressive Context Loading` in `CLAUDE.md`
-
-All four Grep calls can run in parallel.
-
-**If any check fails:**
 ```
-⚠️  CLAUDE.MD VERIFICATION WARNING
+CLAUDE.MD VERIFICATION WARNING
 
-Some expected sections are missing from CLAUDE.md:
-[List missing sections]
-
-The Sparkle workflow may not function correctly.
-Consider re-running /sparkle:ignite or manually adding the missing sections.
-```
-
-**If all checks pass:**
-```
-✅ CLAUDE.MD VERIFIED
-
-All required Sparkle sections are present.
+The Sparkle block is missing or has a stray marker in CLAUDE.md.
+Re-run /sparkle:ignite, or add templates/CLAUDE-template.md by hand.
 ```
 
 ---

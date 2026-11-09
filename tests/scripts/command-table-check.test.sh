@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for scripts/command-table-check.sh (ROADMAP.md Phases 52 and 94) -- CLAUDE.md's, README.md's
-# and the CLAUDE template's command tables restate each command's description:, and this is what
+# Tests for scripts/command-table-check.sh (ROADMAP.md Phases 52 and 94) -- CLAUDE.md's and README.md's
+# command tables restate each command's description:, and this is what
 # notices when a copy and the frontmatter disagree.
 #
 # Fixtures are throwaway trees. The last case runs against the real repo, because "the table
@@ -16,12 +16,12 @@ run_check() { run_cmd bash "$CHECK" "$@"; }
 
 add_cmd() { printf -- '---\ndescription: %s\n---\n\n# %s\n' "$3" "$2" > "$1/commands/$2.md"; }
 
-# mk_tree -- two commands and three tables that agree with them: CLAUDE.md's three columns,
-# README.md's three columns with a subcommand row, and the template's two columns.
+# mk_tree -- two commands and two tables that agree with them: CLAUDE.md's three columns,
+# README.md's three columns with a subcommand row.
 mk_tree() {
   local d
   d=$(mktemp -d "$TEST_TMP/tree.XXXXXX")
-  mkdir -p "$d/commands" "$d/templates"
+  mkdir -p "$d/commands"
   add_cmd "$d" go "Start here. Works out what to run next."
   add_cmd "$d" close "Close out the task, then use /sparkle:go again"
   cat > "$d/CLAUDE.md" <<'EOF'
@@ -57,16 +57,6 @@ README prose under the table.
 
 ### Command Details
 EOF
-  cat > "$d/templates/CLAUDE-template.md" <<'EOF'
-# Template
-
-### Commands
-
-| Command | Purpose |
-|---------|---------|
-| `/sparkle:go` | Start here. Works out what to run next. |
-| `/sparkle:close` | Close out the task, then use `/sparkle:go` again |
-EOF
   printf '%s' "$d"
 }
 
@@ -74,7 +64,7 @@ t "a consistent tree passes and counts what it checked"
   T=$(mk_tree)
   run_check "$T"
   expect_exit 0
-  expect_out "PASS (7 rows in 3 tables, 2 commands)"
+  expect_out "PASS (5 rows in 2 tables, 2 commands)"
 
 t "CRLF files read the same as LF ones"
   T=$(mk_tree)
@@ -171,13 +161,6 @@ t "a subcommand row needs its command's file, not a Purpose match"
   expect_exit 1
   expect_out "T1 README.md: subcommand row /sparkle:phantom e2e has no commands/phantom.md"
 
-t "template: a two-column table is read by cell, so its Purpose is still compared"
-  T=$(mk_tree)
-  sed -i 's/then use `\/sparkle:go` again |$/then use `\/sparkle:go` once more |/' "$T/templates/CLAUDE-template.md"
-  run_check "$T"
-  expect_exit 1
-  expect_out "T2 templates/CLAUDE-template.md: /sparkle:close"
-
 t "usage: a tree with no README.md exits 2"
   T=$(mk_tree)
   rm "$T/README.md"
@@ -201,6 +184,15 @@ t "every disagreement is reported in one run"
   expect_out "T1 commands/verify.md"
   expect_out "T2 CLAUDE.md: /sparkle:go"
 
-t "the three tables as shipped agree with the commands"
+t "the two tables as shipped agree with the commands"
   run_check
+  expect_exit 0
+
+t "the project CLAUDE.md template stays at 25 lines or fewer (read every session)"
+  n=$(wc -l < "$REPO_ROOT/templates/CLAUDE-template.md" | tr -d ' ')
+  run_cmd test "$n" -le 25
+  expect_exit 0
+
+t "the template is one block between sparkle:begin and sparkle:end markers, with no table or # title"
+  run_cmd bash -c 'f=$1; [ "$(head -1 "$f")" = "<!-- sparkle:begin -->" ] && [ "$(tail -1 "$f")" = "<!-- sparkle:end -->" ] && ! grep -q "^| " "$f" && ! grep -q "^# " "$f"' _ "$REPO_ROOT/templates/CLAUDE-template.md"
   expect_exit 0

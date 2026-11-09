@@ -1,7 +1,7 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of the Phase 94 docs-drift checks: scripts/command-table-check.sh reading three tables, and scripts/version-stamp-check.sh.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of the Phase 94 docs-drift checks: scripts/command-table-check.sh reading two tables, and scripts/version-stamp-check.sh.
 # not-a-repo-passes is two rows: the git grep exit check alone is a backstop the rev-parse check already covers, so it is broken together with it.
-readme-not-checked	scripts/command-table-check.sh	DOCS=(CLAUDE.md README.md templates/CLAUDE-template.md)	DOCS=(CLAUDE.md templates/CLAUDE-template.md)	tests/scripts/command-table-check
-template-not-checked	scripts/command-table-check.sh	DOCS=(CLAUDE.md README.md templates/CLAUDE-template.md)	DOCS=(CLAUDE.md README.md)	tests/scripts/command-table-check
+readme-not-checked	scripts/command-table-check.sh	DOCS=(CLAUDE.md README.md)	DOCS=(CLAUDE.md)	tests/scripts/command-table-check
+template-markers-dropped	templates/CLAUDE-template.md	<!-- sparkle:begin -->	## Sparkle begins	tests/scripts/command-table-check
 only-level-two-commands-heading	scripts/command-table-check.sh	/^#+ Commands[ ]*$/ { on = 1; next }	/^## Commands[ ]*$/ { on = 1; next }	tests/scripts/command-table-check
 purpose-keeps-trailing-space	scripts/command-table-check.sh	purpose = $3; sub(/^ +/, "", purpose); sub(/ +$/, "", purpose)	purpose = $3; sub(/^ +/, "", purpose)	tests/scripts/command-table-check
 subcommand-row-read-as-command	scripts/command-table-check.sh	if [ "${name#* }" != "$name" ]; then	if false; then	tests/scripts/command-table-check
