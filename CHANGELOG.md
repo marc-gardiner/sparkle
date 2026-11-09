@@ -9,17 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Hello World baseline re-recorded for `task` -> `verify` -> `close`.** The old baseline
-  (`hello-world-9.3.1.json`, `task` -> `reflect` -> `ship`, $2.07, 33 turns) predates Scout and
-  Phase 101's sequence, so a new run could not be compared with it. `bash scripts/hello-world-check.sh`
-  passed (SMOKE PASS, 2026-11-09), then two full runs were measured on Sparkle 19.28.0: $7.18 (86
-  turns) and $7.39 (88 turns), about 18 minutes each, both gates passed, rates verified. Run b is
-  the new anchor, `benchmark/baselines/hello-world-19.28.0.json`; each run dispatches Scout, the TDD,
-  verifier, standards and adversarial agents. The 9.3.1 file is kept as history, marked not
-  comparable, in `benchmark/baselines/README.md` and `benchmark/README.md`. Two runs, not three, so
-  the +-25-35% noise range still stands. The full `bash tests/run.sh` was not part of this change.
-  ROADMAP.md Phase 101.
-
 - **Tests run on Windows in CI.** Until now CI ran only on Linux, which is how 25 Windows
   failures once piled up unseen (6.0.4). A new `.github/workflows/tests-windows.yml` runs on
   `windows-latest`, under Git for Windows' bash. Every pull request runs a subset: the test
@@ -67,28 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/mutants/default-gates.tsv` unwires each gate in turn. Every later Wave 2 item must keep
   it green. No shipped file changes. ROADMAP.md Phase 87, Wave 2 item 1.
 
-- **Golden-output evals for two more Haiku agents.** `benchmark/agent-evals/` now has
-  `c4_annotator_eval.py` and `c4_verifier_eval.py`, built like `c4_backlink_eval.py`: a fixed
-  fixture, a hand-computed expected output, and a grader that is plain code, no model judging
-  a model. The annotator eval covers both of its modes in one run (add a block to
-  `architecture.md`, refresh a stale one in `technology.md`), and checks each block against the
-  literal text, the marker counts, the insertion point, that every hand-written span is
-  untouched, the status lines, and a no-op second run. The verifier eval covers `coverage`
-  mode: a fixture with one directory of each kind (in sync, missing from the manifest, manifest
-  entry with no doc, doc whose directory is gone) and an excluded `node_modules/`, graded on the
-  report's counts, each finding table, the status line and recommendation, and that nothing but
-  the report was written. `drift` mode and the `iac`, `entities`, `lifecycle` and `glossary`
-  passes are not covered. The graders run offline under `bash tests/run.sh python`
-  (`tests/python/test_c4_annotator_eval.py`, `test_c4_verifier_eval.py`: a correct run, wrong
-  runs that must fail, and a check that the expected text still equals the agent's own file);
-  `tests/mutants/c4-annotator-eval.tsv` and `c4-verifier-eval.tsv` break each check in turn.
-  Neither eval has been run against a live model. No shipped file changes. ROADMAP.md Phase 68.
-
 ### Changed
-
-- **The Hello World fixture says "one task that drops `spec`", not "one fast task".** In its
-  `CLAUDE.md` and `.sparkle/product.md`; the model reads both during a run, so the change went in
-  before the re-record. No shipped behaviour changes.
 
 - **Every hook test now runs on Windows on each pull request.** The first full Windows run
   (2026-11-08, run 42479539292) passed in all four shards, 17 to 28 minutes each, against the
@@ -145,8 +113,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Five stale claims in shipped files.** `commands/spec.md` called its input a "`full` task" (there is no route field; it is a task that keeps `spec`). `agents/e2e-spec-writer-agent.md` and `context/verify/e2e.md` said the next `/sparkle:build` implements the E2E spec, but nothing reads it back; verify's PASS next step is now `/sparkle:close`. `context/model-selection-strategy.md` said the Documentation Agent dispatches `c4-verifier`; the build session does (Step 9). `commands/verify.md` promised to remove the `e2e` redirect "in the next major version", which has passed; it now just says the word is ignored.
-
 - **`scripts/reference-guard.sh` failed in the main checkout.** It found its markdown with a
   plain `find`, so it also read the git worktrees Claude Code keeps at `.claude/worktrees/<name>`
   inside the main checkout. Each is a copy of the repo at another commit, and their stale paths
@@ -175,6 +141,87 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same edit as before. Three cannot, because two lines read the same, and each now says why in a
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
+
+## [19.29.0] - 2026-11-09
+
+### Added
+
+- **Hello World baseline re-recorded for `task` -> `verify` -> `close`.** The old baseline
+  (`hello-world-9.3.1.json`, `task` -> `reflect` -> `ship`, $2.07, 33 turns) predates Scout and
+  Phase 101's sequence, so a new run could not be compared with it. `bash scripts/hello-world-check.sh`
+  passed (SMOKE PASS, 2026-11-09), then two full runs were measured on Sparkle 19.28.0: $7.18 (86
+  turns) and $7.39 (88 turns), about 18 minutes each, both gates passed, rates verified. Run b is
+  the new anchor, `benchmark/baselines/hello-world-19.28.0.json`; each run dispatches Scout, the TDD,
+  verifier, standards and adversarial agents. The 9.3.1 file is kept as history, marked not
+  comparable, in `benchmark/baselines/README.md` and `benchmark/README.md`. Two runs, not three, so
+  the +-25-35% noise range still stands. The full `bash tests/run.sh` was not part of this change.
+  ROADMAP.md Phase 101.
+
+- **Citations that may have gone stale are listed** (ROADMAP.md Phase 82, the part merged from
+  Phase 39). A doc or a comment that points at `path:N` was true when written, and nothing asked
+  again once the code under it moved; a hand check once found 10 of 28 such citations in
+  `ROADMAP.md` pointing at the wrong line. `scripts/citation-staleness.sh` asks, with git and no
+  model. With no options it runs `git blame` over every citation: when the cited lines changed in
+  a later commit than the citing line, the citation is `STALE` (possibly). With `--base <rev>` it
+  reads only citations into files changed since `<rev>` and carries each one through the diff:
+  `STALE` when the change edited a cited line, `MOVED` with the new line numbers when lines were
+  added or removed above it, `MISSING` when the file was deleted. Both report a cited file that is
+  gone or too short. Advisory (exit 1 lists, nothing blocks), so it has no override flag.
+  `/sparkle:doctor` runs it as C19 and reports `ℹ INFO`.
+  - **The grammar is one file**, `scripts/lib/citations.awk`: a bare `path:N` or `path:N-M`, the
+    path from the repo root, its first segment a real root entry (so `localhost:8080` and `10:30`
+    are not citations). Phase 82's grounding guard will read the same tokens. The documentation
+    agent is told to cite lines in that form.
+  - **Its known weakness is written down** in the script and in C19: an unrelated edit to the
+    citing line resets its date without anyone re-checking the claim, and the sweep cannot see a
+    line shifted under a citation (`--base` can). So a quiet report does not prove a citation true.
+  - Not read: any `CHANGELOG.md`, `.sparkle/completed/`, `.sparkle/reflection/` and
+    `.sparkle/tasks/` (records of a past state), `node_modules/` and `vendor/`.
+  - Tests: `tests/scripts/citation-staleness.test.sh`; mutant rows in
+    `tests/mutants/citation-staleness.tsv`.
+
+- **Golden-output evals for two more Haiku agents.** `benchmark/agent-evals/` now has
+  `c4_annotator_eval.py` and `c4_verifier_eval.py`, built like `c4_backlink_eval.py`: a fixed
+  fixture, a hand-computed expected output, and a grader that is plain code, no model judging
+  a model. The annotator eval covers both of its modes in one run (add a block to
+  `architecture.md`, refresh a stale one in `technology.md`), and checks each block against the
+  literal text, the marker counts, the insertion point, that every hand-written span is
+  untouched, the status lines, and a no-op second run. The verifier eval covers `coverage`
+  mode: a fixture with one directory of each kind (in sync, missing from the manifest, manifest
+  entry with no doc, doc whose directory is gone) and an excluded `node_modules/`, graded on the
+  report's counts, each finding table, the status line and recommendation, and that nothing but
+  the report was written. `drift` mode and the `iac`, `entities`, `lifecycle` and `glossary`
+  passes are not covered. The graders run offline under `bash tests/run.sh python`
+  (`tests/python/test_c4_annotator_eval.py`, `test_c4_verifier_eval.py`: a correct run, wrong
+  runs that must fail, and a check that the expected text still equals the agent's own file);
+  `tests/mutants/c4-annotator-eval.tsv` and `c4-verifier-eval.tsv` break each check in turn.
+  Neither eval has been run against a live model. No shipped file changes. ROADMAP.md Phase 68.
+
+### Changed
+
+- **The Hello World fixture says "one task that drops `spec`", not "one fast task".** In its
+  `CLAUDE.md` and `.sparkle/product.md`; the model reads both during a run, so the change went in
+  before the re-record. No shipped behaviour changes.
+
+- **ROADMAP.md is brought up to date after the quality programme.** The queue drops the rows
+  for Phases 93, 104 and 101, which are done, and the rows for 87, 88, 94, 91, 56 and 22 now say
+  what is left of each. Phase 15's first real run is on Story Complete, not Chronium (Marc,
+  2026-11-09), with its self-model universe `universes/story-complete` for the 18a gate. Two new
+  notes come from planning that run: `/sparkle:ignite` should offer `universe_path` (Phase 18),
+  and the run cannot feed `model-cost-drift`, because Story Complete makes no model calls (Phase
+  87). Phase 94's `agnix` spike is recorded: agnix v0.61.0 flagged 12 things over 203 files, two of
+  them real (the hook commands do not quote `${CLAUDE_PLUGIN_ROOT}`; the SessionEnd hook's timeout
+  may be capped), now a follow-up item; it is not adopted as a gate. Docs only.
+
+### Fixed
+
+- **Five stale claims in shipped files.** `commands/spec.md` called its input a "`full` task" (there
+  is no route field; it is a task that keeps `spec`). `agents/e2e-spec-writer-agent.md` and
+  `context/verify/e2e.md` said the next `/sparkle:build` implements the E2E spec, but nothing reads
+  it back; verify's PASS next step is now `/sparkle:close`. `context/model-selection-strategy.md`
+  said the Documentation Agent dispatches `c4-verifier`; the build session does (Step 9).
+  `commands/verify.md` promised to remove the `e2e` redirect "in the next major version", which has
+  passed; it now just says the word is ignored.
 
 ## [19.28.0] - 2026-11-08
 

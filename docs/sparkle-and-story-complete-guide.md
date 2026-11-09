@@ -1333,6 +1333,7 @@ On demand only, never automatic. Reports green, yellow, or red for each check, w
 | C16 | Mutation config present (information only, never a warning) |
 | C17 | `.sparkle/quality.md`, when there is one, checks against the quality registry |
 | C18 | The generated `sparkle-quality-*.yml` CI file, when there is one, still matches the topology |
+| C19 | Citations (`path:N`) whose cited lines changed after the line citing them (information only) |
 
 `--normalize` fixes structural drift (wrong place, duplicate, misnamed Sparkle files), through the normal PR process. `--dry-run` previews. It never silently rewrites your project.
 
@@ -1589,6 +1590,7 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `reference-guard.sh` | Does every path the plugin's prose points at exist? |
 | `glossary-lint.sh`, `glossary-hash.sh` | Naming drift against the C4 glossary |
 | `placeholder-scan.sh` | How much of a Sparkle file is still template text? (advisory) |
+| `citation-staleness.sh` | Which `path:N` citations point at lines that changed after the citation was written? (advisory; `/sparkle:doctor` C19) |
 | `structure-scan.sh`, `futures-ledger.sh` | Structural measurement of a repo, and one reading per closed task |
 | `hello-world-check.sh` | Does the whole chain work end to end on a fixture? |
 
