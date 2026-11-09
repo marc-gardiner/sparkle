@@ -67,7 +67,7 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | 8 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
 | 9 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
 | | **First real use** | |
-| 10 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. Likely Chronium, with 18a's gate. |
+| 10 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. The run is on Story Complete (Marc, 2026-11-09), with 18a's gate. |
 | 11 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
 | | **Then** | |
 | 12 | 23 — Behavioural prompt edits | Four small edits for current models. |
@@ -407,14 +407,15 @@ That question is why the component existed, and it is the thing that got rebuilt
 The audit can only inspect. Everything above is a hypothesis until Sparkle runs.
 
 - [ ] Install into one real project and complete a full task lifecycle. Nothing has ever run it; every confidence in this repo is design confidence.
+      **The project is Story Complete** (`marc-gardiner/story-complete`, Marc, 2026-11-09), not Chronium.
 - [ ] Capture telemetry from that run (`templates/claude_telemetry.py` already appends per-session token/turn/latency records) and use it as the baseline for Phase 11's cache measurement and Phase 27's roster audit.
 - [ ] Re-run this audit after the first real run. Prompts are per-model artifacts; each new model release is the trigger to run it again.
 - [ ] **Use the Story Complete gate (Phase 18a) on this run.** Moved from Phase 18, 2026-11-03.
-      If the run is on Chronium, run `/sparkle:ignite` on Chronium with
-      `universe_path: universe/chronium` and build with it. Story Complete's only release tag,
-      `v0.2.0`, predates its BUG-A03 fix, so a machine installed per its `docs/SETUP.md` reports
-      PASS over an empty universe — `spec-gate.sh` refuses that itself, but the install should
-      move to a tag that carries the fix once one exists.
+      Run `/sparkle:ignite` on Story Complete with `universe_path: universes/story-complete`, its
+      self-model universe, and build with it. Story Complete's newest release tag, `v0.2.0`,
+      predates its BUG-A03 fix, so a machine installed per its `docs/SETUP.md` reports PASS over an
+      empty universe. `spec-gate.sh` refuses that itself. On this run `nsm-validate` should come
+      from the Story Complete checkout being worked on, which carries the fix, not from the tag.
 
 ### Merged from Phase 17 — Telemetry: find out which agents and context files ever fire
 
@@ -446,7 +447,7 @@ own `WARN`, and later Continuity's warn-only rules, fold into PASS; when Phase 7
 both to it. And on `/sparkle:task`'s no-spec path the spec check is an instruction the model is told
 to run, not a guarantee: a commit hook and stronger wording were both declined, because Continuity
 is what protects a project from spec drift. Until 18b lands, do not describe that path as enforced.
-The Chronium run of 18a moved to Phase 15 (2026-11-03).
+The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Complete (2026-11-09).
 
 - [ ] **18b: the Continuity check.** Blocked on Story Complete's BUG-A01 (Continuity reports
       `pass` over outcomes it never judged; ruled 2026-09-24, not yet built) and Priority 9 (the
