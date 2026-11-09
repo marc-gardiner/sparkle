@@ -2154,11 +2154,16 @@ substitute for the real dispatch, which is still open below.
       code doc, an unmapped component, and a marker-repair/marker-error path, none of which
       this fixture exercises yet.
 - [ ] **Build the same pattern for the rest of the "pure mechanical" roster**, in the order
-      `benchmark/agent-evals/README.md` lays out: `c4-annotator` next (same block-substitution
-      shape as `c4-backlink`), then `c4-verifier` (a drift-detection check rather than a block
-      diff), then the two aggregators and `build-documentation-agent`. Deliberately one fixture
-      + `EXPECTED_*` dict + `grade()` per agent, not a shared abstraction yet — generalize once
-      there are enough of them that the duplication actually hurts.
+      `benchmark/agent-evals/README.md` lays out: the two aggregators next (`c4-entity-aggregator`,
+      `c4-glossary-aggregator`), then `build-documentation-agent`, then `e2e-spec-writer`.
+      Deliberately one fixture + `EXPECTED_*` dict + `grade()` per agent, not a shared abstraction
+      yet — generalize once there are enough of them that the duplication actually hurts (three
+      exist now, each with its own copy of the stage, dispatch and re-run code; the README names
+      it as the thing to watch). Also open: `c4_verifier_eval.py` covers `coverage` mode only —
+      `drift` needs a fixture whose hash does not depend on file times (or a git repo inside it),
+      and the `iac`, `entities`, `lifecycle` and `glossary` passes each need their own fixture.
+      `c4_annotator_eval.py` and `c4_verifier_eval.py` are built and tested offline
+      (`tests/python/`), and, like the backlink one, not yet run against a live model.
 - [ ] **Decide whether a green run of these ever gates anything** (a PR check, a release
       checklist item) or stays a manually-run trust-building tool indefinitely. Not decided
       here — needs Phase 14's own cost/quota questions answered first, and this initiative is
