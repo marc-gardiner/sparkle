@@ -1,4 +1,4 @@
-# id	file	old	new	filter  —  see tests/mutants.sh. ROADMAP.md Phase 86 (bug hunt 2026-09-27); --base is the commit before its fixes, d39f145^1.
+# id	file	old	new	filter  —  see tests/mutants.sh. ROADMAP.md Phase 86 (bug hunt 2026-09-27); --base is the commit before its fixes, 7696000^1.
 BUG-57-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
 BUG-57-nosplit	hooks/lib/hook-common.sh	sed -E 's/(&&|\|\||;|\|)/	sed -E 's/(\|\||;|\|)/	tests/hooks/protected-branch-guard
 BUG-58-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard

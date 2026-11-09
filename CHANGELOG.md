@@ -101,7 +101,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the sparkle profile; Wave 4 has what is left. Each item is sized for one PR, and the phase
   carries the rules a session follows and a kick-off prompt per wave, so each item can run in a
   new session. The queue drops five rows, and § Where the old numbers went maps each old number
-  to its wave. The full original text is at `git show 6c075b0:ROADMAP.md`.
+  to its wave. The full original text is at `git show b63ce10:ROADMAP.md`.
 
 - **The bug-hunt cases live beside their siblings.** `tests/bug-hunt/`'s 80 cases moved into
   the test file for the script or hook each one checks (`tests/hooks/`, `tests/scripts/`,
@@ -112,6 +112,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `run_hook`/`run_pr_guard`. Test layout only; no shipped file changes. ROADMAP.md Phase 54.
 
 ### Fixed
+
+- **Commit IDs written in files point at the rewritten history.** On 2026-11-09 the repository's
+  history was rewritten so every commit names marc.andrew.gardiner@gmail.com (604 commits had
+  named a work address), which gave every commit a new ID. Twenty old IDs in eleven files are
+  replaced with the new ones: notes in `CHANGELOG.md`, `ROADMAP.md`, `CLAUDE.md`,
+  `tests/README.md`, `benchmark/baselines/README.md` and three design records, and the `--base`
+  of three mutant tables (`fold3-orchestrator`, `naming-one-setting`, `phase86`). File contents
+  are otherwise unchanged by the rewrite. No shipped behaviour changes.
 
 - **`scripts/reference-guard.sh` failed in the main checkout.** It found its markdown with a
   plain `find`, so it also read the git worktrees Claude Code keeps at `.claude/worktrees/<name>`
@@ -1709,7 +1717,7 @@ and blocks nothing; set the mode to `enforce` to make it block.
 - **Tests.** `tests/scripts/quality-evidence-naming.test.sh` covers each mode, a key left in a
   config being ignored, and that no shipped plugin file names the key. The registry, topology,
   lens and default-gates tests pin the new default sets. `tests/mutants/naming-one-setting.tsv`
-  (run with `--base a54277a`) breaks each part; three rows of `naming-from-script.tsv` went with
+  (run with `--base aba1b5b`) breaks each part; three rows of `naming-from-script.tsv` went with
   the code they broke.
 
 ### Removed
@@ -2481,7 +2489,7 @@ no API records `skipped`, with the fact that ruled the lens out, where it used t
   lenses. It was 2 full reads, both re-runs the session ordered, plus one near-full and one
   partial read on `main`.
 - **`tests/mutants/fold3-orchestrator.tsv`** says its `orchestrate-back` row needs
-  `--base cd01385^1`.
+  `--base 4a91411^1`.
 
 ## [18.17.0] - 2026-11-05
 
@@ -5559,7 +5567,7 @@ From `ROADMAP.md` Phase 47.
 ### Fixed
 
 - **`ROADMAP.md` Phase 26 no longer describes finished work as open.** The Lens 5 prose-read's
-  43 findings were all fixed on 2026-08-24 in v4.26.2 (commit `d9a877d`, detailed in that
+  43 findings were all fixed on 2026-08-24 in v4.26.2 (commit `0305b86`, detailed in that
   release's entry below). That commit's own ROADMAP edit contradicted itself, though — it
   carried both per-shard "all fixed. Shipped 2026-08-24" lines and a "none of their findings
   fixed yet" sentence. The 7.4.0 roadmap cleanup kept the "unfixed" framing and dropped the

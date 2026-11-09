@@ -531,13 +531,13 @@ did not settle:
 on the real fixture. Four `claude` runs of `benchmark/harness.py` (`task` → `verify` →
 `close`, the example config's brief), one at a time, under subscription auth. The only stored
 baseline, `hello-world-9.3.1`, predates Scout, and the skill says no 10.x run compares with it,
-so the default topology was run on `main` as well: `13550ab` (18.13.0), taken with
+so the default topology was run on `main` as well: `573a9f4` (18.13.0), taken with
 `git archive`, with the same fixture, harness, settings and config. Each `compare.py` line is
 against that `main` run, with `--quality-gate`.
 
 | Run | Plugin | Topology | Cost | Turns | Wall-clock | Dispatches | Quality gate | `compare.py` |
 |-----|--------|----------|------|-------|------------|------------|--------------|--------------|
-| `p87-main-default` | 18.13.0 (`13550ab`) | none (default) | $7.63 | 144 | 26m 53s | 11 | passed | the comparison point |
+| `p87-main-default` | 18.13.0 (`573a9f4`) | none (default) | $7.63 | 144 | 26m 53s | 11 | passed | the comparison point |
 | `p87-branch-default` | 18.14.0 (`5a1aaa7`) | none (default) | $4.23 | 92 | 12m 17s | 5 | passed | `cheaper`: cost −44.6%, turns −36.1%, $/turn −13.4% |
 | `p87-small-cli` | 18.14.0 | `small-cli.quality.md` | $4.68 | 102 | 13m 10s | 6 | passed | not like for like: cost −38.6% |
 | `p87-ui-api` | 18.14.0 | `ui-api.quality.md` | $4.49 | 89 | 12m 11s | 6 | passed | not like for like: cost −41.1% |
@@ -2265,7 +2265,7 @@ Further calls, not settled by the item:
   default, so T-005 (§ 15) now wants a spec criterion naming it. That is the rule for any raised
   dimension, so it is kept, not special-cased.
 - **My call; flagged.** The `<REVERT>` rows in `tests/mutants/naming-one-setting.tsv` need
-  `--base e8cf8f3` (main before this change). The registry's default line reads the same as fourteen others, so one line
+  `--base 4980c0d` (main before this change). The registry's default line reads the same as fourteen others, so one line
   cannot be broken by itself; putting the whole file back is the break.
 
 ## 38. The dependency audit, nightly (decided 2026-11-06, Wave 3a)

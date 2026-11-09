@@ -198,7 +198,7 @@ Phase 86's 27 defects were fixed in the PR that found them, so their cases went 
 into `tests/hooks/`, `tests/scripts/` and `tests/tools/` (each file's section headed
 "bug hunt 2026-09-27"), plus `tests/python/test_bughunt_phase86.py` — never into a
 staging folder. Every fix was also proven by breaking it: that table is now
-`tests/mutants/phase86.tsv` (below), run with `--base d39f145^1`, the commit before the
+`tests/mutants/phase86.tsv` (below), run with `--base 7696000^1`, the commit before the
 fixes.
 
 ## `tests/mutants.sh` — break each check, prove its test goes red

@@ -14,8 +14,8 @@ verifier, standards and adversarial agents, and no reflection agent:
 
 | Run | Turns | Cost | Wall time | Measured against |
 |---|---|---|---|---|
-| a (2026-11-09) | 86 | $7.18 | 18 min | Sparkle 19.28.0 (`b58e58e`) |
-| b (2026-11-09) — the anchor | 88 | $7.39 | 18 min | Sparkle 19.28.0 (`b58e58e`) |
+| a (2026-11-09) | 86 | $7.18 | 18 min | Sparkle 19.28.0 (`59dcb01`) |
+| b (2026-11-09) — the anchor | 88 | $7.39 | 18 min | Sparkle 19.28.0 (`59dcb01`) |
 
 Mean $7.28; the two are within 2% of it. Only two runs were taken (the rule below asks for at least
 two); a third run would tighten the noise range, which is still taken from the older ±25–35% figure

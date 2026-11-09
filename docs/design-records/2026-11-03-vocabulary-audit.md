@@ -17,7 +17,7 @@ key or probe key moves; `scripts/reference-guard.sh` checks the paths. **gated**
 script enforces the word, so old files fail a hard gate.
 
 Counts are files, case-insensitive, over `commands/ agents/ context/ templates/ scripts/ hooks/
-skills/ tests/ docs/ README.md CLAUDE.md`, on main at `a9ad458`.
+skills/ tests/ docs/ README.md CLAUDE.md`, on main at `0f25a9c`.
 
 | Term | What it means in Sparkle | Files | Industry word + source | Cost | Verdict |
 |---|---|---|---|---|---|

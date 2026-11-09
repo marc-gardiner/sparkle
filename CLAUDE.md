@@ -579,7 +579,7 @@ of the tree, and the tests named on the row must fail.
 
 ```bash
 bash tests/mutants.sh tests/mutants/scout-misses.tsv            # 4 workers
-bash tests/mutants.sh tests/mutants/phase86.tsv --base d39f145^1 BUG-57
+bash tests/mutants.sh tests/mutants/phase86.tsv --base 7696000^1 BUG-57
 ```
 
 **Whenever a new check, or a fix to a check, lands, add rows for it to a table and run
