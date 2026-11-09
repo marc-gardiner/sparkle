@@ -62,7 +62,7 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | 4 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
 | 5 | 88 — Learned rules become checks | The `kind` field and the reflection route shipped (19.22.0). The check proposal, its proof and retiring the prose rule are left. |
 | | **Quality in target projects** | |
-| 6 | 87 — The quality programme (+ 63, 64, 90, 92, 98) | Waves 0 to 3 are done (19.23.0 to 19.28.0). Three items are left, all waiting: model-cost-drift on a real eval run (Phase 15), documentation accuracy on Phases 82 and 91, and the attestation record (parked). |
+| 6 | 87 — The quality programme (+ 63, 64, 90, 92, 98) | Every wave has shipped (Wave 4 by 19.28.0) except three items, all waiting: model-cost-drift on a real eval run (Phase 15), documentation accuracy on Phases 82 and 91, and the attestation record (parked). |
 | 7 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
 | 8 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
 | 9 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
