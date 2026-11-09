@@ -1,6 +1,7 @@
-# The citation grammar (ROADMAP.md Phase 82, merged from Phase 39): how a doc or a comment points
-# at lines of a file in the same repo. One reader, so scripts/citation-staleness.sh and the
-# grounding guard that comes after it (Phase 82's citation-guard.sh) read the same tokens.
+# The line-citation grammar (ROADMAP.md Phase 82): how a doc or a comment points at lines of a
+# file in the same repo. One reader, so scripts/line-cite-check.sh (which keeps line numbers out
+# of lasting docs) and the grounding guard that comes after it (Phase 82's citation-guard.sh,
+# which checks the line numbers in short-lived review findings) read the same tokens.
 #
 # A citation is one bare token, in Markdown prose or in any language's comment:
 #

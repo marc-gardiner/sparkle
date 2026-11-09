@@ -9,28 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Citations that may have gone stale are listed** (ROADMAP.md Phase 82, the part merged from
-  Phase 39). A doc or a comment that points at `path:N` was true when written, and nothing asked
-  again once the code under it moved; a hand check once found 10 of 28 such citations in
-  `ROADMAP.md` pointing at the wrong line. `scripts/citation-staleness.sh` asks, with git and no
-  model. With no options it runs `git blame` over every citation: when the cited lines changed in
-  a later commit than the citing line, the citation is `STALE` (possibly). With `--base <rev>` it
-  reads only citations into files changed since `<rev>` and carries each one through the diff:
-  `STALE` when the change edited a cited line, `MOVED` with the new line numbers when lines were
-  added or removed above it, `MISSING` when the file was deleted. Both report a cited file that is
-  gone or too short. Advisory (exit 1 lists, nothing blocks), so it has no override flag.
-  `/sparkle:doctor` runs it as C19 and reports `ℹ INFO`.
+- **Lasting docs point at code by name, not by line number** (ROADMAP.md Phase 82). A doc that
+  says `path:N` goes stale as soon as someone adds a line above N, and nothing says so: a hand
+  check once found 10 of 28 such citations in `ROADMAP.md` pointing at the wrong line. A file
+  plus a function, heading or section name survives edits and can be searched for, so lasting
+  docs should use that. `scripts/line-cite-check.sh` lists every `path:N` or `path:N-M` left in
+  them, with where it was written and "name the function, heading or section instead". By
+  default it reads a project's READMEs, `docs/` and the lasting `.sparkle/` files (product,
+  standards, architecture, technology, quality, `roadmap/`); it also takes paths to read
+  (this repo's `ROADMAP.md` and `docs/`). It never reads records of a past state or short-lived
+  output: any `CHANGELOG.md`, `.sparkle/completed/`, `reflection/`, `tasks/` and `research/`, nor
+  `node_modules/` or `vendor/`. A URL is not a citation, and a link pinned to a commit is fine.
+  Advisory (exit 1 lists, nothing blocks), so it has no override flag. `/sparkle:doctor` runs it
+  as C19 and reports `ℹ INFO`.
   - **The grammar is one file**, `scripts/lib/citations.awk`: a bare `path:N` or `path:N-M`, the
     path from the repo root, its first segment a real root entry (so `localhost:8080` and `10:30`
-    are not citations). Phase 82's grounding guard will read the same tokens. The documentation
-    agent is told to cite lines in that form.
-  - **Its known weakness is written down** in the script and in C19: an unrelated edit to the
-    citing line resets its date without anyone re-checking the claim, and the sweep cannot see a
-    line shifted under a citation (`--base` can). So a quiet report does not prove a citation true.
-  - Not read: any `CHANGELOG.md`, `.sparkle/completed/`, `.sparkle/reflection/` and
-    `.sparkle/tasks/` (records of a past state), `node_modules/` and `vendor/`.
-  - Tests: `tests/scripts/citation-staleness.test.sh`; mutant rows in
-    `tests/mutants/citation-staleness.tsv`.
+    are not citations). Phase 82's later check of short-lived review findings, where a line number
+    is fine because it is read at once, will read the same tokens.
+  - The documentation agent now names the file plus the function, heading or section, never a
+    line number.
+  - Tests: `tests/scripts/line-cite-check.test.sh`; mutant rows in
+    `tests/mutants/line-cite-check.tsv`.
 
 - **Tests run on Windows in CI.** Until now CI ran only on Linux, which is how 25 Windows
   failures once piled up unseen (6.0.4). A new `.github/workflows/tests-windows.yml` runs on
