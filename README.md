@@ -743,7 +743,7 @@ cd /path/to/sparkle
 git pull
 ```
 
-After updating, run `/sparkle:ignite` in your project to refresh Sparkle files, session logging scripts, and other project-level files. Every command except `/sparkle:ignite` and `/sparkle:doctor` stops when your project's Sparkle files are from an older major version (minor and patch differences, and pre-release stamps, never stop a command); ignite detects outdated scripts by comparing schema versions and upgrades them automatically.
+After updating, run `/sparkle:ignite` in your project to refresh Sparkle files and other project-level files. Every command except `/sparkle:ignite` and `/sparkle:doctor` stops when your project's Sparkle files are from an older major version (minor and patch differences, and pre-release stamps, never stop a command); the session-logging scripts stay in the plugin and update with it.
 
 ---
 

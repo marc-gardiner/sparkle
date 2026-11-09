@@ -35,19 +35,19 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 
 ## Canonical Directories
 
-| Directory | Contents | Tracked-empty placeholder |
-|---|---|---|
-| `tasks/` | `<slug>.md` per task (the listing IS the registry) | `.gitkeep` |
-| `roadmap/` | `<feat-slug>.md` per feature | `.gitkeep` |
-| `roadmap/versions/` | `<version-slug>.md` per version | `.gitkeep` |
-| `design/` | `<slug>-<feature>.md` design docs, written by `/sparkle:design` | `.gitkeep` |
-| `research/` | `/sparkle:research` artifacts, all prefixed `<work-slug>-`: the `-options-analysis.md` verdict artifact plus its `-framing`, `-staging-*-evidence-brief`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` | optional (research projects) |
-| `reflection/` | `<slug>-reflection.md`, and `<slug>-capture.md` written by `/sparkle:verify` | `.gitkeep` |
-| `completed/` | `<slug>-*.md` completed-task close-out docs | `.gitkeep` |
-| `agent-rules/` | user-authored rule files (`<topic>.md`) | `.gitkeep` |
-| `agent-rules/_learned/` | auto-learned rule files | `.gitkeep` |
-| `c4/` | C4 docs + `c4-manifest.md` | optional (C4 projects) |
-| `.local/` | advisory cache, incl. `.local/learning/` — Learner Loop SBOM/toolchain/skill-map (`docs/learner-loop-design.md` § 6, `context/ignite/sbom-init.md`) | **gitignored** — never tracked, no `.gitkeep` |
+| Directory | Contents |
+|---|---|
+| `tasks/` | `<slug>.md` per task (the listing IS the registry) |
+| `roadmap/` | `<feat-slug>.md` per feature |
+| `roadmap/versions/` | `<version-slug>.md` per version |
+| `design/` | `<slug>-<feature>.md` design docs, written by `/sparkle:design` |
+| `research/` | `/sparkle:research` artifacts, all prefixed `<work-slug>-`: the `-options-analysis.md` verdict artifact plus its `-framing`, `-staging-*-evidence-brief`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` (optional: research projects) |
+| `reflection/` | `<slug>-reflection.md`, and `<slug>-capture.md` written by `/sparkle:verify` |
+| `completed/` | `<slug>-*.md` completed-task close-out docs |
+| `agent-rules/` | user-authored rule files (`<topic>.md`) |
+| `agent-rules/_learned/` | auto-learned rule files |
+| `c4/` | C4 docs + `c4-manifest.md` (optional: C4 projects) |
+| `.local/` | advisory cache, incl. `.local/learning/` — Learner Loop SBOM/toolchain/skill-map (`docs/learner-loop-design.md` § 6, `context/ignite/sbom-init.md`) — **gitignored**, never tracked |
 
 **`design/` was `creative/` until 18.0.0, and it moved with its whole cluster.**
 The command that writes it became `/sparkle:design` in v6.0.0, leaving the directory
@@ -70,7 +70,7 @@ Build the canonical name set from the tables above. For every path tracked under
 2. **Case-fold collision** — two tracked paths whose names are equal under Unicode case-folding but differ byte-for-byte (e.g. `product.md` + `Product.md`) → **COLLISION**.
 3. **Mis-cased variant** — a single path that case-folds to a canonical name but is not byte-equal to it (e.g. `Standards.md` → `standards.md`, `Technology.md` → `technology.md`) → **VARIANT**.
 4. **Misplaced** — a file whose basename is canonical but whose directory is wrong (e.g. `.sparkle/tasks/product.md`) → **MISPLACED**.
-5. **Missing required** — a `Required: yes` file or canonical directory (sans `.gitkeep`) absent → **MISSING**.
+5. **Missing required** — a `Required: yes` file absent → **MISSING**. A canonical directory is never MISSING: Sparkle creates no `.gitkeep` or other placeholder, so a folder appears when something is first written into it (`mkdir -p` before a shell write; the Write tool creates parents itself), and an empty folder is not tracked.
 6. **Unknown** — none of the above and not a known per-entity/optional file → **STRAY** (advisory only; never auto-deleted).
 
 Comparison is on the basename only and is case-fold based, so the rule generalizes to any future canonical file without per-file code.

@@ -1267,7 +1267,7 @@ Every finding must carry evidence (screenshot, console, network, DOM, or axe vio
 
 Optional, and run after all build phases. It evaluates the implementation and how well the Claude Code setup worked, summarises session metrics and lists learnings. It does not write rules: `/sparkle:close` turns the capture (and this reflection, when there is one) into terse, topic-scoped rules in `.sparkle/agent-rules/_learned/` (section 23). Output: `.sparkle/reflection/<slug>-reflection.md`.
 
-Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set (for example under `env` in `settings.json`). Turn it on **before** the work you want reflected on: a log is written when each session ends. `/sparkle:reflect` is the only reader.
+Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set (for example under `env` in `settings.json`; ignite copies no logging script into your project, the plugin's own hook runs it). Also set `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (for example `30000`): Claude Code gives a session-end hook 1.5 seconds, and a timeout set on a plugin's hook does not raise that ([hooks reference](https://code.claude.com/docs/en/hooks#sessionend)). Turn it on **before** the work you want reflected on: a log is written when each session ends. `/sparkle:reflect` is the only reader.
 
 ### `/sparkle:close` — close out and open the PR
 

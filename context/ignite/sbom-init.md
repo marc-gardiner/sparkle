@@ -45,7 +45,7 @@ below after the fact.
 - `.sparkle/.local/learning/toolchain.yaml` — from `templates/toolchain-template.yaml`.
 - `.sparkle/.local/learning/skill-map.yaml` — from `templates/skill-map-template.yaml`.
 - `.sparkle/.local/learning/log/` and `.sparkle/.local/learning/digest/` — created empty
-  (`.local/` is gitignored wholesale, so no `.gitkeep` is needed).
+  (`.local/` is gitignored wholesale).
 
 **Does not touch:** any tracked Sparkle file. Everything this step writes lives under the
 gitignored `.local/` tree — there is nothing to route through `chore/sparkle-init`.
@@ -205,7 +205,7 @@ Q1/4: IDE or editor you build this project in? [detected: none — ask]:
 Q2/4: CI system? [detected from Discovery's git/PRCLI signals, e.g. "GitHub Actions" if
       .github/workflows/ exists — else ask]:
 Q3/4: Local pre-commit or session hooks actually in use, if any (comma-separated, or blank)?
-      [detected: .agent-logs/*.sh if Sparkle's own session logging is configured]:
+      [detected: none — Sparkle's own session logging runs from the plugin, not a project hook]:
 Q4/4: (auto-filled, not asked) Claude Code + Sparkle vSPARKLE_VERSION — from
       .claude-plugin/plugin.json
 ```

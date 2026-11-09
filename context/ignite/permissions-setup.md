@@ -1,94 +1,33 @@
-# Setup Session Logging Hooks (Optional)
+# Session Logging, Deny List and `defaultMode`
 
-**Purpose**: Set up session logging hooks that capture Claude Code transcripts for reflection analysis.
+**Purpose**: Tell the user how to switch session logging on, and set the project's deny list and `defaultMode`.
 
-**Check installation status and version**:
-```bash
-# Check if scripts exist
-ls .agent-logs/claude_hook_session_end.sh 2>/dev/null
+#### Session logging: nothing to copy
 
-# If scripts exist, check installed version vs plugin version
-grep 'SCHEMA_VERSION' .agent-logs/claude_transcript_to_md.py 2>/dev/null
-grep 'SCHEMA_VERSION' "${CLAUDE_PLUGIN_ROOT}/templates/claude_transcript_to_md.py" 2>/dev/null
-```
+Ignite copies **no** session-logging script into the project and writes **no** `SessionEnd` hook into `.claude/settings.local.json`. The plugin already ships the one hook, in `hooks/hooks.json`: its `SessionEnd` entry runs `${CLAUDE_PLUGIN_ROOT}/templates/claude_hook_session_end.sh`. The scripts stay in the plugin and upgrade when the plugin does. A second `SessionEnd` entry in the project would run the hook twice.
 
-**Decision tree:**
+Logging is off until the user turns it on. The switch is the environment variable `SPARKLE_SESSION_LOGS=1`; the wrapper script checks it and writes nothing otherwise. Tell the user, in the final summary:
 
 ```
-IF .agent-logs/claude_hook_session_end.sh does NOT exist:
-    → FRESH INSTALL (proceed to § Fresh Install)
-ELSE IF installed SCHEMA_VERSION < plugin SCHEMA_VERSION:
-    → UPGRADE (proceed to § Upgrade Existing Scripts)
-ELSE:
-    → SKIP (already up to date)
+SESSION LOGGING: off (nothing was copied into this project)
+  To switch it on, add this to .claude/settings.local.json (or settings.json):
+    { "env": { "SPARKLE_SESSION_LOGS": "1", "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS": "30000" } }
+  Logs are written to .untracked/agent-logs/claude/ (gitignored); /sparkle:reflect reads them.
 ```
+
+**Why the second variable.** Claude Code gives `SessionEnd` hooks a 1.5 second budget by default. A per-hook `timeout` in a settings file raises it (up to 60 seconds), but the [hooks reference, SessionEnd section](https://code.claude.com/docs/en/hooks#sessionend) says "Timeouts set on plugin-provided hooks don't raise the budget." So the `"timeout": 60` on the plugin's own entry in `hooks/hooks.json` does not lift the 1.5 second budget; the user's `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (milliseconds) does. Without it the log converter can be cut off on a long session.
+
+Do not turn logging on for the user and do not write the `env` block unasked. It is a personal setting.
+
+**`.gitignore`.** Make sure it covers `.untracked/` (ignite's one `.gitignore` edit adds it if missing). Logs and telemetry write under `.untracked/`, so no separate entries are needed.
+
+**Existing projects.** A project ignited by an older version may still hold `.agent-logs/*.sh` and `*.py` copies, and a `SessionEnd` entry in `.claude/settings.local.json` that runs them. Ignite does not touch either. Say once that the user can delete them: the plugin's hook does the work now, and the old entry runs it a second time.
 
 ---
 
-#### Fresh Install
+#### Configure `.claude/settings.local.json` (Deny List + `defaultMode`)
 
-1. **Create .agent-logs directory and copy scripts**:
-   ```bash
-   mkdir -p .agent-logs
-   ```
-
-2. **Copy the session logging scripts from plugin templates**:
-   - Copy `${CLAUDE_PLUGIN_ROOT}/templates/claude_hook_session_end.sh` to `.agent-logs/claude_hook_session_end.sh`
-   - Copy `${CLAUDE_PLUGIN_ROOT}/templates/claude_transcript_to_md.py` to `.agent-logs/claude_transcript_to_md.py`
-   - Copy `${CLAUDE_PLUGIN_ROOT}/templates/claude_telemetry.py` to `.agent-logs/claude_telemetry.py` (token/turn/latency telemetry — run by the same SessionEnd wrapper)
-   - Make the shell script executable: `chmod +x .agent-logs/claude_hook_session_end.sh`
-
-3. **Create or update `.claude/settings.local.json`** with hook configuration and permissions.
-
-   Proceed to `§ Configure .claude/settings.local.json` for the full setup.
-
-4. **Add to .gitignore** (if not already present):
-   ```
-   # Generated content — reports, scratch, and session logs/telemetry
-   # (2026-08-08: logs moved under .untracked/ so no separate entries are needed)
-   .untracked/
-   ```
-   The scripts themselves (`.agent-logs/*.sh`, `.agent-logs/*.py`) stay tracked — only what they generate lives under `.untracked/`.
-
-5. **Log setup**:
-   ```
-   SESSION LOGGING CONFIGURED
-   - Scripts: .agent-logs/
-   - Hooks & Permissions: .claude/settings.local.json
-   - Logs will be saved to: .untracked/agent-logs/claude/
-   ```
-
----
-
-#### Upgrade Existing Scripts
-
-When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade the scripts.
-
-1. **Copy updated scripts from plugin templates** (overwrite existing):
-   - Copy `${CLAUDE_PLUGIN_ROOT}/templates/claude_hook_session_end.sh` to `.agent-logs/claude_hook_session_end.sh`
-   - Copy `${CLAUDE_PLUGIN_ROOT}/templates/claude_transcript_to_md.py` to `.agent-logs/claude_transcript_to_md.py`
-   - Copy `${CLAUDE_PLUGIN_ROOT}/templates/claude_telemetry.py` to `.agent-logs/claude_telemetry.py` (new in schema v3 — token/turn/latency telemetry)
-   - Make the shell script executable: `chmod +x .agent-logs/claude_hook_session_end.sh`
-   - Ensure `.gitignore` covers `.untracked/` (add if missing) — logs and telemetry write there now, not under `.agent-logs/`
-
-2. **Check permissions**: Proceed to `§ Configure .claude/settings.local.json` to ensure permissions are up to date.
-
-3. **Log upgrade**:
-   ```
-   SESSION LOGGING UPGRADED
-   - Schema version: [old] → [new]
-   - Scripts updated: .agent-logs/
-   - Logs now write to: .untracked/agent-logs/claude/ (was .agent-logs/claude/ before 2026-08-08)
-   - Existing logs preserved at their old path; new sessions log to the new one
-   ```
-
-**Note**: Session logs written before 2026-08-08 remain at `.agent-logs/claude/{date}/` and are preserved — they are not moved automatically. New sessions log to `.untracked/agent-logs/claude/{date}/`. `/sparkle:reflect` checks the new path first and falls back to the old one.
-
----
-
-#### Configure `.claude/settings.local.json` (Hooks + Deny List + `defaultMode`)
-
-**Purpose**: Set up the SessionEnd hook and the boundary (`deny`) list, and make sure the project's `defaultMode` is one the user actually chose.
+**Purpose**: Set up the boundary (`deny`) list, and make sure the project's `defaultMode` is one the user actually chose.
 
 **Why no `allow` list.** Under `defaultMode: auto`, Claude Code *"auto-approves tool calls with background safety checks that verify actions align with your request"* — an allowlist adds nothing under that mode, since prompts are already suppressed. Under any other mode, the project has opted into being asked, and writing ~55 grants into the user's own settings file overrides that choice more than the prompts it saves inconveniences them. That is not Sparkle's call to make. **`deny` is the part `auto` cannot replace** — it is evaluated first (deny → ask → allow, first match wins) and blocks specific actions regardless of mode, so it stays.
 
@@ -105,23 +44,10 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
   - **Yes** → set `permissions.defaultMode: "auto"` in the merged object.
   - **No** → leave `defaultMode` exactly as found. Do not write an allowlist to route around the choice; say in the summary that routine operations will prompt.
 
-**2. Deep-merge the following configuration** into the existing object, preserving every existing user-added entry (extra `allow`/`deny` patterns, other hooks, enabled plugins, and any unknown keys):
+**2. Deep-merge the following configuration** into the existing object, preserving every existing user-added entry (extra `allow`/`deny` patterns, hooks, enabled plugins, and any unknown keys):
 
 ```json
 {
-  "hooks": {
-    "SessionEnd": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash .agent-logs/claude_hook_session_end.sh"
-          }
-        ]
-      }
-    ]
-  },
   "permissions": {
     "deny": [
       "Bash(rm -rf *)",
@@ -138,7 +64,7 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
 
 **Deep-merge rules** (the result must be a strict superset of the existing file — no existing key, array element, or value is ever removed or replaced):
 
-1. **hooks.SessionEnd**: If the file already has a `SessionEnd` hook running `.agent-logs/claude_hook_session_end.sh`, leave it untouched. If `SessionEnd` exists with *other* hooks, **append** sparkle's hook entry to the array rather than replacing it. Never overwrite an existing `hooks` block. Preserve all other hook events (`PreToolUse`, `PostToolUse`, `Stop`, etc.) exactly.
+1. **hooks**: never touched. Ignite writes no hook; every existing `hooks` block and event (`SessionEnd`, `PreToolUse`, `PostToolUse`, `Stop`, etc.) is preserved exactly.
 2. **permissions.deny**: Union with the existing array — add missing entries; never remove existing ones.
 3. **permissions.allow**: never touched by this merge — an existing user-authored allowlist is left exactly as found, and none is added.
 4. **defaultMode**: set only per step 1 above (only on explicit user "yes"); otherwise preserve the existing value untouched.
@@ -147,7 +73,7 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
 **How to apply the merge:**
 - **Preferred** — compute the merged object in memory (start from the parsed existing object, add only the missing pieces per the rules above) and write the complete merged result back. Do not drop keys you didn't recognize.
 - **If the file does not exist** — write the configuration above as the new file (plus `defaultMode` if the user agreed to it in step 1).
-- **If you can't safely merge** (malformed JSON, ambiguous structure, or the user declines an automated merge) — present a diff of **only the additions** (the specific `deny` lines and the `SessionEnd` hook that are missing) and ask the user to apply those. Do **not** offer to replace the file.
+- **If you can't safely merge** (malformed JSON, ambiguous structure, or the user declines an automated merge) — present a diff of **only the additions** (the specific `deny` lines that are missing) and ask the user to apply those. Do **not** offer to replace the file.
 
 **Display summary:**
 ```

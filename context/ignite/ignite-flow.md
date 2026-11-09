@@ -25,21 +25,21 @@ Do this **using the Read and Write tools only — never bash** (so this step its
 1. **Read** `.claude/settings.local.json` if it exists (it may be absent on a fresh project).
 2. **Deep-merge the deny list + `defaultMode` handling** from `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys). This includes that section's `defaultMode` detection — ask it now, before the gather, not after.
 3. **Write** the merged result back with the Write tool.
-4. **Place the probe script for the gather**: **Read** `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` and **Write** it to `.agent-logs/sparkle-probe.sh` (the Write tool creates `.agent-logs/` if needed). Using Read+Write here avoids a `cp "${CLAUDE_PLUGIN_ROOT}/…"` bash call (the env-var expansion would otherwise force a prompt).
 
-This is the same deny-list + `defaultMode` write `§ Setup Session Logging Hooks (Optional)` would perform; doing it now is idempotent — that step's merge becomes a no-op here and only adds the `SessionEnd` hook. If the user set `defaultMode: auto` in item 2 above, the probe call in the next step (and the rest of the gather) runs prompt-free; if they declined, the gather prompts like any other command — an accepted cost of a choice the project already made, not something Sparkle should route around.
+The probe script is not copied anywhere. The gather runs it straight from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` (see `§ Discovery`). Do not write it into the project: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
 
-Not a git repository → still do steps 1–4 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
+This is the same deny-list + `defaultMode` write `permissions-setup.md` describes; it is that file's whole job now, since ignite writes no hook. If the user set `defaultMode: auto` in item 2 above, the probe call in the next step (and the rest of the gather) runs prompt-free; if they declined, the gather prompts like any other command — an accepted cost of a choice the project already made, not something Sparkle should route around.
+
+Not a git repository → still do steps 1–3 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
 
 ---
 
 ## Discovery (mandatory) — via the consolidated probe
 
-Run the discovery + environment gather as a **single call** to the probe placed in
-`§ Pre-Provision the Deny List` above:
+Run the discovery + environment gather as a **single call** to the plugin's probe, in place:
 
 ```
-bash .agent-logs/sparkle-probe.sh <metadata_branch>
+bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>
 ```
 
 This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
@@ -73,15 +73,14 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/standards.md` - Guiding principles, code organization, testing patterns, test execution
 - `.sparkle/architecture.md` - Component structure, system architecture, design/integration patterns
 - `.sparkle/technology.md` - Technology stack, external services, API, development commands
-- `.sparkle/tasks/` - Directory for per-task slug files (created empty — there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
-- `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (created empty)
-- `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (created empty)
+- `.sparkle/tasks/` - Per-task slug files (the folder appears when the first task is written; there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
+- `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
+- `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (each appears when its first file is written)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, E2E defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
-- `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (created empty; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
+- `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
-- `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
-- `.claude/settings.local.json` - Hook configuration for session logging
+- `.claude/settings.local.json` - The deny list and, if the user says yes, `defaultMode: auto` (not committed). No session-logging scripts or hook are written: the plugin's own hook does that work
 
 **Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
@@ -167,34 +166,22 @@ under `product.md`'s `## Project Foundation` section.
 > that later wrote to it arrived with no section vocabulary to conform to, which is how
 > structure gets bolted on ad hoc. Scaffold the shape; leave the content empty.
 
-**Create the v2 directory structure (no registry files):**
+**Create only the folders that hold something now (no registry files, no placeholder files):**
 
 ```bash
-mkdir -p .sparkle/tasks \
-         .sparkle/roadmap/versions \
-         .sparkle/design \
-         .sparkle/reflection \
-         .sparkle/completed \
-         .sparkle/.local \
-         .sparkle/agent-rules/_learned
-
-# git does not track empty directories — without a placeholder these dirs
-# never reach metadata_branch via the init PR, even though init reports them
-# as created. Add a .gitkeep to every tracked empty dir (NOT .local/, which
-# is gitignored) so the structure actually lands.
-touch .sparkle/tasks/.gitkeep \
-      .sparkle/roadmap/.gitkeep \
-      .sparkle/roadmap/versions/.gitkeep \
-      .sparkle/design/.gitkeep \
-      .sparkle/reflection/.gitkeep \
-      .sparkle/completed/.gitkeep \
-      .sparkle/agent-rules/.gitkeep \
-      .sparkle/agent-rules/_learned/.gitkeep
+mkdir -p .sparkle/.local
 ```
 
-(Remove each `.gitkeep` lazily once its directory has real tracked content, or leave it — it is inert.)
+Create no other `.sparkle/` folder here, and add no `.gitkeep` or other empty placeholder
+file. Git does not track an empty folder, so a folder made now would never reach
+`metadata_branch` anyway, and a placeholder file is noise in the init PR. Each canonical
+folder (`tasks/`, `roadmap/`, `roadmap/versions/`, `design/`, `reflection/`, `completed/`,
+`agent-rules/`, `agent-rules/_learned/`) is created by whatever first writes a file into it
+(`mkdir -p` before a shell write; the Write tool creates parents itself).
+`/sparkle:doctor` does not report an absent empty canonical folder
+(`context/sparkle-manifest.md § Drift Classification Rule`).
 
-`.sparkle/agent-rules/` starts empty. Init scaffolds no default rule file: a generic
+`.sparkle/agent-rules/` starts absent. Init scaffolds no default rule file: a generic
 coding-standards rule (naming, error handling, "parameterized queries") is instruction a
 current model already follows, and injected at `high` priority on `**/*` it is context cost on
 every dispatch for no behavior change. `agent-rules/` is the user's extension point;
@@ -390,12 +377,9 @@ Sparkle Files Created/Updated:
 - .sparkle/standards.md
 - .sparkle/architecture.md
 - .sparkle/technology.md
-- .sparkle/tasks/            (empty — slug files land here)
-- .sparkle/roadmap/          (+ roadmap/versions/)
-- .sparkle/design/, reflection/, completed/
 - .sparkle/.local/           (gitignored advisory cache)
 - .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
-- .sparkle/agent-rules/       (empty — add rule files when a convention needs enforcing)
+- (tasks/, roadmap/, design/, reflection/, completed/ and agent-rules/ appear when first written to)
 
 Proceeding to configure session logging and CLAUDE.md...
 ```
@@ -411,11 +395,11 @@ only, not again in the final summary. With no language found, say nothing.
 
 ---
 
-### Setup Session Logging Hooks (Optional)
+### Session Logging Note
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/permissions-setup.md`
 
-This file contains the full session logging setup workflow: fresh install vs upgrade detection, script copying, `.claude/settings.local.json` hook and permissions configuration (with merge rules), and the default allow/deny pattern list.
+Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise) and holds the deny-list and `defaultMode` merge rules (already applied in `§ Pre-Provision the Deny List`).
 
 ---
 
@@ -859,7 +843,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not), and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -906,7 +890,7 @@ Files created/updated:
     - design/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
     - sparkle-config.md      - Machine-config: version, git, team, E2E
-    - agent-rules/ + _learned/ - Rule files (empty) + continuous-learning dir
+    - agent-rules/ + _learned/ - appear when a rule is first written
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
@@ -915,8 +899,11 @@ Files created/updated:
     - Init PR: [URL]         - [sparkle:ignite] → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
   Session Logging:
-    - .agent-logs/           - Session logging scripts
-    - .claude/settings.local.json - Hook configuration
+    - off; nothing copied into the project. To switch it on: SPARKLE_SESSION_LOGS=1 and
+      CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=30000 under "env" in .claude/settings.local.json
+      (context/ignite/permissions-setup.md § Session logging)
+  Permissions:
+    - .claude/settings.local.json - Deny list [and defaultMode: auto, if you said yes]; not committed
 
 Next steps:
   [If a PR was opened] Merge the [sparkle:ignite] PR first: [URL]

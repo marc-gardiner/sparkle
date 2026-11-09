@@ -1,0 +1,11 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of the ignite batch that stopped ignite copying scripts, the probe and .gitkeep files into a project.
+probe-copied-again	context/ignite/ignite-flow.md	bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>	bash .agent-logs/sparkle-probe.sh <metadata_branch>	tests/context/ignite-no-copied
+folder-step-makes-tasks	context/ignite/ignite-flow.md	mkdir -p .sparkle/.local	mkdir -p .sparkle/.local .sparkle/tasks	tests/context/ignite-no-copied
+logging-scripts-staged-again	context/ignite/ignite-flow.md	`.gitignore`, and ignite's `.github/` writes when	`.gitignore`, `.agent-logs/*.sh`, and ignite's `.github/` writes when	tests/context/ignite-no-copied
+gitkeep-touched-again	context/ignite/ignite-flow.md	`/sparkle:doctor` does not report an absent empty canonical folder	touch .sparkle/tasks/.gitkeep	tests/context/ignite-no-copied
+hook-copy-in-permissions	context/ignite/permissions-setup.md	A second `SessionEnd` entry in the project would run the hook twice.	A second `SessionEnd` entry in the project would run the hook twice. Run: mkdir -p .agent-logs	tests/context/ignite-no-copied
+budget-source-dropped	context/ignite/permissions-setup.md	[hooks reference, SessionEnd section](https://code.claude.com/docs/en/hooks#sessionend)	hooks reference, SessionEnd section	tests/context/ignite-no-copied
+hook-run-from-project-copy	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/templates/claude_hook_session_end.sh"	"command": "bash .agent-logs/claude_hook_session_end.sh"	tests/context/ignite-no-copied
+manifest-gitkeep-back	context/sparkle-manifest.md	| `tasks/` | `<slug>.md` per task (the listing IS the registry) |	| `tasks/` | `<slug>.md` per task (the listing IS the registry) | `.gitkeep` |	tests/context/ignite-no-copied
+manifest-dir-missing-again	context/sparkle-manifest.md	A canonical directory is never MISSING	A canonical directory may be MISSING	tests/context/ignite-no-copied
+doctor-reports-missing-dir	commands/doctor.md	is **not** MISSING: Sparkle creates	is MISSING: Sparkle creates	tests/context/ignite-no-copied
