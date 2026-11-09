@@ -517,7 +517,7 @@ The one verify job, and a required stage of every task. Lint, type, build and te
 
 **Severity rubric:** Blocker (acceptance failure / RBAC bypass / axe critical / native dialog) → FAIL; Major (UX violations / axe serious-or-moderate) → does not gate PASS; Minor (polish / axe minor). Every finding carries mandatory evidence (screenshot, console, network, DOM, or axe violation) — empty-evidence findings are dropped at the synthesizer.
 
-**Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`.
+**Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E` (added by `/sparkle:ignite e2e`; absent until then): `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`.
 
 **Setup:** run `/sparkle:ignite e2e` once per project to populate `.sparkle/e2e-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:ignite ux --scaffold` (or hand-edit) to set up `.sparkle/ux-patterns.md` for the UX-conformance pass.
 
@@ -720,7 +720,7 @@ your-project/
 
 ### Shell Helper: `bcd`
 
-Sparkle keeps feature worktrees under a centralized `worktree_root` (default `~/sparkle-wt/<repo-slug>/`). `/sparkle:go cd <slug>` prints the path, but a slash command can't change your shell's directory — add this helper to `~/.zshrc` / `~/.bashrc` to jump directly:
+Sparkle keeps feature worktrees under one directory per project (default `~/sparkle-wt/<repo-slug>/`; to put yours elsewhere, write one path in the gitignored `.sparkle/.local/worktree_root`). `/sparkle:go cd <slug>` prints the path, but a slash command can't change your shell's directory — add this helper to `~/.zshrc` / `~/.bashrc` to jump directly:
 
 ```bash
 # bcd <slug> — cd to the sparkle worktree for a feature slug

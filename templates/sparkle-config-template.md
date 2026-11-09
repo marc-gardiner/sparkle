@@ -21,28 +21,13 @@ metadata_branch: main            # canonical branch for project state
 protected_branches: [main]       # sparkle never commits to these — all writes go via PR
 pr_target: main                  # sparkle PRs target this (normally = metadata_branch)
 close_strategy: push-and-pr
-worktree_root: ~/sparkle-wt/<repo-slug>/
+worktree_root: ~/sparkle-wt/<repo-slug>/   # shared default; a person overrides it in .sparkle/.local/worktree_root
 ```
 
 Defaults shown are for single-branch (solo) projects: `metadata_branch` is a protected branch
 and bookkeeping reaches it via PR. A team that promotes through a `dev` branch sets
 `metadata_branch: dev`, `protected_branches: [dev, main]` and `pr_target: dev`. The dev → main
 promotion is your team's release process; sparkle does not manage it.
-
-## E2E
-
-Project-wide defaults for `/sparkle:verify`. Edit freely — these are read at the start of every E2E run. All keys are optional; omitted keys fall back to plugin defaults.
-
-- **default_sections**: happy,mobile         # Default for `/sparkle:verify` when --sections is not passed.
-                                              # Vocabulary: happy | mobile | negatives | errors | all
-                                              # Examples:
-                                              #   happy,mobile         (fastest signal — recommended for most teams)
-                                              #   happy,mobile,errors  (catch error-path regressions too)
-                                              #   all                  (full coverage; ~12-16 min)
-- **default_skip_ux_check**: false           # When true, treat --skip-ux-check as on by default
-- **default_environment**: dev                # Which `environments[*].name` from e2e-config.md to use
-- **artifact_git_policy**: ignore             # ignore | commit — controls whether run-scoped artifacts
-                                              # (screenshots, GIFs) are committed alongside the markdown report
 
 ## Story Complete
 

@@ -123,4 +123,4 @@ Spinning a worktree for a one-file admin edit is heavyweight. Chore operations (
 5. git stash pop                        (if stashed in 1)
 ```
 
-Worktrees are reserved for `feature/*` branches (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Operations for worktree mechanics and `worktree_root` layout).
+Worktrees are reserved for `feature/*` branches (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Operations for worktree mechanics and where the worktree root comes from).

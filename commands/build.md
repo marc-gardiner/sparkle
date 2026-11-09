@@ -98,8 +98,9 @@ Step 0.4 slotted in just before its phase gate. Deltas:
   for Step 0.4), and fail-fast on broken references
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 
-`metadata_branch`, `protected_branches`, `pr_target` and `worktree_root` come from
-`git show <metadata_branch>:.sparkle/sparkle-config.md`. **Reads come from branches, not the working tree** (invariant 6): the task file and
+`metadata_branch`, `protected_branches` and `pr_target` come from
+`git show <metadata_branch>:.sparkle/sparkle-config.md`. The worktree root does not: it is
+`scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): the task file and
 design docs from `git show <branch>:…`, baseline docs (`standards.md`, `technology.md`,
 `product.md`, `c4/c4-glossary.md`, agent rules) from `git show <metadata_branch>:…`. The
 writes this command makes land in the build's worktree and are committed to the item's
@@ -144,7 +145,8 @@ discovery map, and creating one is a single script call.
 ### Step 0.5a: Confirm it (the common path)
 
 ```
-Compute WORKTREE_PATH = <worktree_root>/<branch-with-slashes→hyphens>
+Compute WORKTREE_PATH = <worktree_root>/<branch-with-slashes→hyphens>, where <worktree_root> is
+  `bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>"`
   (e.g. ~/sparkle-wt/<repo>/feature-<slug>/) per context/git-operations.md §Worktree Location.
 
 IF the branch is listed in protected_branches:
@@ -176,14 +178,13 @@ Run from the main repository, never from inside a worktree:
 ```bash
 git -C "<repo>" worktree prune     # drop the record of a worktree whose directory was removed;
                                    # without this, `git worktree add` refuses the stale path
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>" "<worktree_root>" "<branch>"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>"   "$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>")" "<branch>"
 ```
 
 The branch already exists (Step 0.5a stopped otherwise), so the call takes no fourth
-argument; the script finds the branch locally or on `origin`. `<worktree_root>` may be the
-config value as written, `~/sparkle-wt/<repo-slug>/` included: inside double quotes the shell
-leaves `~` alone, so the script expands a leading `~` itself and resolves a relative root
-against the directory it runs from.
+argument; the script finds the branch locally or on `origin`. `worktree-root.sh` has already
+filled in `~` and the repo name; `worktree-setup.sh` still resolves a relative root against
+the directory it runs from.
 
 No fetch first: discovery already ran `git fetch origin --prune`. Act on the exit code;
 there is no retry and no override:

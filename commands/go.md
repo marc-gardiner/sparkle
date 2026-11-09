@@ -181,7 +181,7 @@ Print the worktree path for the slug so the user can jump there:
    cd <worktree-path>
    ```
    (Slash commands can't change your shell's directory — copy the line, or use the `bcd <slug>` shell helper documented in the README.)
-4. Branch exists but no worktree → offer to create one under `worktree_root` per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location.
+4. Branch exists but no worktree → offer to create one under the root `scripts/worktree-root.sh` gives, per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location.
 5. Nothing matches → list in-flight slugs from discovery.
 
 ---

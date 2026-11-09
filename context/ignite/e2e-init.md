@@ -9,9 +9,9 @@ The interview gathers project-specific E2E infrastructure: base URLs, auth strat
 credential vault location, persona-role → test-account map, viewport presets,
 parallelism cap, isolation strategy, and screenshot retention.
 
-**Note**: this subcommand does NOT touch `sparkle-config.md` `## E2E` (project-wide
-ergonomics). That section is written by `/sparkle:ignite`'s default flow and edited
-freely by users.
+**Note**: this subcommand also adds the `## E2E` section (project-wide ergonomics) to
+`sparkle-config.md`, only if it is not there yet (`§ Add the E2E Section`). Users edit
+it freely afterwards; a re-run never overwrites it. A project with no E2E has no such section.
 
 `commands/ignite.md` has already run the preflight and classified the subcommand
 before loading this file; the phase gate executed
@@ -33,10 +33,10 @@ behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 
 **Creates / updates:**
 - `.sparkle/e2e-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/e2e-config-template.md`
+- `.sparkle/sparkle-config.md` — the `## E2E` section, added only when absent
 
 **Does not touch:**
 - `.auth/` — credential vault is the user's job; this subcommand only records its path
-- `sparkle-config.md` — `## E2E` section belongs to `/sparkle:ignite`'s default flow
 - `ux-patterns.md` — UX patterns belong to `/sparkle:ignite ux`
 
 ## Workflow
@@ -282,6 +282,24 @@ Write this to .sparkle/e2e-config.md? [Y/n]:
 ```
 
 On Y, write the file. On n, ask which question to revise and re-prompt only that question, then re-render.
+
+### Add the E2E Section
+
+After the file is written, add this section to `.sparkle/sparkle-config.md` unless a `## E2E`
+heading is already there (never overwrite one; the user may have edited it). `sparkle-config-template.md`
+does not carry it, so a project that never sets up E2E never has it. Set `default_environment`
+to the `name` of the environment marked Default in the file you just wrote:
+
+```markdown
+## E2E
+
+Project-wide defaults for `/sparkle:verify`. Edit freely. All keys are optional; omitted keys fall back to plugin defaults.
+
+- **default_sections**: happy,mobile   # happy | mobile | negatives | errors | all
+- **default_skip_ux_check**: false     # true = treat --skip-ux-check as on by default
+- **default_environment**: <default env name>   # an `environments[*].name` from e2e-config.md
+- **artifact_git_policy**: ignore      # ignore | commit: whether run-scoped artifacts (screenshots, GIFs) are committed with the report
+```
 
 ### Verify .gitignore
 

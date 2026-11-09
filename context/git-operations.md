@@ -121,7 +121,19 @@ git diff --name-only main | wc -l
 
 ### Worktree Location
 
-Worktrees live under the centralized `worktree_root` declared in `.sparkle/sparkle-config.md` (required; default `~/sparkle-wt/<repo-slug>/`). The per-branch directory name is the branch with slashes flattened to hyphens:
+Worktrees live under one directory per project, and `scripts/worktree-root.sh` is the only thing that says which. Every command asks it; none repeats the rule:
+
+```bash
+WORKTREE_ROOT="$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "$(pwd)" "<metadata_branch>")"
+```
+
+It takes the first of these that has a value:
+
+1. A person's own choice: one path in `.sparkle/.local/worktree_root` (gitignored, so it never reaches anyone else).
+2. The shared `worktree_root` key in `.sparkle/sparkle-config.md`, read from `<metadata_branch>`. `/sparkle:ignite` writes it as the generic `~/sparkle-wt/<repo-slug>/`.
+3. The built-in default, the same `~/sparkle-wt/<repo-slug>/`.
+
+A leading `~` and `<repo-slug>` (the repository's directory name, lower-cased and kebab-cased) are filled in for you. The per-branch directory name is the branch with slashes flattened to hyphens:
 
 ```
 ~/sparkle-wt/myrepo/feature-fix-auth/        ← feature/fix-auth
@@ -137,7 +149,7 @@ Use `scripts/worktree-setup.sh` rather than constructing `mkdir -p`/`git worktre
 ```bash
 SLUG="[slug]"
 BRANCH="feature/${SLUG}"
-WORKTREE_ROOT="$(eval echo "$(grep -oP 'worktree_root:\s*\K.*' .sparkle/sparkle-config.md)")"
+WORKTREE_ROOT="$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "$(pwd)" "${METADATA_BRANCH}")"
 
 git fetch origin
 # branch-routing.md § Base Ref by Bucket: feature/task → origin/<pr_target>

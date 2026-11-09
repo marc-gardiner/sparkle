@@ -281,7 +281,10 @@ close_strategy: [push-and-pr or local-merge — from Determine Close Strategy ab
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
 
-`<repo-slug>` is the repository directory name, kebab-cased. These keys are read by every sparkle command for branch routing and protected-branch enforcement (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
+Write `worktree_root` exactly as shown, with the `<repo-slug>` placeholder left in: this file is shared, and
+`scripts/worktree-root.sh` fills the name in on each machine. Never write a filled-in or personal path here;
+a person who wants their worktrees elsewhere puts one path in the gitignored `.sparkle/.local/worktree_root`
+(`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Location). These keys are read by every sparkle command for branch routing and protected-branch enforcement (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
 
 Then, still within Git Environment Detection:
 
