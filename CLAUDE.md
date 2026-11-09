@@ -323,9 +323,9 @@ sparkle/
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
 menu actually renders — this table is a copy, and copies drift.** It had already lost
 `c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
-first, then this table, `README.md`'s and `templates/CLAUDE-template.md`'s.
+first, then this table and `README.md`'s.
 `scripts/command-table-check.sh` fails (and CI runs it, through
-`tests/scripts/command-table-check.test.sh`) when a command file has no row in any of the three,
+`tests/scripts/command-table-check.test.sh`) when a command file has no row in either,
 a row names no command file, or a Purpose differs from its `description:` (backticks aside). A
 subcommand row (`/sparkle:ignite e2e`) needs only its command's file. The Tasks column has no
 home in the frontmatter and is not checked.
@@ -595,7 +595,7 @@ command → agent → worktree → commit → PR-gate chain end to end.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
-2. Add its row to the `## Commands` table above, to `README.md`'s and to `templates/CLAUDE-template.md`'s, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
+2. Add its row to the `## Commands` table above, and to `README.md`'s, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
 3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`". The command's own
    file carries only what is true of that command and not the others: which preflight steps do
    not apply to it and why (when the reason is not preflight's own table), its argument shape and
@@ -606,7 +606,7 @@ command → agent → worktree → commit → PR-gate chain end to end.
 ### Adding Context
 1. Add to appropriate subdirectory in `context/`
 2. Update commands that should load the context
-3. Add it to the Plugin Structure tree above; add it to `templates/CLAUDE-template.md`'s table only if a project's own sessions need to find it
+3. Add it to the Plugin Structure tree above; `templates/CLAUDE-template.md` is the block ignite pastes into every project's `CLAUDE.md`, read every session and held to 25 lines or fewer: do not add to it
 
 ### Adding Agents
 1. Create methodology file in `agents/`

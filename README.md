@@ -825,8 +825,7 @@ not restated per command.
 3. Reference context files with: `Read: ${CLAUDE_PLUGIN_ROOT}/context/[file].md`
 4. Do not add a status field or a position record for it: where a task is comes from
    git (`scripts/scout-ready.sh`).
-5. Add its row to the Commands tables in `CLAUDE.md`, this README and
-   `templates/CLAUDE-template.md`, with Purpose equal to its `description:`
+5. Add its row to the Commands tables in `CLAUDE.md` and this README, with Purpose equal to its `description:`
    (`scripts/command-table-check.sh` fails otherwise).
 
 ### Adding Context Files
@@ -902,7 +901,7 @@ Templates in `templates/` are used by `/sparkle:ignite`:
 
 | Template | Purpose |
 |----------|---------|
-| `CLAUDE-template.md` | Main guidance for projects using the plugin |
+| `CLAUDE-template.md` | The short block (25 lines or fewer) `/sparkle:ignite` adds to a project's `CLAUDE.md` |
 | `task-template.md` | Per-task file structure (plan + live execution state) |
 | `product-template.md` | Product & project context |
 | `quality-template.md` | The shape of `.sparkle/quality.md`, the project's quality topology |

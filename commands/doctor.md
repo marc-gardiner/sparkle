@@ -172,11 +172,10 @@ coincidence: the check below is real, not a placeholder that leaves the name amb
 - **CLAUDE.md weight.** Use Glob for the project's root `CLAUDE.md`. Absent → ℹ INFO skip
   (`no CLAUDE.md — run /sparkle:ignite`). Present: count lines (`wc -l`). CLAUDE.md loads on
   every turn of every session regardless of whether Sparkle is in use that session
-  (the same cost Phase 11 cut `templates/CLAUDE-template.md` from 631 to 93 lines to
-  address) — a project copy that has grown back past the shipped template's ~93-line
-  target is the same drift recurring locally.
-  - `> 280` lines (3× the shipped template) → YELLOW, fix: `CLAUDE.md is <N> lines
-    (shipped template target: ~93) — move project detail into .sparkle/standards.md or
+  (the same cost the shipped `templates/CLAUDE-template.md` is held to 25 lines or fewer
+  to limit) — a project CLAUDE.md that has grown past that is the same drift recurring locally.
+  - `> 280` lines → YELLOW, fix: `CLAUDE.md is <N> lines
+    (the Sparkle block alone is 25 lines or fewer) — move project detail into .sparkle/standards.md or
     .sparkle/architecture.md and keep CLAUDE.md to codebase-specific gotchas a competent
     reader would not already infer`.
   - `<= 280` lines → GREEN.

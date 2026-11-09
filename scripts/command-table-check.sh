@@ -4,10 +4,9 @@
 # `description:` frontmatter, which is what the slash menu shows, and copies of one fact
 # drift. Before v6.0.1 CLAUDE.md's table had lost /sparkle:c4 and /sparkle:rules-index entirely.
 #
-# Three copies, checked the same way (ROADMAP.md Phase 94 extended it past CLAUDE.md):
+# Two copies, checked the same way (ROADMAP.md Phase 94 extended it past CLAUDE.md):
 #   CLAUDE.md                     `## Commands`   the contributor's table
 #   README.md                     `### Commands`  the user's table
-#   templates/CLAUDE-template.md  `### Commands`  the table /sparkle:ignite copies into a project
 # A table is the rows under the first heading named `Commands` (any level), up to the next heading.
 #
 #   T1  every command file has exactly one row in each table, and every row names a real
@@ -44,7 +43,7 @@ done
 if [ -z "$ROOT" ]; then
   ROOT=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd) || { echo "command-table-check: cannot resolve repo root" >&2; exit 2; }
 fi
-DOCS=(CLAUDE.md README.md templates/CLAUDE-template.md)
+DOCS=(CLAUDE.md README.md)
 [ -d "$ROOT/commands" ] || { echo "command-table-check: $ROOT/commands not found" >&2; exit 2; }
 for rel in "${DOCS[@]}"; do
   [ -f "$ROOT/$rel" ] || { echo "command-table-check: $ROOT/$rel not found" >&2; exit 2; }
