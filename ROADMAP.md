@@ -467,6 +467,11 @@ The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Compl
       exits 1 — `nsm-validate`'s code for "the spec has a problem". `spec-gate.sh` reads a
       traceback as `ERROR`, whatever the code, so Sparkle is safe; the validator should report
       the bad id as a Pass 1 issue instead of crashing.
+- [ ] **`/sparkle:ignite` should ask for `universe_path`.** Found while planning Phase 15
+      (2026-11-09): ignite never asks for it. It is only a blank key in the config template, so a
+      Story Complete project has to type it into `.sparkle/sparkle-config.md` by hand before the
+      gate does anything. When ignite finds a `universes/<name>/` or `universe/<name>/` tree of
+      node files, it should offer that path, and `spec-gate.sh --presence` should run once on it.
 
 ---
 
@@ -3498,7 +3503,9 @@ Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` caden
 - [ ] **The AI-specific family (9): what waits on the eval runner.** `model-cost-drift`: how many of
       two bounds are breached (the pass rate falls by more than 0.05; tokens per case grow by more
       than 20%) against a stored reading 7 or more days old; build after the eval runner has run on a
-      real project. `fairness-transparency`: pin the standard text only (NIST AI RMF 1.0 MEASURE 2.8,
+      real project. Phase 15's run on Story Complete cannot feed it (Marc, 2026-11-09): Story
+      Complete makes no model calls and has no Evals command, so `eval-run.sh` has nothing to read.
+      It needs a real project with an LLM phase and an Evals command in `technology.md`. `fairness-transparency`: pin the standard text only (NIST AI RMF 1.0 MEASURE 2.8,
       2.9 and 2.11, and NIST AI 600-1 § 2.6), human-attested, off, parked with the attestation record.
       The AI-BOM: CycloneDX through cdxgen once a check reads it; SPDX 3 is dropped (no generator
       whose output validates).
