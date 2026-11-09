@@ -127,7 +127,7 @@ sparkle/
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── ci-repair.md             # Repairing a failing pull-request check: Step 7's fix loop on the failing CI log, three attempts per PR (Phase 93)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
-│   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
+│   ├── pr-conventions.md        # PR titles, bodies, labels, CODEOWNERS
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
 │   ├── sparkle-manifest.md      # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
@@ -197,10 +197,10 @@ sparkle/
 │   ├── e2e-config-template.md
 │   ├── e2e-report-template.md
 │   ├── ux-patterns-template.md
-│   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
-│   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
+│   ├── claude_hook_session_end.sh    # Session logging hook (run in place by hooks/hooks.json's SessionEnd entry; never copied into a project)
+│   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (run by the hook above, from the plugin)
 │   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts); --usage for the close-out
-│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery); its QUALITY section lists config files that already cover a dimension
+│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once, in place, by /sparkle:ignite discovery; never copied into a project); its QUALITY section lists config files that already cover a dimension
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md; quality-evidence.sh runs it for naming-glossary's reading
@@ -227,6 +227,7 @@ sparkle/
 │   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
 │   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The loader loads the llm-security lens on yes
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
+│   ├── worktree-root.sh         # THE worktree root: .sparkle/.local/worktree_root (one person's override), then sparkle-config.md's worktree_root, then ~/sparkle-wt/<repo-slug>/; every command that needs it asks this
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
@@ -323,9 +324,9 @@ sparkle/
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
 menu actually renders — this table is a copy, and copies drift.** It had already lost
 `c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
-first, then this table, `README.md`'s and `templates/CLAUDE-template.md`'s.
+first, then this table and `README.md`'s.
 `scripts/command-table-check.sh` fails (and CI runs it, through
-`tests/scripts/command-table-check.test.sh`) when a command file has no row in any of the three,
+`tests/scripts/command-table-check.test.sh`) when a command file has no row in either,
 a row names no command file, or a Purpose differs from its `description:` (backticks aside). A
 subcommand row (`/sparkle:ignite e2e`) needs only its command's file. The Tasks column has no
 home in the frontmatter and is not checked.
@@ -422,7 +423,7 @@ When initialized, the plugin creates:
 ├── roadmap/              # Per-feature roadmap files
 │   ├── <feat-slug>.md    # Frontmatter: version, status, and Scout's tasks: graph
 │   └── versions/         # One file per version, listing feature slugs
-├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, worktree_root) + self-populating team roster
+├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, worktree_root)
 ├── product.md            # Product & project context (foundation, objectives, repo structure, personas)
 ├── quality.md            # Optional quality topology: per dimension enforce / advise / off / n/a — <reason>, with its standard; absent = the registry's defaults
 ├── standards.md          # Guiding principles, code organization, testing patterns, test execution
@@ -488,7 +489,7 @@ phase's dependency licences from CycloneDX SBOMs, one per folder of each ecosyst
 binary `bun.lockb`, a missing SBOM for any folder) makes the reading `not covered`, never a pass. A config file is never a reading: it marks nothing as met. Design record: `docs/quality-programme-design.md`.
 
 ### Story Complete Spec Gate (opt-in)
-A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the build session decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
+A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the build session decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. `/sparkle:ignite` offers to set the key when it finds a universes folder (`nsm-context root`, `.story-complete.toml` or `universes/`). It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
 
 ### One Prologue, Not Fifteen
 
@@ -595,7 +596,7 @@ command → agent → worktree → commit → PR-gate chain end to end.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
-2. Add its row to the `## Commands` table above, to `README.md`'s and to `templates/CLAUDE-template.md`'s, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
+2. Add its row to the `## Commands` table above, and to `README.md`'s, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
 3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`". The command's own
    file carries only what is true of that command and not the others: which preflight steps do
    not apply to it and why (when the reason is not preflight's own table), its argument shape and
@@ -606,7 +607,7 @@ command → agent → worktree → commit → PR-gate chain end to end.
 ### Adding Context
 1. Add to appropriate subdirectory in `context/`
 2. Update commands that should load the context
-3. Add it to the Plugin Structure tree above; add it to `templates/CLAUDE-template.md`'s table only if a project's own sessions need to find it
+3. Add it to the Plugin Structure tree above; `templates/CLAUDE-template.md` is the block ignite pastes into every project's `CLAUDE.md`, read every session and held to 25 lines or fewer: do not add to it
 
 ### Adding Agents
 1. Create methodology file in `agents/`
@@ -638,7 +639,7 @@ bash scripts/pr-body-guard.sh /tmp/body.md
 
 Two adaptations, because no sparkle command opens a PR here:
 
-- **No `[sparkle:*]` title prefix** — the prefix names the opening command, so claiming one misattributes the PR. Use a Conventional Commits prefix matching the lead commit (`refactor:`, `feat:`, `fix:`).
+- **Title** — follow `context/pr-conventions.md` § 2.3: this repo uses Conventional Commits, so use a prefix matching the lead commit (`refactor:`, `feat:`, `fix:`).
 - **`Related` names the `ROADMAP.md` phase**, not a task slug — this repo has no task slugs.
 
 **Verify what you published, don't assume it.** Read the body back from the API and compare it to the file you meant to publish. A PR description has already been published from the wrong file once; the "verification" was a character count, which a stale file passes just as easily as the right one.

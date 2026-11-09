@@ -102,7 +102,7 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 - `git show feature/<slug>:.sparkle/design/<slug>-*.md` - Design decision documents (list via `git ls-tree feature/<slug> .sparkle/design/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..feature/<slug>`)
 - `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
-- `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`, `worktree_root`
+- `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`
 
 **Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for a no-spec task) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
 
@@ -525,7 +525,7 @@ This file determines the close strategy from `sparkle-config.md` (or asks the us
 
 Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`. For this command specifically:
 
-- **Title prefix**: `[sparkle:feature]` — e.g., `[sparkle:feature] fix-auth-null-pointer: <task description>`
+- **Title**: the project's own commit style, per `pr-conventions.md` § 2.3 (e.g. `fix(fix-auth-null-pointer): <task description>` in a Conventional Commits project)
 - **Labels**: `sparkle:feature`; add `sparkle:learning-consolidation` if rules consolidation changed `_learned/` files
 - **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
 - **Mutating callout**: add the `REVIEW: mutating change` line if rules consolidation merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations. `pr-body-guard.sh` B5 fails the body without it when the branch's `_learned/` diff shows such a change (§ Rule extraction, Note for the PR)

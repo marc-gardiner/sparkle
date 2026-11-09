@@ -148,11 +148,11 @@ git log -1 --format='%ae|%an' <base_ref>..<branch>   # author email | author nam
 # authors. When collapsed the two refs are equal.
 ```
 
-`scripts/scout-ready.sh` applies this rule, roster lookup included, for every task in a Scout graph; work it out by hand only for a branch no graph lists.
+`scripts/scout-ready.sh` applies this rule for every task in a Scout graph; work it out by hand only for a branch no graph lists.
 
 Using `git log -1 <branch>` (tip committer) misattributes: a branch freshly cut off its base ref with no dev commit yet reports the base-ref tip author — typically whoever squash-merged the last PR, not the feature's owner. Squash merges, `Co-Authored-By:` trailers, and rebases all skew the raw tip. The `<base_ref>..<branch>` range excludes shared history so the result is the first/only person who actually committed on this branch.
 
-**Resolve through the team roster when present.** If `.sparkle/sparkle-config.md` declares a `team:` map (git email → friendly first name — see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Team Roster), look up the author email (`%ae`) and display the friendly name; otherwise fall back to the raw author name (`%an`). This keeps every display (`status`, context line, `@you`) referring to real humans (`Sarah is mid-build`) instead of a skewed git handle. The roster self-populates as devs work, so an author may not be in it yet — the `%an` fallback covers that. If the range is empty (no branch-unique commit yet), fall back to the tip author with a `(no branch commits yet)` note.
+**Show the owner by the git author name (`%an`)** in every display (`status`, context line, `@you`). If the range is empty (no branch-unique commit yet), fall back to the tip author with a `(no branch commits yet)` note.
 
 ---
 

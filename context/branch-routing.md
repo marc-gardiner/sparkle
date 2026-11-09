@@ -60,9 +60,8 @@ For protected-branch projects, every mutating command begins:
    § Base Ref by Bucket (feature/task → origin/<pr_target>; chore/* →
    origin/<metadata_branch>), switch
 4. Make writes
-5. Self-register in the team roster if missing (see `## Team Roster (self-populating)` below)
-6. Commit with conventional message (roster edit, if any, rides along in this commit)
-7. Push to origin
+5. Commit with conventional message
+6. Push to origin
    If the push is rejected non-fast-forward (a concurrent writer pushed first):
      a. `git pull --rebase origin <branch>`  — rebases YOUR own un-pushed commits
         onto the shared branch tip. This keeps the *shared* history append-only;
@@ -70,43 +69,21 @@ For protected-branch projects, every mutating command begins:
      b. Re-run the clean-tree gate if the rebase touched Sparkle files; on a
         rebase conflict, HALT with conflict instructions (do not auto-resolve).
      c. Re-push. Repeat a–c if it races again.
-8. If branch has no open PR: provision this PR's category label, then open the PR
+7. If branch has no open PR: provision this PR's category label, then open the PR
    via gh with `--label`. Provision first — `gh` silently drops `--label`
    for a non-existent label (see `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`
    § Label provisioning). Feature/task branches → `sparkle:feature`; the rolling
    admin branch → `sparkle:chore-admin`.
    If branch has an open PR: PR auto-updates from the new push (ensure the label
    is present; attach it if missing).
-9. Print PR URL
+8. Print PR URL
 ```
 
 PR title/body/label conventions: `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`.
 
 ---
 
-## Team Roster (self-populating)
-
-`.sparkle/sparkle-config.md` carries a `team:` map (git email → friendly first name) used for owner attribution and all human-facing displays (see `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Owner Attribution). Rather than collecting every member up front at init, the roster is **crowd-sourced** — each contributor self-registers on their first write, and the entry rides along on whatever branch the command is already pushing.
-
-Step 5 of the auto-branching sequence (and the chore-branch flow below), run **before commit** on v2 projects where `sparkle-config.md` exists:
-
-```
-1. id_email=$(git config user.email)   # stable key; skip silently if unset
-2. Read the `team:` map from sparkle-config.md on the CURRENT branch
-   (the branch this command is writing to — picks up an entry you already
-   added earlier on this branch).
-3. If `team:` already has a key matching id_email → done, write nothing.
-4. Otherwise add `  <id_email>: <friendly name>`:
-     - friendly name default = first token of `git config user.name`
-     - if interactive, confirm/override the name with that default pre-filled;
-       if non-interactive (subagent / --yes), use the default without prompting
-   Include the edit in the command's existing commit (step 6). Never open a
-   separate PR or block the command on it.
-```
-
-Idempotent by construction: the map is keyed on email, so a re-add (e.g. from a different branch before yours merged) collides on the same key and dedupes on merge. The entry becomes visible to other devs' displays once the carrying PR merges to `metadata_branch` — eventually-consistent, which is fine for a roster.
-
-**If the PR CLI (`gh`) is missing or unauthenticated**: halt before step 7, leave the branch pushed, print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
+**If the PR CLI (`gh`) is missing or unauthenticated**: halt before step 6, leave the branch pushed, print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
 
 ---
 
@@ -115,7 +92,7 @@ Idempotent by construction: the map is keyed on email, so a re-add (e.g. from a 
 A single long-lived branch absorbs every admin operation (roadmap edits, version management, learning curation, etc.) so 20–50 admin PRs/week collapse into a handful:
 
 - **Append-only commits** — never rebase or force-push *commits already pushed to* the shared rolling branch. Each admin operation is a single commit with a clear message; the PR accumulates commits between merges.
-  - **Exception — your own un-pushed commits**: if your push is rejected non-fast-forward, `git pull --rebase origin chore/sparkle-admin` to replay *your local, not-yet-shared* commit(s) on top of the new tip, then re-push (auto-branching step 6). This is the sanctioned recovery: it leaves the shared, already-pushed history untouched and append-only. The prohibition is on rewriting *shared* history, not on rebasing commits only you hold.
+  - **Exception — your own un-pushed commits**: if your push is rejected non-fast-forward, `git pull --rebase origin chore/sparkle-admin` to replay *your local, not-yet-shared* commit(s) on top of the new tip, then re-push (auto-branching step 5). This is the sanctioned recovery: it leaves the shared, already-pushed history untouched and append-only. The prohibition is on rewriting *shared* history, not on rebasing commits only you hold.
 - **PR description auto-updates** with a running list of changes since branch creation:
   ```
   ## Changes
@@ -141,9 +118,9 @@ Spinning a worktree for a one-file admin edit is heavyweight. Chore operations (
 1. git stash push --include-untracked   (only if the working tree is dirty with NON-Sparkle changes;
                                          dirty Sparkle state already halted the command — invariant 7)
 2. git checkout <chore-branch>          (create off origin/<metadata_branch> if missing)
-3. write → self-register in team roster if missing → commit → push
+3. write → commit → push
 4. git checkout <previous branch>
 5. git stash pop                        (if stashed in 1)
 ```
 
-Worktrees are reserved for `feature/*` branches (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Operations for worktree mechanics and `worktree_root` layout).
+Worktrees are reserved for `feature/*` branches (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Operations for worktree mechanics and where the worktree root comes from).

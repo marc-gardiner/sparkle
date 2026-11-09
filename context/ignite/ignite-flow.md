@@ -25,21 +25,21 @@ Do this **using the Read and Write tools only — never bash** (so this step its
 1. **Read** `.claude/settings.local.json` if it exists (it may be absent on a fresh project).
 2. **Deep-merge the deny list + `defaultMode` handling** from `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys). This includes that section's `defaultMode` detection — ask it now, before the gather, not after.
 3. **Write** the merged result back with the Write tool.
-4. **Place the probe script for the gather**: **Read** `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` and **Write** it to `.agent-logs/sparkle-probe.sh` (the Write tool creates `.agent-logs/` if needed). Using Read+Write here avoids a `cp "${CLAUDE_PLUGIN_ROOT}/…"` bash call (the env-var expansion would otherwise force a prompt).
 
-This is the same deny-list + `defaultMode` write `§ Setup Session Logging Hooks (Optional)` would perform; doing it now is idempotent — that step's merge becomes a no-op here and only adds the `SessionEnd` hook. If the user set `defaultMode: auto` in item 2 above, the probe call in the next step (and the rest of the gather) runs prompt-free; if they declined, the gather prompts like any other command — an accepted cost of a choice the project already made, not something Sparkle should route around.
+The probe script is not copied anywhere. The gather runs it straight from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` (see `§ Discovery`). Do not write it into the project: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
 
-Not a git repository → still do steps 1–4 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
+This is the same deny-list + `defaultMode` write `permissions-setup.md` describes; it is that file's whole job now, since ignite writes no hook. If the user set `defaultMode: auto` in item 2 above, the probe call in the next step (and the rest of the gather) runs prompt-free; if they declined, the gather prompts like any other command — an accepted cost of a choice the project already made, not something Sparkle should route around.
+
+Not a git repository → still do steps 1–3 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
 
 ---
 
 ## Discovery (mandatory) — via the consolidated probe
 
-Run the discovery + environment gather as a **single call** to the probe placed in
-`§ Pre-Provision the Deny List` above:
+Run the discovery + environment gather as a **single call** to the plugin's probe, in place:
 
 ```
-bash .agent-logs/sparkle-probe.sh <metadata_branch>
+bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>
 ```
 
 This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
@@ -73,15 +73,14 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/standards.md` - Guiding principles, code organization, testing patterns, test execution
 - `.sparkle/architecture.md` - Component structure, system architecture, design/integration patterns
 - `.sparkle/technology.md` - Technology stack, external services, API, development commands
-- `.sparkle/tasks/` - Directory for per-task slug files (created empty — there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
-- `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (created empty)
-- `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (created empty)
+- `.sparkle/tasks/` - Per-task slug files (the folder appears when the first task is written; there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
+- `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
+- `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (each appears when its first file is written)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
-- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, E2E defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
-- `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (created empty; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
+- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:ignite e2e` adds them (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
+- `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
-- `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
-- `.claude/settings.local.json` - Hook configuration for session logging
+- `.claude/settings.local.json` - The deny list and, if the user says yes, `defaultMode: auto` (not committed). No session-logging scripts or hook are written: the plugin's own hook does that work
 
 **Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
@@ -114,7 +113,7 @@ Check if `.sparkle/` directory and core files exist.
 ├── standards.md      ← principles, code organization, testing patterns, test execution
 ├── architecture.md   ← component structure, system architecture, patterns, C4
 ├── technology.md     ← tech stack, external services, API, dev commands
-├── sparkle-config.md ← machine-config only (version, git keys, team roster, E2E defaults)
+├── sparkle-config.md ← machine-config only (version, git keys; E2E defaults only after `/sparkle:ignite e2e`)
 └── (other files as needed)
 ```
 
@@ -167,34 +166,22 @@ under `product.md`'s `## Project Foundation` section.
 > that later wrote to it arrived with no section vocabulary to conform to, which is how
 > structure gets bolted on ad hoc. Scaffold the shape; leave the content empty.
 
-**Create the v2 directory structure (no registry files):**
+**Create only the folders that hold something now (no registry files, no placeholder files):**
 
 ```bash
-mkdir -p .sparkle/tasks \
-         .sparkle/roadmap/versions \
-         .sparkle/design \
-         .sparkle/reflection \
-         .sparkle/completed \
-         .sparkle/.local \
-         .sparkle/agent-rules/_learned
-
-# git does not track empty directories — without a placeholder these dirs
-# never reach metadata_branch via the init PR, even though init reports them
-# as created. Add a .gitkeep to every tracked empty dir (NOT .local/, which
-# is gitignored) so the structure actually lands.
-touch .sparkle/tasks/.gitkeep \
-      .sparkle/roadmap/.gitkeep \
-      .sparkle/roadmap/versions/.gitkeep \
-      .sparkle/design/.gitkeep \
-      .sparkle/reflection/.gitkeep \
-      .sparkle/completed/.gitkeep \
-      .sparkle/agent-rules/.gitkeep \
-      .sparkle/agent-rules/_learned/.gitkeep
+mkdir -p .sparkle/.local
 ```
 
-(Remove each `.gitkeep` lazily once its directory has real tracked content, or leave it — it is inert.)
+Create no other `.sparkle/` folder here, and add no `.gitkeep` or other empty placeholder
+file. Git does not track an empty folder, so a folder made now would never reach
+`metadata_branch` anyway, and a placeholder file is noise in the init PR. Each canonical
+folder (`tasks/`, `roadmap/`, `roadmap/versions/`, `design/`, `reflection/`, `completed/`,
+`agent-rules/`, `agent-rules/_learned/`) is created by whatever first writes a file into it
+(`mkdir -p` before a shell write; the Write tool creates parents itself).
+`/sparkle:doctor` does not report an absent empty canonical folder
+(`context/sparkle-manifest.md § Drift Classification Rule`).
 
-`.sparkle/agent-rules/` starts empty. Init scaffolds no default rule file: a generic
+`.sparkle/agent-rules/` starts absent. Init scaffolds no default rule file: a generic
 coding-standards rule (naming, error handling, "parameterized queries") is instruction a
 current model already follows, and injected at `high` priority on `**/*` it is context cost on
 every dispatch for no behavior change. `agent-rules/` is the user's extension point;
@@ -218,15 +205,6 @@ This section is auto-managed by `/sparkle:ignite`. Do not edit manually.
 - **Sparkle Version**: [version from plugin.json]
 - **Initialized**: [today's date YYYY-MM-DD]
 - **Last Updated**: [today's date YYYY-MM-DD]
-
-## Team
-
-team:
-  # <git-email>: <friendly first name> — self-populating; see
-  # context/branch-routing.md § Team Roster. Do not collect the full team here.
-```
-
-Scaffold the `## Team` section **empty** (just the `team:` key and the comment, copied from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Team). Do **not** interview for team members at init — the roster is crowd-sourced and fills in as each contributor makes their first write (the initializer's own entry is added automatically when this init commit is self-registered per the branch-routing § Team Roster step).
 
 The `## Git & Branching (v2)` section is added in `§ Git Environment Detection` after git detection and the branching interview.
 
@@ -303,7 +281,10 @@ close_strategy: [push-and-pr or local-merge — from Determine Close Strategy ab
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
 
-`<repo-slug>` is the repository directory name, kebab-cased. These keys are read by every sparkle command for branch routing and protected-branch enforcement (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
+Write `worktree_root` exactly as shown, with the `<repo-slug>` placeholder left in: this file is shared, and
+`scripts/worktree-root.sh` fills the name in on each machine. Never write a filled-in or personal path here;
+a person who wants their worktrees elsewhere puts one path in the gitignored `.sparkle/.local/worktree_root`
+(`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Location). These keys are read by every sparkle command for branch routing and protected-branch enforcement (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
 
 Then, still within Git Environment Detection:
 
@@ -399,12 +380,9 @@ Sparkle Files Created/Updated:
 - .sparkle/standards.md
 - .sparkle/architecture.md
 - .sparkle/technology.md
-- .sparkle/tasks/            (empty — slug files land here)
-- .sparkle/roadmap/          (+ roadmap/versions/)
-- .sparkle/design/, reflection/, completed/
 - .sparkle/.local/           (gitignored advisory cache)
 - .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
-- .sparkle/agent-rules/       (empty — add rule files when a convention needs enforcing)
+- (tasks/, roadmap/, design/, reflection/, completed/ and agent-rules/ appear when first written to)
 
 Proceeding to configure session logging and CLAUDE.md...
 ```
@@ -420,11 +398,11 @@ only, not again in the final summary. With no language found, say nothing.
 
 ---
 
-### Setup Session Logging Hooks (Optional)
+### Session Logging Note
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/permissions-setup.md`
 
-This file contains the full session logging setup workflow: fresh install vs upgrade detection, script copying, `.claude/settings.local.json` hook and permissions configuration (with merge rules), and the default allow/deny pattern list.
+Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise) and holds the deny-list and `defaultMode` merge rules (already applied in `§ Pre-Provision the Deny List`).
 
 ---
 
@@ -434,272 +412,54 @@ This file contains the full session logging setup workflow: fresh install vs upg
 
 #### Why CLAUDE.md Matters
 
-The `CLAUDE.md` file is **critical** for proper Sparkle workflow operation:
+Claude Code reads `CLAUDE.md` at the start of every session. The Sparkle block in it is short on
+purpose (`templates/CLAUDE-template.md`, 25 lines at most): `/sparkle:go` is the starting point, the
+three rules for working with branches, and a pointer to where everything else lives. Without it a
+session does not know the project uses Sparkle.
 
-1. **Provides Project Context to Claude Code** - When Claude Code opens a project, it reads `CLAUDE.md` to understand how to work with the codebase
-2. **Documents Sparkle** - Explains where task tracking, context, and progress files are located
-3. **Defines the Workflow** - Scout splits work into tasks; each task's steps (which it keeps and which it drops) pick its commands
-4. **Establishes Standards** - 12-Factor App, Observability, API conventions
-5. **Configures Model Selection** - Documents which models to use for which operations
+#### Apply the Sparkle block
 
-**Without a properly configured CLAUDE.md:**
-- Claude Code won't know about the project's Sparkle setup
-- Workflows like `/sparkle:build` may not function correctly
-- Context files won't be loaded properly
-- Quality standards won't be enforced
+The template is one block, wrapped in `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`. Append it
+as it is: add no heading, no `# CLAUDE.md` title and no intro line of your own. The markers, not a
+heading, say whether Sparkle is already there.
 
----
-
-#### Check for Existing CLAUDE.md
+Run this with the Bash tool, so the user's own text is never retyped. It handles all three cases:
 
 ```bash
-ls CLAUDE.md 2>/dev/null
+T="${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md"
+if [ ! -f CLAUDE.md ]; then
+  cp "$T" CLAUDE.md                                   # no file: it holds just the block
+elif grep -q '^<!-- sparkle:begin -->$' CLAUDE.md && grep -q '^<!-- sparkle:end -->$' CLAUDE.md; then
+  # block present: replace exactly the lines from begin to end, in place
+  awk -v tpl="$T" '
+    /^<!-- sparkle:begin -->$/ && !done { while ((getline l < tpl) > 0) print l; skip = 1; done = 1; next }
+    skip && /^<!-- sparkle:end -->$/ { skip = 0; next }
+    !skip { print }
+  ' CLAUDE.md > CLAUDE.md.sparkle-new && mv CLAUDE.md.sparkle-new CLAUDE.md
+else
+  # no block: append it after the user's text, one blank line between
+  { cat CLAUDE.md; printf '\n'; cat "$T"; } > CLAUDE.md.sparkle-new && mv CLAUDE.md.sparkle-new CLAUDE.md
+fi
 ```
 
-**CASE A: No CLAUDE.md exists** → Proceed to `§ Fresh Install (No Existing CLAUDE.md)`
+Run again on a file that has the block, it changes only the block. A file with just one of the two
+markers counts as "no block": show it to the user and ask before appending a second copy.
 
-**CASE B: CLAUDE.md exists** → Proceed to `§ Merge with Existing CLAUDE.md`
-
----
-
-#### Fresh Install (No Existing CLAUDE.md)
-
-When no `CLAUDE.md` exists, copy the template from the plugin:
-
-```bash
-cp "${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md" ./CLAUDE.md
+**Output to user** (one line, naming which case ran):
 ```
-
-**Output to user:**
+CLAUDE.md: created | updated the Sparkle block in place | appended the Sparkle block
 ```
-CLAUDE.MD INSTALLED
-
-A new CLAUDE.md file has been created for this project with Sparkle
-configuration. This file tells Claude Code how to work with this codebase.
-
-Key sections included:
-- Sparkle (file locations, workflow)
-- Workflow (Scout, and the steps each task keeps)
-- Product Roadmap Management
-- Progressive Context Loading
-- Model Selection Strategy
-- Subagent Architecture
-
-Review and customize CLAUDE.md as needed for your project-specific requirements.
-```
-
-Proceed to `§ Verify CLAUDE.md Installation` (there is nothing to merge on a fresh install, so
-this skips `§ Merge with Existing CLAUDE.md` specifically — everything after Verify still runs).
-
----
-
-#### Merge with Existing CLAUDE.md
-
-When a `CLAUDE.md` already exists, we need to merge the Sparkle-specific sections without losing existing project documentation.
-
-**Analyze Existing CLAUDE.md**
-
-Read the existing `CLAUDE.md` and check for:
-1. Does it already contain a "## Sparkle" (or older "## Memory") section?
-2. Does it already contain Sparkle command references?
-3. What project-specific content exists that must be preserved?
-
-```bash
-# Check if already has Sparkle content
-grep -lE "^## (Sparkle|Memory)$" CLAUDE.md 2>/dev/null
-grep -l "sparkle-" CLAUDE.md 2>/dev/null
-```
-
-**If Sparkle content already exists:**
-```
-CLAUDE.MD ALREADY CONFIGURED
-
-Your CLAUDE.md already contains Sparkle configuration.
-No changes needed.
-
-To update to the latest template, you can:
-1. Run: /sparkle:ignite --force-claude-md
-2. Or manually merge from: ${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md
-```
-Proceed to `§ Verify CLAUDE.md Installation` (nothing to merge — the check above already
-confirmed Sparkle content is present; Verify runs its own, stricter section check).
-
-**If NO Sparkle content exists:**
-
-**Present Merge Options**
-
-```
-CLAUDE.MD UPDATE REQUIRED
-
-Your project has an existing CLAUDE.md file, but it doesn't contain
-the Sparkle configuration needed for workflow commands.
-
-Current CLAUDE.md contents:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-[Show first 30 lines of existing CLAUDE.md]
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-OPTIONS:
-
-  1. APPEND Sparkle configuration (Recommended)
-     Keep your existing content and add Sparkle sections at the end.
-     Your project-specific documentation is preserved.
-
-  2. PREPEND Sparkle configuration
-     Add Sparkle sections at the beginning, followed by your content.
-     Ensures Claude Code sees Sparkle config first.
-
-  3. REPLACE with Sparkle template
-     Replace entire CLAUDE.md with the Sparkle template.
-     ⚠️  Your existing content will be lost (backup created).
-
-  4. SKIP - I'll merge manually
-     Don't modify CLAUDE.md. You'll need to merge manually.
-     Template location: ${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md
-
-How would you like to proceed? [1/2/3/4]:
-```
-
-**If user selects 1 (Append):**
-
-Do this with the Read and Write tools — **never** a shell heredoc (a single-quoted `<< 'HEREDOC'` delimiter would write the literal text `${EXISTING}`/`${TEMPLATE}` into the file and destroy the merge; this also violates the plugin's own Tool Usage Rule):
-
-1. **Read** the existing `CLAUDE.md`.
-2. **Read** `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md`.
-3. **Write** `CLAUDE.md` with the existing content, then a separator, then the template:
-   ```
-   <existing CLAUDE.md content>
-
-   ---
-
-   # Sparkle Configuration
-   # (Added by /sparkle:ignite)
-
-   <CLAUDE-template.md content>
-   ```
-
-**Output:**
-```
-CLAUDE.MD UPDATED (Appended)
-
-Sparkle configuration has been appended to your CLAUDE.md.
-Your existing project documentation has been preserved.
-
-Structure:
-- [Your existing content]
-- ---
-- [Sparkle Configuration]
-
-Review the merged file to ensure it meets your needs.
-```
-
-**If user selects 2 (Prepend):**
-
-Same Read + Write approach as Append (never a shell heredoc), with the order reversed:
-
-1. **Read** the existing `CLAUDE.md`.
-2. **Read** `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md`.
-3. **Write** `CLAUDE.md` with the template, then a separator, then the existing content:
-   ```
-   <CLAUDE-template.md content>
-
-   ---
-
-   # Project-Specific Documentation
-   # (Original CLAUDE.md content follows)
-
-   <existing CLAUDE.md content>
-   ```
-
-**Output:**
-```
-CLAUDE.MD UPDATED (Prepended)
-
-Sparkle configuration has been added to the beginning of your CLAUDE.md.
-Your existing project documentation follows after a separator.
-
-Structure:
-- [Sparkle Configuration]
-- ---
-- [Your existing content]
-
-Review the merged file to ensure it meets your needs.
-```
-
-**If user selects 3 (Replace):**
-
-```bash
-# Create backup
-cp CLAUDE.md CLAUDE.md.backup.$(date +%Y%m%d_%H%M%S)
-
-# Copy template
-cp "${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md" ./CLAUDE.md
-```
-
-**Output:**
-```
-CLAUDE.MD REPLACED
-
-Your original CLAUDE.md has been backed up to:
-  CLAUDE.md.backup.[timestamp]
-
-The new CLAUDE.md contains the full Sparkle template.
-
-To restore your original content:
-  cp CLAUDE.md.backup.[timestamp] CLAUDE.md
-
-To merge your original content manually:
-  Review the backup file and add project-specific sections to the new CLAUDE.md.
-```
-
-**If user selects 4 (Skip):**
-
-```
-CLAUDE.MD NOT MODIFIED
-
-You'll need to manually merge the Sparkle configuration.
-
-Template location:
-  ${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md
-
-Copy the template contents into your CLAUDE.md, or append it to preserve
-your existing documentation.
-
-⚠️  Warning: Some Sparkle workflow commands may not function correctly
-    until CLAUDE.md contains the Sparkle configuration.
-```
-
----
 
 #### Verify CLAUDE.md Installation
 
-After installation or merge, verify the file contains required sections.
+Use the **Grep** tool (not Bash): search `CLAUDE.md` for `^<!-- sparkle:begin -->$` and for
+`^<!-- sparkle:end -->$`. Each must match exactly once. If either does not:
 
-**IMPORTANT**: Use the **Grep** tool (not Bash) for each check below:
-
-1. Grep for `^## Sparkle` (or the older `^## Memory`) in `CLAUDE.md`
-2. Grep for `### Workflow` (or the older `Complexity Levels`) in `CLAUDE.md`
-3. Grep for `sparkle:build` in `CLAUDE.md`
-4. Grep for `Progressive Context Loading` in `CLAUDE.md`
-
-All four Grep calls can run in parallel.
-
-**If any check fails:**
 ```
-⚠️  CLAUDE.MD VERIFICATION WARNING
+CLAUDE.MD VERIFICATION WARNING
 
-Some expected sections are missing from CLAUDE.md:
-[List missing sections]
-
-The Sparkle workflow may not function correctly.
-Consider re-running /sparkle:ignite or manually adding the missing sections.
-```
-
-**If all checks pass:**
-```
-✅ CLAUDE.MD VERIFIED
-
-All required Sparkle sections are present.
+The Sparkle block is missing or has a stray marker in CLAUDE.md.
+Re-run /sparkle:ignite, or add templates/CLAUDE-template.md by hand.
 ```
 
 ---
@@ -720,6 +480,37 @@ never a reading. Runs on every path, after the Sparkle files exist and before th
 setups below.
 
 ---
+
+### Story Complete Spec Gate Offer (Greenfield + Brownfield)
+
+Offer the opt-in spec gate (`CLAUDE.md` § Story Complete Spec Gate) when the project keeps a
+Story Complete universe. Find the universes folder:
+
+1. `nsm-context root` when `command -v nsm-context` succeeds. It prints the absolute path of the
+   universes folder on stdout and exits 1 (reason on stderr) when it cannot resolve one
+   ([Story Complete](https://github.com/marc-gardiner/story-complete): `nsm-context --help`). It prints a
+   path even when the folder does not exist yet, so use it only if that directory exists.
+2. Otherwise a `.story-complete.toml` at the repo root (its folder setting names the universes
+   folder), or a `universes/` folder at the repo root.
+
+Each subfolder of the universes folder is one universe. If there are none, say nothing and skip.
+Otherwise list them and ask which one to gate on, or none. On a pick, add a `## Story Complete`
+section to `.sparkle/sparkle-config.md` with `- **universe_path**: <repo-relative path>`
+(format: `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Story Complete), then
+confirm with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence`. Show its `spec:` line; on
+`ERROR` (for example `nsm-validate` is not installed) keep the key and print the line, since it
+names the fix. When nobody can be asked (a non-interactive run), write nothing and add one line to
+the summary naming the universes found and how to set the key by hand.
+
+### Known Failures (Greenfield + Brownfield)
+
+After `.sparkle/standards.md` is written, run its Full Suite command once. For each test that
+fails, run that test alone on the target branch (`pr_target`) in a throwaway worktree
+(`git worktree add --detach <path> origin/<pr_target>`). Where it fails there too, it is a known
+failure: ask whether to add a row to standards.md § Known Failures (test id, what fails, since
+when or which branch, why it is known). When nobody can be asked, add the row and say so in the
+summary. A test that fails only here is not a known failure: report it, do not list it. No Full
+Suite command, or nothing fails: skip.
 
 ### Optional E2E Setup (Greenfield + Brownfield)
 
@@ -868,7 +659,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not), and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -880,12 +671,16 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
    ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-6. Open a PR to `<metadata_branch>` via `gh`, title prefixed `[sparkle:ignite]`, following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
+6. Open a PR to `<metadata_branch>` via `gh`, title per `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (the project's own commit style, e.g. `chore(sparkle): initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
+   The body follows § 1.2 and two more rules, both written for this PR:
+   - **Name each agent-written document** (`pr-conventions.md` § 1.3). `Verification` gets one bullet for each of `.sparkle/product.md`, `standards.md`, `architecture.md` and `technology.md` that this PR adds: what the explorer agents built it from, and the 3-5 claims most worth a human checking (a count, a command, a version, a name). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves one out.
+   - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Launch Explorer Subagents (Brownfield Only)`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
+   Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh <body-file>` and publish that same file with `--body-file`.
 7. Print the PR URL, then switch back to the previous branch.
 
 **If the PR CLI is missing or unauthenticated**: halt before PR creation, leave the branch pushed, and print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
 
-**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the Sparkle files on the metadata branch. Tell the user to merge the `[sparkle:ignite]` PR before starting their first task.
+**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the Sparkle files on the metadata branch. Tell the user to merge the init PR before starting their first task.
 
 ---
 
@@ -915,20 +710,23 @@ Files created/updated:
     - design/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
     - sparkle-config.md      - Machine-config: version, git, team, E2E
-    - agent-rules/ + _learned/ - Rule files (empty) + continuous-learning dir
+    - agent-rules/ + _learned/ - appear when a rule is first written
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
     - sparkle:* PR labels    - Provisioned (6) [or: skipped — no PR CLI]
-    - Init PR: [URL]         - [sparkle:ignite] → <metadata_branch>
+    - Init PR: [URL]         - sparkle:ignite → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
   Session Logging:
-    - .agent-logs/           - Session logging scripts
-    - .claude/settings.local.json - Hook configuration
+    - off; nothing copied into the project. To switch it on: SPARKLE_SESSION_LOGS=1 and
+      CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=30000 under "env" in .claude/settings.local.json
+      (context/ignite/permissions-setup.md § Session logging)
+  Permissions:
+    - .claude/settings.local.json - Deny list [and defaultMode: auto, if you said yes]; not committed
 
 Next steps:
-  [If a PR was opened] Merge the [sparkle:ignite] PR first: [URL]
+  [If a PR was opened] Merge the init PR first: [URL]
 
   For any change — Scout splits it into session-sized tasks:
     /sparkle:task "<request>"

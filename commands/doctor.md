@@ -84,7 +84,9 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 - Requires a PR CLI (C4 vocabulary). Unavailable → ℹ INFO skip.
 - ```bash
-  gh pr list --state merged --search "sparkle" --limit 20 --json number,title,mergeCommit
+  # one call per label in pr-conventions.md § 2.5 (sparkle:feature, sparkle:chore-admin,
+  # sparkle:learning-consolidation, sparkle:ignite, sparkle:migration), merged together:
+  gh pr list --state merged --label <sparkle:label> --limit 20 --json number,title,mergeCommit
   ```
 - For each merged sparkle PR, verify the metadata branch contains its merge commit:
   ```bash
@@ -113,7 +115,7 @@ Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT
 - Classify every basename against the manifest using its **Drift Classification Rule** (case-fold based, general — never hard-code individual filenames). Severities:
   - **COLLISION** (two paths case-fold to the same canonical name, both content-bearing) → **RED**, fix: `/sparkle:doctor --normalize` (keeps canonical, archives the variant for manual merge).
   - **VARIANT** (single mis-cased file, e.g. `Product.md` → `product.md`) or **MISPLACED** → **YELLOW**, fix: `/sparkle:doctor --normalize`.
-  - **MISSING** required canonical file/dir → **YELLOW**, fix: `Run /sparkle:ignite (or restore <file>)`.
+  - **MISSING** required canonical file → **YELLOW**, fix: `Run /sparkle:ignite (or restore <file>)`. A canonical folder that is absent (or empty) is **not** MISSING: Sparkle creates each one when it first writes into it.
   - **STRAY** (unknown file) → **ℹ INFO**, advisory only — never flagged for deletion.
 - No drift → GREEN.
 
@@ -172,11 +174,10 @@ coincidence: the check below is real, not a placeholder that leaves the name amb
 - **CLAUDE.md weight.** Use Glob for the project's root `CLAUDE.md`. Absent → ℹ INFO skip
   (`no CLAUDE.md — run /sparkle:ignite`). Present: count lines (`wc -l`). CLAUDE.md loads on
   every turn of every session regardless of whether Sparkle is in use that session
-  (the same cost Phase 11 cut `templates/CLAUDE-template.md` from 631 to 93 lines to
-  address) — a project copy that has grown back past the shipped template's ~93-line
-  target is the same drift recurring locally.
-  - `> 280` lines (3× the shipped template) → YELLOW, fix: `CLAUDE.md is <N> lines
-    (shipped template target: ~93) — move project detail into .sparkle/standards.md or
+  (the same cost the shipped `templates/CLAUDE-template.md` is held to 25 lines or fewer
+  to limit) — a project CLAUDE.md that has grown past that is the same drift recurring locally.
+  - `> 280` lines → YELLOW, fix: `CLAUDE.md is <N> lines
+    (the Sparkle block alone is 25 lines or fewer) — move project detail into .sparkle/standards.md or
     .sparkle/architecture.md and keep CLAUDE.md to codebase-specific gotchas a competent
     reader would not already infer`.
   - `<= 280` lines → GREEN.

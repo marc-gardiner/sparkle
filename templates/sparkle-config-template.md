@@ -1,6 +1,6 @@
 # Project Configuration Template
 
-`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, E2E defaults, glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
+`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, E2E defaults (added by `/sparkle:ignite e2e`), glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
 
 > Component structure, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/standards.md` (see `context/sparkle-manifest.md`). Project foundation and product context live in `.sparkle/product.md`.
 
@@ -21,45 +21,13 @@ metadata_branch: main            # canonical branch for project state
 protected_branches: [main]       # sparkle never commits to these — all writes go via PR
 pr_target: main                  # sparkle PRs target this (normally = metadata_branch)
 close_strategy: push-and-pr
-worktree_root: ~/sparkle-wt/<repo-slug>/
+worktree_root: ~/sparkle-wt/<repo-slug>/   # shared default; a person overrides it in .sparkle/.local/worktree_root
 ```
 
 Defaults shown are for single-branch (solo) projects: `metadata_branch` is a protected branch
 and bookkeeping reaches it via PR. A team that promotes through a `dev` branch sets
 `metadata_branch: dev`, `protected_branches: [dev, main]` and `pr_target: dev`. The dev → main
 promotion is your team's release process; sparkle does not manage it.
-
-## Team
-
-Maps each contributor's git identity (email) to a friendly first name. Used for owner attribution and every human-facing display (`/sparkle:go` status, the context line, `@you`) so they read `Sarah is mid-build`, not a skewed git handle (see `context/discovery.md` § Owner Attribution).
-
-```yaml
-team:
-  # <git-email>: <friendly first name>
-  # Crowd-sourced and self-populating: every mutating command backfills the
-  # current author's entry (from `git config user.email`) before pushing, if
-  # it is missing — so the roster fills in as the team works, with no upfront
-  # roster collection at init. Keyed by email, so re-adds are idempotent.
-  # Safe to edit by hand (fix a name, add a teammate ahead of time).
-  sarah@example.com: Sarah
-```
-
-If the map is absent or has no entry for an author, displays fall back to the raw git author name (`%an`).
-
-## E2E
-
-Project-wide defaults for `/sparkle:verify`. Edit freely — these are read at the start of every E2E run. All keys are optional; omitted keys fall back to plugin defaults.
-
-- **default_sections**: happy,mobile         # Default for `/sparkle:verify` when --sections is not passed.
-                                              # Vocabulary: happy | mobile | negatives | errors | all
-                                              # Examples:
-                                              #   happy,mobile         (fastest signal — recommended for most teams)
-                                              #   happy,mobile,errors  (catch error-path regressions too)
-                                              #   all                  (full coverage; ~12-16 min)
-- **default_skip_ux_check**: false           # When true, treat --skip-ux-check as on by default
-- **default_environment**: dev                # Which `environments[*].name` from e2e-config.md to use
-- **artifact_git_policy**: ignore             # ignore | commit — controls whether run-scoped artifacts
-                                              # (screenshots, GIFs) are committed alongside the markdown report
 
 ## Story Complete
 

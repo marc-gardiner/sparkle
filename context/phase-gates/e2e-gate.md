@@ -111,7 +111,7 @@ each command loads only the gate its invocation runs.
      approved, and the fix lands as another commit on the branch.
 
 7. **No prod environment** (always)
-   - Read the resolved environment from `e2e-config.md` (per `default_environment` in `sparkle-config.md` E2E section, fallback to first env marked Default)
+   - Read the resolved environment from `e2e-config.md` (per `default_environment` in `sparkle-config.md`'s `## E2E` section; no such section or key means the first env marked Default)
    - If the environment row's `name` is `prod`:
      ```
      PHASE GATE FAILED: /sparkle:verify refuses to run against environments named 'prod'.

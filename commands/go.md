@@ -126,8 +126,8 @@ In-flight features:
   feature/fix-auth-null-pointer       @you     close             updated 12m ago  checks: passing
 
 Pending review:
-  [sparkle:feature] feature/payment-integration #234   awaiting review
-  [sparkle:chore-admin] chore/sparkle-admin #240        12 changes since last review
+  sparkle:feature     feature/payment-integration #234   awaiting review
+  sparkle:chore-admin chore/sparkle-admin #240           12 changes since last review
 
 Admin branch: merged & deleted — will recreate fresh off main on the next admin op
 
@@ -142,7 +142,7 @@ Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
 ```
 
 - **In-flight features**: from the discovery index — every `feature/*`/`task/*` branch (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution, roster name included); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
-- **Pending review**: open sparkle PRs via the provider CLI, e.g. `gh pr list --state open --search "[sparkle:" --json number,title,headRefName`. For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
+- **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
   - branch merged & deleted (no local/remote `chore/sparkle-admin`, its last PR merged) → `Admin branch: merged & deleted — will recreate fresh off <metadata_branch> on the next admin op`.
@@ -181,7 +181,7 @@ Print the worktree path for the slug so the user can jump there:
    cd <worktree-path>
    ```
    (Slash commands can't change your shell's directory — copy the line, or use the `bcd <slug>` shell helper documented in the README.)
-4. Branch exists but no worktree → offer to create one under `worktree_root` per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location.
+4. Branch exists but no worktree → offer to create one under the root `scripts/worktree-root.sh` gives, per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location.
 5. Nothing matches → list in-flight slugs from discovery.
 
 ---

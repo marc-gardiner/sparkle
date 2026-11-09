@@ -53,7 +53,7 @@ E2E phase gate) are stated there.
 - `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
 - `.sparkle/design/<slug>-*-user-journey.md` — primary journey location (design-user-journey-agent output)
 - `.sparkle/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
-- `.sparkle/sparkle-config.md` — `## E2E` section (default_sections, default_skip_ux_check, etc.)
+- `.sparkle/sparkle-config.md` — `## E2E` section (default_sections, default_skip_ux_check, etc.); optional, written by `/sparkle:ignite e2e`. No section means every key takes its fallback below, with no error
 - `.sparkle/e2e-config.md` — base URL, persona map, auth, isolation strategy
 - `.sparkle/ux-patterns.md` — UX consistency rules
 - `.sparkle/product.md` — personas, NFRs

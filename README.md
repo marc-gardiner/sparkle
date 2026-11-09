@@ -332,7 +332,7 @@ The `/sparkle:ignite` command will:
 - Discover your tech stack and architecture (for existing projects)
 - Create the `.sparkle/` directory with all tracking files
 - Propose a quality topology (`.sparkle/quality.md`) and a CI workflow, writing each only if you say yes
-- Commit them: directly on an unprotected branch, or through a `[sparkle:ignite]` PR on a protected one.
+- Commit them: directly on an unprotected branch, or through a `sparkle:ignite` PR on a protected one.
   **Merge that PR before your first task** — until then, other commands can't see the Sparkle files.
 
 ### First Task
@@ -517,7 +517,7 @@ The one verify job, and a required stage of every task. Lint, type, build and te
 
 **Severity rubric:** Blocker (acceptance failure / RBAC bypass / axe critical / native dialog) → FAIL; Major (UX violations / axe serious-or-moderate) → does not gate PASS; Minor (polish / axe minor). Every finding carries mandatory evidence (screenshot, console, network, DOM, or axe violation) — empty-evidence findings are dropped at the synthesizer.
 
-**Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`.
+**Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E` (added by `/sparkle:ignite e2e`; absent until then): `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`.
 
 **Setup:** run `/sparkle:ignite e2e` once per project to populate `.sparkle/e2e-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:ignite ux --scaffold` (or hand-edit) to set up `.sparkle/ux-patterns.md` for the UX-conformance pass.
 
@@ -720,7 +720,7 @@ your-project/
 
 ### Shell Helper: `bcd`
 
-Sparkle keeps feature worktrees under a centralized `worktree_root` (default `~/sparkle-wt/<repo-slug>/`). `/sparkle:go cd <slug>` prints the path, but a slash command can't change your shell's directory — add this helper to `~/.zshrc` / `~/.bashrc` to jump directly:
+Sparkle keeps feature worktrees under one directory per project (default `~/sparkle-wt/<repo-slug>/`; to put yours elsewhere, write one path in the gitignored `.sparkle/.local/worktree_root`). `/sparkle:go cd <slug>` prints the path, but a slash command can't change your shell's directory — add this helper to `~/.zshrc` / `~/.bashrc` to jump directly:
 
 ```bash
 # bcd <slug> — cd to the sparkle worktree for a feature slug
@@ -743,7 +743,7 @@ cd /path/to/sparkle
 git pull
 ```
 
-After updating, run `/sparkle:ignite` in your project to refresh Sparkle files, session logging scripts, and other project-level files. Every command except `/sparkle:ignite` and `/sparkle:doctor` stops when your project's Sparkle files are from an older major version (minor and patch differences, and pre-release stamps, never stop a command); ignite detects outdated scripts by comparing schema versions and upgrades them automatically.
+After updating, run `/sparkle:ignite` in your project to refresh Sparkle files and other project-level files. Every command except `/sparkle:ignite` and `/sparkle:doctor` stops when your project's Sparkle files are from an older major version (minor and patch differences, and pre-release stamps, never stop a command); the session-logging scripts stay in the plugin and update with it.
 
 ---
 
@@ -825,8 +825,7 @@ not restated per command.
 3. Reference context files with: `Read: ${CLAUDE_PLUGIN_ROOT}/context/[file].md`
 4. Do not add a status field or a position record for it: where a task is comes from
    git (`scripts/scout-ready.sh`).
-5. Add its row to the Commands tables in `CLAUDE.md`, this README and
-   `templates/CLAUDE-template.md`, with Purpose equal to its `description:`
+5. Add its row to the Commands tables in `CLAUDE.md` and this README, with Purpose equal to its `description:`
    (`scripts/command-table-check.sh` fails otherwise).
 
 ### Adding Context Files
@@ -902,7 +901,7 @@ Templates in `templates/` are used by `/sparkle:ignite`:
 
 | Template | Purpose |
 |----------|---------|
-| `CLAUDE-template.md` | Main guidance for projects using the plugin |
+| `CLAUDE-template.md` | The short block (25 lines or fewer) `/sparkle:ignite` adds to a project's `CLAUDE.md` |
 | `task-template.md` | Per-task file structure (plan + live execution state) |
 | `product-template.md` | Product & project context |
 | `quality-template.md` | The shape of `.sparkle/quality.md`, the project's quality topology |
