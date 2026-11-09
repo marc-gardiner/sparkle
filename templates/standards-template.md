@@ -154,6 +154,18 @@ phase's own diff without any of this. Record the setup here once a sweep has run
 [Your command, e.g., mutmut run, npx stryker run, cargo mutants]
 ```
 
+## Known Failures
+
+Tests that already fail on the target branch, so a failing run is not read as news. Leave the
+table empty when there are none. `/sparkle:ignite` offers to add a row when a test fails on the
+target branch too; the build verifier reads this section and reports a listed failure as
+`known`, not new. A test not listed here that fails is still a failure. When a listed test
+passes again, the verifier says so: delete its row.
+
+| Test id | What fails | Since / branch | Why it is known |
+|---------|-----------|----------------|-----------------|
+| | | | |
+
 ---
 
 ## Notes
