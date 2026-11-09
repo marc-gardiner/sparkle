@@ -1,0 +1,19 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of benchmark/agent-evals/c4_verifier_eval.py's grader and runner (ROADMAP.md Phase 68): each makes one check pass a wrong output.
+no-report-passes	benchmark/agent-evals/c4_verifier_eval.py	        results.append(("report:exists", False, f"{REPORT_PATH} was not written"))	        results.append(("report:exists", True, ""))	py:tests/python/test_c4_verifier_eval.py no_report_fails
+summary-counts-unchecked	benchmark/agent-evals/c4_verifier_eval.py	        passed = counts == EXPECTED_COUNTS	        passed = True	py:tests/python/test_c4_verifier_eval.py wrong_report_fails
+tables-unchecked	benchmark/agent-evals/c4_verifier_eval.py	            passed = actual == expected	            passed = True	py:tests/python/test_c4_verifier_eval.py wrong_report_fails
+excluded-dir-unchecked	benchmark/agent-evals/c4_verifier_eval.py	        passed = EXCLUDED_DIR not in missing_text	        passed = True	py:tests/python/test_c4_verifier_eval.py wrong_report_fails
+drifted-expected-wrong	benchmark/agent-evals/c4_verifier_eval.py	EXPECTED_DRIFTED: set = set()	EXPECTED_DRIFTED: set = {"src/orders"}	py:tests/python/test_c4_verifier_eval.py correct_report
+edits-unchecked	benchmark/agent-evals/c4_verifier_eval.py	    passed = not changed	    passed = True	py:tests/python/test_c4_verifier_eval.py fails_read_only
+extra-files-unchecked	benchmark/agent-evals/c4_verifier_eval.py	    passed = added in ([], [REPORT_PATH])	    passed = True	py:tests/python/test_c4_verifier_eval.py fails_read_only
+status-value-unchecked	benchmark/agent-evals/c4_verifier_eval.py	        results.append(("status:value", got == EXPECTED_STATUS,	        results.append(("status:value", True,	py:tests/python/test_c4_verifier_eval.py wrong_status_line
+status-counts-unchecked	benchmark/agent-evals/c4_verifier_eval.py	        passed = got == EXPECTED_COUNTS	        passed = True	py:tests/python/test_c4_verifier_eval.py wrong_status_line
+recommendation-unchecked	benchmark/agent-evals/c4_verifier_eval.py	        passed = EXPECTED_RECOMMENDATION in result_text	        passed = True	py:tests/python/test_c4_verifier_eval.py wrong_status_line
+output-path-unchecked	benchmark/agent-evals/c4_verifier_eval.py	        passed = re.search(rf"^Output:\s*{re.escape(REPORT_PATH)}\s*$", result_text, re.MULTILINE) is not None	        passed = True	py:tests/python/test_c4_verifier_eval.py wrong_status_line
+recommendation-text-drifted	benchmark/agent-evals/c4_verifier_eval.py	EXPECTED_RECOMMENDATION = "Run `/sparkle:c4` to fill missing coverage."	EXPECTED_RECOMMENDATION = "Run `/sparkle:c4` to fill the gaps."	py:tests/python/test_c4_verifier_eval.py expected_recommendation_is_the_agents_rule
+rerun-error-ignored	benchmark/agent-evals/c4_verifier_eval.py	    if rerun.get("is_error"):	    if False:	py:tests/python/test_c4_verifier_eval.py rerun_errored
+rerun-report-unchecked	benchmark/agent-evals/c4_verifier_eval.py	        stable = not again	        stable = True	py:tests/python/test_c4_verifier_eval.py rerun_report_is_wrong
+child-env-inherited	benchmark/agent-evals/c4_verifier_eval.py	env=bh._clean_subprocess_env())	env=None)	py:tests/python/test_c4_verifier_eval.py inherit_the_host
+agent-file-not-sent	benchmark/agent-evals/c4_verifier_eval.py	["--append-system-prompt", AGENT_FILE.read_text(encoding="utf-8")]	["--append-system-prompt", ""]	py:tests/python/test_c4_verifier_eval.py agent_file_as_the_system_prompt
+mode-not-requested	benchmark/agent-evals/c4_verifier_eval.py	- Mode: coverage	- Mode: full	py:tests/python/test_c4_verifier_eval.py asks_for_coverage_mode
+label-unchecked	benchmark/agent-evals/c4_verifier_eval.py	    dest = bh.safe_run_dir(SCRATCH_ROOT, label)	    dest = SCRATCH_ROOT / label	py:tests/python/test_c4_verifier_eval.py refuses_a_label_outside
