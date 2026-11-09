@@ -1,0 +1,168 @@
+{
+  "metrics_schema": 2,
+  "label": "baseline-19.28.0-b",
+  "rates_verified": true,
+  "phases": [
+    {
+      "phase": "task",
+      "start": "2026-11-09T19:37:08.885107+00:00",
+      "end": "2026-11-09T19:48:49.208383+00:00",
+      "status_marker": null,
+      "is_error": false
+    },
+    {
+      "phase": "verify",
+      "start": "2026-11-09T19:48:49.208887+00:00",
+      "end": "2026-11-09T19:50:30.281106+00:00",
+      "status_marker": null,
+      "is_error": false
+    },
+    {
+      "phase": "close",
+      "start": "2026-11-09T19:50:30.281106+00:00",
+      "end": "2026-11-09T19:55:15.610884+00:00",
+      "status_marker": null,
+      "is_error": false
+    }
+  ],
+  "main_loop": {
+    "turns": 65,
+    "input": 130,
+    "cache_read": 11859049,
+    "cache_creation": 241460,
+    "output": 50278
+  },
+  "subagents_aggregate": {
+    "turns": 23,
+    "input": 46,
+    "cache_read": 1208605,
+    "cache_creation": 348704,
+    "output": 17592
+  },
+  "by_model": {
+    "claude-opus-5-5": {
+      "turns": 77,
+      "input": 154,
+      "cache_read": 12538857,
+      "cache_creation": 375502,
+      "output": 59155
+    },
+    "claude-haiku-5-5": {
+      "turns": 5,
+      "input": 10,
+      "cache_read": 248032,
+      "cache_creation": 64113,
+      "output": 4242
+    },
+    "claude-sonnet-5-5": {
+      "turns": 6,
+      "input": 12,
+      "cache_read": 280765,
+      "cache_creation": 150549,
+      "output": 4473
+    }
+  },
+  "subagent_dispatches": {
+    "sparkle:scout-agent": 1,
+    "sparkle:build-tdd-agent": 1,
+    "sparkle:build-verifier-agent": 1,
+    "sparkle:build-standards-agent": 1,
+    "sparkle:build-adversarial-verifier-agent": 1
+  },
+  "dispatches_not_run": 0,
+  "parent_model": "claude-opus-5-5",
+  "peak_context": {
+    "main_loop": 255854,
+    "subagent_max": 80783
+  },
+  "subagents": [
+    {
+      "agent_type": "sparkle:build-verifier-agent",
+      "description": "Integration verify for shout flag",
+      "tool_use_id": "toolu_01NL38GNkGdrsL3o7dxGMpW9",
+      "model": "claude-haiku-5-5",
+      "turns": 5,
+      "input": 10,
+      "cache_read": 248032,
+      "cache_creation": 64113,
+      "output": 4242,
+      "cold_start_tokens": 59141,
+      "peak_context": 64115,
+      "result_tokens": 1009,
+      "cost_usd": 0.0174,
+      "delegation_margin_usd": 0.0189
+    },
+    {
+      "agent_type": "sparkle:build-tdd-agent",
+      "description": "TDD (tests + implementation) for shout flag",
+      "tool_use_id": "toolu_01BDpRvqzESfhFjU4ARfgKGc",
+      "model": "claude-sonnet-5-5",
+      "turns": 4,
+      "input": 8,
+      "cache_read": 202433,
+      "cache_creation": 69768,
+      "output": 2460,
+      "cold_start_tokens": 66024,
+      "peak_context": 69770,
+      "result_tokens": 750,
+      "cost_usd": 0.3239,
+      "delegation_margin_usd": -0.2551
+    },
+    {
+      "agent_type": "sparkle:build-adversarial-verifier-agent",
+      "description": "Adversarial verify hello-world-greeting-arg phase 1",
+      "tool_use_id": "toolu_01W3hS7uWAwS9fFNo1hWttMV",
+      "model": "claude-opus-5-5",
+      "turns": 9,
+      "input": 18,
+      "cache_read": 565633,
+      "cache_creation": 75435,
+      "output": 7656,
+      "cold_start_tokens": 61463,
+      "peak_context": 75437,
+      "result_tokens": 1177,
+      "cost_usd": 0.8698,
+      "delegation_margin_usd": -0.5011
+    },
+    {
+      "agent_type": "sparkle:build-standards-agent",
+      "description": "Standards check",
+      "tool_use_id": "toolu_018BHj3PP9L3RPsVT3Y5evA9",
+      "model": "claude-sonnet-5-5",
+      "turns": 2,
+      "input": 4,
+      "cache_read": 78332,
+      "cache_creation": 80781,
+      "output": 2013,
+      "cold_start_tokens": 78332,
+      "peak_context": 80783,
+      "result_tokens": 1784,
+      "cost_usd": 0.3511,
+      "delegation_margin_usd": -0.3178
+    },
+    {
+      "agent_type": "sparkle:scout-agent",
+      "description": "Scout hello-world-greeting-arg",
+      "tool_use_id": "toolu_01KVqWkqNJrHN7dY1bjMTVTM",
+      "model": "claude-opus-5-5",
+      "turns": 3,
+      "input": 6,
+      "cache_read": 114175,
+      "cache_creation": 58607,
+      "output": 1221,
+      "cold_start_tokens": 56526,
+      "peak_context": 58609,
+      "result_tokens": 854,
+      "cost_usd": 0.5161,
+      "delegation_margin_usd": -0.459
+    }
+  ],
+  "delegation_margin_basis": "estimate, writes only: assumes the parent would have taken in the same work tokens inline; ignores cache reads and output",
+  "totals": {
+    "turns": 88,
+    "sub_agent_dispatch_count": 5,
+    "cost_usd": 7.388,
+    "cost_per_turn_usd": 0.084
+  },
+  "grounding_ratio": null
+}

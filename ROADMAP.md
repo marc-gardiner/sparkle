@@ -57,65 +57,62 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | | **Sparkle's own quality** | |
 | 1 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
 | 2 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
-| 3 | 94 — Sparkle's own docs and agent files | Docs match disk. The 2026-11-03 docs review is its first sweep. |
+| 3 | 94 — Sparkle's own docs and agent files | Name and version-stamp checks shipped (19.23.0). Left: leftovers in shipped files, shrinking the Story Complete guide, an `agnix` spike. |
 | | **Less surface in target projects** | |
 | 4 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
-| 5 | 88 — Learned rules become checks | A rule that can be a check becomes one, and the prose retires. |
+| 5 | 88 — Learned rules become checks | The `kind` field and the reflection route shipped (19.22.0). The check proposal, its proof and retiring the prose rule are left. |
 | | **Quality in target projects** | |
-| 6 | 87 — The quality programme (+ 63, 64, 90, 92, 98) | Five waves of PR-sized items, with a kick-off prompt per wave. Run Phase 15 at the checkpoint after Wave 2. |
+| 6 | 87 — The quality programme (+ 63, 64, 90, 92, 98) | Every wave has shipped (Wave 4 by 19.28.0) except three items, all waiting: model-cost-drift on a real eval run (Phase 15), documentation accuracy on Phases 82 and 91, and the attestation record (parked). |
 | 7 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
 | 8 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
 | 9 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
 | | **First real use** | |
-| 10 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. Likely Chronium, with 18a's gate. |
-| 11 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
+| 10 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. The run is on Story Complete (Marc, 2026-11-09), with 18a's gate. |
+| 11 | 105 — The cost of a run | Scout's estimate counts the workflow, a cost beside each step, and the main session's cost. From the Hello World baseline; re-check on 15's run. |
+| 12 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
 | | **Then** | |
-| 12 | 23 — Behavioural prompt edits | Four small edits for current models. |
-| 13 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
+| 13 | 23 — Behavioural prompt edits | Four small edits for current models. |
+| 14 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
 | 14 | 12 — Permission posture | One re-check of the entries called already aligned. |
 | 15 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
 | 16 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
 | 17 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
-| 18 | 22 — Outcome-based evidence | Gates grounded in outcomes, not self-report. Needs run history from 15. |
+| 18 | 22 — Outcome-based evidence | Git outcome check (19.24.0) and the learned-rules write gate shipped. Left: rank rules on outcomes and the observability loop; both need Phase 15. |
 | 19 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
 | 20 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
 | 21 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
 | 22 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
 | 23 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
 | 24 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 87's Wave 1a. |
-| 25 | 91 — API design conformance | A spec linter and spec-versus-code drift for API projects. |
+| 25 | 91 — API design conformance | The linter and breaking-change check shipped (19.23.0). Left: spec-versus-code drift for code-first projects. |
 | 26 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
 | 27 | 50 — Test seam | A declared, human-confirmed test boundary. |
 | 28 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
 | 29 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
 | 30 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
-| 31 | 56 — Context selection for review | The build session, not the agent, picks what the standards agent loads. |
+| 31 | 56 — Context selection for review | 56a and 56b shipped (19.25.0): a script picks the lenses and rules. Left: resolve the rest upstream, and record the rules a phase was handed. |
 | 32 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
 | 33 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
-| 34 | 93 — After the PR | A failing CI check shows in the plan view, with a capped repair. |
-| 35 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
-| 36 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
-| 37 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
-| 38 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
-| 39 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
+| 34 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
+| 35 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
+| 36 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
+| 37 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
+| 38 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
 | | **New commands and new surface: last, until real use asks for them** | |
-| 40 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
-| 41 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
-| 42 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
-| 43 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
-| 44 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
-| 45 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
-| 46 | 71 — The Learner Loop | A learning track for the human, and a new command. |
-| 47 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
-| 48 | 46 — Grilling | A shared interview primitive for brainstorm. |
-| 49 | 37 — GitHub Issues integration | One-way, opt-in. |
-| 50 | 31 — Reversibility decay | A note convention and one doctor check. |
-| 51 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
-| 52 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
-| 53 | 51 — Leading words registry | Documents only the terms 65 kept. |
-| 54 | 104 — Windows in CI | Not a problem yet (Marc, 2026-11-03). Moved out of 54. |
-| | **The last step** | |
-| 55 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
+| 39 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
+| 40 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
+| 41 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
+| 42 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
+| 43 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
+| 44 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
+| 45 | 71 — The Learner Loop | A learning track for the human, and a new command. |
+| 46 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
+| 47 | 46 — Grilling | A shared interview primitive for brainstorm. |
+| 48 | 37 — GitHub Issues integration | One-way, opt-in. |
+| 49 | 31 — Reversibility decay | A note convention and one doctor check. |
+| 50 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
+| 51 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
+| 52 | 51 — Leading words registry | Documents only the terms 65 kept. |
 
 ---
 
@@ -409,14 +406,15 @@ That question is why the component existed, and it is the thing that got rebuilt
 The audit can only inspect. Everything above is a hypothesis until Sparkle runs.
 
 - [ ] Install into one real project and complete a full task lifecycle. Nothing has ever run it; every confidence in this repo is design confidence.
+      **The project is Story Complete** (`marc-gardiner/story-complete`, Marc, 2026-11-09), not Chronium.
 - [ ] Capture telemetry from that run (`templates/claude_telemetry.py` already appends per-session token/turn/latency records) and use it as the baseline for Phase 11's cache measurement and Phase 27's roster audit.
 - [ ] Re-run this audit after the first real run. Prompts are per-model artifacts; each new model release is the trigger to run it again.
 - [ ] **Use the Story Complete gate (Phase 18a) on this run.** Moved from Phase 18, 2026-11-03.
-      If the run is on Chronium, run `/sparkle:ignite` on Chronium with
-      `universe_path: universe/chronium` and build with it. Story Complete's only release tag,
-      `v0.2.0`, predates its BUG-A03 fix, so a machine installed per its `docs/SETUP.md` reports
-      PASS over an empty universe — `spec-gate.sh` refuses that itself, but the install should
-      move to a tag that carries the fix once one exists.
+      Run `/sparkle:ignite` on Story Complete with `universe_path: universes/story-complete`, its
+      self-model universe, and build with it. Story Complete's newest release tag, `v0.2.0`,
+      predates its BUG-A03 fix, so a machine installed per its `docs/SETUP.md` reports PASS over an
+      empty universe. `spec-gate.sh` refuses that itself. On this run `nsm-validate` should come
+      from the Story Complete checkout being worked on, which carries the fix, not from the tag.
 
 ### Merged from Phase 17 — Telemetry: find out which agents and context files ever fire
 
@@ -448,7 +446,7 @@ own `WARN`, and later Continuity's warn-only rules, fold into PASS; when Phase 7
 both to it. And on `/sparkle:task`'s no-spec path the spec check is an instruction the model is told
 to run, not a guarantee: a commit hook and stronger wording were both declined, because Continuity
 is what protects a project from spec drift. Until 18b lands, do not describe that path as enforced.
-The Chronium run of 18a moved to Phase 15 (2026-11-03).
+The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Complete (2026-11-09).
 
 - [ ] **18b: the Continuity check.** Blocked on Story Complete's BUG-A01 (Continuity reports
       `pass` over outcomes it never judged; ruled 2026-09-24, not yet built) and Priority 9 (the
@@ -468,6 +466,11 @@ The Chronium run of 18a moved to Phase 15 (2026-11-03).
       exits 1 — `nsm-validate`'s code for "the spec has a problem". `spec-gate.sh` reads a
       traceback as `ERROR`, whatever the code, so Sparkle is safe; the validator should report
       the bad id as a Pass 1 issue instead of crashing.
+- [ ] **`/sparkle:ignite` should ask for `universe_path`.** Found while planning Phase 15
+      (2026-11-09): ignite never asks for it. It is only a blank key in the config template, so a
+      Story Complete project has to type it into `.sparkle/sparkle-config.md` by hand before the
+      gate does anything. When ignite finds a `universes/<name>/` or `universe/<name>/` tree of
+      node files, it should offer that path, and `spec-gate.sh --presence` should run once on it.
 
 ---
 
@@ -612,10 +615,10 @@ The cheapest reality is what the system already generates and discards. Ranked:
 
 | | Source | Cost | Why |
 |---|---|---|---|
-| 1 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
-| 2 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.24.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
-| 3 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
-| 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
+| 2 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
+| 3 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.24.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
+| 4 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
+| 5 | **Production telemetry** | real work | Needs a query path and a timing fix |
 
 - [ ] **Close the observability loop.** The task file already carries the Observable Location. Something must come back *later* and check whether the expected signal appeared — `/sparkle:reflect` runs before merge and deploy, so production data does not exist yet. This needs a deferred check (`/sparkle:outcome <slug>` or a scheduled sweep), not a tweak to reflect.
 - [ ] **Make the ratio visible.** Each gate records an `evidence:` class alongside its verdict; `/sparkle:doctor` reports the run's grounding ratio; a task completing with zero grounded gates outside the test loop is flagged. A metric only changes behaviour when it is shown.
@@ -1694,9 +1697,10 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
       names and shipping `archaeology` would contradict that in the same release); whether
       `UNKNOWN` counts as success (it must, and no later metric may reward verdict density);
       write-back scope; and the cost bound.
-- [ ] **Code-annotation write-back stays deferred behind Phase 39 (citation staleness).** An
-      annotation pointing from a code site at a finding is a citation like any other, and drifts
-      like one.
+- [ ] **Code-annotation write-back names the finding, never a line.** An annotation pointing from
+      a code site at a finding, or from a finding at a code site, is a citation like any other: it
+      names the file plus the function, heading or section, the rule `scripts/line-cite-check.sh`
+      holds lasting docs to (Phase 82, 2026-11-09).
 
 ---
 
@@ -1886,6 +1890,67 @@ Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23*
 nine code-review smells) — sequence loosely after both, same file, redesign risk. Loosely
 aligned with **Phase 22 / Phase 55**'s grounding thesis (a more grounded selection stage),
 but not dependent on them.
+
+---
+
+## Phase 105 — The cost of a run: what the Hello World baseline showed
+
+The 19.28.0 baseline (`benchmark/baselines/hello-world-19.28.0.json`, run b, 2026-11-09) cost
+$7.39 for a ten-line `--shout` flag. The agent that wrote the code, the TDD agent, cost $0.32. The
+main session cost $5.31: on Opus, it re-read a context that grew from 95k to 255k tokens across 65
+turns (11.9M cache-read tokens, $2.37), wrote 241k tokens to the cache ($1.93) and wrote 50k
+tokens of output ($1.01). The other agents cost $1.76: adversarial (Opus) $0.87, Scout (Opus)
+$0.52, standards $0.35, verifier $0.02. Each agent's first call carried 56k to 78k tokens before
+any work; Scout's prompt was 107 tokens. Analysis from the run's transcripts (Marc, 2026-11-09).
+A Hello World task is the worst case: the process costs about the same whatever the change, so
+re-measure on the Phase 15 run before acting on a number.
+
+**Scout's plan**
+
+- [ ] **Scout's estimate counts the workflow, not only the work.** Scout estimated 40,000 tokens
+      and the session peaked at 255,000 (the close-out's "peak context 6.09x the estimate"),
+      because `est_context_tokens` sizes the files a task touches plus room to reason, while the
+      real context is mostly fixed: the session's start, Sparkle's step guides, each agent's
+      result and the lens text. Make the estimate a measured overhead for each step the task
+      keeps, plus the work. Until then the budget gate (G8) checks the wrong number, and the
+      "long session" signal (over 200k, which raises effort) cannot fire for a small task that
+      still passes 200k. `scout-misses.sh` alone will not fix this: every task misses by the same
+      fixed amount, so the miss says nothing about the task. Take the overheads from the
+      benchmark and check them against the Phase 15 run.
+- [ ] **Each step in Scout's approval table shows what it is expected to cost.** Scout kept all
+      four quality steps for a three-file flag; the standards and adversarial agents cost about
+      $1.20, plus roughly $1 more in the main session (reading the step guides, re-typing the
+      lens text). Show an estimated cost beside each kept step, from the same measured overheads,
+      so the human sees the price of each. Scout still proposes and the human still decides;
+      dropping a quality step keeps its own marked row and needs the human's yes, so no check is
+      weakened.
+
+**The main session and the agents**
+
+- [ ] **The benchmark runs on Sonnet as well as Opus.** `benchmark/config.json` pins the main
+      session to Opus, which costs twice what Sonnet does for every kind of token. On Sonnet the
+      main session would cost about $2.65 less. Record a Sonnet baseline beside the Opus one, so
+      the number a user will see is measured, and say in `benchmark/README.md` which model a
+      baseline used.
+- [ ] **The benchmark is isolated from the machine it runs on, and the agents' starting size is
+      measured.** `--settings` adds to the user's settings rather than replacing them, so a run
+      carries the user's global `CLAUDE.md`, memory, installed skills and plugins. Run with a clean
+      config folder and record how much of the ~55k each agent starts with is Claude Code's own,
+      how much is Sparkle's and how much was the machine's. Writing that start to the cache is
+      about $0.45 per Opus agent, nearly all of Scout's $0.52.
+- [ ] **Scout and the adversarial agent can run on Sonnet for a small task.** Both are set to Opus
+      in their own files whatever the task; together they cost $1.39 here. Let Scout's numbers
+      pick their model the way `context/model-map.md` picks the TDD agent's, with Opus kept for a
+      design question or two risk signals.
+- [ ] **The lenses reach the standards agent without the model re-typing them.**
+      `quality-lenses.sh --inject` printed the lens and rule text (10.7k tokens) and the main
+      session copied it into the agent's prompt as output: one turn of 17k output tokens, about
+      $0.80 with the context it adds to later turns. The copy is what lets commit-guard C7 prove
+      every lens was sent, so a fix must keep that proof (a design question first, not a quick fix).
+- [ ] **Verify and close do not carry the task step's context.** Task, verify and close ran in one
+      session, so verify and close re-read everything the task step had loaded (about $0.70 here),
+      and about 15 turns went to reading Sparkle's own step guides partway through. Measure the
+      cost of starting each command fresh against the cost of re-loading what it needs.
 
 ---
 
@@ -2150,11 +2215,16 @@ substitute for the real dispatch, which is still open below.
       code doc, an unmapped component, and a marker-repair/marker-error path, none of which
       this fixture exercises yet.
 - [ ] **Build the same pattern for the rest of the "pure mechanical" roster**, in the order
-      `benchmark/agent-evals/README.md` lays out: `c4-annotator` next (same block-substitution
-      shape as `c4-backlink`), then `c4-verifier` (a drift-detection check rather than a block
-      diff), then the two aggregators and `build-documentation-agent`. Deliberately one fixture
-      + `EXPECTED_*` dict + `grade()` per agent, not a shared abstraction yet — generalize once
-      there are enough of them that the duplication actually hurts.
+      `benchmark/agent-evals/README.md` lays out: the two aggregators next (`c4-entity-aggregator`,
+      `c4-glossary-aggregator`), then `build-documentation-agent`, then `e2e-spec-writer`.
+      Deliberately one fixture + `EXPECTED_*` dict + `grade()` per agent, not a shared abstraction
+      yet — generalize once there are enough of them that the duplication actually hurts (three
+      exist now, each with its own copy of the stage, dispatch and re-run code; the README names
+      it as the thing to watch). Also open: `c4_verifier_eval.py` covers `coverage` mode only —
+      `drift` needs a fixture whose hash does not depend on file times (or a git repo inside it),
+      and the `iac`, `entities`, `lifecycle` and `glossary` passes each need their own fixture.
+      `c4_annotator_eval.py` and `c4_verifier_eval.py` are built and tested offline
+      (`tests/python/`), and, like the backlink one, not yet run against a live model.
 - [ ] **Decide whether a green run of these ever gates anything** (a PR check, a release
       checklist item) or stays a manually-run trust-building tool indefinitely. Not decided
       here — needs Phase 14's own cost/quota questions answered first, and this initiative is
@@ -3126,7 +3196,7 @@ their pieces and does not restate them.
 
 | Neighbour | Owns | Boundary |
 |---|---|---|
-| Phase 39 | Whether a cited line has *drifted* since it was written (git-date proxy) | This phase checks the anchor *exists and is in range* at the moment an agent emits it. Reuse Phase 39's `file:N` token grammar; do not define a second one. |
+| Phase 39 (merged below) | Keeping line numbers out of lasting docs (`scripts/line-cite-check.sh`) | A line number is fine only in short-lived output read at once, such as a review finding; this phase checks those anchors *exist and are in range* at the moment an agent emits them. Reuse the `path:N` grammar, `scripts/lib/citations.awk`; do not define a second one. |
 | Phase 56 | Who selects the reviewer's context | Untouched. See the correction item below. |
 | Phase 22 | `evidence_count` as a self-report | Untouched. A learned rule pointing at a real reflection proves the reflection exists, not that the lesson is right, so it is not built here. |
 | Phase 77 | The verifier quoting the test runner's own summary line | Untouched. |
@@ -3159,8 +3229,6 @@ their pieces and does not restate them.
 - [ ] `--c4-code` is also the grader Phase 68 lacks for `c4-code`, the Haiku agent with the
       most exposure to invented identifiers. Add it there once both exist.
 - [ ] Ship: `reference-guard.sh`, `bash tests/run.sh`, changelog, minor bump.
-- [ ] Sequencing: build the citation-staleness part (merged from Phase 39, below) first, for the
-      shared token grammar.
 
 **Open.**
 - [ ] **Trust package sums are model arithmetic.** `context/close/trust-package.md` has the model
@@ -3176,9 +3244,10 @@ their pieces and does not restate them.
       checklist. Whether the gate itself should show the phase's ledger block is not decided
       anywhere. Decide it there, not here.
 
-### Merged from Phase 39 — Citation staleness: cheap drift detection between docs/comments and the code they cite
+### Merged from Phase 39 — Line numbers in lasting docs: name the code instead
 
-*Merged 2026-11-03: build this part first; the grounding guard reuses its citation grammar.*
+*Merged 2026-11-03. Redesigned 2026-11-09 (Marc): instead of detecting stale line citations,
+lasting docs do not carry them. The grounding guard reuses the citation grammar.*
 
 Added 2026-08-18, from a conversation about managing coherent truth across an AI-engineered
 codebase. Phase 22 names the constraint at the gate level — deciding what to build and learning
@@ -3194,50 +3263,33 @@ to a staleness check Sparkle has, and it works by full regenerate-and-diff (bott
 code), on demand only — not incremental, not triggered by drift, and not something a comment or
 a `standards.md` claim participates in at all.
 
-The fix doesn't need a model for the detection step, only for the fix step, and the two should
-stay separate:
-
-**Manual sweep, 2026-08-20 — sizes the problem this phase would automate.** Checked
+**Manual sweep, 2026-08-20 — sizes the problem.** Checked
 `ROADMAP.md`'s ~30 `file:line` citations by hand against current file content (2 skipped as
 unverifiable: one names an external repo this one can't see, one is a self-contained quote from
 an archived doc). Of the 28 checked, 10 had drifted — wrong line, in a few cases pointing at
 unrelated or blank content — concentrated in citations sitting inside still-open items rather
 than shipped-phase historical narrative (which correctly isn't held to this; it's describing a
-past state on purpose). All 10 corrected in this pass. A ~36% hand-checked drift rate over one
-file, done once, is the case for building the automated version rather than repeating this by
-hand at the next resequence.
+past state on purpose). All 10 corrected in this pass.
 
-- [ ] **Formalize the citation convention this repo already uses informally** — `ROADMAP.md`
-      already cites claims as `path/to/file:N` in prose (e.g. `commands/uat.md:84`,
-      `commands/plan.md:685`). Make it grep-reliable enough to index: a bare `file:N` or
-      `file:N-M` token, usable in Markdown prose and in any language's inline comments.
-- [ ] **Build a citation index, regenerated rather than hand-edited** — same pattern as
-      `agent-rules-index.md`: one pass over the corpus mapping `target file:line-range →
-      citing locations`, refreshed incrementally rather than re-derived by every consumer.
-- [ ] **Scope the check to the diff, not the corpus** — apply
-      `context/affected-test-selection.md`'s already-adopted principle ("run the tests a change
-      can affect, not the suite") to citations: for files touched in the current change, look up
-      the index for citations pointing into the touched ranges. Cost is proportional to the
-      diff, not the repo, which is what makes running this on every change affordable.
-- [ ] **Detect staleness with `git blame`, not an LLM** — for each in-scope citation, compare the
-      last-commit date of the cited line against the last-commit date of the citing line. Cited
-      line touched more recently than the citing line → `POSSIBLY STALE`. Pure git, no model
-      call, matches Phase 22's cheapest-evidence-class preference (`filesystem/git` over
-      `inference`).
-- [ ] **Advisory only, no override flag** — same posture as `placeholder-scan.sh`: this reports
-      drift, nothing blocks on it, and there is nothing to override. `/sparkle:doctor` prints the
-      flagged list.
-- [ ] **Route Tier 2 (the actual re-grounding) narrowly, never as a full-repo sweep.** A flagged
-      citation inside a task's own diff goes to `build-documentation-agent`, which is already
-      dispatched against that diff — feed it the flagged list instead of adding a new agent. A
-      flagged citation from drift introduced outside a Sparkle task (manual edits, external PRs)
-      queues for a periodic sweep, not a per-commit one.
-- [ ] **Name the proxy's known weakness before shipping it**: "citing line touched more
-      recently" is gameable by an unrelated edit (whitespace, a typo fix) to the citing line,
-      which resets its clock without re-verifying the claim. A v2 — an explicit re-verification
-      marker carrying a content hash of the cited line, refreshed only on deliberate
-      re-confirmation — is the fix if the git-date proxy proves too noisy in practice. Don't
-      build the v2 speculatively; measure false-negative rate on the v1 proxy first.
+**The design (Marc, 2026-11-09).** A doc that points at a specific line goes stale almost at
+once, and detecting that afterwards (a `git blame` date proxy was built and dropped the same day)
+only says "maybe". Lasting docs name the file plus a function, heading or section instead: a name
+survives edits and can be searched for. A line number is fine only in short-lived output that is
+read at once (a review finding, which this phase's `--anchors` checks) or in a link pinned to a
+commit.
+
+**Shipped (unreleased, 2026-11-09):** the grammar (`scripts/lib/citations.awk`), the check
+(`scripts/line-cite-check.sh`, advisory, no override flag: every `path:N` in a project's READMEs,
+`docs/` and lasting `.sparkle/` files, or in the paths it is given), `/sparkle:doctor` C19, and
+the documentation agent told to name, not number. See `CHANGELOG.md`. Over this repo's
+`ROADMAP.md` and `docs/` it lists 86 line citations today (Phase 94 rewrites them).
+
+- [ ] **Run it where docs are written, not only in doctor.** A lasting doc a task touches could
+      be checked in the build session after the documentation agent returns (Step 10) and on
+      `/sparkle:task`'s no-spec path, reading only the docs the change touched. Decide whether
+      that reports or sends the list back to the documentation agent once.
+- [ ] **Read it as documentation-accuracy's checker** for a project's docs (Phase 87's family 7
+      item), once a reading that counts line citations is wanted there.
 
 ---
 
@@ -3499,14 +3551,17 @@ Precondition: Wave 3. (The mutation sweep, which needed Wave 3b's `weekly` caden
 - [ ] **The AI-specific family (9): what waits on the eval runner.** `model-cost-drift`: how many of
       two bounds are breached (the pass rate falls by more than 0.05; tokens per case grow by more
       than 20%) against a stored reading 7 or more days old; build after the eval runner has run on a
-      real project. `fairness-transparency`: pin the standard text only (NIST AI RMF 1.0 MEASURE 2.8,
+      real project. Phase 15's run on Story Complete cannot feed it (Marc, 2026-11-09): Story
+      Complete makes no model calls and has no Evals command, so `eval-run.sh` has nothing to read.
+      It needs a real project with an LLM phase and an Evals command in `technology.md`. `fairness-transparency`: pin the standard text only (NIST AI RMF 1.0 MEASURE 2.8,
       2.9 and 2.11, and NIST AI 600-1 § 2.6), human-attested, off, parked with the attestation record.
       The AI-BOM: CycloneDX through cdxgen once a check reads it; SPDX 3 is dropped (no generator
       whose output validates).
 - [ ] **Documentation accuracy (family 7), what is left.** The script half shipped in 19.23.0
       (`scripts/doc-accuracy.sh`, docs/quality-programme-design.md § 44), and the version stamp in
-      19.26.0 (§ 61). Still to do: Phase 82's citation staleness check runs over the project's
-      docs, and API spec against code (Phase 91). Each gets its own checker when its phase lands.
+      19.26.0 (§ 61). Still to do: Phase 82's line-citation check (`scripts/line-cite-check.sh`,
+      shipped unreleased as doctor C19) read as a checker over the project's docs, and API spec
+      against code (Phase 91). Each gets its own checker when its phase lands.
       Sparkle's own docs are Phase 94.
 - [ ] **Parked: the attestation record (moved from Wave 3c, 2026-11-05).** Who attested a
       `human-attested` dimension, and the artefact, kept where a script can read it, so its spoke
@@ -3729,12 +3784,6 @@ The classes, most common first:
 So the checks worth building first were names and stamps (both shipped in 19.23.0); counts are
 better dropped from prose than checked.
 
-- [ ] **Leftovers in shipped files** (they need a version bump, so the docs PR left them):
-      `commands/spec.md:8,126` ("a `full` task"); `agents/e2e-spec-writer-agent.md:13` (says the
-      next `/sparkle:build` implements the E2E spec — nothing reads it);
-      `context/model-selection-strategy.md` (says the documentation agent dispatches
-      `c4-verifier`; the build session does); `commands/verify.md` (the `e2e` redirect "removed in
-      the next major", which has passed several times).
 - [ ] **Shrink the Story Complete half of `docs/sparkle-and-story-complete-guide.md`** (its
       sections 2–15, about 840 lines) to a summary and links to Story Complete's own docs. This
       repo cannot check it, and it pins engine and schema versions that will drift.
@@ -3742,14 +3791,33 @@ better dropped from prose than checked.
       today's four stages; whether `tools/context-status-line` needs WSL or works under Git Bash;
       the Story Complete guide's build diagram numbering its boxes 1–8 instead of the real steps;
       the Claude Code claims no fetched page supported (listed in the docs PR).
-- [ ] **Reuse Phase 39 for citations.** Run its staleness check over `docs/` as well as
-      `ROADMAP.md`; do not build a second one.
-- [ ] **Spike: run `agnix` over this repo.** It is a linter for agent configuration files
-      (`CLAUDE.md`, `AGENTS.md`, `SKILL.md`, hooks, MCP configs); Skill Bill ships an `.agnix.toml`.
-      Reported rule counts vary from about 150 to 700 across versions, so pin one. Count what it
-      flags in `commands/`, `agents/`, `hooks/` and `CLAUDE.md`, sort the flags into real problems
-      and conflicts with Sparkle's own conventions, then decide adopt or skip. Do not adopt on
-      the strength of its description.
+- [ ] **Line citations: name the code instead.** Rewrite this repo's existing `path:N`
+      citations in `ROADMAP.md` and `docs/` to the file plus the function, heading or section they
+      point at (`bash scripts/line-cite-check.sh ROADMAP.md docs` lists them; 86 on 2026-11-09),
+      then run that command in CI so no new one lands. Phase 82 owns the check; do not build a
+      second one.
+- [ ] **Act on the `agnix` spike (run 2026-11-09).** Source: <https://github.com/agent-sh/agnix>
+      (Apache-2.0, Rust; npm, pip, brew and cargo installs, plus a Windows release zip). Pinned
+      v0.61.0, which it says has 760 rules (170 for Claude Code). Ran from the release zip in a
+      scratch folder, read-only (no `--fix`), `--format json .`: 203 files checked, 0 errors,
+      9 warnings, 3 info, no crash on Windows. Sorted:
+      *Real problems.* `hooks/hooks.json` writes `bash ${CLAUDE_PLUGIN_ROOT}/...` unquoted in all
+      six commands (CC-HK-030): a plugin path with a space splits into words. Quote it
+      (`bash "${CLAUDE_PLUGIN_ROOT}/hooks/x.sh"`) after checking the hook tests still pass.
+      The `SessionEnd` hook sets `timeout: 60` (CC-HK-010), but agnix says plugin SessionEnd hooks
+      get a 1.5 second budget whatever the timeout says; check Claude Code's hooks page, and if
+      so, make `claude_hook_session_end.sh` hand its work to a background process.
+      *False positives.* XML-001 on `templates/options-analysis-template.md`'s `<claim>`
+      and `<unknown>` are fill-in placeholders, not tags. VER-001 (no tool versions pinned) is
+      advice for projects that declare `[tool_versions]`.
+      *Rules that do not fit a plugin.* CC-MEM-014 (`CLAUDE.md` is 649 lines, advice is under
+      200) and CC-MEM-021 (the 239-line directory tree): this file is the plugin's reference, and
+      `scripts/command-table-check.sh` and the reference checks read it; the tree is deliberate.
+      Decision: **skip adopting it as a gate** for now (only 2 of 12 flags were real, both
+      low-risk, and it adds a binary to CI); revisit if it starts checking `commands/` or
+      `agents/` frontmatter (it flagged nothing in them at this version). Fix the two
+      real ones above; if adopted later, put the two doc-style rules and XML-001 in an
+      `.agnix.toml` disable list rather than editing the files to please it.
 - [ ] **Say what is deliberately out of scope.** Prose quality (Phases 26 and 44 own that). The
       docs of projects Sparkle builds (Phase 87).
 
@@ -3859,22 +3927,13 @@ a task keeps decide where it starts and what runs. What changed, slice by slice,
 
 ---
 
-## Phase 101 — Four stages: spec, build, verify, close: done except one item (12.0.0 to 16.0.0, 2026-10-31 to 2026-11-01)
+## Phase 101 — Four stages: spec, build, verify, close: done (12.0.0 to 16.0.0, 2026-10-31 to 2026-11-01; Hello World re-recorded 2026-11-09)
 
 `/sparkle:plan` became `/sparkle:spec`, `/sparkle:ship` became `/sparkle:close`, `/sparkle:verify` is a
 required stage that runs the real thing the way a user would, and learning is captured at verify and
-close, with `/sparkle:reflect` an optional deeper look. See `CHANGELOG.md`. The one open item is the
-last step on the roadmap, taken after everything above it is clear:
-
-- [ ] **Run the Hello World check and re-record its baselines.** Run
-      `bash scripts/hello-world-check.sh` (it drives a real `claude` session). Then re-record the
-      Hello World baselines in `benchmark/baselines/`: they were recorded with `reflect` in the
-      sequence (`task -> reflect -> ship`), and the sequence is now `task -> verify -> close`, so
-      their numbers are not comparable to a new run. Reword "one fast task" in the fixture's
-      `CLAUDE.md` (line 21) and `.sparkle/product.md` (line 106) at the same time, to "one task that
-      drops `spec`": the model reads both during a run, so changing them changes what is measured
-      and belongs with the re-record, not before it. Also run the full `bash tests/run.sh` once
-      (hours on Windows) now that the docs pass and bump have landed.
+close, with `/sparkle:reflect` an optional deeper look. The Hello World fixture's wording moved to
+"one task that drops `spec`" and its baseline was re-recorded for the new sequence
+(`benchmark/baselines/hello-world-19.28.0.json`). See `CHANGELOG.md`.
 
 ---
 

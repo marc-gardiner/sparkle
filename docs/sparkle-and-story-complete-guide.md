@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 19.28.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 19.29.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Updated:** 2026-11-05 for Sparkle; the Story Complete parts as of 2026-11-03
 
 This guide explains the main features of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -1333,6 +1333,7 @@ On demand only, never automatic. Reports green, yellow, or red for each check, w
 | C16 | Mutation config present (information only, never a warning) |
 | C17 | `.sparkle/quality.md`, when there is one, checks against the quality registry |
 | C18 | The generated `sparkle-quality-*.yml` CI file, when there is one, still matches the topology |
+| C19 | Line numbers (`path:N`) in lasting docs, which should name a function, heading or section instead (information only) |
 
 `--normalize` fixes structural drift (wrong place, duplicate, misnamed Sparkle files), through the normal PR process. `--dry-run` previews. It never silently rewrites your project.
 
@@ -1589,6 +1590,7 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `reference-guard.sh` | Does every path the plugin's prose points at exist? |
 | `glossary-lint.sh`, `glossary-hash.sh` | Naming drift against the C4 glossary |
 | `placeholder-scan.sh` | How much of a Sparkle file is still template text? (advisory) |
+| `line-cite-check.sh` | Which lasting docs point at a line number (`path:N`) instead of naming a function, heading or section? (advisory; `/sparkle:doctor` C19) |
 | `structure-scan.sh`, `futures-ledger.sh` | Structural measurement of a repo, and one reading per closed task |
 | `hello-world-check.sh` | Does the whole chain work end to end on a fixture? |
 

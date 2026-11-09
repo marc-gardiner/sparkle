@@ -142,6 +142,86 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.29.0] - 2026-11-09
+
+### Added
+
+- **Hello World baseline re-recorded for `task` -> `verify` -> `close`.** The old baseline
+  (`hello-world-9.3.1.json`, `task` -> `reflect` -> `ship`, $2.07, 33 turns) predates Scout and
+  Phase 101's sequence, so a new run could not be compared with it. `bash scripts/hello-world-check.sh`
+  passed (SMOKE PASS, 2026-11-09), then two full runs were measured on Sparkle 19.28.0: $7.18 (86
+  turns) and $7.39 (88 turns), about 18 minutes each, both gates passed, rates verified. Run b is
+  the new anchor, `benchmark/baselines/hello-world-19.28.0.json`; each run dispatches Scout, the TDD,
+  verifier, standards and adversarial agents. The 9.3.1 file is kept as history, marked not
+  comparable, in `benchmark/baselines/README.md` and `benchmark/README.md`. Two runs, not three, so
+  the +-25-35% noise range still stands. The full `bash tests/run.sh` was not part of this change.
+  ROADMAP.md Phase 101.
+
+- **Lasting docs point at code by name, not by line number** (ROADMAP.md Phase 82). A doc that
+  says `path:N` goes stale as soon as someone adds a line above N, and nothing says so: a hand
+  check once found 10 of 28 such citations in `ROADMAP.md` pointing at the wrong line. A file
+  plus a function, heading or section name survives edits and can be searched for, so lasting
+  docs should use that. `scripts/line-cite-check.sh` lists every `path:N` or `path:N-M` left in
+  them, with where it was written and "name the function, heading or section instead". By
+  default it reads a project's READMEs, `docs/` and the lasting `.sparkle/` files (product,
+  standards, architecture, technology, quality, `roadmap/`); it also takes paths to read
+  (this repo's `ROADMAP.md` and `docs/`). It never reads records of a past state or short-lived
+  output: any `CHANGELOG.md`, `.sparkle/completed/`, `reflection/`, `tasks/` and `research/`, nor
+  `node_modules/` or `vendor/`. A URL is not a citation, and a link pinned to a commit is fine.
+  Advisory (exit 1 lists, nothing blocks), so it has no override flag. `/sparkle:doctor` runs it
+  as C19 and reports `ℹ INFO`.
+  - **The grammar is one file**, `scripts/lib/citations.awk`: a bare `path:N` or `path:N-M`, the
+    path from the repo root, its first segment a real root entry (so `localhost:8080` and `10:30`
+    are not citations). Phase 82's later check of short-lived review findings, where a line number
+    is fine because it is read at once, will read the same tokens.
+  - The documentation agent now names the file plus the function, heading or section, never a
+    line number.
+  - Tests: `tests/scripts/line-cite-check.test.sh`; mutant rows in
+    `tests/mutants/line-cite-check.tsv`.
+
+- **Golden-output evals for two more Haiku agents.** `benchmark/agent-evals/` now has
+  `c4_annotator_eval.py` and `c4_verifier_eval.py`, built like `c4_backlink_eval.py`: a fixed
+  fixture, a hand-computed expected output, and a grader that is plain code, no model judging
+  a model. The annotator eval covers both of its modes in one run (add a block to
+  `architecture.md`, refresh a stale one in `technology.md`), and checks each block against the
+  literal text, the marker counts, the insertion point, that every hand-written span is
+  untouched, the status lines, and a no-op second run. The verifier eval covers `coverage`
+  mode: a fixture with one directory of each kind (in sync, missing from the manifest, manifest
+  entry with no doc, doc whose directory is gone) and an excluded `node_modules/`, graded on the
+  report's counts, each finding table, the status line and recommendation, and that nothing but
+  the report was written. `drift` mode and the `iac`, `entities`, `lifecycle` and `glossary`
+  passes are not covered. The graders run offline under `bash tests/run.sh python`
+  (`tests/python/test_c4_annotator_eval.py`, `test_c4_verifier_eval.py`: a correct run, wrong
+  runs that must fail, and a check that the expected text still equals the agent's own file);
+  `tests/mutants/c4-annotator-eval.tsv` and `c4-verifier-eval.tsv` break each check in turn.
+  Neither eval has been run against a live model. No shipped file changes. ROADMAP.md Phase 68.
+
+### Changed
+
+- **The Hello World fixture says "one task that drops `spec`", not "one fast task".** In its
+  `CLAUDE.md` and `.sparkle/product.md`; the model reads both during a run, so the change went in
+  before the re-record. No shipped behaviour changes.
+
+- **ROADMAP.md is brought up to date after the quality programme.** The queue drops the rows
+  for Phases 93, 104 and 101, which are done, and the rows for 87, 88, 94, 91, 56 and 22 now say
+  what is left of each. Phase 15's first real run is on Story Complete, not Chronium (Marc,
+  2026-11-09), with its self-model universe `universes/story-complete` for the 18a gate. Two new
+  notes come from planning that run: `/sparkle:ignite` should offer `universe_path` (Phase 18),
+  and the run cannot feed `model-cost-drift`, because Story Complete makes no model calls (Phase
+  87). Phase 94's `agnix` spike is recorded: agnix v0.61.0 flagged 12 things over 203 files, two of
+  them real (the hook commands do not quote `${CLAUDE_PLUGIN_ROOT}`; the SessionEnd hook's timeout
+  may be capped), now a follow-up item; it is not adopted as a gate. Docs only.
+
+### Fixed
+
+- **Five stale claims in shipped files.** `commands/spec.md` called its input a "`full` task" (there
+  is no route field; it is a task that keeps `spec`). `agents/e2e-spec-writer-agent.md` and
+  `context/verify/e2e.md` said the next `/sparkle:build` implements the E2E spec, but nothing reads
+  it back; verify's PASS next step is now `/sparkle:close`. `context/model-selection-strategy.md`
+  said the Documentation Agent dispatches `c4-verifier`; the build session does (Step 9).
+  `commands/verify.md` promised to remove the `e2e` redirect "in the next major version", which has
+  passed; it now just says the word is ignored.
+
 ## [19.28.0] - 2026-11-08
 
 `latency` now reads a UI too. During `/sparkle:verify`'s browser walk, the E2E walker runs one

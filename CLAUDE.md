@@ -206,6 +206,7 @@ sparkle/
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md; quality-evidence.sh runs it for naming-glossary's reading
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── placeholder-scan.sh      # how much of a Sparkle file is still its template (advisory)
+│   ├── line-cite-check.sh       # every `path:N` line citation in lasting docs (READMEs, docs/, the lasting .sparkle/ files, or the paths named): name the function, heading or section instead; advisory, doctor C19 (Phase 82)
 │   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 7, 8a, 8b
 │   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
@@ -281,7 +282,7 @@ sparkle/
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
 │   ├── lib/rules-freshness.sh   # the agent-rules index's Freshness line: hashes of the rule files, the indexer and the index's text; rules-index.sh writes it, agent-rules-select.sh and rules-index.sh --check recompute it
 │   ├── lib/metadata-branch.sh   # the metadata branch: its name in HEAD's sparkle-config.md, the commit to read it from, a config key; approved-graph.sh and quality-evidence.sh share it
-│   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
+│   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; citations.awk, THE `path:N` / `path:N-M` citation grammar; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
