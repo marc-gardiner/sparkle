@@ -89,6 +89,12 @@ python3 benchmark/agent-evals/c4_backlink_eval.py --model sonnet  # comparison r
 python3 benchmark/agent-evals/c4_backlink_eval.py --keep      # inspect .runs/<label>/ after
 ```
 
+`c4_annotator_eval.py` and `c4_verifier_eval.py` take the same flags and are built the
+same way (below). The grading code of all three runs offline, with no `claude` call:
+`bash tests/run.sh python` runs `tests/python/test_c4_annotator_eval.py` and
+`tests/python/test_c4_verifier_eval.py`, each with a correct run, wrong runs that must fail,
+and a check that the expected text still matches the agent's own file.
+
 Same cost model as `benchmark/`: consumes your Claude subscription's
 usage/rate-limit window, not a metered charge; refuses to run under
 `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`. **This has not yet been run
@@ -98,23 +104,47 @@ expected) without spending any quota; the first real dispatch is a
 deliberate action for whoever runs this, not something this initiative
 does silently on your behalf.
 
+## The second and third cases
+
+**`c4_annotator_eval.py`** (`fixtures/c4-annotator/`). The agent writes one fixed block into
+`architecture.md` and one into `technology.md`, changing only a timestamp and a version, so the
+expected blocks are the agent file's own text with those two values filled in. One dispatch covers
+both of its modes: `architecture.md` has no block yet (`add`: it must land before
+`## Recent Architecture Changes`) and `technology.md` has a stale one (`refresh`: it must be replaced).
+Checks: each block equals the literal text; exactly one start and one end marker per file; the block
+sits before its anchor heading; every CANARY span is byte-identical and the rest of the file is
+unchanged apart from blank lines; the status lines say `added` and `refreshed`; a second dispatch
+(both files `refresh`) changes nothing.
+
+**`c4_verifier_eval.py`** (`fixtures/c4-verifier/`). This agent reports drift instead of writing a
+block, so the expected output is a set of findings. The fixture has one directory of each kind
+(in sync, not in the manifest, manifest entry with no doc, manifest entry whose directory is gone)
+plus an excluded `node_modules/` the walk must skip. Checks: the report's summary counts, the
+directory or doc named in each finding table, the excluded directory not reported, the status line
+(`COVERAGE_GAP`, mode, counts, the recommendation the agent's Step 5 gives), nothing written except
+the one report, and a second dispatch that is still correct. **Only `coverage` mode is covered.**
+`drift` mode cannot be graded from a checked-in fixture (a `file-signature` hash includes file
+modification times; `git-tree` needs a git repo inside the fixture), and the `iac`, `entities`,
+`lifecycle` and `glossary` passes each need their own fixture.
+
+Neither has been run against a live model yet.
+
 ## Extending the pattern to the rest of the Haiku roster
 
 `c4-backlink-agent` was the easiest case: fully literal templating, no
 ambiguity in what "correct" means. The others need the same treatment, in
 roughly this order of decreasing literalness (easiest fixture-to-expected
-mapping first):
+mapping first). `c4-annotator` and `c4-verifier` (coverage mode) are done, above; what is left:
 
 | Agent | Fixture shape needed | Notes |
 |---|---|---|
-| `c4-annotator` | A `architecture.md`/`technology.md` with existing AUTO-MANAGED markers | Same shape as this one — pure block substitution |
-| `c4-verifier` | A manifest + a source tree with a deliberate drift (an extra/missing directory) | Expected output is "did it report the drift," closer to a `regex`/exit-status check than a block diff |
 | `c4-entity-aggregator`, `c4-glossary-aggregator` | A handful of `c4-code-*.md` docs with `## Entities`/terms sections | Merge logic is deterministic per the agent's own file, but the fixture needs enough entries to exercise the merge, not just pass-through |
 | `build-documentation-agent` | A finished phase diff + existing Sparkle docs | More surface area (multiple files), still checkable since it's templating from a reviewed phase, not synthesis |
 | `e2e-spec-writer` | A vetted walker telemetry blob | Same "judgment upstream, transcription downstream" shape; the expected spec is computable from the telemetry once its format is fixed |
 
 Each one is its own fixture + `EXPECTED_*` dict + `grade()` — deliberately
-not a shared abstraction across agents yet. Three of these exist so far;
+not a shared abstraction across agents yet. Three of these exist so far (the same
+three-way copy of `stage_fixture`, `dispatch` and the idempotency re-run, which is now the duplication to watch);
 generalizing the harness (a shared fixture-stage/dispatch/grade driver
 parameterized per agent) is worth doing once there are enough of them that
 the duplication actually hurts, not before — see CLAUDE.md's own
