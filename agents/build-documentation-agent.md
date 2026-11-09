@@ -109,6 +109,10 @@ Add comments where:
 
 **Comment format**: follow the documentation convention already used in the file you are editing (docstring style, TODO/FIXME markers, doc-comment syntax). Match the dominant convention of the surrounding code rather than imposing a fixed template.
 
+**Citing a line**, in a comment or a Sparkle file: write it as a bare `path:N` or `path:N-M`, the
+path from the repo root (`src/billing/invoice.py:42`). `scripts/citation-staleness.sh` finds
+citations in that form, and only that form, when the cited code later moves.
+
 ### Step 3: Update Sparkle Files
 
 **IMPORTANT - Scope Limitation:**
