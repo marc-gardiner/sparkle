@@ -422,7 +422,7 @@ When initialized, the plugin creates:
 ├── roadmap/              # Per-feature roadmap files
 │   ├── <feat-slug>.md    # Frontmatter: version, status, and Scout's tasks: graph
 │   └── versions/         # One file per version, listing feature slugs
-├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, worktree_root) + self-populating team roster
+├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, worktree_root)
 ├── product.md            # Product & project context (foundation, objectives, repo structure, personas)
 ├── quality.md            # Optional quality topology: per dimension enforce / advise / off / n/a — <reason>, with its standard; absent = the registry's defaults
 ├── standards.md          # Guiding principles, code organization, testing patterns, test execution

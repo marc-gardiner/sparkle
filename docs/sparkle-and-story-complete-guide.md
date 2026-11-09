@@ -1481,7 +1481,7 @@ A hook (`protected-branch-guard.sh`) blocks a commit on a protected branch as a 
 
 ### Multiple developers
 
-A `team:` map in config links git emails to first names, so status reads "Sarah is mid-build". It fills itself in as people work. Owner attribution comes from git.
+Owner attribution comes from git: status shows the git author name of the branch's latest commit.
 
 ---
 

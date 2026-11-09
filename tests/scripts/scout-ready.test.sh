@@ -148,12 +148,11 @@ GIT_AUTHOR_NAME="Sarah Dev" GIT_AUTHOR_EMAIL=sarah@example.com \
 run_guard --root "$r" "$F"
 expect_out "task/a-task	Sarah Dev	"
 
-t "P3: the team roster's name is shown in place of the git name"
+t "P3: a leftover team: map in the config changes nothing; the git author name is shown"
 printf -- '# config\n\n```yaml\nteam:\n  # <git-email>: <friendly first name>\n  sarah@example.com: Sarah\n```\n' > "$r/.sparkle/sparkle-config.md"
-git -C "$r" add -A && git -C "$r" commit -qm "roster"
+git -C "$r" add -A && git -C "$r" commit -qm "config"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sarah	"
-expect_no_out "Sarah Dev"
+expect_out "task/a-task	Sarah Dev	"
 
 t "P4: a branch with no commits of its own falls back to the tip author, and says so"
 git -C "$r" branch -q feature/b-task
