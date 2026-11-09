@@ -56,8 +56,7 @@ Classify by argument parsing alone — no bash, no tool call.
 `e2e` notice (printed once, then the walk runs as normal):
 
 ```
-"/sparkle:verify e2e" is now just "/sparkle:verify". The e2e word is ignored for now and
-the redirect is removed in the next major version.
+"/sparkle:verify e2e" is now just "/sparkle:verify". The e2e word is ignored.
 ```
 
 The lint, type, build and test checks the bare `/sparkle:verify` used to run are not

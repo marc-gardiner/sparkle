@@ -5,7 +5,7 @@ argument-hint: <task-slug> [--offline]
 
 # SPARKLE-SPEC Command - Task Specification
 
-Specifies one `full` task from a feature's Scout graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`):
+Specifies one task that keeps `spec` from a feature's Scout graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`):
 the specification, its acceptance criteria, the tests, and the order of the work. Scout already
 decided what the task covers and that it fits one session; this command does not re-scope it.
 It is the first of the four stages: `spec -> build -> verify -> close`.
@@ -124,7 +124,7 @@ ELSE:
 
 ### Step 0.1: Start the Task
 
-**Purpose**: Write the task file the first time a `full` task from a graph is specified.
+**Purpose**: Write the task file the first time a task that keeps `spec` from a graph is specified.
 
 ```
 1. CHECK the slug for collisions per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md against

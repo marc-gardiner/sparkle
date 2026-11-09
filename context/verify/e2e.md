@@ -380,11 +380,9 @@ Report: .sparkle/e2e/e2e-<id>.md
 E2E Spec: .sparkle/e2e/spec-<id>-e2e.md (Target: <framework>)
 
 Recommended next step:
-  /sparkle:build <slug>
+  /sparkle:close
 
-This will implement the E2E spec using the project's existing test-writer
-agent + the detected framework (<framework>). The spec is framework-agnostic
-so the build can target the right harness.
+The spec is framework-agnostic; nothing in Sparkle reads it back.
 
 Do NOT auto-invoke /sparkle:build. The user drives the next step.
 ```
@@ -486,4 +484,4 @@ There is no E2E-specific status vocabulary in the task file — the run's report
 
 After `/sparkle:verify`:
 - **FAIL**: `/sparkle:build <slug>` to address Blocker findings, then re-run `/sparkle:verify`
-- **PASS**: `/sparkle:build <slug>` to implement the E2E spec
+- **PASS**: `/sparkle:close`

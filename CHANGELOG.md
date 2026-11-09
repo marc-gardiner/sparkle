@@ -113,6 +113,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Five stale claims in shipped files.** `commands/spec.md` called its input a "`full` task" (there is no route field; it is a task that keeps `spec`). `agents/e2e-spec-writer-agent.md` and `context/verify/e2e.md` said the next `/sparkle:build` implements the E2E spec, but nothing reads it back; verify's PASS next step is now `/sparkle:close`. `context/model-selection-strategy.md` said the Documentation Agent dispatches `c4-verifier`; the build session does (Step 9). `commands/verify.md` promised to remove the `e2e` redirect "in the next major version", which has passed; it now just says the word is ignored.
+
 - **`scripts/reference-guard.sh` failed in the main checkout.** It found its markdown with a
   plain `find`, so it also read the git worktrees Claude Code keeps at `.claude/worktrees/<name>`
   inside the main checkout. Each is a copy of the repo at another commit, and their stale paths
