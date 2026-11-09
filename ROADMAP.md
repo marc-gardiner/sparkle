@@ -112,8 +112,6 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | 49 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
 | 50 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
 | 51 | 51 — Leading words registry | Documents only the terms 65 kept. |
-| | **The last step** | |
-| 52 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
 
 ---
 
@@ -3135,7 +3133,7 @@ their pieces and does not restate them.
 
 | Neighbour | Owns | Boundary |
 |---|---|---|
-| Phase 39 | Whether a cited line has *drifted* since it was written (git-date proxy) | This phase checks the anchor *exists and is in range* at the moment an agent emits it. Reuse Phase 39's `file:N` token grammar; do not define a second one. |
+| Phase 39 | Whether a cited line has *drifted* since it was written (git-date proxy) | This phase checks the anchor *exists and is in range* at the moment an agent emits it. Reuse Phase 39's `path:N` grammar, `scripts/lib/citations.awk` (shipped with `scripts/citation-staleness.sh`); do not define a second one. |
 | Phase 56 | Who selects the reviewer's context | Untouched. See the correction item below. |
 | Phase 22 | `evidence_count` as a self-report | Untouched. A learned rule pointing at a real reflection proves the reflection exists, not that the lesson is right, so it is not built here. |
 | Phase 77 | The verifier quoting the test runner's own summary line | Untouched. |
@@ -3168,8 +3166,6 @@ their pieces and does not restate them.
 - [ ] `--c4-code` is also the grader Phase 68 lacks for `c4-code`, the Haiku agent with the
       most exposure to invented identifiers. Add it there once both exist.
 - [ ] Ship: `reference-guard.sh`, `bash tests/run.sh`, changelog, minor bump.
-- [ ] Sequencing: build the citation-staleness part (merged from Phase 39, below) first, for the
-      shared token grammar.
 
 **Open.**
 - [ ] **Trust package sums are model arithmetic.** `context/close/trust-package.md` has the model
@@ -3187,7 +3183,7 @@ their pieces and does not restate them.
 
 ### Merged from Phase 39 — Citation staleness: cheap drift detection between docs/comments and the code they cite
 
-*Merged 2026-11-03: build this part first; the grounding guard reuses its citation grammar.*
+*Merged 2026-11-03: built first (2026-11-09); the grounding guard reuses its citation grammar.*
 
 Added 2026-08-18, from a conversation about managing coherent truth across an AI-engineered
 codebase. Phase 22 names the constraint at the gate level — deciding what to build and learning
@@ -3216,37 +3212,37 @@ past state on purpose). All 10 corrected in this pass. A ~36% hand-checked drift
 file, done once, is the case for building the automated version rather than repeating this by
 hand at the next resequence.
 
-- [ ] **Formalize the citation convention this repo already uses informally** — `ROADMAP.md`
-      already cites claims as `path/to/file:N` in prose (e.g. `commands/uat.md:84`,
-      `commands/plan.md:685`). Make it grep-reliable enough to index: a bare `file:N` or
-      `file:N-M` token, usable in Markdown prose and in any language's inline comments.
-- [ ] **Build a citation index, regenerated rather than hand-edited** — same pattern as
-      `agent-rules-index.md`: one pass over the corpus mapping `target file:line-range →
-      citing locations`, refreshed incrementally rather than re-derived by every consumer.
-- [ ] **Scope the check to the diff, not the corpus** — apply
-      `context/affected-test-selection.md`'s already-adopted principle ("run the tests a change
-      can affect, not the suite") to citations: for files touched in the current change, look up
-      the index for citations pointing into the touched ranges. Cost is proportional to the
-      diff, not the repo, which is what makes running this on every change affordable.
-- [ ] **Detect staleness with `git blame`, not an LLM** — for each in-scope citation, compare the
-      last-commit date of the cited line against the last-commit date of the citing line. Cited
-      line touched more recently than the citing line → `POSSIBLY STALE`. Pure git, no model
-      call, matches Phase 22's cheapest-evidence-class preference (`filesystem/git` over
-      `inference`).
-- [ ] **Advisory only, no override flag** — same posture as `placeholder-scan.sh`: this reports
-      drift, nothing blocks on it, and there is nothing to override. `/sparkle:doctor` prints the
-      flagged list.
+**Shipped (unreleased, 2026-11-09):** the grammar (`scripts/lib/citations.awk`), the check
+(`scripts/citation-staleness.sh`: `git blame` over the repo, or `--base <rev>` carrying each
+citation into a changed file through the diff), advisory with no override flag, `/sparkle:doctor`
+C19, and the proxy's weakness named in the script and in C19. See `CHANGELOG.md`. Its first run
+over this repo's `ROADMAP.md` and `docs/` flagged 43 of 86 citations (18 MISSING, 25 possibly
+stale); nobody has fixed them yet.
+
 - [ ] **Route Tier 2 (the actual re-grounding) narrowly, never as a full-repo sweep.** A flagged
       citation inside a task's own diff goes to `build-documentation-agent`, which is already
       dispatched against that diff — feed it the flagged list instead of adding a new agent. A
       flagged citation from drift introduced outside a Sparkle task (manual edits, external PRs)
-      queues for a periodic sweep, not a per-commit one.
-- [ ] **Name the proxy's known weakness before shipping it**: "citing line touched more
-      recently" is gameable by an unrelated edit (whitespace, a typo fix) to the citing line,
-      which resets its clock without re-verifying the claim. A v2 — an explicit re-verification
-      marker carrying a content hash of the cited line, refreshed only on deliberate
-      re-confirmation — is the fix if the git-date proxy proves too noisy in practice. Don't
-      build the v2 speculatively; measure false-negative rate on the v1 proxy first.
+      queues for a periodic sweep, not a per-commit one. Still to decide: which build step runs
+      `citation-staleness.sh --base <the phase's base>` (Step 10, beside the documentation agent's
+      dispatch, is the obvious place) and on `/sparkle:task`'s no-spec path, and whether its
+      `MOVED` lines are fixed by the agent or by a script (the new numbers are already printed).
+- [ ] **A stored citation index, only if one run proves slow.** The item asked for an index
+      like `agent-rules-index.md`, refreshed instead of rebuilt by every consumer. Today one
+      `git grep` builds it per run, so a stored file would add a thing to keep fresh. The time
+      goes to `git blame`, one call per cited file, not to the index: the sweep over
+      `ROADMAP.md` and `docs/` (86 citations, about 50 files) took about a minute on Windows,
+      and `--base` blames nothing. Build an index when a real repo's run is too slow for doctor
+      or a build step, and a blame cache before that.
+- [ ] **Measure the proxy before building its v2.** An unrelated edit to the citing line (a typo
+      fix) resets its date without anyone re-checking the claim, and a line shifted under a
+      citation by edits above it keeps its old date, so the sweep can miss both (`--base` catches
+      the shift; the sweep does not). The v2 is an explicit re-check marker carrying a hash of
+      the cited lines, refreshed only on a deliberate re-check. Count the misses on a real repo
+      first.
+- [ ] **Run it over the project's docs as documentation-accuracy's checker** (Phase 87's family 7
+      item) and over this repo's `ROADMAP.md` and `docs/` (Phase 94's "Reuse Phase 39" item;
+      where it runs is Phase 94's D1).
 
 ---
 
