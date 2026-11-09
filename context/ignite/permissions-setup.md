@@ -21,8 +21,6 @@ Do not turn logging on for the user and do not write the `env` block unasked. It
 
 **`.gitignore`.** Make sure it covers `.untracked/` (ignite's one `.gitignore` edit adds it if missing). Logs and telemetry write under `.untracked/`, so no separate entries are needed.
 
-**Existing projects.** A project ignited by an older version may still hold `.agent-logs/*.sh` and `*.py` copies, and a `SessionEnd` entry in `.claude/settings.local.json` that runs them. Ignite does not touch either. Say once that the user can delete them: the plugin's hook does the work now, and the old entry runs it a second time.
-
 ---
 
 #### Configure `.claude/settings.local.json` (Deny List + `defaultMode`)

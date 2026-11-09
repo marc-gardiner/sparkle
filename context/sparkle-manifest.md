@@ -10,7 +10,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 
 | File | Purpose | Required |
 |---|---|---|
-| `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys, E2E defaults, the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
+| `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys, E2E defaults (added by `/sparkle:ignite e2e`), the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
 | `product.md` | **Product & project context**: project foundation/objectives/repo structure **and** product functionality, markets, personas | yes |
 | `standards.md` | **How we build and how we test**: guiding principles, code organization, testing patterns, and test execution | yes |
 | `architecture.md` | **How the system is shaped**: component structure, system architecture, design/integration patterns, C4 architecture | yes |

@@ -77,7 +77,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
 - `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (each appears when its first file is written)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
-- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, E2E defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
+- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:ignite e2e` adds them (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
 - `.claude/settings.local.json` - The deny list and, if the user says yes, `defaultMode: auto` (not committed). No session-logging scripts or hook are written: the plugin's own hook does that work
@@ -113,7 +113,7 @@ Check if `.sparkle/` directory and core files exist.
 ├── standards.md      ← principles, code organization, testing patterns, test execution
 ├── architecture.md   ← component structure, system architecture, patterns, C4
 ├── technology.md     ← tech stack, external services, API, dev commands
-├── sparkle-config.md ← machine-config only (version, git keys, E2E defaults)
+├── sparkle-config.md ← machine-config only (version, git keys; E2E defaults only after `/sparkle:ignite e2e`)
 └── (other files as needed)
 ```
 

@@ -150,6 +150,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.30.0] - 2026-11-09
+
+The first real `/sparkle:ignite`, on Story Complete, gave 15 findings. This release fixes all of
+them; that ignite was closed unmerged and runs again on this version.
+
+### Added
+
+- **Ignite offers the Story Complete spec gate.** It finds the universes folder (`nsm-context
+  root`, `.story-complete.toml` or `universes/`), asks which universe to gate on, writes
+  `universe_path` and confirms it with `spec-gate.sh --presence`. When nobody can be asked, it
+  writes nothing and says so.
+- **A "Known Failures" list in `standards.md`.** Ignite offers to add a test that also fails on
+  the target branch. The build verifier reports a listed failure under `known_failures:` instead of
+  failing the phase, and a listed test that now passes under `known_now_passing:`. A failure that
+  isn't listed still fails.
+- **`pr-body-guard.sh` B6.** A PR that adds `.sparkle/product.md`, `standards.md`,
+  `architecture.md` or `technology.md` must name each in its Verification section, with what it was
+  built from and the claims a person should check (`pr-conventions.md` § 1.3).
+- **Ignite reports docs that disagree with the code.** Its explorer agents list each mismatch
+  (`DOC MISMATCH:`) and the setup PR shows it as a Found item, rather than fixing or dropping it.
+- **`scripts/worktree-root.sh`**, the one place that says where worktrees live. A person can
+  override the shared `worktree_root` with one path in the gitignored `.sparkle/.local/worktree_root`.
+
+### Changed
+
+- **The block ignite adds to a project's `CLAUDE.md` is 14 lines, not 100**: `/sparkle:go`, three
+  git rules and one pointer, between `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`. Ignite
+  adds it with no extra headings, and a re-run replaces exactly that block. A test holds the template
+  to 25 lines; `command-table-check.sh` now checks two command tables, not three.
+- **PR titles follow the project's own commit style** (Conventional Commits when most recent
+  commits use it, otherwise a plain sentence). The `sparkle:*` label marks the PR, and
+  `/sparkle:go` and `/sparkle:doctor` find Sparkle PRs by label.
+- **Ignite copies no scripts into a project.** The session-log scripts stay in the plugin, and the
+  plugin's own SessionEnd hook is the only one; `SPARKLE_SESSION_LOGS=1` is still the switch. Claude
+  Code gives SessionEnd hooks 1.5 seconds and ignores a timeout set on a plugin hook
+  ([docs](https://code.claude.com/docs/en/hooks#sessionend)), so ignite also tells the user to set
+  `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`. The ignite probe runs from the plugin too.
+- **No `.gitkeep` files.** Each `.sparkle/` folder appears when something is first written into it,
+  and `/sparkle:doctor` doesn't report an absent canonical folder as missing.
+- **No `## E2E` section until E2E is set up.** `/sparkle:ignite e2e` adds it; without it,
+  `/sparkle:verify` and the E2E gate use their built-in defaults.
+- **Ignite writes `worktree_root` as the generic `~/sparkle-wt/<repo-slug>/`**, never one person's
+  path.
+- PR bodies may not name another repo's internal plans without a link.
+
+### Removed
+
+- **The team roster.** No command writes anyone's email into a shared file; branch owners are shown
+  by their git author name. The first ignite had committed a work email this way.
+- The `[sparkle:*]` PR title prefix.
+- Ignite's session-script upgrade path (the `SCHEMA_VERSION` check) and its `.agent-logs/` staging.
+
 ## [19.29.0] - 2026-11-09
 
 ### Added

@@ -1,6 +1,6 @@
 # Project Configuration Template
 
-`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, E2E defaults, glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
+`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, E2E defaults (added by `/sparkle:ignite e2e`), glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
 
 > Component structure, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/standards.md` (see `context/sparkle-manifest.md`). Project foundation and product context live in `.sparkle/product.md`.
 

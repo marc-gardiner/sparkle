@@ -407,6 +407,8 @@ The audit can only inspect. Everything above is a hypothesis until Sparkle runs.
 
 - [ ] Install into one real project and complete a full task lifecycle. Nothing has ever run it; every confidence in this repo is design confidence.
       **The project is Story Complete** (`marc-gardiner/story-complete`, Marc, 2026-11-09), not Chronium.
+      The first ignite there (2026-11-09) was closed unmerged: its 15 findings were fixed in Sparkle
+      19.30.0, and the run starts again from a fresh ignite.
 - [ ] Capture telemetry from that run (`templates/claude_telemetry.py` already appends per-session token/turn/latency records) and use it as the baseline for Phase 11's cache measurement and Phase 27's roster audit.
 - [ ] Re-run this audit after the first real run. Prompts are per-model artifacts; each new model release is the trigger to run it again.
 - [ ] **Use the Story Complete gate (Phase 18a) on this run.** Moved from Phase 18, 2026-11-03.
@@ -466,11 +468,6 @@ The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Compl
       exits 1 — `nsm-validate`'s code for "the spec has a problem". `spec-gate.sh` reads a
       traceback as `ERROR`, whatever the code, so Sparkle is safe; the validator should report
       the bad id as a Pass 1 issue instead of crashing.
-- [ ] **`/sparkle:ignite` should ask for `universe_path`.** Found while planning Phase 15
-      (2026-11-09): ignite never asks for it. It is only a blank key in the config template, so a
-      Story Complete project has to type it into `.sparkle/sparkle-config.md` by hand before the
-      gate does anything. When ignite finds a `universes/<name>/` or `universe/<name>/` tree of
-      node files, it should offer that path, and `spec-gate.sh --presence` should run once on it.
 
 ---
 
