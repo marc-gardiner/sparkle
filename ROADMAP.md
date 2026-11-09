@@ -3735,12 +3735,6 @@ The classes, most common first:
 So the checks worth building first were names and stamps (both shipped in 19.23.0); counts are
 better dropped from prose than checked.
 
-- [ ] **Leftovers in shipped files** (they need a version bump, so the docs PR left them):
-      `commands/spec.md:8,126` ("a `full` task"); `agents/e2e-spec-writer-agent.md:13` (says the
-      next `/sparkle:build` implements the E2E spec — nothing reads it);
-      `context/model-selection-strategy.md` (says the documentation agent dispatches
-      `c4-verifier`; the build session does); `commands/verify.md` (the `e2e` redirect "removed in
-      the next major", which has passed several times).
 - [ ] **Shrink the Story Complete half of `docs/sparkle-and-story-complete-guide.md`** (its
       sections 2–15, about 840 lines) to a summary and links to Story Complete's own docs. This
       repo cannot check it, and it pins engine and schema versions that will drift.
@@ -3750,12 +3744,28 @@ better dropped from prose than checked.
       the Claude Code claims no fetched page supported (listed in the docs PR).
 - [ ] **Reuse Phase 39 for citations.** Run its staleness check over `docs/` as well as
       `ROADMAP.md`; do not build a second one.
-- [ ] **Spike: run `agnix` over this repo.** It is a linter for agent configuration files
-      (`CLAUDE.md`, `AGENTS.md`, `SKILL.md`, hooks, MCP configs); Skill Bill ships an `.agnix.toml`.
-      Reported rule counts vary from about 150 to 700 across versions, so pin one. Count what it
-      flags in `commands/`, `agents/`, `hooks/` and `CLAUDE.md`, sort the flags into real problems
-      and conflicts with Sparkle's own conventions, then decide adopt or skip. Do not adopt on
-      the strength of its description.
+- [ ] **Act on the `agnix` spike (run 2026-11-09).** Source: <https://github.com/agent-sh/agnix>
+      (Apache-2.0, Rust; npm, pip, brew and cargo installs, plus a Windows release zip). Pinned
+      v0.61.0, which it says has 760 rules (170 for Claude Code). Ran from the release zip in a
+      scratch folder, read-only (no `--fix`), `--format json .`: 203 files checked, 0 errors,
+      9 warnings, 3 info, no crash on Windows. Sorted:
+      *Real problems.* `hooks/hooks.json` writes `bash ${CLAUDE_PLUGIN_ROOT}/...` unquoted in all
+      six commands (CC-HK-030): a plugin path with a space splits into words. Quote it
+      (`bash "${CLAUDE_PLUGIN_ROOT}/hooks/x.sh"`) after checking the hook tests still pass.
+      The `SessionEnd` hook sets `timeout: 60` (CC-HK-010), but agnix says plugin SessionEnd hooks
+      get a 1.5 second budget whatever the timeout says; check Claude Code's hooks page, and if
+      so, make `claude_hook_session_end.sh` hand its work to a background process.
+      *False positives.* XML-001 on `templates/options-analysis-template.md:106,110`: `<claim>`
+      and `<unknown>` are fill-in placeholders, not tags. VER-001 (no tool versions pinned) is
+      advice for projects that declare `[tool_versions]`.
+      *Rules that do not fit a plugin.* CC-MEM-014 (`CLAUDE.md` is 649 lines, advice is under
+      200) and CC-MEM-021 (the 239-line directory tree): this file is the plugin's reference, and
+      `scripts/command-table-check.sh` and the reference checks read it; the tree is deliberate.
+      Decision: **skip adopting it as a gate** for now (only 2 of 12 flags were real, both
+      low-risk, and it adds a binary to CI); revisit if it starts checking `commands/` or
+      `agents/` frontmatter (it flagged nothing in them at this version). Fix the two
+      real ones above; if adopted later, put the two doc-style rules and XML-001 in an
+      `.agnix.toml` disable list rather than editing the files to please it.
 - [ ] **Say what is deliberately out of scope.** Prose quality (Phases 26 and 44 own that). The
       docs of projects Sparkle builds (Phase 87).
 

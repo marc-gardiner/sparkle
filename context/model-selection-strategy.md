@@ -144,7 +144,7 @@ for the assignment, which is what goes stale slowly.
 | **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references product.md and surfaces existing journey docs. |
 | **c4-annotator** | **Haiku** | Idempotently adds AUTO-MANAGED sections to architecture.md and technology.md. Pure templating with timestamp + version substitution. |
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
-| **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at end of every `/sparkle:c4` run and from `/sparkle:build`'s Documentation Agent (drift detection after source changes). |
+| **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at end of every `/sparkle:c4` run and from the `/sparkle:build` session's Step 9 (drift detection after source changes; the build session dispatches it, not the Documentation Agent). |
 
 > **Resolved 2026-09-08: c4-entity-aggregator stays Haiku.** The old row here argued
 > **Sonnet** on a judgment rationale; a read of `agents/c4-entity-aggregator-agent.md`
