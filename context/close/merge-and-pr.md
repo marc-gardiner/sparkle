@@ -94,7 +94,7 @@ Open the PR manually:
    [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}]
    Base: ${TARGET_BRANCH}
 
-Suggested title:  [sparkle:feature] <slug>: [task description]
+Suggested title:  [title per pr-conventions.md § 2.3]
 Suggested body:   [Generated PR description from Step 5A.3]
 
 Install/auth the CLI for automated PR creation:
@@ -229,7 +229,7 @@ GitLab/Bitbucket support):
 # assignment). Route it through the same quoted heredoc the body uses below —
 # command substitution captures heredoc output literally, no re-evaluation.
 PR_TITLE=$(cat <<'EOF'
-[sparkle:feature] <slug>: [task description from tasks/<slug>.md]
+[title per pr-conventions.md § 2.3, from tasks/<slug>.md's description]
 EOF
 )
 
@@ -254,7 +254,7 @@ If learning consolidation changed `_learned/` files, also provision and attach t
 gh label create "sparkle:learning-consolidation" --color 5319e7 --description "Sparkle: learned-rule consolidation" 2>/dev/null || true
 # add: --label "sparkle:learning-consolidation"
 ```
-(If the CLI genuinely can't manage labels, proceed without — the title prefix still conveys the category.)
+(If the CLI genuinely can't manage labels, proceed without and say so in the PR body.)
 
 CODEOWNERS routing happens automatically if `.github/CODEOWNERS` declares owners for `.sparkle/` paths.
 

@@ -127,7 +127,7 @@ sparkle/
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── ci-repair.md             # Repairing a failing pull-request check: Step 7's fix loop on the failing CI log, three attempts per PR (Phase 93)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
-│   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
+│   ├── pr-conventions.md        # PR titles, bodies, labels, CODEOWNERS
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
 │   ├── sparkle-manifest.md      # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
@@ -638,7 +638,7 @@ bash scripts/pr-body-guard.sh /tmp/body.md
 
 Two adaptations, because no sparkle command opens a PR here:
 
-- **No `[sparkle:*]` title prefix** — the prefix names the opening command, so claiming one misattributes the PR. Use a Conventional Commits prefix matching the lead commit (`refactor:`, `feat:`, `fix:`).
+- **Title** — follow `context/pr-conventions.md` § 2.3: this repo uses Conventional Commits, so use a prefix matching the lead commit (`refactor:`, `feat:`, `fix:`).
 - **`Related` names the `ROADMAP.md` phase**, not a task slug — this repo has no task slugs.
 
 **Verify what you published, don't assume it.** Read the body back from the API and compare it to the file you meant to publish. A PR description has already been published from the wrong file once; the "verification" was a character count, which a stale file passes just as easily as the right one.

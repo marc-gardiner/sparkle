@@ -151,7 +151,7 @@ Every mutating operation in this command writes through this sequence, per `${CL
 
 The rolling PR is *expected* to stay open and accumulate commits; review-and-merge happens on the team's rhythm.
 
-PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — prefix `[sparkle:chore-admin]`, label `sparkle:chore-admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
+PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per § 2.3 (the project's own commit style), label `sparkle:chore-admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
 
 ---
 

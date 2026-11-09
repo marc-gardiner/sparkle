@@ -3,7 +3,7 @@
 How a pull request describes itself, in two layers:
 
 - **§ 1 Universal** — derives from **git alone**. Works in any repository, with or without Sparkle. This is the layer `~/.claude/CLAUDE.md` points at.
-- **§ 2 Sparkle-harnessed** — additional beats sourced from memory, plus the title prefixes and labels that only mean something where Sparkle opened the PR.
+- **§ 2 Sparkle-harnessed** — additional beats sourced from memory, plus the title style and labels that only mean something where Sparkle opened the PR.
 
 § 2 is **additive**. Where its source artifacts are absent, those beats do not render — they are never replaced by a placeholder.
 
@@ -72,6 +72,8 @@ presented as proven is worse than admitting it wasn't checked.>
 - **`Story` is not collapsed and not length-capped.** It is the point of the body. Compressing a real narrative into three bullets to hit a target length defeats the reason it exists.
 - **No engineering-review scaffolding beyond these three** — no separate `Scrutinize`/`Decisions`/`Proof`/`Limits`/`Rollout` sections, no header-line risk declaration, no per-item character bounds. If something needs calling out (a risky file, a real alternative considered, a breaking change), it goes in `Story` as a beat or in `Intent`'s breaking-change sentence — narrated, not tabulated.
 - **Checkboxes are the reviewer's, never the author's.** `- [ ] Tested manually` written by the author is unverifiable self-attestation that rots. `Verification`'s bullets are completed facts stated by the author (`✅ Tests pass — 99 passed`), which is a different thing from an open checkbox assigned to someone else.
+- **Agent-written reference documents are named in `Verification`.** When a PR adds or rewrites a document an agent wrote and a later command will treat as fact (ignite's `product.md`, `standards.md`, `architecture.md` and `technology.md`, or any other Sparkle-generated reference document), `Verification` has one bullet per document: its name, what it was built from (the files, configs and docs the agent read), and the 3-5 claims most worth a human checking (counts, commands, versions, names). There is no "unreviewed" state: the reviewer is pointed at the claims. `pr-body-guard.sh` B6 checks that each added `.sparkle/{product,standards,architecture,technology}.md` is named there.
+- **Never name another repository's internal plans without a link.** "Sparkle ROADMAP Phase 15" or "the Phase 15 run plan" means nothing to a reader of the project, and there is nothing to click. Say what the plan decided, in the body's own words, or link to it. Phase numbers, roadmap items and task slugs from a repository the reader may not have are plans in this sense. (Prose rule; nothing checks it.)
 - **Plain language throughout.** `Intent` already requires it; `Verification` and `Architecture Impact` (2.6) carry the same requirement — state what was checked, or what changed, in language a reviewer without deep context on the tooling involved can follow. A tool's internal jargon belongs in the linked evidence, not the sentence describing it.
 
 ## 1.4 The beat vocabulary
@@ -94,6 +96,7 @@ Do not add a glyph without retiring one — the vocabulary earns its keep by sta
 `scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
 
 - **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff; a branch whose diff merges, retires, expires or prunes a learned rule (`.sparkle/agent-rules/_learned/`) carries a line starting `REVIEW: mutating change` (B5 — read from the diff, so a new rule or new evidence needs no line; `commands/close.md` § Rule extraction). With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
+- **Also blocking (B6)** — each `.sparkle/product.md`, `standards.md`, `architecture.md` or `technology.md` the branch's diff adds is named in `Verification` (§ 1.3).
 - **Warning** — a heading with nothing under it; an unfilled template placeholder left in.
 
 Blocking checks are facts, not opinions — a missing section or a dead link isn't a matter of taste. Warnings never fail the gate: a check that blocks a teammate's hand-written body on formatting is a check that gets disabled, taking the blocking checks down with it. Inherits the no-override rule from `scripts/commit-guard.sh` — no skip flags.
@@ -133,19 +136,14 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 - `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and E2E report status directly rather than re-describing them.
 - A closing line — `Related: roadmap/<feat-slug>.md` — names the roadmap feature or task slug, when one exists.
 
-## 2.3 Title prefixes
+## 2.3 Titles
 
-| Category | Prefix | Opened by |
-|---|---|---|
-| Feature/task work | `[sparkle:feature]` | `/sparkle:close` |
-| Rolling admin operations | `[sparkle:chore-admin]` | `/sparkle:roadmap` and other admin writers |
-| Learning consolidation | `[sparkle:learning]` | `/sparkle:close` |
-| Sparkle setup | `[sparkle:ignite]` | `/sparkle:ignite` |
-| Structural migration | `[sparkle:migration]` | `/sparkle:doctor --normalize` |
+A Sparkle PR's title follows the project's own commit style, not a Sparkle prefix. Read the last ~20 commit subjects on the target branch (`git log --format=%s -20 origin/<target>`):
 
-Format: `<prefix> <slug or short description>`.
+- If most use Conventional Commits (`type(scope): …` or `type: …`), use that: `chore(sparkle): initialize sparkle`, `feat(<slug>): <task description>`, `chore(sparkle): <admin operation>`.
+- Otherwise, a plain sentence: `Initialize Sparkle`, `Fix null pointer in auth`.
 
-**The prefix names the opening command.** A PR opened by hand — including on Sparkle's own repository — must not claim one; use a Conventional Commits prefix matching the lead commit (`refactor:`, `feat:`, `fix:`) instead.
+The `sparkle:*` label (2.5) is what marks a PR as Sparkle's and says its category. The title never carries it. Every command that opens a PR (`/sparkle:close`, `/sparkle:roadmap`, `/sparkle:ignite`, `/sparkle:doctor --normalize`) reads this section and writes no title of its own. A PR opened by hand follows the same rule.
 
 ## 2.4 The rolling admin PR is the one exception to § 1.2
 
@@ -155,7 +153,7 @@ The body is **regenerated on every push** — the operation list is append-only,
 
 ## 2.5 Labels
 
-Every sparkle PR carries exactly one `sparkle:*` category label so teams can route review and filter the queue by label, not just title prefix.
+Every sparkle PR carries exactly one `sparkle:*` category label so teams can route review and filter the queue by label. Anything that looks for Sparkle PRs searches by label (`gh pr list --label sparkle:feature`), never by title text.
 
 | Label | Color (hex) | Description | Applied by |
 |---|---|---|---|
@@ -174,7 +172,7 @@ GitHub silently drops `gh pr create --label <x>` when the label does not already
 ensure_label() { gh label create "$1" --color "$2" --description "$3" 2>/dev/null || true; }
 ```
 
-Provision the **single category label** a command is about to attach, immediately before `gh pr create --label`. `/sparkle:ignite` and `/sparkle:doctor --normalize` provision the whole set up front (see check C9). If provisioning is impossible, degrade gracefully: the title prefix still conveys the category.
+Provision the **single category label** a command is about to attach, immediately before `gh pr create --label`. `/sparkle:ignite` and `/sparkle:doctor --normalize` provision the whole set up front (see check C9). If provisioning is impossible, open the PR without the label and say so in the body.
 
 The full set, for batch provisioning:
 

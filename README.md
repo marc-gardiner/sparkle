@@ -332,7 +332,7 @@ The `/sparkle:ignite` command will:
 - Discover your tech stack and architecture (for existing projects)
 - Create the `.sparkle/` directory with all tracking files
 - Propose a quality topology (`.sparkle/quality.md`) and a CI workflow, writing each only if you say yes
-- Commit them: directly on an unprotected branch, or through a `[sparkle:ignite]` PR on a protected one.
+- Commit them: directly on an unprotected branch, or through a `sparkle:ignite` PR on a protected one.
   **Merge that PR before your first task** — until then, other commands can't see the Sparkle files.
 
 ### First Task
