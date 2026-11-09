@@ -155,14 +155,17 @@ run: an `enforce` dimension with no checker is refused at plan time, and an `off
   wrote in every local transcript checked), and Haiku 5.5's higher rate for
   prompts over 100K tokens is not applied, so long Haiku prompts are
   under-costed. A model with no row is priced as Sonnet 5.5.
-- **Baselined 2026-10-28.** `benchmark/baselines/hello-world-9.3.1.json` is run c
-  of three on the Hello World fixture ($1.72, $2.49, $2.07; all gates passed,
-  rates verified; per-run table in `benchmark/baselines/README.md`). The spread is within the ±25–35% noise range, so read a
+- **Re-baselined 2026-11-09.** `benchmark/baselines/hello-world-19.28.0.json` is run b
+  of two on the Hello World fixture, driven `task` → `verify` → `close` with Scout in front
+  ($7.18 and $7.39, 86 and 88 turns; both gates passed, rates verified; per-run table in
+  `benchmark/baselines/README.md`). The two are within 2% of each other, but two runs
+  do not settle the ±25–35% noise range, so read a
   cost difference under about 20% on this fixture as noise. It covers only a
   task that drops `spec` (the no-spec path, started with `/sparkle:task`); a task
-  that keeps `spec` (started with `/sparkle:spec`) needs a heavier fixture. It predates Scout
-  (10.0.0), which adds one Opus trace before the task starts, so no run from
-  10.0.0 on (17.0.0 today) is comparable with it until it is re-baselined. The first live run
+  that keeps `spec` (started with `/sparkle:spec`) needs a heavier fixture. The older
+  `hello-world-9.3.1.json` ($2.07, 33 turns) is kept as history only: it ran
+  `task` → `reflect` → `ship` with no Scout trace, so no run from 10.0.0 on compares with it.
+  The first live run
   (2026-08-18, 91 turns) confirmed the command → agent → worktree → commit
   chain and `metrics.py`'s transcript-location assumption work for real.
 - **Per-dispatch numbers are an estimate, not a paired measurement.**

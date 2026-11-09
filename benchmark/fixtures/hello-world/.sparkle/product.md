@@ -103,7 +103,7 @@ None.
 None.
 
 ### Technical Constraints
-Must stay small — new features that grow this fixture beyond one fast task
+Must stay small — new features that grow this fixture beyond one task that drops `spec`
 defeat its purpose (cheap, fast, repeatable runs).
 
 ### Assumptions
