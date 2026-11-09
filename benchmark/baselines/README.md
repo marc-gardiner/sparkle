@@ -5,20 +5,31 @@ a candidate run against one of these.
 
 ## Anchors
 
-**`hello-world-9.3.1.json`** — promoted 2026-10-28. It is run c of three
-(`task` → `reflect` → `ship` — before Phase 101 swapped `reflect` for `verify`; Opus 5.5 pinned, ship halting at the PR gate on the
-fixture's missing remote). The three runs, each with `gate_passed: true` and
-`rates_verified: true`:
+**`hello-world-19.28.0.json`** — promoted 2026-11-09. It is run b of two
+(`task` → `verify` → `close`, the sequence since Phase 101; Opus 5.5 pinned, close halting at the PR gate
+on the fixture's missing remote, the fixture's "one task that drops `spec`" wording). Both runs
+passed the quality gate (`gate_passed: true`) with `rates_verified: true`, and the mechanical check
+(`bash scripts/hello-world-check.sh`) printed SMOKE PASS first. Each run has Scout's trace, the TDD,
+verifier, standards and adversarial agents, and no reflection agent:
 
-| Run | Turns | Cost | Measured against |
-|---|---|---|---|
-| a (2026-10-23) | 30 | $1.72 | `0dd97e5`-era plugin |
-| b (2026-10-28) | 47 | $2.49 | `0dd97e5`-era plugin |
-| c (2026-10-28) — the anchor | 33 | $2.07 | `d8cb7d9` (Sparkle 9.3.1 plus benchmark-only fixes) |
+| Run | Turns | Cost | Wall time | Measured against |
+|---|---|---|---|---|
+| a (2026-11-09) | 86 | $7.18 | 18 min | Sparkle 19.28.0 (`b58e58e`) |
+| b (2026-11-09) — the anchor | 88 | $7.39 | 18 min | Sparkle 19.28.0 (`b58e58e`) |
 
-Mean $2.09; the three sit between 18% below and 19% above it, inside the ±25–35%
-noise range below. Treat a cost difference under about 20% on this fixture as noise.
-It is a one-task fixture whose task drops `spec`, so it says nothing about a task that keeps `spec`. It predates Scout, which adds a trace before the task starts. The prior FEAT-013/`ai-portal` anchor ($119.94, referenced in
+Mean $7.28; the two are within 2% of it. Only two runs were taken (the rule below asks for at least
+two); a third run would tighten the noise range, which is still taken from the older ±25–35% figure
+below. Treat a cost difference under about 20% on this fixture as noise.
+It is a one-task fixture whose task drops `spec`, so it says nothing about a task that keeps `spec`.
+
+**`hello-world-9.3.1.json`** — promoted 2026-10-28, kept as history. It is run c of three
+(`task` → `reflect` → `ship`, before Phase 101 swapped `reflect` for `verify` and `ship` for `close`;
+$2.07, 33 turns). **Do not compare a new run against it:** it predates Scout (10.0.0) and the
+four-stage sequence, so it has no Scout trace, no `verify`, and runs the TDD and
+reflection agents only. Its three runs were $1.72, $2.49 and $2.07. A cost comparison from 19.28.0 on
+uses `hello-world-19.28.0.json`.
+
+The prior FEAT-013/`ai-portal` anchor ($119.94, referenced in
 `docs/orchestrator-cost-findings.md`) is orphaned, not reproduced —
 that project isn't reachable from this repo. Do not try to recreate its
 exact numbers against the Hello World fixture; they measure different

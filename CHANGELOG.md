@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Hello World baseline re-recorded for `task` -> `verify` -> `close`.** The old baseline
+  (`hello-world-9.3.1.json`, `task` -> `reflect` -> `ship`, $2.07, 33 turns) predates Scout and
+  Phase 101's sequence, so a new run could not be compared with it. `bash scripts/hello-world-check.sh`
+  passed (SMOKE PASS, 2026-11-09), then two full runs were measured on Sparkle 19.28.0: $7.18 (86
+  turns) and $7.39 (88 turns), about 18 minutes each, both gates passed, rates verified. Run b is
+  the new anchor, `benchmark/baselines/hello-world-19.28.0.json`; each run dispatches Scout, the TDD,
+  verifier, standards and adversarial agents. The 9.3.1 file is kept as history, marked not
+  comparable, in `benchmark/baselines/README.md` and `benchmark/README.md`. Two runs, not three, so
+  the +-25-35% noise range still stands. The full `bash tests/run.sh` was not part of this change.
+  ROADMAP.md Phase 101.
+
 - **Tests run on Windows in CI.** Until now CI ran only on Linux, which is how 25 Windows
   failures once piled up unseen (6.0.4). A new `.github/workflows/tests-windows.yml` runs on
   `windows-latest`, under Git for Windows' bash. Every pull request runs a subset: the test
@@ -57,6 +68,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it green. No shipped file changes. ROADMAP.md Phase 87, Wave 2 item 1.
 
 ### Changed
+
+- **The Hello World fixture says "one task that drops `spec`", not "one fast task".** In its
+  `CLAUDE.md` and `.sparkle/product.md`; the model reads both during a run, so the change went in
+  before the re-record. No shipped behaviour changes.
 
 - **Every hook test now runs on Windows on each pull request.** The first full Windows run
   (2026-11-08, run 42479539292) passed in all four shards, 17 to 28 minutes each, against the
