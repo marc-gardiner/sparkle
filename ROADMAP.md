@@ -57,12 +57,12 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | | **Sparkle's own quality** | |
 | 1 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
 | 2 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
-| 3 | 94 — Sparkle's own docs and agent files | Docs match disk. The 2026-11-03 docs review is its first sweep. |
+| 3 | 94 — Sparkle's own docs and agent files | Name and version-stamp checks shipped (19.23.0). Left: leftovers in shipped files, shrinking the Story Complete guide, an `agnix` spike. |
 | | **Less surface in target projects** | |
 | 4 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
-| 5 | 88 — Learned rules become checks | A rule that can be a check becomes one, and the prose retires. |
+| 5 | 88 — Learned rules become checks | The `kind` field and the reflection route shipped (19.22.0). The check proposal, its proof and retiring the prose rule are left. |
 | | **Quality in target projects** | |
-| 6 | 87 — The quality programme (+ 63, 64, 90, 92, 98) | Five waves of PR-sized items, with a kick-off prompt per wave. Run Phase 15 at the checkpoint after Wave 2. |
+| 6 | 87 — The quality programme (+ 63, 64, 90, 92, 98) | Waves 0 to 3 are done (19.23.0 to 19.28.0). Three items are left, all waiting: model-cost-drift on a real eval run (Phase 15), documentation accuracy on Phases 82 and 91, and the attestation record (parked). |
 | 7 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
 | 8 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
 | 9 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
@@ -72,50 +72,48 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | | **Then** | |
 | 12 | 23 — Behavioural prompt edits | Four small edits for current models. |
 | 13 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
-| 14 | 12 — Permission posture | One re-check of the entries called already aligned. |
-| 15 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
-| 16 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
-| 17 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
-| 18 | 22 — Outcome-based evidence | Gates grounded in outcomes, not self-report. Needs run history from 15. |
-| 19 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
-| 20 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
-| 21 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
-| 22 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
-| 23 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
-| 24 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 87's Wave 1a. |
-| 25 | 91 — API design conformance | A spec linter and spec-versus-code drift for API projects. |
-| 26 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
-| 27 | 50 — Test seam | A declared, human-confirmed test boundary. |
-| 28 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
-| 29 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
-| 30 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
-| 31 | 56 — Context selection for review | The build session, not the agent, picks what the standards agent loads. |
-| 32 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
-| 33 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
-| 34 | 93 — After the PR | A failing CI check shows in the plan view, with a capped repair. |
-| 35 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
-| 36 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
-| 37 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
-| 38 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
-| 39 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
+| 13 | 12 — Permission posture | One re-check of the entries called already aligned. |
+| 14 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
+| 15 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
+| 16 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
+| 17 | 22 — Outcome-based evidence | Git outcome check (19.24.0) and the learned-rules write gate shipped. Left: rank rules on outcomes and the observability loop; both need Phase 15. |
+| 18 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
+| 19 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
+| 20 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
+| 21 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
+| 22 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
+| 23 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 87's Wave 1a. |
+| 24 | 91 — API design conformance | The linter and breaking-change check shipped (19.23.0). Left: spec-versus-code drift for code-first projects. |
+| 25 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
+| 26 | 50 — Test seam | A declared, human-confirmed test boundary. |
+| 27 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
+| 28 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
+| 29 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
+| 30 | 56 — Context selection for review | 56a and 56b shipped (19.25.0): a script picks the lenses and rules. Left: resolve the rest upstream, and record the rules a phase was handed. |
+| 31 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
+| 32 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
+| 33 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
+| 34 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
+| 35 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
+| 36 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
+| 37 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
 | | **New commands and new surface: last, until real use asks for them** | |
-| 40 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
-| 41 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
-| 42 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
-| 43 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
-| 44 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
-| 45 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
-| 46 | 71 — The Learner Loop | A learning track for the human, and a new command. |
-| 47 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
-| 48 | 46 — Grilling | A shared interview primitive for brainstorm. |
-| 49 | 37 — GitHub Issues integration | One-way, opt-in. |
-| 50 | 31 — Reversibility decay | A note convention and one doctor check. |
-| 51 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
-| 52 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
-| 53 | 51 — Leading words registry | Documents only the terms 65 kept. |
-| 54 | 104 — Windows in CI | Not a problem yet (Marc, 2026-11-03). Moved out of 54. |
+| 38 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
+| 39 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
+| 40 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
+| 41 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
+| 42 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
+| 43 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
+| 44 | 71 — The Learner Loop | A learning track for the human, and a new command. |
+| 45 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
+| 46 | 46 — Grilling | A shared interview primitive for brainstorm. |
+| 47 | 37 — GitHub Issues integration | One-way, opt-in. |
+| 48 | 31 — Reversibility decay | A note convention and one doctor check. |
+| 49 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
+| 50 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
+| 51 | 51 — Leading words registry | Documents only the terms 65 kept. |
 | | **The last step** | |
-| 55 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
+| 52 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
 
 ---
 
