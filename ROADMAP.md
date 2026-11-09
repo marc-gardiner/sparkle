@@ -68,50 +68,51 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | 9 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
 | | **First real use** | |
 | 10 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. The run is on Story Complete (Marc, 2026-11-09), with 18a's gate. |
-| 11 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
+| 11 | 105 — The cost of a run | Scout's estimate counts the workflow, a cost beside each step, and the main session's cost. From the Hello World baseline; re-check on 15's run. |
+| 12 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
 | | **Then** | |
-| 12 | 23 — Behavioural prompt edits | Four small edits for current models. |
-| 13 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
-| 13 | 12 — Permission posture | One re-check of the entries called already aligned. |
-| 14 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
-| 15 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
-| 16 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
-| 17 | 22 — Outcome-based evidence | Git outcome check (19.24.0) and the learned-rules write gate shipped. Left: rank rules on outcomes and the observability loop; both need Phase 15. |
-| 18 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
-| 19 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
-| 20 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
-| 21 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
-| 22 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
-| 23 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 87's Wave 1a. |
-| 24 | 91 — API design conformance | The linter and breaking-change check shipped (19.23.0). Left: spec-versus-code drift for code-first projects. |
-| 25 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
-| 26 | 50 — Test seam | A declared, human-confirmed test boundary. |
-| 27 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
-| 28 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
-| 29 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
-| 30 | 56 — Context selection for review | 56a and 56b shipped (19.25.0): a script picks the lenses and rules. Left: resolve the rest upstream, and record the rules a phase was handed. |
-| 31 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
-| 32 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
-| 33 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
-| 34 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
-| 35 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
-| 36 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
-| 37 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
+| 13 | 23 — Behavioural prompt edits | Four small edits for current models. |
+| 14 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
+| 14 | 12 — Permission posture | One re-check of the entries called already aligned. |
+| 15 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
+| 16 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
+| 17 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
+| 18 | 22 — Outcome-based evidence | Git outcome check (19.24.0) and the learned-rules write gate shipped. Left: rank rules on outcomes and the observability loop; both need Phase 15. |
+| 19 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
+| 20 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
+| 21 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
+| 22 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
+| 23 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
+| 24 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 87's Wave 1a. |
+| 25 | 91 — API design conformance | The linter and breaking-change check shipped (19.23.0). Left: spec-versus-code drift for code-first projects. |
+| 26 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
+| 27 | 50 — Test seam | A declared, human-confirmed test boundary. |
+| 28 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
+| 29 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
+| 30 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
+| 31 | 56 — Context selection for review | 56a and 56b shipped (19.25.0): a script picks the lenses and rules. Left: resolve the rest upstream, and record the rules a phase was handed. |
+| 32 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
+| 33 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
+| 34 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
+| 35 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
+| 36 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
+| 37 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
+| 38 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
 | | **New commands and new surface: last, until real use asks for them** | |
-| 38 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
-| 39 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
-| 40 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
-| 41 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
-| 42 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
-| 43 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
-| 44 | 71 — The Learner Loop | A learning track for the human, and a new command. |
-| 45 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
-| 46 | 46 — Grilling | A shared interview primitive for brainstorm. |
-| 47 | 37 — GitHub Issues integration | One-way, opt-in. |
-| 48 | 31 — Reversibility decay | A note convention and one doctor check. |
-| 49 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
-| 50 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
-| 51 | 51 — Leading words registry | Documents only the terms 65 kept. |
+| 39 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
+| 40 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
+| 41 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
+| 42 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
+| 43 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
+| 44 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
+| 45 | 71 — The Learner Loop | A learning track for the human, and a new command. |
+| 46 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
+| 47 | 46 — Grilling | A shared interview primitive for brainstorm. |
+| 48 | 37 — GitHub Issues integration | One-way, opt-in. |
+| 49 | 31 — Reversibility decay | A note convention and one doctor check. |
+| 50 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
+| 51 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
+| 52 | 51 — Leading words registry | Documents only the terms 65 kept. |
 
 ---
 
@@ -614,10 +615,10 @@ The cheapest reality is what the system already generates and discards. Ranked:
 
 | | Source | Cost | Why |
 |---|---|---|---|
-| 1 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
-| 2 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.24.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
-| 3 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
-| 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
+| 2 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
+| 3 | **Post-merge git archaeology** | ~zero | **Asked — see `CHANGELOG.md` 19.24.0.** `scripts/outcome-git.sh` answers it; the plan view (`/sparkle:go`) shows it. Ranking rules on it is the `evidence_count` item above |
+| 4 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
+| 5 | **Production telemetry** | real work | Needs a query path and a timing fix |
 
 - [ ] **Close the observability loop.** The task file already carries the Observable Location. Something must come back *later* and check whether the expected signal appeared — `/sparkle:reflect` runs before merge and deploy, so production data does not exist yet. This needs a deferred check (`/sparkle:outcome <slug>` or a scheduled sweep), not a tweak to reflect.
 - [ ] **Make the ratio visible.** Each gate records an `evidence:` class alongside its verdict; `/sparkle:doctor` reports the run's grounding ratio; a task completing with zero grounded gates outside the test loop is flagged. A metric only changes behaviour when it is shown.
@@ -1888,6 +1889,67 @@ Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23*
 nine code-review smells) — sequence loosely after both, same file, redesign risk. Loosely
 aligned with **Phase 22 / Phase 55**'s grounding thesis (a more grounded selection stage),
 but not dependent on them.
+
+---
+
+## Phase 105 — The cost of a run: what the Hello World baseline showed
+
+The 19.28.0 baseline (`benchmark/baselines/hello-world-19.28.0.json`, run b, 2026-11-09) cost
+$7.39 for a ten-line `--shout` flag. The agent that wrote the code, the TDD agent, cost $0.32. The
+main session cost $5.31: on Opus, it re-read a context that grew from 95k to 255k tokens across 65
+turns (11.9M cache-read tokens, $2.37), wrote 241k tokens to the cache ($1.93) and wrote 50k
+tokens of output ($1.01). The other agents cost $1.76: adversarial (Opus) $0.87, Scout (Opus)
+$0.52, standards $0.35, verifier $0.02. Each agent's first call carried 56k to 78k tokens before
+any work; Scout's prompt was 107 tokens. Analysis from the run's transcripts (Marc, 2026-11-09).
+A Hello World task is the worst case: the process costs about the same whatever the change, so
+re-measure on the Phase 15 run before acting on a number.
+
+**Scout's plan**
+
+- [ ] **Scout's estimate counts the workflow, not only the work.** Scout estimated 40,000 tokens
+      and the session peaked at 255,000 (the close-out's "peak context 6.09x the estimate"),
+      because `est_context_tokens` sizes the files a task touches plus room to reason, while the
+      real context is mostly fixed: the session's start, Sparkle's step guides, each agent's
+      result and the lens text. Make the estimate a measured overhead for each step the task
+      keeps, plus the work. Until then the budget gate (G8) checks the wrong number, and the
+      "long session" signal (over 200k, which raises effort) cannot fire for a small task that
+      still passes 200k. `scout-misses.sh` alone will not fix this: every task misses by the same
+      fixed amount, so the miss says nothing about the task. Take the overheads from the
+      benchmark and check them against the Phase 15 run.
+- [ ] **Each step in Scout's approval table shows what it is expected to cost.** Scout kept all
+      four quality steps for a three-file flag; the standards and adversarial agents cost about
+      $1.20, plus roughly $1 more in the main session (reading the step guides, re-typing the
+      lens text). Show an estimated cost beside each kept step, from the same measured overheads,
+      so the human sees the price of each. Scout still proposes and the human still decides;
+      dropping a quality step keeps its own marked row and needs the human's yes, so no check is
+      weakened.
+
+**The main session and the agents**
+
+- [ ] **The benchmark runs on Sonnet as well as Opus.** `benchmark/config.json` pins the main
+      session to Opus, which costs twice what Sonnet does for every kind of token. On Sonnet the
+      main session would cost about $2.65 less. Record a Sonnet baseline beside the Opus one, so
+      the number a user will see is measured, and say in `benchmark/README.md` which model a
+      baseline used.
+- [ ] **The benchmark is isolated from the machine it runs on, and the agents' starting size is
+      measured.** `--settings` adds to the user's settings rather than replacing them, so a run
+      carries the user's global `CLAUDE.md`, memory, installed skills and plugins. Run with a clean
+      config folder and record how much of the ~55k each agent starts with is Claude Code's own,
+      how much is Sparkle's and how much was the machine's. Writing that start to the cache is
+      about $0.45 per Opus agent, nearly all of Scout's $0.52.
+- [ ] **Scout and the adversarial agent can run on Sonnet for a small task.** Both are set to Opus
+      in their own files whatever the task; together they cost $1.39 here. Let Scout's numbers
+      pick their model the way `context/model-map.md` picks the TDD agent's, with Opus kept for a
+      design question or two risk signals.
+- [ ] **The lenses reach the standards agent without the model re-typing them.**
+      `quality-lenses.sh --inject` printed the lens and rule text (10.7k tokens) and the main
+      session copied it into the agent's prompt as output: one turn of 17k output tokens, about
+      $0.80 with the context it adds to later turns. The copy is what lets commit-guard C7 prove
+      every lens was sent, so a fix must keep that proof (a design question first, not a quick fix).
+- [ ] **Verify and close do not carry the task step's context.** Task, verify and close ran in one
+      session, so verify and close re-read everything the task step had loaded (about $0.70 here),
+      and about 15 turns went to reading Sparkle's own step guides partway through. Measure the
+      cost of starting each command fresh against the cost of re-loading what it needs.
 
 ---
 
