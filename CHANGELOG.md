@@ -56,6 +56,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/mutants/default-gates.tsv` unwires each gate in turn. Every later Wave 2 item must keep
   it green. No shipped file changes. ROADMAP.md Phase 87, Wave 2 item 1.
 
+- **Golden-output evals for two more Haiku agents.** `benchmark/agent-evals/` now has
+  `c4_annotator_eval.py` and `c4_verifier_eval.py`, built like `c4_backlink_eval.py`: a fixed
+  fixture, a hand-computed expected output, and a grader that is plain code, no model judging
+  a model. The annotator eval covers both of its modes in one run (add a block to
+  `architecture.md`, refresh a stale one in `technology.md`), and checks each block against the
+  literal text, the marker counts, the insertion point, that every hand-written span is
+  untouched, the status lines, and a no-op second run. The verifier eval covers `coverage`
+  mode: a fixture with one directory of each kind (in sync, missing from the manifest, manifest
+  entry with no doc, doc whose directory is gone) and an excluded `node_modules/`, graded on the
+  report's counts, each finding table, the status line and recommendation, and that nothing but
+  the report was written. `drift` mode and the `iac`, `entities`, `lifecycle` and `glossary`
+  passes are not covered. The graders run offline under `bash tests/run.sh python`
+  (`tests/python/test_c4_annotator_eval.py`, `test_c4_verifier_eval.py`: a correct run, wrong
+  runs that must fail, and a check that the expected text still equals the agent's own file);
+  `tests/mutants/c4-annotator-eval.tsv` and `c4-verifier-eval.tsv` break each check in turn.
+  Neither eval has been run against a live model. No shipped file changes. ROADMAP.md Phase 68.
+
 ### Changed
 
 - **Every hook test now runs on Windows on each pull request.** The first full Windows run
