@@ -3370,7 +3370,7 @@ settled, are in `docs/bug-hunt-2026-09-27-decisions.md`.
 *Merged 2026-11-03 (Marc).* Phases 63 (quality engineering, which held 25), 64 (NFR quality
 dimensions), 90 (CI emitted from the registry), 92 (the sparkle profile) and 98 (a home for
 acceptance criteria) are planned here as one programme of waves. Their full text, with the
-history and reasoning behind each item, is in git history (`git show 6c075b0:ROADMAP.md`).
+history and reasoning behind each item, is in git history (`git show b63ce10:ROADMAP.md`).
 
 **Intent.** After this phase a project chooses which quality dimensions apply to it. Every phase's
 evidence says, for each one, what was measured against what threshold, or "not covered —
@@ -3968,7 +3968,7 @@ re-arguing it from scratch.
 
 ### The 2026-11-03 Phase 52 leftovers
 
-**Dropped 2026-11-03 (Marc).** The full text is in git history (`git show 3f1a7f9:ROADMAP.md`).
+**Dropped 2026-11-03 (Marc).** The full text is in git history (`git show 9ccf3e0:ROADMAP.md`).
 
 - ~~Phase 52: time-box a one-hour `skills/`-layout test before the design record's Phase 3 is
   scheduled~~ — the test answered D3 in `docs/lane-mirrored-command-structure-design.md` (lane
@@ -3982,7 +3982,7 @@ re-arguing it from scratch.
 ### The 2026-11-03 Phase 11 re-assessment
 
 **Dropped 2026-11-03 (Marc).** Measured against what a run actually loads; the full text is in git
-history (`git show fcae487:ROADMAP.md`).
+history (`git show 1ae957a:ROADMAP.md`).
 
 - ~~Phase 11: physically split `context/c4-iac-adapters.md`~~ — `/sparkle:c4` runs rarely, and the
   two agents that load the file (container, verifier) use most of it.
@@ -3996,7 +3996,7 @@ history (`git show fcae487:ROADMAP.md`).
 ### The 2026-11-03 roadmap prune
 
 **Dropped 2026-11-03 (Marc).** Each was made pointless by a later change, named on its line. The full
-text is in git history (`git show c78637b:ROADMAP.md`).
+text is in git history (`git show b14aace:ROADMAP.md`).
 
 - ~~Phase 13: a wiring smoke test through `claude plugin eval`~~ — `scripts/hello-world-check.sh`
   (4.21.0) already drives a real session through command → agent → worktree → commit → PR gate.
