@@ -20,10 +20,9 @@
 # For an in-progress task it also says who owns it and which step it is at.
 #
 #   owner  the author of the branch's latest commit that is not on <base>
-#          (context/discovery.md § Owner Attribution), shown by the team roster's
-#          name when .sparkle/sparkle-config.md maps that email (read from the branch
-#          tip, then from <ref>). A branch with no commits of its own shows the tip
-#          author and says "(no branch commits yet)".
+#          (context/discovery.md § Owner Attribution), shown by its git author name.
+#          A branch with no commits of its own shows the tip author and says
+#          "(no branch commits yet)".
 #   step   the command to run next, worked out from what is on the branch tip. The
 #          first word is always the command; the rest says why. First rule that
 #          matches wins:
@@ -280,34 +279,15 @@ branch_of() {
   done
 }
 
-# roster_name <branch> <email> — the team roster's name for <email>, or exit 1.
-roster_name() {
-  local at
-  for at in "$1" "$REF"; do
-    show_at "$at" .sparkle/sparkle-config.md | awk -v want="$2" '
-      { sub(/\r$/, "") }
-      /^team:[[:space:]]*$/ { in_team = 1; next }
-      in_team && /^[^[:space:]]/ { in_team = 0 }
-      in_team && /^[[:space:]]+[^#[:space:]][^:]*:[[:space:]]*[^[:space:]]/ {
-        k = $0; sub(/^[[:space:]]+/, "", k); sub(/:.*$/, "", k)
-        v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v)
-        if (tolower(k) == tolower(want)) { print v; found = 1; exit }
-      }
-      END { exit (found ? 0 : 1) }' && return 0
-  done
-  return 1
-}
-
 # owner_of <branch>
 owner_of() {
-  local line note="" name
+  local line note=""
   line=$(git -C "$ROOT" log -1 --format='%ae|%an' "$BASE..$1" 2>/dev/null)
   if [ -z "$line" ]; then
     line=$(git -C "$ROOT" log -1 --format='%ae|%an' "$1")
     note=" (no branch commits yet)"
   fi
-  name=$(roster_name "$1" "${line%%|*}") || name="${line#*|}"
-  printf '%s%s' "$name" "$note"
+  printf '%s%s' "${line#*|}" "$note"
 }
 
 # longer_slugs <slug> — the graph's other slugs that start with "<slug>-", space-separated.

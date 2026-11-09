@@ -77,7 +77,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (created empty)
 - `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (created empty)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
-- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, E2E defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
+- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, E2E defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (created empty; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
 - `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
@@ -114,7 +114,7 @@ Check if `.sparkle/` directory and core files exist.
 ├── standards.md      ← principles, code organization, testing patterns, test execution
 ├── architecture.md   ← component structure, system architecture, patterns, C4
 ├── technology.md     ← tech stack, external services, API, dev commands
-├── sparkle-config.md ← machine-config only (version, git keys, team roster, E2E defaults)
+├── sparkle-config.md ← machine-config only (version, git keys, E2E defaults)
 └── (other files as needed)
 ```
 
@@ -218,15 +218,6 @@ This section is auto-managed by `/sparkle:ignite`. Do not edit manually.
 - **Sparkle Version**: [version from plugin.json]
 - **Initialized**: [today's date YYYY-MM-DD]
 - **Last Updated**: [today's date YYYY-MM-DD]
-
-## Team
-
-team:
-  # <git-email>: <friendly first name> — self-populating; see
-  # context/branch-routing.md § Team Roster. Do not collect the full team here.
-```
-
-Scaffold the `## Team` section **empty** (just the `team:` key and the comment, copied from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Team). Do **not** interview for team members at init — the roster is crowd-sourced and fills in as each contributor makes their first write (the initializer's own entry is added automatically when this init commit is self-registered per the branch-routing § Team Roster step).
 
 The `## Git & Branching (v2)` section is added in `§ Git Environment Detection` after git detection and the branching interview.
 
