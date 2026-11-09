@@ -294,7 +294,9 @@ def test_main_fails_when_the_status_line_is_wrong(ev, monkeypatch, tmp_path):
 def test_main_fails_when_the_rerun_errored(ev, monkeypatch, tmp_path):
     rc, _ = _run_main(ev, monkeypatch, tmp_path,
                       {"is_error": False, "result": GOOD_STATUS},
-                      {"is_error": True, "result": "You've hit your weekly limit"})
+                      # An errored re-run that still carries a perfect-looking status text,
+                      # so only the is_error check can fail it (the first report is still on disk).
+                      {"is_error": True, "result": GOOD_STATUS})
     assert rc != 0
 
 

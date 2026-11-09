@@ -218,7 +218,9 @@ def test_main_passes_a_correct_run_and_reruns_in_refresh_mode(ev, monkeypatch, t
                           {"is_error": False, "result": GOOD_STATUS},
                           {"is_error": False, "result": "no-op"})
     assert rc == 0
-    assert calls[1][1] == ev.RERUN_MODES
+    # Literal, not ev.RERUN_MODES: a test that reads the constant it checks passes for any value.
+    assert calls[0][1] == "architecture.md=add  technology.md=refresh"
+    assert calls[1][1] == "architecture.md=refresh  technology.md=refresh"
 
 
 def test_main_fails_when_the_rerun_errored(ev, monkeypatch, tmp_path):
