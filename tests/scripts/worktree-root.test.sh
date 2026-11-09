@@ -91,6 +91,7 @@ t "default: an empty worktree_root key falls through to the default"
 
 t "shared: the generic ~/sparkle-wt/<repo-slug>/ is made personal at read time, trailing slash gone"
   repo=$(mk_named_repo shared)
+  # shellcheck disable=SC2088  # a literal "~": the script expands it
   write_shared "$repo" '~/sparkle-wt/<repo-slug>/'
   run_root "$repo"
   [ "$OUTPUT" = "$HOME/sparkle-wt/my-repo-v2-shared" ] && _ok || _no "got: $OUTPUT"
@@ -160,6 +161,7 @@ t "override: wins over the shared key when that is read from a branch"
   [ "$OUTPUT" = "/home/me/my-trees" ] && _ok || _no "got: $OUTPUT"
 
 t "override: ~ and <repo-slug> are expanded like the shared value"
+  # shellcheck disable=SC2088  # a literal "~": the script expands it
   write_override "$repo" '~/mine/<repo-slug>/
 '
   run_root "$repo"
