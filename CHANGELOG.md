@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [19.30.1] - 2026-11-10
+
+Docs and roadmap clean-up. No script or check behaves differently.
+
+### Changed
+
+- **Every doc in `docs/` was checked against the code and brought up to date.** The user guide,
+  field guide, technical guide, guiding principles, the Story Complete guide (2,112 lines down to
+  1,279), the quality docs and the three open plans (Agentic Archaeology, the Learner Loop, the
+  Story Complete integration). The quality coverage doc is re-rated against 19.30.0: 53
+  dimensions, 19 enforced, 10 partial, 13 declared only, 11 with nothing.
+- **ROADMAP.md has one queue**, led by Phase 15 (the first real run), and is 3,243 lines, down
+  from 4,321. Five phases and two Deferred items dropped, three phases closed as done, 17 parked
+  with a reason each, and finished work cut out of open phases. New: Phase 106 (what a team outside needs to adopt Sparkle) and
+  Phase 107 (Scout's plan drawn as an interactive HTML page).
+- **CHANGELOG's `[Unreleased]` entries are filed under the releases that shipped them.**
+
+### Fixed
+
+- `/sparkle:go` no longer says a branch owner's name comes from the team roster, and ignite's
+  closing summary no longer lists a team section in `sparkle-config.md`. The roster was removed
+  in 19.30.0.
+- Links from commands, context files, scripts, tests and the benchmark docs to the deleted design
+  docs now point at the CHANGELOG version or ROADMAP phase that holds the work.
+
+### Removed
+
+- Twelve docs whose work shipped or whose system no longer exists: the adversarial-technique and
+  NFR design records, the agent-fold and vocabulary-audit records, the brainstorm spec, the
+  lane-mirrored and workflow-graph designs, the orchestrator cost findings, two bug-hunt records,
+  the Level 4 fog-of-war sketch and the ux-ingest notes. Their open ideas moved into ROADMAP
+  Phases 55 and 81, and the vocabulary audit's rejected terms into ROADMAP's Phase 65 entry. Git
+  history keeps every file.
+
 ## [19.30.0] - 2026-11-09
 
 The first real `/sparkle:ignite`, on Story Complete, gave 15 findings. This release fixes all of
