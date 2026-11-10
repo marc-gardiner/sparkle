@@ -15,12 +15,12 @@
   },
   "feature_brief": "Add an optional --shout flag to hello.py that uppercases the greeting",
   "commands": [
-    ["task", "\"{brief}\" --slug {slug}"],
+    ["build", "\"{brief}\" --slug {slug}"],
     ["verify", "{slug}"],
     ["close", "{slug}"]
   ],
-  "_resolutions_comment": "Answers for an expected DECISION_NEEDED, keyed by the command it comes up in. This list REPLACES harness.py's default, so keep the task answer: Scout asks for approval whenever its graph drops a quality step, and without an answer the run fails closed.",
+  "_resolutions_comment": "Answers for an expected DECISION_NEEDED, keyed by the command it comes up in. This list REPLACES harness.py's default, so keep the build answer: Scout asks for approval whenever its graph drops a quality step, and without an answer the run fails closed.",
   "resolutions": {
-    "task": "Approve the Scout graph as shown, then continue."
+    "build": "Approve the Scout graph as shown, then continue."
   }
 }

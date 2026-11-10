@@ -109,10 +109,9 @@ _RATE_LIMIT_RE = re.compile("|".join(RATE_LIMIT_PATTERNS), re.IGNORECASE)
 # back verbatim belong here (commands/build.md's status enum:
 # BUILD_COMPLETE / DECISION_NEEDED / ESCALATION) -- confirmed live these
 # appear reliably. "TASK SLUG:" was removed after the first real
-# /sparkle:task run's final summary never contained it (that string is
-# an internal step label in commands/task.md, not something the model's
-# reply is guaranteed to echo) -- task-phase success is judged by
-# `is_error` alone instead, not a marker match. "HALT" (not "HALTED") is
+# run's final summary never contained it (that string was an internal step
+# label, not something the model's reply is guaranteed to echo) -- build-phase
+# success is judged by `is_error` alone instead, not a marker match. "HALT" (not "HALTED") is
 # commands/close.md's actual vocabulary word for the PR-gate stop
 # (`commands/close.md` § The PR); an upper-case tense suffix is allowed
 # (HALT/HALTED) so the model's exact tense doesn't have to be predicted.
@@ -228,7 +227,7 @@ class RunConfig:
     # security reasons"), so this only falls back to the classifier-driven
     # "auto" mode when actually running as root (or on Windows, where
     # root-ness can't be checked). "acceptEdits" was tried and rejected —
-    # it only auto-approves file edits, not Bash, so /sparkle:task's `git
+    # it only auto-approves file edits, not Bash, so /sparkle:build's `git
     # checkout -b` stalled waiting for an approval no one could give in a
     # headless session (confirmed live: 27 turns narrating the block, no
     # error, no halt marker, nothing actually created).
@@ -237,13 +236,13 @@ class RunConfig:
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
     # `{brief}` are substituted. Swap this for a heavier sequence
-    # (plan/design/build) for a fixture whose Scout graph has tasks that keep `spec`.
+    # (spec/build) for a fixture whose Scout graph has tasks that keep `spec`.
     #
-    # The fixture's request is one task that drops `spec`, so `/sparkle:task "<request>"`
-    # scouts it and carries straight on. Confirmed live (before Scout):
-    # /sparkle:task's no-spec path already does the full TDD implementation inline (no
-    # /sparkle:spec phases, no Implementation Roadmap for anything to
-    # iterate over), so the fixture goes straight from `task` to verify.
+    # The fixture's request is one task that drops `spec`, so `/sparkle:build "<request>"`
+    # scouts it, saves a one-task plan without a question (`approval  silent`) and
+    # builds it at once, in a worktree on `feature/<slug>`: the quality steps of
+    # a task that drops `spec`, no Implementation Roadmap for anything to
+    # iterate over, so the fixture goes straight from `build` to verify.
     #
     # `verify` before `close`: /sparkle:close requires the capture, which
     # /sparkle:verify writes as its last step, to exist first (its phase gate,
@@ -256,17 +255,17 @@ class RunConfig:
     # default run by invoking a command that does not exist (or only redirects).
     commands: list = field(
         default_factory=lambda: [
-            ("task", '"{brief}" --slug {slug}'),
+            ("build", '"{brief}" --slug {slug}'),
             ("verify", "{slug}"),
             ("close", "{slug}"),
         ]
     )
     # Pre-declared answers for a known DECISION_NEEDED point, keyed by the
     # command during which it's expected. The one expected by default is
-    # Scout's graph approval during `task` (context/scout.md S5) — any other
+    # Scout's graph approval during `build` (context/scout.md S5) — any other
     # undeclared decision point fails the run closed (see run_lifecycle).
     resolutions: dict = field(
-        default_factory=lambda: {"task": "Approve the Scout graph as shown, then continue."}
+        default_factory=lambda: {"build": "Approve the Scout graph as shown, then continue."}
     )
     # Commands where a HALT/ESCALATION marker is an expected, graceful stop
     # rather than a failure — e.g. "close" hitting the PR-creation gate on
@@ -431,6 +430,15 @@ def stage(config: RunConfig) -> Path:
          "commit", "-q", "-m", "chore: pinned hello-world baseline"],
         cwd=sut_dir,
     )
+
+    # Every build works in a worktree under the root scripts/worktree-root.sh
+    # names; its first rule is this file. Pointing it inside the run folder
+    # means teardown() removes the worktrees with the run. Written after the
+    # commit: `.sparkle/.local/` is gitignored in a real project, and the
+    # baseline should not carry it.
+    override = sut_dir / ".sparkle" / ".local" / "worktree_root"
+    override.parent.mkdir(parents=True, exist_ok=True)
+    override.write_text(str(worktree_root) + "\n", encoding="utf-8", newline="\n")
     return sut_dir
 
 
@@ -573,7 +581,7 @@ def _append_log(run_dir: Path, label: str, record: dict) -> None:
 #
 # A distinct name rather than a second `phase_end` for the same phase,
 # because `metrics.py`'s `phase_windows()` keys its `starts` dict by phase
-# name alone: a second `phase_end` for "task" would emit a second window
+# name alone: a second `phase_end` for "build" would emit a second window
 # reusing the FIRST turn's start timestamp, so the report's `phases` array
 # would carry two overlapping entries with the same name. A
 # `phase_resolution` record would have been ignored by `phase_windows()`
