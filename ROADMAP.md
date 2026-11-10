@@ -69,7 +69,7 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | 7 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
 | | **One major version, 20.0.0: 108, 109 and 110 land together** (Marc, 2026-11-10) | | |
 | 8 | 108 — Verify sets itself up | `ignite e2e` and `ignite ux` go away: verify asks its questions and drafts `ux-patterns.md` the first time it walks the app. | — |
-| 9 | 109 — One command for shaping work | Brainstorm, research, design and spec become one command: four overlapping front doors become one. | 15 |
+| 9 | 109 — One command for shaping work | `/sparkle:spec` takes in brainstorm, research and design, at feature and task level, and Scout checks every success criterion has a task. | 15 |
 | 10 | 110 — One build command | `/sparkle:task` folds into `/sparkle:build`: the steps Scout keeps decide what runs, so a small fix is not a special case. | 109 |
 | | **Next** | | |
 | 11 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
@@ -534,18 +534,17 @@ once:
 | Before | After |
 |---|---|
 | `/sparkle:ignite e2e`, `/sparkle:ignite ux` | Verify sets itself up on its first browser walk (108) |
-| `/sparkle:brainstorm`, `/sparkle:research`, `/sparkle:design`, `/sparkle:spec` | One shaping command (109) |
+| `/sparkle:brainstorm`, `/sparkle:research`, `/sparkle:design`, `/sparkle:spec` | `/sparkle:spec`, at feature and task level (109) |
 | `/sparkle:task` | `/sparkle:build`, which also takes a new request (110) |
 
-- [ ] **Order inside the batch:** 109 first (shape is what build hands bigger work to), then
+- [ ] **Order inside the batch:** 109 first (spec is what build hands bigger work to), then
       110, then 108. Each lands on one batch branch, not on `main`; parallel work goes to `main`
       as one combined PR with one version (no stacked PRs).
-- [ ] **Before it starts:** Phase 109's two open questions (the name; one Scout step or two).
-      Phase 70 is re-pointed at build's path, or done inside 110.
+- [ ] **Before it starts:** Phase 70 is re-pointed at build's path, or done inside 110.
 - [ ] **One full docs pass** against what is on disk at the end: README, CLAUDE.md, the user,
       field and technical guides, the command tables (`scripts/command-table-check.sh`).
 - [ ] **Proof:** `bash tests/run.sh` in the cloud, `bash scripts/hello-world-check.sh`, and one
-      real task through go → shape → build → verify → close on Phase 15's project.
+      real task through go → spec → build → verify → close on Phase 15's project.
 
 ---
 
@@ -587,7 +586,7 @@ and verify gets it walking.
 
 ---
 
-## Phase 109 — One command for shaping work: brainstorm, research, design and spec under one roof
+## Phase 109 — One command for shaping work: `/sparkle:spec` takes in brainstorm, research and design
 
 Added 2026-11-10 (Marc): "amalgamate design, spec, brainstorm, and research all under one roof.
 Those are all ideation and prototyping activities." Today four commands overlap, and a user has
@@ -612,34 +611,49 @@ what `/sparkle:design` is for): there is no separate design command to send it t
 
 **Settled with Marc, 2026-11-10:**
 
-- **Scout stays a shared step, and shape is one of its callers.** Shape works at two levels:
-  first the whole idea (talk it through, then hand it to Scout to split into tasks), then each
-  task that keeps `spec` (research when evidence is missing, options when a decision is open,
-  then the spec). Scout's design tasks are shape's to handle. Scout is not folded into shape, so
-  a small fix never has to pass through a shaping command (Phase 110).
+- **The command is `/sparkle:spec`.** The word people already know, and it works at both levels.
+  `/sparkle:brainstorm`, `/sparkle:research` and `/sparkle:design` go into it; no aliases.
+- **It runs at two levels, with Scout between them.** First the **feature spec**: the idea talked
+  through to its purpose, success criteria and design, approved as a whole (today's brainstorm,
+  `context/brainstorming.md`). Then Scout splits it into tasks. Then the **task spec** for each
+  task that keeps `spec`: research when evidence is missing, options when a decision is open,
+  then the acceptance criteria, tests and phases (today's spec, with the spec writer). Scout's
+  design tasks are handled here. Scout stays a shared step, not folded in, so a small fix never
+  has to pass through the spec command (Phase 110).
+
+```
+idea ──► /sparkle:spec: feature spec ──► Scout: split into tasks, ──► /sparkle:spec <slug>: task spec
+         purpose, success criteria,      each naming the criteria       acceptance criteria, tests, phases
+         design (approved whole)         it covers (checked)            (research, options when needed)
+```
+
+- **Scout's `design` step merges into `spec`.** One name for the command and the step: a task
+  keeps `spec` or drops it. Scout's closed set loses `design`.
+- **Every feature success criterion belongs to a task** (new). The feature spec numbers its
+  success criteria; each task in Scout's graph lists the ones it covers; `scripts/scout-graph-check.sh`
+  fails when a criterion is covered by no task, or a task names one that does not exist. Today
+  nothing checks that the tasks add up to the design, so a criterion can fall between two tasks
+  and surface only at verify, or never. This moves that check to before any code is written.
 - **Research stays whole and runs only when a question needs outside evidence** (build vs.
   buy, choosing a library, an unfamiliar area). Most tasks never run it.
 
-**Open questions for Marc** (decide before building):
+**Work:**
 
-- [ ] **The name.** Keep `/sparkle:brainstorm` (already the conversational front door), or a new
-      word for the whole job, such as `/sparkle:shape`. Recommendation: `shape`, since
-      "brainstorm" does not describe specifying a task Scout already split.
-- [ ] **Scout's steps.** `spec` and `design` are separate steps in Scout's closed set today. Merge
-      them into one `shape` step, or keep both so a task can drop design but keep spec.
-
-**Work** (after the questions):
-
-- [ ] One command file that routes by what it is given and what is missing, loading the existing
-      context for each stage (`context/brainstorming.md`, research's steps, design's agents, the
-      spec writer). The four old command files go; no aliases.
+- [ ] `commands/spec.md` routes by what it is given (an idea, a question, a task slug) and what is
+      missing, loading the existing context for each stage (`context/brainstorming.md`, research's
+      steps, design's agents, the spec writer). `brainstorm.md`, `research.md` and `design.md` go.
+- [ ] **The coverage check.** Where the feature spec keeps its numbered success criteria (the
+      feature's roadmap file is the likely home), a `covers:` field per task in Scout's graph, a new
+      `scout-graph-check.sh` rule, its tests, and rows in a mutant table.
+- [ ] Remove `design` from Scout's step set (`context/scout.md`, `context/canonical-taxonomy.md`,
+      `scripts/lib/approved-graph.sh` readers, commit-guard C6) and every graph example.
 - [ ] The user-journey agent's output keeps its place: verify's walk reads
       `.sparkle/design/<slug>-*-user-journey.md` (`context/verify/e2e.md`).
 - [ ] Update Scout (`context/scout.md`), `/sparkle:go`'s next-step logic, the phase gates, the
       command tables (`scripts/command-table-check.sh`), and every reference.
 - [ ] Ships in **one major version (20.0.0) with Phases 108, 109 and 110** (Marc, 2026-11-10):
       one batch, one bump, one full docs pass, one combined PR. See § The 20.0.0 batch below.
-- [ ] Run shape on Phase 15's project before the batch ships.
+- [ ] Run the new `/sparkle:spec` on Phase 15's project before the batch ships.
 
 **Done when** a user with an idea, a question or a task slug has one command to run, and it ends
 with an approved spec or graph either way.
@@ -670,15 +684,15 @@ run the same agents (TDD, verifier, standards, adversarial) and the same commit 
 **The command set after Phases 109 and 110:**
 
 ```
-/sparkle:go ──► /sparkle:shape ──► /sparkle:build ──► /sparkle:verify ──► /sparkle:close
- start here     idea, question,     write the tests,    run it as a user     close-out, PR
-                spec (calls Scout)  then the code       would
+/sparkle:go ──► /sparkle:spec ──► /sparkle:build ──► /sparkle:verify ──► /sparkle:close
+ start here     idea, question,    write the tests,    run it as a user     close-out, PR
+                task (calls Scout) then the code       would
 ```
 
 **Settled with Marc, 2026-11-10:**
 
 - **Build takes a new request.** `/sparkle:build "<request>"` runs Scout first; a one-task,
-  silent-approval plan is built straight away, and anything bigger is sent to shape. A fix is
+  silent-approval plan is built straight away, and anything bigger is sent to `/sparkle:spec`. A fix is
   one command.
 - **Every build gets a worktree**, including a task that drops `spec`. The light path on
   `task/<slug>` in the main checkout goes, and with it the `task/` branch prefix (Scout's
