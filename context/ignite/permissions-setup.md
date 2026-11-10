@@ -1,6 +1,6 @@
-# Session Logging, Deny List and `defaultMode`
+# Session Logging and the Deny List
 
-**Purpose**: Tell the user how to switch session logging on, and set the project's deny list and `defaultMode`.
+**Purpose**: Tell the user how to switch session logging on, and set the project's deny list.
 
 #### Session logging: nothing to copy
 
@@ -23,9 +23,11 @@ Do not turn logging on for the user and do not write the `env` block unasked. It
 
 ---
 
-#### Configure `.claude/settings.local.json` (Deny List + `defaultMode`)
+#### Configure `.claude/settings.local.json` (Deny List)
 
-**Purpose**: Set up the boundary (`deny`) list, and make sure the project's `defaultMode` is one the user actually chose.
+**Purpose**: Set up the boundary (`deny`) list. Ignite neither asks about nor writes `permissions.defaultMode`.
+
+**Why ignite leaves the permission mode alone.** On Claude Code v2.1.283 or later, interactive terminal and VS Code sessions already start in `auto` mode, on every plan. And a `defaultMode: "auto"` written into `.claude/settings.json` or `.claude/settings.local.json` does not take effect; it only works from `~/.claude/settings.json` or managed settings. Both are stated in the [permission modes docs](https://code.claude.com/docs/en/permission-modes), § Which mode a session starts in. So a question here could change nothing. A session that is not in `auto` (an older Claude Code, `claude -p`, or an organization that turned `auto` off) prompts for routine operations; that is the user's or their organization's setting, not Sparkle's.
 
 **Why no `allow` list.** Under `defaultMode: auto`, Claude Code *"auto-approves tool calls with background safety checks that verify actions align with your request"* — an allowlist adds nothing under that mode, since prompts are already suppressed. Under any other mode, the project has opted into being asked, and writing ~55 grants into the user's own settings file overrides that choice more than the prompts it saves inconveniences them. That is not Sparkle's call to make. **`deny` is the part `auto` cannot replace** — it is evaluated first (deny → ask → allow, first match wins) and blocks specific actions regardless of mode, so it stays.
 
@@ -33,16 +35,7 @@ Do not turn logging on for the user and do not write the `env` block unasked. It
 
 **Read existing `.claude/settings.local.json`** if it exists (parse it as JSON; if it's malformed, do not overwrite — report the parse error and show the additions for the user to merge by hand).
 
-**1. Detect `permissions.defaultMode`** in the parsed object (absent means the platform default, which is *not* `auto`):
-
-- **Already `"auto"`** → nothing to do here; continue to step 2.
-- **`permissions.disableAutoMode` is `true`** (an organization forbids auto mode) → this project cannot use `auto`. Continue to step 2 and, in the summary, say plainly that routine operations will prompt — an honest "expect prompts," not a broken allowlist standing in for a mode the org has disabled.
-- **Anything else (unset, or set to `default`/`plan`/`acceptEdits`/`bypassPermissions`)** → this project has not opted into `auto`. **Ask the user**:
-  > `permissions.defaultMode` is not `auto`, so routine operations (git, edits, tests) will prompt for approval — this can stall autonomous subagent workflows. Set `permissions.defaultMode: "auto"` for this project? [y/N]
-  - **Yes** → set `permissions.defaultMode: "auto"` in the merged object.
-  - **No** → leave `defaultMode` exactly as found. Do not write an allowlist to route around the choice; say in the summary that routine operations will prompt.
-
-**2. Deep-merge the following configuration** into the existing object, preserving every existing user-added entry (extra `allow`/`deny` patterns, hooks, enabled plugins, and any unknown keys):
+**Deep-merge the following configuration** into the existing object, preserving every existing user-added entry (extra `allow`/`deny` patterns, hooks, enabled plugins, and any unknown keys):
 
 ```json
 {
@@ -65,25 +58,20 @@ Do not turn logging on for the user and do not write the `env` block unasked. It
 1. **hooks**: never touched. Ignite writes no hook; every existing `hooks` block and event (`SessionEnd`, `PreToolUse`, `PostToolUse`, `Stop`, etc.) is preserved exactly.
 2. **permissions.deny**: Union with the existing array — add missing entries; never remove existing ones.
 3. **permissions.allow**: never touched by this merge — an existing user-authored allowlist is left exactly as found, and none is added.
-4. **defaultMode**: set only per step 1 above (only on explicit user "yes"); otherwise preserve the existing value untouched.
+4. **defaultMode**: never touched; an existing value is preserved exactly.
 5. **All other top-level keys** (e.g., `enabledPlugins`, `model`, `env`, custom keys): preserve as-is, untouched.
 
 **How to apply the merge:**
 - **Preferred** — compute the merged object in memory (start from the parsed existing object, add only the missing pieces per the rules above) and write the complete merged result back. Do not drop keys you didn't recognize.
-- **If the file does not exist** — write the configuration above as the new file (plus `defaultMode` if the user agreed to it in step 1).
+- **If the file does not exist** — write the configuration above as the new file.
 - **If you can't safely merge** (malformed JSON, ambiguous structure, or the user declines an automated merge) — present a diff of **only the additions** (the specific `deny` lines that are missing) and ask the user to apply those. Do **not** offer to replace the file.
 
 **Display summary:**
 ```
 PERMISSIONS CONFIGURED (.claude/settings.local.json)
-  defaultMode: auto (routine operations run without prompts)
   Deny:  [N] patterns (rm -rf, sudo, curl, wget, .env files, SSH keys)
 
   To customize: Edit .claude/settings.local.json → permissions
-```
-When the user declined `auto` (or `disableAutoMode` forbids it), replace the first line with:
-```
-  defaultMode: <value> (routine operations will prompt for approval — this is your project's choice)
 ```
 
 **Why these defaults:**

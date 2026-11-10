@@ -16,19 +16,19 @@ resolves.
 
 ---
 
-## Pre-Provision the Deny List and Confirm `defaultMode` (FIRST — before any bash) ⚡
+## Pre-Provision the Deny List (FIRST — before any bash) ⚡
 
-**Why first**: init's discovery, brownfield, and git-environment gather all run shell commands. Under `permissions.defaultMode: auto`, those already run prompt-free — an allowlist adds nothing (see `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` for why Sparkle stops writing one, ROADMAP.md Phase 12). What *is* worth doing before any bash runs is the deny list (a real boundary, not a convenience) and the one question this step needs an answer to before it can promise a low-prompt gather: is this project in `auto` mode at all.
+**Why first**: the deny list is a real boundary, so it is in place before any bash runs. Ignite does not ask about or write `permissions.defaultMode` (`context/ignite/permissions-setup.md` § Configure `.claude/settings.local.json` says why): interactive sessions on a current Claude Code already start in `auto`, so the gather runs without prompts there.
 
 Do this **using the Read and Write tools only — never bash** (so this step itself costs zero permission prompts):
 
 1. **Read** `.claude/settings.local.json` if it exists (it may be absent on a fresh project).
-2. **Deep-merge the deny list + `defaultMode` handling** from `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys). This includes that section's `defaultMode` detection — ask it now, before the gather, not after.
+2. **Deep-merge the deny list** from `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys).
 3. **Write** the merged result back with the Write tool.
 
 The probe script is not copied anywhere. The gather runs it straight from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` (see `§ Discovery`). Do not write it into the project: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
 
-This is the same deny-list + `defaultMode` write `permissions-setup.md` describes; it is that file's whole job now, since ignite writes no hook. If the user set `defaultMode: auto` in item 2 above, the probe call in the next step (and the rest of the gather) runs prompt-free; if they declined, the gather prompts like any other command — an accepted cost of a choice the project already made, not something Sparkle should route around.
+This is the same deny-list write `permissions-setup.md` describes; it is that file's whole job now, since ignite writes no hook.
 
 Not a git repository → still do steps 1–3 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
 
@@ -44,7 +44,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>
 
 This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
 
-If `§ Pre-Provision the Deny List` confirmed (or the project already had) `defaultMode: auto`, this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
+In `auto` mode this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
 
 **Init-specific tolerances** (init often runs on brand-new projects):
 - Not a git repository → probe reports `is_git_repo: false`; continue with init (git workflow features are skipped later in `§ Git Environment Detection`).
@@ -80,7 +80,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:ignite e2e` adds them (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
-- `.claude/settings.local.json` - The deny list and, if the user says yes, `defaultMode: auto` (not committed). No session-logging scripts or hook are written: the plugin's own hook does that work
+- `.claude/settings.local.json` - The deny list (not committed). No session-logging scripts or hook are written: the plugin's own hook does that work
 
 **Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
@@ -402,7 +402,7 @@ only, not again in the final summary. With no language found, say nothing.
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/permissions-setup.md`
 
-Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise) and holds the deny-list and `defaultMode` merge rules (already applied in `§ Pre-Provision the Deny List`).
+Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise) and holds the deny-list merge rules (already applied in `§ Pre-Provision the Deny List`).
 
 ---
 
@@ -723,7 +723,7 @@ Files created/updated:
       CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=30000 under "env" in .claude/settings.local.json
       (context/ignite/permissions-setup.md § Session logging)
   Permissions:
-    - .claude/settings.local.json - Deny list [and defaultMode: auto, if you said yes]; not committed
+    - .claude/settings.local.json - Deny list; not committed
 
 Next steps:
   [If a PR was opened] Merge the init PR first: [URL]

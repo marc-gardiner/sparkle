@@ -5,9 +5,7 @@
 # whole sequence costs at most a single permission prompt instead of one per
 # compound command. /sparkle:ignite runs this after pre-provisioning permission
 # patterns (see commands/ignite.md Step 0); it runs with no prompt when the
-# project has `permissions.defaultMode: "auto"` set (see
-# context/ignite/permissions-setup.md) — otherwise it prompts once like any
-# other bash call.
+# session is in auto mode, and otherwise prompts once like any other bash call.
 #
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never
 # writes to the repo and never exits non-zero — every probe is best-effort and

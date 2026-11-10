@@ -123,7 +123,7 @@ Once installed, open Claude Code inside your project folder and run:
 This is a one-time setup step per project. It will:
 
 - Work out whether your project is brand new or already has code in it. If it has code, AI helpers read through it first to learn the tech stack, structure and patterns, and list any place where your existing docs disagree with the code
-- Write a deny list into `.claude/settings.local.json` (no `rm -rf`, `sudo`, `curl`, `wget`, `.env` edits, SSH-key edits). It asks before changing `defaultMode`, and never overwrites what is already in the file
+- Write a deny list into `.claude/settings.local.json` (no `rm -rf`, `sudo`, `curl`, `wget`, `.env` edits, SSH-key edits). It leaves your permission mode alone, and never overwrites what is already in the file
 - Create `.sparkle/` with four files filled from what it found: `product.md`, `standards.md`, `architecture.md` and `technology.md`, plus `sparkle-config.md` (the version stamp and your git settings: which branches are protected, where task PRs go, where worktrees live). Other folders (`tasks/`, `roadmap/`, `design/`, `completed/`, ...) appear when Sparkle first writes into them
 - Add a short block (14 lines, between `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`) to your project's `CLAUDE.md`. It points every Claude Code session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block
 - Suggest which kinds of quality the project should be held to, and offer a GitHub workflow that runs your tests on every Pull Request. It writes each one only if you say yes (see below)
