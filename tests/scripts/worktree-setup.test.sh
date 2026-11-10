@@ -76,11 +76,11 @@ t "the worktree directory actually exists and is checked out to the branch"
 
 t "a slash in the branch name is flattened to a dash in the worktree directory name"
   repo2=$(mk_repo)
-  git -C "$repo2" branch task/deep/nested-slug
+  git -C "$repo2" branch feature/deep/nested-slug
   wtroot2="$TEST_TMP/wt-slash"
-  run_setup "$repo2" "$wtroot2" "task/deep/nested-slug"
+  run_setup "$repo2" "$wtroot2" "feature/deep/nested-slug"
   expect_exit 0
-  expect_out "WORKTREE_PATH=$wtroot2/task-deep-nested-slug"
+  expect_out "WORKTREE_PATH=$wtroot2/feature-deep-nested-slug"
 
 t "the worktree root is created if missing"
   OUTPUT=""

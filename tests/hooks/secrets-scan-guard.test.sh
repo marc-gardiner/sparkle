@@ -564,19 +564,19 @@ t "BUG-100: a staged secret is caught when a read-only git command comes first (
 t "BUG-119: a branch's first push (no upstream yet) carrying a secret commit is blocked"
   R=$(mk_repo)
   mk_pushed "$R"
-  git -C "$R" checkout -qb task/leaky
+  git -C "$R" checkout -qb feature/leaky
   stage_text "$R" leaked.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
   git -C "$R" commit -qm "add env"
-  run_hook "git push -u origin task/leaky" "$R"
+  run_hook "git push -u origin feature/leaky" "$R"
   expect_exit 2
   expect_out "AWS Access Key ID"
 
 t "BUG-119 control: a branch's first push with clean commits is allowed"
   R=$(mk_repo)
   mk_pushed "$R"
-  git -C "$R" checkout -qb task/clean
+  git -C "$R" checkout -qb feature/clean
   commit_files "$R" clean.txt
-  run_hook "git push -u origin task/clean" "$R"
+  run_hook "git push -u origin feature/clean" "$R"
   expect_exit 0
 
 # --- bug hunt 2026-11-07 ----------------------------------------------------------
@@ -631,7 +631,7 @@ t "BUG-273: 'env GIT_DIR=<repo>/.git git commit' with a staged credential is blo
 #
 # The hook runs BEFORE the Bash command, and for a plain `git commit` it scanned
 # only what was staged at that moment. In `git add leak.txt && git commit -m x` --
-# the shape Sparkle's own instructions use (context/task-quality-steps.md) --
+# the shape Sparkle's own instructions use (context/build-steps/spec-dropped.md) --
 # nothing is staged yet when the hook looks, so the credential the `add` was about
 # to stage was never read and the commit landed. A commit that an earlier
 # `git add`/`git stage` in the same command feeds now also scans the unstaged diff

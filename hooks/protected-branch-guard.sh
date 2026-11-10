@@ -298,7 +298,7 @@ check_protected() {  # <commit|merge> <dir>
       {
         echo "protected-branch-guard: blocked a $verb on '$current', which is in protected_branches ($list)."
         echo "All writes to a protected branch go through a PR -- see \${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md."
-        echo "Branch to feature/<slug>, task/<slug>, or chore/sparkle-admin instead."
+        echo "Branch to feature/<slug> or chore/sparkle-admin instead."
       } >&2
       exit 2
     fi
