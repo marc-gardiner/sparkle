@@ -120,9 +120,9 @@ a { color:var(--d); }
 <ul><li><strong>Registry</strong> (<code>context/quality-registry.yaml</code>): every dimension, its question, checker, default mode, cadence and target.</li><li><strong>Topology</strong> (<code>.sparkle/quality.md</code>, optional): this project's choice per dimension, <code>enforce</code>, <code>advise</code>, <code>off</code> or <code>n/a — &lt;reason&gt;</code>. <code>quality-topology-check.sh</code> refuses an unknown id, an <code>n/a</code> with no reason, and <code>enforce</code> on a dimension with no checker. A change is judged by the base branch's file, so a pull request cannot loosen its own bar.</li><li><strong>Spec + plan</strong>: each dimension raised to <code>enforce</code> needs an acceptance criterion in the spec (<code>taxonomy-lint.sh</code>, rule T-005).</li><li><strong>Checkers</strong>: scripts, agent lenses, and (not yet) person-judged records. They run each phase, on each pull request in the generated CI, or nightly and weekly.</li><li><strong>Evidence lines</strong>: one per dimension per phase, written by <code>quality-evidence.sh</code> into the task file. Scheduled readings go to the <code>sparkle-readings</code> branch.</li><li><strong>Profile and verdict</strong>: <code>quality-profile.sh</code> shows each chosen dimension's latest reading. <code>--verdict</code> exits 1 when an enforced dimension is below target or has no fresh reading. There is no overall score.</li></ul>
 <p><strong>A project topology</strong> (from <code>templates/quality-template.md</code>):</p>
 <pre><code>dimensions:
-  - id: accessibility
+  - id: diff-coverage
     mode: enforce
-    standard: &quot;WCAG 2.2 AA (W3C Recommendation, 12 December 2024)&quot;
+    threshold: &quot;0.9&quot;
 
   - id: availability-slo
     mode: off

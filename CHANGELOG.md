@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [19.30.2] - 2026-11-10
+
+### Fixed
+
+- **The quality template's `enforce` example can now be met.** It used `accessibility`, which has
+  no checker, so a project that copied it got a dimension that always reads `not covered`. The
+  example is now `diff-coverage` with a 0.9 threshold. The coverage doc's copy matches.
+- **The resource-use lens no longer promises measured budgets "later".** No roadmap phase plans
+  them; the lens now says Sparkle does not measure them.
+
 ## [19.30.1] - 2026-11-10
 
 Docs and roadmap clean-up. No script or check behaves differently.
