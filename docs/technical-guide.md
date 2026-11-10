@@ -474,7 +474,7 @@ did not run; that is a report, never a gate.
 
 A dimension is read when its **cadence** says so, not always in build. Build reads the per-phase,
 per-pr and per-push ones. `latency` has the cadence `verify`: build writes its evidence line
-`pending`, and `/sparkle:verify` measures it against the running app and fills it in with
+`pending`, and `/sparkle:verify` measures it and fills it in with
 `quality-evidence.sh --verify` (the backend's Apdex score from `scripts/latency-apdex.sh --verify`,
 which runs the command `technology.md` § Latency declares; a UI's Core Web Vitals from
 `scripts/web-vitals.sh`, fed by the lines the browser walk keeps). A line still `pending` when
@@ -485,7 +485,8 @@ verifier runs `scripts/eval-run.sh --tag phase` (7.4e): the command `technology.
 declares prints one `pass|fail <case-id>` line per case, and only the cases tagged `phase` count
 each phase (no tagged case means the full set runs). Step 10 reads the pass ratio, and the ratio
 of the cases tagged `grounding`, from that run's record. A nightly job in the generated workflow
-runs the full set through `scripts/eval-nightly.sh`.
+runs the full set through `scripts/eval-nightly.sh`; it is given no API key yet, so an eval
+command that calls a model reads "not covered" there.
 `quality-profile-svg.sh`
 writes its pictures to
 `.sparkle/.local/profile/`; no command shows them yet.

@@ -209,7 +209,8 @@ from the scheduled run, not from the phase.
 
 **At verify.** `latency` has the cadence `verify`, for both an API and a web UI. A phase writes
 its `latency` line as `pending`, because the app is not running yet. `/sparkle:verify` then
-measures it against the running app: Apdex for an API (`scripts/latency-apdex.sh --verify`), and
+measures it: Apdex for an API (`scripts/latency-apdex.sh --verify`, which for now starts its own
+copy of the service with the command `technology.md` declares, not the app verify started), and
 Core Web Vitals (LCP, INP and CLS) on each page for a UI, judged by `scripts/web-vitals.sh`.
 The verify capture fills the pending line in with `quality-evidence.sh --verify`
 (design record § 69). A line still pending when the task closes reads `not covered`.
@@ -226,7 +227,8 @@ when they are due. The generated nightly and weekly workflows run these scripts:
 - `flake-scan.sh` reads `flake-detection`.
 - `eval-nightly.sh` runs the full set of eval cases for `output-accuracy-evals` (and `grounding`).
   A phase runs only the cases tagged `phase` (every case, when none is tagged), so the nightly
-  run is where the rest get read.
+  run is where the rest get read. The nightly job is given no API key yet, so an eval command
+  that calls a model reads "not covered" there.
 - `mutation-sweep.sh` mutation-tests one suspect module a week, the one with the most
   `fix:` commits in the last 28 days. It runs only when the project keeps `.sparkle/mutation.md`, and its result is
   always `advise`. It never blocks and never opens an issue.
