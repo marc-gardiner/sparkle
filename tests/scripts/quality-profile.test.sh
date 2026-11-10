@@ -10,7 +10,7 @@
 # taxonomy and scripts/quality-topology-check.sh, so nothing about git or the registry is mocked.
 #
 # The fixture's known shape (three task files, oldest first: task-a, task-b, task-c):
-#   functional-correctness  met, from task-c's no-spec block (task-c's commit is backdated to
+#   functional-correctness  met, from task-c's `phase: -` block (task-c's commit is backdated to
 #                           2001, so this also proves order is commit order, not commit date)
 #   observability           hollow: its one real reading (task-a) is followed by two tasks that
 #                           recorded none, so it is stale
@@ -60,9 +60,9 @@ ledger_task() { # ledger_task <file> <phase-blocks...>: each block is "N|lines"
   } > "$f"
 }
 
-nospec_task() { # nospec_task <file> <lines>
-  { printf '# Task\n\n## Quality Steps\n\n'
-    printf -- '- quality:   # dimension | mode | checker | measured | threshold | result\n%s\n' "$2"
+nospec_task() { # nospec_task <file> <lines>: a task that drops spec, its one `phase: -` block
+  { printf '# Task\n\n## Trust Ledger\n\n```yaml\n'
+    printf -- '- phase: -\n  quality:   # dimension | mode | checker | measured | threshold | result\n%s\n  phase_gate: {verdict: n/a — spec dropped}\n```\n' "$2"
   } > "$1"
 }
 
@@ -148,7 +148,7 @@ t "P0: the fixture prints its rows"
 expect_exit 0
 
 t "D1: a dimension met by the newest task's reading, which is the newest by commit order"
-expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-c:no-spec${TAB}"
+expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-c:task${TAB}"
 
 t "D2: two later tasks with no reading make the last one stale: hollow, no distance"
 expect_row "dimension${TAB}stays-up${TAB}observability${TAB}enforce${TAB}hollow${TAB}-${TAB}0${TAB}0${TAB}-${TAB}task-a:phase-1${TAB}stale: 2 later task(s) recorded no reading"
@@ -160,16 +160,16 @@ t "D4: skipped in every task: did not apply lately"
 expect_row "dimension${TAB}protects-people-and-data${TAB}llm-security${TAB}enforce${TAB}not-applied${TAB}-${TAB}-${TAB}0${TAB}-${TAB}-${TAB}did not apply lately"
 
 t "D5: a looser target than the registry's is marked overridden, and distance uses today's target"
-expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}met${TAB}1.00${TAB}1${TAB}2${TAB}overridden:0,threshold-was:0${TAB}task-c:no-spec${TAB}"
+expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}met${TAB}1.00${TAB}1${TAB}2${TAB}overridden:0,threshold-was:0${TAB}task-c:task${TAB}"
 
 t "D6: lower is better, short of target: threshold over measured, cut (not rounded) to two places"
-expect_row "dimension${TAB}easy-to-change${TAB}readability-complexity${TAB}advise${TAB}below${TAB}0.66${TAB}3${TAB}2${TAB}advise,overridden:0,threshold-was:0${TAB}task-c:no-spec${TAB}"
+expect_row "dimension${TAB}easy-to-change${TAB}readability-complexity${TAB}advise${TAB}below${TAB}0.66${TAB}3${TAB}2${TAB}advise,overridden:0,threshold-was:0${TAB}task-c:task${TAB}"
 
 t "D7: higher is better, short of target: measured over threshold"
-expect_row "dimension${TAB}performs-and-scales${TAB}latency${TAB}advise${TAB}below${TAB}0.94${TAB}0.80${TAB}0.85${TAB}advise${TAB}task-c:no-spec${TAB}"
+expect_row "dimension${TAB}performs-and-scales${TAB}latency${TAB}advise${TAB}below${TAB}0.94${TAB}0.80${TAB}0.85${TAB}advise${TAB}task-c:task${TAB}"
 
 t "D8: yes/no is 0 or 1"
-expect_row "dimension${TAB}evidence-quality${TAB}test-effectiveness${TAB}enforce${TAB}below${TAB}0.00${TAB}no${TAB}yes${TAB}-${TAB}task-c:no-spec${TAB}"
+expect_row "dimension${TAB}evidence-quality${TAB}test-effectiveness${TAB}enforce${TAB}below${TAB}0.00${TAB}no${TAB}yes${TAB}-${TAB}task-c:task${TAB}"
 
 t "D9: one task with no reading (pending) is not stale: the earlier reading stands"
 expect_row "dimension${TAB}evidence-quality${TAB}process-integrity${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-b:phase-1${TAB}"
@@ -233,9 +233,9 @@ run_qp "$r" --ref dev
 TABLE="$OUTPUT"
 expect_exit 0
 expect_out "| protects-people-and-data | met | 1.00 | code-security |"
-expect_out "| code-security | protects-people-and-data | enforce | 1 | 2 | 1.00 | met | task-c no-spec | overridden: target 2 is looser than the registry's 0; target was 0 when measured |"
+expect_out "| code-security | protects-people-and-data | enforce | 1 | 2 | 1.00 | met | task-c task | overridden: target 2 is looser than the registry's 0; target was 0 when measured |"
 expect_out "| observability | stays-up | enforce | 0 | 0 | - | hollow | task-a phase 1 | stale: 2 later task(s) recorded no reading |"
-expect_out "| readability-complexity | easy-to-change | advise | 3 | 2 | 0.66 | below | task-c no-spec | advise: shown, not counted; overridden: target 2 is looser than the registry's 0; target was 0 when measured |"
+expect_out "| readability-complexity | easy-to-change | advise | 3 | 2 | 0.66 | below | task-c task | advise: shown, not counted; overridden: target 2 is looser than the registry's 0; target was 0 when measured |"
 expect_out "| fits-surroundings | none chosen | - | - |"
 expect_out "- \`privacy\` — the product stores no personal data"
 expect_out "3 task file(s) on dev"
@@ -248,14 +248,14 @@ t "W1: --task lays the working copy over the branch's copy of that task, as the 
 w="$r/.sparkle/tasks"; mkdir -p "$w"
 nospec_task "$w/task-c.md" "$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | no | yes | fail')"
 run_qp "$r" --ref dev --task .sparkle/tasks/task-c.md --rows
-expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}below${TAB}0.00${TAB}no${TAB}yes${TAB}-${TAB}task-c:no-spec${TAB}"
+expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}below${TAB}0.00${TAB}no${TAB}yes${TAB}-${TAB}task-c:task${TAB}"
 # task-c's branch copy is replaced, not kept: its code-security reading is gone.
 expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}hollow${TAB}"
 
 t "W2: --task with a new slug is the newest task, after every branch task"
 nospec_task "$w/task-d.md" "$(L 'test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass')"
 run_qp "$r" --ref dev --task .sparkle/tasks/task-d.md --rows
-expect_row "dimension${TAB}evidence-quality${TAB}test-effectiveness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-d:no-spec${TAB}"
+expect_row "dimension${TAB}evidence-quality${TAB}test-effectiveness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-d:task${TAB}"
 run_qp "$r" --ref dev --task .sparkle/tasks/task-d.md
 expect_out "3 task file(s) on dev, and the working copy of .sparkle/tasks/task-d.md"
 rm -rf "$w"

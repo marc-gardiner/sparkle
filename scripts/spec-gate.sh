@@ -3,8 +3,8 @@
 # `nsm-validate` (ROADMAP.md Phase 18a).
 #
 # Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. The /sparkle:build session
-# (Step 7, via build-verifier-agent) and /sparkle:task's no-spec path run it and obey the
-# exit code; neither decides. Its last output line is the `spec:` line the verifier
+# (Step 7, via build-verifier-agent) and the pass for a task that drops spec
+# (context/build-steps/spec-dropped.md) run it and obey the exit code; neither decides. Its last output line is the `spec:` line the verifier
 # copies into its return verbatim.
 #
 # Usage:

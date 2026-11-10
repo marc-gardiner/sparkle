@@ -115,7 +115,7 @@ t "an uncommitted change fires — Step 8b runs before the phase commit"
   run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
 
-t "an untracked new file fires — the no-spec path commits nothing before the step"
+t "an untracked new file fires — a task that drops spec commits nothing before the step"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/new_client.go 'func get() error {\n\tif err != nil {\n\t\treturn err\n\t}\n}\n'
   run_tech "$repo" "$base" "$NOTASK"
@@ -374,10 +374,10 @@ t "a bare API, an external dependency, or a keyword inside a word does not fire"
   run_tech "$repo" "$base" "$(task '## Task Description\n\nAdd a public API method. Bump an external dependency.\nThe webhooksmith and grpcurl tools stay.\n')"
   expect_out "$ALWAYS"$'\n'
 
-t "a boundary named only in the Trust Ledger or Quality Steps does not fire — that is the resolver's own record"
+t "a boundary named only in the Trust Ledger or the Guard & Recovery Log does not fire — that is the resolver's own record"
   run_tech "$repo" "$base" "$(task '# t\n\n## Trust Ledger\n\nCalls an external API.\n')"
   expect_out "$ALWAYS"$'\n'
-  run_tech "$repo" "$base" "$(task '# t\n\n## Quality Steps\n\n- techniques: OpenAPI\n')"
+  run_tech "$repo" "$base" "$(task '# t\n\n## Guard & Recovery Log\n\n- techniques: OpenAPI\n')"
   expect_out "$ALWAYS"$'\n'
 
 t "control: the same words above the Trust Ledger fire"

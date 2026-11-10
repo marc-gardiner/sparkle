@@ -13,7 +13,7 @@
 # kinds of signal, any one is enough:
 #
 #   flag       the task file says `REST API: Yes` or `GraphQL API: Yes` (context/stages/spec.md
-#              § 6), above its `## Trust Ledger` (or `## Quality Steps`, or `## Guard & Recovery
+#              § 6), above its `## Trust Ledger` (or `## Guard & Recovery
 #              Log`): below that is the record of earlier runs
 #   schema     a changed file is an interface schema: openapi*, swagger* or asyncapi* (.yaml,
 #              .yml, .json), .proto, .graphql, .graphqls or .gql. Matched by name, so a deleted
@@ -68,7 +68,7 @@ if [ -n "$TASK" ]; then
     done < <(awk -v re="$API_FLAG_ERE" '
       BEGIN { B = "(^|[^a-z0-9_])"; E = "([^a-z0-9_]|$)" }
       { line = $0; sub(/\r$/, "", line); low = tolower(line) }
-      low ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }
+      low ~ /^## (trust ledger|guard & recovery log)/ { exit }
       low ~ (B re E) { gsub(/^[ \t]+|[ \t]+$/, "", line); print NR ":" substr(line, 1, 120) }' "$TASK")
     [ "${#hits[@]}" -gt 0 ] || task_note="; the task file flags no REST or GraphQL API"
   fi

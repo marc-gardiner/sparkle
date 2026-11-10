@@ -962,17 +962,17 @@ t "propose: --covered alone recommends nothing"
 # The evidence line (scripts/quality-evidence.sh runs the scan itself)
 # ---------------------------------------------------------------------------
 
-# mk_task -- T, a no-spec task in R with a clean Quality Steps block.
+# mk_task -- T, a task that drops spec in R with a clean `phase: -` block.
 mk_task() {
   mkdir -p "$R/.sparkle/tasks"
   T="$R/.sparkle/tasks/l.md"
-  printf -- '---\nslug: l\n---\n# Task: l\n\n## Quality Steps\n\n' > "$T"
-  printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
-  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
-  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+  printf -- '---\nslug: l\n---\n# Task: l\n\n## Trust Ledger\n\n```yaml\n- phase: -\n' > "$T"
+  printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
+  printf -- '  standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
+  printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
 }
 run_qe() {
-  OUTPUT=$(cd "$R" && bash "$QE" --quality "$Q" "$T" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$R" && bash "$QE" --quality "$Q" "$T" - 2>&1); STATUS=$?
   LC=$(grep 'licence-compliance |' "$T" | tr -d '\r')
 }
 expect_lc() {
@@ -986,25 +986,25 @@ t "evidence: a violation is the count, and fails against 0"
   sbom "$(comp copyleft "$(lid GPL-3.0-only)")"
   run_qe
   expect_exit 0
-  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh — read: node | 1 | 0 | fail'
+  expect_lc '    - licence-compliance | enforce | scripts/licence-scan.sh — read: node | 1 | 0 | fail'
 
 t "evidence: no violation passes"
   mk_r; mk_q "$ALLOW"; change_deps; mk_task
   sbom "$(comp a "$(lid MIT)")"
   run_qe
-  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh — read: node | 0 | 0 | pass'
+  expect_lc '    - licence-compliance | enforce | scripts/licence-scan.sh — read: node | 0 | 0 | pass'
 
 t "evidence: no dependency change is skipped"
   mk_r; mk_q "$ALLOW"; mk_task
   run_qe
-  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | skipped — no dependency change'
+  expect_lc '    - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | skipped — no dependency change'
 
 t "evidence: a missing SBOM is not covered, and the lines are still written"
   mk_r; mk_q "$ALLOW"; change_deps; mk_task
   run_qe
   expect_exit 0
   case "$LC" in
-    "  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — node: no SBOM at $SBOM_REL"*) _ok ;;
+    "    - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — node: no SBOM at $SBOM_REL"*) _ok ;;
     *) _no "not covered" "$LC" ;;
   esac
 
@@ -1012,7 +1012,7 @@ t "evidence: advise reads the count too, and never blocks"
   mk_r; mk_q "$ALLOW" advise; change_deps; mk_task
   sbom "$(comp copyleft "$(lid GPL-3.0-only)")"
   run_qe
-  expect_lc '  - licence-compliance | advise | scripts/licence-scan.sh — read: node | 1 | 0 | fail'
+  expect_lc '    - licence-compliance | advise | scripts/licence-scan.sh — read: node | 1 | 0 | fail'
 
 t "evidence: off by default, an unmodified project gets no licence line"
   mk_r; change_deps; mk_task
@@ -1028,7 +1028,7 @@ t "evidence: Bun's binary lockfile beside Node names it and what was read"
   sbom "$(comp left-pad "$(lid MIT)")"
   run_qe
   expect_exit 0
-  expect_lc "  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb); read node: 0 violation(s) among 1 component(s)"
+  expect_lc "    - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb); read node: 0 violation(s) among 1 component(s)"
 
 t "evidence: a full read of two ecosystems carries both on the checker field, and --render reads the line (§ 50)"
   mk_rd; mk_q "$ALLOW"; change_deps; mk_task
@@ -1036,7 +1036,7 @@ t "evidence: a full read of two ecosystems carries both on the checker field, an
   sbom_at "$API" "$(comp Newtonsoft.Json "$(lid MIT)")"
   run_qe
   expect_exit 0
-  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass'
+  expect_lc '    - licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass'
   run_cmd bash "$QE" --render "$T"
   expect_exit 0
   expect_out '  - `licence-compliance` (enforce) — scripts/licence-scan.sh — read: node, dotnet — 0 vs 0: pass'
@@ -1048,7 +1048,7 @@ mkdir -p "$LSTUB"
 cp -R "$REPO_ROOT/scripts" "$REPO_ROOT/context" "$LSTUB/"
 stub_ls() { printf '#!/usr/bin/env bash\necho %q\n' "$1" > "$LSTUB/scripts/licence-scan.sh"; }
 run_qe_stub() {
-  OUTPUT=$(cd "$R" && bash "$LSTUB/scripts/quality-evidence.sh" --quality "$Q" "$T" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$R" && bash "$LSTUB/scripts/quality-evidence.sh" --quality "$Q" "$T" - 2>&1); STATUS=$?
   LC=$(grep 'licence-compliance |' "$T" | tr -d '\r')
 }
 
@@ -1057,14 +1057,14 @@ t "evidence control: the stub tree reads a well-formed full-read line as a pass,
   mk_r; mk_q "$ALLOW"; change_deps; mk_task
   run_qe_stub
   expect_exit 0
-  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass'
+  expect_lc '    - licence-compliance | enforce | scripts/licence-scan.sh — read: node, dotnet | 0 | 0 | pass'
 
 t "evidence: the bare count line, with no ecosystem list, is not covered, never a pass"
   stub_ls 'licence: 0 violation(s) among 2 component(s)'
   mk_r; mk_q "$ALLOW"; change_deps; mk_task
   run_qe_stub
   expect_exit 0
-  expect_lc '  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — scripts/licence-scan.sh could not run (exit 0): licence: 0 violation(s) among 2 component(s)'
+  expect_lc '    - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — scripts/licence-scan.sh could not run (exit 0): licence: 0 violation(s) among 2 component(s)'
 
 t "evidence: a malformed ecosystem list is not covered, never a pass"
   mk_r; mk_q "$ALLOW"; change_deps
@@ -1075,5 +1075,5 @@ t "evidence: a malformed ecosystem list is not covered, never a pass"
     stub_ls "$bad"
     mk_task
     run_qe_stub
-    expect_lc "  - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — scripts/licence-scan.sh could not run (exit 0): $bad"
+    expect_lc "    - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — scripts/licence-scan.sh could not run (exit 0): $bad"
   done

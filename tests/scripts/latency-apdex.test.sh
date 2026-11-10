@@ -7,7 +7,7 @@
 #
 # Each case is a fresh repo L with a committed baseline. Its technology.md declares
 # `bash stub.sh`, a stub that prints whatever times.txt holds (never a real service). The task is
-# a no-spec task that flags `REST API: Yes`, so the phase is API work unless a case says not.
+# a task that drops spec that flags `REST API: Yes`, so the phase is API work unless a case says not.
 # quality.md sits outside the repo and turns latency on, with T=100ms unless a case says not.
 
 # shellcheck source=../lib/assert.sh
@@ -47,18 +47,18 @@ mk_l() {
   TK="$L/.sparkle/tasks/lat.md"
   printf -- '---\nslug: lat\n---\n# Task: lat\n\n' > "$TK"
   [ "${API:-yes}" = no ] || printf -- '- **REST API**: Yes\n\n' >> "$TK"
-  printf -- '## Quality Steps\n\n' >> "$TK"
-  local vdef='- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
+  printf -- '## Trust Ledger\n\n```yaml\n- phase: -\n' >> "$TK"
+  local vdef='  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
   printf -- '%s\n' "${VLINE:-$vdef}" >> "$TK"
-  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: pass, llm_security: n/a}\n' >> "$TK"
-  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$TK"
+  printf -- '  standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: pass, llm_security: n/a}\n' >> "$TK"
+  printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$TK"
 }
 
 run_la() { run_cmd bash "$LA" --quality "$Q" --task "$TK" "$@" "$L"; }
 run_read() { run_cmd bash "$LA" --read --quality "$Q" --task "$TK" "$L"; }
 # run_qe -- write L's evidence lines; LAT is the latency line.
 run_qe() {
-  OUTPUT=$(cd "$L" && bash "$QE" --quality "$Q" "$TK" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$L" && bash "$QE" --quality "$Q" "$TK" - 2>&1); STATUS=$?
   LAT=$(grep 'latency |' "$TK" | tr -d '\r')
 }
 expect_lat() {
@@ -324,7 +324,7 @@ t "evidence: a score under the threshold fails, named for the script"
   run_la
   run_qe
   expect_exit 0
-  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"
 
 t "evidence: a score at the threshold passes (higher is better)"
   mk_q "$Q_ON
@@ -332,38 +332,38 @@ t "evidence: a score at the threshold passes (higher is better)"
   mk_l "$(times 50 100 101 400 401)"
   run_la
   run_qe
-  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | 0.60 | 0.6 | pass"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | 0.60 | 0.6 | pass"
 
 t "evidence: 1.00 passes 0.85"
   mk_q "$Q_ON"; mk_l "$(times 10 20)"
   run_la
   run_qe
-  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | 1.00 | 0.85 | pass"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | 1.00 | 0.85 | pass"
 
 t "evidence: no Step 7 run is not covered, never a pass"
   mk_q "$Q_ON"; mk_l "$(times 10)"
   run_qe
-  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
 
 t "evidence: a UI-only phase reads pending, for /sparkle:verify's walk to fill (§ 69)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf '<p>hi</p>\n' > "$L/index.html"
   run_qe
-  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | pending"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | pending"
 
 t "evidence: a dropped verifier step reads skipped"
-  VLINE='- verifier: skipped — docs only' mk_l "10"
+  VLINE='  verifier: skipped — docs only' mk_l "10"
   # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: lat$/slug: lat\ndropped: [verifier: docs only]/' "$TK"
   mk_q "$Q_ON"
   run_qe
-  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — verifier dropped: docs only"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — verifier dropped: docs only"
 
 t "BUG-270: a verifier step the task file calls skipped, with no drop approved, is not covered"
-  VLINE='- verifier: skipped — docs only' mk_l "10"
+  VLINE='  verifier: skipped — docs only' mk_l "10"
   mk_q "$Q_ON"
   run_qe
-  expect_lat "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — verifier was not run and Scout did not drop it"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — verifier was not run and Scout did not drop it"
 
 t "evidence: advise reads the score the same way"
   mk_q '  - id: latency
@@ -372,4 +372,4 @@ t "evidence: advise reads the score the same way"
   mk_l "$(times 50 100 101 400 401)"
   run_la
   run_qe
-  expect_lat "  - latency | advise | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"
+  expect_lat "    - latency | advise | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"

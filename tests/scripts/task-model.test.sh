@@ -16,7 +16,7 @@ run_script() {
     "$@"
 }
 
-# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x. The
+# mk_task <slug> [<task-file-extra>] -- a repo on feature/<slug> whose task file names feat-x. The
 # repo's first branch is origin/HEAD (set_origin_head), and its sparkle-config.md names itself
 # as the metadata branch: the name is read there, never from the task branch (§ 29).
 mk_task() {
@@ -27,7 +27,7 @@ mk_task() {
   printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
   git -C "$repo" add -A; git -C "$repo" commit -qm config
   set_origin_head "$repo" "$base"
-  git -C "$repo" checkout -qb "task/$1"
+  git -C "$repo" checkout -qb "feature/$1"
   { printf -- '---\nslug: %s\nfeature: feat-x\n' "$1"
     [ -z "${2:-}" ] || printf '%s\n' "$2"
     printf -- '---\n\n# t\n'; } > "$repo/.sparkle/tasks/$1.md"
@@ -150,7 +150,7 @@ t "a graph only on the metadata branch is read, ahead of the admin tip"
   R=$(mk_task demo)
   default_config "$R" 'metadata_branch: dev'
   graph_on_branch "$R" dev demo sonnet high
-  git -C "$R" checkout -q task/demo
+  git -C "$R" checkout -q feature/demo
   graph_on_branch "$R" chore/sparkle-admin demo opus high
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
@@ -160,7 +160,7 @@ t "a branch name with a slash works as the ref (commands/build.md passes one)"
   R=$(mk_task demo)
   graph_on_meta "$R" demo opus high
   git -C "$R" checkout -q -b elsewhere HEAD~1
-  run_script bash "$SCRIPT" "$R" demo task/demo
+  run_script bash "$SCRIPT" "$R" demo feature/demo
   expect_exit 0
   expect_out "model: opus"
 
@@ -170,7 +170,7 @@ t "a CRLF graph gives clean values"
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\r\ntasks:\r\n  - slug: demo\r\n    model: opus\r\n    effort: high\r\n---\r\n' > "$R/.sparkle/roadmap/feat-x.md"
   git -C "$R" add -A; git -C "$R" commit -qm graph
-  git -C "$R" checkout -q task/demo
+  git -C "$R" checkout -q feature/demo
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "effort: high"
@@ -182,7 +182,7 @@ t "an entry with only one of the two fields does not take the other from another
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\ntasks:\n  - slug: demo\n    model: sonnet\n---\n' > "$R/.sparkle/roadmap/feat-x.md"
   git -C "$R" add -A; git -C "$R" commit -qm partial
-  git -C "$R" checkout -q task/demo
+  git -C "$R" checkout -q feature/demo
   graph_on_branch "$R" chore/sparkle-admin demo opus low
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0

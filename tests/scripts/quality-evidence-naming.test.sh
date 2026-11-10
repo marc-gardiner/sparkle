@@ -7,7 +7,7 @@
 # Each case is a fresh repo G, laid out as a real project: origin/HEAD is G's first branch, whose
 # .sparkle/sparkle-config.md names the metadata branch (`meta`), and that branch holds the
 # glossary (§ 29: the name is read from origin/HEAD). HEAD itself has no glossary, so a reading
-# only appears when the script read the branch. The task is a no-spec task in G/.sparkle/tasks/,
+# only appears when the script read the branch. The task is a task that drops spec in G/.sparkle/tasks/,
 # and G has no dispatch log at all: the reading needs no lens delivery.
 #
 # naming-glossary has one setting, quality.md's mode (§ 37). The default is advise, so with no
@@ -50,7 +50,7 @@ gc() { git -C "$1" -c user.name=t -c user.email=t@example.com "${@:2}"; }
 #   NOORIGIN=1    origin/HEAD is not set
 #   NOGLOSS=1     meta holds no c4-glossary.md
 #   MODE=<mode>   G's .sparkle/quality.md sets naming-glossary to <mode> (default: no quality.md)
-#   STEPS=<text>  the no-spec task's standards line (default a clean one)
+#   STEPS=<text>  the task's standards line (default a clean one)
 mk_grepo() {
   local line="${1-}" mb="${MB:-meta}"
   G=$(mktemp -d "$TEST_TMP/g.XXXXXX")
@@ -73,18 +73,18 @@ mk_grepo() {
     printf '# Quality\n\n```yaml\ndimensions:\n  - id: naming-glossary\n    mode: %s\n```\n' "$MODE" > "$G/.sparkle/quality.md"
   fi
   T="$G/.sparkle/tasks/g.md"
-  printf -- '---\nslug: g\n---\n# Task: g\n\n## Quality Steps\n\n' > "$T"
-  printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
-  printf -- '%s\n' "${STEPS:-- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}}" >> "$T"
-  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+  printf -- '---\nslug: g\n---\n# Task: g\n\n## Trust Ledger\n\n```yaml\n- phase: -\n' > "$T"
+  printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
+  printf -- '%s\n' "${STEPS:-  standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}}" >> "$T"
+  printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
 }
 
 # run_g [<quality-evidence.sh>] -- write G's evidence lines; NG is the naming-glossary line.
 run_g() {
-  OUTPUT=$(cd "$G" && bash "${1:-$QE}" "$T" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$G" && bash "${1:-$QE}" "$T" - 2>&1); STATUS=$?
   NG=$(grep 'naming-glossary |' "$T" | tr -d '\r')
 }
-# expect_ng <line> -- NG is exactly <line> (the two leading spaces of a no-spec line included).
+# expect_ng <line> -- NG is exactly <line> (the four leading spaces of a line in the block included).
 expect_ng() {
   [ "$NG" = "$1" ] && _ok || _no "naming-glossary line" "want: $1
 got:  $NG
@@ -93,8 +93,8 @@ $OUTPUT"
 
 # The default mode is advise (§ 37): with no quality.md, a RENAME is a reading, never an
 # enforced fail.
-NG_PASS='  - naming-glossary | advise | scripts/glossary-lint.sh | 0 | 0 | pass'
-NG_FAIL1='  - naming-glossary | advise | scripts/glossary-lint.sh | 1 | 0 | fail'
+NG_PASS='    - naming-glossary | advise | scripts/glossary-lint.sh | 0 | 0 | pass'
+NG_FAIL1='    - naming-glossary | advise | scripts/glossary-lint.sh | 1 | 0 | fail'
 
 # ---------------------------------------------------------------------------
 # The reading is the script's RENAME count
@@ -114,7 +114,7 @@ t "a known variant in a changed file is a RENAME, and fails"
   expect_ng "$NG_FAIL1"
 
 t "the agent's own count in the ledger is not the reading"
-  STEPS='- standards: no Blockers {security: pass, observability: n/a — no service code, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a}' mk_grepo
+  STEPS='  standards: no Blockers {security: pass, observability: n/a — no service code, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a}' mk_grepo
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_ng "$NG_FAIL1"
@@ -148,13 +148,13 @@ t ".sparkle/ files are not linted"
 t "a phase that changed only .sparkle/ files has nothing to check"
   mk_grepo
   run_g
-  expect_ng '  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | skipped — no changed file to check (.sparkle/ files are not linted)'
+  expect_ng '    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | skipped — no changed file to check (.sparkle/ files are not linted)'
 
 t "a standards step Scout dropped does not skip it: the reading needs no agent"
   # Since BUG-270 the task file's `skipped` line alone drops nothing: the drop is Scout's,
   # from the approved graph or (no graph entry) the frontmatter's `dropped:`. Without it the
   # drop never happens and this case cannot tell a skip-on-drop from no skip at all.
-  STEPS='- standards: skipped — docs only' mk_grepo
+  STEPS='  standards: skipped — docs only' mk_grepo
   sed -i 's/^slug: g$/slug: g\ndropped: [standards: docs only]/' "$T"
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
@@ -172,13 +172,13 @@ t "enforce in quality.md: a RENAME fails an enforced dimension"
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_exit 0
-  expect_ng '  - naming-glossary | enforce | scripts/glossary-lint.sh | 1 | 0 | fail'
+  expect_ng '    - naming-glossary | enforce | scripts/glossary-lint.sh | 1 | 0 | fail'
 
 t "enforce in quality.md: a clean file passes"
   MODE=enforce mk_grepo
   printf 'customer = Customer()\n' > "$G/app.py"
   run_g
-  expect_ng '  - naming-glossary | enforce | scripts/glossary-lint.sh | 0 | 0 | pass'
+  expect_ng '    - naming-glossary | enforce | scripts/glossary-lint.sh | 0 | 0 | pass'
 
 t "advise in quality.md reads the same as no quality.md"
   MODE=advise mk_grepo
@@ -191,7 +191,7 @@ t "off in quality.md: not covered, and the lint does not run"
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_exit 0
-  expect_ng '  - naming-glossary | off | context/lenses/naming-glossary.md | - | 0 | not covered — off in quality.md'
+  expect_ng '    - naming-glossary | off | context/lenses/naming-glossary.md | - | 0 | not covered — off in quality.md'
 
 t "a glossary_enforcement key left in the metadata branch's config is not read: off does not skip"
   mk_grepo '- **glossary_enforcement**: off    # off | warn | block'
@@ -219,21 +219,21 @@ t "no glossary on the metadata branch is skipped"
   NOGLOSS=1 mk_grepo
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
-  expect_ng '  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | skipped — no glossary built: meta has no .sparkle/c4/c4-glossary.md'
+  expect_ng '    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | skipped — no glossary built: meta has no .sparkle/c4/c4-glossary.md'
 
 t "no metadata_branch in origin/HEAD's config is not covered"
   NOMB=1 mk_grepo
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_exit 0
-  expect_ng "  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD's .sparkle/sparkle-config.md has no metadata_branch key, so the metadata branch cannot be named -- run: git remote set-head origin --auto, or merge a config that names it"
+  expect_ng "    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD's .sparkle/sparkle-config.md has no metadata_branch key, so the metadata branch cannot be named -- run: git remote set-head origin --auto, or merge a config that names it"
 
 t "§ 29: no origin/HEAD is not covered, and the line gives the fix"
   NOORIGIN=1 mk_grepo
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_exit 0
-  expect_ng '  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
+  expect_ng '    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
 
 t "§ 29: a phase commit that points metadata_branch at a branch it made does not steer the glossary"
   mk_grepo
@@ -242,7 +242,7 @@ t "§ 29: a phase commit that points metadata_branch at a branch it made does no
   printf '# Config
 ' > "$G/.sparkle/sparkle-config.md"   # and no glossary: a reading from here would be skipped
   gc "$G" commit -qam evil
-  gc "$G" checkout -q -b task/g "$base"
+  gc "$G" checkout -q -b feature/g "$base"
   printf '# Config\n\n```yaml\nmetadata_branch: evil\n```\n' > "$G/.sparkle/sparkle-config.md"
   gc "$G" commit -qam repoint
   printf 'p = Patron()\n' > "$G/app.py"
@@ -255,7 +255,7 @@ t "a metadata branch that does not exist is not covered"
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_exit 0
-  expect_ng "  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — metadata branch 'meta' not found, so no glossary was read"
+  expect_ng "    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — metadata branch 'meta' not found, so no glossary was read"
 
 t "origin/<metadata branch> is read before the local branch"
   mk_grepo
@@ -267,7 +267,7 @@ t "origin/<metadata branch> is read before the local branch"
   gc "$G" checkout -q -
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
-  expect_ng '  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | skipped — no glossary built: meta has no .sparkle/c4/c4-glossary.md'
+  expect_ng '    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | skipped — no glossary built: meta has no .sparkle/c4/c4-glossary.md'
 
 t "a slashed metadata branch name is read (Git Bash rewrites team/meta:<path> unless it is a commit id)"
   MB=team/meta mk_grepo
@@ -293,14 +293,14 @@ t "a lint that exits 2 is not covered, with its last line"
   printf 'customer = Customer()\n' > "$G/app.py"
   run_g "$STUB/scripts/quality-evidence.sh"
   expect_exit 0
-  expect_ng '  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — scripts/glossary-lint.sh could not run (exit 2): glossary-lint: changed file not found: x'
+  expect_ng '    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — scripts/glossary-lint.sh could not run (exit 2): glossary-lint: changed file not found: x'
 
 t "a lint whose exit code disagrees with its RENAME count is not covered"
   stub_lint 'printf "Summary:\n  RENAME (known non-canonical variant): 0\n  AMBIGUOUS (unratified cluster):        0\n"; exit 1'
   mk_grepo
   printf 'customer = Customer()\n' > "$G/app.py"
   run_g "$STUB/scripts/quality-evidence.sh"
-  expect_ng '  - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — scripts/glossary-lint.sh exit 1 disagrees with its RENAME count 0'
+  expect_ng '    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — scripts/glossary-lint.sh exit 1 disagrees with its RENAME count 0'
 
 t "control: the stub tree reads a real-shaped clean lint as a pass"
   stub_lint 'printf "Summary:\n  RENAME (known non-canonical variant): 0\n  AMBIGUOUS (unratified cluster):        0\n"; exit 0'

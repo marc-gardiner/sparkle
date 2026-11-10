@@ -13,7 +13,8 @@
 # separated: phases, approved, changes-requested, verifier lines, tests passing, tests total,
 # mutation lines, killed, mutants total, adversarial tests kept, standards lines, rule
 # violations fixed.
-# Only a numeric `phase:` is a block; the template's example (`- phase: [N]`) is not.
+# A block is a numeric `phase:` or `phase: -` (the one block of a task that drops `spec`, which has
+# no phases: it counts as one unit built); the template's example (`- phase: [N]`) is not.
 # A mutant that survived is one that was not killed, so survivors = total - killed; the
 # free-text survivor list is not parsed (build Step 10 writes it inline, and counting commas
 # in prose would be a guess).
@@ -22,7 +23,7 @@ tr_ledger() {
     { sub(/\r$/, "") }
     /^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); next }
     sec != "Trust Ledger" { next }
-    /^[[:space:]]*-[[:space:]]+phase:[[:space:]]*[0-9]+/ { phases++ }
+    /^[[:space:]]*-[[:space:]]+phase:[[:space:]]*([0-9]+|-)([[:space:]]|$)/ { phases++ }
     phases == 0 { next }
     /verifier:/ && match($0, /tests:[[:space:]]*[0-9]+\/[0-9]+/) {
       s = substr($0, RSTART, RLENGTH); sub(/tests:[[:space:]]*/, "", s); split(s, a, "/")

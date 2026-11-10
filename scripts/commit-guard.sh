@@ -2,7 +2,8 @@
 # Deterministic commit-integrity gate for /sparkle:build Step 11.
 #
 # Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. The /sparkle:build
-# session (and /sparkle:task's no-spec path) runs this and obeys the exit code; it does not decide.
+# session (the whole of it, and the pass that runs for a task whose graph entry drops `spec`) runs
+# this and obeys the exit code; it does not decide.
 #
 # Usage:
 #   commit-guard.sh <worktree> [ref] [--expect <file-with-newline-list>]
@@ -34,16 +35,19 @@
 #                       C4 are deliberately not reused here: C2 was the removed test-presence
 #                       check, see the note below; C4 is reserved in ROADMAP.md for the
 #                       not-yet-built characterization check, so this is C5 to avoid a collision.)
-#   C6 workers-dispatched  on a spec task's build (feature/* or task/* branch whose task file
+#   C6 workers-dispatched  on a spec task's build (a feature/* branch whose task file
 #                       has an `## Implementation Roadmap` -- in the working tree, the commit or
 #                       its first parent, so the phase cannot rename it away, BUG-275), the
 #                       TDD, verifier, standards and
 #                       adversarial agents each have a dispatch recorded for this item since
 #                       the commit this one is built on, i.e. in this phase -- by
-#                       hooks/dispatch-record.sh, not by anything the model writes. On a no-spec
-#                       task (a task/* branch whose task file has no Implementation Roadmap)
-#                       the same agents are required for each quality step the task keeps; a
-#                       step it dropped WITH A REASON is not demanded (ROADMAP.md Phase 100).
+#                       hooks/dispatch-record.sh, not by anything the model writes. On a task
+#                       that drops `spec` (a feature/* branch whose task file has no
+#                       Implementation Roadmap, and whose entry in Scout's approved graph does
+#                       not keep `spec`, or has no graph entry to read) the same agents are
+#                       required for each quality step the task keeps; a step it dropped WITH A
+#                       REASON is not demanded (ROADMAP.md Phase 100). The branch name is no
+#                       proof of anything: every task is on feature/<slug>.
 #   C7 lenses-delivered  wherever C6 demands the standards agent and a standards dispatch is
 #                       recorded in this phase, the LAST one carried every lens
 #                       scripts/quality-lenses.sh lists as `load` for this commit's files, at
@@ -194,17 +198,22 @@ esac
 # steps itself and write a ledger saying they ran; the ledger validator accepted it
 # because it checks the ledger's shape, not that work happened.
 #
-# Scope, deliberately narrow: only a feature/* or task/* branch with a task file.
+# Scope, deliberately narrow: only a feature/* branch with a task file.
 #   * spec task -- the task file has an `## Implementation Roadmap` heading, the kind
-#     /sparkle:build runs. All four workers are required.
-#   * no-spec task -- a task/* branch whose task file has no Implementation Roadmap, the kind
-#     /sparkle:task runs (ROADMAP.md Phase 100). The workers are required for the quality
-#     steps the task KEEPS; see c6_demanded_workers below.
+#     /sparkle:build runs phase by phase. All four workers are required.
+#   * task that drops `spec` -- no Implementation Roadmap, and Scout's approved graph (read
+#     through scripts/lib/approved-graph.sh, never from the commit under check) says the task
+#     drops `spec`, or has no entry for it (fail closed: the graph could not clear it). The
+#     kind /sparkle:build runs in one pass (ROADMAP.md Phases 100 and 110). The workers are
+#     required for the quality steps the task KEEPS; see c6_demanded_workers below.
+#   * no Implementation Roadmap, but the graph's entry KEEPS `spec` -- a spec task that lost (or
+#     never wrote) its roadmap, the BUG-275 shape. The graph is what a human approved, so it
+#     wins over the file: all four workers are required, as for a spec task.
 # A commit in any other repo or on any other branch is untouched. This reads no workflow
 # ledger (ROADMAP.md Phase 97).
 # Per PHASE, not per item (v16.5.0, ROADMAP.md Phase 96). A phase is one commit: Step 11
 # commits it once, and every repair after a guard FAIL amends that commit rather than adding
-# one (commands/build.md Recovery Ladder; context/task-quality-steps.md for the no-spec path).
+# one (commands/build.md Recovery Ladder; context/build-steps/spec-dropped.md for a task that drops spec).
 # So the phase began when the commit it is built on was made, and a dispatch counts only if
 # the hook logged it at or after that commit's committer time. Before this, phase 1's four
 # dispatches satisfied the check for every later phase of the same item, so phase 2 could
@@ -245,7 +254,7 @@ c6_check_workers() {
 
 # Which kind of task the phase commit is, and so whether C6, C7 and C8 run at all, used to be
 # read from the commit under check alone: the working tree's task file for the
-# `## Implementation Roadmap` heading, and `$REF:.sparkle/tasks/<slug>.md` for a no-spec task. A
+# `## Implementation Roadmap` heading, and `$REF:.sparkle/tasks/<slug>.md` for a task that drops spec. A
 # phase commit that renamed that heading, or deleted its own task file, turned its own checks off
 # and printed PASS with no dispatch on record (bug hunt 2026-11-07, BUG-275; BUG-104 is the same
 # mistake for dropped steps). The commit it is built on, its first parent, is read too: the phase
@@ -277,7 +286,7 @@ c6_is_spec() {
   return 1
 }
 
-# c6_demanded_workers <slug> -- the workers a no-spec task owes: every quality step's worker,
+# c6_demanded_workers <slug> -- the workers a task that drops spec owes: every quality step's worker,
 # unless the task dropped that step with a reason. A task that dropped `build` with a reason
 # dropped the quality steps with it (context/scout.md "Steps"). The dropped list comes from,
 # in order:
@@ -286,7 +295,7 @@ c6_is_spec() {
 #      ag_approved_field (bug hunt 2026-11-06, BUG-104). A human approved that graph, so it
 #      wins over the task file.
 #   2. only when no graph has the entry anywhere: the `dropped:` line in the task file's
-#      frontmatter, which /sparkle:task copied from the graph entry. The model wrote that
+#      frontmatter, which /sparkle:build copied from the graph entry. The model wrote that
 #      copy, so it is the fallback and never the first choice. A step in it still needs a
 #      reason (ag_excused_steps).
 #   3. neither: nothing was dropped, so all four are demanded -- a task with no graph
@@ -304,6 +313,24 @@ c6_demanded_workers() {
   case "$excused" in *" verifier "*) ;; *) echo build-verifier-agent ;; esac
   case "$excused" in *" standards "*) ;; *) echo build-standards-agent ;; esac
   case "$excused" in *" adversarial "*) ;; *) echo build-adversarial-verifier-agent ;; esac
+}
+
+# c6_spec_kept <slug> -- exit 0 when Scout's approved graph has the task's entry and that entry
+# does NOT drop `spec`: the task is a spec task, whatever its file says. Exit 1 in every other
+# case: `spec` dropped with a reason, no graph entry anywhere, the task names no feature, or the
+# metadata branch cannot be named -- then the task file's own roadmap heading is the only word
+# on it, and its absence means a task that drops spec, which owes the workers it keeps. Read
+# through ag_approved_field, never from the commit under check.
+c6_spec_kept() {
+  local feature dropped
+  feature=$(c6_task_text "$1" | ag_frontmatter_value feature)
+  case "$feature" in ""|*[!a-z0-9-]*) return 1 ;; esac
+  dropped=$(ag_approved_field "$1" "$feature" dropped) || return 1
+  case " $(printf '%s' "$dropped" | ag_excused_steps | tr '
+' ' ') " in
+    *" spec "*) return 1 ;;
+  esac
+  return 0
 }
 
 # c6_graph_unread <slug> -- mb_why's line when the task names a feature and the metadata branch
@@ -481,18 +508,21 @@ c9_check_rules() {
 
 c6_branch=$(git -C "$WT" branch --show-current 2>/dev/null)
 case "$c6_branch" in
-  feature/*|task/*)
+  feature/*)
     c6_slug="${c6_branch#*/}"
     c6_root=$(git -C "$WT" rev-parse --show-toplevel 2>/dev/null)
     c6_task="$c6_root/.sparkle/tasks/$c6_slug.md"
     c6_common=$(git -C "$WT" rev-parse --git-common-dir 2>/dev/null)
     case "$c6_common" in /*|[A-Za-z]:*) ;; *) c6_common="$WT/$c6_common" ;; esac
-    if c6_is_spec "$c6_slug" "$c6_task"; then
+    if c6_is_spec "$c6_slug" "$c6_task" || { c6_task_text "$c6_slug" >/dev/null && c6_spec_kept "$c6_slug"; }; then
       c6_check_workers "$c6_slug" "$c6_common" $WORKERS
       c7_check_lenses "$c6_slug" "$c6_common"
       c8_check_report "$c6_slug" "$c6_common"
       c9_check_rules "$c6_slug" "$c6_common" build-tdd-agent build-standards-agent
-    elif [ "${c6_branch#task/}" != "$c6_branch" ] && c6_task_text "$c6_slug" >/dev/null; then
+    elif c6_task_text "$c6_slug" >/dev/null; then
+      # No Implementation Roadmap, and the graph does not say the spec is kept: a task that
+      # drops `spec`, or one the graph could not clear (workers owed unless the graph, or
+      # failing that the task file, excuses a step). The branch name proves nothing.
       c6_before="$reasons"
       # shellcheck disable=SC2046  # one worker name per word is the point
       c6_check_workers "$c6_slug" "$c6_common" $(c6_demanded_workers "$c6_slug")
