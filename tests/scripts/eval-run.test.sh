@@ -324,6 +324,12 @@ t "--tag phase: no case tagged phase counts every case, and the line says so"
   expect_exit 0
   expect_out "evals: 9 of 10 case(s) passed (0.9000); grounding: no case tagged grounding; no case tagged phase, so every case counted"
 
+t "--tag phase: a tag that only starts with phase (phases, phase-2) is not the phase tag"
+  mk_q "$Q_ON"; mk_l "$(lines "pass a phase" "fail b phases" "fail c phase-2")"
+  run_er --tag phase
+  expect_exit 0
+  expect_out "evals: 1 of 1 case(s) passed (1.0000)"
+
 t "--tag phase: tokens are summed over the counted cases only"
   mk_q "$Q_ON"; mk_l "$(lines "pass a phase tokens=10" "pass b tokens=99")"
   run_er --tag phase
