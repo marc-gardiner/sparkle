@@ -1,0 +1,32 @@
+# The Windows subset: one tests/run.sh filter per line, each naming one file. tests/pr-checks.sh
+# runs it on the local Windows machine, and .github/workflows/tests-windows.yml when started by
+# hand. A line that matches no file fails ("no test files matched"), so a renamed test cannot
+# drop out unseen.
+
+# The harness. If run.sh or assert.sh misreports here, no other result means anything.
+tests/lib/assert.test.sh
+tests/lib/run.test.sh
+# Hooks, all of them: a hook runs inside every session, on the tool calls it watches, so a Windows break there
+# breaks every session. hook-common: the input reader four of the five hooks
+# share; it gained backslash-path handling in 9.3.3. auto-approve: Git Bash
+# rewrote a /plugin/root argument into a C:/ path. The other three were timed on
+# this runner in the first full run (2026-11-08, run 42479539292): dispatch-record
+# 0.9 min, secrets-scan-guard 1.6 min, protected-branch-guard 2.5 min (over 10
+# minutes on a developer's machine, which is why it was left out at first).
+# learned-rules-guard (19.24.0) was added after that run, so it is not timed yet.
+tests/hooks/hook-common.test.sh
+tests/hooks/auto-approve-plugin-reads.test.sh
+tests/hooks/dispatch-record.test.sh
+tests/hooks/secrets-scan-guard.test.sh
+tests/hooks/protected-branch-guard.test.sh
+tests/hooks/learned-rules-guard.test.sh
+# Files that failed on Windows before. session-end: BUG-256/259/263 (Store
+# python3 alias, hard links without Developer Mode, same-minute rename).
+# status-helper: jq's CRLF output. closeout-usage: BUG-204, the python3 alias.
+# Not here: glossary-hash (its Windows break was in the test's own fixture, not
+# shipped code, and it takes over 4 minutes); the full run covers it.
+tests/templates/claude_hook_session_end.test.sh
+tests/tools/context-status-line/status-helper.test.sh
+tests/scripts/closeout-usage.test.sh
+# pytest: Phase 54's python3 failure and the cp1252 decoding crash.
+python

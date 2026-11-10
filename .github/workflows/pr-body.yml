@@ -1,23 +1,17 @@
 name: pr-body
 
-# The same gate CLAUDE.md tells a human to run before publishing a body, run
-# where it cannot be forgotten. Until this existed the guard was opt-in, which
-# is the "documented but unenforced" state it was built to fix.
-#
-# `edited` is the load-bearing type here and is NOT in the default set
-# (opened/synchronize/reopened). Without it, a body that fails the gate can only
-# be re-checked by pushing a commit — so the fix for a bad body would be a dummy
-# commit, and a gate whose remedy is noise is a gate people route around. Found
-# by this workflow's own first run, which failed on a body that was then
-# corrected in place and never re-checked.
-#
-# Its own file rather than a job in tests.yml, because the two want different
-# triggers: re-running the whole suite on every description edit is waste, and a
-# body failure and a test failure are different problems that should not share
-# one red X.
+# The PR-body gate CLAUDE.md tells a human to run before publishing a body
+# (scripts/pr-body-guard.sh). By hand only since 2026-11-10, when the free plan's
+# Actions minutes ran short: the guard runs locally before a body is published
+# (`bash tests/pr-checks.sh --body <file>`), and the body is read back from the API
+# after. Start this with `gh workflow run pr-body.yml -f pr=<number>`.
 on:
-  pull_request:
-    types: [opened, edited, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The pull request number whose body to check
+        required: true
+        type: number
 
 jobs:
   pr-body:
@@ -25,38 +19,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # B3 diffs the body's breaking claim against the branch's own changes,
-          # so it needs history and the base branch — neither is present in the
-          # default single-commit checkout. At depth 0 checkout fetches
-          # `+refs/heads/*:refs/remotes/origin/*`, which is what creates the
-          # origin/<base-branch> ref the guard is handed below.
-          #
-          # `ref:` is deliberately NOT overridden. The default on a pull_request
-          # is the merge commit, and that is the state GitHub would actually
-          # land — checking the body against it is more truthful than checking
-          # against the head commit. It is also the only form that needs no
-          # assumption about fork PRs, whose head commit is on no branch of this
-          # repository at all.
+          # B3 diffs the body's breaking claim against the branch's own changes, so
+          # it needs history and the base branch. At depth 0 checkout fetches every
+          # branch as origin/<name>.
           fetch-depth: 0
 
-      # A PR body is attacker-controlled text: anyone who can open a PR writes
-      # it. It reaches the runner through the environment and is quoted on use,
-      # never interpolated into the script — `${{ }}` inside `run:` would splice
-      # it into the shell before bash ever sees it.
-      - name: Write the PR body to a file
+      # A PR body is text anyone who can open a PR writes. It goes to a file through
+      # gh and is never interpolated into the script.
+      - name: Write the PR body and its base branch to files
         env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          gh pr view "$PR" --json body -q .body > "$RUNNER_TEMP/pr-body.md"
+          gh pr view "$PR" --json baseRefName -q .baseRefName > "$RUNNER_TEMP/base.txt"
+          gh pr checkout "$PR"
 
-      # No skip flag, no continue-on-error, no `if:` escape hatch — a gate the
-      # caller can self-waive is not a gate (scripts/commit-guard.sh:13). An
-      # empty body fails B1 here, which is the intended verdict and not an edge
-      # case to special-case around.
-      #
-      # GITHUB_BASE_REF is set by Actions itself on a pull_request event, so the
-      # base branch needs no `${{ }}` interpolation either.
+      # No skip flag, no continue-on-error: a gate the caller can self-waive is not a gate.
       - name: Check it against the conventions
         run: |
           bash scripts/pr-body-guard.sh \
             "$RUNNER_TEMP/pr-body.md" \
-            "origin/$GITHUB_BASE_REF"
+            "origin/$(cat "$RUNNER_TEMP/base.txt")"

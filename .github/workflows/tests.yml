@@ -1,9 +1,10 @@
 name: tests
 
+# By hand only (Marc, 2026-11-10: the free plan's Actions minutes ran short). The same
+# checks run locally before every PR: `bash tests/pr-checks.sh` (CLAUDE.md § Running the Tests).
+# Start this with `gh workflow run tests.yml` when a run on GitHub's own runner is wanted.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   tests:

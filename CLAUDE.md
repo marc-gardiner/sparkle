@@ -228,7 +228,7 @@ sparkle/
 │   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The loader loads the llm-security lens on yes
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── worktree-root.sh         # THE worktree root: .sparkle/.local/worktree_root (one person's override), then sparkle-config.md's worktree_root, then ~/sparkle-wt/<repo-slug>/; every command that needs it asks this
-│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by CI
+│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by `tests/pr-checks.sh --body`
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
 │   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch (Phase 56a; nothing calls it until 56b)
@@ -296,7 +296,7 @@ sparkle/
 ├── tools/                  # Opt-in developer tooling (context-status-line)
 ├── vendor/                 # Vendored third-party assets (axe-core — see vendor/README.md)
 ├── benchmark/              # Cost/quality harness — `python benchmark/harness.py` (see benchmark/README.md)
-├── tests/                  # `bash tests/run.sh` — shell suite + a pytest step; `tests/mutants.sh` breaks each check to prove its test goes red (see tests/README.md)
+├── tests/                  # `bash tests/run.sh` — shell suite + a pytest step; `tests/pr-checks.sh` — the PR checks, run locally (Linux suite in Docker from `tests/ci/`, the Windows subset); `tests/mutants.sh` breaks each check to prove its test goes red (see tests/README.md)
 ├── docs/                   # User guide, technical guide, guiding principles, design records
 └── README.md
 ```
@@ -325,7 +325,7 @@ sparkle/
 menu actually renders — this table is a copy, and copies drift.** It had already lost
 `c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
 first, then this table and `README.md`'s.
-`scripts/command-table-check.sh` fails (and CI runs it, through
+`scripts/command-table-check.sh` fails (and the PR checks run it, through
 `tests/scripts/command-table-check.test.sh`) when a command file has no row in either,
 a row names no command file, or a Purpose differs from its `description:` (backticks aside). A
 subcommand row (`/sparkle:ignite e2e`) needs only its command's file. The Tasks column has no
@@ -559,15 +559,26 @@ bash tests/run.sh                 # everything — shell suite, then a pytest st
 bash tests/run.sh commit-guard    # only files whose path matches the filter
 ```
 
-Same command CI runs (`.github/workflows/tests.yml`, `ubuntu-latest`). **On Windows, CI
-runs only a subset on each PR** (`.github/workflows/tests-windows.yml`: the harness, every
-hook test file, and the files that broke on Windows before); the whole suite runs there only when
-started by hand (`gh workflow run tests-windows.yml`). A Windows-only break outside the
-subset stays invisible until then — that is how 25 failures once accumulated unnoticed
-(`ROADMAP.md` Phase 54). The full suite is slow on Windows; use the filter argument
-while iterating. Conventions, helpers, and the portability rules that came out of
-Phase 54 are in [`tests/README.md`](tests/README.md). CI's second job runs `shellcheck -S warning`
-over every tracked `.sh` file; how to fix or mark a finding is in `tests/README.md` § shellcheck.
+**The PR checks run on this machine, not on GitHub** (since 2026-11-10: the free plan's Actions
+minutes ran short). Before opening or updating a PR, commit, then run:
+
+```bash
+bash tests/pr-checks.sh --body <the PR body file>   # Linux suite + shellcheck in Docker, the Windows subset, the body
+```
+
+It needs Docker Desktop running. The Linux half runs the whole suite and `shellcheck -S warning`
+in a container built from `tests/ci/Dockerfile` (Ubuntu 24.04, a non-root user, like
+`ubuntu-latest`), on a clone of HEAD, so uncommitted changes are not tested. The Windows half
+runs the subset in `tests/ci/windows-subset.txt` (the harness, every hook test file, and the files
+that broke on Windows before) under Git Bash. Both run at once; put the result in the PR's
+Verification. The GitHub workflows still exist but run only when started by hand:
+`gh workflow run tests.yml`, `gh workflow run tests-windows.yml` (`-f full=true` for the whole
+Windows suite), `gh workflow run pr-body.yml -f pr=<n>`. `release-tag.yml` still runs on every
+merge to main, since it tags the release. A Windows-only break outside the subset stays invisible
+until a full Windows run — that is how 25 failures once accumulated unnoticed (`ROADMAP.md`
+Phase 54). The whole suite under Git Bash takes hours; use the filter argument while iterating.
+Conventions, helpers, and the portability rules that came out of Phase 54 are in
+[`tests/README.md`](tests/README.md); how to fix or mark a shellcheck finding is in its § shellcheck.
 
 Cases from past bug hunts sit beside their siblings in `tests/hooks/`, `tests/scripts/`
 and `tests/tools/`, each with its BUG-id and a control. Every one is fixed, so they run as
@@ -626,7 +637,7 @@ Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-market
 
 **Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins` ([docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-marketplace-update), [docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)).
 
-**A version bump moves the docs' version stamps too.** A doc that says it covers a Sparkle version (`**Covers:** Sparkle` and the number, or the field guide's footer) must name the version `plugin.json` ships; `scripts/version-stamp-check.sh` fails otherwise, in CI through `tests/scripts/version-stamp-check.test.sh`. It runs on every PR, and only a PR that moves the version or writes a stamp can make it fail. Moving the number is the cue to re-read that doc against the release, which the check cannot do for you.
+**A version bump moves the docs' version stamps too.** A doc that says it covers a Sparkle version (`**Covers:** Sparkle` and the number, or the field guide's footer) must name the version `plugin.json` ships; `scripts/version-stamp-check.sh` fails otherwise, in the PR checks through `tests/scripts/version-stamp-check.test.sh`. It runs on every PR, and only a PR that moves the version or writes a stamp can make it fail. Moving the number is the cue to re-read that doc against the release, which the check cannot do for you.
 
 ### PRs opened against this repo
 
