@@ -2,7 +2,8 @@
 
 How Sparkle decides whether work is good, and how it proves it. Written for a developer who
 has never seen Sparkle. If this page and the design record ever disagree, the design record is
-right; open an issue against this page.
+right; open an issue against this page. Written 2026-11-08, and every count and script name below
+was checked against Sparkle 19.30.0 on 2026-11-10.
 
 **Not this document:**
 - **The task lifecycle and the plugin's parts** -> [`docs/technical-guide.md`](technical-guide.md).
@@ -83,7 +84,7 @@ Sparkle checks that file before anything reads it, and the check has no override
 - `enforce` on a nightly or weekly dimension until the generated workflow that records it exists.
 
 **With no `quality.md`, nothing changes.** A project gets the registry's defaults, which are what
-the build already checked before the programme existed. I read them with
+the build already checked before the programme existed. To see them, run
 `bash scripts/quality-topology-check.sh --effective` in an empty folder:
 
 ```
@@ -126,8 +127,9 @@ one *evidence line* into the task file:
 dimension | mode | checker | measured | threshold | result
 ```
 
-`result` is one of four things: `pass` or `fail` (the measured value against the threshold),
-`skipped — <reason>` (the dimension did not apply), or `not covered — <reason>`.
+`result` is one of these: `pass` or `fail` (the measured value against the threshold),
+`skipped — <reason>` (the dimension did not apply), `not covered — <reason>`, or `pending` (a
+reading that arrives later, such as a UI's latency, section 4).
 
 **Not covered is its own answer.** If a reading cannot be made, it says so. It is never a pass.
 The script gives these as examples:

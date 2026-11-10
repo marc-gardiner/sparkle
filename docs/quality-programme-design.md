@@ -1,16 +1,29 @@
 # The quality programme: decisions
 
-**Status**: Decided, and mostly built. Waves 0 to 2 are built, and so is each later decision in
-the At a glance table below (§§ 14-41 and 45; § 28 keeps the report, § 32 checks it and § 41
-reads the lens values from it; § 46 gives scheduled readings a home, and § 51 adds flake detection to them). What
-is still open is in `ROADMAP.md` Phase 87. This is the Wave 0 record for that phase, which every
-later wave reads first.
+**Status** (2026-11-10, checked against Sparkle 19.30.0): decided, and built apart from the items
+under "Still open". Waves 0 to 3 are built, and so is everything in Wave 4 except those items.
+Every decision in the At a glance table below, §§ 1 to 69, was either built or is recorded as
+parked in its own section. This is the Wave 0 record for ROADMAP.md Phase 87, and the later
+sections are its dated additions.
+
+**Still open** (the live list is `ROADMAP.md` Phase 87, Wave 4):
+
+- `model-cost-drift` (waits for the eval runner to run on a real project with an LLM phase),
+  `fairness-transparency` (its standard is pinned and the dimension is parked), and the AI-BOM.
+- Documentation accuracy: Phase 82's line-citation check read as a checker over a project's
+  docs; API spec against code read as documentation-accuracy's checker (Phase 91's linter itself
+  is built, § 45).
+- The attestation record for the ten human-attested dimensions (parked, § 6), and running the
+  evals in CI (§ 64).
+- The Wave 1 exit checks that need a real agent run, a real API phase and a real UI walk (Phase 15).
+
 **Date**: 2026-11-03
 **Decided by**: Marc, one question at a time, each shown with its options and a recommendation.
 Marc took the recommendation on every question except one: § 4, where the topology lives.
-**Sources**: `docs/quality-dimensions-coverage.md` (the 52 dimensions),
-`docs/adversarial-technique-gating-design.md` (§ 9 D1-D4), `docs/nfr-quality-dimensions-design.md`
-(§ 7 D1-D4), `docs/quality-engineering-strategy.md`.
+**Sources**: `docs/quality-dimensions-coverage.md` (the 52 dimensions). Two earlier design
+records, one on adversarial techniques and one on NFR dimensions, fed §§ 10 and 11; they are
+deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
+`docs/quality-engineering-strategy.md` explains why the test-presence gate was removed.
 
 ---
 
@@ -117,6 +130,8 @@ that name a dimension id. Plan lint (T-005, generalized) checks the id exists in
 
 ## 2. The dimension list
 
+*Update, 2026-11-10: the default topology is now 14 enforced and 3 advised, not the 15 and 2 counted at the end of this section. § 37 moved naming-glossary to advise. The live list is `context/quality-registry.yaml`.*
+
 **Decision:** all 52 dimensions in `docs/quality-dimensions-coverage.md` become a closed set, in
 `context/canonical-taxonomy.md`'s style, so a linter can reject an unknown id. A dimension with no
 checker is still a legal id: a project sets it `off` or `n/a`, and the profile shows it as "not
@@ -201,6 +216,8 @@ changes itself.
 
 ## 6. 87 D3: who may set `n/a`, and who may attest (also 92 D3)
 
+*Update, 2026-11-10: the attestation record is parked (ROADMAP.md Phase 87, Wave 4). No human-attested dimension can be enforced yet, so none is read, and the profile shows each one hollow.*
+
 **Decision:**
 
 - **Anyone may set `n/a`, but it needs a written reason.** The Trust Package shows every `n/a`
@@ -218,6 +235,8 @@ Every resolution, whichever way it goes, is logged in the phase record, so a wro
 seen and fixed.
 
 ## 8. Phase 90: the generated CI
+
+*Update, 2026-11-10: built. The generator and ignite are §§ 17-18, doctor's drift check is § 19, scheduled readings are § 46, and the GitHub issue is § 54.*
 
 **Decision:**
 
@@ -254,6 +273,8 @@ seen and fixed.
 
 ## 10. The adversarial record's open decisions (`docs/adversarial-technique-gating-design.md` § 9)
 
+*Update, 2026-11-10: the adversarial design record this section answered has been deleted. Its work shipped in Sparkle 18.4.0 to 18.10.0 (`CHANGELOG.md`). The four decisions below now live in `scripts/adversarial-techniques.sh` and `agents/build-adversarial-verifier-agent.md`.*
+
 All four recommendations accepted:
 
 - **D1:** the fault-injection and contract triggers are the keyword grep over the diff and task
@@ -266,6 +287,8 @@ All four recommendations accepted:
   skipped technique visible; gating it is its own later change.
 
 ## 11. The NFR record's open decisions (`docs/nfr-quality-dimensions-design.md` § 7)
+
+*Update, 2026-11-10: the NFR design record this section answered has been deleted. Its work shipped in Sparkle 18.2.0 to 18.5.0 (`CHANGELOG.md`) and is now the registry's entries and the lenses. D2 is built: Apdex in § 35, Core Web Vitals in § 69.*
 
 - **D1, does a UI task's gate need a finished E2E walk: already settled by Phase 101.** The
   record wanted this decided with Phase 67, which shipped in 8.0.0. Phase 101 then made
@@ -318,9 +341,11 @@ scratch.
 | Flake detection | Nightly CI (it re-runs the suite many times) | CI job | The § 8 GitHub issue | 3a |
 
 Diff coverage and flake detection are facts about a test run, not attacks, so they are not the
-adversarial agent's job. `docs/adversarial-technique-gating-design.md` § 5 gives the reasoning.
+adversarial agent's job.
 
 ## 14. Evidence lines (decided 2026-11-04, Wave 2 item 4)
+
+*Update, 2026-11-10: "today's seven" below is out of date. Since § 16 the default topology lists 17 dimensions (14 enforce, 3 advise).*
 
 Item 4 needed five decisions this record did not settle. Marc took the recommendation on each.
 Built in 18.11.0 as `scripts/quality-evidence.sh`.
@@ -352,6 +377,8 @@ Built in 18.11.0 as `scripts/quality-evidence.sh`.
   computes nothing beyond saying an alike result once.
 
 ## 15. A declaration that bites (decided 2026-11-04, Wave 2 item 5)
+
+*Update, 2026-11-10: the "seven enforced by default" below are now 14 (§ 16). `latency` has checkers now (§ 35 for an API, § 69 for a UI), so it can be enforced.*
 
 § 1 said where quality criteria live and that they name a dimension, not a threshold. Item 5
 needed four more decisions. Marc took the recommendation on each. Built in 18.12.0.
@@ -388,6 +415,8 @@ its own check fails the lint too. `/sparkle:spec` and the build phase gate pass 
 `<metadata_branch>` with `--quality`, the copy the Spec Writer read.
 
 ## 16. The standards agent's lenses (decided 2026-11-04, Wave 2 item 6)
+
+*Update, 2026-11-10: the "stopgap" in the last bullet is replaced by § 20. The session pastes the loader's `--inject` output into the agent's prompt, and the agent reads no lens file.*
 
 Item 6 cuts `agents/build-standards-agent.md` into lenses: one file per dimension, under
 `context/lenses/<dimension>.md`, each named as a checker of its dimension in the registry. Four
@@ -594,6 +623,8 @@ Found on the runs, not fixed here:
   `tests/scripts/scout-graph-check.test.sh` W1-W3 hold both. G10 itself is unchanged.
 
 ## 17. The generated CI, first part (decided 2026-11-05, Wave 3b item 1a)
+
+*Update, 2026-11-10: built. 1b is § 46 (scheduled readings), 1c is § 18 (ignite), and the issue § 8 decided is § 54.*
 
 Wave 3b item 1 ("a generator, not a template") was more than one session, so it is split.
 **1a** (this one, 18.15.0) is the generator and its validator, `scripts/quality-ci.sh`, writing
@@ -1094,6 +1125,8 @@ Decisions the item and § 22 did not settle:
 
 ## 25. The sparkle verdict (decided 2026-11-05, Wave 3c item 2a)
 
+*Update, 2026-11-10: the "not yet in the generated workflow" in D4 is built (§ 34). Scheduled dimensions have a home for their readings (§ 46), so `enforce` on them is allowed once the generated workflow exists.*
+
 The roadmap item "The verdict and the baseline" asked for an exit code, `0` when every chosen
 dimension is at target and fresh and `1` otherwise, and for the probe to record what a project
 already covers. § 22 did not settle how the exit code relates to the profile, or what counts.
@@ -1308,6 +1341,8 @@ Further calls, not on the list above:
   to that line's wording.
 
 ## 28. The standards report is kept, and its findings carry their lens (decided 2026-11-05, Wave 3a)
+
+*Update, 2026-11-10: the second part, the check that compares the report with itself, is built (§ 32). The live run this section waited for is recorded below as "Proven, 2026-11-06".*
 
 § 21 found the problem: on the Item 7b small-cli run the standards agent filed a Major under
 documentation-accuracy and still wrote `documentation_accuracy: pass` on its `Lens results:`
@@ -1580,6 +1615,8 @@ Decided 2026-11-06 (Marc): **A**, a pinned second checkout with a token, which a
 Wave 3b item 1b. The step itself is a separate ROADMAP item.
 
 ## 31. Licence compliance, read from the SBOM (decided 2026-11-06, Wave 3a)
+
+*Update, 2026-11-10: Wave 3b item 1b is built (§ 46), but `--propose` still recommends only per-phase dimensions. A nightly or weekly one is still listed as not yet checkable.*
 
 ROADMAP.md Phase 87 Wave 3a's item "Readings per phase" bundled three checkers. Marc split it
 into three PRs on 2026-11-06; this is the first, the licence allow-list scan for
@@ -2046,8 +2083,8 @@ refused `enforce` and its evidence line could only read `not covered`.
 Decided 2026-11-06 (Marc):
 
 - **D1. Latency only: backend Apdex.** No bundle-size budget. The registry's `latency` covers two
-  surfaces (`docs/nfr-quality-dimensions-design.md` § 3.5); this reads the `api` one. Core Web
-  Vitals for a UI stay with Wave 4's last item, measured during `/sparkle:verify`'s walk.
+  surfaces, an API and a UI; this reads the `api` one. Core Web
+  Vitals for a UI stay with Wave 4's last item, measured during `/sparkle:verify`'s walk (built, § 69).
   *Why:* one measure, with a pinned standard, that a script can compute from numbers alone.
 - **D2. Declared in `.sparkle/technology.md`.** A new subsection, § Development Commands §
   Latency, beside the build and lint commands Step 7 already takes from that file; the template
@@ -2131,6 +2168,8 @@ Further calls, not on the list above:
   breaks each rule above.
 
 ## 36. Diff coverage per phase (decided 2026-11-06, Wave 3a)
+
+*Update, 2026-11-10: flake detection, the other half, is built (§ 51).*
 
 The first half of Wave 3a's "Facts about the test run": coverage of the lines this phase wrote,
 the same scoping `context/affected-test-selection.md` applies to choosing tests, not a global
@@ -2864,6 +2903,8 @@ Further calls, not settled by the decision:
 
 ## 44. Documentation accuracy, read from the docs (Wave 4, 2026-11-07)
 
+*Update, 2026-11-10: Phase 91's API linter is built (§ 45) under interoperability and api-compatibility, and so is the "covers X.Y.Z" stamp (§ 61). Citation staleness over a project's docs (Phase 82's check) and API spec against code as this dimension's checker are still open (ROADMAP.md Phase 87, Wave 4).*
+
 > **Numbering.** Written as § 44, the next number after the highest on main (§ 41). Other open
 > branches have also claimed § 44; Marc renumbers at rebase.
 
@@ -3074,6 +3115,8 @@ stays out of scope: Spectral reads OpenAPI and AsyncAPI.
 and the missing-tool cases with the real PATH; `tests/mutants/api-spec-lint.tsv` breaks each rule.
 
 ## 46. Scheduled readings get a home (decided 2026-11-07, Wave 3b item 1b)
+
+*Update, 2026-11-10: the GitHub issue per failing scheduled dimension, "not built here" below, is built (§ 54).*
 
 ROADMAP.md Phase 87 Wave 3b item 1b: "a job per dimension, a file per cadence". A per-phase
 reading lives in its task file, which reaches the metadata branch by pull request. A nightly or
@@ -3325,6 +3368,8 @@ bytes, a bad line, QT11, the scheduled file and QC1, QC8, QC9 and QC11, the verd
 `tests/mutants/readings-branch.tsv` breaks each rule.
 
 ## 47. Agent rules picked by a script (Phase 56 item 56a, 2026-11-08)
+
+*Update, 2026-11-10: 56b is built: the paste is § 56, the index's hash check is § 55 and the commit check is § 57.*
 
 **The gap.** Every agent picks its own `.sparkle/agent-rules/` files from the index
 (`context/agent-rules-loading.md`), and nothing records which ones it was given. So no later step
@@ -3596,6 +3641,8 @@ Calls made while building:
   reversed, joined with `,`; the list added to the partial line; the list not carried; any list
   accepted; the bare form accepted.
 ## 51. Flake detection, nightly (decided 2026-11-08, Wave 3a)
+
+*Update, 2026-11-10: the recorded install is built (§ 53) and so is the GitHub issue (§ 54).*
 
 ROADMAP.md Phase 87 Wave 3a: "Flake detection (was Phase 63)". The other half of "Facts about the
 test run" (§ 36 was the first). § 13 put it in nightly CI because it re-runs the suite many
@@ -4123,6 +4170,8 @@ passing, QC11 on a removed step and on a removed permission, and the weekly file
 `tests/mutants/scheduled-issues.tsv` breaks each rule.
 ## 55. The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0)
 
+*Update, 2026-11-10: the paste into the dispatches is § 56 and the commit-guard check that reads `rules=` is § 57. Both are built.*
+
 **The gap.** § 47's first decision made `scripts/agent-rules-select.sh` prove the index current by
 copying `.sparkle/agent-rules/` to a temp folder, running `scripts/rules-index.sh` there and
 comparing. Right on every checkout, but 4 to 19 seconds a call on Windows, and 56b calls the
@@ -4199,6 +4248,8 @@ form, on the empty index too; CRLF and LF hash the same; the Lines column; `--ch
 `tests/mutants/rules-select.tsv` breaks each check; its two rebuild rows are gone.
 
 ## 56. Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0)
+
+*Update, 2026-11-10: the commit-guard check "not built here" is § 57. It is built.*
 
 **The gap.** § 47 built the selector and the hook's `rules=` field, and nothing called the
 selector: the TDD and standards agents still checked the index, matched rules and opened them
