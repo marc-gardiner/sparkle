@@ -21,8 +21,9 @@ an LLM-as-judge.
 This is deliberately a script that exits 0/1 grading a live model turn, not
 a model grading another model — see `model-selection-strategy.md` Rule 0
 ("a script that exits 0/1, not a Haiku agent") and the commit-guard
-incident it cites (`docs/orchestrator-cost-findings.md`: a Haiku
-self-verification agent rubber-stamped its own boolean gate). The same
+incident it cites (a Haiku
+self-verification agent rubber-stamped its own boolean gate; the lesson is in
+`docs/guiding-principles.md` Lens 2). The same
 principle applies one level up here: don't ask a model whether Haiku's
 output was correct when the correct output is fully computable in advance.
 

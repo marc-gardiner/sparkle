@@ -525,7 +525,7 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
 - **`${CLAUDE_PLUGIN_ROOT}`** — a path Claude Code sets to the installed plugin's
   directory ([docs](https://code.claude.com/docs/en/plugins/loading#find-plugins-on-disk)).
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
-  `context/` (510 references across 93 files, per a 2026-11-07 `git grep -o`); there is no
+  `context/` (528 references across 98 files, per a 2026-11-10 `git grep -o`); there is no
   documented fallback or equivalent for a host without that loader convention.
 - **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
   `SessionEnd` events are Claude Code's own hook system

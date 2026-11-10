@@ -29,8 +29,8 @@ four-stage sequence, so it has no Scout trace, no `verify`, and runs the TDD and
 reflection agents only. Its three runs were $1.72, $2.49 and $2.07. A cost comparison from 19.28.0 on
 uses `hello-world-19.28.0.json`.
 
-The prior FEAT-013/`ai-portal` anchor ($119.94, referenced in
-`docs/orchestrator-cost-findings.md`) is orphaned, not reproduced —
+The prior FEAT-013/`ai-portal` anchor ($119.94, from the old
+orchestrator cost measurements) is orphaned, not reproduced —
 that project isn't reachable from this repo. Do not try to recreate its
 exact numbers against the Hello World fixture; they measure different
 projects at different scopes and were never comparable to begin with.

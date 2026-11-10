@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/adversarial-techniques.sh — which attack techniques the adversarial
-# verifier runs on a phase (ROADMAP.md Phase 87 Wave 1a; docs/adversarial-technique-gating-design.md § 6).
+# verifier runs on a phase (ROADMAP.md Phase 87 Wave 1a; docs/quality-programme-design.md § 10).
 #
 # The script, not the agent, decides this. What is pinned hardest:
 #   1. `mutation, edge-case` always run, and are the whole list when nothing else fires —

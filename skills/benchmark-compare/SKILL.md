@@ -57,8 +57,7 @@ section before trusting a cost number).
    deterministic quality gate (test-suite exit code + a config-driven
    production-vs-test LOC delta — no model judgment in the pass/fail), and
    a verdict.
-4. **N=1 is not enough.** `docs/orchestrator-cost-findings.md`
-   measured ±25–35% single-run variance from planner/topology
+4. **N=1 is not enough.** Earlier measurements showed ±25–35% single-run variance from planner/topology
    nondeterminism — `compare.py`'s output carries a standing reminder of
    this. Repeat before trusting a small delta; the Hello World fixture is
    deliberately cheap enough to make that affordable.
@@ -76,8 +75,7 @@ section before trusting a cost number).
   narration, phase-boundary-only state writes. **Do NOT** chase a smaller
   cached prefix via finer-grained gathering (targeted reads,
   tee-and-summarize) — it was tried and regressed +125% cost, because
-  finer-grained gathering *adds* turns. See
-  `docs/orchestrator-cost-findings.md` for the full account.
+  finer-grained gathering *adds* turns.
 - **`main_loop_turn_share_pct`** is the share of all turns taken in the
   main loop rather than in subagents — watch it move on a change that
   touches dispatch structure. It counts turns, not dollars: the ~−55% win
