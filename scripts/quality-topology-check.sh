@@ -248,7 +248,7 @@ if [ "$PROPOSING" = 1 ]; then
       case "$id" in output-accuracy-evals|grounding)
         printf '  #   only with the eval command in technology.md § Development Commands § Evals; leave it out without one, or every LLM phase reads not covered\n' ;;
       latency)
-        printf '  #   an API phase needs the command in technology.md § Development Commands § Latency; a UI phase is read from /sparkle:verify'"'"'s browser walk (/sparkle:ignite e2e)\n' ;;
+        printf '  #   an API phase needs the command in technology.md § Development Commands § Latency; a UI phase is read from /sparkle:verify'"'"'s browser walk (set up on its first walk)\n' ;;
       esac
     else
       LATER+=("$id")

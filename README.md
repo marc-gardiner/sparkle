@@ -400,7 +400,7 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | Command | Purpose | Tasks |
 |---------|---------|-------|
 | `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All |
-| `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional browser E2E | - |
+| `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional CI | - |
 | `/sparkle:ignite e2e` | E2E configuration setup (one-time) | - |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |

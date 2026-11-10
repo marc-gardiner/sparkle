@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of /sparkle:ignite keeping one flow (20.0.0; Phase 108; tests/context/ignite-one-flow.test.sh).
+usage-error-gone	commands/ignite.md	display the usage below and STOP	carry on with the full flow	tests/context/ignite-one-flow
+hint-put-back	commands/ignite.md	It has one flow and takes no arguments.	It has one flow: [e2e|ux] [args...]	tests/context/ignite-one-flow
+e2e-row-put-back	commands/ignite.md	- Set up browser E2E (`/sparkle:verify` asks	| Set up browser E2E | `/sparkle:ignite e2e` | (asks	tests/context/ignite-one-flow
+flow-points-at-e2e-init	context/ignite/ignite-flow.md	Ignite sets up no browser E2E.	Run context/ignite/e2e-init.md for browser E2E.	tests/context/ignite-one-flow

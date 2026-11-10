@@ -10,7 +10,7 @@
 # A table is the rows under the first heading named `Commands` (any level), up to the next heading.
 #
 #   T1  every command file has exactly one row in each table, and every row names a real
-#       command file. A subcommand row (`/sparkle:ignite e2e`) needs only its command's file:
+#       command file. A subcommand row (`/sparkle:<command> <word>`) needs only its command's file:
 #       a subcommand has no frontmatter, so its Purpose is the table's own.
 #   T2  a command row's Purpose cell equals that file's `description:` exactly. The tables wrap
 #       /sparkle:<name> in backticks and the frontmatter does not, so backticks are removed

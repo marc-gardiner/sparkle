@@ -312,7 +312,7 @@ sparkle/
 | `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |
 | `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
-| `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional browser E2E | - |
+| `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional CI | - |
 | `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
 
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
