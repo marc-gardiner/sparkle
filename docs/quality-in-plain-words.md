@@ -129,7 +129,7 @@ dimension | mode | checker | measured | threshold | result
 
 `result` is one of these: `pass` or `fail` (the measured value against the threshold),
 `skipped — <reason>` (the dimension did not apply), `not covered — <reason>`, or `pending` (a
-reading that arrives later, such as a UI's latency, section 4).
+reading that arrives later, such as latency, section 4). A `pending` line still pending when the task closes reads `not covered`.
 
 **Not covered is its own answer.** If a reading cannot be made, it says so. It is never a pass.
 The script gives these as examples:
@@ -174,12 +174,12 @@ Design record: [§ 14](quality-programme-design.md#14-evidence-lines-decided-202
 
 ## 4. Where readings come from
 
-A reading arrives one of three ways. They differ only in when they run.
+A reading arrives one of four ways. They differ only in when they run. Each dimension has a **cadence** that says which: per phase (or per pull request, or per push), at verify, nightly or weekly, or at release.
 
 ```mermaid
 flowchart LR
-    subgraph Phase["Per phase: /sparkle:build or /sparkle:task"]
-        S7["Step 7: tests, build, lint,<br/>and the scripts that need a run<br/>(latency, evals, diff coverage)"]
+    subgraph Phase["Per phase: /sparkle:build"]
+        S7["Step 7: affected tests, build, lint,<br/>and the scripts that need a run<br/>(phase-tagged evals, diff coverage)"]
         S8["Step 8: standards agent (lenses),<br/>adversarial verifier"]
         S10["Step 10: quality-evidence.sh<br/>writes one line per dimension"]
         S7 --> S10
@@ -201,14 +201,18 @@ flowchart LR
 ```
 
 **Per phase.** Each build phase runs its checks, then Step 10 writes the evidence lines into that
-phase's Trust Ledger, in the task file. A no-spec task writes them into its Quality Steps block.
+phase's Trust Ledger, in the task file. A task that drops `spec` has one pass and no phases, so it writes one Trust Ledger block with no phase number.
 The task files live on the *metadata branch*, the branch that holds Sparkle's own records.
+Build reads the per-phase, per-pull-request and per-push dimensions. A dimension that runs nightly,
+weekly or at release reads `skipped — runs <cadence>, not per phase` in build: its reading comes
+from the scheduled run, not from the phase.
 
-One reading comes later. A phase that changes a web UI writes its `latency` line as `pending`,
-because the page has not been walked yet. `/sparkle:verify`'s browser walk then measures Core Web
-Vitals (LCP, INP and CLS) on each page, `scripts/web-vitals.sh` judges them, and the verify capture
-fills the pending line in with `quality-evidence.sh --web-vitals`
-(design record § 69). A phase that changes an API reads `latency` at Step 7, from Apdex.
+**At verify.** `latency` has the cadence `verify`, for both an API and a web UI. A phase writes
+its `latency` line as `pending`, because the app is not running yet. `/sparkle:verify` then
+measures it against the running app: Apdex for an API (`scripts/latency-apdex.sh --verify`), and
+Core Web Vitals (LCP, INP and CLS) on each page for a UI, judged by `scripts/web-vitals.sh`.
+The verify capture fills the pending line in with `quality-evidence.sh --verify`
+(design record § 69). A line still pending when the task closes reads `not covered`.
 
 **On every pull request.** `scripts/quality-ci.sh` generates `sparkle-quality-per-pr.yml`. It runs
 the project's own test, build and lint commands, and a `sparkle-verdict` job that asks the
@@ -220,6 +224,9 @@ when they are due. The generated nightly and weekly workflows run these scripts:
 
 - `dependency-audit.sh` reads `supply-chain` and `tech-debt-freshness`.
 - `flake-scan.sh` reads `flake-detection`.
+- `eval-nightly.sh` runs the full set of eval cases for `output-accuracy-evals` (and `grounding`).
+  A phase runs only the cases tagged `phase` (every case, when none is tagged), so the nightly
+  run is where the rest get read.
 - `mutation-sweep.sh` mutation-tests one suspect module a week, the one with the most
   `fix:` commits in the last 28 days. It runs only when the project keeps `.sparkle/mutation.md`, and its result is
   always `advise`. It never blocks and never opens an issue.

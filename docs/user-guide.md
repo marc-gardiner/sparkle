@@ -48,7 +48,7 @@ You don't need to become a developer to use Sparkle, but five words will come up
 
 **Git** is the tool that keeps a history of every change ever made to your project — like an infinite "undo" log with checkpoints. Each checkpoint is called a **commit**.
 
-A **branch** is a separate, safe copy of the project where changes can be made without touching the version everyone else is using. Think of it as a sandbox: you can experiment, break things, and fix them, and the "real" version (usually called `main`) is untouched until you deliberately bring your changes back in. Sparkle creates a new branch automatically for every task, named after the task: `task/fix-login-button` for a small task, `feature/reset-request-form` for one that gets a specification.
+A **branch** is a separate, safe copy of the project where changes can be made without touching the version everyone else is using. Think of it as a sandbox: you can experiment, break things, and fix them, and the "real" version (usually called `main`) is untouched until you deliberately bring your changes back in. Sparkle creates a new branch automatically for every task, named after the task and always with the same prefix: `feature/fix-login-button`, `feature/reset-request-form`.
 
 ### Pull Requests (PRs)
 
@@ -69,7 +69,7 @@ You see the list as a table and approve it — or change it first. Sparkle saves
 | The task | What it looks like | How much process it gets |
 |---|---|---|
 | **drops the specification** | A typo, a broken link, a small fix — at most 3 files, nothing to decide | Minimal — jump straight to a tested fix |
-| **keeps the specification** | Anything bigger, or anything that needs a decision | A specification, a design if needed, then build |
+| **keeps the specification** | Anything bigger, or anything that needs a decision | A specification (with a decision step inside it when one is open), then build |
 
 You never have to guess the size yourself — Scout measures it.
 
@@ -169,7 +169,7 @@ It also has a few subcommands:
 
 The **sparkle profile** in `/sparkle:go status` is a table of the quality dimensions your project chose: for each one, how close the latest check came to its target, and whether that reading is recent. It ends with the gaps, cheapest to close first: a check that only needs running again, then findings to fix (fewest first), then a share to raise, then a dimension nothing can check yet. If you want one yes-or-no answer (does every `enforce` dimension meet its target, with a recent reading?), `scripts/quality-profile.sh --verdict` gives it, and can be run as a step in your GitHub workflow.
 
-When a task has an open PR, `/sparkle:go` also shows what its checks say (`checks: passing`, `failing: <names>`, or `pending`). If a check is failing it offers a repair, `/sparkle:task <slug> --ci-repair`, which makes up to three attempts to fix the failing check and runs only when you say yes.
+When a task has an open PR, `/sparkle:go` also shows what its checks say (`checks: passing`, `failing: <names>`, or `pending`). If a check is failing it offers a repair, `/sparkle:build <slug> --ci-repair`, which makes up to three attempts to fix the failing check and runs only when you say yes.
 
 **Rule of thumb:** if you're not sure what to type next, type `/sparkle:go`.
 
@@ -182,15 +182,15 @@ Let's walk through the simplest possible case — a quick fix — end to end.
 ### Step 1: Describe the task
 
 ```
-/sparkle:task Fix the typo in the welcome email subject line
+/sparkle:build "Fix the typo in the welcome email subject line"
 ```
 
-Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, with the steps it skips (the specification and the design) and why. Because it's a single task and every check stays in, there is nothing for you to approve: Sparkle saves it without asking, shows you that table so you can see what will run, and carries straight on (say so if you want a step changed):
+Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, with the step it skips (the specification) and why. Because it's a single task and every check stays in, there is nothing for you to approve: Sparkle saves it without asking, shows you that table so you can see what will run, and carries straight on (say so if you want a step changed):
 
-- Creates a branch for it: `task/fix-typo-welcome-email-subject`
+- Creates a branch and a worktree for it: `feature/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done
 - Writes a test proving the correct subject line, fixes the code, and confirms the test now passes
-- Then runs the same checks a bigger task gets: a verifier (full test suite, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in a marked row you approve (a task that skips one is not saved silently). Verify works the same way: Scout can drop it for a task with nothing to run, such as a docs-only change, only with a reason you approve. No-spec tasks skip the specification, the design and the phase-by-phase approval, not the checks
+- Then runs the same checks a bigger task gets: a verifier (the affected tests, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in a marked row you approve (a task that skips one is not saved silently). Verify works the same way: Scout can drop it for a task with nothing to run, such as a docs-only change, only with a reason you approve. A task that skips the specification also skips the phase-by-phase approval, not the checks. It runs once, in one pass, inside `/sparkle:build`
 
 ### Step 2: Verify
 
@@ -204,7 +204,7 @@ Next likely: /sparkle:verify fix-typo-welcome-email-subject
 /sparkle:verify fix-typo-welcome-email-subject
 ```
 
-This runs the finished fix the way a real user would: a browser for a web app, the project's real command or request for anything else. It checks what comes back against what the task promised, and at the end it writes a short note of how the task went (what was hard, what to do differently next time). Every task goes through verify, unless Scout's task list dropped it with a reason you approved, such as a docs-only change with nothing to run.
+Before anything else it runs your full test suite once (build only ran the tests the change could affect). Then it runs the finished fix the way a real user would: a browser for a web app, the project's real command or request for anything else. It checks what comes back against what the task promised, and at the end it writes a short note of how the task went (what was hard, what to do differently next time). Every task goes through verify, unless Scout's task list dropped it with a reason you approved, such as a docs-only change with nothing to run.
 
 ### Step 3: Close it
 
@@ -222,15 +222,15 @@ That's the entire loop for small work: describe it, let Sparkle build it, verify
 
 Now the full path — for anything that needs actual planning. There are two ways to start this: the conversational way (recommended if you're new) or the explicit step-by-step way.
 
-### Option A — Just talk about it (`/sparkle:brainstorm`)
+### Option A — Just talk about it (`/sparkle:spec`)
 
 ```
-/sparkle:brainstorm I want users to be able to reset their password by email
+/sparkle:spec I want users to be able to reset their password by email
 ```
 
 This starts a back-and-forth conversation. Sparkle asks one question at a time (never a wall of questions at once), grounds every question in what it already knows about your product, proposes a couple of different approaches with trade-offs, and walks you through the design section by section, asking for your approval as it goes. Nothing gets written to disk until you approve the whole design.
 
-Once you approve, it writes the design down and hands it to Scout, which splits it into tasks for you to approve — for password reset, maybe "the reset request form", "the email and reset link", and "the new-password screen". It saves both and tells you which task to start first.
+Once you approve, it writes the feature spec (purpose, success criteria and design) down and hands it to Scout, which splits it into tasks for you to approve — for password reset, maybe "the reset request form", "the email and reset link", and "the new-password screen". It saves both and tells you which task to start first.
 
 This is the easier on-ramp if you don't yet have a strong opinion about how the feature should work.
 
@@ -252,17 +252,11 @@ Scout splits the feature into tasks and shows you the list to approve — say `r
 /sparkle:spec reset-request-form
 ```
 
-Sparkle reads everything it knows about your product and codebase, then drafts a specification — what triggers this feature, what "success" looks like, exactly which button/page/message is involved. You review it: approve as-is, request changes, or flag that a design decision is still needed.
+Sparkle reads everything it knows about your product and codebase, then drafts a specification — what triggers this feature, what "success" looks like, exactly which button/page/message is involved. You review it: approve as-is, request changes, or flag that a design decision is still open.
 
-**3. Design it, if needed.**
+**3. Settle the open decision, if there is one.**
 
-When the task is a decision Scout split out, or the plan found something still unclear, Sparkle runs a **design step**:
-
-```
-/sparkle:design reset-request-form
-```
-
-This spins up specialized design helpers — for the on-screen experience, for the overall structure, for tricky logic — and produces a written design document you approve before any code is touched.
+There is no separate design command. When the task is a decision Scout split out, or the plan found something still unclear, `/sparkle:spec` runs a **design options** stage inside the same run: specialized design helpers (for the on-screen experience, the overall structure, tricky logic) write the options down, and you approve a written design before any code is touched. A task that is only a decision keeps just `spec` and `close`: it builds no code, and its close-out is what frees the tasks waiting on it. To settle a question with outside evidence first, run `/sparkle:spec <slug> --mode architecture` (or another mode), or `/sparkle:spec <topic> --topic` for a question with no task yet.
 
 **4. Build it.**
 
@@ -284,7 +278,7 @@ Each call to `/sparkle:build` completes exactly **one phase** — writes tests f
 /sparkle:verify reset-request-form
 ```
 
-Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes a test spec (plain steps, not test code) that you can turn into an automated regression test. (One-time setup: run `/sparkle:ignite e2e` the first time you use this in a project.) A project that is not a web app gets its real command or request run instead, and the result checked against the task's acceptance criteria. Either way, verify ends by writing a short note of how the task went, which `/sparkle:close` uses.
+Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes a test spec (plain steps, not test code) that you can turn into an automated regression test. (The first time you run it in a project, verify asks you a few questions — your site's URL, login, test personas — and writes `.sparkle/e2e-config.md`; with nobody to ask, it prints a SETUP NEEDED block and stops.) A project that is not a web app gets its real command or request run instead, and the result checked against the task's acceptance criteria. The first walk of a project also drafts `.sparkle/ux-patterns.md` from the screens it sees (a starting point for you to correct), so later walks can flag UI that breaks the pattern. Checks that need the running app, such as response time (latency), are measured here, not at build: build writes them as `pending`, verify fills them in, and one still pending when the task closes counts as not covered. Either way, verify ends by writing a short note of how the task went, which `/sparkle:close` uses.
 
 **6. Close it.**
 
@@ -305,19 +299,15 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | Command | What it does |
 |---|---|
 | `/sparkle:go` | The entry point. With no argument, figures out what to do next. See [§5](#5-the-only-command-you-need-to-memorize). |
-| `/sparkle:ignite` | One-time setup: creates the `.sparkle/` folder for a project. Run it again to refresh the files after Sparkle itself is updated, or to move them to a new major version. |
+| `/sparkle:ignite` | One-time setup: creates the `.sparkle/` folder for a project. It takes no arguments. Run it again to refresh the files after Sparkle itself is updated, or to move them to a new major version. |
 | `/sparkle:doctor` | A health check — reports problems with your git/GitHub setup and how to fix them. `--normalize` fixes file drift; `--dry-run` shows what it would change. See [§11](#11-checking-on-project-health). |
 
 ### Planning & design
 
 | Command | What it does |
 |---|---|
-| `/sparkle:brainstorm <idea>` | Turn a rough idea into an approved design through conversation, then let Scout split it into tasks. |
-| `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a no-spec task from the list. `--full` hands the task to `/sparkle:build` instead; `--ci-repair` fixes a failing PR check. |
 | `/sparkle:roadmap [subcommand]` | Manage the running list of features, their tasks, and releases (see table below). |
-| `/sparkle:spec <task-slug>` | Write the specification, tests and phases for one spec task from Scout's list. This is the first stage of a spec task. |
-| `/sparkle:research <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
-| `/sparkle:design <slug>` | Explore and settle a design decision (how a screen should work, how a system should be structured, how a tricky algorithm should behave) before building. |
+| `/sparkle:spec <idea \| question \| task-slug>` | The front door for shaping work. A task slug gets its specification (acceptance criteria, tests, phases). Free text is talked into a feature spec, then split by Scout; if it is unclear, one question asks whether you want to build something or settle a question. Its modes: `--topic` researches a question with no task yet; `--mode <landscape\|architecture\|build-vs-buy\|evaluation\|implementation-scope\|deep>` gathers graded evidence (adopt / borrow / trap / defer) before a choice; an open design decision gets its options written and approved here too. |
 
 **`/sparkle:roadmap` subcommands:**
 
@@ -337,15 +327,14 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 
 | Command | What it does |
 |---|---|
-| `/sparkle:build <slug>` | Build one phase: write tests, write code to pass them, review it, update Sparkle files. Stops after each phase for you to approve it on its evidence. |
+| `/sparkle:build <slug>` | Build a task. A task that keeps the specification builds one phase per run, and stops after each for you to approve it on its evidence. A task that drops it runs its checks in one pass. |
+| `/sparkle:build "<request>"` | Scout sizes a new request first. One small task that needs no approval is built at once; anything else is saved and shown, and you are told which command comes next. `--ci-repair` fixes a failing PR check. |
 
 ### Verifying & documentation
 
 | Command | What it does |
 |---|---|
 | `/sparkle:verify <slug>` | Run the finished work the way a user would, and write the short note of how it went that `/sparkle:close` needs: a real browser for a web app (checking functionality and accessibility), the project's real command or request for anything else. Required for every task. |
-| `/sparkle:ignite e2e` | One-time setup for the browser walk in `/sparkle:verify` — records your site's URL, login details, and test personas in `.sparkle/e2e-config.md`. Until you run it, verify uses its built-in defaults. |
-| `/sparkle:ignite ux` | One-time (and periodic refresh) setup that teaches Sparkle your project's UI conventions, so `/sparkle:verify` can flag inconsistencies. |
 | `/sparkle:c4` | Builds a detailed, navigable map of a codebase's structure — useful mainly for large, pre-existing projects so planning has accurate ground truth to work from. |
 
 ### Wrapping up
@@ -364,15 +353,15 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 ### The typical path
 
 ```
-Any request:  /sparkle:task "<request>"  (or /sparkle:brainstorm, or /sparkle:roadmap feature create)
+Any request:  /sparkle:build "<request>"  (or /sparkle:spec <idea>, or /sparkle:roadmap feature create)
                 → Scout's task list → you approve it
 
 Then, one task at a time (/sparkle:go names the next one):
 
-  no-spec task:  /sparkle:task <slug> (build happens automatically) → /sparkle:verify → /sparkle:close
+  task that drops spec:  /sparkle:build <slug> (one pass) → /sparkle:verify → /sparkle:close
 
-  spec task:  /sparkle:spec <slug> → (/sparkle:design, if flagged) → /sparkle:build
-                → /sparkle:verify → /sparkle:close
+  task that keeps spec:  /sparkle:spec <slug> (decision options inside it, if flagged)
+                → /sparkle:build → /sparkle:verify → /sparkle:close
 
   Optional, between verify and close: /sparkle:reflect <slug> for a deeper look back.
 ```
@@ -393,8 +382,8 @@ Roughly, the helpers group into:
 | Group | What they do |
 |---|---|
 | **Build team** | Writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, checks the code against your rules and the quality dimensions your project chose, tries to break the tests to prove they catch mistakes, and updates Sparkle files with what changed. |
-| **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:design`, and drafts specifications during `/sparkle:spec`. |
-| **Research team** | Used by `/sparkle:research` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
+| **Design team** | Explores structural, interface, user-journey, and algorithm decisions and drafts specifications, all during `/sparkle:spec`. |
+| **Research team** | Used by `/sparkle:spec`'s research modes — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
 | **Testing team** | Drives the browser during `/sparkle:verify`, checks for accessibility problems, and (on success) writes a test spec you can turn into an automated regression test. |
 | **Mapping team** | Used by `/sparkle:c4` — reads through the whole codebase directory by directory and builds up an increasingly high-level map of how the system fits together. |
 | **Wrap-up team** | Reviews finished work after all phases are done and extracts lessons for `/sparkle:reflect`, the optional deeper look after `/sparkle:verify`. |
@@ -469,7 +458,7 @@ Nothing that was committed is lost. Sparkle keeps no record of where a run stopp
 At the end of every phase, `/sparkle:build` shows that phase's evidence before asking you to approve it. That evidence includes one line for each quality dimension your project chose: what checked it, what it measured, and the result. When the work is finished, the Pull Request that `/sparkle:close` opens collects it all in a trust package, including a list of what was not covered and the sparkle profile. The diff is there too if you want it; the link is printed for you.
 
 **My project describes what it should do as a Story Complete universe. Can Sparkle check the work against it?**
-Yes, if you turn it on. `/sparkle:ignite` offers to: it looks for your universes folder, asks which universe to check against, and writes the choice for you. To do it by hand, put the folder that holds your universe in `.sparkle/sparkle-config.md`, under `## Story Complete`, as `universe_path` (for example `universe/my-product`). From then on `/sparkle:build` won't start until that folder exists and Story Complete's `nsm-validate` tool is installed, and every build phase runs `nsm-validate` before it commits. `/sparkle:task` quick fixes are asked to run it too, but that isn't enforced yet. If the universe itself has a problem, Sparkle stops and says so. If the check couldn't run at all (the tool isn't installed, or the folder is empty or wrong), it stops with a different message that tells you what to fix or install. What it does not check yet is whether your tests actually cover the universe's scenes; that comes later.
+Yes, if you turn it on. `/sparkle:ignite` offers to: it looks for your universes folder, asks which universe to check against, and writes the choice for you. To do it by hand, put the folder that holds your universe in `.sparkle/sparkle-config.md`, under `## Story Complete`, as `universe_path` (for example `universe/my-product`). From then on `/sparkle:build` won't start until that folder exists and Story Complete's `nsm-validate` tool is installed, and every build phase runs `nsm-validate` before it commits. a task that drops spec (built in one pass) is asked to run it too, but that isn't enforced yet. If the universe itself has a problem, Sparkle stops and says so. If the check couldn't run at all (the tool isn't installed, or the folder is empty or wrong), it stops with a different message that tells you what to fix or install. What it does not check yet is whether your tests actually cover the universe's scenes; that comes later.
 
 **A test already fails on my main branch. Will it block every task?**
 Not if you list it. `.sparkle/standards.md` has a `Known Failures` section: one row per test (its id, what fails, since when, why it is known). `/sparkle:ignite` offers to add rows for tests that fail on your target branch too. The build verifier reports a listed failure as known instead of failing the phase, and tells you when a listed test starts passing, so its row can go. A failure that is not listed still fails the phase.
@@ -484,10 +473,10 @@ They are off, and Sparkle copies nothing into your project for them. `/sparkle:r
 The second setting is needed because Claude Code gives a session-end hook only 1.5 seconds, and a timeout set on a plugin's hook does not raise that ([Claude Code docs](https://code.claude.com/docs/en/hooks#sessionend)). Logs go to `.untracked/agent-logs/claude/`, which is gitignored.
 
 **Where do a task's files live on my disk?**
-A task that gets a specification is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-slug>/`, so it does not touch the files you have open. `/sparkle:go cd <slug>` prints the path. To keep worktrees somewhere else, put one path in `.sparkle/.local/worktree_root`; that file is gitignored, so it is yours alone. A small no-spec task works on its branch in your normal checkout. After a PR is merged, `/sparkle:go cleanup` removes the worktree and branch.
+A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-slug>/`, so it does not touch the files you have open. `/sparkle:go cd <slug>` prints the path. To keep worktrees somewhere else, put one path in `.sparkle/.local/worktree_root`; that file is gitignored, so it is yours alone. Every task, small ones too, is built on its own `feature/<slug>` branch in a worktree. After a PR is merged, `/sparkle:go cleanup` removes the worktree and branch.
 
 **Do I have to use the step-by-step commands, or can I always just talk to it?**
-`/sparkle:brainstorm` works for anything — it settles the design with you, then Scout splits it into tasks, the same as the manual route does. Use the explicit commands when you want more direct control over any one stage.
+`/sparkle:spec <idea>` works for anything — it settles the design with you, then Scout splits it into tasks, the same as the manual route does. Use the explicit commands when you want more direct control over any one stage.
 
 ---
 

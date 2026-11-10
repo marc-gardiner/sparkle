@@ -57,10 +57,10 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Functional correctness | ● | enforce | Script. TDD red then green, then Step 7 runs the full suite. The reading is whether any test fails. `commit-guard.sh` refuses a commit when a kept step has no agent dispatch on record | no gap |
+| Functional correctness | ● | enforce | Script. TDD red then green, then Step 7 runs the affected tests each phase, and `/sparkle:verify` runs the full suite once. The reading is whether any test fails. `commit-guard.sh` refuses a commit when a kept step has no agent dispatch on record | no gap |
 | Functional completeness | ◐ | enforce | Lens. Checks a user-facing feature can be used from its entry point to its success state, but only when the task has a journey design. The whole-spec check (Story Complete, `spec-gate.sh`) is opt-in | Phase 18b (blocked) |
-| Solves the real problem | ○ | off | Brainstorm, research and design ask it before build. Nothing reads a result after ship. A person judges it, and there is no checker | Parked: attestation record |
-| Regression safety | ● | enforce | Script. Step 7 runs the affected tests and the full suite. The reading is the count of new failures, against 0. Failures listed in `standards.md` as known are not counted | no gap |
+| Solves the real problem | ○ | off | `/sparkle:spec`'s feature spec, research and design options ask it before build. Nothing reads a result after ship. A person judges it, and there is no checker | Parked: attestation record |
+| Regression safety | ● | enforce | Script. Step 7 runs the affected tests each phase and the full suite runs once at verify. The reading is the count of new failures, against 0. Failures listed in `standards.md` as known are not counted | no gap |
 | Data integrity | ✕ | off | Nothing. No checker, no lens | No roadmap home |
 | Migration safety | ✕ | off | Nothing. The technology template has a "Migration Notes" line, and nothing reads it | No roadmap home |
 
@@ -70,7 +70,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Latency | ● | off | Script. An API phase runs a command the project declares in `technology.md`, and `latency-apdex.sh` scores the response times by [Apdex 1.1](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf) (target 0.85 at T=300ms). A UI phase is read later from `/sparkle:verify`'s browser walk: Core Web Vitals (LCP, INP, CLS) at the 75th percentile, against [web.dev's "good" thresholds](https://web.dev/articles/vitals). No command, or no walk, reads `not covered` | no gap |
+| Latency | ● | off | Script. An API's check runs a command the project declares in `technology.md`, and `latency-apdex.sh` scores the response times by [Apdex 1.1](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf) (target 0.85 at T=300ms). Both halves run at `/sparkle:verify`, against the running app (cadence `verify`; build writes the line `pending` and the verify capture fills it): an API by `latency-apdex.sh --verify`; a UI from the browser walk's Core Web Vitals (LCP, INP, CLS) at the 75th percentile, against [web.dev's "good" thresholds](https://web.dev/articles/vitals). No command, or no walk, reads `not covered` | no gap |
 | Resource use (CPU, memory, size, energy) | ◐ | enforce | Lens. Looks for obvious performance faults by reading the change. Nothing measures memory, size or CPU | No roadmap home |
 | Capacity and scalability | ○ | off | Design agents score scalability when a design task runs. Nothing measures it | No roadmap home |
 | Cost efficiency of the built product | ✕ | off | Sparkle tracks its own token cost, not the project's running cost | No roadmap home |
@@ -162,7 +162,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Output accuracy and evals | ● | off | Script. `eval-run.sh` runs the eval command the project declares in `technology.md` and reads its `pass` and `fail` lines. The reading is the pass ratio (target 0.9). Output in the wrong shape reads `not covered` | no gap |
+| Output accuracy and evals | ● | off | Script. `eval-run.sh` runs the eval command the project declares in `technology.md` and reads its `pass` and `fail` lines. The reading is the pass ratio (target 0.9). A phase runs only the cases tagged `phase` (every case when none is tagged); a nightly job (`eval-nightly.sh`) runs the full set. Output in the wrong shape reads `not covered` | no gap |
 | Grounding and hallucination | ● | off | Script. The same eval run, over the cases tagged `grounding` | no gap |
 | Fairness and transparency | ✕ | off | Nothing. No standard is chosen yet | Phase 87 Wave 4 (pin the standard text; parked) |
 | Model cost and drift | ○ | off | `eval-run.sh` accepts a `tokens=` field per case so a reading can be built later. Nothing reads it | Phase 87 Wave 4 (needs a real project with model calls) |
@@ -184,7 +184,7 @@ Registry  ->  Topology  ->  Spec + plan  ->  Checkers  ->  Evidence lines  ->  P
 - **Registry** (`context/quality-registry.yaml`): every dimension, its question, checker, default mode, cadence and target.
 - **Topology** (`.sparkle/quality.md`, optional): this project's choice per dimension, `enforce`, `advise`, `off` or `n/a — <reason>`. `quality-topology-check.sh` refuses an unknown id, an `n/a` with no reason, and `enforce` on a dimension with no checker. A change is judged by the base branch's file, so a pull request cannot loosen its own bar.
 - **Spec + plan**: each dimension raised to `enforce` needs an acceptance criterion in the spec (`taxonomy-lint.sh`, rule T-005).
-- **Checkers**: scripts, agent lenses, and (not yet) person-judged records. They run each phase, on each pull request in the generated CI, or nightly and weekly.
+- **Checkers**: scripts, agent lenses, and (not yet) person-judged records. They run each phase (build), at `/sparkle:verify` on the running app, on each pull request in the generated CI, or nightly and weekly. A dimension whose cadence is nightly, weekly or release reads `skipped — runs <cadence>, not per phase` in build.
 - **Evidence lines**: one per dimension per phase, written by `quality-evidence.sh` into the task file. Scheduled readings go to the `sparkle-readings` branch.
 - **Profile and verdict**: `quality-profile.sh` shows each chosen dimension's latest reading. `--verdict` exits 1 when an enforced dimension is below target or has no fresh reading. There is no overall score.
 
