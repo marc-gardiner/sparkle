@@ -32,6 +32,6 @@ sweep-never-scheduled	scripts/quality-ci.sh	  [ "$1" = test-effectiveness ] && [
 sweep-without-config	scripts/quality-ci.sh	[ "$3" = per-phase ] && [ -f "$SWEEP_CONFIG" ] || return 0	[ "$3" = per-phase ] || return 0	tests/scripts/quality-ci
 sweep-any-cadence	scripts/quality-ci.sh	[ "$1" = test-effectiveness ] && [ "$3" = per-phase ] && [ -f	[ "$1" = test-effectiveness ] && [ -f	tests/scripts/quality-ci
 upload-step-dropped	scripts/quality-ci.sh	    runner_after "$r"	    :	tests/scripts/quality-ci
-sweep-before-install	scripts/quality-ci.sh	scripts/flake-scan.sh|scripts/mutation-sweep.sh) return 0	scripts/flake-scan.sh) return 0	tests/scripts/quality-ci
+sweep-before-install	scripts/quality-ci.sh	scripts/flake-scan.sh|scripts/mutation-sweep.sh|scripts/eval-nightly.sh) return 0	scripts/flake-scan.sh|scripts/eval-nightly.sh) return 0	tests/scripts/quality-ci
 sweep-no-tool-install	scripts/quality-ci.sh	 --install-tool --report ../mutation-sweep	 --report ../mutation-sweep	tests/scripts/quality-ci
-sweep-runner-missing	scripts/quality-ci.sh	if [ "$1" = test-effectiveness ]; then printf '%s\n' "$SWEEP"; else	if false; then printf '%s\n' "$SWEEP"; else	tests/scripts/quality-ci
+sweep-runner-missing	scripts/quality-ci.sh	    test-effectiveness) printf '%s\n' "$SWEEP" ;;	    test-effectiveness) : ;;	tests/scripts/quality-ci

@@ -36,7 +36,7 @@
 #   QUALITY_SURFACES     ui, api, llm, data-store, dependencies, always
 #   QUALITY_EVIDENCE     tier0, agent-lens, human-attested
 #   QUALITY_MODES        enforce, advise, off, n/a
-#   QUALITY_CADENCES     per-phase, per-push, per-pr, nightly, weekly, release
+#   QUALITY_CADENCES     per-phase, verify, per-push, per-pr, nightly, weekly, release
 #   QUALITY_UNITS        ms, count, ratio, yes/no
 #   QUALITY_DIRECTIONS   higher, lower
 #   QUALITY_TOPOLOGY_FIELDS    the fields a .sparkle/quality.md entry may carry

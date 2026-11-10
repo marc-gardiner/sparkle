@@ -523,6 +523,7 @@ MODE VALUES (exact strings, case-sensitive):
 ```
 CADENCE VALUES (exact strings, case-sensitive):
   per-phase   every /sparkle:build phase
+  verify      at /sparkle:verify, on the running app
   per-push    every push
   per-pr      every pull request
   nightly     once a night

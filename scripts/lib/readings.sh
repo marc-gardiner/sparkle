@@ -23,7 +23,8 @@
 #             of at most 9 digits with no leading zero. A line without counts reads as before.
 #
 # How old a reading may be: the `stale_after:` block at the end of context/quality-registry.yaml,
-# one row per scheduled cadence (nightly and weekly in days, release in releases).
+# one row per scheduled cadence (nightly and weekly in days, release in releases). A verify reading
+# is not scheduled: it lives in the task file, so it has no row.
 
 # shellcheck disable=SC2034  # READINGS_BRANCH and READINGS_DIR are read by the scripts that source this
 READINGS_BRANCH="sparkle-readings"
@@ -106,7 +107,7 @@ readings_count() {
 # readings_evidence_split <evidence line> -- sets RL_ID RL_MODE RL_CHK RL_MEAS RL_THR RL_RES from
 # `<id> | <mode> | <checker> | <measured> | <threshold> | <result>` (§ 14) and returns 0; or sets
 # RL_WHY and returns 1. The mode is enforce, advise, off or n/a; the result pass, fail,
-# `not covered — <why>` or `skipped — <why>` (pending is a per-phase state, never a run's).
+# `not covered — <why>` or `skipped — <why>` (pending is a per-phase or verify state, never a run's).
 readings_evidence_split() {
   local s="$1" f=() p
   RL_WHY=""

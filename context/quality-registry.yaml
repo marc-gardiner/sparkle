@@ -157,8 +157,10 @@ dimensions:
 
   # Two standards for two surfaces: Apdex for a service, Core Web Vitals for a UI.
   # The default threshold is the Apdex one.
-  # The checker reads the Apdex half, from a command the project declares; T is read from the
-  # standard, `T=<n>ms` (docs/quality-programme-design.md § 35). Core Web Vitals wait for Wave 4.
+  # Both halves are read at /sparkle:verify, on the running app: Apdex for an API, from a command
+  # the project declares (T is read from the standard, `T=<n>ms`, docs/quality-programme-design.md
+  # § 35), and Core Web Vitals for a UI, from the browser walk. Build leaves the line `pending`;
+  # verify's capture fills it. The reading lives in the task file, like a per-phase one.
   - id: latency
     family: performs-and-scales
     asks: "Does it respond fast enough for the people and systems that use it?"
@@ -167,7 +169,7 @@ dimensions:
     checker: [scripts/latency-apdex.sh, scripts/web-vitals.sh]
     default_standard: "Apdex Technical Specification 1.1 (service, T=300ms); Core Web Vitals LCP/INP/CLS as of 2024 (UI)"
     default_mode: off
-    cadence: per-phase
+    cadence: verify
     unit: ratio
     threshold: "0.85"
     direction: higher
@@ -785,6 +787,8 @@ dimensions:
   # on an LLM phase (docs/quality-programme-design.md §§ 62 and 64): all cases, and the cases
   # tagged grounding. Off by default: a run costs model calls and needs the project's API key.
   # grounding's code-side check stays in llm-security's LLM09 row.
+  # Build runs the cases tagged `phase` (all of them, when none carries the tag); a nightly job in
+  # the generated workflow runs the full set and records its reading (scripts/eval-nightly.sh).
   - id: output-accuracy-evals
     family: ai-specific
     asks: "Does the model's output pass its evals?"

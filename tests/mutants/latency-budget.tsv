@@ -24,7 +24,7 @@ t-twice-allowed	scripts/lib/apdex.sh	if [ "$n" -gt 1 ]; then	if false; then	test
 t-zero-allowed	scripts/lib/apdex.sh	if [ "$t" -lt 1 ]; then	if false; then	tests/scripts/latency-apdex
 no-qt10	scripts/quality-topology-check.sh	&& ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then	&& false; then	tests/scripts/latency-apdex
 file-standard-ignored	scripts/quality-topology-check.sh	[ "$known" = 1 ] && STD_OF[$id]="$std"	:	tests/scripts/latency-apdex
-latency-not-proposed	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then	    if has_checker "$id" && [ "$id" != latency ] && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then	tests/scripts/latency-apdex
+latency-not-proposed	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then	    if has_checker "$id" && [ "$id" != latency ] && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then	tests/scripts/latency-apdex
 no-checker	context/quality-registry.yaml	    checker: [scripts/latency-apdex.sh, scripts/web-vitals.sh]	    checker: []	tests/scripts/latency-apdex
 threshold-exclusive	scripts/quality-evidence.sh	exit !(m + 0 >= t + 0)	exit !(m + 0 > t + 0)	tests/scripts/latency-apdex
 reading-not-from-script	scripts/quality-evidence.sh	        latency) latency_reading ;;	        latency) M=1.00 ;;	tests/scripts/latency-apdex
