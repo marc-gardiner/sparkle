@@ -9,10 +9,9 @@ UX-conformance pass has something to check against.
 > Drawer / Tabs / Forms / Empty-States / Toasts / Loading sections.
 >
 > The full multi-source ingest — Figma + Storybook + design-doc parsing,
-> ambiguity-resolution interview, conflict blocks, drift detection — is **designed
-> but unbuilt**. Its design lives in `docs/ux-ingest-roadmap.md`, which is not a
-> queue entry: it has no position in `ROADMAP.md` and no scheduled version. Treat
-> every mention of it below as "if it is ever built", not "in the next release".
+> ambiguity-resolution interview, conflict blocks, drift detection — is **unbuilt**.
+> It is listed, unscheduled, in `ROADMAP.md` Phase 55 ("E2E and `ux-patterns.md` ideas").
+> Treat every mention of it below as "if it is ever built", not "in the next release".
 
 A hand-written `ux-patterns.md` is a **first-class supported input** to
 `/sparkle:verify`. Teams that prefer to author by hand can skip this subcommand
@@ -96,7 +95,7 @@ Next:
     deployed app.
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
-designed but unbuilt — see docs/ux-ingest-roadmap.md.
+unbuilt — see ROADMAP.md Phase 55.
 ```
 
 ### Live-Walk Mode (`--live-walk <base-url>`)
@@ -158,7 +157,7 @@ Next:
   - Then run /sparkle:verify to validate against the patterns
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
-designed but unbuilt — see docs/ux-ingest-roadmap.md.
+unbuilt — see ROADMAP.md Phase 55.
 ```
 
 ### Recommend Adding to Maintenance Cycle
@@ -190,8 +189,8 @@ this command (or hand-edit) when:
 
 ## Out of Scope
 
-The following belong to the full ingest, which is designed but unbuilt
-(see `docs/ux-ingest-roadmap.md`). None of it is scheduled:
+The following belong to the full ingest, which is unbuilt
+(see `ROADMAP.md` Phase 55). None of it is scheduled:
 
 - **Multi-source ingestion** — Figma REST, Storybook crawl, design-doc parsing, token-file parsing
 - **Merge precedence** — design-doc > Figma > Storybook > live walk
@@ -199,7 +198,7 @@ The following belong to the full ingest, which is designed but unbuilt
 - **Conflict blocks** — auto-emitted `## Conflicts Requiring Resolution` entries
 - **Drift detection** — `.sparkle/ux-patterns-drift.md` with freshness scoring and orphan-rule flagging
 - **Provenance per rule** — `{source, source_hash, captured_at, confidence}` block per rule
-- **`/sparkle:close` integration** — staleness check on UI-touching change sets
+- **A sharper `/sparkle:close` staleness check** — `context/close/ux-patterns-freshness.md` already warns when a task touches UI files; the full ingest would score freshness from the drift report
 
 ---
 
@@ -211,4 +210,4 @@ The following belong to the full ingest, which is designed but unbuilt
 | `ux-patterns.md` exists and no `--force`                  | Phase gate STOPs with options                                                     |
 | Live-walk auth fails                                      | Walker writes a stub file with the auth-failure note; user re-runs after fixing  |
 | Both `--scaffold` and `--live-walk`                       | STOP with usage error                                                              |
-| Unknown source flag (e.g., `--figma`)                     | STOP with: "multi-source ingest is not built. See docs/ux-ingest-roadmap.md."     |
+| Unknown source flag (e.g., `--figma`)                     | STOP with: "multi-source ingest is not built. See ROADMAP.md Phase 55."          |

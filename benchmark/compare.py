@@ -57,8 +57,7 @@ def compare(baseline: dict, candidate: dict) -> dict:
 
     # Share of TURNS, not of cost: metrics.py records turns per bucket but not
     # cost per bucket. This key was called main_loop_cost_share_pct until 9.1.6,
-    # a name the arithmetic never matched (decision 9 in
-    # docs/bug-hunt-2026-09-27-decisions.md).
+    # a name the arithmetic never matched (decision 9, CHANGELOG.md 9.1.6).
     def main_loop_turn_share(summary: dict) -> float:
         m = summary["main_loop"]
         s = summary["subagents_aggregate"]

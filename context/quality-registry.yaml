@@ -56,8 +56,8 @@
 #   NIST AI 600-1 (July 2024)         https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf (§ 2.2 Confabulation)
 # Read 2026-11-08 (§ 69): latency's UI half, Core Web Vitals, "good" at the 75th percentile
 #   https://web.dev/articles/vitals, /lcp (<= 2.5 s), /inp (<= 200 ms), /cls (<= 0.1)
-# The latency and availability thresholds are the examples docs/nfr-quality-dimensions-design.md
-# § 4 gives (Apdex 0.85, SLO 99.5%); they are Sparkle's defaults, not the standards' own.
+# The latency and availability thresholds (Apdex 0.85, SLO 99.5%) are Sparkle's defaults,
+# not the standards' own.
 
 # How old a scheduled reading may be and still count (docs/quality-programme-design.md § 46,
 # from § 22 D2: twice the cadence). A reading on the sparkle-readings branch older than this,
@@ -155,8 +155,8 @@ dimensions:
 
   # --- 2. performs-and-scales -------------------------------------------------------------
 
-  # Two standards for two surfaces: Apdex for a service, Core Web Vitals for a UI
-  # (docs/nfr-quality-dimensions-design.md § 3.5). The default threshold is the Apdex one.
+  # Two standards for two surfaces: Apdex for a service, Core Web Vitals for a UI.
+  # The default threshold is the Apdex one.
   # The checker reads the Apdex half, from a command the project declares; T is read from the
   # standard, `T=<n>ms` (docs/quality-programme-design.md § 35). Core Web Vitals wait for Wave 4.
   - id: latency

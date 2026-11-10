@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Which attack techniques the adversarial verifier runs on a phase
-# (ROADMAP.md Phase 87 Wave 1a; docs/adversarial-technique-gating-design.md § 6).
+# (ROADMAP.md Phase 87 Wave 1a; docs/quality-programme-design.md § 10).
 #
 # A fact about the diff and the task file, not the agent's call: the session that dispatches
 # build-adversarial-verifier-agent runs this first and pastes the result into the

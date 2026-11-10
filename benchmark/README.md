@@ -16,9 +16,8 @@ at a fixed base commit.
 
 **This orphans the old $119.94 FEAT-013 anchor.** That's a deliberate
 trade, not an oversight: a one-task fixture (a task that drops `spec`) is cheap enough to run *repeatedly*,
-which the original design needed and never had — `docs/orchestrator-cost-findings.md`
-recorded ±25–35% single-run variance
-that only repeat runs can resolve. A fixture too expensive to repeat can't
+which the original design needed and never had — the old setup showed ±25–35% single-run
+variance that only repeat runs can resolve. A fixture too expensive to repeat can't
 fix that. A heavier fixture, whose Scout graph has tasks that keep `spec`, and design tasks, can be added later under
 `benchmark/fixtures/` for work the Hello World fixture is too small to
 exercise (`/sparkle:design`, multi-phase plans) — swap `commands` in the

@@ -282,7 +282,7 @@ pinned (`OWASP ASVS 5.0.0 L1`, `WCAG 2.2 AA`, `Apdex 1.1, T=300ms`, `Google SRE 
 `none — <reason>` when the task has no surface a standard covers. `none — <reason>` is a legal
 value. Reliability (an SLO) and backend performance (an Apdex target) are declared in
 `Success metrics`, naming their dimension id (`availability-slo`, `latency`) and this standard
-(ROADMAP.md Phase 87, Wave 2 item 3; `docs/nfr-quality-dimensions-design.md` § 4).
+(ROADMAP.md Phase 87, Wave 2 item 3).
 
 ---
 

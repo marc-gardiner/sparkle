@@ -11,7 +11,7 @@ phase code.
 that must prove they catch something. Report what the tests fail to catch.
 
 **Resolve the techniques first.** Which attacks run is a fact about the diff and the task
-file, not the agent's call (`docs/adversarial-technique-gating-design.md` § 6), so you run:
+file, not the agent's call (`scripts/adversarial-techniques.sh` says which attack runs and why), so you run:
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-techniques.sh [WORKTREE_PATH] <base> \

@@ -108,7 +108,7 @@ still-pending dimension, then how many other dimensions are off by default. A ta
 evidence lines, or whose every dimension is off or n/a, gets a "No quality dimension was checked
 for this task" line, never an empty or missing section. Exit 1 means a line is malformed
 (QE1-QE5): say so in the package and fix the task file; do not hand-write the bullet instead.
-This replaces the NFR bullet `docs/nfr-quality-dimensions-design.md` § 5 planned
+This replaces the NFR bullet an earlier design planned
 (`docs/quality-programme-design.md` § 14).
 
 **The Sparkle profile is printed by a script, not written.** Run it from the project root, on the

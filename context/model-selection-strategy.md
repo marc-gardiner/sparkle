@@ -5,8 +5,8 @@ This document defines which Claude models should be used for different commands 
 **This table is the canonical source for model-tier assignment** (`docs/guiding-principles.md`
 Lens 3 § Route). The literals that actually run it — each agent's `model:` frontmatter
 (`agents/*.md`), each dispatch site's `model:` override, and prose mentions across
-`commands/` and `context/` — are typed independently at each site (~107 occurrences
-across 49 files, per a 2026-08-10 grep) rather than derived from it. When a rationale
+`commands/` and `context/` — are typed independently at each site (~75 occurrences
+across 47 files, per a 2026-11-10 grep for a quoted or backticked tier name or a `model:` line) rather than derived from it. When a rationale
 here changes, treat every one of those sites as needing the same edit, not just this
 table; and when adding a new agent or dispatch, set its tier by consulting this table
 first, not by copying a nearby sibling's literal. `scripts/model-tier-lint.sh` fails when this
@@ -116,7 +116,7 @@ for the assignment, which is what goes stale slowly.
 | **Adversarial Guard** (Step 8b kept-test check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh` checks that every test the verifier keeps carries its clean-pass / variant-fail proof. Tier 2, same placement and no-override doctrine as the Commit Guard and Investigation Guard: the dispatching session runs it, not the agent being checked. |
 | **Investigation Guard** (fix-loop record check) | **No model at all — a deterministic script**, same reason as the Commit Guard. `${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh` checks that each iteration that edited source recorded a reproduction, a root cause, and the observation that would have falsified it. It covers the one fix loop, the TDD agent re-entered from Steps 7/8a/8b (Step 7 includes the affected-test run). Tier 2: the agent generates the diagnosis, the script verifies one exists — it cannot check that a root cause is *right*, only that a skipped investigation is visible rather than silent. The dispatching session runs it, not the agent it checks. |
 
-> **`/sparkle:build` runs its phase in the session** (`commands/build.md`): it runs the preflight and Steps 0.5–12 itself, dispatches the workers above, and asks the human at the phase gate. No command pins its model, so the build's orchestration runs on the session's model. Until v16.4.0 a Sonnet `build-orchestrator-agent` ran the phase instead; E1a measured it at 14.9% of the run (`docs/orchestrator-cost-findings.md` § E1a), too little to justify a second orchestration contract beside the no-spec path's, and it was folded (`docs/design-records/2026-11-02-agent-fold-design.md` § 3, § 12). On a multi-phase task the session carries each phase's worker returns unless a fresh session runs each phase.
+> **`/sparkle:build` runs its phase in the session** (`commands/build.md`): it runs the preflight and Steps 0.5–12 itself, dispatches the workers above, and asks the human at the phase gate. No command pins its model, so the build's orchestration runs on the session's model. Until v16.4.0 a Sonnet `build-orchestrator-agent` ran the phase instead; the first measured `--full` run put it at 14.9% of the run, too little to justify a second orchestration contract beside the no-spec path's, and it was folded (`CHANGELOG.md` 16.4.0). On a multi-phase task the session carries each phase's worker returns unless a fresh session runs each phase.
 
 ### E2E Phase Subagents
 

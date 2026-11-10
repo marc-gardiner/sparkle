@@ -853,7 +853,7 @@ t "BUG-116 control: 'gh api' GET on the merge endpoint (is it merged?) is allowe
 #
 # Each case below was red against the hook as it stood (a gated repro in
 # tests/bug-hunt/, run with SPARKLE_BUGHUNT=1), and turned green with its fix.
-# docs/bug-hunt-2026-11-07.md has each bug's mechanism.
+# CHANGELOG.md 19.23.0 (Fixed) names each bug's mechanism and fix.
 
 # ---------------------------------------------------------------------------
 # BUG-273  hooks/lib/hook-common.sh hook_git_parse() and hook_each_git_segment()

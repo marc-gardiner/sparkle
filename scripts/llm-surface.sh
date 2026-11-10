@@ -9,8 +9,7 @@
 #   Exit 2  usage error. The caller loads the checklist anyway (fail closed, below)
 #
 # The answer is a fact about the changed files or the task file, never the agent's judgment
-# (ROADMAP.md Phase 87; docs/nfr-quality-dimensions-design.md § 7 D3, accepted in
-# docs/quality-programme-design.md § 11). Five kinds of signal, any one is enough:
+# (ROADMAP.md Phase 87; docs/quality-programme-design.md § 11, D3). Five kinds of signal, any one is enough:
 #
 #   sdk-import    a changed code file imports a known LLM or agent SDK (by language, below)
 #   llm-endpoint  a changed code file names a hosted LLM endpoint (raw HTTP, no SDK)

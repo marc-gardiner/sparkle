@@ -48,12 +48,13 @@ mutate
 The review that opened this work (`ROADMAP.md` Phase 58, now in `CHANGELOG.md`) proposed five
 candidates — walk, extract, aggregate, author, verify — and asked for them to be confirmed
 against the real roster rather than assumed. Confirming them added two: `mutate` and
-`orchestrate`. Ten agents wrote to the repository or dispatched other agents, and neither of
+`orchestrate`. Ten agents then wrote to the repository or dispatched other agents (today five
+write to it and none dispatch), and neither of
 those is *authoring an artifact from evidence*; filing them under `author` would have hidden
 the one distinction with a security consequence, which is the shape that touches source code.
 
 `orchestrate` was dropped in v16.4.0, when its last member, `build-orchestrator-agent`, was
-folded into `/sparkle:build` (`docs/design-records/2026-11-02-agent-fold-design.md` § 7). **With
+folded into `/sparkle:build` (`CHANGELOG.md` 16.4.0). **With
 it gone, no Sparkle agent holds `Task` (or `Agent`), so no agent can dispatch another: only a
 command's session dispatches.** `tests/scripts/agent-registry-guard.test.sh` pins both halves:
 the shipped map has no `orchestrate` heading, and every agent lists its tools without `Task` or
