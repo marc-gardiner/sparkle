@@ -67,36 +67,37 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | | **Adoption** | | |
 | 6 | 106 — Ready for a team outside | The gaps a new adopter hits first: access, prerequisites, a price, a way back out, a stability promise. | — |
 | 7 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
-| | **One major version, 20.0.0: 108, 109 and 110 land together** (Marc, 2026-11-10) | | |
+| | **One major version, 20.0.0: 108, 109, 110 and 111 land together** (Marc, 2026-11-10) | | |
 | 8 | 108 — Verify sets itself up | `ignite e2e` and `ignite ux` go away: verify asks its questions and drafts `ux-patterns.md` the first time it walks the app. | — |
 | 9 | 109 — One command for shaping work | `/sparkle:spec` takes in brainstorm, research and design, at feature and task level, and Scout checks every success criterion has a task. | 15 |
 | 10 | 110 — One build command | `/sparkle:task` folds into `/sparkle:build`: the steps Scout keeps decide what runs, so a small fix is not a special case. | 109 |
+| 11 | 111 — Each check runs when it measures best | `verify` becomes a time a check can run; the full suite runs once per PR, backend latency at verify, the full eval set nightly. | 108, 110 |
 | | **Next** | | |
-| 11 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
-| 12 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
-| 13 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
-| 14 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
-| 15 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
-| 16 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
+| 12 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
+| 13 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
+| 14 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
+| 15 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
+| 16 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
+| 17 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
 | | **After the first real run** | | |
-| 17 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
-| 18 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
-| 19 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
-| 20 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
-| 21 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
-| 22 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
-| 23 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
-| 24 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
-| 25 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
-| 26 | 87 — The quality programme: what is left | Three waiting items, plus Phase 40's three. | See phase |
+| 18 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
+| 19 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
+| 20 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
+| 21 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
+| 22 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
+| 23 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
+| 24 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
+| 25 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
+| 26 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
+| 27 | 87 — The quality programme: what is left | Three waiting items, plus Phase 40's three. | See phase |
 | | **Small, lower impact** | | |
-| 27 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
-| 28 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
-| 29 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
-| 30 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
-| 31 | 91 — API spec-versus-code drift | Code-first projects only. | — |
-| 32 | 46 — Grilling | Fewer round-trips in brainstorm. Measure before keeping it. | 14 |
-| 33 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
+| 28 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
+| 29 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
+| 30 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
+| 31 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
+| 32 | 91 — API spec-versus-code drift | Code-first projects only. | — |
+| 33 | 46 — Grilling | Fewer round-trips in brainstorm. Measure before keeping it. | 14 |
+| 34 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
 
 ---
 
@@ -532,20 +533,22 @@ carries every task, arrow and dropped-step reason the graph holds.
 
 ---
 
-## The 20.0.0 batch: Phases 108, 109 and 110 as one major version
+## The 20.0.0 batch: Phases 108, 109, 110 and 111 as one major version
 
 Marc, 2026-11-10: "plan to do a larger batch of work and just do one major version step." All
 three change which commands exist, so they ship together, and a user meets the new command set
-once:
+once. Phase 111, added the same day, changes when the quality checks run inside those commands,
+so it lands with them:
 
 | Before | After |
 |---|---|
 | `/sparkle:ignite e2e`, `/sparkle:ignite ux` | Verify sets itself up on its first browser walk (108) |
 | `/sparkle:brainstorm`, `/sparkle:research`, `/sparkle:design`, `/sparkle:spec` | `/sparkle:spec`, at feature and task level (109) |
 | `/sparkle:task` | `/sparkle:build`, which also takes a new request (110) |
+| Every check at a fixed time | Each check at the time that fits it: per phase, at verify, nightly or weekly (111) |
 
 - [ ] **Order inside the batch:** 109 first (spec is what build hands bigger work to), then
-      110, then 108. Each lands on one batch branch, not on `main`; parallel work goes to `main`
+      110, then 108, then 111 (it changes build's steps and verify, so it follows both). Each lands on one batch branch, not on `main`; parallel work goes to `main`
       as one combined PR with one version (no stacked PRs).
 - [ ] **Before it starts:** Phase 70 is re-pointed at build's path, or done inside 110.
 - [ ] **One full docs pass** against what is on disk at the end: README, CLAUDE.md, the user,
@@ -585,7 +588,7 @@ steps hide behind subcommand words a user has to already know, and both only mat
       has no users yet.
 - [ ] **A test** that the walk with no config asks (or stops naming what is missing), and that
       `ignite` no longer accepts `e2e` or `ux`.
-- [ ] Ships in **one major version (20.0.0) with Phases 108, 109 and 110** (Marc, 2026-11-10):
+- [ ] Ships in **one major version (20.0.0) with Phases 108, 109, 110 and 111** (Marc, 2026-11-10):
       one batch, one bump, one full docs pass, one combined PR. See § The 20.0.0 batch below.
 
 **Done when** a new web project reaches its first browser walk with nothing set up beforehand,
@@ -668,7 +671,7 @@ idea ──► /sparkle:spec: feature spec ──► Scout: split into tasks, �
       `.sparkle/design/<slug>-*-user-journey.md` (`context/verify/e2e.md`).
 - [ ] Update Scout (`context/scout.md`), `/sparkle:go`'s next-step logic, the phase gates, the
       command tables (`scripts/command-table-check.sh`), and every reference.
-- [ ] Ships in **one major version (20.0.0) with Phases 108, 109 and 110** (Marc, 2026-11-10):
+- [ ] Ships in **one major version (20.0.0) with Phases 108, 109, 110 and 111** (Marc, 2026-11-10):
       one batch, one bump, one full docs pass, one combined PR. See § The 20.0.0 batch below.
 - [ ] Run the new `/sparkle:spec` on Phase 15's project before the batch ships.
 
@@ -726,11 +729,63 @@ run the same agents (TDD, verifier, standards, adversarial) and the same commit 
       against build's path here, or re-point it before it starts.
 - [ ] Update Scout, `/sparkle:go`'s next-step logic, branch routing for the `task/` prefix, the
       command tables, the guides, and every reference.
-- [ ] Ships in **one major version (20.0.0) with Phases 108, 109 and 110** (Marc, 2026-11-10):
+- [ ] Ships in **one major version (20.0.0) with Phases 108, 109, 110 and 111** (Marc, 2026-11-10):
       one batch, one bump, one full docs pass, one combined PR. See § The 20.0.0 batch below.
 
 **Done when** one command builds every task Scout plans, and the steps a task keeps are the only
 thing that decides what runs.
+
+---
+
+## Phase 111 — Each check runs when it measures best: `verify` as a time a check can run
+
+Added 2026-11-10 (Marc): "some kinds of checks are redundant and wasteful to be running on every
+single PR, but I do see that nightly is a thing. I could also see weekly being a thing." Most
+checks run inside `/sparkle:build`, which gives fast feedback, but some measure better on the
+running app at `/sparkle:verify`, and some cost too much to run in every phase.
+
+**What is there today.** Each registry entry has a `cadence` (`context/quality-registry.yaml`),
+one of `per-phase`, `per-push`, `per-pr`, `nightly`, `weekly` or `release`, and a project may
+override it in `quality.md`. The generated CI runs the `nightly` and `weekly` ones on a schedule
+(`scripts/quality-ci.sh`) and files an issue when one fails. Two checks already wait for verify,
+each coded by hand: UI latency (build writes a `pending` evidence line; verify's browser walk
+fills it from Core Web Vitals, `scripts/web-vitals.sh`) and accessibility (the E2E walker).
+
+**What is missing.**
+
+- No cadence value means "at verify", so no other check can be moved there.
+- Build does not ask a check's effective cadence before running it: backend latency, for
+  example, runs whenever the phase touches an API (`scripts/latency-apdex.sh`), whatever
+  cadence the project set.
+- Some per-phase checks repeat work or cost money every phase.
+
+**The change.** Nothing is weakened: every check still runs before the work merges, or on a
+fixed schedule with an issue filed when it fails.
+
+- [ ] **`verify` joins the cadence values** (`context/canonical-taxonomy.md`,
+      `scripts/quality-registry-check.sh`, `scripts/quality-topology-check.sh`). A check at
+      `verify` gets a `pending` line at build, filled at verify's capture; the UI-latency path
+      becomes the general one. A `pending` line still open at close reads `not covered`.
+- [ ] **Build respects each check's effective cadence.** A per-phase step skips a check the
+      project moved to `nightly`, `weekly` or `verify`, and its evidence line says where it
+      runs instead.
+- [ ] **The full suite runs once per PR,** not at every phase's Step 7
+      (`context/build-steps/step7-integration-verification.md` § Step 7.1). The affected tests
+      still run in every phase. Decide where the one run lives: build's last phase, or verify.
+- [ ] **Backend latency moves to verify**, run against the app verify already starts (closer to
+      the real thing). Build keeps only a quick check for an obviously slow change, or none.
+- [ ] **Model evals split in two** (`scripts/eval-run.sh`): a small set of cases, marked by a
+      tag, every phase; the full set nightly, since every run costs money for the model calls.
+- [ ] **Stays as it is:** mutation testing on the changed lines, every phase (it proves the new
+      tests catch bugs, and it is already limited to the diff; the deeper sweep is weekly), and
+      flake detection and the dependency audit, nightly.
+- [ ] Tests for each move and mutant rows for each changed check; update
+      `docs/quality-in-plain-words.md` and the coverage doc's "when it runs" lines.
+- [ ] Ships in **one major version (20.0.0) with Phases 108, 109, 110 and 111** (Marc, 2026-11-10):
+      one batch, one bump, one full docs pass, one combined PR. See § The 20.0.0 batch above.
+
+**Done when** each check's cadence says where it runs and is the only thing that decides it,
+and a multi-phase build runs the full suite once.
 
 ---
 
