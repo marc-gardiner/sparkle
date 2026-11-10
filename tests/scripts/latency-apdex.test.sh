@@ -25,9 +25,12 @@ mk_q() {
   Q=$(mktemp "$TEST_TMP/q.XXXXXX")
   printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$Q"
 }
+# latency's cadence is verify (Phase 111): the per-phase cases below pin per-phase, the cadence the
+# Step 10 read still serves, so they say the same before and after the registry moves it.
 Q_ON='  - id: latency
     mode: enforce
-    standard: "Apdex T=100ms"'
+    standard: "Apdex T=100ms"
+    cadence: per-phase'
 
 # mk_l [<times>] -- a fresh L whose stub prints <times> (one per line). Sets L, TK.
 #   CMD=<line>    the command technology.md declares (default `bash stub.sh`; '' for the placeholder)
@@ -368,8 +371,228 @@ t "BUG-270: a verifier step the task file calls skipped, with no drop approved, 
 t "evidence: advise reads the score the same way"
   mk_q '  - id: latency
     mode: advise
-    standard: "Apdex T=100ms"'
+    standard: "Apdex T=100ms"
+    cadence: per-phase'
   mk_l "$(times 50 100 101 400 401)"
   run_la
   run_qe
   expect_lat "    - latency | advise | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"
+
+# ---------------------------------------------------------------------------
+# --verify: the run at /sparkle:verify, for the whole task (ROADMAP.md Phase 111)
+# ---------------------------------------------------------------------------
+
+FIX="$REPO_ROOT/tests/fixtures/web-vitals"
+
+# mk_v -- L (from mk_l) becomes a task branch: origin/HEAD is the branch it came from, and the
+# task file is committed on feature/lat, so the task's files are what the branch changed.
+mk_v() {
+  local base
+  base=$(git -C "$L" symbolic-ref --short HEAD)
+  set_origin_head "$L" "$base"
+  git -C "$L" checkout -qb feature/lat
+  gc "$L" add -A; gc "$L" commit -qm "task(lat)"
+}
+run_vrun() { run_cmd bash "$LA" --verify --quality "$Q" --task "$TK" "$L"; }
+run_vread() { run_cmd bash "$LA" --verify --read --quality "$Q" --task "$TK" "$L"; }
+# add_pending [<threshold>] -- the pending line build writes for a verify-cadence latency.
+add_pending() {
+  awk -v thr="${1:-0.85}" '/^  phase_gate:/ && !d { print "  quality:   # dimension | mode | checker | measured | threshold | result"
+    print "    - latency | enforce | scripts/latency-apdex.sh | - | " thr " | pending"; d = 1 } { print }' "$TK" > "$TK.new" \
+    && cat "$TK.new" > "$TK" && rm -f "$TK.new"
+}
+# report_v <mode> <run-id> -- the verify report the task's verify wrote.
+report_v() {
+  mkdir -p "$L/.sparkle/e2e"
+  printf '# E2E Report: lat\n\n**Mode**: %s\n**Run ID**: %s\n**Result**: PASS\n' "$1" "$2" > "$L/.sparkle/e2e/e2e-lat.md"
+}
+# run_fv [<run-dir>] -- quality-evidence.sh --verify over L's task file, from L.
+run_fv() {
+  OUTPUT=$(cd "$L" && bash "$QE" --verify --quality "$Q" "$TK" "$@" 2>&1); STATUS=$?
+  LAT=$(grep 'latency |' "$TK" | tr -d '\r')
+}
+first_line_is() { [ "$(printf '%s\n' "$OUTPUT" | head -n 1)" = "$1" ] && _ok || _no "the first line is '$1'" "$OUTPUT"; }
+
+t "--verify names the surface on its first line, runs the command and keeps the record"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v
+  run_vrun
+  expect_exit 0
+  first_line_is "surface: api"
+  expect_out "latency: 0.60 [0.1]* Apdex, T=100ms, 5 sample(s)"
+
+t "--verify --read accepts a record kept before a commit that touched only .sparkle/ files"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v
+  run_vrun
+  printf 'report\n' > "$L/.sparkle/e2e-report.md"; gc "$L" add -A; gc "$L" commit -qm "verify report"
+  run_vread
+  expect_exit 0
+  expect_out "latency: 0.60 [0.1]* Apdex, T=100ms, 5 sample(s)"
+
+t "--verify --read refuses a record kept before a code commit"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v
+  run_vrun
+  printf 'x = 1\n' > "$L/app.py"; gc "$L" add -A; gc "$L" commit -qm "code"
+  run_vread
+  expect_exit 1
+  expect_out "not HEAD"
+
+t "the per-phase --read stays strict: a .sparkle/-only commit after the run still stales it"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v
+  run_vrun
+  printf 'report\n' > "$L/.sparkle/e2e-report.md"; gc "$L" add -A; gc "$L" commit -qm "verify report"
+  run_read
+  expect_exit 1
+  expect_out "not HEAD"
+
+t "--verify, a UI file only: surface ui, and the line waits for the walk"
+  mk_q "$Q_ON"; API=no mk_l "10"; mk_v
+  printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
+  run_vrun
+  expect_exit 0
+  first_line_is "surface: ui"
+  expect_out "latency: pending — a UI file changed (page.tsx) and no API surface did"
+
+t "--verify, an API and a UI file: surface api, ui, and the API is run"
+  mk_q "$Q_ON"; mk_l "$(times 10 20)"; mk_v
+  printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
+  run_vrun
+  first_line_is "surface: api, ui"
+  expect_out "latency: 1.00 [0.1]* Apdex"
+
+t "--verify, neither: surface none, skipped, and the command is not run"
+  mk_q "$Q_ON"; CMD='touch ran.flag; bash stub.sh' API=no mk_l "10"; mk_v
+  printf 'x = 1\n' > "$L/lib.py"; gc "$L" add -A; gc "$L" commit -qm lib
+  run_vrun
+  expect_exit 0
+  first_line_is "surface: none"
+  expect_out "latency: skipped — the task touches no API surface and no UI file"
+  [ ! -e "$L/ran.flag" ] && _ok || _no "the command ran"
+
+t "--verify reads the whole task: a UI file committed before the last commit still counts"
+  mk_q "$Q_ON"; API=no mk_l "10"; mk_v
+  printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
+  printf 'x = 1\n' > "$L/lib.py"; gc "$L" add -A; gc "$L" commit -qm lib
+  run_vrun
+  expect_out "surface: ui"
+
+t "--verify with no base to diff against (origin/HEAD not set) is not covered, never skipped"
+  mk_q "$Q_ON"; API=no mk_l "10"
+  run_vrun
+  expect_exit 1
+  expect_out "latency: not covered — no base to diff the task against"
+
+t "--verify with latency off is skipped, like any run"
+  mk_q '  - id: code-security
+    mode: enforce'
+  mk_l "10"; mk_v
+  run_vrun
+  expect_exit 0
+  expect_out "latency: skipped — latency is off in quality.md"
+
+# --- quality-evidence.sh --verify: the fill from this record --------------------------------
+
+t "fill: an API task's pending line takes the Apdex score of the run verify made"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v; add_pending
+  run_vrun
+  run_fv
+  expect_exit 0
+  expect_out "quality-evidence: 1 pending latency line(s) filled: fail (scripts/latency-apdex.sh)"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"
+
+t "fill: a score at or over the line's threshold passes"
+  mk_q "$Q_ON"; mk_l "$(times 10 20)"; mk_v; add_pending 1.0
+  run_vrun
+  run_fv
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | 1.00 | 1.0 | pass"
+
+t "fill: a second --verify does not refill a filled line"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v; add_pending
+  run_vrun
+  run_fv
+  before=$(cat "$TK")
+  printf '1\n' > "$L/times.txt"; run_vrun
+  run_fv
+  expect_exit 0
+  expect_out "no pending line of a dimension read at verify"
+  [ "$(cat "$TK")" = "$before" ] && _ok || _no "the task file did not change" "$(cat "$TK")"
+
+t "fill: an API task whose run never happened is not covered"
+  mk_q "$Q_ON"; mk_l "10"; mk_v; add_pending
+  run_fv
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this task: /sparkle:verify runs scripts/latency-apdex.sh --verify against the running app"
+
+t "fill: a run kept before a code commit is not covered"
+  mk_q "$Q_ON"; mk_l "10"; mk_v; add_pending
+  run_vrun
+  printf 'x = 1\n' > "$L/app.py"; gc "$L" add -A; gc "$L" commit -qm code
+  run_fv
+  case "$LAT" in
+    "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — the latency run on record is for commit "*) _ok ;;
+    *) _no "not covered, a stale record" "$LAT" ;;
+  esac
+
+t "fill: a task with no API and no UI file is skipped, not left pending"
+  mk_q "$Q_ON"; API=no mk_l "10"; mk_v; add_pending
+  printf 'x = 1\n' > "$L/lib.py"; gc "$L" add -A; gc "$L" commit -qm lib
+  run_fv
+  case "$LAT" in
+    "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — the task touches no API surface and no UI file ("*) _ok ;;
+    *) _no "skipped, nothing owed" "$LAT" ;;
+  esac
+
+t "fill: a task that did both is read by the lower half (Apdex 0.60, Core Web Vitals 1.00)"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v; add_pending
+  printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
+  run_vrun
+  report_v browser run-good
+  run_fv "$FIX/run-good"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh, scripts/web-vitals.sh | 0.60 | 0.85 | fail"
+
+t "fill: both halves, the walk the lower (Apdex 1.00, Core Web Vitals 0.66)"
+  mk_q "$Q_ON"; mk_l "$(times 10 20)"; mk_v; add_pending
+  printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
+  run_vrun
+  report_v browser run-mixed
+  run_fv "$FIX/run-mixed"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh, scripts/web-vitals.sh | 0.66 | 0.85 | fail"
+
+t "fill: both halves owed and the Apdex run missing is not covered, whatever the walk read"
+  mk_q "$Q_ON"; mk_l "10"; mk_v; add_pending
+  printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
+  report_v browser run-good
+  run_fv "$FIX/run-good"
+  case "$LAT" in
+    "    - latency | enforce | scripts/latency-apdex.sh, scripts/web-vitals.sh | - | 0.85 | not covered — no latency run is recorded for this task"*) _ok ;;
+    *) _no "not covered, one half owed and missing" "$LAT" ;;
+  esac
+
+t "fill: an API-only task that was walked anyway is read by the Apdex score; the walk is not owed"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v; add_pending
+  run_vrun
+  D=$(mktemp -d "$TEST_TMP/run.XXXXXX"); report_v browser "$(basename "$D")"
+  run_fv "$D"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | 0.60 | 0.85 | fail"
+
+t "fill: the same line from another task's run directory is refused"
+  mk_q "$Q_ON"; mk_l "$(times 10 20)"; mk_v; add_pending
+  printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
+  run_vrun
+  report_v browser run-good
+  before=$(cat "$TK")
+  run_fv "$FIX/run-mixed"
+  expect_exit 1
+  expect_out "is not the run this task's verify report records (Run ID run-good)"
+  [ "$(cat "$TK")" = "$before" ] && _ok || _no "the task file did not change" "$(cat "$TK")"
+
+t "fill: an API task with no run on record, whose verify Scout's approved graph dropped, reads skipped with the reason"
+  mk_q "$Q_ON"; mk_l "10"
+  base=$(git -C "$L" symbolic-ref --short HEAD)
+  printf 'metadata_branch: %s\n' "$base" > "$L/.sparkle/sparkle-config.md"
+  mkdir -p "$L/.sparkle/roadmap"
+  printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: lat\n    dropped: [verify: a config-only change]\n---\n\n# Feature\n' > "$L/.sparkle/roadmap/feat-x.md"
+  gc "$L" add .sparkle/sparkle-config.md .sparkle/roadmap; gc "$L" commit -qm graph
+  mk_v
+  sed -i 's/^slug: lat$/slug: lat\nfeature: feat-x/' "$TK"
+  add_pending
+  run_fv
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — verify dropped: a config-only change"

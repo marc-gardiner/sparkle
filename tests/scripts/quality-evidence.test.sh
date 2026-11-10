@@ -746,9 +746,9 @@ t "usage: - with a --guard-exit and no task file first is refused"
   run_qe --guard-exit 0 -
   expect_exit 2
 
-t "usage: --web-vitals takes no phase, '-' included"
+t "usage: --verify takes no phase, '-' included"
   mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
-  run_qe --web-vitals "$T" -
+  run_qe --verify "$T" -
   expect_exit 2
 
 # ---------------------------------------------------------------------------

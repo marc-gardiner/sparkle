@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # latency's reading: backend Apdex from a command the project declares (ROADMAP.md Phase 87,
-# Wave 3a; docs/quality-programme-design.md § 35, after § 11 D2: "backend Apdex is one more
-# command build-verifier-agent runs at Step 7").
+# Wave 3a; docs/quality-programme-design.md § 35, after § 11 D2). It runs at /sparkle:verify,
+# for the whole task (--verify below), because latency's cadence is `verify` (ROADMAP.md
+# Phase 111); a project that sets latency's cadence back to per-phase gets the per-phase
+# run and --read as before.
 #
 # The project declares one command in .sparkle/technology.md § Development Commands § Latency.
 # It starts its own service, sends its own requests, stops the service, and prints one response
@@ -24,15 +26,17 @@
 #
 # Whether the phase is latency work at all is decided here, from facts, never by a model:
 #   latency off or n/a        `latency: skipped — latency is <mode> in quality.md`
-#   scripts/api-surface.sh    yes: the command runs (Step 7) or its record is read (Step 10)
+#   scripts/api-surface.sh    yes: the command runs, or its record is read
 #   a UI file changed         `pending — ...`: a UI's latency is Core Web Vitals, which
 #                             /sparkle:verify's browser walk measures (§ 11 D2, § 69), not this
-#                             command. scripts/quality-evidence.sh writes the line `pending` and
-#                             its --web-vitals fills it from the walk; a task whose verify ran no
-#                             walk reads `skipped`, so a run of UI-only tasks with no journey
-#                             does not make the last API reading stale (§ 35, Marc's call)
+#                             command. scripts/quality-evidence.sh --verify fills the line from
+#                             the walk; a task whose verify ran no walk reads `skipped`, so a run
+#                             of UI-only tasks with no journey does not make the last API
+#                             reading stale (§ 35, Marc's call)
 #   neither                   `skipped — the phase touches no API surface and no UI file`
-# The changed files are the ones changed since HEAD in <checkout>, tracked or untracked.
+# The changed files are the ones changed since HEAD in <checkout>, tracked or untracked. With
+# --verify they are the whole task's: everything changed since the commit the task branched from
+# (the merge base with origin/HEAD), tracked or untracked.
 #
 # Usage:
 #   latency-apdex.sh [--quality <quality.md>] --task <task-file> [--timeout <seconds>] <checkout>
@@ -41,13 +45,23 @@
 #       the task file's name), beside the hook's standards reports: never committed, and not
 #       written by a model. --timeout defaults to 300 seconds (LATENCY_TIMEOUT below).
 #   latency-apdex.sh --read [--quality <quality.md>] --task <task-file> <checkout>
-#       Build Step 10 (scripts/quality-evidence.sh): the same decision, then the score
-#       recomputed from the samples the Step 7 run kept, when that run was for HEAD.
+#       The per-phase read (scripts/quality-evidence.sh, for a project that kept latency
+#       per-phase): the same decision, then the score recomputed from the samples the run kept,
+#       when that run was for HEAD.
+#   latency-apdex.sh --verify [--read] [--quality <quality.md>] --task <task-file> [--timeout <seconds>] <checkout>
+#       /sparkle:verify (context/verify/e2e.md, context/verify/entry-point.md): the same run, or
+#       with --read the same read, for the whole task and not one phase. The surface is decided
+#       over every file the task changed since it branched, and printed on a first line,
+#       `surface: api|ui|api, ui|none`, for scripts/quality-evidence.sh --verify to read. A task
+#       with no merge base to diff against (origin/HEAD not set) is `not covered`. The record is
+#       the same file; --verify --read accepts one kept for an earlier commit when nothing but
+#       .sparkle/ files changed since (verify's own report and capture are committed between the
+#       run and the fill).
 #
 # The last line is the answer:
 #   latency: <0.00-1.00> [<T in s>][*] Apdex, T=<T>ms, <N> sample(s): <s> satisfied, <t> tolerating, <f> frustrated
 #   latency: skipped — <why>
-#   latency: pending — <why>         (a UI phase: read from /sparkle:verify's walk, § 69)
+#   latency: pending — <why>         (a UI-only change: read from /sparkle:verify's walk, § 69)
 #   latency: not covered — <why>     (no command declared, it failed, timed out, printed a line
 #                                     that is not a time, or printed none; no record for HEAD)
 #
@@ -66,11 +80,12 @@ die() { printf 'latency-apdex: %s\n' "$1" >&2; exit 2; }
 answer() { printf 'latency: %s\n' "$2"; exit "$1"; }
 uncovered() { answer 1 "not covered — $1"; }
 
-USAGE="usage: latency-apdex.sh [--read] [--quality <quality.md>] --task <task-file> [--timeout <seconds>] <checkout>"
-READ=0 QUALITY="" TASK="" ROOT="" TIMEOUT="$LATENCY_TIMEOUT"
+USAGE="usage: latency-apdex.sh [--read] [--verify] [--quality <quality.md>] --task <task-file> [--timeout <seconds>] <checkout>"
+READ=0 VERIFY=0 QUALITY="" TASK="" ROOT="" TIMEOUT="$LATENCY_TIMEOUT"
 while [ $# -gt 0 ]; do
   case "$1" in
     --read) READ=1; shift ;;
+    --verify) VERIFY=1; shift ;;
     --quality) [ $# -ge 2 ] && [ -n "$2" ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
     --task) [ $# -ge 2 ] && [ -n "$2" ] || die "--task takes the task file"; TASK="$2"; shift 2 ;;
     --timeout)
@@ -103,23 +118,42 @@ std=$(printf '%s' "$std" | tr -d '\r')
 T=$(apdex_t "$std") || { apdex_t "$std" > /dev/null; die "$APDEX_T_ERR"; }
 
 # --- is this phase latency work -----------------------------------------------------------
+# The diff base: HEAD for a phase (what is uncommitted), the commit the task branched from for
+# --verify (the whole task). No merge base is not guessed at: the task's files are unknown, and an
+# unknown surface is not covered, never skipped.
+DIFF_BASE=HEAD
+if [ "$VERIFY" = 1 ]; then
+  DIFF_BASE=$(git -C "$ROOT" merge-base HEAD refs/remotes/origin/HEAD 2>/dev/null) \
+    || uncovered "no base to diff the task against (the merge base with origin/HEAD): which files the task changed is unknown"
+fi
 FILES=()
 while IFS= read -r -d '' f; do
   [ -n "$f" ] && FILES+=("$f")
-done < <({ git -C "$ROOT" diff -z --name-only HEAD 2>/dev/null
+done < <({ git -C "$ROOT" diff -z --name-only "$DIFF_BASE" 2>/dev/null
            git -C "$ROOT" ls-files -z --others --exclude-standard 2>/dev/null; } | sort -zu)
 surf=$(bash "$SCRIPT_DIR/api-surface.sh" --task "$TASK" "${FILES[@]+"${FILES[@]}"}" 2>&1 < /dev/null); src=$?
 surf=$(printf '%s\n' "$surf" | head -n 1 | tr -d '\r')
+UI_FILE=""
+for f in "${FILES[@]+"${FILES[@]}"}"; do
+  case "$(printf '%s' "${f##*/}" | tr '[:upper:]' '[:lower:]')" in
+    *.html|*.htm|*.css|*.scss|*.sass|*.less|*.jsx|*.tsx|*.vue|*.svelte|*.astro) UI_FILE="$f"; break ;;
+  esac
+done
+if [ "$VERIFY" = 1 ]; then
+  # The first line scripts/quality-evidence.sh --verify reads: which halves of latency the task owes.
+  case "$src:${UI_FILE:+ui}" in
+    0:ui) printf 'surface: api, ui\n' ;;
+    0:) printf 'surface: api\n' ;;
+    1:ui) printf 'surface: ui\n' ;;
+    1:) printf 'surface: none\n' ;;
+  esac
+fi
 case "$src" in
   0) ;;
   1)
-    for f in "${FILES[@]+"${FILES[@]}"}"; do
-      case "$(printf '%s' "${f##*/}" | tr '[:upper:]' '[:lower:]')" in
-        *.html|*.htm|*.css|*.scss|*.sass|*.less|*.jsx|*.tsx|*.vue|*.svelte|*.astro)
-          answer 0 "pending — a UI file changed ($f) and no API surface did: its Core Web Vitals are read from /sparkle:verify's browser walk (scripts/web-vitals.sh)" ;;
-      esac
-    done
-    answer 0 "skipped — the phase touches no API surface and no UI file (${surf#api-surface: no — })" ;;
+    [ -z "$UI_FILE" ] || answer 0 "pending — a UI file changed ($UI_FILE) and no API surface did: its Core Web Vitals are read from /sparkle:verify's browser walk (scripts/web-vitals.sh)"
+    unit=phase; [ "$VERIFY" = 0 ] || unit=task
+    answer 0 "skipped — the $unit touches no API surface and no UI file (${surf#api-surface: no — })" ;;
   *) uncovered "scripts/api-surface.sh could not answer (exit $src): ${surf:-no output}" ;;
 esac
 
@@ -155,10 +189,25 @@ score() {
 
 # --- Step 10: read the Step 7 run's record ------------------------------------------------
 if [ "$READ" = 1 ]; then
-  [ -f "$REC" ] || uncovered "no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
+  if [ "$VERIFY" = 1 ]; then
+    [ -f "$REC" ] || uncovered "no latency run is recorded for this task: /sparkle:verify runs scripts/latency-apdex.sh --verify against the running app"
+  else
+    [ -f "$REC" ] || uncovered "no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
+  fi
   rec_head=$(sed -n 's/^head: //p' "$REC" | head -n 1 | tr -d '\r')
-  [ "$rec_head" = "$HEAD_ID" ] \
-    || uncovered "the latency run on record is for commit ${rec_head:0:7}, not HEAD ${HEAD_ID:0:7}: Step 7 did not run it for this phase"
+  if [ "$rec_head" != "$HEAD_ID" ]; then
+    # --verify only: verify commits its report and capture (.sparkle/ files) after the run, so a
+    # record for an earlier commit still describes this code when nothing else changed since.
+    ok=0
+    if [ "$VERIFY" = 1 ] && [[ "$rec_head" =~ ^[0-9a-f]{40}$ ]] \
+       && git -C "$ROOT" merge-base --is-ancestor "$rec_head" "$HEAD_ID" 2>/dev/null; then
+      ok=1
+      while IFS= read -r -d '' f; do
+        case "$f" in .sparkle/*) ;; *) ok=0; break ;; esac
+      done < <(git -C "$ROOT" diff -z --name-only "$rec_head" "$HEAD_ID" 2>/dev/null)
+    fi
+    [ "$ok" = 1 ] || uncovered "the latency run on record is for commit ${rec_head:0:7}, not HEAD ${HEAD_ID:0:7}: it was not run for this code"
+  fi
   status=$(sed -n 's/^status: //p' "$REC" | head -n 1 | tr -d '\r')
   case "$status" in
     ran) ;;

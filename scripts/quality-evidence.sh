@@ -13,7 +13,9 @@
 #   dimension | mode | checker | measured | threshold | result
 #
 #   result is pass or fail (measured against threshold), pending (process-integrity, until
-#   Step 12 fills it), `skipped — <reason>` (n/a, or a step Scout dropped), or
+#   Step 12 fills it; a dimension whose cadence is `verify`, until /sparkle:verify's capture
+#   fills it), `skipped — <reason>` (n/a, a step Scout dropped, or a dimension whose cadence is
+#   not per-phase), or
 #   `not covered — <reason>` (off, no reading recorded, no checker that reports per phase, or a
 #   step the task file calls skipped that Scout's approved graph did not drop — BUG-270).
 #   A lens's `pass` also needs the lens to have reached the agent (§ 20): when the last standards
@@ -65,9 +67,11 @@
 #   which recomputes the Apdex score from the samples its own Step 7 run kept for HEAD (the
 #   verifier ran it; no model copied the number). Its `skipped — <why>` and `not covered — <why>`
 #   are copied as they are; the score is compared higher-is-better (ratio_compare), and a
-#   dropped verifier step reads `skipped`, as for the other verifier readings. A UI phase with no
-#   API surface reads `pending` (§ 69): its Core Web Vitals are read later, from
-#   /sparkle:verify's browser walk, and --web-vitals below fills the line.
+#   dropped verifier step reads `skipped`, as for the other verifier readings. Latency's cadence is
+#   `verify` (Phase 111), so by default it is not read here at all: the line is written `pending`
+#   (below) and --verify fills it, from /sparkle:verify's browser walk (Core Web Vitals, § 69)
+#   and from the Apdex run verify makes against the running app (§ 35). A project that sets its
+#   cadence to per-phase gets this per-phase read as before.
 #   output-accuracy-evals and grounding are read the same way as latency (§ 64): this script runs
 #   `scripts/eval-run.sh --read <id>`, which recomputes the dimension's ratio from the case lines
 #   its own Step 7 run kept for HEAD (all cases, or the cases tagged grounding, which
@@ -85,6 +89,16 @@
 #   interoperability and api-compatibility are read the same way as licence-compliance (§ 45):
 #   this script runs scripts/api-spec-lint.sh (Spectral's error count) or scripts/api-breaking.sh
 #   (oasdiff's breaking-change count) itself; their skipped and not-covered lines are copied.
+#
+# When: each dimension's EFFECTIVE cadence (the file's, or the registry's, the seventh column of
+# `scripts/quality-topology-check.sh --effective`) decides what is written, so a check a project
+# moved off per-phase is not run per phase (ROADMAP.md Phase 111):
+#   per-phase                          measured, as above
+#   verify                             `pending`: filled by --verify at /sparkle:verify's capture
+#   nightly, weekly, per-pr, per-push,
+#   release                            `skipped — runs <cadence>, not per phase`; the scheduled
+#                                      run's own reading lives on the sparkle-readings branch
+# A line still `pending` when the task closes is `not covered`, never a pass (--render).
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fourteen enforced and three advised by default), in registry order, read from
@@ -105,18 +119,25 @@
 #   quality-evidence.sh --guard-exit <0|1> <task-file> <phase|->
 #       Fill process-integrity from scripts/commit-guard.sh's exit code: 0 is yes, 1 is no.
 #       Build Step 12 runs it in the commit that records the phase gate.
-#   quality-evidence.sh --web-vitals <task-file> [<run-dir>]
-#       /sparkle:verify's capture (context/verify/capture.md): fill every latency line in the
-#       task file that reads `pending` (a UI phase's, § 69) with one reading for the task:
-#         <run-dir> given (the walk's .sparkle/e2e/artifacts/<run-id>/): scripts/web-vitals.sh's
-#           share of the three Core Web Vitals good at p75, compared against the line's own
-#           threshold, higher is better; its `not covered — <why>` copied as it is.
-#         no <run-dir>: `skipped — verify dropped: <reason>` when Scout's approved graph drops
-#           verify (scripts/step-dropped.sh); `skipped — ...` when the verify report
-#           (.sparkle/e2e/e2e-<slug>.md) says `**Mode**: entry-point`: there was no page to
-#           read; otherwise `not covered — ...` (a browser walk's report, or none).
-#       The checker field becomes scripts/web-vitals.sh. A line is filled once: with no pending
-#       latency line there is nothing to do.
+#   quality-evidence.sh --verify [--quality <quality.md>] <task-file> [<run-dir>]
+#       /sparkle:verify's capture (context/verify/capture.md): fill every `pending` line of a
+#       dimension that has a reading to take at verify (today latency; process-integrity, which
+#       also reads pending, is filled by --guard-exit and is left alone) with one reading for the
+#       task. Latency has two halves, and scripts/latency-apdex.sh --verify says which the task
+#       owes (`surface: api|ui|api, ui|none`, from the files the task changed):
+#         API half   the Apdex score of the run verify made against the running app, from that
+#           script's record (--verify --read); its `not covered — <why>` copied as it is.
+#         UI half    <run-dir> given (the walk's .sparkle/e2e/artifacts/<run-id>/): scripts/web-vitals.sh's
+#           share of the three Core Web Vitals good at p75, higher is better; its `not covered`
+#           copied as it is. The run must be the one the task's verify report records (its
+#           `**Run ID**:`): another task's walk fills nothing. No <run-dir>, and the task changed a
+#           UI file: `skipped — verify dropped: <reason>` when Scout's approved graph drops verify
+#           (scripts/step-dropped.sh); `skipped — ...` when the report says `**Mode**: entry-point`
+#           (no page to read); otherwise `not covered — ...` (a browser walk's report, or none).
+#       Both halves owed: the lower score is the reading (the task passes only if both do), and
+#       a half owed and not read makes the line not covered. A dimension with no reading to take
+#       stays `pending`. The result is compared against the line's own threshold, higher is
+#       better. A line is filled once: with no pending line there is nothing to do.
 #   quality-evidence.sh --render <task-file>
 #       Print the trust package's Quality bullet and its Not covered lines from every phase's
 #       evidence lines, checking each line first (QE1-QE5). It transcribes; the grouping of
@@ -148,7 +169,7 @@ TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
 
 ACTION=write QUALITY="" GEXIT="" TASK="" WHERE=""
-USAGE="usage: quality-evidence.sh [--quality <quality.md>] <task-file> <phase|-> | --guard-exit <0|1> <task-file> <phase|-> | --web-vitals <task-file> [<run-dir>] | --render <task-file>"
+USAGE="usage: quality-evidence.sh [--quality <quality.md>] <task-file> <phase|-> | --guard-exit <0|1> <task-file> <phase|-> | --verify [--quality <quality.md>] <task-file> [<run-dir>] | --render <task-file>"
 [ $# -gt 0 ] || die "$USAGE"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -157,11 +178,11 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] && [[ "$2" =~ ^[01]$ ]] || die "--guard-exit takes 0 or 1 (scripts/commit-guard.sh's exit code)"
       ACTION=guard; GEXIT="$2"; shift 2 ;;
     --render) ACTION=render; shift ;;
-    --web-vitals) ACTION=vitals; shift ;;
+    --verify) ACTION=verify; shift ;;
     -) [ -n "$TASK" ] || die "give the task file first — $USAGE"
        [ -z "$WHERE" ] || die "too many arguments — $USAGE"
        WHERE=-; shift ;;
-    -*) die "unknown flag '$1' — the flags are --quality, --guard-exit, --web-vitals and --render; there is no override" ;;
+    -*) die "unknown flag '$1' — the flags are --quality, --guard-exit, --verify and --render; there is no override" ;;
     *)
       if [ -z "$TASK" ]; then TASK="$1"
       elif [ -z "$WHERE" ]; then WHERE="$1"
@@ -171,9 +192,8 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$TASK" ] || die "$USAGE"
 [ -f "$TASK" ] || die "task file not found: $TASK"
-if [ "$ACTION" = vitals ]; then
-  [ -z "$QUALITY" ] || die "--web-vitals fills lines already written; it takes no --quality"
-  [ "$WHERE" != - ] || die "--web-vitals takes the task file and the walk's run directory, not a phase"
+if [ "$ACTION" = verify ]; then
+  [ "$WHERE" != - ] || die "--verify takes the task file and the walk's run directory, not a phase"
   [ -z "$WHERE" ] || [ -d "$WHERE" ] || die "no run directory at '$WHERE'"
 elif [ "$ACTION" = render ]; then
   [ -z "$WHERE" ] || die "--render takes the task file only: it reads every phase"
@@ -247,7 +267,7 @@ while IFS=$'\t' read -r kind a b; do
     F) F[$a]="$b" ;;
     DROP) DROP[$a]="$b" ;;
   esac
-done < <( [ "$ACTION" = render ] || [ "$ACTION" = vitals ] || awk -v want="$want" "$LOCATE_AWK" "$TASK")
+done < <( [ "$ACTION" = render ] || [ "$ACTION" = verify ] || awk -v want="$want" "$LOCATE_AWK" "$TASK")
 : "$END_L"
 
 # A `<step>: skipped — <why>` line is written by the build session, a model. It counts as a drop
@@ -782,7 +802,7 @@ write)
   fi
 
   LINES=() OFF=0
-  while IFS=$'\t' read -r id mode src thr chk _; do
+  while IFS=$'\t' read -r id mode src thr chk _ cad _; do
     [ -n "$id" ] || continue
     base="$mode"; reason=""
     if [[ "$mode" == n/a* ]]; then base=n/a; reason="${mode#n/a — }"; fi
@@ -792,9 +812,15 @@ write)
       off) LINES+=("$id | off | $first | - | $thr | not covered — off in quality.md") ;;
       n/a) LINES+=("$id | n/a | $first | - | - | skipped — $reason") ;;
       *)
-        if ! measure "$id" "$thr" "$base"; then
-          C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
-        fi
+        # The effective cadence decides whether this is the time to read it (Phase 111).
+        case "${cad:-per-phase}" in
+          per-phase)
+            if ! measure "$id" "$thr" "$base"; then
+              C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
+            fi ;;
+          verify) C="$first" M=- R=pending ;;
+          *) C="$first" M=- R="skipped — runs $cad, not per phase" ;;
+        esac
         if [ "$R" = pass ] && [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then M=- R="skipped — $LENS_WHY"
         elif [ "$R" = pass ] && ! lens_given "$C"; then M=- R="not covered — lens not delivered to the agent"; fi
         LINES+=("$id | $base | $C | $M | $thr | $R") ;;
@@ -846,68 +872,163 @@ guard)
   exit 0
   ;;
 
-vitals)
-  # Every latency line that reads pending, in any Trust Ledger block: a phase's, or the task's (§ 69).
-  AT=()
-  while IFS= read -r n; do [ -n "$n" ] && AT+=("$n"); done < <(awk '
+verify)
+  # Every `pending` line of a dimension that has a reading to take at verify, in any Trust Ledger
+  # block: a phase's, or the task's. Latency is the one today. process-integrity also reads
+  # pending, and is filled by --guard-exit at Step 12, so it is not listed here and not touched.
+  VERIFY_READERS=" latency "
+  AT=() DIMS=()
+  while IFS=$'\t' read -r n id; do
+    [ -n "$n" ] || continue
+    AT+=("$n"$'\t'"$id"); case " ${DIMS[*]-} " in *" $id "*) ;; *) DIMS+=("$id") ;; esac
+  done < <(awk -v ok="$VERIFY_READERS" '
     { sub(/\r$/, "") }
     /^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); next }
     sec != "Trust Ledger" { next }
-    /^[[:space:]]*-[[:space:]]+latency[[:space:]]+\|.*\|[[:space:]]*pending[[:space:]]*$/ { print NR }
+    /^[[:space:]]*-[[:space:]]+[a-z0-9-]+[[:space:]]+\|.*\|[[:space:]]*pending[[:space:]]*$/ {
+      id = $0; sub(/^[[:space:]]*-[[:space:]]+/, "", id); sub(/[[:space:]]+\|.*$/, "", id)
+      if (index(ok, " " id " ")) print NR "\t" id
+    }
   ' "$TASK")
   if [ "${#AT[@]}" -eq 0 ]; then
-    printf 'quality-evidence: no latency line in %s reads pending — nothing to fill\n' "$TASK"; exit 0
+    printf 'quality-evidence: no pending line of a dimension read at verify in %s — nothing to fill\n' "$TASK"; exit 0
   fi
   slug=$(basename "$TASK" .md)
   root=$(git -C "$(cd "$(dirname "$TASK")" && pwd)" rev-parse --show-toplevel 2>/dev/null) || root=""
-  C=scripts/web-vitals.sh M=- R=""
+  rep="$root/.sparkle/e2e/e2e-$slug.md"
+
+  # A walk's run directory is read only when it is this task's walk: the verify report the task's
+  # verify wrote names its run (templates/e2e-report-template.md, **Run ID**), and a directory
+  # from another task's run, or an earlier one, is refused. Nothing is written.
   if [ -n "$WHERE" ]; then
-    # scripts/web-vitals.sh reads the walk's own files, so the number is computed by a script
-    # here too, and copied by no model.
-    out=$(bash "$SCRIPT_DIR/web-vitals.sh" "$WHERE" 2>&1 < /dev/null); rc=$?
-    last=$(printf '%s\n' "$out" | tr -d '\r' | grep . | tail -n 1)
-    case "$rc:$last" in
-      "1:web-vitals: not covered — "?*) R="not covered — ${last#web-vitals: not covered — }" ;;
-      *)
-        v=$(printf '%s\n' "$last" | sed -n 's/^web-vitals: \([01]\.[0-9][0-9]\) — .*$/\1/p')
-        if [ "$rc" -ne 0 ] || [ -z "$v" ]; then R="not covered — scripts/web-vitals.sh could not run (exit $rc): ${last:-no output}"
-        else M="$v"; fi ;;
-    esac
-  elif [ -z "$root" ]; then R="not covered — the task file is not in a git repository"
-  elif why=$(bash "$SCRIPT_DIR/step-dropped.sh" "$root" "$slug" verify 2>/dev/null < /dev/null); then
-    R="skipped — verify dropped: $(printf '%s' "$why" | tr -d '\r' | head -n 1)"
-  else
-    # Which mode ran is the verify report's **Mode** line (templates/e2e-report-template.md): only
-    # an entry-point run is a skip. A browser walk owes a reading, so leaving its directory out,
-    # or a report that says neither, is not covered.
-    rep="$root/.sparkle/e2e/e2e-$slug.md"
-    vmode=""
-    [ -f "$rep" ] && vmode=$(tr -d '\r' < "$rep" | sed -n 's/^\*\*Mode\*\*:[[:space:]]*\([a-z-]*\)[[:space:]]*$/\1/p' | head -n 1)
-    case "$vmode" in
-      entry-point) R="skipped — /sparkle:verify ran the entry point, not a browser walk: no page to read Core Web Vitals from" ;;
-      browser) R="not covered — the verify report (.sparkle/e2e/e2e-$slug.md) is a browser walk, but no walk directory was given" ;;
-      *) R="not covered — no verify report (.sparkle/e2e/e2e-$slug.md) says which mode ran, and no walk directory was given" ;;
-    esac
+    [ -n "$root" ] || fail_now "the task file is not in a git repository, so the run directory cannot be tied to its verify report"
+    rid=""
+    [ -f "$rep" ] && rid=$(tr -d '\r' < "$rep" | sed -n 's/^\*\*Run ID\*\*:[[:space:]]*\([^[:space:]]*\).*$/\1/p' | head -n 1)
+    [ -n "$rid" ] || fail_now "the verify report (.sparkle/e2e/e2e-$slug.md) is missing or records no Run ID, so '$WHERE' cannot be tied to this task's walk"
+    [ "$rid" = "$(basename "${WHERE%/}")" ] \
+      || fail_now "'$WHERE' is not the run this task's verify report records (Run ID $rid): another task's walk, or an earlier run, fills nothing"
   fi
+
+  # vitals_half -- the UI half: sets VM (the share of Core Web Vitals good), VNC (not covered, why)
+  # or VSK (skipped, why). With a run directory, scripts/web-vitals.sh reads the walk's own files,
+  # so the number is computed by a script here too, and copied by no model.
+  vitals_half() {
+    local out rc last v
+    VM="" VNC="" VSK=""
+    if [ -n "$WHERE" ]; then
+      out=$(bash "$SCRIPT_DIR/web-vitals.sh" "$WHERE" 2>&1 < /dev/null); rc=$?
+      last=$(printf '%s\n' "$out" | tr -d '\r' | grep . | tail -n 1)
+      case "$rc:$last" in
+        "1:web-vitals: not covered — "?*) VNC="${last#web-vitals: not covered — }" ;;
+        *)
+          v=$(printf '%s\n' "$last" | sed -n 's/^web-vitals: \([01]\.[0-9][0-9]\) — .*$/\1/p')
+          if [ "$rc" -ne 0 ] || [ -z "$v" ]; then VNC="scripts/web-vitals.sh could not run (exit $rc): ${last:-no output}"
+          else VM="$v"; fi ;;
+      esac
+    elif [ -z "$root" ]; then VNC="the task file is not in a git repository"
+    elif why=$(bash "$SCRIPT_DIR/step-dropped.sh" "$root" "$slug" verify 2>/dev/null < /dev/null); then
+      VSK="verify dropped: $(printf '%s' "$why" | tr -d '\r' | head -n 1)"
+    else
+      # Which mode ran is the verify report's **Mode** line (templates/e2e-report-template.md): only
+      # an entry-point run is a skip. A browser walk owes a reading, so leaving its directory out,
+      # or a report that says neither, is not covered.
+      local vmode=""
+      [ -f "$rep" ] && vmode=$(tr -d '\r' < "$rep" | sed -n 's/^\*\*Mode\*\*:[[:space:]]*\([a-z-]*\)[[:space:]]*$/\1/p' | head -n 1)
+      case "$vmode" in
+        entry-point) VSK="/sparkle:verify ran the entry point, not a browser walk: no page to read Core Web Vitals from" ;;
+        browser) VNC="the verify report (.sparkle/e2e/e2e-$slug.md) is a browser walk, but no walk directory was given" ;;
+        *) VNC="no verify report (.sparkle/e2e/e2e-$slug.md) says which mode ran, and no walk directory was given" ;;
+      esac
+    fi
+  }
+
+  # verify_latency -- sets C, M and R for latency (R empty when M is a reading). Two halves:
+  # the Apdex score of the run verify made (scripts/latency-apdex.sh --verify --read) for a task
+  # that changed an API, and the Core Web Vitals of the walk for one that changed a UI file. A
+  # task that owes both is read by the lower of the two; a half it owes and has not got makes the
+  # line not covered, and a half it does not owe is not looked for (a walk's reading is still used
+  # when there is one).
+  verify_latency() {
+    local out rc last surf api=0 ui=0 am="" anc="" ask="" nc="" chk="" why
+    C=scripts/latency-apdex.sh M=- R=""
+    if [ -z "$root" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
+    out=$(bash "$SCRIPT_DIR/latency-apdex.sh" --verify --read ${QUALITY:+--quality "$QUALITY"} --task "$TASK" "$root" 2>&1 < /dev/null); rc=$?
+    out=$(printf '%s\n' "$out" | tr -d '\r')
+    last=$(printf '%s\n' "$out" | grep . | tail -n 1)
+    surf=$(printf '%s\n' "$out" | sed -n 's/^surface: //p' | head -n 1)
+    case "$surf" in
+      api) api=1 ;;
+      ui) ui=1 ;;
+      "api, ui") api=1 ui=1 ;;
+      none) ;;
+      *)
+        # No surface line: it stopped before it could tell (latency is off, no base to diff).
+        # A line is pending only because latency was on when build wrote it, so "off" here means
+        # this run read another quality.md (run from outside the task's checkout, or none given):
+        # that is a reading not taken, never a skip.
+        case "$rc:$last" in
+          "0:latency: skipped — latency is "?*) R="not covered — build wrote this line pending, but ${last#latency: skipped — } here: run this from the task's checkout, or pass --quality" ;;
+          "0:latency: skipped — "?*) R="skipped — ${last#latency: skipped — }" ;;
+          "1:latency: not covered — "?*) R="not covered — ${last#latency: not covered — }" ;;
+          *) R="not covered — scripts/latency-apdex.sh could not run (exit $rc): ${last:-no output}" ;;
+        esac
+        return 0 ;;
+    esac
+    if [ "$api" = 1 ]; then
+      case "$rc:$last" in
+        "1:latency: not covered — "?*) anc="${last#latency: not covered — }" ;;
+        *)
+          am=$(printf '%s\n' "$last" | sed -n 's/^latency: \([01]\.[0-9][0-9]\) \[.*$/\1/p')
+          if [ "$rc" -ne 0 ] || [ -z "$am" ]; then anc="scripts/latency-apdex.sh could not run (exit $rc): ${last:-no output}"; am=""; fi ;;
+      esac
+      # No run on record because Scout's approved graph dropped verify: a skip with its reason, as
+      # for the UI half. A task whose verify was not dropped and left no run is still not covered.
+      if [[ "$anc" == "no latency run is recorded"* ]] \
+         && why=$(bash "$SCRIPT_DIR/step-dropped.sh" "$root" "$slug" verify 2>/dev/null < /dev/null); then
+        ask="verify dropped: $(printf '%s' "$why" | tr -d '\r' | head -n 1)"; anc=""
+      fi
+    elif [ "$ui" = 0 ]; then
+      ask="${last#latency: skipped — }"
+    fi
+    vitals_half
+    [ "$ui" = 1 ] || VNC=""   # a walk's failure is nobody's debt when the task changed no UI file
+    [ "$api" = 0 ] || chk="scripts/latency-apdex.sh"
+    if [ "$ui" = 1 ] || [ -n "$VM" ]; then chk="${chk:+$chk, }scripts/web-vitals.sh"; fi
+    [ -z "$chk" ] || C="$chk"
+    [ "$ui" = 1 ] || [ -n "$VM" ] || VSK=""
+    nc="$anc"; [ -z "$VNC" ] || nc="${nc:+$nc; }$VNC"
+    if [ -n "$nc" ]; then R="not covered — $nc"
+    elif [ -n "$am" ] || [ -n "$VM" ]; then
+      M=$(awk -v a="$am" -v b="$VM" 'BEGIN { if (a == "") print b; else if (b == "") print a; else print ((a + 0 <= b + 0) ? a : b) }')
+    else R="skipped — ${VSK:-$ask}"; fi
+  }
+
+  # The lines, dimension by dimension.
   ins=$(mktemp "${TMPDIR:-/tmp}/qe-ins.XXXXXX") || die "cannot make a temp file"
   : > "$ins"
-  filled=""
-  for n in "${AT[@]}"; do
-    raw=$(sed -n "${n}p" "$TASK" | tr -d '\r')
-    prefix="${raw%%latency | *}"
-    split_line "${raw#"$prefix"}" || { rm -f "$ins"; fail_now "the latency line at line $n of $TASK is not six fields: '$raw'"; }
-    r="$R"
-    if [ -z "$r" ]; then
-      if awk -v m="$M" -v t="$D_THR" 'BEGIN { exit (m + 0 < t + 0) }'; then r=pass; else r=fail; fi
-    fi
-    printf '%s\t%s%s | %s | %s | %s | %s | %s\n' "$n" "$prefix" "$D_ID" "$D_MODE" "$C" "$M" "$D_THR" "$r" >> "$ins"
-    filled="$r"
+  for dim in "${DIMS[@]}"; do
+    case "$dim" in latency) verify_latency ;; esac
+    cnt=0 filled=""
+    for ent in "${AT[@]}"; do
+      n="${ent%%$'\t'*}"; id="${ent#*$'\t'}"
+      [ "$id" = "$dim" ] || continue
+      raw=$(sed -n "${n}p" "$TASK" | tr -d '\r')
+      prefix="${raw%%"$dim | "*}"
+      split_line "${raw#"$prefix"}" || { rm -f "$ins"; fail_now "the $dim line at line $n of $TASK is not six fields: '$raw'"; }
+      r="$R"
+      if [ -z "$r" ]; then
+        # Higher is better: Apdex and the share of Core Web Vitals good are both ratios.
+        if awk -v m="$M" -v t="$D_THR" 'BEGIN { exit (m + 0 < t + 0) }'; then r=pass; else r=fail; fi
+      fi
+      printf '%s\t%s%s | %s | %s | %s | %s | %s\n' "$n" "$prefix" "$D_ID" "$D_MODE" "$C" "$M" "$D_THR" "$r" >> "$ins"
+      filled="$r"; cnt=$((cnt + 1))
+    done
+    printf 'quality-evidence: %s pending %s line(s) filled: %s (%s)\n' "$cnt" "$dim" "$filled" "$C"
   done
   tmp=$(mktemp "${TMPDIR:-/tmp}/qe.XXXXXX") || die "cannot make a temp file"
   awk -v ins="$ins" 'BEGIN { while ((getline l < ins) > 0) { i = index(l, "\t"); rep[substr(l, 1, i - 1) + 0] = substr(l, i + 1) } }
     (NR in rep) { print rep[NR]; next } { print }' "$TASK" > "$tmp" && cat "$tmp" > "$TASK"
   rm -f "$tmp" "$ins"
-  printf 'quality-evidence: %s pending latency line(s) filled: %s (%s)\n' "${#AT[@]}" "$filled" "$C"
   exit 0
   ;;
 esac
@@ -961,8 +1082,10 @@ while IFS=$'\t' read -r kind ph rest; do
   case "$D_R" in
     "not covered — "*) reason="${D_R#not covered — }" ;;
     pending)
-      if [ "$D_ID" = latency ]; then reason="still pending: never filled from /sparkle:verify's browser walk"
-      else reason="still pending: never filled from the commit guard"; fi ;;
+      # process-integrity waits for the commit guard (Step 12); any other pending line is a
+      # verify-cadence dimension, owed by /sparkle:verify's capture (quality-evidence.sh --verify).
+      if [ "$D_ID" = process-integrity ]; then reason="still pending: never filled from the commit guard"
+      else reason="still pending: never filled at /sparkle:verify"; fi ;;
   esac
   if [ -n "$reason" ]; then
     k="$D_ID"$'\x1f'"$reason"

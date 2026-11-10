@@ -30,25 +30,31 @@ short version that always happens.
 
 Running it again replaces the file; there is one capture per task.
 
-## Step 0: latency's UI half
+## Step 0: Fill the lines build left pending
 
-A UI phase's `latency` evidence line was written `pending` at build Step 10: a UI's latency is its
-Core Web Vitals, and only this command has the live page (`docs/quality-programme-design.md`
-§ 69). Fill it now, in the task's worktree (or checkout), from the task file there:
+A dimension whose cadence is `verify` (latency, by default) was written `pending` at build: only
+this command has the running app and the live page (`docs/quality-programme-design.md` § 69). Fill
+the lines now, in the task's worktree (or checkout), from the task file there:
 
 ```bash
 # A browser walk ran (context/verify/e2e.md): give its run directory.
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --web-vitals .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/
 # An entry-point run, or a dropped verify: no directory.
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --web-vitals .sparkle/tasks/<slug>.md
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify .sparkle/tasks/<slug>.md
 ```
 
-The script decides the result itself: the walk's reading from `scripts/web-vitals.sh`, compared
-against the line's threshold; `skipped` for a dropped verify or an entry-point run (the
-report's `**Mode**:` line); `not covered` when a browser walk's report is given no directory, or
-there is no report. It changes only lines
-that read `pending`, so running it twice changes nothing, and with none it says so and exits 0.
-Print its last line. A changed task file goes into the commit in Step 3.
+The script decides each result itself, from readings a script took, never from your reading of the
+run. For latency that is the Apdex score from the run `e2e.md` Step 3.6 / `entry-point.md` Step 3.5
+made (`scripts/latency-apdex.sh`) when the task changed an API, and the walk's Core Web Vitals
+(`scripts/web-vitals.sh`) when it changed a UI file, the lower of the two when it did both, compared
+against the line's threshold. `skipped` is for a task with neither, a dropped verify, or an
+entry-point run (the report's `**Mode**:` line) with no page; `not covered` for a half the task owes
+and has no reading for (a browser walk's report given no directory, no report, no latency record).
+It refuses a run directory that is not the one the task's verify report names (exit 1, nothing
+written): do not work round that, say so. It changes only lines that read `pending`, once, so
+running it twice changes nothing, and with none it says so and exits 0. A line it has no reading
+for stays `pending`, and `/sparkle:close` lists it as not covered. Print each of its last lines. A
+changed task file goes into the commit in Step 3.
 
 ## Step 1: The numbers
 
