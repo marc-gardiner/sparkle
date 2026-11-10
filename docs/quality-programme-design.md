@@ -271,7 +271,7 @@ seen and fixed.
 - **Shown in public?** No. A single "sparkles: yes/no" badge is a composite score, which the
   programme rules out.
 
-## 10. The adversarial record's open decisions (`docs/adversarial-technique-gating-design.md` § 9)
+## 10. The adversarial record's open decisions
 
 *Update, 2026-11-10: the adversarial design record this section answered has been deleted. Its work shipped in Sparkle 18.4.0 to 18.10.0 (`CHANGELOG.md`). The four decisions below now live in `scripts/adversarial-techniques.sh` and `agents/build-adversarial-verifier-agent.md`.*
 
@@ -286,7 +286,7 @@ All four recommendations accepted:
 - **D4:** no AV7 check yet. `techniques_run` in the return contract and the Trust Ledger makes a
   skipped technique visible; gating it is its own later change.
 
-## 11. The NFR record's open decisions (`docs/nfr-quality-dimensions-design.md` § 7)
+## 11. The NFR record's open decisions
 
 *Update, 2026-11-10: the NFR design record this section answered has been deleted. Its work shipped in Sparkle 18.2.0 to 18.5.0 (`CHANGELOG.md`) and is now the registry's entries and the lenses. D2 is built: Apdex in § 35, Core Web Vitals in § 69.*
 
