@@ -40,10 +40,13 @@ agent_id() { local b="${1##*/}"; printf '%s' "${b%.md}"; }
 # check_row <root> <dimension> <gate> <how> <site> -- silent and 0 when the gate is in place;
 # otherwise one plain line saying what is missing, and 1. `demanded` rows read $C6_SPEC and
 # $C6_DROPPED, which c6_named fills for the root under test.
+# An `invoked` gate may carry the call's arguments after its path (`scripts/x.sh . <slug> verify`):
+# then the site must run it with exactly those, so a second call of the same script at the same
+# site, for another purpose, does not stand in for it.
 check_row() {
   local root="$1" dim="$2" gate="$3" how="$4" site="$5" event matcher cmds
-  if [ ! -f "$root/$gate" ]; then
-    echo "MISSING GATE [$dim]: $gate does not exist"; return 1
+  if [ ! -f "$root/${gate%% *}" ]; then
+    echo "MISSING GATE [$dim]: ${gate%% *} does not exist"; return 1
   fi
   case "$how" in
     dispatched|invoked|referenced|loaded)
@@ -175,6 +178,19 @@ t "control: invoked passes on either quoting of the call"
   T=$(mk_tree)
   printf 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/demo-guard.sh" "$f"\n' > "$T/context/site.md"
   run_cmd check_row "$T" process-integrity scripts/demo-guard.sh invoked context/site.md
+  expect_exit 0
+
+t "control: invoked with arguments fails when the site runs the script only with others"
+  T=$(mk_tree)
+  printf 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/demo-guard.sh . <slug> spec\n' > "$T/context/site.md"
+  run_cmd check_row "$T" process-integrity 'scripts/demo-guard.sh . <slug> verify' invoked context/site.md
+  expect_exit 1
+  expect_out "no longer runs scripts/demo-guard.sh . <slug> verify"
+
+t "control: invoked with arguments passes on the call with those arguments"
+  T=$(mk_tree)
+  printf 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/demo-guard.sh . <slug> spec\nbash ${CLAUDE_PLUGIN_ROOT}/scripts/demo-guard.sh . <slug> verify <branch>\n' > "$T/context/site.md"
+  run_cmd check_row "$T" process-integrity 'scripts/demo-guard.sh . <slug> verify' invoked context/site.md
   expect_exit 0
 
 t "control: a site file that is gone fails, naming it"

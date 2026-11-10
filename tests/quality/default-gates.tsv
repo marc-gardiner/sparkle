@@ -41,9 +41,9 @@
 functional-correctness	agents/build-tdd-agent.md	dispatched	context/build-steps/step3-tdd.md	build Step 3: tests first (RED), then the code (GREEN)
 functional-correctness	agents/build-tdd-agent.md	demanded	spec	build Step 11: the phase commit needs this dispatch
 functional-correctness	agents/build-tdd-agent.md	demanded	spec-dropped	spec-dropped page: the task commit needs this dispatch
-functional-correctness	scripts/step-dropped.sh	invoked	context/phase-gates.md	close phase gate: verify ran, or Scout's approved graph dropped it with a reason
+functional-correctness	scripts/step-dropped.sh . <slug> verify	invoked	context/phase-gates.md	close phase gate: verify ran, or Scout's approved graph dropped it with a reason
 functional-completeness	context/lenses/functional-completeness.md	loaded	context/build-steps/step8a-standards-check.md	build Step 8a: the journey design's checklist, when the task has one
-regression-safety	agents/build-verifier-agent.md	dispatched	commands/build.md	build Step 7: full suite, build, lint
+regression-safety	agents/build-verifier-agent.md	dispatched	commands/build.md	build Step 7: the phase's tests, build, lint
 regression-safety	agents/build-verifier-agent.md	demanded	spec	build Step 11: the phase commit needs this dispatch
 regression-safety	agents/build-verifier-agent.md	demanded	spec-dropped	spec-dropped page: the task commit needs this dispatch
 regression-safety	context/affected-test-selection.md	referenced	context/build-steps/step7-integration-verification.md	build Step 7.0: the affected tests
