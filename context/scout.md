@@ -10,17 +10,22 @@ Three commands run this step, and only these three:
 
 | Command | When | What it hands Scout |
 |---|---|---|
-| `/sparkle:task "<request>"` | a direct request | the request text |
-| `/sparkle:brainstorm` | after the design is approved (HARD GATE) | the approved design |
-| `/sparkle:roadmap feature create` | a feature added to the roadmap | the feature description |
+| `/sparkle:spec` | after the feature spec is approved (HARD GATE) | the approved feature spec, with its `success_criteria:` list |
+| `/sparkle:build "<request>"` | a new request (Phase 110) | the request text |
+| `/sparkle:roadmap feature create` | a feature added to the roadmap | the feature description (no success criteria) |
 
 A one-file fix is not exempt: it becomes a graph of one task. That is the point — the same
 measurement decides that it is small. A graph of one task that drops no quality step and keeps
 `verify` has nothing left for a human to approve, so it is saved without a question and the human is shown the steps
 (S5); nothing else about it is special.
 
+When a feature spec called Scout, its file has a `success_criteria:` list (`SC-1`, `SC-2`, ...).
+Scout then writes `covers:` for every task, and every criterion in the list must be covered by
+some task (G17, see "Covers" below). A request with no feature spec has no list, and every task
+carries `covers: []`.
+
 Scout writes no task file. A task file is written when that task's session starts
-(intake, `/sparkle:task <task-slug>`), from its entry in the graph.
+(intake, `/sparkle:build <task-slug>` or `/sparkle:spec <task-slug>`), from its entry in the graph.
 
 ## The steps
 
@@ -41,13 +46,13 @@ Dispatch the Scout agent (synchronous — `context/subagent-dispatch.md`):
 - subagent_type: "sparkle:scout-agent"
 - run_in_background: false
 - description: "Scout <feat-slug>"
-- prompt: the request (or approved design / feature description), the feat-slug, the
+- prompt: the request (or approved feature spec / feature description), the feat-slug, the
           discovery projection and, last and unchanged, whatever the script printed. Add
           nothing else: the agent reads the code itself.
 ```
 
-It returns a proposed split: per task a slug, a one-line goal, the files it touches,
-`blocked_by`, the open design questions it found, its estimate of the session's context use, and
+It returns a proposed split: per task a slug, a one-line goal, the success criteria it covers
+(when the file has a list), the files it touches, `blocked_by`, the open design questions it found, its estimate of the session's context use, and
 the steps it keeps and the steps it drops, each drop with a reason. It writes nothing.
 
 ### S2. Measure (the script half)
@@ -67,25 +72,37 @@ does not match.
 | Field | Rule |
 |---|---|
 | `model`, `effort` | read them off `context/model-map.md`, using the numbers from S2 and the agent's estimate |
+| `covers` | the success criteria the task delivers, from the file's `success_criteria:` list. See "Covers" below |
 | `steps`, `dropped` | the agent's lists, checked by the gate (S4). Every step starts kept; see "Steps" below |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 
 There is no `route` field (removed in v15.0.0, ROADMAP.md Phase 100). Which command starts a task
 is read from `steps`: a task that keeps `spec` starts at `/sparkle:spec`, and one that drops it
-starts at `/sparkle:task`. A graph that still carries a `route` line fails the gate (G3, unknown
+starts at `/sparkle:build`. A graph that still carries a `route` line fails the gate (G3, unknown
 field).
 
 An open design question becomes **its own task** ahead of the tasks it blocks. It keeps `spec`
-and `design`, and its `files` are the design record it will write
-(`.sparkle/design/<slug>-<type>.md`). It starts with `/sparkle:spec <slug>`, whose design fork
-sends it on to `/sparkle:design`.
+and `close`, and drops `build` and `verify` with the reason `a decision, no code`
+(`steps: [spec, close]`, `dropped: [build: a decision, no code; verify: a decision, no code]`).
+Its `files` are the design record it will write (`.sparkle/design/<slug>-<type>.md`). It starts
+with `/sparkle:spec <slug>`, whose options stage records the decision.
 The tasks that depend on the answer list it in `blocked_by`, so none of them can start until the
 design task's close-out lands.
+
+#### Covers
+
+`covers` is a required field on every task: an inline list of criterion ids, such as
+`[SC-1, SC-2]`, placed right after `goal`. When the file has a `success_criteria:` list, every id
+in it must be in some task's `covers`, and no task may name an id that is not in the list (G17).
+Scout makes the list covered by assigning each criterion to the task that delivers it; a design
+task covers the criterion its decision unblocks, or none. `covers: []` is legal only when the
+file has no `success_criteria:` list. Scout never edits that list: it is the human's, approved
+with the feature spec.
 
 #### Steps
 
 The closed set (`taxonomy://SCOUT_TASK_FIELDS`, so the gate and this page cannot disagree):
-`spec`, `design`, `build`, `verify`, `close`, and build's four quality steps, `tests-first`,
+`spec`, `build`, `verify`, `close`, and build's four quality steps, `tests-first`,
 `verifier`, `standards`, `adversarial`. Each task keeps a step (it is in `steps`) or drops it (it
 is in `dropped`, as `step: one-line reason`). A step in neither is a step dropped without a word,
 and the gate fails it.
@@ -96,12 +113,12 @@ and the gate fails it.
   Dropping one is a stated exception, and the human approves it in its own marked row (S5), not
   as a side effect of the task being small. They are parts of `build`: a task that drops `build`
   drops them with it, and `build`'s reason covers them.
-- **Interim rule for `spec` and `design`.** A task that touches at most 3 files and has no open
-  design question drops both, with the reasons "touches at most 3 files" and "no open design
-  question" (the old Level 1 line, kept so `/sparkle:task`'s path does not move). Every other
-  task keeps both.
-- **`steps` is what the task is meant to run, and `/sparkle:task`'s no-spec path runs it.** It
-  dispatches the agent for each quality step the task keeps (`context/task-quality-steps.md`), and
+- **Interim rule for `spec`.** A task that touches at most 3 files and has no open design
+  question drops it, with the reasons "touches at most 3 files" and "no open design
+  question" (the old Level 1 line, kept so `/sparkle:build`'s direct path does not move). Every
+  other task keeps it.
+- **`steps` is what the task is meant to run, and `/sparkle:build` runs it for a task that drops
+  `spec`.** It dispatches the agent for each quality step the task keeps, and
   `scripts/commit-guard.sh` C6 refuses the commit when a kept step has no dispatch recorded. It
   reads `dropped` for this, so a quality step is skipped only if it is dropped with a reason. A
   record of dispatches is not a record of what each agent decided; the verifier's verdict, the
@@ -150,14 +167,14 @@ The gate's last line before the verdict says whether there is anything for a hum
   with it, so that does not count as silent) and keeps `verify`. Save it without asking. The human is still shown what
   will run: the same table as below, then `Quality steps dropped: none.` and the line
   `Saved without a question: one task, every quality step kept. Say so if you want a step changed.`
-  The steps Scout dropped that are not quality steps (`spec`, `design`, each with its reason) are in
-  the table; they are what lets a small fix start at `/sparkle:task`. The human may still edit; an edit
+  The steps Scout dropped that are not quality steps (`spec`, each with its reason) are in
+  the table; they are what lets a small fix start at `/sparkle:build`. The human may still edit; an edit
   that drops a quality step or `verify` makes the gate print `approval  required`, and the rest of
   this page applies.
 - **`approval  required`** — more than one task, or a quality step is dropped, or `verify` is
   dropped. Ask, as follows.
 
-Show the graph as a table — slug, goal, blocked by, steps dropped (each with its reason), files,
+Show the graph as a table — slug, goal, covers, blocked by, steps dropped (each with its reason), files,
 measured tokens, estimate — and ask for approval. Then show the quality steps the graph drops, in
 their own block under it, copied from the gate's `note` lines:
 
@@ -202,7 +219,7 @@ one per task.
 ### S6. Commit
 
 The feature file is Core State, and it belongs to no one task: every task in the graph reads it,
-and each task has its own branch. So it is written through the rolling `chore/sparkle-admin` PR
+and each task has its own `feature/<slug>` branch. So it is written through the rolling `chore/sparkle-admin` PR
 (`commands/roadmap.md` § Admin Write Path), whichever command ran Scout, along with the
 feature's line in `.sparkle/roadmap/versions/next.md` for a new feature. One commit:
 
@@ -211,16 +228,16 @@ roadmap(<feat-slug>): Scout graph — <n> task(s)
 ```
 
 Until that admin PR merges, the graph is on the `chore/sparkle-admin` tip and not yet on
-`<metadata_branch>`. Every reader falls back to that tip, the way `/sparkle:brainstorm` already
+`<metadata_branch>`. Every reader falls back to that tip, the way `/sparkle:spec` already
 resolves a feature slug.
 
 Then tell the human what is next — the first task with nothing blocking it — and the command
 that starts it (`/sparkle:go` prints the same thing later):
 
-- the task drops `spec` → `/sparkle:task <task-slug>`
+- the task drops `spec` → `/sparkle:build <task-slug>`
 - the task keeps `spec` → `/sparkle:spec <task-slug>`
 
-`/sparkle:task "<request>"` whose graph is a single task that drops `spec` carries straight on
+`/sparkle:build "<request>"` whose graph is a single task that drops `spec` carries straight on
 into that task, so a one-file fix is still one command.
 
 ## The graph file
@@ -231,11 +248,15 @@ version: next
 status: planned
 priority: medium
 created: 2026-10-29
+success_criteria:
+  - SC-1: A visitor can sign in with email and password
+  - SC-2: A wrong password shows one error and keeps the email typed
 tasks:
   - slug: add-login-form
     goal: A visitor can sign in with email and password
+    covers: [SC-1, SC-2]
     blocked_by: []
-    steps: [spec, design, build, tests-first, verifier, standards, adversarial, verify, close]
+    steps: [spec, build, tests-first, verifier, standards, adversarial, verify, close]
     dropped: []
     model: sonnet
     effort: medium
@@ -252,19 +273,28 @@ tasks:
 <description>
 ```
 
-Every field is required and its closed set is `taxonomy://SCOUT_TASK_FIELDS`. Lists are inline
+`success_criteria:` is written by the feature spec and is absent from a feature with none. Every
+task field is required and its closed set is `taxonomy://SCOUT_TASK_FIELDS`. Lists are inline
 `[a, b]`; values may not span lines.
 
 `dropped` is a list of `step: reason` entries joined by `;`, not `,`, because a reason may
 contain commas (it may not contain `;` or end in `]`). A task that drops steps looks like this:
 
 ```yaml
+    covers: []
     steps: [build, tests-first, verifier, standards, verify, close]
-    dropped: [spec: touches 1 file, no new behaviour; design: no open design question; adversarial: a rename, nothing to mutate]
+    dropped: [spec: touches 1 file, no new behaviour; adversarial: a rename, nothing to mutate]
 ```
 
-A one-task graph that keeps every step (`dropped: []`) is valid, and so is one that drops only `spec` and
-`design`. Either one gets `approval  silent` from the gate and is saved without a question (S5).
+A design-question task keeps only `spec` and `close`:
+
+```yaml
+    covers: []
+    steps: [spec, close]
+    dropped: [build: a decision, no code; verify: a decision, no code]
+```
+
+A one-task graph that keeps every step (`dropped: []`) is valid, and so is one that drops only `spec`. Either one gets `approval  silent` from the gate and is saved without a question (S5).
 
 ## Which task is next
 
@@ -273,17 +303,17 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh --ref <metadata_branch> .spark
 ```
 
 A task is `done` when its close-out document (`.sparkle/completed/<task-slug>-closeout.md`) is on the
-metadata branch — that is what `/sparkle:close` writes. It is `in-progress` when a `task/<slug>`
-or `feature/<slug>` branch exists for it; that row also names the branch, its owner and the
+metadata branch — that is what `/sparkle:close` writes. It is `in-progress` when a
+`feature/<slug>` branch exists for it; that row also names the branch, its owner and the
 step it is at. Otherwise it is `ready` when every task it is blocked by is done, and `blocked`
 when one is not. Git answers all of it; nothing records it. The script's header lists the rules
 for the step.
 
 ## What Scout does not do
 
-- **Write acceptance criteria.** They are Sparkle's definition of done and get their own home in
-  Phase 98. Until then the criteria of a task that drops `spec` are written when it starts (`/sparkle:task`),
-  and those of a task that keeps it by `/sparkle:spec`.
+- **Write success or acceptance criteria.** The feature spec writes the success criteria; a
+  task's acceptance criteria are written by `/sparkle:spec` when the task keeps `spec`, and by
+  `/sparkle:build` when it drops it. Scout only assigns the criteria to tasks (`covers`).
 - **Pick a level.** There are none.
 - **Pick a plan pattern from a menu.** It derives the steps from the task. The closed set is the
   vocabulary, not a catalogue of shapes.

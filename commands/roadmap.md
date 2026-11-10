@@ -198,7 +198,7 @@ Displays:
 End the display with:
 ```
 Next likely: the first ready task of the top planned feature in the active/next version —
-             /sparkle:task <task-slug> (it drops spec) or /sparkle:spec <task-slug> (it keeps spec)
+             /sparkle:build <task-slug> (it drops spec) or /sparkle:spec <task-slug> (it keeps spec)
              — or /sparkle:roadmap feature create [name] if the backlog is empty
 ```
 
@@ -256,7 +256,7 @@ Show its output as it is printed. Exit 1 is a task file whose evidence lines fai
    - If description not provided inline: prompt for it (under `--yes`, an empty description is allowed — proceed with a placeholder the user can edit later).
    - **Priority**: if `--priority` was passed, use it. Else if `--yes`, default to `medium`. Else prompt (high/medium/low).
 
-3. **Run Scout** per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the description as its input. Scout writes the `tasks:` graph into the feature file, gates it, shows it for approval (a one-task graph that drops no quality step is saved without a question, scout.md S5), and commits the feature file and its line in `.sparkle/roadmap/versions/next.md` (created with `status: planning` if missing) through the **Admin Write Path** — one commit, `roadmap(<feat-slug>): Scout graph — <n> task(s)`.
+3. **Run Scout** per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the description as its input. A feature made here has no `success_criteria:` list, so every task carries `covers: []`; if the file already has a list (a re-scout of a specced feature), Scout covers it. Scout writes the `tasks:` graph into the feature file, gates it, shows it for approval (a one-task graph that drops no quality step is saved without a question, scout.md S5), and commits the feature file and its line in `.sparkle/roadmap/versions/next.md` (created with `status: planning` if missing) through the **Admin Write Path** — one commit, `roadmap(<feat-slug>): Scout graph — <n> task(s)`.
 
 **Examples:**
 ```
@@ -279,6 +279,7 @@ created: 2026-01-21
 tasks:
   - slug: subscriber-list-import
     goal: An editor can import a subscriber list from CSV
+    covers: []
     blocked_by: []
     steps: [...]
     dropped: []
@@ -447,7 +448,7 @@ Summary statistics are computed at `view` time — there is no stored Summary se
 **Display ends with:**
 ```
 Next likely: the first ready task of the first planned feature in <version> —
-             /sparkle:task <task-slug> (it drops spec) or /sparkle:spec <task-slug> (it keeps spec)
+             /sparkle:build <task-slug> (it drops spec) or /sparkle:spec <task-slug> (it keeps spec)
 ```
 
 #### Release Version
@@ -534,7 +535,7 @@ feature_progress = (done_tasks / total_tasks) * 100
 ```
 Task states come from `scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md`:
 `done` when the task's close-out document is on the metadata branch; `in-progress` when its
-`task/<slug>` or `feature/<slug>` branch exists, with that branch's owner and the step it is at;
+`feature/<slug>` branch exists, with that branch's owner and the step it is at;
 otherwise `ready` or `blocked`. A `done` row also carries the models and tokens its close-out
 recorded (`scripts/closeout-usage.sh`), which is how a feature's cost is read back.
 
@@ -558,14 +559,14 @@ version_progress = (complete_features / total_features) * 100
 ### `/sparkle:ignite` Integration
 - Creates the `.sparkle/roadmap/` and `.sparkle/roadmap/versions/` directories (no monolithic roadmap file)
 - Displays next steps including `/sparkle:roadmap` options
-- Does NOT create tasks (that's `/sparkle:task`'s job)
+- Does NOT create tasks (that's `/sparkle:build`'s job)
 
-### `/sparkle:task` Integration
-- `/sparkle:task "<request>"` runs Scout too, and writes its graph to a feature file the same way
-- `/sparkle:task <task-slug>` starts a task that drops `spec` from a graph
+### `/sparkle:build` Integration
+- `/sparkle:build "<request>"` runs Scout too, and writes its graph to a feature file the same way
+- `/sparkle:build <task-slug>` starts a task that drops `spec` from a graph
 
 ### `/sparkle:spec` Integration
-`/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `feature/<task-slug>` branch.
+`/sparkle:spec` with an idea writes the feature spec, whose `success_criteria:` list sits in the feature file's frontmatter, then runs Scout. `/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `feature/<task-slug>` branch.
 
 ### `/sparkle:build` Integration
 The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under the root `scripts/worktree-root.sh` gives. Each task is one phase, sized by Scout to fit one session.
@@ -595,6 +596,8 @@ version: next | <version-slug>
 status: proposed | planned | in_progress | complete
 priority: high | medium | low
 created: YYYY-MM-DD
+success_criteria:               # optional; written by the feature spec (SC-1, SC-2, ...)
+  - SC-1: <text>
 tasks:                          # Scout's graph; absent while status is proposed
   - slug: <task-slug>
     ...                         # every field in taxonomy://SCOUT_TASK_FIELDS
@@ -652,6 +655,6 @@ All rows except `view` write one commit on `chore/sparkle-admin` and update the 
 ## Edge Cases
 
 - **Existing tasks without roadmap**: Continue working normally
-- **A one-file fix**: `/sparkle:task "<request>"` scouts it into a one-task graph and does it in the same command
+- **A one-file fix**: `/sparkle:build "<request>"` scouts it into a one-task graph and does it in the same command
 - **Missing `.sparkle/roadmap/` directory**: Created by the first `feature create` / `version create` (on the admin branch)
 - **A feature with no `tasks:` graph** (created before Scout, or `proposed`): run `/sparkle:roadmap feature scout <feat-slug>`

@@ -65,16 +65,13 @@ to**, not the session model the command itself runs under — no command carries
 thin-dispatcher commands like `/sparkle:build` and `/sparkle:close`.
 
 Rows are **invocations, not files.** One command file can dispatch to different work, so
-the rows carry different tiers; that holds for the three `/sparkle:ignite` rows.
+the rows carry different tiers.
 
 | Command | Model | Rationale |
 |---------|-------|-----------|
 | `/sparkle:ignite` | **Haiku** | Simple file reading, task analysis, routing logic |
-| `/sparkle:ignite e2e` | **Sonnet** | Interview-driven setup — structured but conversational |
-| `/sparkle:ignite ux` | **Sonnet** | Orchestration (spawns the UX walker for live-walk mode) |
-| `/sparkle:spec` | **Opus** | Acceptance criteria and phase breakdown needing deep strategic thinking |
-| `/sparkle:design` | **Sonnet** | Orchestration logic (delegates to subagents) |
-| `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |
+| `/sparkle:spec` | **Opus** | The feature spec, then each task's acceptance criteria and phase breakdown, needing deep strategic thinking. Its stages dispatch the research agents (`context/spec/research.md`) and the design agents (`context/spec/design-options.md`), which keep the tiers in their own rows below |
+| `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents); a new request runs Scout first |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:close` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
@@ -85,12 +82,12 @@ the rows carry different tiers; that holds for the three `/sparkle:ignite` rows.
 
 ### Design Subagents
 
-These are registered agents; their tier is in their own frontmatter. The rationale:
+These are registered agents, dispatched by `/sparkle:spec`'s options stage (`context/spec/design-options.md`); their tier is in their own frontmatter. The rationale:
 
 | Subagent | Rationale |
 |-----------|-----------|
 | **Architecture Design** | Complex system design requiring deep architectural thinking |
-| **User Journey Design** | End-to-end UX reasoning across the whole flow; grounds acceptance criteria and normally runs first in a design task |
+| **User Journey Design** | End-to-end UX reasoning across the whole flow; grounds acceptance criteria and normally runs first in a task whose decision is a journey |
 | **UI/UX Design** | Design exploration but more structured than architecture |
 | **Algorithm Design** | Complex algorithmic thinking, performance analysis |
 
@@ -116,7 +113,7 @@ for the assignment, which is what goes stale slowly.
 | **Adversarial Guard** (Step 8b kept-test check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh` checks that every test the verifier keeps carries its clean-pass / variant-fail proof. Tier 2, same placement and no-override doctrine as the Commit Guard and Investigation Guard: the dispatching session runs it, not the agent being checked. |
 | **Investigation Guard** (fix-loop record check) | **No model at all — a deterministic script**, same reason as the Commit Guard. `${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh` checks that each iteration that edited source recorded a reproduction, a root cause, and the observation that would have falsified it. It covers the one fix loop, the TDD agent re-entered from Steps 7/8a/8b (Step 7 includes the affected-test run). Tier 2: the agent generates the diagnosis, the script verifies one exists — it cannot check that a root cause is *right*, only that a skipped investigation is visible rather than silent. The dispatching session runs it, not the agent it checks. |
 
-> **`/sparkle:build` runs its phase in the session** (`commands/build.md`): it runs the preflight and Steps 0.5–12 itself, dispatches the workers above, and asks the human at the phase gate. No command pins its model, so the build's orchestration runs on the session's model. Until v16.4.0 a Sonnet `build-orchestrator-agent` ran the phase instead; the first measured `--full` run put it at 14.9% of the run, too little to justify a second orchestration contract beside the no-spec path's, and it was folded (`CHANGELOG.md` 16.4.0). On a multi-phase task the session carries each phase's worker returns unless a fresh session runs each phase.
+> **`/sparkle:build` runs its phase in the session** (`commands/build.md`): it runs the preflight and Steps 0.5–12 itself, dispatches the workers above, and asks the human at the phase gate. No command pins its model, so the build's orchestration runs on the session's model. Until v16.4.0 a Sonnet `build-orchestrator-agent` ran the phase instead; the first measured `--full` run put it at 14.9% of the run, too little to justify a second orchestration contract beside the direct path's, and it was folded (`CHANGELOG.md` 16.4.0). On a multi-phase task the session carries each phase's worker returns unless a fresh session runs each phase.
 
 ### E2E Phase Subagents
 

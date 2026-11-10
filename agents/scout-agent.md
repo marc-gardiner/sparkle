@@ -18,8 +18,9 @@ a script, writes it, gates it, and shows it to a human.
 
 ## What to do
 
-1. **Read the request.** It is a request, an approved brainstorm design, or a feature
-   description, plus a feature slug.
+1. **Read the request.** It is a request, an approved feature spec, or a feature
+   description, plus a feature slug. A feature spec's file has a `success_criteria:` list in its
+   frontmatter (`SC-1`, `SC-2`, ...); read it.
 2. **Trace it into the code.** Batch independent reads into one turn
    (`context/batched-context-loading.md`). Find the files the change touches, the symbols in
    them, who calls those symbols, and which tests cover them. Read `.sparkle/architecture.md`
@@ -33,8 +34,12 @@ a script, writes it, gates it, and shows it to a human.
    - An open design question becomes its own task, first, whose file is the design record it
      will produce (`.sparkle/design/<slug>-<type>.md`). Tasks that depend on the answer are
      blocked by it.
+   - **Cover the success criteria.** When the file has a `success_criteria:` list, give every
+     task a `covers` list of the criterion ids it delivers. Every criterion must be in some
+     task's `covers`, and you may not name an id that is not in the list. Never edit or add to
+     the list. With no list, `covers` is `[]` for every task.
    - A task blocked by another must name it in `blocked_by`. Do not create loops.
-5. **Choose each task's steps.** Start with every step kept: `spec`, `design`, `build`, `verify`,
+5. **Choose each task's steps.** Start with every step kept: `spec`, `build`, `verify`,
    `close`, and build's quality steps `tests-first`, `verifier`, `standards`, `adversarial`
    (`taxonomy://SCOUT_TASK_FIELDS`, which is the only list; do not invent a step). Drop a step
    only when you can say in one line why this task does not need it, and write that line.
@@ -42,9 +47,11 @@ a script, writes it, gates it, and shows it to a human.
    - The quality steps are what proves the work. Drop one only as a stated exception, name the
      specific reason (for example "a rename, nothing to mutate"), and expect the human to be
      asked about it on its own. "The task is small" is not a reason to drop one.
-   - Until `/sparkle:task` runs the quality steps itself, a task that touches at most 3 files
-     and has no open design question drops `spec` and `design` ("touches at most 3 files", "no
-     open design question"). Every other task keeps both. A design task keeps both.
+   - A task that touches at most 3 files and has no open design question drops `spec`
+     ("touches at most 3 files", "no open design question"); it then starts at `/sparkle:build`.
+     Every other task keeps it.
+   - A design-question task keeps `spec` and `close` and drops `build` and `verify`, each with
+     the reason "a decision, no code": `steps: [spec, close]`.
    - Dropping `build` drops its four quality steps with it; do not list them.
 6. **Estimate each task's context use.** Count what the session will read (its files, their
    tests, the callers it must check, the Sparkle files), what it will write, and the test and
@@ -57,6 +64,7 @@ Return only this, one block per task, in the order they should run:
 ```
 - slug: <[a-z0-9-], at most 60 characters, unique>
   goal: <one line: what is different when this task is done>
+  covers: [<SC-n>, ...]
   blocked_by: [<slug>, ...]
   files: [<path relative to the repo root>, ...]
   design_questions: <count>
@@ -68,7 +76,8 @@ Return only this, one block per task, in the order they should run:
   why: <one or two lines: why this is one task and not two>
 ```
 
-`dropped` is `[]` when nothing is dropped.
+`dropped` is `[]` when nothing is dropped. `covers` is `[]` when the file has no
+`success_criteria:` list.
 
 Then one line: `split: <n> task(s)`.
 
@@ -81,6 +90,7 @@ Then one line: `split: <n> task(s)`.
   dropped). Separate `dropped` entries with `;`, not `,`: a reason may contain commas.
 - **No levels.** Do not say Level 1-4 or classify the request by size. The script measures; you
   trace and split.
-- **No acceptance criteria.** They are written when the task starts.
+- **No acceptance criteria.** They are written when the task starts. You assign the feature's
+  success criteria to tasks (`covers`); you do not write them.
 - **Stop when the trace is done.** You are not planning the implementation, only where it
   lands and how it divides.
