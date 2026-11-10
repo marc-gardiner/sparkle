@@ -287,7 +287,7 @@ Checked against Marc's Chronium project and against both projects' principles do
   Story Complete's own taxonomy governs graph nodes. Once Seam 4 turns acceptance criteria into
   nodes there is no `#### AC-…` line left to check, but only for `End-User Feature` tasks. For
   `NFR/Infrastructure` tasks the linter stays permanent, not a stopgap.
-- **INVEST and SPIDR criteria on tasks** (ROADMAP.md § Blocked, "NFR INVEST criteria"). Sparkle's
+- **INVEST and SPIDR criteria on tasks** (ROADMAP.md § Parked, "NFR INVEST criteria"). Sparkle's
   proposed criteria were an independent reinvention of Story Complete's story-level INVEST and
   SPIDR gates. Resolved by routing: for `End-User Feature` tasks, once a task is linked to a
   story, the verifier calls Story Complete's gate instead of Sparkle building a second one;

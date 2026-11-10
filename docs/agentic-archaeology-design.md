@@ -233,7 +233,7 @@ that adds the command.
 
 - **Phase 82** (line numbers out of lasting docs) fixed how an annotation may cite code: by name,
   not line.
-- **Phase 31** (reversibility decay): a `CONSTRAINT` on a one-way door matters more than one on a
+- **Phase 31** (reversibility decay, dropped from the roadmap 2026-11-10): a `CONSTRAINT` on a one-way door matters more than one on a
   reversible change. The reversibility field is the natural sort key for the artifact's order.
 - **Phase 22** (outcome-based evidence): `scripts/outcome-git.sh` is built. It asks git *did this
   closed task get reverted or fixed again soon after it merged*. This phase asks git *why is the

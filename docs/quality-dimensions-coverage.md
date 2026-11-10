@@ -134,7 +134,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 |---|---|---|---|---|
 | Readability and complexity | ◐ | advise | Script. `structure-scan.sh --per-file` counts changed files the phase pushed over 500 lines or 15 imports. That is size only, not complexity. The lens adds findings, but its count is not the reading | No roadmap home |
 | Structure and drift | ● | enforce | Lens. Checks the change against the guiding principles in `standards.md` and against `architecture.md` | no gap |
-| Code smells | ◐ | advise | Lens. A short list: library reinvention, type-safety escapes, dead code, magic numbers. Findings are Major, never Blocker. Open-ended structural critique is left to the human at the gate | Phase 45 (nine missing smells) |
+| Code smells | ◐ | advise | Lens. A short list: library reinvention, type-safety escapes, dead code, magic numbers. Findings are Major, never Blocker. Open-ended structural critique is left to the human at the gate | None: Phase 45 (nine missing smells) was dropped 2026-11-10 |
 | Testability | ○ | off | TDD forces testable code. Nothing measures it | No roadmap home |
 | Documentation accuracy | ◐ | enforce | Script plus lens. `doc-accuracy.sh` counts paths, links, anchors and package scripts that the README, CONTRIBUTING and `docs/` name and the change leaves unresolved. It does not fetch URLs. The lens checks API docs on API work. Whether prose still matches the code is not checked otherwise | Phase 87 Wave 4 (line-citation check, API spec against code); Phase 82 |
 | Tech debt and dependency freshness | ◐ | off | Script, nightly. `dependency-audit.sh` counts npm and NuGet packages a major version behind, and debt (TODO markers, oversize files) added since a reading 30 or more days old. Python and other ecosystems are not counted | No roadmap home |
@@ -172,7 +172,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 1. **Run it on a real project.** Phase 15 is the first. Several exit checks wait on it: an ASVS item cited in a real review, an API phase, a WCAG finding from a real UI walk, and fault injection replayed against a real bug. Its run is on Story Complete, which makes no model calls, so it cannot test the AI-specific family.
 2. **The person-judged dimensions (10).** They have no checker and default to `off`. A dimension with no checker cannot be set to `enforce`. The attestation record is parked until one can be enforced.
 3. **Dimensions with no checker and no plan (12).** Data integrity, migration safety, capacity, privacy, usability, UX consistency, internationalization, responsive fit, platform support, portability, testability and delivery health. Some may stay empty on purpose: Sparkle is unused, and the standing preference is less surface, not more.
-4. **Partial ratings with a known next step.** Documentation accuracy (line-citation check and spec against code), code smells (Phase 45), technique breadth (Phase 60), and accessibility (a reading per pull request, which nothing records yet).
+4. **Partial ratings with a known next step.** Documentation accuracy (line-citation check and spec against code), technique breadth (Phase 60), and accessibility (a reading per pull request, which nothing records yet).
 5. **Partial ratings with no plan.** Resource use has no measured budget, only a reading of the diff. Operability stops at configuration. Readability measures size only. Tech-debt freshness skips Python.
 
 ## How a reading is made
