@@ -2735,7 +2735,7 @@ fewer at C7.
   (a project that raised a dimension would lose it), and a project with no remote has no pull
   request and no base to be judged by. A remote is set in `.git/config`, which no commit carries.
 - **My call; flagged.** `quality-evidence.sh` is unchanged: its callers already hand it the
-  metadata branch's copy with `--quality` (`context/task-quality-steps.md`), and the standards
+  metadata branch's copy with `--quality` (`context/build-steps/spec-dropped.md`), and the standards
   report check it runs now reads `origin/HEAD`'s.
 - **Not changed here:** Scout's G16 (`scout-graph-check.sh`) still reads the working tree's
   `quality.md`; it is its own ROADMAP.md Phase 87 Wave 3a item. Fixed in § 49.
@@ -4262,7 +4262,7 @@ replacement for the selector's stale-index check.
 Step 8a pastes `scripts/quality-lenses.sh --inject` (§ 20). The instruction is written once per
 page, as the lens one is: `context/build-steps/step3-tdd.md` § The Rules block (the TDD agent,
 Step 3 and every fix-loop re-entry, which Steps 7, 8a and 8b each name), `step8a-standards-check.md`
-§ The Rules block (the standards agent, each re-run included) and `context/task-quality-steps.md`
+§ The Rules block (the standards agent, each re-run included) and `context/build-steps/spec-dropped.md`
 (the no-spec path, pointing to those two). The agents' own loading steps are gone; they apply what
 the block carries and open neither `.sparkle/agent-rules/` nor its index.
 

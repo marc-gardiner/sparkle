@@ -13,8 +13,8 @@ Straight after Step 3, run the tests the TDD agent's change can affect, once, pe
 `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. The changed files are the
 source and test files the TDD agent reported. You run this yourself: it is one command, so
 no agent is dispatched for it. Tee the full output per
-`${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`. This is the no-spec path's shape
-too (`${CLAUDE_PLUGIN_ROOT}/context/task-quality-steps.md` § Order and dispatch).
+`${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`. This is the shape for a task that drops spec
+too (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md` § Order and dispatch).
 
 - **Green** — go on to Step 7.1.
 - **Red** — this is the Step 7 fix loop, not a loop of its own. Re-dispatch the TDD Agent

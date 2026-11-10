@@ -204,7 +204,7 @@ esac
 # ledger (ROADMAP.md Phase 97).
 # Per PHASE, not per item (v16.5.0, ROADMAP.md Phase 96). A phase is one commit: Step 11
 # commits it once, and every repair after a guard FAIL amends that commit rather than adding
-# one (commands/build.md Recovery Ladder; context/task-quality-steps.md for the no-spec path).
+# one (commands/build.md Recovery Ladder; context/build-steps/spec-dropped.md for the no-spec path).
 # So the phase began when the commit it is built on was made, and a dispatch counts only if
 # the hook logged it at or after that commit's committer time. Before this, phase 1's four
 # dispatches satisfied the check for every later phase of the same item, so phase 2 could

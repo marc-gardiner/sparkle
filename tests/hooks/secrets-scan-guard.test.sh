@@ -631,7 +631,7 @@ t "BUG-273: 'env GIT_DIR=<repo>/.git git commit' with a staged credential is blo
 #
 # The hook runs BEFORE the Bash command, and for a plain `git commit` it scanned
 # only what was staged at that moment. In `git add leak.txt && git commit -m x` --
-# the shape Sparkle's own instructions use (context/task-quality-steps.md) --
+# the shape Sparkle's own instructions use (context/build-steps/spec-dropped.md) --
 # nothing is staged yet when the hook looks, so the credential the `add` was about
 # to stage was never read and the commit landed. A commit that an earlier
 # `git add`/`git stage` in the same command feeds now also scans the unstaged diff

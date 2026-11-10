@@ -39,7 +39,7 @@ agent_id() { local b="${1##*/}"; printf '%s' "${b%.md}"; }
 
 # check_row <root> <dimension> <gate> <how> <site> -- silent and 0 when the gate is in place;
 # otherwise one plain line saying what is missing, and 1. `demanded` rows read $C6_SPEC and
-# $C6_NOSPEC, which c6_named fills for the root under test.
+# $C6_DROPPED, which c6_named fills for the root under test.
 check_row() {
   local root="$1" dim="$2" gate="$3" how="$4" site="$5" event matcher cmds
   if [ ! -f "$root/$gate" ]; then
@@ -91,8 +91,8 @@ check_row() {
       local named
       case "$site" in
         spec) named="$C6_SPEC" ;;
-        no-spec) named="$C6_NOSPEC" ;;
-        *) echo "bad row [$dim] $gate: demanded needs a site of spec or no-spec, not '$site'"; return 1 ;;
+        spec-dropped) named="$C6_DROPPED" ;;
+        *) echo "bad row [$dim] $gate: demanded needs a site of spec or spec-dropped, not '$site'"; return 1 ;;
       esac
       case " $named " in *" $(agent_id "$gate") "*) return 0 ;; esac
       echo "MISSING GATE [$dim]: commit-guard C6 no longer refuses a $site commit with no dispatch of $(agent_id "$gate") (it named: ${named:-nothing})"; return 1 ;;
@@ -101,7 +101,7 @@ check_row() {
   esac
 }
 
-# c6_named <root> <spec|no-spec> -- the workers <root>'s commit-guard C6 names as missing, one
+# c6_named <root> <spec|spec-dropped> -- the workers <root>'s commit-guard C6 names as missing, one
 # line each, sorted, for a fixture commit with an empty dispatch log and no quality.md.
 c6_named() {
   local root="$1" mode="$2" repo
@@ -112,8 +112,8 @@ c6_named() {
     git -C "$repo" checkout -qb feature/demo
     printf '# t\n\n## Implementation Roadmap\n\n- [ ] Phase 1: greet\n' > "$repo/.sparkle/tasks/demo.md"
   else
-    # A no-spec task with no graph entry and no dropped: line, so it keeps every quality step.
-    git -C "$repo" checkout -qb task/demo
+    # A task that drops spec (no Implementation Roadmap) with no graph entry, so it owes every quality step.
+    git -C "$repo" checkout -qb feature/demo
     printf -- '---\nslug: demo\nstatus: INITIALIZED\n---\n\n# t\n\n## Task Description\n\nGreet by name.\n' > "$repo/.sparkle/tasks/demo.md"
   fi
   git -C "$repo" add -A
@@ -124,7 +124,7 @@ c6_named() {
   printf '%s\n' "$repo" > "$TEST_TMP/c6-$mode.repo"
 }
 
-# pinned_demands <spec|no-spec> -- the workers the list says C6 demands, sorted.
+# pinned_demands <spec|spec-dropped> -- the workers the list says C6 demands, sorted.
 pinned_demands() {
   rows | awk -F'\t' -v m="$1" '$3 == "demanded" && $4 == m { print $2 }' |
     while IFS= read -r g; do agent_id "$g"; echo; done | sort -u
@@ -269,10 +269,10 @@ t "list: a gate belongs to one dimension only"
 # ---------------------------------------------------------------------------
 
 C6_SPEC=$(c6_named "$REPO_ROOT" spec | tr '\n' ' ')
-C6_NOSPEC=$(c6_named "$REPO_ROOT" no-spec | tr '\n' ' ')
+C6_DROPPED=$(c6_named "$REPO_ROOT" spec-dropped | tr '\n' ' ')
 
-for mode in spec no-spec; do
-  if [ "$mode" = spec ]; then named="$C6_SPEC"; else named="$C6_NOSPEC"; fi
+for mode in spec spec-dropped; do
+  if [ "$mode" = spec ]; then named="$C6_SPEC"; else named="$C6_DROPPED"; fi
   pinned=$(pinned_demands "$mode" | tr '\n' ' ')
 
   t "C6 ($mode): demands exactly the workers the list pins, no more and no fewer"

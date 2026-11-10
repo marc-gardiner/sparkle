@@ -113,7 +113,7 @@ sparkle/
 │   └── e2e-walker-agent.md
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
-│   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
+│   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, spec-dropped (the quality steps of a task that drops spec, and the commit check after them), step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, e2e-init, ux-ingest, sbom-init, quality-topology)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run) and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
@@ -146,7 +146,6 @@ sparkle/
 │   ├── cacheable-prompt-layout.md           # Stable-prefix-first dispatch prompts
 │   ├── output-token-discipline.md           # Terse mechanical output, delta state-tracking
 │   ├── affected-test-selection.md           # Run the tests a change can affect, not the suite
-│   ├── task-quality-steps.md     # The quality steps /sparkle:task's no-spec path runs, and the commit check after them
 │   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a subagent
 │   ├── process-management.md    # Long-running process handling
 │   ├── spec/feature-spec.md     # /sparkle:spec's feature spec: an idea into purpose, success criteria, design
@@ -355,7 +354,7 @@ A task is done when `.sparkle/completed/<slug>-closeout.md` is on the metadata b
 it runs the quality steps its task keeps (the TDD agent and one affected-test run, then the
 verifier, standards and adversarial agents), commits, and runs `scripts/commit-guard.sh`, whose
 C6 refuses the commit if a kept step has no dispatch on record
-(`context/task-quality-steps.md`). Implementation has already happened by
+(`context/build-steps/spec-dropped.md`). Implementation has already happened by
 the time the command returns, so there is no separate build step left to invoke. Pass
 `--full` and `/sparkle:task` hands off to `/sparkle:build` for the complete pipeline
 instead. `/sparkle:verify` and `/sparkle:close` are required: verify's capture is what close
