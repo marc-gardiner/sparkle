@@ -48,11 +48,13 @@ You don't need to become a developer to use Sparkle, but five words will come up
 
 **Git** is the tool that keeps a history of every change ever made to your project — like an infinite "undo" log with checkpoints. Each checkpoint is called a **commit**.
 
-A **branch** is a separate, safe copy of the project where changes can be made without touching the version everyone else is using. Think of it as a sandbox: you can experiment, break things, and fix them, and the "real" version (usually called `main`) is untouched until you deliberately bring your changes back in. Sparkle creates a new branch automatically for every task, named after the task (e.g., `task/fix-login-button`).
+A **branch** is a separate, safe copy of the project where changes can be made without touching the version everyone else is using. Think of it as a sandbox: you can experiment, break things, and fix them, and the "real" version (usually called `main`) is untouched until you deliberately bring your changes back in. Sparkle creates a new branch automatically for every task, named after the task: `task/fix-login-button` for a small task, `feature/reset-request-form` for one that gets a specification.
 
 ### Pull Requests (PRs)
 
 A **Pull Request** is a formal request to merge one branch's changes back into the main version, with a written description of what changed and why. It's the moment a human looks over the work before it becomes permanent. **Sparkle never sneaks changes directly into the main branch** — everything goes through a PR first, even if you're working solo. This is a safety net: it's much easier to review a clear, described diff than to review live edits happening in real time.
+
+Two kinds of PR will show up. A task's PR carries its code and its task file. Sparkle's own bookkeeping (Scout's task list, roadmap edits) goes on one long-lived branch, `chore/sparkle-admin`, with a single PR that stays open and collects changes until you choose to merge it. A hook blocks any direct commit to a protected branch.
 
 ### The `.sparkle/` folder
 
@@ -120,18 +122,25 @@ Once installed, open Claude Code inside your project folder and run:
 
 This is a one-time setup step per project. It will:
 
-- Figure out whether your project is brand new or already has code in it
-- If it's existing code, send out AI helpers to read through it and understand the tech stack, structure, and patterns already in use
-- Create the `.sparkle/` folder with everything Sparkle needs to track work going forward
+- Work out whether your project is brand new or already has code in it. If it has code, AI helpers read through it first to learn the tech stack, structure and patterns, and list any place where your existing docs disagree with the code
+- Write a deny list into `.claude/settings.local.json` (no `rm -rf`, `sudo`, `curl`, `wget`, `.env` edits, SSH-key edits). It asks before changing `defaultMode`, and never overwrites what is already in the file
+- Create `.sparkle/` with four files filled from what it found: `product.md`, `standards.md`, `architecture.md` and `technology.md`, plus `sparkle-config.md` (the version stamp and your git settings: which branches are protected, where task PRs go, where worktrees live). Other folders (`tasks/`, `roadmap/`, `design/`, `completed/`, ...) appear when Sparkle first writes into them
+- Add a short block (14 lines, between `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`) to your project's `CLAUDE.md`. It points every Claude Code session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block
 - Suggest which kinds of quality the project should be held to, and offer a GitHub workflow that runs your tests on every Pull Request. It writes each one only if you say yes (see below)
+- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), a "Known Failures" list for tests that already fail on your main branch, a `.github/CODEOWNERS` entry for `.sparkle/`, a C4 map for a large codebase, and a skill map built from your dependencies
+- Commit all of it. On a project with protected branches that means a `chore/sparkle-init` branch and a pull request
 
-**What "quality" means for your project.** Passing tests is one kind of quality. Sparkle knows 53 kinds, called *quality dimensions*: security, accessibility, how errors are handled, how fast a page loads, and so on. `/sparkle:ignite` looks at what your project is (does it have a web page? an API? does it call an AI model?) and suggests a short list in `.sparkle/quality.md`, each one marked `enforce` (must pass), `advise` (reported, never blocks), `off`, or `n/a` with a reason. You read it and say yes or no. If you never make the file, Sparkle uses its defaults, which are the checks it has always run.
+**Merge that setup PR before you start your first task.** Until it is merged, other commands cannot see the `.sparkle/` files, because Sparkle reads them from your main branch.
+
+Ignite copies no scripts or hooks into your project. Session logging is off; see [§12](#12-troubleshooting-and-faq) to switch it on.
+
+**What "quality" means for your project.** Passing tests is one kind of quality. Sparkle knows 53 kinds, called *quality dimensions*: security, accessibility, how errors are handled, how fast a page loads, and so on. `/sparkle:ignite` looks at what your project is (does it have a web page? an API? does it call an AI model?) and suggests a short list in `.sparkle/quality.md`, each one marked `enforce` (must pass), `advise` (reported, never blocks), `off`, or `n/a` with a reason. You read it and say yes or no. If you never make the file, Sparkle uses its defaults: 14 dimensions enforced and 3 advised, the checks it has always run.
 
 If your project already has tools of its own (a test-coverage setting, Dependabot, a code linter), ignite notices them and does not suggest those again. Its last step shows your first **sparkle profile** (see [§5](#5-the-only-command-you-need-to-memorize)), with that list of tools beside it. On a new setup every row says no reading yet, because no task has been checked. That is expected.
 
-For a large existing codebase, `/sparkle:ignite` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system — this makes later planning much more accurate, at the cost of some upfront time.
+For a large existing codebase, `/sparkle:ignite` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system. This makes later planning much more accurate, at the cost of some upfront time.
 
-After `/sparkle:ignite` finishes, you're ready to give Sparkle its first task.
+After the setup PR is merged, you're ready to give Sparkle its first task.
 
 ---
 
@@ -145,7 +154,7 @@ Everything in Sparkle can be driven by explicit commands (`/sparkle:spec`, `/spa
 
 Run it with no arguments and it will:
 
-- Tell you what's currently in progress, by whom (if you're on a team), and how far along it is
+- Tell you what's currently in progress, by whom (shown by their git author name), and how far along it is
 - If you're in the middle of a task, run the next logical step for you automatically
 - If nothing is in progress, show you a status summary and suggest what to start next
 
@@ -153,12 +162,14 @@ It also has a few subcommands:
 
 ```
 /sparkle:go continue      # pick back up your own most recent in-progress work
-/sparkle:go status        # show what everyone on the team is working on, and the sparkle profile
+/sparkle:go status        # show what everyone is working on, what is ready to start, and the sparkle profile
 /sparkle:go cd my-task    # print the folder path for a specific task, so you can jump to it
-/sparkle:go cleanup       # tidy up leftover folders/branches from finished work
+/sparkle:go cleanup       # tidy up leftover worktrees and branches from finished work
 ```
 
 The **sparkle profile** in `/sparkle:go status` is a table of the quality dimensions your project chose: for each one, how close the latest check came to its target, and whether that reading is recent. It ends with the gaps, cheapest to close first: a check that only needs running again, then findings to fix (fewest first), then a share to raise, then a dimension nothing can check yet. If you want one yes-or-no answer (does every `enforce` dimension meet its target, with a recent reading?), `scripts/quality-profile.sh --verdict` gives it, and can be run as a step in your GitHub workflow.
+
+When a task has an open PR, `/sparkle:go` also shows what its checks say (`checks: passing`, `failing: <names>`, or `pending`). If a check is failing it offers a repair, `/sparkle:task <slug> --ci-repair`, which makes up to three attempts to fix the failing check and runs only when you say yes.
 
 **Rule of thumb:** if you're not sure what to type next, type `/sparkle:go`.
 
@@ -233,7 +244,7 @@ If you already know roughly what you want and prefer to drive each stage yoursel
 /sparkle:roadmap feature create Password Reset via Email
 ```
 
-Scout splits the feature into tasks and shows you the list to approve — say `reset-request-form`, `reset-email-link`, and `new-password-screen`, each with what it waits on. Sparkle records the feature and its tasks. This is your project's running list of "things we plan to build" — visible any time with `/sparkle:roadmap view`. Each step below is for one task; `/sparkle:go` always tells you which task is ready next.
+Scout splits the feature into tasks and shows you the list to approve — say `reset-request-form`, `reset-email-link`, and `new-password-screen`, each with what it waits on. Sparkle records the feature and its tasks (on the `chore/sparkle-admin` branch, see [§2](#2-five-ideas-worth-understanding-before-you-start)). This is your project's running list of "things we plan to build" — visible any time with `/sparkle:roadmap view`. Each step below is for one task; `/sparkle:go` always tells you which task is ready next.
 
 **2. Specify the first task.**
 
@@ -294,15 +305,15 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | Command | What it does |
 |---|---|
 | `/sparkle:go` | The entry point. With no argument, figures out what to do next. See [§5](#5-the-only-command-you-need-to-memorize). |
-| `/sparkle:ignite` | One-time setup: creates the `.sparkle/` folder for a project. Also refreshes its files after Sparkle itself is updated. |
-| `/sparkle:doctor` | A health check — reports problems with your git/GitHub setup and how to fix them. See [§11](#11-checking-on-project-health). |
+| `/sparkle:ignite` | One-time setup: creates the `.sparkle/` folder for a project. Run it again to refresh the files after Sparkle itself is updated, or to move them to a new major version. |
+| `/sparkle:doctor` | A health check — reports problems with your git/GitHub setup and how to fix them. `--normalize` fixes file drift; `--dry-run` shows what it would change. See [§11](#11-checking-on-project-health). |
 
 ### Planning & design
 
 | Command | What it does |
 |---|---|
 | `/sparkle:brainstorm <idea>` | Turn a rough idea into an approved design through conversation, then let Scout split it into tasks. |
-| `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a no-spec task from the list. |
+| `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a no-spec task from the list. `--full` hands the task to `/sparkle:build` instead; `--ci-repair` fixes a failing PR check. |
 | `/sparkle:roadmap [subcommand]` | Manage the running list of features, their tasks, and releases (see table below). |
 | `/sparkle:spec <task-slug>` | Write the specification, tests and phases for one spec task from Scout's list. This is the first stage of a spec task. |
 | `/sparkle:research <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
@@ -333,7 +344,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | Command | What it does |
 |---|---|
 | `/sparkle:verify <slug>` | Run the finished work the way a user would, and write the short note of how it went that `/sparkle:close` needs: a real browser for a web app (checking functionality and accessibility), the project's real command or request for anything else. Required for every task. |
-| `/sparkle:ignite e2e` | One-time setup for the browser walk in `/sparkle:verify` — records your site's URL, login details, and test personas. |
+| `/sparkle:ignite e2e` | One-time setup for the browser walk in `/sparkle:verify` — records your site's URL, login details, and test personas in `.sparkle/e2e-config.md`. Until you run it, verify uses its built-in defaults. |
 | `/sparkle:ignite ux` | One-time (and periodic refresh) setup that teaches Sparkle your project's UI conventions, so `/sparkle:verify` can flag inconsistencies. |
 | `/sparkle:c4` | Builds a detailed, navigable map of a codebase's structure — useful mainly for large, pre-existing projects so planning has accurate ground truth to work from. |
 
@@ -410,7 +421,7 @@ The `globs` field says which files this rule applies to (here: any TypeScript fi
 
 Run `/sparkle:rules-index` once after adding rules (Sparkle will usually remind you if it's out of date). From then on, any AI helper touching a matching file automatically follows your rule — no need to repeat it.
 
-**Sparkle also learns on its own.** At `/sparkle:close` (from the note `/sparkle:verify` wrote, and from `/sparkle:reflect` too if you ran it), it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix") and quietly writes them into `.sparkle/agent-rules/_learned/` as low-priority rules. These never override your own rules, a lesson that is never seen again is removed after 90 days (unless it was marked high-stakes), and you can always inspect, edit, or delete them like any other file.
+**Sparkle also learns on its own.** At `/sparkle:close` (from the note `/sparkle:verify` wrote, and from `/sparkle:reflect` too if you ran it), it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix") and writes them into `.sparkle/agent-rules/_learned/` as low-priority rules. A rule that three tasks confirm moves up to medium. A lesson that is never seen again is removed after 90 days (unless it was marked high-stakes), and you can always inspect, edit, or delete them like any other file. The PR says when a close merged, expired or removed a learned rule, so you can review it.
 
 ---
 
@@ -422,7 +433,7 @@ If something feels off — commands behaving strangely, a task stuck, Pull Reque
 /sparkle:doctor
 ```
 
-It checks your project's Git and GitHub setup end-to-end, plus your Sparkle files (including `.sparkle/quality.md` and the GitHub workflow made from it, if you have them), and reports each check as green (fine), yellow (a minor problem, with a one-line fix), or red (something that will actively cause problems — fix before continuing). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
+It checks your project's Git and GitHub setup end-to-end, plus your Sparkle files (including `.sparkle/quality.md` and the GitHub workflow made from it, if you have them), and reports each check as green (fine), yellow (a minor problem, with a one-line fix), red (something that will actively cause problems — fix before continuing), or info (not applicable to your project, or advice only; never a failure). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
 
 If it finds structural drift (files in the wrong place, duplicate/misnamed Sparkle files), you can have it fix that automatically:
 
@@ -458,7 +469,22 @@ Nothing that was committed is lost. Sparkle keeps no record of where a run stopp
 At the end of every phase, `/sparkle:build` shows that phase's evidence before asking you to approve it. That evidence includes one line for each quality dimension your project chose: what checked it, what it measured, and the result. When the work is finished, the Pull Request that `/sparkle:close` opens collects it all in a trust package, including a list of what was not covered and the sparkle profile. The diff is there too if you want it; the link is printed for you.
 
 **My project describes what it should do as a Story Complete universe. Can Sparkle check the work against it?**
-Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/sparkle-config.md`, under `## Story Complete`, as `universe_path` (for example `universe/my-product`). From then on `/sparkle:build` won't start until that folder exists and Story Complete's `nsm-validate` tool is installed, and every build phase runs `nsm-validate` before it commits. `/sparkle:task` quick fixes are asked to run it too, but that isn't enforced yet. If the universe itself has a problem, Sparkle stops and says so. If the check couldn't run at all (the tool isn't installed, or the folder is empty or wrong), it stops with a different message that tells you what to fix or install. What it does not check yet is whether your tests actually cover the universe's scenes; that comes later.
+Yes, if you turn it on. `/sparkle:ignite` offers to: it looks for your universes folder, asks which universe to check against, and writes the choice for you. To do it by hand, put the folder that holds your universe in `.sparkle/sparkle-config.md`, under `## Story Complete`, as `universe_path` (for example `universe/my-product`). From then on `/sparkle:build` won't start until that folder exists and Story Complete's `nsm-validate` tool is installed, and every build phase runs `nsm-validate` before it commits. `/sparkle:task` quick fixes are asked to run it too, but that isn't enforced yet. If the universe itself has a problem, Sparkle stops and says so. If the check couldn't run at all (the tool isn't installed, or the folder is empty or wrong), it stops with a different message that tells you what to fix or install. What it does not check yet is whether your tests actually cover the universe's scenes; that comes later.
+
+**A test already fails on my main branch. Will it block every task?**
+Not if you list it. `.sparkle/standards.md` has a `Known Failures` section: one row per test (its id, what fails, since when, why it is known). `/sparkle:ignite` offers to add rows for tests that fail on your target branch too. The build verifier reports a listed failure as known instead of failing the phase, and tells you when a listed test starts passing, so its row can go. A failure that is not listed still fails the phase.
+
+**How do I switch on session logs?**
+They are off, and Sparkle copies nothing into your project for them. `/sparkle:reflect` reads them if they exist. To turn them on, add this under `env` in `.claude/settings.local.json` (or `settings.json`) before the work you want logged:
+
+```json
+{ "env": { "SPARKLE_SESSION_LOGS": "1", "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS": "30000" } }
+```
+
+The second setting is needed because Claude Code gives a session-end hook only 1.5 seconds, and a timeout set on a plugin's hook does not raise that ([Claude Code docs](https://code.claude.com/docs/en/hooks#sessionend)). Logs go to `.untracked/agent-logs/claude/`, which is gitignored.
+
+**Where do a task's files live on my disk?**
+A task that gets a specification is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-slug>/`, so it does not touch the files you have open. `/sparkle:go cd <slug>` prints the path. To keep worktrees somewhere else, put one path in `.sparkle/.local/worktree_root`; that file is gitignored, so it is yours alone. A small no-spec task works on its branch in your normal checkout. After a PR is merged, `/sparkle:go cleanup` removes the worktree and branch.
 
 **Do I have to use the step-by-step commands, or can I always just talk to it?**
 `/sparkle:brainstorm` works for anything — it settles the design with you, then Scout splits it into tasks, the same as the manual route does. Use the explicit commands when you want more direct control over any one stage.
@@ -477,7 +503,7 @@ Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/spa
 | **Scout** | The helper that reads the code a request touches, measures it, and splits the work into session-sized tasks for you to approve (see [§2](#2-five-ideas-worth-understanding-before-you-start)). |
 | **`.sparkle/` folder** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
-| **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. |
+| **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. Its title follows your project's own commit style, and a `sparkle:*` label marks it as Sparkle's. |
 | **Quality dimension** | One kind of quality Sparkle can check, such as security or accessibility. Your project picks which ones it is held to in `.sparkle/quality.md`. |
 | **Roadmap** | The running list of planned features, grouped into versions/releases. |
 | **Close** | The final step for a task (`/sparkle:close`): write a summary, mark it complete, and open the Pull Request. With the default settings it never merges. |
