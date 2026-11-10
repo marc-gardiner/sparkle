@@ -17,7 +17,7 @@ task file + changed files ──► scripts/agent-rules-select.sh --inject
                                          │
                        the matching rules' text, pasted into the prompt of
                        the TDD agent (Step 3) and the standards agent (Step 8a),
-                       and of both on /sparkle:task's no-spec path
+                       and of both on the one-pass path of a task that drops spec
 ```
 
 - **Only the TDD agent and the standards agent get rules.** No other agent is handed them.

@@ -63,7 +63,7 @@ Two separate products, each fixing one weakness of AI-assisted software work.
  │        │                     │             │ close                        │
  │        ▼                     │             │        │                     │
  │ nsm-validate  (4 passes)     │◄────────────┤ every build phase, and a     │
- │        │                     │  "is the    │ no-spec task, runs           │
+ │        │                     │  "is the    │ task that drops spec, runs   │
  │        ▼                     │   spec      │ nsm-validate before it       │
  │ PASS / FAIL / ERROR          │   valid?"   │ commits; stops on FAIL/ERROR │
  └──────────────────────────────┘             └──────────────────────────────┘
@@ -297,13 +297,7 @@ A folder appears when something is first written into it, so a new project does 
 
 **Re-running `/sparkle:ignite`** refreshes the Sparkle files after Sparkle itself updates. It also handles the permissions setup, the brownfield exploration, and (opt-in) the Learner Loop: a generated software bill of materials, a hand-kept toolchain list, and a first skill map. The Learner Loop setup has no command of its own. It runs inside the default flow when you opt in.
 
-**Subcommands of `/sparkle:ignite`:**
-
-| Subcommand | Purpose |
-|---|---|
-| `/sparkle:ignite e2e` | One-time interview that fills `.sparkle/e2e-config.md`: base URLs, login strategy, test accounts per role, viewport presets, parallelism cap, screenshot retention |
-| `/sparkle:ignite ux --scaffold` | Writes a template `.sparkle/ux-patterns.md` for the UX-conformance check. Hand-writing it is equally supported |
-| `/sparkle:ignite ux --live-walk <url>` | Scaffold plus a first draft from walking a live app |
+**`/sparkle:ignite` takes no arguments.** The browser-test setup is not part of it: the first time `/sparkle:verify` walks a project, it runs a short interview that fills `.sparkle/e2e-config.md` (base URLs, login strategy, test accounts per role, viewport presets, parallelism cap, screenshot retention), then drafts `.sparkle/ux-patterns.md` from the live app for the UX-conformance check. Hand-writing either file first is equally supported. With nobody to answer (a headless run), verify prints SETUP NEEDED and stops. Both files ride the `chore/sparkle-admin` PR.
 
 ---
 
@@ -313,12 +307,14 @@ Every request goes to **Scout** before anything is built. Scout reads the code t
 
 | The task | Typically | Path |
 |---|---|---|
-| **drops `spec`** | At most 3 files, no open design question | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close` |
-| **keeps `spec`** | Anything else | `/sparkle:spec` → (`/sparkle:design`) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` |
+| **drops `spec`** | At most 3 files, no open design question | `/sparkle:build <slug>` → `/sparkle:verify` → `/sparkle:close` |
+| **keeps `spec`** | Anything else | `/sparkle:spec <slug>` (design options inside it, if a decision is open) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` |
 
-An open design question becomes its own task, ahead of the tasks that need its answer.
+The steps are `spec`, `build`, `verify` and `close`, plus build's quality steps (`tests-first`, `verifier`, `standards`, `adversarial`). An open design question becomes its own task, ahead of the tasks that need its answer. It keeps only `spec` and `close` ("a decision, no code"), and its close-out still unblocks the tasks waiting on it.
 
-**A no-spec task does not call `/sparkle:build`.** `/sparkle:task` runs a *no-spec path*: the quality steps its task keeps (a test-writing agent and one run of the affected tests, then the verifier, the standards agent and the adversarial verifier), then one commit that `scripts/commit-guard.sh` checks. Pass `--full` and it hands off to the full build pipeline instead. `/sparkle:verify` and `/sparkle:close` are required: verify runs the finished work the way a user would and writes a short capture of how the task went, and close needs that capture, because its close-out document is what unblocks the next task. `/sparkle:reflect` is an optional deeper look.
+**Success criteria.** A feature spec lists its success criteria in the feature file's `success_criteria:` (`SC-1`, `SC-2`, ...), and each task names the ones it `covers`. Scout's graph check (rules G1 to G17) fails when a criterion has no task, or a task names one that does not exist. A feature with no `success_criteria:` has nothing to cover, and its tasks carry `covers: []`.
+
+**A task that drops `spec` has no phases.** `/sparkle:build` runs its quality steps in one pass: the steps its task keeps (a test-writing agent and one run of the affected tests, then the verifier, the standards agent and the adversarial verifier), then one commit that `scripts/commit-guard.sh` checks. It writes one Trust Ledger block with no phase number. `/sparkle:verify` and `/sparkle:close` are required: verify runs the finished work the way a user would and writes a short capture of how the task went, and close needs that capture, because its close-out document is what unblocks the next task. `/sparkle:reflect` is an optional deeper look.
 
 **A task that turns out bigger than Scout said** is stopped, not quietly grown. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`.
 
@@ -329,7 +325,7 @@ Sparkle keeps no record of where a half-finished task stopped. What you track is
 | State | How git says so |
 |---|---|
 | **done** | The task's close-out, `.sparkle/completed/<slug>-closeout.md`, is on the metadata branch. The row also shows the model and tokens used |
-| **in progress** | A `task/<slug>` or `feature/<slug>` branch exists. The row names the branch, who owns it, and the step it is at |
+| **in progress** | A `feature/<slug>` branch exists. The row names the branch, who owns it, and the step it is at |
 | **ready** | Not started, and every task it waits on is done |
 | **blocked** | Not started, and a task it waits on is not done |
 
@@ -361,27 +357,27 @@ Works out where your work stands and what to run next. If unsure, type this.
 
 `go` is a query. It reports where work is without moving it, and records nothing. When it dispatches to a mutating command, that command runs its own full opening checks. Guidance comes from the plan view (`scripts/scout-ready.sh`), not a hand-kept routing table.
 
-### `/sparkle:task` — small fixes (tasks that drop spec)
+### `/sparkle:build "<request>"` — small fixes, straight through
 
 ```
-/sparkle:task Fix the typo in the welcome email subject line
-/sparkle:task <description> [--slug <slug>] [--full]
-/sparkle:task <slug> --ci-repair
+/sparkle:build "Fix the typo in the welcome email subject line"
+/sparkle:build "<request>" [--slug <slug>]
+/sparkle:build <slug> --ci-repair
 ```
 
-Scout sizes the request. If it is one small task, it is saved without a question and you see its steps; Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`task/fix-typo-welcome-email-subject`), and a task file. Then, in one pass: a test proving the correct behaviour, the fix, a run of the affected tests, and the verifier, standards and adversarial checks (Scout may have dropped any of these, with a reason you approve). It commits, the commit check confirms each kept check's agent ran, and it suggests `/sparkle:verify`. If the work is bigger, Scout splits it into several tasks for you to approve. `--full` runs the full build pipeline. `--ci-repair` takes a task whose open pull request has a failing check and repairs it: the failing log goes through the same root-cause-first loop, with three attempts per pull request, counted in git (`context/ci-repair.md`).
+Scout sizes the request. If it is one small task that needs no approval, it is saved without a question, you see its steps, and the build carries on at once. Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`feature/fix-typo-welcome-email-subject`) with its worktree, and a task file. Then, in one pass: a test proving the correct behaviour, the fix, a run of the affected tests, and the verifier, standards and adversarial checks (Scout may have dropped any of these, with a reason you approve). It commits, the commit check confirms each kept check's agent ran, and it suggests `/sparkle:verify`. If the work is bigger, or the graph needs your approval, Scout's tasks are saved and shown, and Sparkle names the next command (`/sparkle:spec <slug>` for a task that keeps spec). `--ci-repair` takes a task whose open pull request has a failing check and repairs it: the failing log goes through the same root-cause-first loop, with three attempts per pull request, counted in git (`context/ci-repair.md`).
 
-If the project opted in to the Story Complete gate, the verifier runs it on this path. If Scout dropped the verifier, `/sparkle:task` is told to run `spec-gate.sh` itself before committing. Acting on the result is an instruction, not enforced (sections 14 and 17).
+If the project opted in to the Story Complete gate, the verifier runs it on this path. If Scout dropped the verifier, the build is told to run `spec-gate.sh` itself before committing. Acting on the result is an instruction, not enforced (sections 14 and 17).
 
-### `/sparkle:brainstorm` — talk an idea into a plan
+### `/sparkle:spec <idea>` — talk an idea into a plan
 
 ```
-/sparkle:brainstorm I want users to reset their password by email   [--offline]
+/sparkle:spec I want users to reset their password by email   [--offline]
 ```
 
-A one-question-at-a-time conversation. It loads what Sparkle already knows (product, standards, technology, rules including learned ones, the roadmap, the C4 glossary, earlier tasks) and grounds each question in it. It proposes approaches with trade-offs and walks the design section by section. **Nothing is written until you approve the whole design.** Scout then splits the design into tasks.
+Free text gets a one-question-at-a-time conversation (if it is unclear whether you want to build something or settle a question, it asks that first, as one multiple-choice question). It loads what Sparkle already knows (product, standards, technology, rules including learned ones, the roadmap, the C4 glossary, earlier tasks) and grounds each question in it. It proposes approaches with trade-offs and walks the design section by section. **Nothing is written until you approve the whole design.** Scout then splits the design into tasks.
 
-On approval it writes the design document, `.sparkle/design/<feat-slug>-design.md`, and Scout's task graph in `.sparkle/roadmap/<feat-slug>.md`. Both are committed together through the rolling `chore/sparkle-admin` PR; no feature branch or feature PR is opened. It ends by naming the next task: `/sparkle:task <slug>` if that task drops spec, `/sparkle:spec <slug>` if it keeps it. `/sparkle:spec` hands the design document to the **Spec Writer Agent**, so what you agreed in the conversation is not argued again when each task is specified.
+On approval it writes the feature spec, `.sparkle/design/<feat-slug>-design.md` (purpose, success criteria, approaches, design), and Scout's task graph, with the success criteria, in `.sparkle/roadmap/<feat-slug>.md`. Both are committed together through the rolling `chore/sparkle-admin` PR; no feature branch or feature PR is opened. It ends by naming the next task: `/sparkle:build <slug>` if that task drops spec, `/sparkle:spec <slug>` if it keeps it. The task spec hands the design document to the **Spec Writer Agent**, so what you agreed in the conversation is not argued again when each task is specified.
 
 ### `/sparkle:roadmap` — what you plan to build
 
@@ -399,13 +395,14 @@ On approval it writes the design document, `.sparkle/design/<feat-slug>-design.m
 
 Flags: `--slug`, `--priority high|medium|low`, `--yes`, `--offline`. Changes land as a commit on the long-lived `chore/sparkle-admin` branch and reach the metadata branch through one rolling admin PR.
 
-### `/sparkle:research` — settle a question with evidence
+### `/sparkle:spec --topic` and `--mode` — settle a question with evidence
 
 ```
-/sparkle:research <work-slug | topic-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
+/sparkle:spec <topic-slug> --topic [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
+/sparkle:spec <task-slug> --mode architecture     # research the task first, then spec it
 ```
 
-For genuinely uncertain, higher-stakes choices *before* committing. It is for choosing between approaches, not for recording a choice already made (use `/sparkle:design` for that).
+For genuinely uncertain, higher-stakes choices *before* committing. It is for choosing between approaches, not for recording a choice already made (a decision already made is recorded by the design options stage of `/sparkle:spec`, below).
 
 ```
  frame the question ─► fan out only the lanes that apply ─► grade each source A/B/C/D
@@ -421,12 +418,12 @@ For genuinely uncertain, higher-stakes choices *before* committing. It is for ch
                          options analysis (+ optional planning handoff)
 ```
 
-Output: `.sparkle/research/<work-slug>-<artifact>-options-analysis.md`, and a `-handoff.md` if you choose to pass it to `/sparkle:spec`.
+Output: `.sparkle/research/<work-slug>-<artifact>-options-analysis.md`, and a `-handoff.md` if you choose to pass it on to the task spec. The stage lives in `context/spec/research.md`.
 
-### `/sparkle:spec` — break a task into phases (tasks that keep spec)
+### `/sparkle:spec <task-slug>` — break a task into phases (tasks that keep spec)
 
 ```
-/sparkle:spec <task-slug> [--offline]
+/sparkle:spec <task-slug> [--mode <mode>] [--offline]
 ```
 
 Give it a task slug from Scout's graph; given a feature slug, it stops and names that feature's next ready task. The Spec Writer Agent reads your product and codebase and drafts a specification: how the feature is invoked, what success looks like, acceptance criteria, and scope boundaries. **Each field gets a confidence rating (HIGH / MEDIUM / LOW).** Low confidence flags exactly what needs a design decision. You approve, change, or flag it. Then Sparkle writes the implementation plan (its phases).
@@ -435,13 +432,9 @@ Give it a task slug from Scout's graph; given a feature slug, it stops and names
 
 The plan is held to the **canonical taxonomy** (a fixed vocabulary for acceptance-criteria prefixes, work-item types, and section headers). A script, `taxonomy-lint.sh`, checks it (rules T-001 to T-010) and gates both spec and build.
 
-### `/sparkle:design` — settle a design decision (design tasks)
+### Design options — settle a design decision (inside `/sparkle:spec`)
 
-```
-/sparkle:design <slug> [--offline]
-```
-
-Runs focused design agents, each in its own context: **Architecture**, **User Journey**, **UI/UX**, and **Algorithm**. It explores two to four options and records which you chose and why, in `.sparkle/design/<slug>-…md`. You approve before any code. Build refuses to start if a required design phase is not complete.
+There is no design command. When a task's file lists an open design decision (or Scout split out a decision-only task), `/sparkle:spec <slug>` runs the design stage (`context/spec/design-options.md`) before it writes the phases. It runs focused design agents, each in its own context: **Architecture**, **User Journey**, **UI/UX**, and **Algorithm**. It explores two to four options and records which you chose and why, in `.sparkle/design/<slug>-...md`. You approve before any code. Build refuses to start if a required design phase is not complete.
 
 ### `/sparkle:build` — one phase, tests first
 
@@ -449,9 +442,9 @@ Runs focused design agents, each in its own context: **Architecture**, **User Jo
 /sparkle:build <slug> [--offline] [--fresh]
 ```
 
-Builds **exactly one phase**, then stops for your approval. Run it again for the next phase until every phase is built. `--offline` skips the fetch and shows a "cached refs only" warning. `--fresh` forces a fetch. Section 7 covers the whole pipeline.
+For a task that keeps `spec`, builds **exactly one phase**, then stops for your approval. Run it again for the next phase until every phase is built. (A task that drops `spec` runs in one pass, above.) `--offline` skips the fetch and shows a "cached refs only" warning. `--fresh` forces a fetch. Section 7 covers the whole pipeline.
 
-One phase at a time is the only mode.
+One phase at a time is the only mode for a task with phases. Each phase runs the affected tests; the full test suite runs once, at `/sparkle:verify`, or in the last phase when the task drops verify.
 
 ### `/sparkle:verify` — run it the way a user would
 
@@ -460,9 +453,11 @@ One phase at a time is the only mode.
         [--sections csv] [--skip-ux-check]
 ```
 
-One job: does the finished work hold up for a real user? It is a required stage of every task. A web app gets a browser walk through its documented journey. A project with no journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`, or one verify finds in `package.json`, `pyproject.toml`, a `Makefile` or the main file), with the task's user-visible acceptance criteria checked against what comes back. Either way it writes a report, `.sparkle/e2e/e2e-<slug>.md`, and then a short **capture** of how the task went (below). The lint, type, build and test checks run inside `/sparkle:build`, and the taxonomy lint runs at the end of `/sparkle:spec` (or by hand with `bash scripts/taxonomy-lint.sh <task-file>`). A leading `e2e` word (`/sparkle:verify e2e <slug>`) is ignored, with a one-line notice.
+One job: does the finished work hold up for a real user? It is a required stage of every task. A web app gets a browser walk through its documented journey. A project with no journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`, or one verify finds in `package.json`, `pyproject.toml`, a `Makefile` or the main file), with the task's user-visible acceptance criteria checked against what comes back. It first runs the full test suite once. Either way it writes a report, `.sparkle/e2e/e2e-<slug>.md`, and then a short **capture** of how the task went (below). The lint, type, build and test checks run inside `/sparkle:build`, and the taxonomy lint runs at the end of `/sparkle:spec` (or by hand with `bash scripts/taxonomy-lint.sh <task-file>`). A leading `e2e` word (`/sparkle:verify e2e <slug>`) is ignored, with a one-line notice.
 
 Scout can drop verify for a task (a docs-only change, say) by listing `verify: <reason>` in the task's `dropped` in the graph. Dropping it is something only a human approves: the gate prints `approval  required` and the reason is shown in its own marked row. Close accepts that approved drop in place of a passing report; a `**Verify dropped**` line in the task file no longer counts.
+
+**Checks that need the running app.** Latency has the cadence `verify`: build writes its evidence line `pending`, and verify fills it in (`scripts/latency-apdex.sh --verify` for an API, Core Web Vitals through `scripts/web-vitals.sh` for a UI, then `scripts/quality-evidence.sh --verify`). A line still pending when the task closes reads "not covered".
 
 **The capture.** When a run ends without a FAIL, verify writes `.sparkle/reflection/<slug>-capture.md`: numbers copied from records that already exist (Trust Ledger, fix-loop logs, token usage), the lessons and technical debt those records support, and a 1 to 5 rating you give once. A run that FAILs writes none.
 
@@ -483,7 +478,7 @@ Each walker injects axe-core for accessibility findings and captures screenshots
 | **Major** | UX violations, axe serious or moderate | Does not gate a PASS |
 | **Minor** | Polish, axe minor | Informational |
 
-Every finding must carry evidence (screenshot, console, network, DOM, or axe violation). On a PASS, an **E2E spec writer** also produces a framework-agnostic E2E test spec for the next build to implement. Outputs: `.sparkle/e2e/e2e-<slug>.md`, `.sparkle/e2e/spec-<slug>-e2e.md`, and `.sparkle/e2e/artifacts/<run-id>/`. Run `/sparkle:ignite e2e` once first.
+Every finding must carry evidence (screenshot, console, network, DOM, or axe violation). On a PASS, an **E2E spec writer** also produces a framework-agnostic E2E test spec for the next build to implement. Outputs: `.sparkle/e2e/e2e-<slug>.md`, `.sparkle/e2e/spec-<slug>-e2e.md`, and `.sparkle/e2e/artifacts/<run-id>/`. The first walk in a project also runs the E2E setup interview and drafts `.sparkle/ux-patterns.md` (see section 4).
 
 ### `/sparkle:reflect` — an optional deeper look back
 
@@ -548,14 +543,14 @@ It covers the config file, `.gitignore`, CODEOWNERS, the PR command-line tool, o
 ### The typical path
 
 ```
-no-spec task    /sparkle:task <slug> ─► /sparkle:verify ─► /sparkle:close
+drops spec     /sparkle:build <slug> (one pass) ─► /sparkle:verify ─► /sparkle:close
 
-spec task    /sparkle:task "<request>" (Scout splits it, you approve)
-                ─► /sparkle:spec ─► (/sparkle:design if a decision is open)
+keeps spec     /sparkle:build "<request>" (Scout splits it, you approve)
+                ─► /sparkle:spec <slug> (design options inside it if a decision is open)
                 ─► /sparkle:build (repeat per phase) ─► /sparkle:verify
                 ─► /sparkle:close          (/sparkle:reflect is an optional extra before close)
 
-Any request  /sparkle:brainstorm ─► (it figures out the path)
+Any idea     /sparkle:spec <idea> ─► (it figures out the path)
 ```
 
 ---
@@ -569,8 +564,8 @@ Any request  /sparkle:brainstorm ─► (it figures out the path)
 The build refuses to start unless:
 
 1. **Taxonomy is clean.** `taxonomy-lint.sh` exits clean. Warnings do not block. An unreadable allow-list blocks like an error.
-2. **The task has a plan.** The Implementation Roadmap has at least one real phase.
-3. **Design is done.** Every design decision the task file lists as required is complete (`/sparkle:design`).
+2. **The task has a plan.** The Implementation Roadmap has at least one real phase. (A task that drops `spec` has no Implementation Roadmap and is built in one pass, not through this gate.)
+3. **Design is done.** Every design decision the task file lists as required is complete (the design options stage of `/sparkle:spec`).
 4. **A universe exists, if the project opted in** (Story Complete; section 14).
 5. **Every phase already built is approved.** `scripts/phase-approval-check.sh` finds a Trust Ledger block and an approved gate for each ticked phase.
 
@@ -585,7 +580,8 @@ It also fails fast when a path the plugin's own files point at is missing.
  │                     in one context. RED gates GREEN                       │
  │ 7   VERIFY          7.0 one run of the affected tests; a failure goes     │
  │                     back to the TDD agent: root cause, then fix.          │
- │                     Then the verifier: full test suite + build + lint,    │
+ │                     Then the verifier: build + lint (the full suite is    │
+ │                     run once, at /sparkle:verify),                        │
  │                     + the Story Complete spec check if configured (7.4).  │
  │                     One fix budget of 2 for the whole step                │
  │ 8a  STANDARDS AGENT your rules + the lenses pasted into its prompt, one   │
@@ -604,12 +600,12 @@ It also fails fast when a path the plugin's own files point at is missing.
 
 | Stage | What it really does |
 |---|---|
-| **TDD agent** | Tests are written first and must fail. Then the minimum code makes them pass. Only affected tests run, not the whole suite |
+| **TDD agent** | Tests are written first and must fail. Then the minimum code makes them pass. Only affected tests run, not the whole suite (that runs once, at `/sparkle:verify`) |
 | **Affected tests** | One run of the tests the change can affect, right after the TDD agent. A failure goes back to the TDD agent's fix loop, inside Step 7's ceiling of 2 fixes |
-| **Integration verify** | The only step that runs the **whole** suite. Returns a structured verdict and makes no gate decision. The build session decides. It also lists any command your GitHub workflows run that it did not (`ci-parity.sh`), as a report that never stops the build |
+| **Integration verify** | Runs build and lint, plus the checks whose cadence is the phase, and runs the **whole** suite only in the last phase of a task that drops `verify`. Returns a structured verdict and makes no gate decision. The build session decides. It also lists any command your GitHub workflows run that it did not (`ci-parity.sh`), as a report that never stops the build |
 | **Standards agent** | Read-only (it cannot edit). Checks the diff against `agent-rules/` and each **lens** the session pastes into its prompt: one per quality dimension that applies (security, architecture, error handling, naming and the rest), chosen by `quality-lenses.sh` from your `quality.md`. It reports one result per lens. The commit is refused if a lens was not sent |
 | **Adversarial verifier** | **Mutation testing**: it makes small deliberate breaks in the changed code and checks that a test notices. It also writes edge-case tests and must prove each one catches a break. When a script (`adversarial-techniques.sh`) says the diff calls for it, it also injects faults into error handling, breaks the contract at a service boundary, or pins the old behaviour (characterization). A real defect blocks. A mutant that survives is logged, not hidden |
-| **Record** | The session writes the phase's Trust Ledger block, and `quality-evidence.sh` adds one line per quality dimension: what checked it, what it measured, the threshold, the result (or why it was skipped or not covered) |
+| **Record** | The session writes the phase's Trust Ledger block, and `quality-evidence.sh` adds one line per quality dimension: what checked it, what it measured, the threshold, the result (or why it was skipped or not covered). A dimension whose cadence is `verify` is written `pending` and filled at `/sparkle:verify`; one that runs nightly, weekly or at release reads `skipped — runs <cadence>, not per phase` |
 | **Commit** | A script (`commit-guard.sh`) catches anything written to the wrong tree or reported but missing from the commit, and checks each kept agent ran and the standards agent got every lens. A self-healing ladder re-dispatches the responsible agent, and only then asks you |
 
 ### The Iron Law of debugging
@@ -623,7 +619,7 @@ It also fails fast when a path the plugin's own files point at is missing.
 
 Only when that observation fails to disprove the cause does a fix begin, and the fix must be the one the cause predicts. A hypothesis is eliminated by an observation, never by a failed patch. Debug lines carry a `[DEBUG-xxxx]` tag so they can all be removed before commit, and captured artifacts are redacted of secrets.
 
-It forbids symptom fixes (changing code until the message disappears), guesswork, and fixing before evidence. A script (`investigation-guard.sh`, rules I1–I9; I9 is the cap of 2 fixes per loop) checks the iteration logs and gates Steps 7, 8a and 8b, and `/sparkle:task`'s no-spec path. It does **not** apply to building something not built yet, nor to a failure whose cause arrives with it (a linter names the rule and line).
+It forbids symptom fixes (changing code until the message disappears), guesswork, and fixing before evidence. A script (`investigation-guard.sh`, rules I1–I9; I9 is the cap of 2 fixes per loop) checks the iteration logs and gates Steps 7, 8a and 8b, and the one-pass path of a task that drops `spec`. It does **not** apply to building something not built yet, nor to a failure whose cause arrives with it (a linter names the rule and line).
 
 ### The human gate
 
@@ -676,7 +672,7 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 
 | Kind of work | Where it goes |
 |---|---|
-| Feature or task work | `feature/<slug>` or `task/<slug>`, in its own worktree |
+| Feature or task work | `feature/<slug>`, in its own worktree |
 | Admin operations (roadmap edits and similar) | The rolling `chore/sparkle-admin` branch and its one rolling PR |
 | Finished, completed state | The **metadata branch** (`metadata_branch`) |
 
@@ -839,7 +835,7 @@ pr_target: dev
 A person can point their own worktrees elsewhere with one path in the git-ignored `.sparkle/.local/worktree_root`; `scripts/worktree-root.sh` is the one place that resolves it.
 
 ### `## E2E`
-Project-wide defaults for the browser walk in `/sparkle:verify`. All optional. The section is added by `/sparkle:ignite e2e`; until then `/sparkle:verify` uses built-in defaults.
+Project-wide defaults for the browser walk in `/sparkle:verify`. All optional. The section is added by `/sparkle:verify`'s first-run setup; until then `/sparkle:verify` uses built-in defaults, or stops with SETUP NEEDED when nobody can be asked.
 
 | Key | Values | Default meaning |
 |---|---|---|
@@ -896,9 +892,9 @@ If your project keeps its spec as a Story Complete universe, Sparkle can refuse 
                                                         ▼
                             standards ─► adversarial ─► commit ─► human gate
                                                         │
- /sparkle:task (no-spec path) ── the verifier runs the same check; the commit check
+ /sparkle:build (task drops spec) ── the verifier runs the same check; the commit check
                               confirms the verifier ran (not what it decided).
-                              Verifier dropped: /sparkle:task is told to run it itself
+                              Verifier dropped: the build is told to run it itself
 ```
 
 ### Set it up
@@ -1002,10 +998,10 @@ If it says a precondition is unsatisfiable, a scene is missing upstream (for exa
 ### Step 2 — spec and build (Sparkle)
 
 ```
-/sparkle:brainstorm Password reset by email, matching universe/acme
+/sparkle:spec Password reset by email, matching universe/acme
 ```
 
-Approve the design. Sparkle writes the design doc, and Scout splits the work into tasks in the feature's roadmap file; both go through the rolling `chore/sparkle-admin` PR. Say Scout proposes one task, `reset-by-email`, that keeps spec. Brainstorm ends by naming the next command (`Next likely: /sparkle:spec reset-by-email` for a task that keeps spec):
+Approve the design. Sparkle writes the design doc, and Scout splits the work into tasks in the feature's roadmap file; both go through the rolling `chore/sparkle-admin` PR. Say Scout proposes one task, `reset-by-email`, that keeps spec. The feature spec ends by naming the next command (`Next likely: /sparkle:spec reset-by-email` for a task that keeps spec):
 
 ```
 /sparkle:spec reset-by-email         # acceptance criteria, tests and phases; you approve
@@ -1027,7 +1023,7 @@ Run `/sparkle:build reset-by-email` again for each remaining phase.
 ### Step 3 — verify, close
 
 ```
-/sparkle:verify reset-by-email        # drive a real browser through it (after /sparkle:ignite e2e), then write the capture
+/sparkle:verify reset-by-email        # drive a real browser through it (the first walk asks the E2E setup questions), then write the capture
 /sparkle:close reset-by-email         # close-out docs, lessons become learned rules, PR with the trust package
 ```
 
@@ -1074,7 +1070,7 @@ For anything else in the validator's output, see the checks in [docs/BUSINESS-RU
 | A task is bigger than Scout said | Sparkle stops rather than growing it. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>` |
 | `PHASE GATE FAILED: taxonomy violations` | Run `bash scripts/taxonomy-lint.sh <task-file>` for the report, fix the ERRORs (warnings do not block) |
 | `PHASE GATE FAILED: no implementation plan` | Run `/sparkle:spec <slug>` first |
-| `PHASE GATE FAILED: required design decisions not complete` | Run `/sparkle:design <slug>`  |
+| `PHASE GATE FAILED: required design decisions not complete` | Run `/sparkle:spec <slug>` (its design options stage)  |
 | `PHASE GATE FAILED: … Story Complete universe that cannot be validated` | The project set `universe_path`. Fix what the message names (path, empty universe, or install `nsm-validate`), or clear the key |
 | Build stopped with `spec: FAIL` | The spec has a problem. Run `nsm-validate --path <universe_path>` and fix it |
 | Build stopped with `spec: ERROR` | The setup is wrong. Install the tool or fix the path |
@@ -1084,14 +1080,14 @@ For anything else in the validator's output, see the checks in [docs/BUSINESS-RU
 | `/sparkle:reflect` has no session data | Session logs are off by default. Set `SPARKLE_SESSION_LOGS=1` before the work you want reflected on |
 | Something feels off with branches or PRs | `/sparkle:doctor`. Add `--normalize` to fix structural drift via a PR |
 | Leftover folders and branches | `/sparkle:go cleanup` |
-| E2E run fails to start | Run `/sparkle:ignite e2e` once to record URLs, logins, and test accounts |
-| A test run is very slow on Windows | The full suite is slow there. Use the filter argument: `bash tests/run.sh <name>` |
+| E2E run fails to start | Run `/sparkle:verify` and answer its setup questions once to record URLs, logins, and test accounts (headless runs print SETUP NEEDED) |
+| A test run is very slow on Windows | The full suite is slow there (verify runs it once per task). Use the filter argument: `bash tests/run.sh <name>` |
 
 ### FAQ
 
 **Can I run several tasks at once?** Yes. Each task has its own branch and worktree. `/sparkle:go status` shows all of them.
 
-**Do I have to use the step-by-step commands?** Mostly, yes. `/sparkle:brainstorm` or `/sparkle:task` turns a request into a task graph, and `/sparkle:go` tells you which command each task needs next.
+**Do I have to use the step-by-step commands?** Mostly, yes. `/sparkle:spec <idea>` or `/sparkle:build "<request>"` turns a request into a task graph, and `/sparkle:go` tells you which command each task needs next.
 
 **Does Sparkle need Story Complete?** No. Leave `universe_path` empty and it is never used.
 
@@ -1111,7 +1107,7 @@ For anything else in the validator's output, see the checks in [docs/BUSINESS-RU
 |---|---|
 | Sparkle and Story Complete | The opt-in validity gate (ROADMAP.md Phase 18a) is built: `spec-gate.sh`, the verifier's `spec:` line, the build entry check, and ignite's offer. It proves the universe is present and valid. It does **not** prove tests cover it |
 | Test coverage against the spec | Story Complete has the Continuity tools. They are **not wired into Sparkle** (Phase 18b is open) |
-| No-spec path check | On `/sparkle:task`, the verifier runs the spec gate, or the command is *told* to run it when the verifier was dropped. Nothing enforces acting on the result |
+| One-pass check (task drops spec) | In `/sparkle:build`, the verifier runs the spec gate, or the command is *told* to run it when the verifier was dropped. Nothing enforces acting on the result |
 | Warn handling in the gate | The gate is binary. A spec WARN passes as "PASS with warnings". A distinct WARN state is planned (Phase 77) |
 | First real run | Sparkle has not yet run end to end on a real project. The first run is planned on Story Complete itself, with the gate on (Phase 15) |
 | Platform | Claude Code only |
@@ -1151,7 +1147,7 @@ The reasoning for how the two relate, and what is built against what is open, is
 | **Continuity** | Story Complete: checking tests against the spec (it has other arms; see its docs). Not wired into Sparkle yet |
 | **Known Failures** | A list in `standards.md` of tests that already fail on the target branch. The verifier reports them without failing the phase |
 | **Contradicts** | A connection saying two nodes' outcomes cannot both be true. Blocks both until resolved |
-| **Design** | Sparkle: the step that explores an open question and records which option was chosen, and why (`/sparkle:design`, written to `.sparkle/design/`) |
+| **Design** | Sparkle: the step that explores an open question and records which option was chosen, and why (the design options stage of `/sparkle:spec`, written to `.sparkle/design/`) |
 | **eval_result** | Story Complete: an immutable record of one scene evaluation run |
 | **E2E** | End-to-end testing: a real browser driven through a user journey |
 | **Gate script** | A script that answers a question with an exit code, with no override |
@@ -1218,21 +1214,19 @@ nsm-context export --universe NAME      # what's already true; what's unfinished
 |---|---|
 | Not sure what's next | `/sparkle:go` |
 | Set up a project | `/sparkle:ignite` |
-| Fix a small thing | `/sparkle:task <description>` |
-| Talk an idea into a plan | `/sparkle:brainstorm <idea>` |
+| Fix a small thing | `/sparkle:build "<description>"` |
+| Talk an idea into a plan | `/sparkle:spec <idea>` |
 | Manage features and releases | `/sparkle:roadmap …` |
-| Settle an uncertain choice with evidence | `/sparkle:research <slug>` |
-| Plan phases | `/sparkle:spec <slug>` |
-| Record a design decision | `/sparkle:design <slug>` |
-| Build one phase | `/sparkle:build <slug>` |
+| Settle an uncertain choice with evidence | `/sparkle:spec <topic-slug> --topic` or `/sparkle:spec <slug> --mode <mode>` |
+| Plan phases, or record a design decision | `/sparkle:spec <slug>` |
+| Build one phase (or a whole small task) | `/sparkle:build <slug>` |
 | Test as a real user (required) | `/sparkle:verify <slug>` |
 | Look back more deeply (optional) | `/sparkle:reflect <slug>` |
 | Close out and open the PR | `/sparkle:close <slug>` |
 | Map a big codebase | `/sparkle:c4` |
 | Refresh the rules index | `/sparkle:rules-index` |
 | Check health | `/sparkle:doctor [--normalize]` |
-| Set up browser testing | `/sparkle:ignite e2e` |
-| Set up UX patterns | `/sparkle:ignite ux --scaffold` |
+| Set up browser testing and UX patterns | `/sparkle:verify` (it asks the first time) |
 | See team status / clean up | `/sparkle:go status` / `/sparkle:go cleanup` |
 
 ### Both together
