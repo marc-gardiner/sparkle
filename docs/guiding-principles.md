@@ -2,7 +2,7 @@
 
 **Status**: Active — read before non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit or analysis pass over the plugin itself
 **Scope**: Six lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — five ask "is this built the way a harness at this scale should be built," and the sixth asks "does running it make the next run better."
-**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phases 11, 15 and 27 for Lens 1, Phases 33-34 for Lens 3, Phase 1b for Lens 4, Phase 22 and Phase 55 for Lens 6; the Lens 2 phases (2-3) and Phase 26 (Lenses 1 and 5) are done). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change: a new lens is added when a new class of debt is found, but an existing lens is not rewritten when its findings land.
+**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phases 11, 15 and 27 for Lens 1, Phase 34 for Lens 3, Phase 1b for Lens 4, Phase 22 and Phase 55 for Lens 6; the Lens 2 phases (2-3) and Phase 26 (Lenses 1 and 5) are done). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change: a new lens is added when a new class of debt is found, but an existing lens is not rewritten when its findings land.
 
 ---
 
@@ -46,7 +46,7 @@ Three independent ways a harness keeps a model from holding more than it needs t
 
 **Why**: A documented convention nobody references creates false confidence that a cost is controlled when it isn't. Self-duplication inside one file is pure waste — the same tokens paid twice on every load with no added information. Restating a behavioral fact across files is worse than waste: each copy is a place the fact can go stale independently, and a stale copy reads as authoritative until someone happens to check it against the code. The 2026-08-08 removal of the commit-guard's test-presence check left the old claim — "the guard enforces the TDD invariant" — standing, unchanged, in eight separate files, including one agent's own operating instructions contradicting itself within the same file, because each had restated the claim concretely instead of pointing at the one doc that was actually true. Concreteness is still worth having — a vague doc is useless — but it belongs in one place per fact, with everything else a pointer. A tracked count is a fact like any other, and it can contradict the rule it sits next to: `build-documentation-agent.md` once reported "Added N comments" as a completion signal while its own principles forbade over-documenting, so the metric argued for the behavior the file existed to prevent.
 
-**How to check it holds**: For any documented convention (a terseness rule, a batching rule), grep for how many of its named targets actually reference it. For any file over ~500 lines, check whether a template, example, or instruction appears more than once. Check agent Return Contracts for fixed-shape sections that print "N/A" instead of being omitted — that's the same defect in a different shape. For any concrete claim about what a script, check, or mandate does, grep for that claim's key term (a check's letter or name, a flag, an invariant) across the rest of the repo — each hit beyond the canonical source is a place the next refactor has to remember to touch, and won't. For any completion signal or tracked count an agent reports, check it against that same agent's stated principles — a number that goes up when the agent does the thing it's told not to do is not a neutral metric. And a cut made by inspection needs a durable check behind it or it regresses on the next PR that doesn't know the reasoning: `/sparkle:doctor`'s C13 turned one file's one-time trim into an enforced ceiling rather than a fact that only lived in a changelog entry — a reduction with no equivalent gate is one edit away from coming back unnoticed.
+**How to check it holds**: For any documented convention (a terseness rule, a batching rule), grep for how many of its named targets actually reference it. For any file over ~500 lines, check whether a template, example, or instruction appears more than once. Check agent Return Contracts for fixed-shape sections that print "N/A" instead of being omitted — that's the same defect in a different shape. For any concrete claim about what a script, check, or mandate does, grep for that claim's key term (a check's letter or name, a flag, an invariant) across the rest of the repo — each hit beyond the canonical source is a place the next refactor has to remember to touch, and won't. For any completion signal or tracked count an agent reports, check it against that same agent's stated principles — a number that goes up when the agent does the thing it's told not to do is not a neutral metric. And a cut made by inspection needs a durable check behind it or it regresses on the next PR that doesn't know the reasoning: `/sparkle:doctor`'s C13 turns a trim of a project's `CLAUDE.md` into an enforced ceiling (over 280 lines goes YELLOW) rather than a fact that only lives in a changelog entry — a reduction with no equivalent gate is one edit away from coming back unnoticed.
 
 New prose — a code comment, an agent instruction, a skill's markdown — states only what a competent reader (human, for a comment; a capable model, for an instruction) wouldn't already infer from the surrounding code or context. Restating either is not neutral: it's a tax paid on every future read.
 
@@ -62,7 +62,7 @@ New prose — a code comment, an agent instruction, a skill's markdown — state
 
 **Principle**: A subagent exists because it removes more parent turns than it adds, not because a file or a step is long. New decomposition is justified by that measurement, not by inspection. The same discipline applies to any change that trades capability for tokens, not only a new subagent — a higher or lower effort level, a categorical rule rewritten as judgment, a model moved to a cheaper tier. All of these are bets against quality, and a bet needs a baseline to be checked against.
 
-**Why**: Decomposition and tiering are opposite economics — multi-agent systems use about 15× the tokens of a chat, against about 4× for a single agent ([Anthropic, *How we built our multi-agent research system*](https://www.anthropic.com/engineering/multi-agent-research-system)), and the extra spend is wasted when the work isn't independent enough to summarize cheaply on return. Isolating the wrong thing is a net loss dressed up as good architecture. The same failure shows up without any new agent involved: `/sparkle:auto-build` shipped a fourth orchestration tier on an argument by analogy from a single measured result, labelled "projected, not yet benchmarked" in its own roadmap entry, and was later removed having never been measured at all. A trade that ships before its baseline exists is not provably a win by the time anyone finds out it wasn't.
+**Why**: Decomposition and tiering are opposite economics — multi-agent systems use about 15× the tokens of a chat, against about 4× for an agent ([Anthropic, *How we built our multi-agent research system*](https://www.anthropic.com/engineering/multi-agent-research-system)), and the extra spend is wasted when the work isn't independent enough to summarize cheaply on return. Isolating the wrong thing is a net loss dressed up as good architecture. The same failure shows up without any new agent involved: `/sparkle:auto-build` shipped a fourth orchestration tier on an argument by analogy from a single measured result, labelled "projected, not yet benchmarked" in its own roadmap entry, and was later removed having never been measured at all. A trade that ships before its baseline exists is not provably a win by the time anyone finds out it wasn't.
 
 **How to check it holds**: Compare a command with no subagent dispatches against already-isolated work of the same shape elsewhere in the plugin — mechanical, multi-step, well-defined work is the right candidate; a single long judgment call is not. Any proposal for a new agent should name the turns-removed measurement it rests on, or be recorded as a candidate pending that measurement rather than built. The same question applies before shipping any other capability trade: what is this being checked against, and does that baseline exist yet? If the answer is "it doesn't yet," the trade waits, the same way a new agent would.
 
@@ -134,7 +134,7 @@ Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate
 
 **Principle**: A string that names something about the vendor or host — a model tier (`"sonnet"`, `"opus"`, `"haiku"`), a plugin-root path variable (`${CLAUDE_PLUGIN_ROOT}`), a hook event name — has exactly one canonical mapping the rest of the plugin reads, the same discipline Lens 1's "Reduce" principle already requires for behavioral facts, applied here specifically to vendor-identifying literals.
 
-**Why**: `context/model-selection-strategy.md` is the stated canonical source for model-tier rationale, but the literals themselves — `sonnet`, `opus`, `haiku` — are hardcoded directly in every agent's frontmatter and referenced as bare strings roughly 90 times across 51 files, not read from that table. `${CLAUDE_PLUGIN_ROOT}` appears as a raw literal 546 times across 103 files (`git grep -o`, 2026-11-07, over `commands/`, `agents/`, `context/`, `scripts/`, `hooks/`, `templates/`, `skills/` and `tools/`). Neither is wrong to use, but a plugin with one lookup for "which vendor tier does this agent run at" swaps vendors by editing one table; a plugin with the literal copied 90 times swaps vendors by finding and judging each of the 90 individually — the same distinction Lens 1 draws between a fact with one source and a fact restated everywhere, just for identifiers that name the vendor instead of identifiers that name behavior.
+**Why**: `context/model-selection-strategy.md` is the stated canonical source for model-tier rationale, but the literals themselves — `sonnet`, `opus`, `haiku` — are hardcoded directly in every agent's frontmatter and referenced as bare strings roughly 80 times across 48 files of `commands/`, `agents/` and `context/`, not read from that table. `${CLAUDE_PLUGIN_ROOT}` appears as a raw literal 559 times across 111 files (`git grep -o`, 2026-11-10, over `commands/`, `agents/`, `context/`, `scripts/`, `hooks/`, `templates/`, `skills/` and `tools/`). Neither is wrong to use, but a plugin with one lookup for "which vendor tier does this agent run at" swaps vendors by editing one table; a plugin with the literal copied 90 times swaps vendors by finding and judging each of the 80 individually — the same distinction Lens 1 draws between a fact with one source and a fact restated everywhere, just for identifiers that name the vendor instead of identifiers that name behavior.
 
 **How to check it holds**: Grep for a vendor-tier literal or a host-specific template variable; count files touched outside its canonical source. A high, unrouted count is the finding — it does not have to be zero to be sound, but every hit should be traceable to "read from the table" rather than "typed here independently."
 
@@ -142,7 +142,7 @@ Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate
 
 **Principle**: Where Sparkle knowingly trades portability for a real win — exploiting a specific vendor's prompt-caching mechanics, a specific tool's blocking-dispatch contract, a specific host's Skills or hooks feature — that trade is written down as a decision, next to the code that makes it, not left for a future reader to infer from the fact that it would break elsewhere.
 
-**Why**: `context/cacheable-prompt-layout.md`'s stable-prefix-first mandate is real, measured cost/latency work (P0-3) tuned to Anthropic's specific prompt-caching mechanics — that is exactly the kind of coupling this plugin *should* take, not avoid. The failure mode this principle guards against is not taking the trade; it's taking it silently, so a later reader (or a porting effort) cannot tell "this is vendor-specific by considered design" apart from "this is vendor-specific because no one thought about it." The two look identical in the code and cost completely different amounts to discover.
+**Why**: `context/cacheable-prompt-layout.md`'s stable-prefix-first mandate is real cost and latency work tuned to Anthropic's specific prompt-caching mechanics — that is exactly the kind of coupling this plugin *should* take, not avoid. The failure mode this principle guards against is not taking the trade; it's taking it silently, so a later reader (or a porting effort) cannot tell "this is vendor-specific by considered design" apart from "this is vendor-specific because no one thought about it." The two look identical in the code and cost completely different amounts to discover.
 
 **How to check it holds**: For a file that would need to change under a different model vendor or a different harness, does the file (or its canonical seam doc) say *why* the coupling exists and what it buys — or does the coupling exist with no accompanying rationale at all? The first is a recorded trade; the second is the debt this lens exists to surface.
 
@@ -166,7 +166,7 @@ The governing asymmetry: **an agent-authored artifact has no track record to dra
 
 **Principle**: Anything a script can settle is settled before the artifact reaches a person. What remains is stated so the reader can falsify it: the command and its result, not the conclusion. A claim the reader must verify by hand is work that was moved, not removed.
 
-**Why**: This is Lens 2's principle 4 ("checks a script can answer run as a script") applied to the reader's time rather than to correctness. `CI: pending` typed by an author is a hand-maintained mirror of `gh pr checks` — the same defect already recorded against `/sparkle:go`'s routing table. Worse, it teaches the reader that fields in this artifact are decorative, which discounts the fields that are not. **A confident claim with nothing behind it costs more trust than an honest gap**, because the reader now has to price in the possibility that any claim is decorative.
+**Why**: This is Lens 2's principle 4 ("checks a script can answer run as a script") applied to the reader's time rather than to correctness. `CI: pending` typed by an author is a hand-maintained mirror of `gh pr checks`. `/sparkle:go` had the same defect in a hand-kept routing table and now asks the plan view and the PR's real checks instead. Worse, it teaches the reader that fields in this artifact are decorative, which discounts the fields that are not. **A confident claim with nothing behind it costs more trust than an honest gap**, because the reader now has to price in the possibility that any claim is decorative.
 
 **How to check it holds**: Does every factual claim name the command or artifact that settles it? Is any derived field — a path list, a risk class, a status — typed by hand where the tool already knows it? Is there a section stating what the work does **not** prove, and does the largest untested claim come first? An artifact with no stated limits is either trivial or unexamined, and the reader cannot tell which.
 
@@ -174,7 +174,7 @@ The governing asymmetry: **an agent-authored artifact has no track record to dra
 
 **Principle**: Every human-facing artifact declares a size, and something enforces it. Sections carrying no information in a given instance are **omitted, not filled with "N/A"**.
 
-**Why**: Length is neither free nor neutral — longer PR descriptions correlate with *slower* reviews ([Zhang et al., ESE 2022](https://link.springer.com/article/10.1007/s10664-022-10143-4): `description_length` ranks top-five by sum of squares, with a positive coefficient). A fixed-shape artifact that always renders every section trains the reader to skim past a heading, including on the one instance where that heading matters — the same defect this document already names for agent Return Contracts that print "N/A" instead of omitting a section. Bounds also act as a size gate on the work itself: an artifact that cannot be described inside its bounds usually describes a change too large to review, not one too complex to summarise.
+**Why**: Length is neither free nor neutral — description length is one of the factors that most shapes how long a pull request waits for review ([Zhang et al., *Pull request latency explained*, ESE 2022](https://doi.org/10.1007/s10664-022-10143-4): per the paper's abstract, it carries the most weight at the submission stage). A fixed-shape artifact that always renders every section trains the reader to skim past a heading, including on the one instance where that heading matters — the same defect this document already names for agent Return Contracts that print "N/A" instead of omitting a section. Bounds also act as a size gate on the work itself: an artifact that cannot be described inside its bounds usually describes a change too large to review, not one too complex to summarise.
 
 **How to check it holds**: Is a bound stated, and does a script check it? Count how many sections in a real instance carry only a placeholder. For any template, ask what fires each section — one with no trigger condition always renders. And check the shape underneath: if the artifact needs a long body to be navigable, the underlying change probably needed splitting.
 
@@ -229,8 +229,8 @@ push too much down and the agent never sees material it actually needed inline. 
 already applies this instinctively — `context/build-steps/` is exactly the
 disclosed-reference tier for `commands/build.md`'s per-step detail — but the
 branching test itself (does *every* invocation need this, or only some) has not been the
-stated criterion for a split; raw size has (the old Phase 4a's "files over 1,000
-lines", now part of `ROADMAP.md` Phase 11).
+stated criterion for a split; raw size has (the old Phase 4a's file-size cutoffs, now part
+of `ROADMAP.md` Phase 11).
 
 **How to check it holds**: For an in-file reference section over a screenful, does every
 branch through this file need it, or only some? If only some, it belongs behind a
@@ -332,13 +332,16 @@ verdict can only be judgment, it is named as judgment, not dressed as a check.
 
 **Why**: Evidence classes, ordered by how hard they are to fake — `execution` ·
 `filesystem/git` · `browser` · `human` · `runtime` · `inference` — are not interchangeable,
-and a model asked to grade its own output grades it generously. Sparkle's contact with the
-grounded classes is concentrated in a narrow band around code execution: inside the build
-loop four of eight gates are genuinely grounded (TDD RED, tests green, build/lint,
-commit-guard; `ROADMAP.md` Phase 22's count), but *deciding what to build* (Scout's task graph, taxonomy lint, spec quality)
-and *learning whether it worked* (human verdict, E2E, production) run almost entirely on
-inference. A gate that infers where it could observe can be talked out of its verdict by
-the thing it is judging.
+and a model asked to grade its own output grades it generously. When `ROADMAP.md` Phase 22
+audited this, Sparkle's contact with the grounded classes was concentrated in a narrow band
+around code execution: inside the build loop four of eight gates were genuinely grounded (TDD
+RED, tests green, build/lint, commit-guard), while *deciding what to build* and *learning
+whether it worked* ran almost entirely on inference. Some of that has moved since: Scout's
+measurements and graph check (`scripts/scout-measure.sh`, `scripts/scout-graph-check.sh`) and
+the taxonomy lint are scripts, `/sparkle:verify` runs the work the way a user would, and
+`scripts/outcome-git.sh` asks git whether a closed task was reverted or its files fixed again. The
+principle stands for what is left: spec quality, and which learnings were right. A gate that
+infers where it could observe can be talked out of its verdict by the thing it is judging.
 
 **How to check it holds**: For each gate on the surface, name the evidence class behind its
 verdict. A gate outside the test loop whose class is `inference`, where a cheaper grounded
@@ -353,8 +356,8 @@ something downstream that can act on it. A mandate to emit a signal nothing cons
 wired up or removed, not left standing as evidence of a loop that does not close.
 
 **Why**: `context/observability-requirements.md` is a large context file loaded across the
-plugin that makes a task name its Observable Location — the exact dashboard or log, not "in
-metrics" — and nothing ever reads that field back (Phase 22). `agents/reflection-agent.md`
+plugin, and `commands/spec.md`'s checklist makes a task name its Observable Location — the exact
+dashboard or log, not "in metrics" — yet nothing reads that field back (Phase 22). `agents/reflection-agent.md`
 used to rate Claude Code ecosystem effectiveness on every task (its "Dimension 2") and that
 rating flowed nowhere, while the task learnings beside it flowed to `_learned/` (Phase 55).
 Each looks like a working feedback loop until the reader is traced, and each costs load on
@@ -376,16 +379,20 @@ the system's own outputs are decorative, which discounts the outputs that are no
 that following it produced a better result. How often the rule was mentioned, and that it
 has not yet expired, are not that evidence.
 
-**Why**: `commands/close.md` increments a rule's `evidence_count` from the reflecting agent
-listing rules "relevant to this task's implementation" — a measure of salience, not
-validity — so a rule that is wrong but conspicuous outscores one that is right but quiet,
-and the merge on higher `evidence_count` keeps the louder rule. The 90-day expiry of
-unreinforced rules compounds it: it selects for *unused*, not *wrong*, so a
-wrong-but-followed rule never expires. `commands/close.md` then raises a rule with
-`evidence_count` of 3 or more from `low` to `medium` priority, and `ROADMAP.md` Phase 19 plans
-to turn such a rule into an enforced check — the harness enforcing its own guesses.
-Phase 22 states the sequencing constraint this principle generalizes: do not wire rule
-promotion to the validator until `evidence_count` has an external signal.
+**Why**: `commands/close.md` increments a rule's `evidence_count` when an extracted learning
+confirms an existing rule — an agent's report that the rule was in play, a measure of salience
+rather than validity. A rule that is wrong but conspicuous outscores one that is right but quiet,
+and the merge on higher `evidence_count` keeps the louder rule. The 90-day expiry of unreinforced
+bullets compounds it: it selects for *unused*, not *wrong*, so a wrong-but-followed rule never
+expires. (A `high-stakes` bullet is exempt from expiry and pruning, which guards the rare lesson,
+not the count.) `commands/close.md` then raises a rule with `evidence_count` of 3 or more from
+`low` to `medium` priority, and `ROADMAP.md` Phase 19 plans to turn such a rule into an enforced
+check — the harness enforcing its own guesses. Phase 22 states the sequencing constraint this
+principle generalizes: do not wire rule promotion to the validator until `evidence_count` has an
+external signal, and it names the open fix, to rebase `evidence_count` on outcomes from
+`scripts/outcome-git.sh`. Phase 88 goes the other way for rules a script could decide: it
+classifies each learned rule `checkable` or `judgment`, so a rule a script could decide can later
+be replaced by a check and retired (the classification is built; the proposal flow is not).
 
 **How to check it holds**: For any promotion or reinforcement mechanism, ask what
 increments the score — a verdict on the outcome from a person or a process, or an agent's
@@ -404,5 +411,5 @@ wrong thing.
 5. **Run Lens 3 against it** if the concern is switching cost: for each host- or vendor-specific mechanic the surface relies on, confirm it is isolated behind a named seam, routed through one canonical lookup rather than copied as a literal, and — if it is a deliberate trade — declared as one in writing.
 6. **Run Lens 5 against it** if the concern is instruction craft: for a passage some command or agent already loads, check that it sits at the right tier, front-loads its trigger word, steers by the positive target rather than the prohibition, and carries no sentence the model would already obey by default.
 7. **Run Lens 6 against it** if the concern is whether the system learns: for each gate or feedback loop on the surface, name the evidence class behind its verdict, and trace whether the signal it emits is read back by anything that can act on it.
-8. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 for Lens 1, Phases 33-34 for Lens 3, Phase 1b for Lens 4, Phase 22 and Phase 55 for Lens 6), not in this document. Lens 2's phases (2-3) and Lens 5's (26) are done, so a finding there opens a new phase.
+8. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 for Lens 1, Phase 34 for Lens 3, Phase 1b for Lens 4, Phase 22 and Phase 55 for Lens 6), not in this document. Lens 2's phases (2-3) and Lens 5's (26) are done, so a finding there opens a new phase.
 9. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.
