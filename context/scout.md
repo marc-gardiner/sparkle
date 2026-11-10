@@ -127,7 +127,8 @@ and the gate fails it.
 ### S4. Write the graph and gate it
 
 Write the `tasks:` list into `.sparkle/roadmap/<feat-slug>.md` (shape below), creating the file
-if this is a new feature. Then:
+if this is a new feature. When a feature spec handed you its success criteria, write them first,
+word for word, as the `success_criteria:` block ahead of `tasks:`. Then:
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-slug>.md
