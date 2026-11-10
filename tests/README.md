@@ -5,8 +5,9 @@ bash tests/run.sh              # everything
 bash tests/run.sh commit-guard # only files whose path matches the filter
 ```
 
-Exits non-zero if any case fails. `.github/workflows/tests.yml` runs the same
-command — untested code and unrun tests fail the same way.
+Exits non-zero if any case fails. `bash tests/pr-checks.sh` runs the same command before
+every pull request, in a Linux container (§ Platforms) — untested code and unrun tests fail
+the same way.
 
 ## The convention
 
@@ -36,29 +37,34 @@ behind the same filter argument as the shell loop; the entry point stays
 `bash tests/run.sh`. `tests/python/conftest.py` puts `templates/` on
 `sys.path` so a module there can be imported without turning `templates/`
 into a package (it ships verbatim into consumer projects and must stay
-plain scripts). Install with `pip install pytest`; CI does the same.
+plain scripts). Install with `pip install pytest`; the Linux check's image has it.
 
 ## Platforms
 
-The suite runs on POSIX and on Windows under Git Bash. **CI runs all of it on
-POSIX, and a subset of it on Windows.** `.github/workflows/tests.yml` runs the
-whole suite on `ubuntu-latest`. `.github/workflows/tests-windows.yml` runs on
-`windows-latest`, under the Git for Windows bash that `shell: bash` means there:
+The suite runs on POSIX and on Windows under Git Bash. **Before every pull request,
+`bash tests/pr-checks.sh` runs all of it on Linux and a subset of it on Windows**, on this
+machine (since 2026-11-10, when the free plan's GitHub Actions minutes ran short):
 
-- **Every pull request** runs a subset: the harness itself (`tests/lib/`), all six
-  hook test files (a hook runs inside every session, so a Windows break there breaks every
-  session), the three files whose shipped code broke on Windows before (the session-end
-  hook, status-helper, closeout-usage), and pytest.
-  The list, with the reason for each file, is in the workflow. A line that names a
-  file which no longer exists fails the job, so a rename cannot drop a file from it
-  unseen. Locally under Git Bash the first list took about 11 minutes, all passing
-  (2026-11-07). On GitHub's runner the hook files are quick: the three added on
-  2026-11-08 took 0.9, 1.6 and 2.5 minutes in the first full run.
-- **The whole suite** runs on Windows only when started by hand
-  (`gh workflow run tests-windows.yml`, or the Actions tab), in four shards. Its
-  first run (2026-11-08) passed in 17 to 28 minutes a shard, far faster than the
-  3 hours the suite takes on a developer's machine. Run it before a release that
-  touches a script the subset does not cover.
+- **Linux: the whole suite and shellcheck**, in a Docker container built from
+  `tests/ci/Dockerfile`: Ubuntu 24.04 with bash, git, jq, Python with pytest and shellcheck,
+  as a non-root user like `ubuntu-latest` (some tests check that an unreadable file is
+  reported, and root can read anything). It runs on a clone of HEAD, so commit first.
+  Docker Desktop must be running.
+- **Windows: a subset**, under Git Bash: the harness itself (`tests/lib/`), all six hook test
+  files (a hook runs inside every session, so a Windows break there breaks every session), the
+  three files whose shipped code broke on Windows before (the session-end hook, status-helper,
+  closeout-usage), and pytest. The list, with the reason for each file, is
+  `tests/ci/windows-subset.txt`. A line that names a file which no longer exists fails, so a
+  rename cannot drop a file from it unseen. Locally the first list took about 11 minutes, all
+  passing (2026-11-07).
+- **The whole suite on Windows** runs only when started by hand on GitHub,
+  `gh workflow run tests-windows.yml -f full=true`, in four shards. Its first run (2026-11-08)
+  passed in 17 to 28 minutes a shard, far faster than the 3 hours the suite takes under Git
+  Bash on a developer's machine. Run it before a release that touches a script the subset does
+  not cover.
+
+`.github/workflows/tests.yml` and `tests-windows.yml` still exist, started by hand only
+(`gh workflow run <file>`), for a run on GitHub's own runners.
 
 So a Windows-only break in a file outside the subset is still invisible until
 someone runs the full job or the suite by hand. That is not hypothetical: it is
@@ -68,8 +74,8 @@ lookup, and three genuine Windows defects in shipped code (`ROADMAP.md` Phase
 the workflow's list (`bash tests/run.sh python` is the pytest step).
 
 The blind spot points **both ways**, and the second direction is the sharper one: a
-POSIX-only break passes on Windows and is caught by CI, but only *after* the PR is
-open. `scripts/rules-index.sh` shipped calling a sibling script as a bare path, which
+POSIX-only break passes on Windows. On GitHub's runner it was caught only *after* the PR
+was open; the Linux half of `tests/pr-checks.sh` now catches it before. `scripts/rules-index.sh` shipped calling a sibling script as a bare path, which
 is green under Git Bash and `Permission denied` on Linux.
 
 Three portability rules come out of that, and the first two have a helper so you do not
@@ -108,8 +114,8 @@ keeps the committed blob correct, so this is invisible in a diff. Pass
 
 ## shellcheck
 
-CI's second job runs `shellcheck -S warning` over every tracked `.sh` file: errors and
-warnings fail it, style notes do not. Run the same command before pushing:
+`tests/pr-checks.sh` runs `shellcheck -S warning` over every tracked `.sh` file, in its Linux
+container: errors and warnings fail it, style notes do not. To run it alone:
 
 ```bash
 git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
