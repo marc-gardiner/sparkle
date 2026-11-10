@@ -23,16 +23,17 @@ Exit 0 (verify dropped) in the task's last phase: `suite: full`. Any other case,
 
 **Each check runs only at its effective cadence.** A dimension's cadence is in the topology
 (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective`, the cadence column), and
-Step 7 runs a check only when that cadence is `per-phase`: the tests, build, lint, spec check, CI
-parity report, coverage, the API lint and breaking-change checks (Step 7.4d), the SBOM (Step 7.4b) and the
-evals (Step 7.4e). One whose cadence is `verify` (latency, Step 7.4c) is not run here, and one that
-runs nightly, weekly, per pull request, per push or at release is not either. Its evidence line, written by
+Step 7 runs a check only when that cadence is `per-phase` (or `per-pr` or `per-push`: nothing stores
+those readings anywhere else yet, so they are read here, as per-phase ones are): the tests, build, lint,
+spec check, CI parity report, coverage, the API lint and breaking-change checks (Step 7.4d), the SBOM
+(Step 7.4b) and the evals (Step 7.4e). One whose cadence is `verify` (latency, Step 7.4c) is not run here,
+and one that runs nightly, weekly or at release is not either. Its evidence line, written by
 `scripts/quality-evidence.sh` at Step 10, says where it does run (`pending`, or `skipped — runs <cadence>, not
 per phase`). Where a script decides whether a check applies, as `scripts/api-spec-lint.sh` or
 `scripts/eval-run.sh` does for its own dimension, that script still decides; nothing here re-derives it.
 Read the cadence column for `licence-compliance`, `output-accuracy-evals`, `grounding`, `interoperability`
 and `api-compatibility`, and put `skip: <steps>` (`sbom`, `evals`, `api`) in the verifier's dispatch for
-each whose dimension is on with a cadence other than `per-phase`.
+each whose dimension is on with a cadence of `verify`, `nightly`, `weekly` or `release`.
 
 #### Step 7.0: Affected tests (one run, yours, no agent)
 

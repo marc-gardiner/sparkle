@@ -3,9 +3,11 @@
 # 111): it obeys each dimension's EFFECTIVE cadence, the seventh column of
 # scripts/quality-topology-check.sh --effective.
 #
-#   per-phase                                   measured, as ever
-#   verify                                      `pending`, for /sparkle:verify's capture to fill
-#   nightly, weekly, per-pr, per-push, release  `skipped — runs <cadence>, not per phase`
+#   per-phase, per-pr, per-push   measured, as ever (nothing stores a per-pr or per-push reading
+#                                 elsewhere, and a skip would read to the profile as "did not apply")
+#   verify                        `pending`, for /sparkle:verify's capture to fill
+#   nightly, weekly, release      `skipped — runs <cadence>, not per phase` (their readings live on
+#                                 the sparkle-readings branch)
 #
 # And what comes after it: a line still `pending` when the task closes is not covered, never met
 # (--render), and --verify fills only what has a reading to take at verify.
@@ -87,11 +89,13 @@ t "build: a verify-cadence dimension's checker is not run (its script is not eve
 t "build: a nightly dimension is skipped with its cadence named, not measured"
   expect_line test-effectiveness "    - test-effectiveness | enforce | scripts/adversarial-guard.sh | - | yes | skipped — runs nightly, not per phase"
 
-t "build: weekly, per-pr, per-push and release read the same way"
+t "build: weekly and release read the same way"
   expect_line resource-use "    - resource-use | advise | context/lenses/resource-use.md | - | 0 | skipped — runs weekly, not per phase"
-  expect_line fault-tolerance "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md | - | 0 | skipped — runs per-pr, not per phase"
-  expect_line operability "    - operability | enforce | context/lenses/operability.md | - | 0 | skipped — runs per-push, not per phase"
   expect_line observability "    - observability | enforce | context/lenses/observability.md | - | 0 | skipped — runs release, not per phase"
+
+t "build: per-pr and per-push are read at build, never skipped (nothing else stores their reading)"
+  case "$(line fault-tolerance)" in *skipped*|"") _no "fault-tolerance (per-pr) not skipped" "$OUTPUT" ;; *) _ok ;; esac
+  case "$(line operability)" in *skipped*|"") _no "operability (per-push) not skipped" "$OUTPUT" ;; *) _ok ;; esac
 
 t "build: a topology row with no cadence column is per-phase (measured), never silently moved"
   mk_s; mk_stub "functional-correctness|enforce|default|yes|agents/build-tdd-agent.md|enforce"; run_stub
@@ -118,7 +122,14 @@ t "real topology: cadence per-phase in quality.md measures it"
   expect_exit 0
   expect_line functional-correctness "    - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass"
 
-for cad in nightly weekly per-pr per-push release; do
+for cad in per-pr per-push; do
+  t "real topology: cadence $cad in quality.md is measured, as per-phase is"
+    mk_s; mk_q "$cad"; run_real
+    expect_exit 0
+    expect_line functional-correctness "    - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass"
+done
+
+for cad in nightly weekly release; do
   t "real topology: cadence $cad in quality.md is skipped, and says where it runs"
     mk_s; mk_q "$cad"; run_real
     expect_exit 0

@@ -93,10 +93,11 @@
 # When: each dimension's EFFECTIVE cadence (the file's, or the registry's, the seventh column of
 # `scripts/quality-topology-check.sh --effective`) decides what is written, so a check a project
 # moved off per-phase is not run per phase (ROADMAP.md Phase 111):
-#   per-phase                          measured, as above
+#   per-phase, per-pr, per-push        measured, as above (nothing stores a per-pr or per-push
+#                                      reading elsewhere yet, and a skip would tell the profile
+#                                      the dimension did not apply)
 #   verify                             `pending`: filled by --verify at /sparkle:verify's capture
-#   nightly, weekly, per-pr, per-push,
-#   release                            `skipped — runs <cadence>, not per phase`; the scheduled
+#   nightly, weekly, release           `skipped — runs <cadence>, not per phase`; the scheduled
 #                                      run's own reading lives on the sparkle-readings branch
 # A line still `pending` when the task closes is `not covered`, never a pass (--render).
 #
@@ -812,14 +813,18 @@ write)
       off) LINES+=("$id | off | $first | - | $thr | not covered — off in quality.md") ;;
       n/a) LINES+=("$id | n/a | $first | - | - | skipped — $reason") ;;
       *)
-        # The effective cadence decides whether this is the time to read it (Phase 111).
+        # The effective cadence decides whether this is the time to read it (Phase 111). Only a
+        # cadence whose reading is kept somewhere else is skipped here: nightly, weekly and release
+        # readings live on the sparkle-readings branch, and the profile reads them there. Nothing
+        # stores a per-pr or per-push reading yet, so those are read here, as per-phase ones are: a
+        # `skipped` line would tell the profile the dimension did not apply.
         case "${cad:-per-phase}" in
-          per-phase)
+          verify) C="$first" M=- R=pending ;;
+          nightly|weekly|release) C="$first" M=- R="skipped — runs $cad, not per phase" ;;
+          *)
             if ! measure "$id" "$thr" "$base"; then
               C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
             fi ;;
-          verify) C="$first" M=- R=pending ;;
-          *) C="$first" M=- R="skipped — runs $cad, not per phase" ;;
         esac
         if [ "$R" = pass ] && [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then M=- R="skipped — $LENS_WHY"
         elif [ "$R" = pass ] && ! lens_given "$C"; then M=- R="not covered — lens not delivered to the agent"; fi

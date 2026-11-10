@@ -591,8 +591,9 @@ t "fill: an API task with no run on record, whose verify Scout's approved graph 
   mkdir -p "$L/.sparkle/roadmap"
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: lat\n    dropped: [verify: a config-only change]\n---\n\n# Feature\n' > "$L/.sparkle/roadmap/feat-x.md"
   gc "$L" add .sparkle/sparkle-config.md .sparkle/roadmap; gc "$L" commit -qm graph
-  mk_v
+  # step-dropped.sh reads the task's feature from the committed task file, so it goes in first.
   sed -i 's/^slug: lat$/slug: lat\nfeature: feat-x/' "$TK"
+  mk_v
   add_pending
   run_fv
   expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — verify dropped: a config-only change"
