@@ -1690,7 +1690,7 @@ t "BUG-104 control: with the approved graph untouched, C6 demands all four worke
 #
 # Each case below was red against the guard as it stood (a gated repro in tests/bug-hunt/, or
 # CR-1's code-read finding, written as a case here), and turned green with its fix.
-# docs/bug-hunt-2026-11-07.md has each bug's mechanism.
+# CHANGELOG.md 19.23.0 (Fixed) names each bug's mechanism and fix.
 
 # ---------------------------------------------------------------------------
 # BUG-275  scripts/commit-guard.sh (which branch of C6 runs: c6_is_spec, c6_task_text)

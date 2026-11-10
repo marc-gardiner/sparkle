@@ -709,7 +709,7 @@ Files created/updated:
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
     - design/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
-    - sparkle-config.md      - Machine-config: version, git, team, E2E
+    - sparkle-config.md      - Machine-config: version, git (E2E defaults after /sparkle:ignite e2e)
     - agent-rules/ + _learned/ - appear when a rule is first written
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added

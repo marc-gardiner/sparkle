@@ -7,148 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+## [19.30.1] - 2026-11-10
 
-- **Tests run on Windows in CI.** Until now CI ran only on Linux, which is how 25 Windows
-  failures once piled up unseen (6.0.4). A new `.github/workflows/tests-windows.yml` runs on
-  `windows-latest`, under Git for Windows' bash. Every pull request runs a subset: the test
-  harness, two hook test files, the three test files whose shipped code broke on Windows
-  before, and pytest (about 11 minutes locally). The whole suite, about 3 hours under Git Bash, runs on Windows only when started by
-  hand (`gh workflow run tests-windows.yml`), split into four jobs that run at once; no
-  schedule, because Windows minutes cost more than Linux ones on a private repository. A
-  separate file from `tests.yml`, so the full run does not re-run the Linux jobs and the
-  Windows workflow can be switched off on its own. `tests/README.md` § Platforms says what
-  each covers. CI only; no shipped file changes. ROADMAP.md Phase 104.
-
-- **A `shellcheck` gate in CI.** A second job in `.github/workflows/tests.yml` runs
-  `shellcheck -S warning` over every tracked `.sh` file, using the copy preinstalled on
-  `ubuntu-latest`. Every current finding is fixed or marked on its own line with a reason;
-  `tests/.shellcheckrc` turns off SC2034 for `tests/` only, because `tests/lib/assert.sh` reads
-  the `STATUS` and `OUTPUT` a test sets. Shipped scripts gain comment lines only. With BUG-17's
-  unquoted `trap` put back, the gate fails with SC2064. `tests/README.md` § shellcheck.
-  ROADMAP.md Phase 54.
-- **BUG-42 is pinned as not a bug.** The 2026-09-26 hunt suspected that a `?` or `*` in
-  `CLAUDE_PLUGIN_ROOT` would act as a wildcard in `hooks/auto-approve-plugin-reads.sh`'s boundary
-  check, so the hook would approve reads outside the plugin. It does not: both comparisons quote
-  the root, and inside `[[ ]]` a quoted value matches literally. Three cases in
-  `tests/hooks/auto-approve-plugin-reads.test.sh` prove it (a `?` root does not match `x` below
-  the root or as the root itself; a path holding the literal `?` is still approved), and
-  `tests/mutants/auto-approve-plugin-reads.tsv` removes each quote to show the cases go red. No
-  shipped file changes. ROADMAP.md Phase 85 is done.
-
-- **The quality programme's decisions are written down.** `docs/quality-programme-design.md` is
-  Phase 87's Wave 0 record, and every later wave reads it first. Acceptance criteria are split by
-  kind: behaviour stays in the task file, and quality targets live only in a new
-  `.sparkle/quality.md`, which replaces `product.md`'s `Assessed` NFR groups. The 52 dimensions
-  become a closed set of 53 ids in nine families. `advise` never blocks. A failed scheduled CI run
-  opens a GitHub issue. The profile keeps no public badge. Both design records' open decisions
-  are settled, and each of the seven testing techniques has an owner. Docs only. ROADMAP.md
-  Phase 87, Wave 0 is done.
-
-- **A test pins the gates an unmodified project runs today.** `tests/quality/default-gates.tsv`
-  lists them, keyed by the seven default dimensions in `docs/quality-programme-design.md` § 2: 28
-  rows, each a gate and the place it runs (the build steps, the no-spec path, close, the hooks).
-  `tests/quality/default-gates.test.sh` checks each one is still wired in: the agent's
-  `subagent_type` literal at its step, the script's `bash ${CLAUDE_PLUGIN_ROOT}/...` call, the
-  hook's registration in `hooks/hooks.json`, and, by running `scripts/commit-guard.sh` on a
-  fixture, that C6 demands exactly the four workers on a spec build and on the no-spec path. A
-  mention in prose does not count. A missing gate fails with a line naming it and its dimension.
-  `tests/mutants/default-gates.tsv` unwires each gate in turn. Every later Wave 2 item must keep
-  it green. No shipped file changes. ROADMAP.md Phase 87, Wave 2 item 1.
+Docs and roadmap clean-up. No script or check behaves differently.
 
 ### Changed
 
-- **Every hook test now runs on Windows on each pull request.** The first full Windows run
-  (2026-11-08, run 42479539292) passed in all four shards, 17 to 28 minutes each, against the
-  3 hours the suite takes on a developer's machine. It timed the three hook test files the subset
-  had left out: `dispatch-record` 0.9 minutes, `secrets-scan-guard` 1.6 and
-  `protected-branch-guard` 2.5 (over 10 minutes locally, which is why it was left out). All three
-  join the subset, about 5 more minutes a pull request. A hook runs inside every session, on the tool calls it watches, so a
-  Windows break in one breaks every session that uses it. Phase 104 is done: the subset passed its first
-  runs, and so did the full run. CI only; no shipped file changes.
-- **SPIDR is Mike Cohn's: Spike, Paths, Interfaces, Data, Rules.**
-  `docs/sparkle-and-story-complete-guide.md` defined it as "Performance, Interface, Data, Rules
-  (and Split candidate)", copying Story Complete's gate, while `ROADMAP.md` Phase 10 already used
-  Cohn's letters. Story Complete's gate now follows Cohn (its SPIDR gate spec 2.0: P is a story
-  carrying more than one path through a fork, and the quantitative-rule check counts as R), and
-  the guide's table, sample output and glossary row say the same. So does the Plausible fixture's
-  README (marc-gardiner/story-complete#192). Docs only; no version bump.
-
-- **Every text file is stored and checked out with LF.** `.gitattributes` gains
-  `* text=auto eol=lf`; before, only `*.sh`, `*.py`, `*.awk`, `*.tsv` and `.shellcheckrc` were
-  pinned, so Git for Windows' system-wide `core.autocrlf=true` checked Markdown out with CRLF.
-  Rebases then conflicted on whole files, and a CRLF `CLAUDE.md` was once committed. Every
-  file in the index was already LF: `git add --renormalize .` changes nothing else.
-- **The user-facing docs describe Sparkle as it is at 19.5.1.** The last review pass (#227) was at
-  17.0.0; 32 releases have shipped since. README.md, `docs/user-guide.md`, `docs/technical-guide.md`
-  (a new diagram-first § 7 on the quality programme; the old § 7 is § 8), `CLAUDE.md` (tree notes,
-  Subagents, a "Quality Dimensions You Choose" section), the project template, the Story Complete
-  guide and the field guide now explain the quality programme: `quality.md`, the registry, lenses,
-  evidence lines, the generated CI, ci-parity, and the sparkle profile, its pictures, its verdict and
-  ignite's baseline. False claims are gone (a failing test "escalates to Opus", hard failures "route
-  to a stronger model", a `cc` alias), as are history notes. Docs only; no version bump.
-
-- **Phase 87 Wave 3b item 1b is deferred** (Marc, 2026-11-05). 28 dimensions have a CI cadence,
-  all default to `off`, and only `accessibility` has a checker, which is an agent, not a script;
-  a job per dimension would have nothing to run. The generated CI file keeps its "not covered"
-  lines. 1b reopens when the first CI-cadence dimension gets a script checker. ROADMAP.md Phase
-  87 Wave 3b; `docs/quality-programme-design.md` § 17.
-- **ROADMAP.md Phases 63, 64, 90, 92 and 98 are merged into Phase 87, the quality programme.**
-  The six phases were one piece of work around a dimension registry, so they are now one phase in
-  five waves: Wave 0 settles every open decision in one design record; Wave 1's three tracks
-  (adversarial passes, security and accessibility checklists, mutation housekeeping) can run at
-  any time; Wave 2 builds the registry in order; Wave 3's three tracks add checkers, generated CI
-  and the sparkle profile; Wave 4 has what is left. Each item is sized for one PR, and the phase
-  carries the rules a session follows and a kick-off prompt per wave, so each item can run in a
-  new session. The queue drops five rows, and § Where the old numbers went maps each old number
-  to its wave. The full original text is at `git show b63ce10:ROADMAP.md`.
-
-- **The bug-hunt cases live beside their siblings.** `tests/bug-hunt/`'s 80 cases moved into
-  the test file for the script or hook each one checks (`tests/hooks/`, `tests/scripts/`,
-  `tests/tools/context-status-line/`), each under a "Bug-hunt regression cases" heading with
-  its BUG-id, comment and control. `gate.sh` is gone: `mk_repo` takes an optional
-  directory name in place of its `mk_bare_repo`, `protected_repo` passes one through in place
-  of `mk_sparkle_repo`, and the moved cases use their new file's own path variables and
-  `run_hook`/`run_pr_guard`. Test layout only; no shipped file changes. ROADMAP.md Phase 54.
+- **Every doc in `docs/` was checked against the code and brought up to date.** The user guide,
+  field guide, technical guide, guiding principles, the Story Complete guide (2,112 lines down to
+  1,279), the quality docs and the three open plans (Agentic Archaeology, the Learner Loop, the
+  Story Complete integration). The quality coverage doc is re-rated against 19.30.0: 53
+  dimensions, 19 enforced, 10 partial, 13 declared only, 11 with nothing.
+- **ROADMAP.md has one queue**, led by Phase 15 (the first real run), and is 3,243 lines, down
+  from 4,321. Five phases and two Deferred items dropped, three phases closed as done, 17 parked
+  with a reason each, and finished work cut out of open phases. New: Phase 106 (what a team outside needs to adopt Sparkle) and
+  Phase 107 (Scout's plan drawn as an interactive HTML page).
+- **CHANGELOG's `[Unreleased]` entries are filed under the releases that shipped them.**
 
 ### Fixed
 
-- **Commit IDs written in files point at the rewritten history.** On 2026-11-09 the repository's
-  history was rewritten so every commit names marc.andrew.gardiner@gmail.com (604 commits had
-  named a work address), which gave every commit a new ID. Twenty old IDs in eleven files are
-  replaced with the new ones: notes in `CHANGELOG.md`, `ROADMAP.md`, `CLAUDE.md`,
-  `tests/README.md`, `benchmark/baselines/README.md` and three design records, and the `--base`
-  of three mutant tables (`fold3-orchestrator`, `naming-one-setting`, `phase86`). File contents
-  are otherwise unchanged by the rewrite. No shipped behaviour changes.
+- `/sparkle:go` no longer says a branch owner's name comes from the team roster, and ignite's
+  closing summary no longer lists a team section in `sparkle-config.md`. The roster was removed
+  in 19.30.0.
+- Links from commands, context files, scripts, tests and the benchmark docs to the deleted design
+  docs now point at the CHANGELOG version or ROADMAP phase that holds the work.
 
-- **`scripts/reference-guard.sh` failed in the main checkout.** It found its markdown with a
-  plain `find`, so it also read the git worktrees Claude Code keeps at `.claude/worktrees/<name>`
-  inside the main checkout. Each is a copy of the repo at another commit, and their stale paths
-  made the guard report FAIL there while it passed inside any worktree. A directory below the root
-  that holds its own `.git` (a file for a worktree, a directory for a clone) is now another repo
-  and is skipped. A plain clone has no such directory, so CI scans the same files as before.
-  Four cases in `tests/scripts/reference-guard.test.sh`; `tests/mutants/reference-guard-worktrees.tsv`.
-- **`claude_hook_session_end.test.sh` could not fail on the exit code.** Each case ran
-  `cd "$repo" && OUTPUT=$(…); cd - >/dev/null` and then read `STATUS=$?`, the exit code of
-  `cd -`, so a hook that exits non-zero passed every "always exits 0" check. The `cd` now runs
-  inside the command substitution; with a stub hook that exits 3, the file goes from 1 failure
-  to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
-  SC2164 pointed at both.
-- **`scripts/reference-guard.sh` R3 read prose between two backtick spans as a citation.** Its
-  pattern could start a match at the closing backtick of one span, so on a line like
-  ``Run `x` per the doc § 16, then `y` `` it failed " per the doc § 16, then " as a citation to a
-  file that does not exist, and the same match used up the next span's opening backtick, so a real
-  citation after it went unchecked. R3 now splits each line on its backticks and reads only the
-  pieces a pair of backticks closes. Four cases in `tests/scripts/reference-guard.test.sh`;
-  `tests/mutants/test-tooling-hygiene.tsv`.
-- **`tests/.shellcheckrc` checked out with CRLF on Windows**, and shellcheck failed every run under
-  `tests/` on it (SC1017) unless given `--norc`. `.gitattributes` now pins `.shellcheckrc` to LF.
-- **Ten mutant rows' `<old>` text occurred more than once in its file.** Each hit the place its
-  id names, because the tool replaces the first occurrence, but a copy added above it later would
-  have moved the break. Four rows now carry enough of the line to occur once, and each makes the
-  same edit as before. Three cannot, because two lines read the same, and each now says why in a
-  comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
-  occurrences. `tests/README.md` says how to write `<old>`.
+### Removed
+
+- Twelve docs whose work shipped or whose system no longer exists: the adversarial-technique and
+  NFR design records, the agent-fold and vocabulary-audit records, the brainstorm spec, the
+  lane-mirrored and workflow-graph designs, the orchestrator cost findings, two bug-hunt records,
+  the Level 4 fog-of-war sketch and the ux-ingest notes. Their open ideas moved into ROADMAP
+  Phases 55 and 81, and the vocabulary audit's rejected terms into ROADMAP's Phase 65 entry. Git
+  history keeps every file.
 
 ## [19.30.0] - 2026-11-09
 
@@ -194,6 +85,16 @@ them; that ignite was closed unmerged and runs again on this version.
 - **Ignite writes `worktree_root` as the generic `~/sparkle-wt/<repo-slug>/`**, never one person's
   path.
 - PR bodies may not name another repo's internal plans without a link.
+
+### Fixed
+
+- **Commit IDs written in files point at the rewritten history.** On 2026-11-09 the repository's
+  history was rewritten so every commit names marc.andrew.gardiner@gmail.com (604 commits had
+  named a work address), which gave every commit a new ID. Twenty old IDs in eleven files are
+  replaced with the new ones: notes in `CHANGELOG.md`, `ROADMAP.md`, `CLAUDE.md`,
+  `tests/README.md`, `benchmark/baselines/README.md` and three design records, and the `--base`
+  of three mutant tables (`fold3-orchestrator`, `naming-one-setting`, `phase86`). File contents
+  are otherwise unchanged by the rewrite. No shipped behaviour changes.
 
 ### Removed
 
@@ -820,6 +721,15 @@ trend (debt compared with about 30 days ago). Design record §§ 47-52.
   release already fails `quality-ci.sh --check` on its pin (QC9) until the generator is run
   again; running it picks up the new step too.
 
+- **Every hook test now runs on Windows on each pull request.** The first full Windows run
+  (2026-11-08, run 42479539292) passed in all four shards, 17 to 28 minutes each, against the
+  3 hours the suite takes on a developer's machine. It timed the three hook test files the subset
+  had left out: `dispatch-record` 0.9 minutes, `secrets-scan-guard` 1.6 and
+  `protected-branch-guard` 2.5 (over 10 minutes locally, which is why it was left out). All three
+  join the subset, about 5 more minutes a pull request. A hook runs inside every session, on the tool calls it watches, so a
+  Windows break in one breaks every session that uses it. Phase 104 is done: the subset passed its first
+  runs, and so did the full run. CI only; no shipped file changes.
+
 ### Fixed
 
 - **G16 reads `quality.md` from `origin/HEAD`.** `scripts/scout-graph-check.sh` G16 checked
@@ -1010,6 +920,17 @@ lose sections nothing read, and two doc-drift checks join CI. Design record §§
   the version, every release, it fails until the stamps move too. A version-change-only trigger
   would need the base branch's `plugin.json` in CI and would pass a stale stamp everywhere else.
   CLAUDE.md § Updating the Plugin says so. `tests/mutants/docs-drift.tsv` holds its breaks.
+
+- **Tests run on Windows in CI.** Until now CI ran only on Linux, which is how 25 Windows
+  failures once piled up unseen (6.0.4). A new `.github/workflows/tests-windows.yml` runs on
+  `windows-latest`, under Git for Windows' bash. Every pull request runs a subset: the test
+  harness, two hook test files, the three test files whose shipped code broke on Windows
+  before, and pytest (about 11 minutes locally). The whole suite, about 3 hours under Git Bash, runs on Windows only when started by
+  hand (`gh workflow run tests-windows.yml`), split into four jobs that run at once; no
+  schedule, because Windows minutes cost more than Linux ones on a private repository. A
+  separate file from `tests.yml`, so the full run does not re-run the Linux jobs and the
+  Windows workflow can be switched off on its own. `tests/README.md` § Platforms says what
+  each covers. CI only; no shipped file changes. ROADMAP.md Phase 104.
 
 ### Changed
 
@@ -1319,6 +1240,14 @@ tool's own docs.
 - **`templates/standards-template.md`** examples name `*Tests.cs`, xUnit, `bun test` and
   `dotnet test`.
 
+- **SPIDR is Mike Cohn's: Spike, Paths, Interfaces, Data, Rules.**
+  `docs/sparkle-and-story-complete-guide.md` defined it as "Performance, Interface, Data, Rules
+  (and Split candidate)", copying Story Complete's gate, while `ROADMAP.md` Phase 10 already used
+  Cohn's letters. Story Complete's gate now follows Cohn (its SPIDR gate spec 2.0: P is a story
+  carrying more than one path through a fork, and the quantitative-rule check counts as R), and
+  the guide's table, sample output and glossary row say the same. So does the Plausible fixture's
+  README (marc-gardiner/story-complete#192). Docs only; no version bump.
+
 ### Fixed
 
 - **Brownfield detection missed .NET and Vue code.** The commands in
@@ -1537,6 +1466,12 @@ one component each. `docs/quality-programme-design.md` § 33 D4.
   refused. The append line no longer ends `(health=N)`, and `/sparkle:close`'s report line is the
   ledger's own count: `Futures ledger: [N] reading(s), [K] threshold(s) crossed`.
   `tests/scripts/futures-ledger.test.sh`.
+
+- **Every text file is stored and checked out with LF.** `.gitattributes` gains
+  `* text=auto eol=lf`; before, only `*.sh`, `*.py`, `*.awk`, `*.tsv` and `.shellcheckrc` were
+  pinned, so Git for Windows' system-wide `core.autocrlf=true` checked Markdown out with CRLF.
+  Rebases then conflicted on whole files, and a CRLF `CLAUDE.md` was once committed. Every
+  file in the index was already LF: `git add --renormalize .` changes nothing else.
 
 ### Removed
 
@@ -2192,6 +2127,15 @@ a setup it cannot read reads as not covered.
   covered. `tests/mutants/lens-applies.tsv` loses `checker-naming-old` (that break is now the
   code) and `evidence-no-changed-files` and `evidence-pass-trusted` follow the lines they quote.
 
+- **The user-facing docs describe Sparkle as it is at 19.5.1.** The last review pass (#227) was at
+  17.0.0; 32 releases have shipped since. README.md, `docs/user-guide.md`, `docs/technical-guide.md`
+  (a new diagram-first § 7 on the quality programme; the old § 7 is § 8), `CLAUDE.md` (tree notes,
+  Subagents, a "Quality Dimensions You Choose" section), the project template, the Story Complete
+  guide and the field guide now explain the quality programme: `quality.md`, the registry, lenses,
+  evidence lines, the generated CI, ci-parity, and the sparkle profile, its pictures, its verdict and
+  ignite's baseline. False claims are gone (a failing test "escalates to Opus", hard failures "route
+  to a stronger model", a `cc` alias), as are history notes. Docs only; no version bump.
+
 ## [19.5.1] - 2026-11-05
 
 On macOS's stock bash 3.2, the commit guard's lens check (C7) used to pass a phase whose
@@ -2418,6 +2362,26 @@ config that still names `sparkle-metadata` is read as an ordinary branch name.
 - Tests that used `sparkle-metadata` as an example of a metadata branch other than `main`
   (`commit-guard`, `scout-misses`, `step-dropped`, `task-model`) use `dev`.
 
+### Fixed
+
+- **`scripts/reference-guard.sh` R3 read prose between two backtick spans as a citation.** Its
+  pattern could start a match at the closing backtick of one span, so on a line like
+  ``Run `x` per the doc § 16, then `y` `` it failed " per the doc § 16, then " as a citation to a
+  file that does not exist, and the same match used up the next span's opening backtick, so a real
+  citation after it went unchecked. R3 now splits each line on its backticks and reads only the
+  pieces a pair of backticks closes. Four cases in `tests/scripts/reference-guard.test.sh`;
+  `tests/mutants/test-tooling-hygiene.tsv`.
+
+- **`tests/.shellcheckrc` checked out with CRLF on Windows**, and shellcheck failed every run under
+  `tests/` on it (SC1017) unless given `--norc`. `.gitattributes` now pins `.shellcheckrc` to LF.
+
+- **Ten mutant rows' `<old>` text occurred more than once in its file.** Each hit the place its
+  id names, because the tool replaces the first occurrence, but a copy added above it later would
+  have moved the break. Four rows now carry enough of the line to occur once, and each makes the
+  same edit as before. Three cannot, because two lines read the same, and each now says why in a
+  comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
+  occurrences. `tests/README.md` says how to write `<old>`.
+
 ### Removed
 
 - **`context/metadata-branch-sync.md`**, the contract for the `Guard` and `Sync` workflow.
@@ -2458,6 +2422,12 @@ and deploy patch were committed nowhere.
   the offer (`context/ignite/sbom-init.md`).
 - **`commands/ignite.md`'s Usage list names the quality-topology step and the CI offer**
   (steps 6 and 7), which 18.16.0 added to the flow.
+
+- **Phase 87 Wave 3b item 1b is deferred** (Marc, 2026-11-05). 28 dimensions have a CI cadence,
+  all default to `off`, and only `accessibility` has a checker, which is an agent, not a script;
+  a job per dimension would have nothing to run. The generated CI file keeps its "not covered"
+  lines. 1b reopens when the first CI-cadence dimension gets a script checker. ROADMAP.md Phase
+  87 Wave 3b; `docs/quality-programme-design.md` § 17.
 
 ### Fixed
 
@@ -2653,6 +2623,14 @@ it stops reporting a false failure on a finished task. Plan-time checking is unc
   writes `tasks:` and nowhere else. Three new cases in `tests/scripts/scout-graph-check.test.sh`
   (W1-W3) check that S4 is the only instruction that runs the gate and that both files say so.
   The gate itself is unchanged. `docs/quality-programme-design.md` § 16, item 7b.
+
+- **`scripts/reference-guard.sh` failed in the main checkout.** It found its markdown with a
+  plain `find`, so it also read the git worktrees Claude Code keeps at `.claude/worktrees/<name>`
+  inside the main checkout. Each is a copy of the repo at another commit, and their stale paths
+  made the guard report FAIL there while it passed inside any worktree. A directory below the root
+  that holds its own `.git` (a file for a worktree, a directory for a clone) is now another repo
+  and is skipped. A plain clone has no such directory, so CI scans the same files as before.
+  Four cases in `tests/scripts/reference-guard.test.sh`; `tests/mutants/reference-guard-worktrees.tsv`.
 
 ## [18.14.0] - 2026-11-04
 
@@ -3088,6 +3066,17 @@ the decision is logged in every review. ROADMAP.md Phase 87, Wave 1b item 1;
 - **`**LLM Integration**: Yes`**, the declared surface, in `context/stages/spec.md` § 6 beside
   the REST and GraphQL flags.
 
+- **A test pins the gates an unmodified project runs today.** `tests/quality/default-gates.tsv`
+  lists them, keyed by the seven default dimensions in `docs/quality-programme-design.md` § 2: 28
+  rows, each a gate and the place it runs (the build steps, the no-spec path, close, the hooks).
+  `tests/quality/default-gates.test.sh` checks each one is still wired in: the agent's
+  `subagent_type` literal at its step, the script's `bash ${CLAUDE_PLUGIN_ROOT}/...` call, the
+  hook's registration in `hooks/hooks.json`, and, by running `scripts/commit-guard.sh` on a
+  fixture, that C6 demands exactly the four workers on a spec build and on the no-spec path. A
+  mention in prose does not count. A missing gate fails with a line naming it and its dimension.
+  `tests/mutants/default-gates.tsv` unwires each gate in turn. Every later Wave 2 item must keep
+  it green. No shipped file changes. ROADMAP.md Phase 87, Wave 2 item 1.
+
 ### Changed
 
 - **`agents/build-standards-agent.md` ends 31 lines shorter.** § API Context Loading always runs
@@ -3207,12 +3196,65 @@ ROADMAP.md Phase 87, Wave 1b.
   criteria. Refreshing axe without the table turns it red. `tests/mutants/wcag-criteria.tsv`
   has 14 breaks.
 
+- **A `shellcheck` gate in CI.** A second job in `.github/workflows/tests.yml` runs
+  `shellcheck -S warning` over every tracked `.sh` file, using the copy preinstalled on
+  `ubuntu-latest`. Every current finding is fixed or marked on its own line with a reason;
+  `tests/.shellcheckrc` turns off SC2034 for `tests/` only, because `tests/lib/assert.sh` reads
+  the `STATUS` and `OUTPUT` a test sets. Shipped scripts gain comment lines only. With BUG-17's
+  unquoted `trap` put back, the gate fails with SC2064. `tests/README.md` § shellcheck.
+  ROADMAP.md Phase 54.
+
+- **BUG-42 is pinned as not a bug.** The 2026-09-26 hunt suspected that a `?` or `*` in
+  `CLAUDE_PLUGIN_ROOT` would act as a wildcard in `hooks/auto-approve-plugin-reads.sh`'s boundary
+  check, so the hook would approve reads outside the plugin. It does not: both comparisons quote
+  the root, and inside `[[ ]]` a quoted value matches literally. Three cases in
+  `tests/hooks/auto-approve-plugin-reads.test.sh` prove it (a `?` root does not match `x` below
+  the root or as the root itself; a path holding the literal `?` is still approved), and
+  `tests/mutants/auto-approve-plugin-reads.tsv` removes each quote to show the cases go red. No
+  shipped file changes. ROADMAP.md Phase 85 is done.
+
+- **The quality programme's decisions are written down.** `docs/quality-programme-design.md` is
+  Phase 87's Wave 0 record, and every later wave reads it first. Acceptance criteria are split by
+  kind: behaviour stays in the task file, and quality targets live only in a new
+  `.sparkle/quality.md`, which replaces `product.md`'s `Assessed` NFR groups. The 52 dimensions
+  become a closed set of 53 ids in nine families. `advise` never blocks. A failed scheduled CI run
+  opens a GitHub issue. The profile keeps no public badge. Both design records' open decisions
+  are settled, and each of the seven testing techniques has an owner. Docs only. ROADMAP.md
+  Phase 87, Wave 0 is done.
+
 ### Changed
 
 - **The E2E walker copies axe's `tags` onto each accessibility finding** (`axe_tags`); the
   synthesizer writes a `WCAG` line from them using the table; `templates/e2e-report-template.md`
   gains that line and an `Accessibility target` header line (`n/a` in entry-point mode). Severity
   still comes from `impact`, and when `/sparkle:verify` runs is unchanged.
+
+- **ROADMAP.md Phases 63, 64, 90, 92 and 98 are merged into Phase 87, the quality programme.**
+  The six phases were one piece of work around a dimension registry, so they are now one phase in
+  five waves: Wave 0 settles every open decision in one design record; Wave 1's three tracks
+  (adversarial passes, security and accessibility checklists, mutation housekeeping) can run at
+  any time; Wave 2 builds the registry in order; Wave 3's three tracks add checkers, generated CI
+  and the sparkle profile; Wave 4 has what is left. Each item is sized for one PR, and the phase
+  carries the rules a session follows and a kick-off prompt per wave, so each item can run in a
+  new session. The queue drops five rows, and § Where the old numbers went maps each old number
+  to its wave. The full original text is at `git show b63ce10:ROADMAP.md`.
+
+- **The bug-hunt cases live beside their siblings.** `tests/bug-hunt/`'s 80 cases moved into
+  the test file for the script or hook each one checks (`tests/hooks/`, `tests/scripts/`,
+  `tests/tools/context-status-line/`), each under a "Bug-hunt regression cases" heading with
+  its BUG-id, comment and control. `gate.sh` is gone: `mk_repo` takes an optional
+  directory name in place of its `mk_bare_repo`, `protected_repo` passes one through in place
+  of `mk_sparkle_repo`, and the moved cases use their new file's own path variables and
+  `run_hook`/`run_pr_guard`. Test layout only; no shipped file changes. ROADMAP.md Phase 54.
+
+### Fixed
+
+- **`claude_hook_session_end.test.sh` could not fail on the exit code.** Each case ran
+  `cd "$repo" && OUTPUT=$(…); cd - >/dev/null` and then read `STATUS=$?`, the exit code of
+  `cd -`, so a hook that exits non-zero passed every "always exits 0" check. The `cd` now runs
+  inside the command substitution; with a stub hook that exits 3, the file goes from 1 failure
+  to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
+  SC2164 pointed at both.
 
 ## [18.1.0] - 2026-11-03
 

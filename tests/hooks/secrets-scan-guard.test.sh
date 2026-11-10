@@ -174,7 +174,7 @@ t "BUG-62 control: '-a' inside the commit MESSAGE is not the --all flag"
   run_hook "git commit -m 'drop -a flag'" "$R62"
   expect_exit 0
 
-# --- bug hunt follow-ups (docs/bug-hunt-2026-09-27-decisions.md, items 7 and 8) --
+# --- bug hunt follow-ups (CHANGELOG.md 9.1.6, decisions 7 and 8) --
 
 t "a commit that names a path scans that path's unstaged content"
   RP=$(mk_repo)
@@ -583,7 +583,7 @@ t "BUG-119 control: a branch's first push with clean commits is allowed"
 #
 # Each case below was red against the hook as it stood (a gated repro in
 # tests/bug-hunt/, run with SPARKLE_BUGHUNT=1), and turned green with its fix.
-# docs/bug-hunt-2026-11-07.md has each bug's mechanism.
+# CHANGELOG.md 19.23.0 (Fixed) names each bug's mechanism and fix.
 
 # ---------------------------------------------------------------------------
 # BUG-273  hooks/lib/hook-common.sh hook_git_parse()

@@ -17,7 +17,7 @@
 #       subfolder part of the agent's name ("Subfolders are part of the agent name" —
 #       https://code.claude.com/docs/en/plugins-reference#standard-layout), so
 #       `sparkle:<file>` would not reach it either. A loud failure, not recursion
-#       (docs/design-records/2026-11-02-agent-fold-design.md § 8): no subfolder layout
+#       (CHANGELOG.md 17.0.3): no subfolder layout
 #       is planned, and recursing would guess at how such a name should be spelled.
 #       Only .md files count: Claude Code reads agents from Markdown files, so a
 #       non-.md file in a subfolder (an image, a JSON fixture) registers nothing.

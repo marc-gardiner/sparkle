@@ -7,7 +7,7 @@ reinventing it — duplicated here in miniature, not imported, so this dev
 tool doesn't create a path dependency on templates/ (which ships verbatim
 into consumer projects and must stay standalone).
 
-Durable principles this preserves from docs/orchestrator-cost-findings.md:
+Durable principles this preserves from the old orchestrator cost measurements:
 turn count, not prefix size, is the cost driver, so cost/turns are
 reported separately (never collapsed into one number) and per-phase, per
 subagent-dispatch. Grounding ratio (ROADMAP.md Phase 22) is a documented

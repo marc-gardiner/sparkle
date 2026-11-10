@@ -1,90 +1,82 @@
 # The Learner Loop — a second learning track, for the human
 
-> **Note (Phase 97, v11.0.0):** `learn.rules-extract` below is a plain step name in
-> `/sparkle:ship` now, not a node on a workflow graph (the graph was removed).
+**Status (2026-11-10, checked against Sparkle 19.30.0):**
 
-> **Note (17.0.0):** `/sparkle:ship` is now `/sparkle:close`; the plan is still open under `ROADMAP.md` Phases 71 and 72.
+- **Built (Phase 71, Step 0, 7.5.2):** the backbone. `/sparkle:ignite` can set up SBOMs, a
+  hand-kept toolchain file and a first skill map, all under `.sparkle/.local/learning/`, and its
+  refresh pass keeps them current (section 4). Nothing reads the skill map yet.
+- **Open (Phase 71, Steps 1 to 4):** the close-time log entry, the learning preview and paired
+  mode, `/sparkle:learn`, and measurement (section 7).
+- **Open (Phase 72):** the Dreaming Pass (section 9), still a sketch that needs a spike first.
+  The spike is still blocked: no project has run Sparkle long enough to hold a real, mature set of
+  Sparkle files to read across (ROADMAP Phase 72's own record).
 
-> **Note (19.23.0):** `/sparkle:reflect`'s Dimension 2, a row of § 9.1's table, was removed: nothing read it.
+**Roadmap**: `ROADMAP.md` Phase 71 (the Learner Loop) and Phase 72 (the Dreaming Pass)
 
-**Status**: Design only. Nothing below is built. §§ 1-8 (the Learner Loop proper) are promoted
-from an external source — see Promoted from, below; § 9 (the Dreaming Pass) is a sketch, not a
-committed design, and needs a spike before it's more than that (§ 9.5).
-**Date**: 2026-09-11
-**Roadmap**: `ROADMAP.md` Phase 71 (the Learner Loop), Phase 72 (the Dreaming Pass)
-**Promoted from**: §§ 1-8 — `chronium/.untracked/plans/learning/sparkle-learner-loop.md`
-(gitignored, local-only, written against Chronium as the validating target project). That document
-also carries a personal skill assessment for Marc — a baseline "snowflake" score per arm, with
-calibration probes — which is Chronium-specific and appropriately stays out of a tracked repo, per
-§ 6's own privacy rule. This document keeps only what belongs to Sparkle: the mechanism, not any
-one project's content. § 9 has no external source — it originated in conversation while reviewing
-this design, asking whether Sparkle has any existing mechanism to refresh Sparkle's files or search them for
-redundant, incomplete, or misleading content ("this would be, like, dreaming?"), and is written up
-here for the same reason the rest of this document exists: so the reasoning is checkable later,
-not just recalled.
+**Where it came from.** Sections 1 to 8 were promoted from a local, gitignored plan written
+against one validating project. That plan also holds a personal skill assessment, which stays out
+of a tracked repo (section 6). This record keeps only the mechanism, never one project's content.
+Section 9 began as a question while reviewing this design: does Sparkle have any way to check its
+own files for redundant, incomplete or misleading content?
 
 ---
 
 ## 1. The idea, in one page
 
-Sparkle already learns — but only **for the agent**. When a task finishes, `/sparkle:reflect`
-writes down what went right and wrong, and `/sparkle:ship` turns that into rules under
-`agent-rules/_learned/` that make the next task go better. Nobody gets that feedback loop for the
-**human running Sparkle**.
+Sparkle already learns, but only **for the agent**. When a task finishes, `/sparkle:verify` writes
+a short capture of how it went, and `/sparkle:close` turns that (and a reflection, if one was
+written) into rules under `.sparkle/agent-rules/_learned/` that make the next task go better.
+Nobody gets that feedback loop for the **human running Sparkle**.
 
-The Learner Loop adds a second track that runs next to the first, from the same source material:
+The Learner Loop is a second track that runs from the same source material:
 
-| | Agent track (exists today) | Learner track (this design) |
+| | Agent track (built) | Learner track (this design) |
 |---|---|---|
 | Who learns | The coding agents | The human |
 | What gets written | Short rules in `.sparkle/agent-rules/_learned/` | A plain-English log entry per task, plus an updated skill map |
-| Who reads it | Every future agent, automatically | The human, through whatever study tool they use |
-| When it's written | At `/sparkle:ship` | At the same moment, from the same reflection |
-| What it's measured against | Whether the rule stops a repeat mistake | Whether a score on the skill map moves, backed by evidence |
+| Who reads it | Every later agent, pasted into its prompt by `scripts/agent-rules-select.sh --inject` | The human, through whatever study tool they use |
+| When it is written | `/sparkle:close`, from verify's capture | The same moment, from the same capture |
+| Measured by | Whether the rule stops a repeat mistake | Whether a score on the skill map moves, backed by evidence |
 
 Three things make it more than a diary:
 
-1. **A generated bill of materials is the backbone (§ 2).** What the target project is actually
-   built from sets the arms of the skill map. Add a package, a new arm appears; remove one, the
-   arm retires. What gets studied comes from what got shipped, not from a guess — a hand-written
-   skill list drifts from the real stack the same way any hand-maintained spec drifts from the
-   thing it describes (`docs/guiding-principles.md`'s own grounding-ratio thesis, applied to a
-   human curriculum instead of an agent's context).
-2. **The skill map separates judgment from hands.** For each area there are two scores: *Steer*
-   (can judge and direct the work) and *Hands* (can do the work directly, without an agent). For
-   an engineering leader who used to code daily, the gap is almost always concentrated in the
-   second, and the loop is built to close specifically that.
-3. **Sparkle owns the mechanism; the target project supplies the content.** Point Sparkle at a
-   different project and the same loop teaches that project's stack — nothing project-specific
-   belongs in Sparkle's own code or prompts.
+1. **A generated bill of materials is the backbone (section 3).** What the project is actually
+   built from sets the arms of the skill map. Add a package and an arm appears; remove one and
+   the arm is flagged. What gets studied comes from what shipped, not from a guess. A hand-written
+   skill list drifts from the real stack, the same way any hand-kept description of a thing
+   drifts from the thing (the idea behind `docs/guiding-principles.md`).
+2. **The skill map separates judgment from hands.** Each area has two scores: *Steer* (can judge
+   and direct the work) and *Hands* (can do the work directly, without an agent). For a leader
+   who used to code daily, the gap is nearly always in the second, and the loop is built to
+   close it.
+3. **Sparkle owns the mechanism; the project supplies the content.** Point Sparkle at another
+   project and the same loop teaches that project's stack. Nothing project-specific lives in
+   Sparkle's own code or prompts.
 
 **Analogy.** Today Sparkle is a racing team's data engineer: after every race it tunes the car.
-The Learner Loop adds a driving coach. Same telemetry, second audience. The coach doesn't tune the
-car, and the engineer doesn't coach the driver.
+The Learner Loop adds a driving coach. Same telemetry, second audience. The coach does not tune
+the car, and the engineer does not coach the driver.
 
 ---
 
 ## 2. Design principles
 
-1. **Agents never read the learning log.** It's written by Sparkle and read by the human, never
-   fed back into an agent's context. This is what keeps it compatible with v2's own decision to
-   cut the v1 narrative learning-log files (agent-facing, duplicated git history, cost tokens on
-   every run) — this is a *different* file for a *different* reader, so it costs the agent loop
-   nothing. The one exception is the small skill-map file itself, which `/sparkle:plan` reads to
-   build its learning preview (§ 4).
-2. **It's a by-product of the loop, not an extra step.** Every note is drawn from something the
-   loop already produces — the plan, a phase result, a mutation that survived, the reflection.
-   Sparkle adds no new stage the human waits on.
+1. **Agents never read the learning log.** Sparkle writes it and the human reads it. It is never
+   fed into an agent's context, so it costs the agent loop nothing. It is also a different file
+   for a different reader than the narrative logs Sparkle removed in v2. The one exception is
+   the small skill-map file, which the learning preview (section 4) would read.
+2. **It is a by-product of the loop, not an extra step.** Every note comes from something the
+   loop already produces: a task's graph entry, the Trust Ledger, a survived mutant, the capture.
+   Sparkle adds no stage the human waits on.
 3. **Scores move only with evidence, and only with the human's confirmation.** Sparkle *proposes*
-   score changes; a proposal must cite what actually happened (a commit, a phase result, a
-   confirmed *paired*/*drove* mode), and the human ticks it off.
-4. **Learning mode is recorded per phase:**
-   - *watched* — the agent built it, the human reviewed. Moves *Steer* at most.
-   - *paired* — the agent wrote the failing test, the human wrote the code. Can move *Hands*.
-   - *drove* — the human built it, the agent reviewed. Moves *Hands*.
-5. **Content comes from the target project; the mechanism belongs to Sparkle.** The skill-area
-   mapping, the toolchain manifest, and the log folder all live in the target project's own
-   (gitignored) space — nothing project-specific is hand-coded into Sparkle itself.
+   a change; the proposal must cite what happened (a commit, a phase result, a confirmed
+   *paired* or *drove* mode), and the human ticks it.
+4. **The learning mode is recorded per phase:**
+   - *watched*: the agent built it, the human reviewed. Moves *Steer* at most.
+   - *paired*: the agent wrote the failing test, the human wrote the code. Can move *Hands*.
+   - *drove*: the human built it, the agent reviewed. Moves *Hands*.
+5. **Content comes from the project; the mechanism belongs to Sparkle.** The skill-area mapping,
+   the toolchain file and the log folder live in the project's own gitignored space.
 
 ---
 
@@ -92,41 +84,35 @@ car, and the engineer doesn't coach the driver.
 
 ### 3.1 Why not a hand-written skill list
 
-A generated manifest of what a project is built from — packages, runtime, database engine, with
-exact versions — is usually a security and licensing artifact (an SBOM). Here it does a second
-job: it defines what there is to learn.
+A generated list of what a project is built from (packages, runtime, database engine, exact
+versions) is usually a security and licensing document, an SBOM. Here it does a second job: it
+defines what there is to learn. A list written by hand drifts because nothing forces it to follow
+the real dependency graph. An SBOM generated from the build cannot drift from the build.
 
-A hand-written list drifts, because nothing forces it to track the real dependency graph as the
-project changes. Sparkle already has the general form of this problem on the agent side — trust
-what's generated from source over what's hand-maintained about source — and this is the same
-principle applied to a study curriculum: an SBOM generated from the build cannot drift from the
-build the way a hand-written charter section can.
-
-**Worked example, from Chronium (the validating project).** Its own architecture charter listed a
-library for API documentation that, on inspection, no project in the solution actually referenced
-— the real OpenAPI contract was hand-written and checked by a parity test instead. A skill map
-built from the charter would have pointed at a tool the project doesn't use; one built from the
-generated manifest wouldn't have made that mistake, because the tool was never in the manifest to
-begin with.
+**Worked example.** On the validating project, the architecture charter named a library for API
+documentation that no project in the solution actually referenced; the real OpenAPI contract was
+hand-written and checked by a parity test. A skill map built from the charter would have taught a
+tool the project does not use. One built from the generated list would not, because the tool was
+never in it.
 
 ### 3.2 Two layers, not one
 
-| Layer | What it covers | How it's produced |
+| Layer | Covers | Produced by |
 |---|---|---|
-| **SBOM** (ships in the product) | Every direct and transitive package, with versions; the language runtime; any database/service version the tests run against | Generated from the target project's own package manifest and lockfile, via whatever standard tool that ecosystem has (e.g. CycloneDX for .NET, `npm sbom`/`cyclonedx-npm` for Node) |
-| **Toolchain manifest** (used to build, never ships) | The IDE, editors, Claude Code + Sparkle itself, CI, the local hooks — whatever the human actually uses to build with | A short hand-kept file. Small, changes rarely, and is the one part of this that stays hand-maintained on purpose |
+| **SBOM** (ships in the product) | Every direct and transitive package with versions; the runtime; any database or service version the tests run against | The ecosystem's own CycloneDX tool, run over the project's manifest and lockfile. The tool table is `context/ignite/sbom-init.md`; supported stacks are .NET, TypeScript/JavaScript (Node, Bun, Vue) and Python |
+| **Toolchain manifest** (builds the product, never ships) | The editor or IDE, Claude Code and Sparkle, CI, local hooks | A short file kept by hand (`templates/toolchain-template.yaml`). It changes rarely, and it is the one part that stays hand-kept on purpose |
 
-The SBOM answers *"what is this project made of?"* The toolchain manifest answers *"what do you
-use to make it?"* Both feed the skill map; only the first has any business being a security or
-licensing document too.
+The SBOM answers "what is this project made of?" The toolchain file answers "what do you use to
+make it?" Both feed the skill map; only the first has any business being a security or licensing
+document too (and it is the same document `scripts/licence-scan.sh` reads for the
+licence-compliance quality dimension, so the two share one set of SBOM tools).
 
 ### 3.3 From components to skill areas
 
-An SBOM has hundreds of entries once transitive dependencies are counted; a skill map needs on the
-order of a dozen arms. A small, project-owned mapping file joins the two: each **direct** package
-is assigned to one skill area, and transitive packages inherit the area of whichever direct
-package pulled them in. Building this mapping for a given project is a one-time, mechanical-ish
-pass over its manifest — not something Sparkle needs to infer generically.
+An SBOM has hundreds of entries once transitive packages count. A skill map needs about a dozen
+arms. A small project-owned mapping joins them: each **direct** package belongs to one skill area,
+and a transitive package takes the area of the direct package that pulled it in. Making this
+mapping is a one-time pass over the manifest, and `/sparkle:ignite` proposes it (section 4).
 
 ### 3.4 The three-way link
 
@@ -134,80 +120,74 @@ pass over its manifest — not something Sparkle needs to infer generically.
 flowchart LR
     C["SBOM component"] -->|belongs to| A["skill area"]
     A -->|scored in| M["skill map"]
-    M -->|read by| P["/sparkle:plan<br/>learning preview"]
+    M -->|read by| P["learning preview<br/>(Spec Writer / Scout)"]
     L["learning-log entry"] -.->|cites both| C
     L -.->|cites| A
 ```
 
-**Worked example, continued.** In Chronium, a test-only package pulled in a transitive dependency
-whose default version had a known flaw, so the project pinned the patched version centrally. That
-one pinned line is a small, self-contained lesson: what a transitive dependency is, what central
-version pinning buys, why a test-only package still carries security weight, and how you'd find
-the next one (a vulnerable-package scan). A learning-log entry for the task that added the pin
-would cite the component and the security arm, and would only propose raising *Hands* if the human
-ran the scan themselves rather than reading the pin after the fact.
+**Worked example, continued.** A test-only package pulled in a transitive dependency whose default
+version had a known flaw, so the project pinned the patched version centrally. That one line is a
+small lesson: what a transitive dependency is, what central pinning buys, why a test-only package
+still carries security weight, and how to find the next one (a vulnerable-package scan). A log
+entry for the task that added the pin would cite the component and the security arm. It would
+propose raising *Hands* only if the human ran the scan themselves instead of reading the pin
+afterwards.
 
 ### 3.5 It runs in both directions
 
-The SBOM teaches the skill map. The skill map should also shape decisions about the SBOM:
+The SBOM teaches the skill map, and the skill map should shape choices about the SBOM:
 
-- **A new dependency is a new thing to learn, and the cost should be visible when it's chosen.**
-  When `/sparkle:plan` sees a task adding a dependency, it notes the new arm — or the new
-  component on an existing arm — directly in the plan, rather than leaving it to surface only when
-  the dependency breaks at 2 a.m.
-- **A project's own roadmap can preview arms before they exist.** An approved-but-unbuilt stack
-  item (observability, a payments integration, a new identity provider) can appear as a grey
-  "future arm" that turns solid the day the SBOM actually gains it — sourced from the target
-  project's own roadmap, not something Sparkle infers.
+- **A new dependency is a new thing to learn, and the cost should show when it is chosen.** When
+  a task adds a dependency, the plan notes the new arm (or the new component on an existing arm),
+  so it does not surface only when the dependency breaks.
+- **A project's roadmap can preview arms before they exist.** An approved but unbuilt stack item
+  can appear as a grey "future arm" that turns solid the day the SBOM gains it. It is read from
+  the project's own roadmap; Sparkle infers nothing.
 
 ---
 
-## 4. What each Sparkle command adds
+## 4. What is built, and what each command would add
 
-| Command | What it captures for the learner | Cost |
+**Open (Steps 1 to 4): what each command would add.** Today's Sparkle has no workflow graph and no `/sparkle:plan` or `/sparkle:ship`. A task is split
+by Scout (`context/scout.md`) into a graph of tasks, each keeping or dropping steps, and runs
+through `spec` (if kept), `build`, `verify` and `close`. The hooks below attach to that:
+
+| Where | What it would capture for the learner | Cost |
 |---|---|---|
-| `/sparkle:ignite` | **SBOM setup and refresh** (§ 4.0) — generates the SBOM, and on re-run diffs it against the existing skill map. Owns both the one-time bootstrap and the ongoing currency problem, since nothing else in the pipeline is positioned to notice the manifest changed | One optional step on first run (greenfield + brownfield); folded into the existing Sparkle Refresh flow on re-run |
-| `/sparkle:plan` | A **learning preview**: which skill arms the task touches, from mapping changed files/packages through the SBOM mapping. Any new dependency (a new arm). One suggested **stretch phase** for *paired* or *drove* mode, picked from the arm with the lowest *Hands* score that the task actually touches | Reads `skill-map.yaml` (small). A few lines in the plan |
-| `/sparkle:build` | Per phase: the learning mode, and **teachable moments** pulled from the phase result — a trap the tests hit, a non-obvious API, a decision made in code, each with `file:line`. In *paired* mode the TDD agent stops after RED and waits for the human to write GREEN | A few structured lines per phase result; no extra agent dispatched |
-| Adversarial verifier (inside build) | **Survived mutations**, copied as-is — the most direct teaching material the loop produces: *"this line could be wrong and no test would notice; here's why."* | Already produced by Step 8b; nothing new to generate |
-| `/sparkle:reflect` | A new **Learner** section: what was learned, the evidence, proposed score changes, a few quiz questions | One section in a document already being written |
-| `/sparkle:ship` | Promotion runs in parallel with the existing agent-rules promotion. Learner notes become a new log entry; confirmed score changes update `skill-map.yaml` and redraw the skill-map chart. The entry is checked for stealth/IP issues before it's written, same discipline as any other external-upload content (§ 6) | One file written, one chart redrawn |
-| New: `/sparkle:learn` (optional, later) | On request: a briefing on one arm, a quiz built from past entries, or a bundle combining a period's entries for an external study tool | Only runs when asked |
+| **Scout's graph** (and `/sparkle:spec`, for a task that keeps `spec`) | A **learning preview**: which skill arms the task touches, found by mapping the task's `files` (Scout's graph already lists them) through the skill map. A task that adds a dependency shows a new arm. One suggested **stretch phase** in *paired* or *drove* mode, on the touched arm with the lowest *Hands* score. A no-spec task has no spec, so Scout's entry is the only place it can show | Reads `skill-map.yaml`, which is small. A few lines in the graph or spec |
+| `/sparkle:build` Step 3 and `/sparkle:task`'s no-spec path | In *paired* mode, the TDD agent stops after RED and waits for the human to write GREEN (see 4.1). Per phase: the learning mode, and **teachable moments** from the phase result (a trap the tests hit, a non-obvious API, a decision made in code) | A few structured lines per phase; no extra agent |
+| The adversarial verifier (Step 8b) | **Survived mutants**, copied as they are into the Trust Ledger: the most direct teaching material the loop produces ("this line could be wrong and no test would notice; here is why") | Already produced; nothing new to generate |
+| `/sparkle:verify`'s capture | The capture (`.sparkle/reflection/<slug>-capture.md`) is the one per-task record that always exists. A short **Learner** section there is the natural source for the log entry, since `/sparkle:reflect` is optional | One section in a file already written |
+| `/sparkle:close` | Beside its rule extraction, writes the log entry from the capture, applies confirmed score changes to `skill-map.yaml`, and redraws the skill-map chart | One file written, one chart redrawn |
+| New: `/sparkle:learn` (optional, later) | On request: a briefing on one arm, a quiz built from past entries, or a bundle of a period's entries for an external study tool | Only when asked |
 
-### 4.0 SBOM setup and refresh live in `/sparkle:ignite`
+### 4.0 Built: setup and refresh live in `/sparkle:ignite` (Phase 71 Step 0)
 
-**Decided 2026-09-11** (was an open question in the first draft of this design): initializing and
-refreshing the SBOM is not a manual pre-step run once and forgotten — it's `/sparkle:ignite`'s job,
-because `/sparkle:ignite` is the only place in the pipeline already built to answer *"has the ground
-truth about this project changed since I last looked?"* for `technology.md` and the rest of
-Sparkle's files. The SBOM is that same question, machine-readable and per-component, so it rides the
-existing first-run/re-run split rather than inventing a second one:
+`/sparkle:ignite` is the one place already built to ask "has the ground truth about this project
+changed since I last looked?", so SBOM setup and refresh ride its existing first-run and re-run
+split:
 
-- **First run (greenfield or brownfield), opt-in.** A new optional step alongside the existing
-  optional UAT setup (`ignite-flow.md` Step 4.5) and C4 recommendation (Step 4.6): if the human opts
-  in, run the target ecosystem's own SBOM tool (§ 3.2) against its manifest/lockfile, write
-  `sbom.cdx.json`, prompt for `toolchain.yaml`'s handful of entries, and derive the first
-  `skill-map.yaml` from the § 3.3 mapping. Skipped silently if declined — the Learner Loop stays
-  fully opt-in, same as UAT.
-- **Re-run, automatic when the learner files already exist.** `/sparkle:ignite`'s Sparkle Refresh
-  flow (`context/ignite/memory-refresh.md`) already re-derives `technology.md` from the manifest on
-  every re-run; SBOM regeneration is one more artifact in that same pass, not a new trigger. The
-  refresh regenerates `sbom.cdx.json` and diffs it against `skill-map.yaml`'s component list:
-  - **new components on an existing arm** — fold in silently, no confirmation needed (mirrors
-    memory-refresh's own low-stakes-update handling).
-  - **a component with no arm** — surfaces as a candidate new arm for the human to confirm or
-    reassign, same "propose, don't silently assert" discipline that governs score changes (§ 2
-    principle 3). This is also where a `future_arm` (§ 3.5) turns solid.
-  - **a component that's gone** — the arm it fed is flagged, not deleted; retiring an arm changes
-    what the human is being taught to justify and shouldn't happen without them seeing it.
+- **First run, opt-in.** `context/ignite/ignite-flow.md` (§ Optional Learner Loop Setup) loads
+  `context/ignite/sbom-init.md`, which asks first and is skipped silently if declined or if no
+  package manifest exists. It builds one SBOM per folder of each ecosystem (the folders come from
+  `scripts/licence-scan.sh --sources`), interviews the user for the toolchain file, and derives
+  the first skill map. Everything lands in `.sparkle/.local/learning/`, which git ignores:
+  `sbom/`, `toolchain.yaml`, `skill-map.yaml`, and empty `log/` and `digest/` folders.
+- **Re-run, automatic once a skill map exists.** The refresh in `context/ignite/refresh.md`
+  (§ Learner Loop — SBOM Refresh) rebuilds the SBOMs and diffs the direct components against the
+  skill map:
+  - a new component that matches an existing arm is folded in silently;
+  - a component that matches no arm is offered to the human as a new arm, or for assignment to an
+    existing one (this is also where a `future_arm` turns solid);
+  - a component that is gone only flags its arm; retiring an arm changes what the human is
+    being taught to justify, so it never happens without them seeing it.
 
-This closes the gap the first draft of this design left open (who re-runs the SBOM, and when):
-the manifest can now only drift from the skill map for as long as `/sparkle:ignite` goes unrun,
-which is the same staleness window every other Sparkle file already accepts.
+  If any SBOM tool is missing or fails, the refresh leaves the skill map alone rather than diff
+  against a partial set.
 
 ### 4.1 A paired-mode phase
 
-Paired mode flips Sparkle's normal TDD phase:
+Paired mode flips the normal TDD phase:
 
 ```mermaid
 sequenceDiagram
@@ -217,33 +197,37 @@ sequenceDiagram
     Agent-->>Human: hands off
     Human->>Human: writes the code (GREEN)
     Human-->>Agent: hands back
-    Agent->>Agent: reviews — standards + mutation check
+    Agent->>Agent: reviews: standards + mutation check
     Agent->>Log: records mode "paired", evidence = the commit
 ```
 
 It works because the test is the answer key: the human always knows what "done" means, and the
 agent's review catches what they missed without doing the work for them. One phase per task, on
-the task's lowest-*Hands* arm, is enough to move the score without materially slowing delivery.
+the task's lowest-*Hands* arm, is enough to move the score without slowing delivery much.
+
+**What is different from when this was drawn.** The TDD agent is now one agent that writes RED and
+then GREEN in the same warm context ("RED gates GREEN inside the agent"), and the build session
+dispatches it once. A pause after RED means the dispatch has to end after RED and a second one
+resume, or the session has to stop and wait, with the Trust Ledger and `scripts/commit-guard.sh`
+still seeing every step. That is real design work, not a flag (open decision 6).
 
 ---
 
 ## 5. The files
 
-Proposed layout inside a target project, location configurable per project:
+Inside the project, at `.sparkle/.local/learning/` (written by `/sparkle:ignite` today):
 
 ```
-learning/
-├── sbom.cdx.json            # generated — never hand-edited
-├── toolchain.yaml           # hand-kept — the tools that build it (§ 3.2)
-├── skill-map.yaml           # arms, component→arm mapping, scores, evidence
-├── snowflake.png            # redrawn on every confirmed score change
-├── log/
-│   └── <date>-<task-slug>.md   # one entry per shipped task
-└── digest/
-    └── <period>.md          # periodic roll-up for an external study tool (§ 6)
+.sparkle/.local/learning/
+├── sbom/                    # generated, one SBOM per project folder; never hand-edited
+├── toolchain.yaml           # hand-kept: the tools that build it (3.2)
+├── skill-map.yaml           # arms, component to arm mapping, scores, evidence
+├── log/                     # (Step 1) one entry per closed task: <date>-<task-slug>.md
+├── digest/                  # (Step 3) periodic roll-up for an external study tool
+└── snowflake.png            # (Step 1) redrawn on every confirmed score change
 ```
 
-`skill-map.yaml` (shape):
+`skill-map.yaml` has this shape (the real template is `templates/skill-map-template.yaml`):
 
 ```yaml
 as_of: 2026-09-11
@@ -262,7 +246,7 @@ future_arms:
     arrives_with: "<roadmap item>"
 ```
 
-Learning-log entry (template):
+A log entry (Step 1) would be:
 
 ```markdown
 ---
@@ -273,151 +257,146 @@ components: [<package>@<version>]
 mode: watched | paired | drove
 ---
 ## What got built (two lines, plain English)
-## Concepts you met — each: what it is · where it lives (file:line) · an analogy
-## Traps hit — link the project's own lessons/issue log when one applies
+## Concepts you met: what it is, where it lives (file and function), an analogy
+## Traps hit
 ## Decisions you made, and the technical reason under each
-## What the mutation check found — survived mutants, and what they mean
-## Try it yourself — one short exercise
-## Quiz — three questions (answers at the bottom)
-## Score changes proposed — arm · from → to · evidence · ☐ confirmed
+## What the mutation check found: survived mutants, and what they mean
+## Try it yourself: one short exercise
+## Quiz: three questions (answers at the bottom)
+## Score changes proposed: arm, from to, evidence, [ ] confirmed
 ```
 
 ---
 
 ## 6. Privacy and publication
 
-- **The learning folder is gitignored by default, and its location is configurable per project.**
-  It holds a running record of a specific person's skill gaps — personal by nature — so Sparkle's
-  default must be a location git never tracks. `.sparkle/.local/` is Sparkle's existing convention
-  for exactly this kind of per-install, gitignored, non-truth-source state (see Sparkle Structure
-  in `CLAUDE.md`); a target project may instead point it at its own gitignored convention.
-- **Whether a target project publishes its own SBOM is a separate decision**, independent of this
-  loop, and doesn't block it either way.
-- **Anything leaving the machine for an external study tool gets the same stealth/IP check as any
-  other external upload**, run once at `/sparkle:ship` time so a periodic digest is clean by
-  construction and never needs a separate cleanup pass before it goes out.
+- **The learning folder is gitignored, because it records one person's skill gaps.** It sits under
+  `.sparkle/.local/`, Sparkle's per-install, gitignored, never-a-source-of-truth space
+  (CLAUDE.md, "Sparkle Structure"). A project may point it elsewhere by hand.
+- **Whether a project publishes its own SBOM is a separate decision.** It does not block the loop.
+- **Anything leaving the machine for an external study tool needs a check first.** The earlier
+  version of this design leaned on an existing "stealth/IP" check for external uploads.
+  Sparkle has no such check, so there is nothing to reuse (open decision 5).
 
 ---
 
-## 7. Build plan (for later — not started)
+## 7. Build plan (not started past Step 0)
 
 Each step is useful on its own, so the work can stop after any of them.
 
-| Step | What | Needs Sparkle changes? |
+| Step | What | Sparkle changes |
 |---|---|---|
-| **0. Baseline, per project** | `/sparkle:ignite` gains the optional SBOM/toolchain/skill-map bootstrap (§ 4.0), and its Sparkle Refresh flow gains the SBOM diff | Yes, small: one optional step (mirrors the existing UAT-setup step) plus one addition to an existing refresh pass |
-| **1. Ship-time log entry** | `/sparkle:ship` writes one learner entry from the reflection's new Learner section and redraws the skill-map chart | Yes, small: reflection template plus one ship step |
-| **2. Plan-time preview + paired mode** | Learning preview in the plan; the TDD agent can pause after RED for a human GREEN | Yes, medium |
-| **3. `/sparkle:learn`** | Briefings, quizzes, the periodic external-study bundle | Yes, new command |
-| **4. Measurement** | Track how *Hands* scores move per period against tasks shipped — the loop's own north star: time to a *Hands* score of 3 on a new arm | Yes, small |
+| **0. Baseline** | Done, 7.5.2: the `/sparkle:ignite` setup and refresh in section 4.0 | none left |
+| **1. Close-time log entry** | `/sparkle:close` writes one entry from the capture's Learner section and redraws the chart | Small: a capture section, one close step |
+| **2. Preview and paired mode** | The learning preview from Scout's graph and the spec; the TDD agent can pause after RED | Medium (see 4.1) |
+| **3. `/sparkle:learn`** | Briefings, quizzes, the periodic bundle | A new command. Sparkle is trying to shrink its command list, so this one has to earn it |
+| **4. Measurement** | Track how *Hands* scores move per period against tasks closed. North star: time to a *Hands* score of 3 on a new arm | Small |
 
 ---
 
-## 8. Open decisions
+## 8. Open decisions (for Marc)
 
-1. **Default location for learner files.** `.sparkle/.local/learning/` is the candidate default
-   (§ 6); needs confirming against how a `.gitignore`-respecting target project actually wants it
-   surfaced.
-2. **Paired-mode defaults.** Suggested automatically on the task's lowest-*Hands* arm, or only on
-   request per phase?
-3. **Who confirms score changes.** Current recommendation: Sparkle proposes in the log entry, the
-   human ticks the box.
-4. **Digest cadence for an external study tool.** Monthly is the natural default; per-milestone is
-   the alternative.
-5. **How this interacts with a Story Complete–backed project** (`docs/story-complete-integration-design.md`).
-   The universe's `story → rule.<id> → code → test` chain is a stronger evidence trail for a
-   learning-log entry than a bare diff is — worth a citation from the entry when a linked project
-   has one, not worth building a hard dependency on.
+1. **Default location.** Step 0 built `.sparkle/.local/learning/` (the candidate default). It is
+   still unconfirmed against how a real multi-project user wants it.
+2. **Paired-mode default.** Suggested automatically on the lowest-*Hands* arm, or only when asked?
+3. **Who confirms score changes.** Current recommendation: Sparkle proposes in the log entry and
+   the human ticks the box.
+4. **Digest cadence** for an external study tool: monthly, or per milestone?
+5. **What checks an export?** See section 6. Either build a check, or leave the digest
+   local-only.
+6. **How does paired mode pause the TDD agent** without breaking the Trust Ledger and the
+   commit guard? See 4.1.
+7. **Where does the learning preview go for a no-spec task?** In Scout's graph entry (it has
+   `files`), or only in `/sparkle:spec` and so only for tasks that keep `spec`?
+8. **Story Complete.** A project backed by Story Complete has a `story -> rule -> code -> test`
+   chain, which is stronger evidence for a log entry than a bare diff. Worth a citation when the
+   project has one; not worth a hard dependency (`docs/story-complete-integration-design.md`).
 
 ---
 
-## 9. The Dreaming Pass — keeping the rest of Sparkle's files from going stale, redundant, or self-contradictory
+## 9. The Dreaming Pass — keeping Sparkle's other files from going stale, redundant or self-contradictory
 
-A different concern from §§ 1-8, surfaced while reviewing them: the Learner Loop keeps a *human's*
-skill map current. Nothing keeps *Sparkle's files themselves* current in the same sense — checked for content
-that two files disagree about, content restated in two places that will quietly drift apart, or
-content that reads as settled but nothing backs it up anymore. Sleep does this for a working
-memory: it doesn't add new experience, it consolidates the old — strengthening what still matters,
-discarding what turned out not to, resolving what no longer coheres. Hence the name.
+A different concern from sections 1 to 8. The Learner Loop keeps a *human's* skill map current.
+Nothing keeps *Sparkle's own files* (`product.md`, `standards.md`, `architecture.md`,
+`technology.md`) current in the sense of checking them against **each other**: two files that
+disagree, a claim stated in two places that will drift apart, or a claim that reads as settled
+though nothing backs it any more. Sleep does this for memory: it adds no new experience; it
+consolidates the old. Hence the name.
 
-### 9.1 What already exists, and where it stops
+### 9.1 What exists today, and where it stops
 
 | Mechanism | Catches | Stops at |
 |---|---|---|
-| `/sparkle:ignite` Sparkle Refresh (re-run) | The four canonical files drifting from the **codebase** | Doesn't compare files against **each other** |
-| `/sparkle:doctor` C12 (`placeholder-scan.sh`) | Unfilled template placeholders | Anything about content once it's filled in |
-| `/sparkle:doctor` C13 | Size/bloat, by byte count | Whether the bulk is redundant or legitimately large |
-| `/sparkle:doctor` C14 | One specific staleness case — `c4-glossary.md`'s hash vs. its source | Nothing else, by design |
-| `rules-index.sh` size heuristics | >500 total lines, or >5 rules sharing a glob/topic, trigger an advisory note | It's a line count, not a read of what the rules actually say |
-| `/sparkle:reflect` Dimension 2 | "Any redundant or confusing content?" — asked once, about that task's loaded context | Not a standing or periodic sweep |
-| `/sparkle:ship`'s `learn.rules-extract` | **Genuinely does this** — see § 9.2 | Scoped to `agent-rules/_learned/` only |
+| `/sparkle:ignite` refresh (`context/ignite/refresh.md`, agents R1 to R3) | The four files drifting from the **codebase** | Does not compare the files with **each other** |
+| `/sparkle:doctor` C12 (`scripts/placeholder-scan.sh`) | Unfilled template placeholders | Anything about content once filled in |
+| `/sparkle:doctor` C13 | Size, by bytes | Whether the bulk is redundant or legitimately large |
+| `/sparkle:doctor` C14 | One staleness case: the glossary's hash against its source | Nothing else, by design |
+| `scripts/doc-accuracy.sh` (the documentation-accuracy dimension) | Paths, links, anchors and package scripts a project's README, CONTRIBUTING and `docs/` name that no longer resolve | Prose meaning. It reads references, not claims, and not the four Sparkle files |
+| `scripts/rules-index.sh` | Heavy rule load (over 300 lines warns, over 500 errors) and more than 5 rules on one token | A line count, not a read of what the rules say |
+| `/sparkle:close` rule extraction | **Real consolidation**, see 9.2 | Scoped to `agent-rules/_learned/` |
+
+`/sparkle:reflect` once asked "any redundant or confusing content?" about a task's loaded context.
+That question was removed in 19.23.0 because nothing read the answer, so it is no longer a
+(weak) standing check.
 
 ### 9.2 The one place this already works, and why
 
-`commands/ship.md`'s `learn.rules-extract` step is real consolidation, already built: it merges
-rules with >50% topic/glob overlap, expires bullets nobody has reinforced in 90 days (now with a
-`high-stakes` exemption — a lesson from a real incident doesn't stop mattering because nobody hit
-that exact path again), prunes files that grow past 15 bullets, and promotes rules with enough
-evidence. It works for three structural reasons that don't hold anywhere else in Memory:
+`commands/close.md` § Rule extraction merges rules whose topics or globs overlap by more than 50%,
+removes bullets nobody has reinforced in 90 days (a `high-stakes` bullet is exempt, since a lesson
+from a real incident does not stop mattering because nobody hit that path again), prunes files that
+grow past 15 bullets, and raises a rule's priority once its evidence count reaches the threshold.
+Since Phase 88 each rule also carries `kind: checkable | judgment`, and `scripts/learned-rules-ratio.sh`
+prints the counts in the close-out. The aim there is that `_learned/` shrinks as real checks
+replace its rules. It works for three reasons that hold nowhere else:
 
-1. **One writer.** "`/sparkle:ship` is the only command that mutates `_learned/`" (`commands/ship.md`
-   § `learn.rules-extract`) — there's exactly one place to put the safety discipline.
-2. **A bounded, structured corpus.** Rule files carry `topics`/`globs` frontmatter, so "overlap"
-   is a computable set intersection, not a judgment call.
-3. **Retirement, never deletion, by default.** A merged-away rule gets `superseded_by` set, not
-   removed — the git-history trail survives even when the working content doesn't.
+1. **One writer.** `/sparkle:close` is the only command that mutates `_learned/`.
+2. **A small, structured corpus.** Rule files carry `topics` and `globs`, so "overlap" is a set
+   intersection, not a judgment.
+3. **Retirement, not deletion.** A merged rule gets `superseded_by` set; the file stays, and git
+   keeps the trail.
 
-### 9.3 Why the same trick doesn't trivially generalize
+### 9.3 Why the same trick does not carry over
 
-- **The four canonical files are free prose**, not structured bullets with topics/globs.
-  "Redundant" and "contradictory" aren't a set intersection here — they need an actual read, by
-  something that can hold two files in mind at once and judge whether they agree.
-- **No single writer.** `/sparkle:ignite`, `/sparkle:plan`, `/sparkle:design`,
-  `build-documentation-agent`, `/sparkle:reflect`, `/sparkle:c4`, and a human directly all write
-  into Sparkle's files. There's no equivalent to "`/sparkle:ship` is the only command that mutates
-  `_learned/`" to anchor the safety discipline to one place.
-- **Redundancy crosses files, not just within one.** A testing convention can live correctly in
-  `standards.md` and also get restated, slightly differently, in a task plan — the two only ever
-  meet if something reads them together.
+- **The four files are free prose**, not bullets with topics and globs. "Redundant" and
+  "contradictory" need a read by something that can hold two files in mind and judge whether they
+  agree.
+- **There is no single writer.** `/sparkle:ignite`, `/sparkle:spec`, `/sparkle:design`,
+  `build-documentation-agent`, `/sparkle:c4` and a human all write into them.
+- **Redundancy crosses files.** A testing convention can sit correctly in `standards.md` and be
+  restated, slightly differently, in a task file. They only meet if something reads them together.
 
-### 9.4 A route that reuses machinery that already exists, rather than inventing a new one
+### 9.4 A route that reuses what exists
 
-Fold detection into `/sparkle:ignite`'s Sparkle Refresh, on the **same cadence** as the SBOM refresh
-just designed in § 4.0 (re-run, 7-day/explicit/major-change trigger) — one clock for "how fresh is
-Sparkle," not two. Shape it like the existing refresh agents (`context/ignite/memory-refresh.md`
-R1-R3), but comparing Sparkle's files against *themselves* instead of against the codebase:
+Add the check to the refresh, on the same schedule as the SBOM refresh in 4.0, so there is one clock
+for "how fresh are Sparkle's files," not two:
 
-- **A new refresh agent (R4: Cross-File Consistency)** reads `product.md`, `standards.md`,
-  `architecture.md`, and `technology.md` **together**, not one at a time, and reports candidate
-  redundancies (near-identical claims in two files), candidate contradictions (incompatible
-  claims), and claims that read as settled but that nothing in the codebase or task history still
-  supports.
-- **Report-only, exactly like every other check in this design.** Findings render as a numbered
-  list the human accepts or declines — the same shape `learn.rules-extract` already uses for
-  merges and score changes elsewhere in this document use for skill-map changes. Nothing is
+- **A new refresh agent (R4, cross-file consistency)** reads the four files **together** and
+  reports candidate redundancies (near-identical claims in two files), candidate contradictions
+  (claims that cannot both be true), and claims that read as settled with nothing in the code or
+  task history to back them.
+- **Report-only.** Findings are a numbered list the human accepts or declines. Nothing is
   auto-edited.
-- **The `high-stakes` exemption carries over.** A claim touching security, data integrity, or an
-  irreversible operation gets flagged for review, never proposed for silent removal — the same
-  discipline `commands/ship.md` § Expire Stale Bullets now enforces, generalized to prose instead
-  of bullets.
-- **`agent-rules/_learned/` stays out of scope.** It already has the better-fitted mechanism in
-  § 9.2; R4 would duplicate `learn.rules-extract`, not improve on it.
+- **The `high-stakes` exemption carries over.** A claim touching security, data integrity or an
+  irreversible operation is flagged for review, never proposed for silent removal.
+- **`agent-rules/_learned/` stays out of scope.** Rule extraction (9.2) already does that better.
 
-### 9.5 Open questions this needs a spike to answer, before it's more than a sketch
+### 9.5 Open questions: a spike must answer these first
 
-1. **Is a semantic read across free prose reliable enough to trust?** An over-firing detector
-   trains the human to ignore the report, the same failure mode that makes a noisy linter worse
-   than no linter. Needs testing against a real, mature project before committing to the
-   mechanism — not assumed from the design alone.
-2. **Cost.** § 4.0's SBOM diff is cheap and mechanical; a four-file cross-read on every Sparkle
-   Refresh is neither. Worth gating behind a longer interval than 7 days, or making on-demand only?
-3. **Scope creep risk.** Does this stay at the four canonical files, or extend to `tasks/`,
-   `creative/`, `research/` — much larger, much noisier, and not all still live?
-4. **Where do declined or pending proposals live between runs?** Without a record, a proposal the
-   human hasn't gotten to yet is either silently re-asked every refresh or silently dropped —
-   both are wrong.
+1. **Is a semantic read across free prose reliable enough to trust?** A detector that fires too
+   often teaches the human to ignore it, which is how a noisy linter ends up worse than none. Test
+   it against a real, mature project before committing to the mechanism.
+2. **Cost.** The SBOM diff is cheap and mechanical. A four-file cross-read on every refresh is
+   neither. Gate it behind a longer interval, or make it on demand only?
+3. **Scope.** Does it stay at the four files, or reach into `tasks/`, `design/` and `research/`,
+   which are larger, noisier and not all still live?
+4. **Where do declined or pending proposals live between runs?** With no record, a proposal the
+   human has not reached is either asked again every refresh or silently dropped. Both are wrong.
+5. **Does Sparkle's goal of fewer surfaces argue against it?** Phase 88 is shrinking
+   `_learned/` by turning rules into checks. A cross-file prose reader is the opposite direction:
+   one more thing to run and read. Whether it earns its place is for Marc to judge once a spike
+   has produced something real.
 
-**Before any of the above**: a manual spike — run one read-across pass, by hand, on a real,
-mature project, and check whether it surfaces anything genuinely true and non-obvious. Same
-posture `docs/level4-fog-of-war-design.md` takes: confirm the problem is real before designing
-the fix, not after.
+**Before any of that**, do a manual spike: run one read-across pass by hand on a real, mature
+project, and see whether it finds anything true and not obvious. Confirm the problem is real
+before designing the fix. As of Phase 72's own record, no project qualifies yet, so the spike
+stays blocked and is not simulated.

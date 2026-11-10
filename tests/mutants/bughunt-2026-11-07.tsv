@@ -1,4 +1,4 @@
-# id	file	old	new	filter  —  see tests/mutants.sh. Bug hunt 2026-11-07 (docs/bug-hunt-2026-11-07.md), fixed in 19.23.0: each break undoes one fix, and the named tests must go red.
+# id	file	old	new	filter  —  see tests/mutants.sh. Bug hunt 2026-11-07 (CHANGELOG.md 19.23.0), fixed in 19.23.0: each break undoes one fix, and the named tests must go red.
 BUG-273-gitdir-eq	hooks/lib/hook-common.sh	      --git-dir=*) HG_GITDIR=${w#--git-dir=} ;;	      --git-dir=*) ;;	tests/hooks/protected-branch-guard
 BUG-273-gitdir-eq-secrets	hooks/lib/hook-common.sh	      --git-dir=*) HG_GITDIR=${w#--git-dir=} ;;	      --git-dir=*) ;;	tests/hooks/secrets-scan-guard
 BUG-273-gitdir-word	hooks/lib/hook-common.sh	      --git-dir) i=$((i + 1)); HG_GITDIR=${HOOK_WORDS[$i]-} ;;	      --git-dir) i=$((i + 1)) ;;	tests/hooks/protected-branch-guard

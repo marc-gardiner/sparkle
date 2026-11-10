@@ -98,6 +98,5 @@ fi
 # output is the quiet "no decision". This used to exit 1, which the hooks docs
 # treat as a non-blocking ERROR -- the transcript then showed a "hook error"
 # notice on every Read prompt for a path outside the plugin
-# (https://code.claude.com/docs/en/hooks#other-exit-codes; decision 11 in
-# docs/bug-hunt-2026-09-27-decisions.md).
+# (https://code.claude.com/docs/en/hooks#other-exit-codes; CHANGELOG.md 9.1.6).
 exit 0  # no decision

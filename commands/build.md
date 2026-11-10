@@ -494,4 +494,4 @@ opens the PR from the item's branch to `pr_target`. `/sparkle:reflect` is an opt
 look; verify and close are required — the close-out is what marks the task done in the graph.
 
 On a multi-phase task this session carries each phase's worker returns into the next run
-unless you start a fresh session per phase (`docs/design-records/2026-11-02-agent-fold-design.md` § 8).
+unless you start a fresh session per phase (`CHANGELOG.md` 16.4.0).

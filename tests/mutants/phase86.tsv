@@ -60,7 +60,7 @@ ENH-07-unnormalized	scripts/agent-registry-guard.sh	    GRANT_OF[$a]="$g"	    GR
 ENH-08-order	tools/context-status-line/status-helper.sh	'[.percent, .tokens_used, .tokens_total, .source]	'[.percent, .tokens_total, .tokens_used, .source]	tests/tools/context-status-line/status-helper
 ENH-09-lastvalue	scripts/investigation-guard.sh	        if (i in val) continue	        if (0) continue	tests/scripts/investigation-guard
 ENH-10-nodedupe	scripts/reference-guard.sh	-k1,1n -k2,2n -k3 -u >	-k1,1n -k2,2n -k3 >	tests/scripts/reference-guard
-# Follow-ups settled in docs/bug-hunt-2026-09-27-decisions.md (9.1.6): items 7, 8 and 11.
+# Follow-ups settled in CHANGELOG.md 9.1.6: decisions 7, 8 and 11.
 DEC-07-nopaths	hooks/secrets-scan-guard.sh	    if commits_all "$seg" || commits_paths "$seg" || added_before "$dir"; then	    if commits_all "$seg" || added_before "$dir"; then	tests/hooks/secrets-scan-guard
 DEC-07-valuetaken	hooks/secrets-scan-guard.sh	      -*[mFCct]) take=yes ;;	      -*[mFCct]) ;;	tests/hooks/secrets-scan-guard
 DEC-08-nocc	hooks/secrets-scan-guard.sh	log -p --cc --no-color	log -p --no-color	tests/hooks/secrets-scan-guard
