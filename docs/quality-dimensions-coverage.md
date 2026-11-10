@@ -1,41 +1,53 @@
 # Software quality dimensions: where Sparkle stands
 
-**Status**: Assessment plus design sketch, dated. Every count and rating below describes Sparkle 9.3.0. Since then, ROADMAP.md Phase 87 built most of "Target design" (Sparkle 18.7.0 to 19.3.0): a registry of 53 dimensions (`context/quality-registry.yaml`), a project's own `.sparkle/quality.md`, one lens per dimension for the standards agent, per-phase evidence lines, a generated CI workflow and the sparkle profile. `product.md`'s `Assessed` groups were removed in 18.9.0.
-**Date**: 2026-09-30, against Sparkle 9.3.0 (`release/9.3.0`)
-**Roadmap**: `ROADMAP.md` Phase 87 (a quality-dimension registry). Phase 64 (`docs/nfr-quality-dimensions-design.md`) becomes the registry's first five entries; Phase 63 supplies checkers.
+**Status**: Re-assessment against Sparkle 19.30.0. The 2026-09-30 version, which rated Sparkle 9.3.0, is in git history. Every rating below is read from the code as it is now.
+**Date**: 2026-11-10, against Sparkle 19.30.0
+**Roadmap**: `ROADMAP.md` Phase 87 (the quality programme) built the registry, the checkers and the reports named here. Its open items, and the other open phases that touch a dimension, are in the last column of the map.
 **Rendered copy**: [`quality-dimensions-coverage.html`](quality-dimensions-coverage.html) has the same content with filters and coverage bars. This markdown file is the source of truth; if the two disagree, this one wins, and the HTML should be regenerated or corrected.
 
 ## Bottom line
 
-Sparkle hard-checks **7 of 52** quality dimensions today. 22 are checked partially, 6 have a place to write the requirement that nothing reads, and 17 have nothing. The topology you want, where users choose which dimensions apply to their project, does not exist yet: the dimensions are fixed sections inside one agent, and the per-project declarations are not read by anything.
+Sparkle knows 53 quality dimensions (`context/quality-registry.yaml`). It has a checker for **29** of them. **19** are ● Enforced and **10** are ◐ Partial. The other 24 have no checker: 13 are ○ Declared only and 11 are ✕ Nothing.
+
+A project that has not written a `.sparkle/quality.md` gets 14 dimensions enforced and 3 advised. The other 36 are off until the project opts in. 12 of the 29 with a checker are in that off group.
+
+Two cautions:
+
+- **9 of the 14 enforced by default are judged by an agent.** The agent reads the change against a written checklist. Sparkle proves the checklist was handed over and the report agrees with itself. It cannot prove the judgment is right.
+- **None of it has run on a real project yet.** The checkers are covered by Sparkle's own tests and the Hello World fixture. The first real run is `ROADMAP.md` Phase 15.
 
 ## How to read this
 
 | Mark | Meaning |
 |---|---|
-| ● Enforced | checked by a gate or agent on every build |
-| ◐ Partial | judgment-based, some cases only, or on demand |
-| ○ Declared only | a place to write the requirement, but nothing reads it |
-| ✕ Nothing | nothing found |
+| ● Enforced | A checker reads it and writes an evidence line, on every phase or on a schedule. A miss blocks when the project sets the dimension to `enforce`. It covers what the registry asks, within the limits the Evidence column states |
+| ◐ Partial | A checker exists, but it covers part of the question (one slice, some stacks, some kinds of change), runs only on demand, or writes no reading a project could enforce |
+| ○ Declared only | The registry names it, often with a pinned standard. Another check may touch it in passing. It has no checker of its own, so it has no reading and cannot be enforced |
+| ✕ Nothing | Only the registry id. Nothing in Sparkle looks at it |
 
-Family names follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) loosely; families 8 and 9 are additions the standard does not cover. **The ratings are my reading of the repo, not test results.** The last column says where the roadmap already plans to close the gap.
+- **Default** is the mode a project gets with no `quality.md`: `enforce` blocks on a miss, `advise` reports and never blocks, `off` is not checked and shows as "not covered". The mark says what the checker can do. The Default column says whether it runs out of the box.
+- **Script** means a script or a test run gives the reading. **Lens** means an agent judges, against a checklist pasted into its prompt. A script then proves the checklist was sent and the report is consistent.
+- A reading that cannot be made says `not covered`. It is never a pass. Several checkers need a command the project declares (latency, evals, coverage). Without one, they read `not covered`.
+- A config file is never a reading.
+
+Family names follow [ISO/IEC 25010:2023](https://quality.arc42.org/articles/iso-25010-update-2023) loosely; families 8 and 9 are additions the standard does not cover. **The ratings are my reading of the code, not test results.** For each of the 29 checkers I opened the script or lens and found where it is wired: the build steps, `quality-evidence.sh`, the generated CI. I did not run them on a real project. The last column says where the roadmap plans to close the gap. "No roadmap home" means no open phase covers it.
 
 ## Coverage at a glance
 
 | Family | ● | ◐ | ○ | ✕ | Total |
 |---|---|---|---|---|---|
-| 1. Behaves correctly | 2 | 2 | 0 | 1 | 5 |
-| 2. Performs and scales | 0 | 2 | 1 | 1 | 4 |
+| 1. Behaves correctly | 2 | 1 | 1 | 2 | 6 |
+| 2. Performs and scales | 1 | 1 | 1 | 1 | 4 |
 | 3. Stays up and can be run | 1 | 2 | 1 | 1 | 5 |
-| 4. Protects people and data | 1 | 2 | 2 | 3 | 8 |
-| 5. Usable by people | 0 | 4 | 1 | 1 | 6 |
-| 6. Fits its surroundings | 0 | 2 | 1 | 1 | 4 |
-| 7. Easy to change | 1 | 6 | 0 | 1 | 8 |
-| 8. Quality of the evidence itself | 2 | 2 | 0 | 4 | 8 |
-| 9. AI-specific | 0 | 0 | 0 | 4 | 4 |
-| **All** | **7** | **22** | **6** | **17** | **52** |
+| 4. Protects people and data | 5 | 0 | 2 | 1 | 8 |
+| 5. Usable by people | 0 | 1 | 3 | 2 | 6 |
+| 6. Fits its surroundings | 2 | 0 | 1 | 1 | 4 |
+| 7. Easy to change | 2 | 4 | 1 | 1 | 8 |
+| 8. Quality of the evidence itself | 4 | 1 | 2 | 1 | 8 |
+| 9. AI-specific | 2 | 0 | 1 | 1 | 4 |
+| **All** | **19** | **10** | **13** | **11** | **53** |
 
-16 of the 23 dimensions rated ○ or ✕ have no roadmap home at all.
+Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by a person and wait on the parked attestation record (`ROADMAP.md` Phase 87, Wave 4). 2 (traceability and model cost and drift) have an open phase.
 
 ## The map
 
@@ -43,203 +55,184 @@ Family names follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html
 
 *Does it do the right thing, and keep doing it?*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Functional correctness | ● | TDD red→green, Step 7 full suite, Step 8b mutation and edge tests | shipped |
-| Functional completeness | ◐ | Acceptance criteria and a journey check. The whole-spec check (Story Complete) is opt-in | Phase 18b |
-| Solves the real problem | ◐ | Brainstorm, research and design run before build. Nothing checks after ship | — |
-| Regression safety | ● | Full suite plus affected tests. No characterization tests | Phase 63 |
-| Data integrity and migrations | ✕ | No data-change or migration-safety check found | — |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Functional correctness | ● | enforce | Script. TDD red then green, then Step 7 runs the full suite. The reading is whether any test fails. `commit-guard.sh` refuses a commit when a kept step has no agent dispatch on record | no gap |
+| Functional completeness | ◐ | enforce | Lens. Checks a user-facing feature can be used from its entry point to its success state, but only when the task has a journey design. The whole-spec check (Story Complete, `spec-gate.sh`) is opt-in | Phase 18b (blocked) |
+| Solves the real problem | ○ | off | Brainstorm, research and design ask it before build. Nothing reads a result after ship. A person judges it, and there is no checker | Parked: attestation record |
+| Regression safety | ● | enforce | Script. Step 7 runs the affected tests and the full suite. The reading is the count of new failures, against 0. Failures listed in `standards.md` as known are not counted | no gap |
+| Data integrity | ✕ | off | Nothing. No checker, no lens | No roadmap home |
+| Migration safety | ✕ | off | Nothing. The technology template has a "Migration Notes" line, and nothing reads it | No roadmap home |
 
 ### 2. Performs and scales
 
 *Fast enough, small enough, cheap enough, big enough.*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Latency | ◐ | Standards agent looks for “obvious N+1” by reading code. Nothing is measured | Phase 64 |
-| Resource use (CPU, memory, size, energy) | ◐ | “Memory leak risks”, judged by reading | — |
-| Capacity and scalability | ○ | `product.md` has a Scalability group. No agent reads it | — |
-| Cost efficiency of the built product | ✕ | Sparkle tracks its own token cost, not the project's | — |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Latency | ● | off | Script. An API phase runs a command the project declares in `technology.md`, and `latency-apdex.sh` scores the response times by [Apdex 1.1](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf) (target 0.85 at T=300ms). A UI phase is read later from `/sparkle:verify`'s browser walk: Core Web Vitals (LCP, INP, CLS) at the 75th percentile, against [web.dev's "good" thresholds](https://web.dev/articles/vitals). No command, or no walk, reads `not covered` | no gap |
+| Resource use (CPU, memory, size, energy) | ◐ | enforce | Lens. Looks for obvious performance faults by reading the change. Nothing measures memory, size or CPU | No roadmap home |
+| Capacity and scalability | ○ | off | Design agents score scalability when a design task runs. Nothing measures it | No roadmap home |
+| Cost efficiency of the built product | ✕ | off | Sparkle tracks its own token cost, not the project's running cost | No roadmap home |
 
 ### 3. Stays up and can be run
 
 *Keeps working when things fail; people can operate it.*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Availability and SLOs | ○ | `product.md` group only | Phase 64 |
-| Fault tolerance | ◐ | Error-handling review by reading. Fault injection unbuilt | Phase 63 |
-| Recoverability (rollback, backup) | ✕ | Nothing for the built product | — |
-| Observability | ● | Logs, trace and metrics checklist for service code | shipped |
-| Operability (deploy, config, runbooks) | ◐ | 12-factor config check only | — |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Availability and SLOs | ○ | off | The registry pins the [Google SRE book's SLO chapter](https://sre.google/sre-book/service-level-objectives/) and a 0.995 target. Nothing measures availability | Parked: attestation record |
+| Fault tolerance | ◐ | enforce | Lens. Reads how the change handles its errors. When the diff has error-handling code, Step 8b also writes fault-injection tests (`adversarial-techniques.sh`). A fleet-wide chaos harness is out of scope | Phase 15 (replay fault injection on a real bug) |
+| Recoverability (rollback, backup) | ✕ | off | Nothing for the built product | Parked: attestation record |
+| Observability | ● | enforce | Lens. The logs, trace and metrics checklist. Skipped when the change touches no service code | no gap |
+| Operability (deploy, config, runbooks) | ◐ | enforce | Lens. The 12-factor config check only: configuration lives outside the code. No deploy or runbook check | No roadmap home |
 
 ### 4. Protects people and data
 
 *Security, privacy, legal, safety.*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Code-level security | ● | Blocking checklist in the standards agent, plus `secrets-scan-guard`. Not pinned to OWASP ASVS | Phase 64 |
-| API security | ◐ | REST and GraphQL checklists load for API diffs. OWASP API Top 10 not added | Phase 64 |
-| LLM and agent security | ✕ | Only guards Sparkle's own rule files | Phase 64 |
-| Supply chain (known vulnerabilities) | ◐ | Dependency audit per phase, advisory. The SBOM feeds the learner loop, not security | — |
-| Licence compliance | ✕ | Nothing found | — |
-| Privacy | ○ | Template group, plus a “no PII in logs” check | — |
-| Regulatory compliance (GDPR, SOC2, HIPAA) | ○ | Named in a template line. Nothing checks it | — |
-| Safety (harm to people) | ✕ | Nothing found | — |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Code-level security | ● | enforce | Lens plus script. The lens is pinned to [OWASP ASVS 5.0.0](https://asvs.owasp.org/) (Level 1, Level 2 for auth, payment and personal-data work). The `secrets-scan-guard.sh` hook blocks a commit or push that carries a credential-shaped string | Phase 15 (a real review that cites an ASVS item) |
+| API security | ● | enforce | Lens. The [OWASP API Security Top 10 2023](https://api-security.owasp.org/editions/2023/en/0x11-t10). Loads only when `api-surface.sh` says the change touches an API | Phase 15 (a real API phase) |
+| LLM and agent security | ● | enforce | Lens. The [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llm-top-10/). Loads only when `llm-surface.sh` says the change touches a model call or agent | no gap |
+| Supply chain (known vulnerabilities) | ● | off | Script, nightly. `dependency-audit.sh` runs [OSV-Scanner](https://google.github.io/osv-scanner/) over the lockfiles and counts vulnerabilities rated high or above. A manifest with no lockfile reads `not covered` | no gap |
+| Licence compliance | ● | off | Script. `licence-scan.sh` reads CycloneDX SBOMs the verifier builds, one per folder and ecosystem, and counts dependencies whose licence is not on the project's allow-list. A lockfile it cannot read (Bun's binary `bun.lockb`) reads `not covered` | no gap |
+| Privacy | ○ | off | The code-security lens flags sensitive data in logs, and counts it there. Privacy has no checker of its own | No roadmap home |
+| Regulatory compliance (GDPR, SOC2, HIPAA) | ○ | off | An example row in `standards-template.md` names HIPAA and SOC 2. Nothing checks it | Parked: attestation record |
+| Safety (harm to people) | ✕ | off | Nothing | Parked: attestation record |
 
 ### 5. Usable by people
 
 *Can real people, including those with disabilities, get their job done?*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Accessibility | ◐ | axe-core inside `/sparkle:verify e2e`, on demand. No WCAG level declared, no criterion cited | Phase 64, 67 |
-| Usability and error prevention | ◐ | Design agents, plus walker findings on confusing messages | — |
-| UX consistency | ◐ | `ux-patterns.md` conformance, E2E only | — |
-| Internationalization | ○ | Template group only | — |
-| Responsive and device fit | ◐ | E2E `responsive` finding class | — |
-| User satisfaction and outcomes | ✕ | Nothing found | — |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Accessibility | ◐ | off | `/sparkle:verify`'s browser walk runs [axe-core](https://github.com/dequelabs/axe-core), and `wcag-criteria.md` names the [WCAG 2.2](https://www.w3.org/TR/WCAG22/) criterion behind each finding. It runs on demand and writes no evidence line, so enforcing it would read `not covered` | Phase 15 (a real UI walk); no home for recording a reading |
+| Usability and error prevention | ○ | off | Design agents ask it. The walk reports confusing messages as findings. The registry names no checker | No roadmap home |
+| UX consistency | ○ | off | The walk checks `ux-patterns.md` and reports `ux-consistency` findings on demand. The registry names no checker, and no evidence line is written | No roadmap home |
+| Internationalization | ✕ | off | Nothing | No roadmap home |
+| Responsive and device fit | ○ | off | The walk reports `responsive` findings on demand. The registry names no checker, and no evidence line is written | No roadmap home |
+| User satisfaction and outcomes | ✕ | off | Nothing | Parked: attestation record |
 
 ### 6. Fits its surroundings
 
 *Works with other systems, platforms and versions.*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Interoperability and contracts | ◐ | API doc requirements. Contract testing missing | Phase 63 |
-| API compatibility over time | ◐ | Breaking-change mentions in review | — |
-| Browser and platform support | ○ | Template group. The E2E walker only runs in Chrome | — |
-| Portability and installability | ✕ | Nothing found | — |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Interoperability and contracts | ● | off | Script. `api-spec-lint.sh` counts the errors [Spectral](https://github.com/stoplightio/spectral) finds in the project's OpenAPI documents, against the project's own `.spectral.yaml`. No document, no ruleset or no `spectral` reads `not covered` | Phase 91 (spec versus code, for code-first projects) |
+| API compatibility over time | ● | off | Script. `api-breaking.sh` counts the breaking changes [oasdiff](https://github.com/oasdiff/oasdiff) finds between HEAD's OpenAPI documents and the phase's. A project with no OpenAPI document reads `not covered` | Phase 91 (spec versus code, for code-first projects) |
+| Browser and platform support | ○ | off | A "Browser/device support" line in `product-template.md`. The E2E walker only drives Chrome | No roadmap home |
+| Portability and installability | ✕ | off | Nothing | No roadmap home |
 
 ### 7. Easy to change
 
 *Can the next person understand and modify it safely?*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Readability and complexity | ◐ | Guidelines judged by the agent (“>50 lines”). Since 19.8.0 the per-phase reading is `structure-scan.sh --per-file`: changed files the phase took over the line or import limit (`docs/quality-programme-design.md` § 33) | — |
-| Structure and drift | ◐ | Architecture-compliance check, plus `structure-scan.sh` (advisory, no gate) | — |
-| Code smells | ◐ | Dead code and magic numbers, “Major” not “Blocker” | — |
-| Testability | ◐ | TDD forces it. Nothing measures it | — |
-| Documentation accuracy | ◐ | Sparkle docs and C4 are verified. Since 19.23.0 the per-phase reading is `doc-accuracy.sh`: paths, links, anchors and package scripts in the project's README, CONTRIBUTING and `docs/` that the change leaves unresolved (`docs/quality-programme-design.md` § 44). Whether the prose still matches the code is judged only on API work | Phase 82, 91 |
-| Tech debt and dependency freshness | ◐ | Upgrade recommendations | — |
-| Naming and glossary consistency | ● | `glossary-lint.sh` | shipped |
-| Team comprehension | ✕ | Learner Loop is design only | Phase 71 |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Readability and complexity | ◐ | advise | Script. `structure-scan.sh --per-file` counts changed files the phase pushed over 500 lines or 15 imports. That is size only, not complexity. The lens adds findings, but its count is not the reading | No roadmap home |
+| Structure and drift | ● | enforce | Lens. Checks the change against the guiding principles in `standards.md` and against `architecture.md` | no gap |
+| Code smells | ◐ | advise | Lens. A short list: library reinvention, type-safety escapes, dead code, magic numbers. Findings are Major, never Blocker. Open-ended structural critique is left to the human at the gate | Phase 45 (nine missing smells) |
+| Testability | ○ | off | TDD forces testable code. Nothing measures it | No roadmap home |
+| Documentation accuracy | ◐ | enforce | Script plus lens. `doc-accuracy.sh` counts paths, links, anchors and package scripts that the README, CONTRIBUTING and `docs/` name and the change leaves unresolved. It does not fetch URLs. The lens checks API docs on API work. Whether prose still matches the code is not checked otherwise | Phase 87 Wave 4 (line-citation check, API spec against code); Phase 82 |
+| Tech debt and dependency freshness | ◐ | off | Script, nightly. `dependency-audit.sh` counts npm and NuGet packages a major version behind, and debt (TODO markers, oversize files) added since a reading 30 or more days old. Python and other ecosystems are not counted | No roadmap home |
+| Naming and glossary consistency | ● | advise | Script. `glossary-lint.sh` counts known-wrong names against the glossary `/sparkle:c4` builds. No glossary reads `skipped` | no gap |
+| Team comprehension | ✕ | off | The Learner Loop is a design record, not code | Phase 71 |
 
 ### 8. Quality of the evidence itself
 
 *Are the tests and the process trustworthy?*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Test effectiveness (mutation) | ● | Five language ecosystems. Any other stack falls to `n/a` | Phase 63 |
-| Diff coverage | ✕ | Nothing found | Phase 63 |
-| Flake detection | ✕ | Nothing found | Phase 63 |
-| Technique breadth (property, contract, fault injection, characterization) | ✕ | Nothing found | Phase 63 |
-| Traceability, requirement to test | ◐ | AC IDs and taxonomy lint | Phase 18b |
-| Review quality at the human gate | ◐ | Trust Package. Phase 77 open | Phase 77 |
-| Delivery health (DORA) | ✕ | Nothing found | Phase 66 (adjacent) |
-| Process integrity | ● | `commit-guard`, ledger, protected-branch hooks | shipped |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Test effectiveness (mutation) | ● | enforce | Script plus agent. Step 8b mutation-tests the phase's diff with [Stryker](https://stryker-mutator.io/) (.NET, JS/TS) or the Python equivalent, and `adversarial-guard.sh` refuses any kept test that has no proof (passes on the clean code, fails on a broken copy). Only .NET, JS/TS and Python are supported. Other stacks are listed but untested, and Bun's own test runner has no tool, so those record `n/a`. A weekly sweep of one suspect module is advise-only | no gap |
+| Diff coverage | ● | off | Script. `diff-coverage.sh` reads the project's LCOV or Cobertura report and gives the share of changed lines a test ran (target 0.8). Needs a coverage command | no gap |
+| Flake detection | ● | off | Script, nightly. `flake-scan.sh` runs the Full Suite 5 times and counts the runs whose result disagrees with the rest. It does not name the flaky test | no gap |
+| Technique breadth (property, contract, fault injection, characterization) | ◐ | off | `adversarial-techniques.sh` picks the attacks Step 8b runs: mutation and edge cases always, fault injection and contract tests when the diff calls for them. Characterization fires only for a `Technology` work item, and none exists yet. The registry gives it no target, so no evidence line is written | Phase 60 (the `Technology` type); Phase 15 |
+| Traceability, requirement to test | ○ | off | Acceptance-criterion ids and `taxonomy-lint.sh` check the spec's shape. Nothing links a criterion to the test that proves it | Phase 18b (blocked) |
+| Review quality at the human gate | ○ | off | The trust package puts the readings in front of the reviewer. Nothing records how good the review was | Phase 77; parked attestation record |
+| Delivery health (DORA) | ✕ | off | Nothing | No roadmap home (Phase 66 is adjacent: it measures the human's load instead) |
+| Process integrity | ● | enforce | Script. `commit-guard.sh`, `phase-approval-check.sh`, `investigation-guard.sh`, `standards-report-check.sh`, `pr-body-guard.sh`, the protected-branch hook and the dispatch record. None has an override flag | no gap |
 
 ### 9. AI-specific
 
 *Only when the project being built uses a model.*
 
-| Dimension | Today | Evidence | Roadmap |
-|---|---|---|---|
-| Output accuracy and evals | ✕ | Phase 68 covers Sparkle's own agents only | — |
-| Grounding and hallucination | ✕ | Phase 82 covers Sparkle's own agents only | — |
-| Fairness and transparency | ✕ | Nothing found | — |
-| Model cost and drift | ✕ | Nothing found | — |
+| Dimension | Today | Default | Evidence | Roadmap |
+|---|---|---|---|---|
+| Output accuracy and evals | ● | off | Script. `eval-run.sh` runs the eval command the project declares in `technology.md` and reads its `pass` and `fail` lines. The reading is the pass ratio (target 0.9). Output in the wrong shape reads `not covered` | no gap |
+| Grounding and hallucination | ● | off | Script. The same eval run, over the cases tagged `grounding` | no gap |
+| Fairness and transparency | ✕ | off | Nothing. No standard is chosen yet | Phase 87 Wave 4 (pin the standard text; parked) |
+| Model cost and drift | ○ | off | `eval-run.sh` accepts a `tokens=` field per case so a reading can be built later. Nothing reads it | Phase 87 Wave 4 (needs a real project with model calls) |
 
-## What stops this being the vision
+## What is left
 
-1. **The dimensions are hard-wired, not chosen.** Most checks are numbered sections inside one 1,032-line agent (`build-standards-agent.md`). A user cannot switch a dimension on or off, and the agent cannot report which ones it skipped.
-2. **Declarations are decoration.** `product.md` has `Assessed: yes/no` groups for performance, security, privacy, accessibility, i18n and platforms. Its own comment says no agent reads a group by name.
-3. **A dimension has no common shape.** Each one is a checklist, a script, or an E2E finding class. There is no single record of dimension, standard, measured value, threshold, and verdict or reason skipped.
-4. **The two planned phases cover only part of the map.** Phase 64 covers 5 dimensions (design record written, nothing built: no ASVS, WCAG, Apdex or OWASP text is in the code). Phase 63 covers test techniques. Together they leave out privacy, licensing, compatibility, i18n, data, maintainability metrics and AI quality.
+1. **Run it on a real project.** Phase 15 is the first. Several exit checks wait on it: an ASVS item cited in a real review, an API phase, a WCAG finding from a real UI walk, and fault injection replayed against a real bug. Its run is on Story Complete, which makes no model calls, so it cannot test the AI-specific family.
+2. **The person-judged dimensions (10).** They have no checker and default to `off`. A dimension with no checker cannot be set to `enforce`. The attestation record is parked until one can be enforced.
+3. **Dimensions with no checker and no plan (12).** Data integrity, migration safety, capacity, privacy, usability, UX consistency, internationalization, responsive fit, platform support, portability, testability and delivery health. Some may stay empty on purpose: Sparkle is unused, and the standing preference is less surface, not more.
+4. **Partial ratings with a known next step.** Documentation accuracy (line-citation check and spec against code), code smells (Phase 45), technique breadth (Phase 60), and accessibility (a reading per pull request, which nothing records yet).
+5. **Partial ratings with no plan.** Resource use has no measured budget, only a reading of the diff. Operability stops at configuration. Readability measures size only. Tech-debt freshness skips Python.
 
-## Target design (proposal)
+## How a reading is made
 
 ```
-Registry  ->  Topology  ->  Spec + plan  ->  Build checkers  ->  Evidence lines  ->  Human gate
+Registry  ->  Topology  ->  Spec + plan  ->  Checkers  ->  Evidence lines  ->  Profile and verdict
 ```
 
-- **Registry**: every dimension: question, checker, evidence type
-- **Topology**: this project's choice: enforce / advise / off / n/a
-- **Spec + plan**: enforced dimensions become acceptance criteria; lint checks each has a method
-- **Build checkers**: Tier 0 scripts, agent lenses, human attestation
-- **Evidence lines**: one per dimension per phase, in the Trust Ledger
-- **Human gate**: Trust Package lists every dimension, skips included
+- **Registry** (`context/quality-registry.yaml`): every dimension, its question, checker, default mode, cadence and target.
+- **Topology** (`.sparkle/quality.md`, optional): this project's choice per dimension, `enforce`, `advise`, `off` or `n/a — <reason>`. `quality-topology-check.sh` refuses an unknown id, an `n/a` with no reason, and `enforce` on a dimension with no checker. A change is judged by the base branch's file, so a pull request cannot loosen its own bar.
+- **Spec + plan**: each dimension raised to `enforce` needs an acceptance criterion in the spec (`taxonomy-lint.sh`, rule T-005).
+- **Checkers**: scripts, agent lenses, and (not yet) person-judged records. They run each phase, on each pull request in the generated CI, or nightly and weekly.
+- **Evidence lines**: one per dimension per phase, written by `quality-evidence.sh` into the task file. Scheduled readings go to the `sparkle-readings` branch.
+- **Profile and verdict**: `quality-profile.sh` shows each chosen dimension's latest reading. `--verdict` exits 1 when an enforced dimension is below target or has no fresh reading. There is no overall score.
 
-**A registry entry** (illustrative):
+**A project topology** (from `templates/quality-template.md`):
 
 ```yaml
-- id: accessibility
-  family: usable-by-people
-  asks: "Can people using assistive technology complete the journey?"
-  applies_when: [surface.ui]
-  evidence: agent-lens            # tier0 | agent-lens | human-attested
-  checker: agents/e2e-walker-agent.md
-  default_standard: "WCAG 2.2 AA"
-  default_mode: off
-```
-
-**A project topology** (illustrative):
-
-```yaml
-# .sparkle/quality.md   (proposal, not built)
-profile: service-with-ui
 dimensions:
-  functional-correctness: { mode: enforce }
-  code-security:          { mode: enforce, standard: "OWASP ASVS L2" }
-  accessibility:          { mode: enforce, standard: "WCAG 2.2 AA" }
-  latency:                { mode: advise,  standard: "Apdex >= 0.85 @ T=300ms" }
-  licence-compliance:     { mode: enforce, standard: "allow-list: MIT, Apache-2.0" }
-  safety:                 { mode: n/a,     reason: "no physical-world effect" }
+  - id: accessibility
+    mode: enforce
+    standard: "WCAG 2.2 AA (W3C Recommendation, 12 December 2024)"
+
+  - id: availability-slo
+    mode: off
+    threshold: "0.999"
+
+  - id: llm-security
+    mode: "n/a — the product makes no model calls"
 ```
 
-**Evidence lines a phase would emit** (illustrative):
+**An evidence line** (the format is the script's; the values are illustrative):
 
 ```
-accessibility | WCAG 2.2 AA | 2 serious (SC 1.4.3) | threshold: 0 serious | FAIL
-licence-compliance | allow-list | 0 violations in 41 deps | threshold: 0 | PASS
-safety | n/a | — | reason: no physical-world effect | NOT COVERED
+licence-compliance | enforce | scripts/licence-scan.sh — read: node | 0 | 0 | pass
+latency | enforce | scripts/latency-apdex.sh | 0.71 | 0.85 | fail
+platform-support | off | none | - | - | not covered — off in quality.md
 ```
 
-**Default topology = today's behavior.** Out of the box, the enforced set is exactly the 7 dimensions marked ● above (observability only when the diff touches service code). Nothing changes for an existing project until it opts in to more.
-
-## Steps to get there
-
-1. **Define a dimension registry.** Same pattern as the workflow graph: YAML plus a validator. Each entry has an id, a family, the question it asks, an evidence type, a checker, and an `applies_when` rule based on the detected surface (UI, API, LLM, data store). Evidence types: **Tier 0 script** (deterministic pass or fail), **agent lens** (an agent judges by reading), **human-attested** (a named person signs off and Sparkle records it; the honest form of “inspects” for safety, regulation and satisfaction).
-2. **Add a per-project topology.** A table in `sparkle-config.md` or a new `quality.md`. Each dimension is `enforce`, `advise`, `off`, or `n/a — reason`, with a target standard (the Phase 64 `Standard` field). `/sparkle:ignite` proposes defaults from the detected surface.
-3. **Make declarations bite.** The spec writer turns each `enforce` dimension into acceptance criteria. Plan lint fails if an `enforce` dimension has no verification method. This generalizes the T-005 check.
-4. **Record one evidence line per dimension per phase.** The Trust Ledger gets `dimension / checker / measured / threshold / verdict-or-skipped`. The Trust Package prints every dimension, so a skip shows up as a skip.
-5. **Break the standards agent into lenses the registry loads.** Phase 56's deterministic context selection is the natural resolver. A dimension with no automated checker routes to human attestation instead of being dropped.
-6. **Fill gaps in order of cost.** (a) Ship Phase 64 as the first registry entries: WCAG, ASVS, API and LLM Top 10, Apdex and Core Web Vitals, SLO. (b) Add cheap Tier 0 checks: licence scan, diff coverage, complexity from the existing `structure-scan.sh`, a bundle or latency budget command. (c) Ship Phase 63 (technique breadth, flake detection) and Phase 66 (delivery health). (d) Add AI-quality evals for projects that embed a model.
-7. **Prove it.** Extend the Hello World fixture with two topologies (a small CLI, and a UI plus API). Assert that a dimension marked `enforce` without a checker fails at plan time, and that an `off` dimension appears as “not covered”.
+`docs/quality-in-plain-words.md` explains the programme for a reader new to it, and `docs/quality-programme-design.md` records each decision.
 
 ## Risks and tensions
 
-- **Adoption tension.** Sparkle is unused and the standing preference is to remove surface area, not add it. A 52-entry registry works against that unless it replaces the hard-coded sections. Steps 1 to 5 must delete as much as they add, and the default topology must equal today's behavior.
-- **Agent-lens checks are judgment, not measurement.** 22 of the 52 ratings are ◐, and many of those are an agent reading code and forming an opinion. Moving them into a registry makes them visible; it does not make them reliable. Prefer a Tier 0 measure wherever one exists.
-- **Human attestation can become a rubber stamp.** A recorded sign-off proves someone clicked, not that the dimension was assessed. Keep the attester named and the evidence linked.
-- **Surface detection is a heuristic.** `applies_when` rules (imports an LLM SDK, adds an endpoint) will misfire. Log every resolution decision; revisit only if the benchmark harness shows a real false rate (the answer Phase 64's design record already gives).
-- **Standard drift.** WCAG, ASVS and the OWASP lists version over time. The registry pins a version per entry and says so, or the `Standard` field rots.
+- **Adoption tension.** Sparkle is unused and the standing preference is to remove surface area, not add it. A 53-entry registry only pays off if projects use it. The default topology is what the build already checked, so an unmodified project sees no change.
+- **Lens checks are judgment, not measurement.** 12 of the 29 checkers are lenses, and 9 of the 14 dimensions enforced by default are read from the standards agent's report. Putting them in a registry makes them visible. It does not make them reliable. Prefer a script where one can count.
+- **Off by default.** 12 of the 29 checkers are off until a project opts in, among them licence, supply chain, latency, coverage and flake detection. `/sparkle:ignite` proposes them, and writes `quality.md` only on a yes.
+- **Human attestation can become a rubber stamp.** A recorded sign-off proves someone clicked, not that the dimension was assessed. That is part of why the record is parked.
+- **Surface detection is a heuristic.** Only API and LLM work have a fact script (`api-surface.sh`, `llm-surface.sh`). For a surface with none, a security dimension fails closed and loads, and any other dimension is skipped.
+- **Standard drift.** The registry pins a version per standard: ASVS 5.0.0, the API Top 10 2023, the LLM Top 10 2025, WCAG 2.2, and a vendored axe-core whose rule table a test holds to the vendored copy. A newer version of any of them is not read until someone moves the pin.
 
 ## Basis and sources
 
-- [ISO/IEC 25010:2023, product quality model](https://www.iso.org/standard/78176.html): Nine characteristics, including safety, interaction capability and flexibility (flexibility replaced portability). Family names here follow it loosely; families 8 and 9 are additions.
-- [arc42: update on ISO 25010, 2023 version](https://quality.arc42.org/articles/iso-25010-update-2023): Summary of what changed in the 2023 revision.
+- [ISO/IEC 25010:2023, product quality model](https://quality.arc42.org/articles/iso-25010-update-2023) (arc42's summary of what changed in the 2023 revision): nine characteristics, including safety, interaction capability and flexibility (flexibility replaced portability). Family names here follow it loosely; families 8 and 9 are additions.
 
 **What I read in the repo:**
 
-- `docs/nfr-quality-dimensions-design.md` and `docs/quality-engineering-strategy.md`
-- `ROADMAP.md` Phases 63 and 64 (both unchecked); grep of `commands/ agents/ context/ templates/ scripts/ hooks/` for ASVS, WCAG, Apdex, OWASP, SLO returned no standards text
-- `agents/build-standards-agent.md` section headings, performance, security, observability and dependency-audit sections
-- `agents/build-verifier-agent.md`, `commands/verify.md`, `agents/e2e-synthesizer-agent.md` finding classes
-- `templates/product-template.md` NFR groups and its comment that no agent reads a group by name
-- `scripts/structure-scan.sh` header, `context/ignite/sbom-init.md`
-- Keyword sweeps for migration, rollback, runbook, DORA, licence, GDPR/PII, i18n, flake, coverage, traceability, prompt injection
+- `context/quality-registry.yaml`, and `scripts/quality-topology-check.sh --effective` for the defaults
+- `docs/quality-in-plain-words.md` and `docs/quality-programme-design.md`
+- `scripts/quality-evidence.sh`, `scripts/quality-lenses.sh`, `scripts/quality-ci.sh`, `scripts/quality-profile.sh` and the header of each checker script named in the map
+- `context/lenses/` (all 14 lenses), `agents/build-verifier-agent.md`, `agents/build-adversarial-verifier-agent.md`, `agents/e2e-synthesizer-agent.md`
+- `templates/quality-template.md`, `templates/product-template.md`, `templates/standards-template.md`
+- `ROADMAP.md`: the queue, Phase 87's open Wave 4 items, and the phases named in the last column
+- Keyword sweeps of `context/lenses`, `agents/` and `templates/` for migration, rollback, privacy, i18n, scalability and compliance
