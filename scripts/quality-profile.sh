@@ -27,6 +27,11 @@
 # skips behind it, is `not-applied` ("did not apply lately") and is not counted; with any miss,
 # it is hollow. A human-attested one is hollow until an attestation record exists (§ 22 D7).
 #
+# A verify reading is not a scheduled one. A dimension whose effective cadence is verify (latency,
+# read at /sparkle:verify on the running app) is judged exactly as a per-phase one: its line is in
+# the task file, filled at verify's capture, and counted by the rules above. It has no
+# stale_after row and no sparkle-readings file, and it does not need --as-of.
+#
 # Scheduled readings (Wave 3b item 1b, § 46). A dimension whose effective cadence is nightly or
 # weekly is read from the sparkle-readings branch instead, with plain git like the task files:
 # readings/<id>.tsv on origin/sparkle-readings (or the local branch when there is no origin

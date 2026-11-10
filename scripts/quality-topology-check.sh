@@ -90,8 +90,10 @@
 #                 would never reach the sparkle-readings branch, scripts/quality-profile.sh would
 #                 count it hollow, and --verdict would fail every run. advise is always allowed:
 #                 it is reported, never counted. The registry's cadence decides whether the rule
-#                 applies, so a per-phase override does not get round it (nothing reads it per
-#                 phase, and no scheduled job is generated for it). Release has no generated job,
+#                 applies, so a per-phase or verify override does not get round it (nothing reads
+#                 it there, and no scheduled job is generated for it). A dimension whose registry
+#                 cadence is verify is never scheduled: its reading lives in the task file, like a
+#                 per-phase one, so QT11 does not apply to it. Release has no generated job,
 #                 so an enforced release dimension is always refused
 #                 (docs/quality-programme-design.md §§ 38 and 45)
 #
@@ -231,13 +233,14 @@ if [ "$PROPOSING" = 1 ]; then
       done
     fi
     [ -n "$fits" ] || continue
-    # Checkable means a checker, a target to meet (a unit) and a per-phase cadence, the only
-    # cadence anything records a reading for today. technique-breadth has a checker but no unit;
+    # Checkable means a checker, a target to meet (a unit) and a per-phase or verify cadence, the
+    # only cadences whose reading is recorded in the task file (a verify one is filled at
+    # /sparkle:verify's capture). technique-breadth has a checker but no unit;
     # accessibility is per-pr, and CI readings wait for Wave 3b item 1b. Either one, enforced,
     # would stay hollow and fail the verdict for every project that said yes.
-    # latency reads both of its surfaces now: an API's Apdex at Step 7 (§ 35) and a UI's Core
-    # Web Vitals from /sparkle:verify's walk (§ 69), so it is proposed for either, like the rest.
-    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then
+    # latency reads both of its surfaces at /sparkle:verify: an API's Apdex (§ 35) and a UI's Core
+    # Web Vitals from the browser walk (§ 69), so it is proposed for either, like the rest.
+    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then
       printf '  # %s: recommended, because %s\n' "$id" "$fits"
       printf '  - id: %s\n    mode: enforce\n    standard: "%s"\n' "$id" "${REG_STANDARD[$id]}"
       # A standard that is still a blank to fill: QT9 refuses it until the human does.

@@ -28,7 +28,9 @@
 #     instead of a step. advise adds `continue-on-error: true`: GitHub reports the step and the
 #     job still passes (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 #   - Every dimension whose effective mode is enforce or advise and whose effective cadence is
-#     not per-phase, and that no scheduled file below runs, listed as "not covered" with each
+#     not per-phase or verify (verify is /sparkle:verify's, on the running app, and its reading
+#     lives in the task file: no workflow runs it), and that no scheduled file below runs, listed
+#     as "not covered" with each
 #     checker the registry names for it. Most checkers cannot run in CI: a script needs
 #     arguments from a task or a phase, and an agent or a lens needs a model. The file says so,
 #     rather than running a check that is not real.
@@ -64,6 +66,14 @@
 # runs the tests), uploads its score report as a CI artifact (actions/upload-artifact,
 # https://github.com/actions/upload-artifact), and records its line, which is always advise:
 # never a standing gate. Add or remove the config and run this script again (QC1).
+#
+# The nightly eval run (ROADMAP.md Phase 111). output-accuracy-evals and grounding are per-phase:
+# build Step 7 runs the cases tagged `phase`. When either is enforce or advise at its per-phase
+# cadence, the nightly file also runs scripts/eval-nightly.sh, the full set of cases (after
+# scripts/recorded-install.sh, since the project's command runs its code), then records its
+# lines with the dimension's own mode, and an issue opens when one fails. The profile still reads
+# the per-phase line in the task file; the nightly reading is the full run's, kept on
+# sparkle-readings. With a cadence override none is taken, as the sweep's.
 #
 # Usage:
 #   quality-ci.sh [--quality <quality.md>] [--out <dir>] [--test <cmd>] [--build <cmd>]
@@ -219,6 +229,7 @@ READINGS_RECORD="scripts/readings-record.sh"
 SCHEDULED_ISSUES="scripts/scheduled-issues.sh"
 SWEEP="scripts/mutation-sweep.sh"
 SWEEP_CONFIG=".sparkle/mutation.md"
+EVAL_NIGHTLY="scripts/eval-nightly.sh"
 SCHED_CADENCES=(nightly weekly)
 
 # scheduled_runner <id> -- the script that reads <id> on a schedule, or nothing. The one table
@@ -260,7 +271,7 @@ runner_path() {
 runner_args() {
   case "$1" in
     scripts/dependency-audit.sh) printf ' --as-of "$(date -u +%%Y-%%m-%%d)"' ;;
-    scripts/flake-scan.sh) printf ' --install ../recorded-install.out' ;;
+    scripts/flake-scan.sh|scripts/eval-nightly.sh) printf ' --install ../recorded-install.out' ;;
     scripts/mutation-sweep.sh) printf ' --as-of "$(date -u +%%Y-%%m-%%d)" --install ../recorded-install.out --install-tool --report ../mutation-sweep' ;;
   esac
 }
@@ -280,12 +291,17 @@ runner_after() {
 # install must run first (§ 53): flake-scan.sh runs the test suite, and mutation-sweep.sh runs
 # it once per mutant. dependency-audit.sh reads lockfiles and tracked files, and runs before the
 # install, so its reading is the same whether or not flake detection is on.
-runner_installs() { case "$1" in scripts/flake-scan.sh|scripts/mutation-sweep.sh) return 0 ;; esac; return 1; }
+runner_installs() { case "$1" in scripts/flake-scan.sh|scripts/mutation-sweep.sh|scripts/eval-nightly.sh) return 0 ;; esac; return 1; }
 
 # sched_runner_of <id> -- the script a scheduled file runs for <id>: the sweep for
-# test-effectiveness (sweep_take), else scheduled_runner's.
+# test-effectiveness (sweep_take), the full eval run for the two eval dimensions (eval_take),
+# else scheduled_runner's.
 sched_runner_of() {
-  if [ "$1" = test-effectiveness ]; then printf '%s\n' "$SWEEP"; else scheduled_runner "$1"; fi
+  case "$1" in
+    test-effectiveness) printf '%s\n' "$SWEEP" ;;
+    output-accuracy-evals|grounding) printf '%s\n' "$EVAL_NIGHTLY" ;;
+    *) scheduled_runner "$1" ;;
+  esac
 }
 
 # sched_cron <cadence> -- the schedule, in UTC (the schedule event's default), off the hour.
@@ -313,6 +329,18 @@ sweep_take() {
   [ "$1" = test-effectiveness ] && [ "$3" = per-phase ] && [ -f "$SWEEP_CONFIG" ] || return 0
   SC_IDS[weekly]="${SC_IDS[weekly]:+${SC_IDS[weekly]} }$1"
   SC_RUNS[weekly]="${SC_RUNS[weekly]:+${SC_RUNS[weekly]}$'\n'}$1 ($2, per-phase; swept weekly, its line advise) with $SWEEP"
+}
+
+# eval_take <id> <mode> <cadence> -- notes output-accuracy-evals or grounding in the nightly file
+# when it is at its registry cadence, per-phase. Build runs its cases tagged `phase` each phase;
+# the nightly run reads all of them (scripts/eval-nightly.sh). The loop calls it for enforce and
+# advise only. With a cadence override the profile would read the nightly line as the
+# dimension's reading, so none is taken.
+eval_take() {
+  case "$1" in output-accuracy-evals|grounding) ;; *) return 0 ;; esac
+  [ "$3" = per-phase ] || return 0
+  SC_IDS[nightly]="${SC_IDS[nightly]:+${SC_IDS[nightly]} }$1"
+  SC_RUNS[nightly]="${SC_RUNS[nightly]:+${SC_RUNS[nightly]}$'\n'}$1 ($2, per-phase; the full set run nightly) with $EVAL_NIGHTLY"
 }
 
 # sched_body <cadence> -- the scheduled file's body, below the header.
@@ -461,7 +489,8 @@ sched_check() {
   done
 }
 
-# CI dimensions: enforce or advise, at any cadence but per-phase, that no scheduled file runs.
+# CI dimensions: enforce or advise, at any cadence but per-phase and verify, that no scheduled
+# file runs.
 # ALL_CHK: every checker path the registry lists, for QC5.
 CI_ID=() CI_MODE=() CI_CAD=() CI_CHK=()
 declare -A ALL_CHK
@@ -473,7 +502,9 @@ while IFS=$'\t' read -r id mode _ _ chk _ cad; do
   fi
   case "$mode" in enforce|advise) ;; *) continue ;; esac
   sweep_take "$id" "$mode" "$cad"
-  [ "$cad" = per-phase ] && continue
+  eval_take "$id" "$mode" "$cad"
+  # per-phase is build's and verify is /sparkle:verify's: their readings live in the task file.
+  case "$cad" in per-phase|verify) continue ;; esac
   sched_take "$id" "$mode" "$cad" && continue
   CI_ID+=("$id") CI_MODE+=("$mode") CI_CAD+=("$cad") CI_CHK+=("$chk")
 done <<< "$eff"
