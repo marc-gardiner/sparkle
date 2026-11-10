@@ -37,7 +37,7 @@
 # The changed files are the ones changed since HEAD in <checkout>, tracked or untracked.
 #
 # Usage:
-#   eval-run.sh [--quality <quality.md>] --task <task-file> [--timeout <seconds>] <checkout>
+#   eval-run.sh [--quality <quality.md>] --task <task-file> [--tag <tag>] [--timeout <seconds>] <checkout>
 #       Build Step 7 (build-verifier-agent): when output-accuracy-evals or grounding is enforce
 #       or advise, run the declared command and read it. The run is kept, for HEAD, at
 #       <git common dir>/sparkle-reports/<slug>/evals.txt (the slug is the task file's name),
@@ -47,12 +47,19 @@
 #       Build Step 10 (scripts/quality-evidence.sh): the same decision for that dimension, then
 #       its reading recomputed from the lines the Step 7 run kept, when that run was for HEAD.
 #
+# --tag <tag> (Step 7 only, build-verifier-agent passes `--tag phase`): count only the cases carrying
+# that tag, the cases a phase should run (ROADMAP.md Phase 111). When no case carries it, every case is
+# counted, as with no --tag, and the line says so. The tag is kept in the record, so Step 10's --read
+# counts the same subset; grounding is then read within it (scripts/lib/eval-grounding.sh). With no
+# --tag nothing changes: the nightly job runs the full set that way.
+#
 # The last line is the answer. Step 7:
-#   evals: <p> of <n> case(s) passed (<ratio>); grounding: <gp> of <gn> (<ratio>)[; tokens: <sum>][; the command exited <rc>]
+#   evals: <p> of <n> case(s) passed (<ratio>); grounding: <gp> of <gn> (<ratio>)[; tokens: <sum>][; <tag note>][; the command exited <rc>]
+#       (<tag note>, with --tag only: `only cases tagged <tag>`, or `no case tagged <tag>, so every case counted`)
 #       (`grounding: no case tagged grounding` when none is; tokens only when every line has them)
 # --read:
-#   evals: <ratio> — <p> of <n> case(s) passed                      (output-accuracy-evals)
-#   evals: <ratio> — <p> of <n> case(s) tagged grounding passed     (grounding)
+#   evals: <ratio> — <p> of <n> case(s) passed[ (<tag note>)]                      (output-accuracy-evals)
+#   evals: <ratio> — <p> of <n> case(s) tagged grounding passed[ (<tag note>)]     (grounding)
 # Either:
 #   evals: skipped — <why>
 #   evals: not covered — <why>    (no command declared, it timed out, exited non-zero with no
@@ -77,8 +84,8 @@ die() { printf 'eval-run: %s\n' "$1" >&2; exit 2; }
 answer() { printf 'evals: %s\n' "$2"; exit "$1"; }
 uncovered() { answer 1 "not covered — $1"; }
 
-USAGE="usage: eval-run.sh [--read <output-accuracy-evals|grounding>] [--quality <quality.md>] --task <task-file> [--timeout <seconds>] <checkout>"
-READ="" QUALITY="" TASK="" ROOT="" TIMEOUT="$EVAL_TIMEOUT" TIMED=0
+USAGE="usage: eval-run.sh [--read <output-accuracy-evals|grounding>] [--quality <quality.md>] --task <task-file> [--tag <tag>] [--timeout <seconds>] <checkout>"
+READ="" QUALITY="" TASK="" ROOT="" TIMEOUT="$EVAL_TIMEOUT" TIMED=0 TAG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --read)
@@ -87,6 +94,9 @@ while [ $# -gt 0 ]; do
       READ="$2"; shift 2 ;;
     --quality) [ $# -ge 2 ] && [ -n "$2" ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
     --task) [ $# -ge 2 ] && [ -n "$2" ] || die "--task takes the task file"; TASK="$2"; shift 2 ;;
+    --tag)
+      [ $# -ge 2 ] && [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "--tag takes one tag: letters, digits and . _ -"
+      TAG="$2"; shift 2 ;;
     --timeout)
       [ $# -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "--timeout takes a whole number of seconds above 0"
       TIMEOUT="$2"; TIMED=1; shift 2 ;;
@@ -96,6 +106,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$TASK" ] && [ -n "$ROOT" ] || die "$USAGE"
 [ -z "$READ" ] || [ "$TIMED" = 0 ] || die "--read reads the kept run; it runs nothing, so it takes no --timeout"
+[ -z "$READ" ] || [ -z "$TAG" ] || die "--read counts the tag the Step 7 run kept; it takes no --tag"
 [ -f "$TASK" ] || die "task file not found: $TASK"
 [ -d "$ROOT" ] || die "checkout not found: $ROOT"
 ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || die "not a git checkout: $ROOT"
@@ -186,6 +197,18 @@ parse() {
   [ "$N" -gt 0 ] || { WHY="the eval command printed no case lines"; return 1; }
 }
 
+# apply_tag <cases file> <tag> -- count only the cases carrying <tag>: the file is cut down to them and
+# N, P and TOK are counted again, with NOTE saying which. When no case carries it, nothing is cut.
+NOTE=""
+apply_tag() {
+  local sub; sub=$(tmp)
+  awk -F'\t' -v t="$2" '{ k = split($3, tg, " "); for (i = 1; i <= k; i++) if (tg[i] == t) { print; break } }' "$1" > "$sub"
+  if [ -s "$sub" ]; then cat "$sub" > "$1"; NOTE="only cases tagged $2"
+  else NOTE="no case tagged $2, so every case counted"; fi
+  read -r N P TOK < <(awk -F'\t' '{ n++; if ($1 == "pass") p++; if ($4 == "-") notk = 1; else tok += $4 }
+    END { printf "%d %d %s\n", n, p, (notk || n == 0 ? "" : tok) }' "$1")
+}
+
 # ratio <passed> <total> -- floored to four places, never rounded up to a pass.
 ratio() { local q=$(( $1 * 10000 / $2 )); printf '%d.%04d' $((q / 10000)) $((q % 10000)); }
 
@@ -204,12 +227,16 @@ if [ -n "$READ" ]; then
   lines=$(tmp) cases=$(tmp)
   sed -n '/^lines:$/,$p' "$REC" | sed 1d > "$lines"
   parse "$lines" "$cases" || uncovered "$WHY"
+  rec_tag=$(sed -n 's/^tag: //p' "$REC" | head -n 1 | tr -d '\r')
+  [ -z "$rec_tag" ] || apply_tag "$cases" "$rec_tag"
+  note=""; [ -z "$NOTE" ] || note=" ($NOTE)"
   if [ "$READ" = grounding ]; then
     read -r gp gn < <(eval_grounding "$cases")
     [ "$gn" -gt 0 ] || uncovered "no case is tagged grounding: the eval suite holds no grounding case (AITG-APP-11)"
-    answer 0 "$(ratio "$gp" "$gn") — $gp of $gn case(s) tagged grounding passed"
+    answer 0 "$(ratio "$gp" "$gn") — $gp of $gn case(s) tagged grounding passed$note"
   fi
-  answer 0 "$(ratio "$P" "$N") — $P of $N case(s) passed"
+  answer 0 "$(ratio "$P" "$N") — $P of $N case(s) passed$note"
+
 fi
 
 # --- Step 7: run the declared command -----------------------------------------------------
@@ -219,6 +246,7 @@ keep() {
   { printf 'head: %s\n' "$HEAD_ID"
     printf 'status: %s\n' "$1"
     printf 'exit: %s\n' "${2:--}"
+    [ -z "$TAG" ] || printf 'tag: %s\n' "$TAG"
     printf 'lines:\n'
     [ -z "${3:-}" ] || tr -d '\r' < "$3"; } > "$REC"
 }
@@ -264,9 +292,11 @@ cases=$(tmp)
 # A run whose lines cannot be read is kept as not covered, so Step 10 reads the same answer.
 parse "$out" "$cases" || fail_kept "$WHY"
 keep ran "$rc" "$out"
+[ -z "$TAG" ] || apply_tag "$cases" "$TAG"
 read -r gp gn < <(eval_grounding "$cases")
 if [ "$gn" -gt 0 ]; then g="grounding: $gp of $gn ($(ratio "$gp" "$gn"))"; else g="grounding: no case tagged grounding"; fi
 line="$P of $N case(s) passed ($(ratio "$P" "$N")); $g"
 [ -z "$TOK" ] || line="$line; tokens: $TOK"
+[ -z "$NOTE" ] || line="$line; $NOTE"
 [ "$rc" -eq 0 ] || line="$line; the command exited $rc"
 answer 0 "$line"

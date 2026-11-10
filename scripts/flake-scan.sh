@@ -5,7 +5,8 @@
 # scripts/quality-ci.sh generates runs it, and scripts/readings-record.sh stores its evidence line
 # on the sparkle-readings branch (§ 46). It prints; it writes nothing.
 #
-# The command is the Full Suite command /sparkle:build Step 7 runs: the first fenced block under
+# The command is the Full Suite command /sparkle:verify runs (build Step 7 runs it only in the last
+# phase of a task that drops verify): the first fenced block under
 # the `#### Full Suite` heading of .sparkle/standards.md § Test Execution Strategy, in the repo
 # being read, by lib/test-commands.sh's standards_block. Its lines that are blank, a # comment or
 # a [placeholder] (a `[` with no space after it, so a `[ -f x ]` test is kept) are left out; the

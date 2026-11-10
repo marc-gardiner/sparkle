@@ -5,7 +5,34 @@ escalates to a human). It bundles all three checks below into one loop rather th
 three, mirroring how `/sparkle:verify` already bundles the same three checks —
 matches build ∥ lint actually running concurrently, not sequentially.
 
-It starts with one run of the affected tests (Step 7.0), then runs FULL verification including tests, build, and linting. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
+It starts with one run of the affected tests (Step 7.0), then the verifier runs the tests, build and lint. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
+
+**Which suite runs (ROADMAP.md Phase 111).** Every phase runs the **affected tests**, per
+`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. The **full suite** runs once per task, at
+`/sparkle:verify` (before its browser walk or entry-point run), so build does not pay for it in every
+phase. The one exception is a task that drops `verify`: nothing later would run it, so Step 7 runs the
+full suite in the task's **last phase** instead (for a task that drops `spec`, its one pass is its last
+phase). Ask the script, never the task file:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh <repo> <slug> verify
+```
+
+Exit 0 (verify dropped) in the task's last phase: `suite: full`. Any other case, including exit 1
+(the task keeps verify): `suite: affected`.
+
+**Each check runs only at its effective cadence.** A dimension's cadence is in the topology
+(`bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective`, the cadence column), and
+Step 7 runs a check only when that cadence is `per-phase`: the tests, build, lint, spec check, CI
+parity report, coverage, the API lint and breaking-change checks (Step 7.4d), the SBOM (Step 7.4b) and the
+evals (Step 7.4e). One whose cadence is `verify` (latency, Step 7.4c) is not run here, and one that
+runs nightly, weekly, per pull request, per push or at release is not either. Its evidence line, written by
+`scripts/quality-evidence.sh` at Step 10, says where it does run (`pending`, or `skipped — runs <cadence>, not
+per phase`). Where a script decides whether a check applies, as `scripts/api-spec-lint.sh` or
+`scripts/eval-run.sh` does for its own dimension, that script still decides; nothing here re-derives it.
+Read the cadence column for `licence-compliance`, `output-accuracy-evals`, `grounding`, `interoperability`
+and `api-compatibility`, and put `skip: <steps>` (`sbom`, `evals`, `api`) in the verifier's dispatch for
+each whose dimension is on with a cadence other than `per-phase`.
 
 #### Step 7.0: Affected tests (one run, yours, no agent)
 
@@ -24,15 +51,22 @@ too (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md` § Order and di
   ceiling of 2, shared with test, build and lint fixes (I9). On its return, run the guard,
   then run the affected tests again, then go on to Step 7.1.
 
-Say which mode ran (affected, or the full-suite fallback) in the phase summary
-you show the human at the phase gate (`commands/build.md` Step 12). Step 7.1's full run still happens either way: it is the authoritative one.
+Say which suite ran (`suite: affected`, or `suite: full`) in the phase summary you show the
+human at the phase gate (`commands/build.md` Step 12).
 
-#### Step 7.1: Run Tests (FULL suite at this phase boundary)
+#### Step 7.1: Run Tests (the affected tests; the full suite only when verify is dropped)
 
-Per `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`, run the **FULL suite
-ONCE** here to catch regressions outside the affected set and any false negatives that
-affected-test selection missed. This is the single authoritative full run (P0-1: stop
-running the suite twice).
+The verifier runs the phase's tests once more, as the authoritative run. Choose the suite as
+§ Step 7 above says, and tell the verifier which one it is in the dispatch (`suite: affected` or
+`suite: full`):
+
+- **`suite: affected`** (every phase of a task that keeps `verify`, and every phase before the last
+  of one that drops it): give it the affected-test command for the files the phase changed, per
+  `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. When the stack has no selector, that file's
+  fallback applies and the suite that runs is the full one: say `suite: full`.
+- **`suite: full`** (the last phase of a task that drops `verify`): the full suite, to catch
+  regressions outside the affected set and any false negatives affected-test selection missed.
+  Otherwise the full suite runs at `/sparkle:verify`, which stops on a failing one.
 
 **Take the command from `.sparkle/standards.md` § Test Execution Strategy when it
 records one** — that section is the project's own answer and beats inference. Only when
@@ -74,7 +108,10 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective ${Q:+"$
 ```
 
 When it prints `enforce` or `advise` and `.sparkle/technology.md` § Development Commands §
-Coverage records a command and a `Report:` path, pass those two in place of the test command.
+Coverage records a command and a `Report:` path, pass those two in place of the test command,
+on whichever suite this phase runs (narrowed to the affected tests the way the test command is, when
+the coverage tool takes the same selection; otherwise the coverage command runs whole and the suite is
+`suite: full`).
 The verifier runs the command through `scripts/diff-coverage.sh --run`, whose exit code is the
 test result, and returns its `coverage:` line. The script keeps that reading for this HEAD, and
 Step 10's evidence script reads it from there (`--kept`), so nothing is copied by hand. The
@@ -85,7 +122,7 @@ dimension off, or no coverage command recorded, run the plain test command as be
 **If test regressions found:**
 1. Spawn the TDD Agent with the failing tests (`Trigger: Step 7 regression`)
 2. Agent must fix without breaking other tests
-3. Re-run the affected tests, then the full suite
+3. Re-run the affected tests, then the suite this phase runs (§ Step 7)
 5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **Build ∥ Lint run CONCURRENTLY (P1-2):** Steps 7.2 (Build) and 7.3 (Lint) are
@@ -279,7 +316,8 @@ request itself is ROADMAP.md Phase 93's.
 
 #### Step 7.4b: The SBOM (licence-compliance only, report-only)
 
-A project that turns licence-compliance on (enforce or advise in `quality.md`) has its
+A project that turns licence-compliance on (enforce or advise in `quality.md`), with its cadence
+`per-phase` (Step 7 runs only a check whose effective cadence is `per-phase`), has its
 dependencies' licences read against its allow-list at Step 10, from the CycloneDX SBOMs this step
 builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` §§ 31 and 42). Materialize the topology beside the config —
 `git show <metadata_branch>:.sparkle/quality.md > "${TMPDIR:-/tmp}/<slug>.quality.md"`, or
@@ -293,30 +331,19 @@ table names. It returns an `sbom:` line. **It is report-only**: it never changes
 and starts no fix loop. When it reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass, naming
 each ecosystem and folder not read; show the human the why at Step 12.
 
-#### Step 7.4c: Latency (report-only)
+#### Step 7.4c: Latency (not run in build)
 
-A project that turns `latency` on (enforce or advise in `quality.md`) has its backend Apdex
-read here (`docs/quality-programme-design.md` § 35). Materialize the topology beside the
-config — `git show <metadata_branch>:.sparkle/quality.md > "${TMPDIR:-/tmp}/<slug>.quality.md"`,
-or `none` when the branch has no `quality.md` — and pass that path and the task file's path to
-the verifier. After build and lint, it runs `scripts/latency-apdex.sh`, which decides
-everything: whether latency is on, whether the phase is API work (`scripts/api-surface.sh`),
-the command (`technology.md` § Development Commands § Latency), T (latency's `standard:`),
-the run itself with a 300-second timeout, and the Apdex score. It keeps the run, for HEAD, in
-`<git common dir>/sparkle-reports/<slug>/latency.txt`, and the verifier returns its `latency:`
-line. **It is report-only**: it never changes the verdict and starts no fix loop. Step 10's
-evidence line recomputes the score from that record (`scripts/quality-evidence.sh`); a
-`not covered — <why>` there is never a pass. Show the human the line at Step 12.
-
-A UI phase with no API surface reads `latency: pending — ...`: a UI's latency is its Core Web
-Vitals, which `/sparkle:verify`'s browser walk measures on the live page (§ 69). Step 10 writes
-its evidence line `pending`, and the verify capture fills it (`quality-evidence.sh --web-vitals`).
+Latency is not measured in build (ROADMAP.md Phase 111). Its cadence is `verify`: a backend's Apdex
+and a UI's Core Web Vitals are read at `/sparkle:verify`, against the app it starts, where there is a
+running service to measure instead of a phase's half-built one. The verifier runs no latency step
+and returns no latency line; Step 10 writes latency's evidence line `pending`, and the verify capture
+fills it (`docs/quality-programme-design.md` §§ 35 and 69).
 
 #### Step 7.4d: API design and breaking changes (report-only)
 
 A project that turns `interoperability` or `api-compatibility` on has its OpenAPI documents
 checked here (ROADMAP.md Phase 91; `docs/quality-programme-design.md` § 45). The verifier gets
-the same materialized `quality.md` and task file as Step 7.4c, and after build and lint runs:
+the same materialized `quality.md` and task file as Step 7.4b, and after build and lint runs:
 
 - `scripts/api-spec-lint.sh`: Spectral lints every OpenAPI document in the repository against
   the project's own `.spectral.yaml` (which `/sparkle:ignite` writes from
@@ -337,14 +364,16 @@ both lines at Step 12; a Spectral error or a breaking change in an enforced dime
 
 A project that turns `output-accuracy-evals` or `grounding` on (enforce or advise in
 `quality.md`) has its eval suite read here (`docs/quality-programme-design.md` §§ 62 and 64).
-The verifier gets the same materialized `quality.md` and task file as Step 7.4c, and after build
-and lint runs `scripts/eval-run.sh`, which decides everything: whether either dimension is on,
+The verifier gets the same materialized `quality.md` and task file as Step 7.4b, and after build
+and lint runs `scripts/eval-run.sh --tag phase`, which decides everything: whether either dimension is on,
 whether the phase is LLM work (`scripts/llm-surface.sh`), the command (`technology.md` §
 Development Commands § Evals), and the run itself, from the checkout root with stdin closed and
 a 600-second timeout. The command prints one `pass|fail <case-id> [<tag>...] [<key>=<value>...]`
-line per case. The script keeps the lines, for HEAD, in
-`<git common dir>/sparkle-reports/<slug>/evals.txt`, and the verifier returns its `evals:` line:
-the share of cases that passed, and of the cases tagged `grounding`. **It is report-only**: it
+line per case. `--tag phase` counts only the cases tagged `phase`: those are the cases a phase runs, and
+the untagged ones run nightly (the nightly job runs the full set, with no `--tag`). A project with no
+case tagged `phase` has every case counted, and the `evals:` line says so. The script keeps the lines
+and the tag, for HEAD, in `<git common dir>/sparkle-reports/<slug>/evals.txt`, and the verifier returns
+its `evals:` line: the share of counted cases that passed, and of those tagged `grounding` within them. **It is report-only**: it
 never changes the verdict and starts no fix loop. Step 10's evidence lines recompute each ratio
 from that record (`scripts/quality-evidence.sh`); a malformed line, no lines, no command, the
 timeout, or a non-zero exit with no lines is `not covered — <why>` there, never a pass. The run
@@ -426,13 +455,13 @@ Spawning TDD Agent to fix acceptance criteria failures...
 
 | Check | Status | Required |
 |-------|--------|----------|
-| Tests | PASS | ✅ Mandatory |
+| Tests | PASS | ✅ Mandatory (`suite: affected`, or `suite: full` in the last phase of a task that drops verify) |
 | Build | PASS | ✅ Mandatory |
 | Lint | PASS | ✅ Mandatory |
 | Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (Step 7.4) |
 | CI parity | any | Report-only (Step 7.4a) |
 | SBOM | any | Report-only (Step 7.4b); read at Step 10 |
-| Latency | any | Report-only (Step 7.4c); read at Step 10 |
+| Latency | not run | Read at `/sparkle:verify` (Step 7.4c) |
 | API lint, breaking changes | any | Report-only (Step 7.4d); run again at Step 10 |
 | Evals | any | Report-only (Step 7.4e); read at Step 10 |
 | Coverage | any | Report-only here; Step 10's evidence line (Step 7.1) |

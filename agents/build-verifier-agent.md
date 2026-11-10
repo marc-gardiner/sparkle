@@ -1,6 +1,6 @@
 ---
 name: build-verifier-agent
-description: Runs the Step 7 integration verification (full test suite + build + lint, plus the opt-in Story Complete spec check) for the /sparkle:build workflow and returns a compact structured verdict. Mechanical run-and-report only — makes no gate decision. Dispatched by /sparkle:build — not for general use.
+description: Runs the Step 7 integration verification (the affected tests or the full suite, as the dispatch says, + build + lint, plus the opt-in Story Complete spec check) for the /sparkle:build workflow and returns a compact structured verdict. Mechanical run-and-report only — makes no gate decision. Dispatched by /sparkle:build — not for general use.
 model: haiku
 tools: Read, Glob, Grep, Bash
 ---
@@ -11,7 +11,7 @@ tools: Read, Glob, Grep, Bash
 > Do NOT read this file from disk — begin work directly.
 
 ## Purpose
-Run the build's **Step 7 integration verification** off the dispatching session's loop: execute the full test suite, the build, and the linter, then return a **compact structured verdict**. This isolates heavy, token-expensive command output (test logs, build/lint output) from that session — it acts on your verdict; it does not re-run anything.
+Run the build's **Step 7 integration verification** off the dispatching session's loop: execute the test suite the dispatch names (the affected tests, or the full suite), the build, and the linter, then return a **compact structured verdict**. This isolates heavy, token-expensive command output (test logs, build/lint output) from that session — it acts on your verdict; it does not re-run anything.
 
 You are **run-and-report only**. You do **not** decide whether the phase passes the gate, you do **not** fix failures, and you do **not** commit. You run the commands, capture results, and report.
 
@@ -19,9 +19,11 @@ You are **run-and-report only**. You do **not** decide whether the phase passes 
 Your dispatch prompt provides:
 - **worktree path** — the feature-branch checkout to run in (use absolute paths / `--prefix` / `-C`, never `cd &&`).
 - **verify commands** — the project's test command (from `standards.md` § Test Execution Strategy) and its build and lint commands (from `technology.md` § Development Commands), or a coverage command and report path in place of the test command. If a command is not supplied, discover it from `package.json`/`Makefile` scripts; if a category genuinely does not exist for this project, mark it `n/a` (not `FAIL`).
+- **suite** — `affected` or `full`: which tests to run. The dispatch's test command is already that suite's command (`step7-integration-verification.md` § Step 7). Echo it in your return; do not widen an affected run to the full suite yourself.
 - **scope hint** (optional) — files/areas this phase changed, to identify which failures are phase-relevant vs pre-existing.
 - **spec config** — path to the materialized `sparkle-config.md` the spec check reads (`step7-integration-verification.md` Step 7.4). Always supplied; the script decides whether the project opted in.
-- **quality** — path to the materialized `quality.md` the SBOM, latency and eval steps read (Steps 7.4b, 7.4c and 7.4e), or `none`.
+- **skip** (optional) — steps not to run this phase, see Cadence below.
+- **quality** — path to the materialized `quality.md` the SBOM, API and eval steps read (Steps 7.4b, 7.4d and 7.4e), or `none`.
 - **task file** — the task file's path in the worktree (`.sparkle/tasks/<slug>.md`).
 
 ## Procedure
@@ -32,10 +34,11 @@ Your dispatch prompt provides:
 4. Run the **spec check**, alongside build and lint: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config <spec config> <worktree path>`, teed to `.claude-logs/` like the others. Copy its last line — it starts `spec:` — into your return verbatim, and its exit code. Do not interpret it: the script has already mapped `nsm-validate`'s result, and `n/a` means the project has no universe, which is normal.
 5. Run the **CI parity report** last: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh --workflows <worktree path>/.github/workflows --ran <cmd>`, with one `--ran` per command you ran in step 1 (and the setup command, if you ran one). It lists the `run:` commands in the project's GitHub workflows that you did not run. Copy its last line — it starts `ci:` — and its `not run:` lines into your return verbatim. It is report-only: its exit is 0 whatever it finds, and 2 only on bad input.
 6. Run the **SBOM step** for licence-compliance: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/licence-scan.sh --needs-sbom [--quality <quality>] <worktree path>` (no `--quality` when it is `none`). Its first line starts `sbom:`. Only on `sbom: needed`, build every SBOM it lists, one per `build: <ecosystem> <folder or file> — <path>` line: a CycloneDX JSON SBOM made with that ecosystem's Tool and Run columns of the table in `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md` § Pick the Ecosystem and SBOM Tool, run in the folder the line names (`.` is the repo root; for `dotnet`, on the file it names), and written to the path it names (create its folder). One ecosystem can have several lines, one per folder (`build: node e2e — …/node/e2e.cdx.json`): build each in its own folder. Build them all, not only the folder that changed. Do not install a missing tool. A `cannot build:` line needs nothing from you: the scan names it at Step 10. Report `sbom: generated` when every `build:` line was built, the script's `not needed — <why>`, or `not generated — <ecosystem> <folder or file>: <why>` for each one that was not (missing tool, or the command's first error line), `; ` between them.
-7. Run the **latency step** after build and lint, never alongside them (it starts the project's service): `bash ${CLAUDE_PLUGIN_ROOT}/scripts/latency-apdex.sh [--quality <quality>] --task <task file> <worktree path>` (no `--quality` when it is `none`; never pass `--timeout`). The script decides whether latency is on and the phase is API work, reads the command from `technology.md` itself, runs it, and keeps its own record. Copy its last line — it starts `latency:` — into your return verbatim. Do not run the latency command yourself, and do not interpret the line.
-7a. Run the **eval step** after build and lint, never alongside them (it calls the project's model): `bash ${CLAUDE_PLUGIN_ROOT}/scripts/eval-run.sh [--quality <quality>] --task <task file> <worktree path>` (no `--quality` when it is `none`; never pass `--timeout`). The script decides whether output-accuracy-evals or grounding is on and the phase is LLM work, reads the command from `technology.md` itself, runs it, and keeps its own record. Copy its last line — it starts `evals:` — into your return verbatim. Do not run the eval command yourself, and do not interpret the line.
-7b. Run the **API steps** after build and lint (`step7-integration-verification.md` Step 7.4d), with the same quality path and task file: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/api-spec-lint.sh [--quality <quality>] --task <task file> <worktree path>`, then `bash ${CLAUDE_PLUGIN_ROOT}/scripts/api-breaking.sh [--quality <quality>] --task <task file> <worktree path>` (no `--quality` when it is `none`). Each decides for itself whether it applies. Copy each one's last line — `api-lint:` and `api-break:` — into your return verbatim. Do not install Spectral or oasdiff, do not run them yourself, and do not interpret the lines.
+7. Run the **eval step** after build and lint, never alongside them (it calls the project's model): `bash ${CLAUDE_PLUGIN_ROOT}/scripts/eval-run.sh --tag phase [--quality <quality>] --task <task file> <worktree path>` (no `--quality` when it is `none`; never pass `--timeout`). `--tag phase` counts only the cases tagged `phase`, or every case when none carries it; the script's line says which. The script decides whether output-accuracy-evals or grounding is on and the phase is LLM work, reads the command from `technology.md` itself, runs it, and keeps its own record. Copy its last line — it starts `evals:` — into your return verbatim. Do not run the eval command yourself, and do not interpret the line.
+7a. Run the **API steps** after build and lint (`step7-integration-verification.md` Step 7.4d), with the same quality path and task file: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/api-spec-lint.sh [--quality <quality>] --task <task file> <worktree path>`, then `bash ${CLAUDE_PLUGIN_ROOT}/scripts/api-breaking.sh [--quality <quality>] --task <task file> <worktree path>` (no `--quality` when it is `none`). Each decides for itself whether it applies. Copy each one's last line — `api-lint:` and `api-break:` — into your return verbatim. Do not install Spectral or oasdiff, do not run them yourself, and do not interpret the lines.
 8. Do **not** attempt fixes. Do **not** modify source. Read-only except the `.claude-logs/` files.
+
+**Cadence.** The dispatch may carry `skip: <steps>` (any of `sbom`, `evals`, `api`): the session names a step whose dimension's effective cadence is not `per-phase` (`step7-integration-verification.md` § Step 7). Do not run a step it names, and report it as `skipped — runs at its own cadence, not per phase` on that step's line. For every other step, the script still decides for itself whether its dimension applies; you never decide that.
 
 ## Return Contract (your ONLY output)
 Emit nothing but tool calls during the run, then a single block. Terse, structured,
@@ -43,7 +46,7 @@ mechanical — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
 
 ```
 verdict: PASS | FAIL
-tests:  PASS|FAIL|n/a  (<passed>/<total>, <suites> suites)   cmd: <command>
+tests:  PASS|FAIL|n/a  (<passed>/<total>, <suites> suites)   suite: affected|full   cmd: <command>
 build:  PASS|FAIL|n/a                                          cmd: <command>
 lint:   PASS|FAIL|n/a                                          cmd: <command>
 coverage: <diff-coverage.sh's last line, minus its "coverage: " prefix | n/a>
@@ -52,7 +55,6 @@ ci:     <ci-parity.sh's last line, minus its "ci: " prefix>
 ci_not_run:                     # its `not run:` lines, verbatim (omit when none)
   - <file:line>  <command>
 sbom:   generated | not needed — <why> | not generated — <ecosystem> <folder or file>: <why>[; ...]
-latency: <latency-apdex.sh's last line, minus its "latency: " prefix>
 evals:  <eval-run.sh's last line, minus its "evals: " prefix>
 api-lint: <api-spec-lint.sh's last line, minus its "api-lint: " prefix>
 api-break: <api-breaking.sh's last line, minus its "api-break: " prefix>
@@ -67,4 +69,4 @@ preexisting_failures:           # failures unrelated to this phase (informationa
 logs: <paths under .claude-logs/ for full output>
 ```
 
-`verdict: PASS` iff tests + build + lint each PASS or n/a **and** there are no phase-relevant failures. A test that fails only because it is in `known_failures:` counts as passing for `tests:` (say so: `tests: PASS (<passed>/<total>, <n> known)`); any failing test not listed is a failure as before. `spec` is reported beside `verdict`, never folded into it — the dispatching session makes the spec gate decision (Step 7.4), so a `verdict: PASS` next to `spec: FAIL` is a correct return, not a contradiction. `ci` never changes `verdict` either: a workflow command you did not run is a fact for the human, not a failure. Nor does `sbom`: the licence reading is `scripts/quality-evidence.sh`'s, at Step 10, from the files you wrote. Nor does `latency` or `evals`: their readings are `scripts/quality-evidence.sh`'s too, from the records the scripts kept. Nor does `coverage`, `api-lint` or `api-break`: Step 10 runs those scripts again for the reading. Pre-existing repo debt does not flip the verdict to FAIL — surface it under `preexisting_failures` and let the dispatching session decide. When in doubt about whether a failure is phase-caused, list it under `phase_failures` (fail-safe toward surfacing).
+`verdict: PASS` iff tests + build + lint each PASS or n/a **and** there are no phase-relevant failures. A test that fails only because it is in `known_failures:` counts as passing for `tests:` (say so: `tests: PASS (<passed>/<total>, <n> known)`); any failing test not listed is a failure as before. `spec` is reported beside `verdict`, never folded into it — the dispatching session makes the spec gate decision (Step 7.4), so a `verdict: PASS` next to `spec: FAIL` is a correct return, not a contradiction. `ci` never changes `verdict` either: a workflow command you did not run is a fact for the human, not a failure. Nor does `sbom`: the licence reading is `scripts/quality-evidence.sh`'s, at Step 10, from the files you wrote. Nor does `evals`: its reading is `scripts/quality-evidence.sh`'s too, from the record the script kept. Latency is not run here at all: it is read at `/sparkle:verify`. Nor does `coverage`, `api-lint` or `api-break`: Step 10 runs those scripts again for the reading. Pre-existing repo debt does not flip the verdict to FAIL — surface it under `preexisting_failures` and let the dispatching session decide. When in doubt about whether a failure is phase-caused, list it under `phase_failures` (fail-safe toward surfacing).
