@@ -83,10 +83,10 @@ steps it keeps. A human approves that plan before any task starts. From there a 
 flowchart LR
     Req["a request"] --> Scout["Scout<br/>trace, measure, split into tasks"]
     Scout --> Approve{"human approves the task graph<br/>(silent for one task that keeps<br/>every quality step and verify)"}
-    Approve --> Route{"does the task keep spec?"}
+    Approve --> Keeps{"does the task keep spec?"}
 
-    Route -->|"no: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>TDD, verifier, standards, adversarial (each unless dropped), commit"]
-    Route -->|"yes"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests"]
+    Keeps -->|"no: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>TDD, verifier, standards, adversarial (each unless dropped), commit"]
+    Keeps -->|"yes"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests"]
     Plan --> Design["/sparkle:design<br/>only if a decision is open"]
     Design --> Build
     Plan --> Build["/sparkle:build<br/>one phase per run (§2b)"]
@@ -182,16 +182,17 @@ logged to the task file's `## Guard & Recovery Log`.
 
 `/sparkle:build` runs one phase's whole pipeline (§2b) in the session itself and dispatches
 the workers: one orchestration level, then leaves, the same shape as `/sparkle:task`'s no-spec
-path. The orchestration runs on the session's model; the workers run at their own tiers. Until
-v16.4.0 a Sonnet `build-orchestrator-agent` sat between the command and the workers. It was
-folded into the command for less surface and one orchestration shape instead of two
-([fold record](design-records/2026-11-02-agent-fold-design.md) § 3, § 12).
+path. The orchestration runs on the session's model; each worker runs at its own tier. Until
+16.4.0 a Sonnet `build-orchestrator-agent` sat between the command and the workers; it was folded
+into the command for less surface and one orchestration shape instead of two (`CHANGELOG.md`
+16.4.0). No agent holds the `Task` or `Agent` tool, so no agent can dispatch another: only a
+command's session does.
 
 ```mermaid
 flowchart TD
     BO(["/sparkle:build &lt;slug&gt; — the session<br/>its own model — runs one phase, Steps 0.4–12"])
 
-    BO --> W1["TDD Agent<br/>Sonnet — RED then GREEN"]
+    BO --> W1["TDD Agent<br/>the task's model and effort (Scout sets them);<br/>RED then GREEN"]
     BO --> W3["Verifier<br/>Haiku — run and report"]
     BO --> W4["Standards Agent<br/>Sonnet — rules + the lenses it is handed"]
     BO --> W6["Adversarial Verifier<br/>Opus — mutation, edge cases and more, evidence not opinion"]
@@ -200,22 +201,30 @@ flowchart TD
     BO --> Done(["Step 12: the human approves the phase, then runs the next"])
 ```
 
-The phase boundary is where a human approves the phase against its acceptance criteria, using the evidence it produced (its Trust Ledger block), and there is no mode that skips it.
-An outer tier that drove every remaining phase back-to-back — `/sparkle:auto-build`, plus its
-own phase-review and final-review agents — was removed in ROADMAP Phase 52: it never got the
-blast-radius circuit breaker or the benchmarking that would justify running unattended, and
-carrying an unproven autonomous tier contradicted this repo's own guiding principles
-([`docs/guiding-principles.md`](guiding-principles.md) Lens 2, Principles 6 and 7).
+The TDD Agent is the one worker whose tier is not fixed. Scout sets each task's `model` and
+`effort` from its measurements (`context/model-map.md`), `scripts/task-model.sh` reads them, and
+the session passes both on every TDD dispatch; a task with no graph entry runs the agent at its
+own frontmatter (Sonnet, medium). Every other agent runs at its frontmatter, whatever the task.
 
-The other multi-agent commands have the same single layer — one dispatcher, several
+The phase boundary is where a human approves the phase against its acceptance criteria, using the evidence it produced (its Trust Ledger block), and there is no mode that skips it.
+There is no outer tier that drives the remaining phases back-to-back. `/sparkle:auto-build` was
+removed (ROADMAP Phase 52): it never got a blast-radius circuit breaker or a benchmark that would
+justify running unattended, and an unproven autonomous tier contradicts this repo's own guiding
+principles ([`docs/guiding-principles.md`](guiding-principles.md)).
+
+The other commands that dispatch agents have the same single layer — one session, several
 specialists:
 
 | Command | Fans out to | Model tier(s) |
 |---|---|---|
+| `/sparkle:task`, `/sparkle:brainstorm`, `/sparkle:roadmap` | Scout (through `context/scout.md`): a read-only trace of the request that proposes the split; scripts measure and gate it. `/sparkle:task`'s no-spec path also dispatches build's TDD, verifier, standards and adversarial agents | Opus (Scout) |
+| `/sparkle:spec` | Spec Writer, the single owner of the spec standard | Opus |
 | `/sparkle:design` | Architecture, User Journey, UI/UX, Algorithm design agents | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
-| `/sparkle:research` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles (the session writes the `/sparkle:spec` handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial) |
+| `/sparkle:research` | Framing → lane agents (academic, OSS/production, practitioner discourse, official docs, codebase, plus the deep-research probe) → Synthesis → Adversarial / First-Principles (the session writes the `/sparkle:spec` handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial, first-principles) |
+| `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer, in browser mode only; entry-point mode dispatches nothing | Sonnet (walker, synthesizer) / Haiku (spec writer) |
+| `/sparkle:reflect` | Reflection Agent | Sonnet |
 | `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, aggregators, annotator, backlink, verifier) / Sonnet (component, container, context) |
-| `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
+| `/sparkle:ignite ux` | UX Walker, to draft `ux-patterns.md` from a live app | Sonnet |
 
 Full rationale for every tier assignment lives in one place —
 [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) — and
@@ -227,14 +236,12 @@ sibling agent it happened to be copied from.
 ## 3a. The capability map — what agents *do*, as opposed to who calls them
 
 §3 answers *who dispatches whom*. It cannot answer *do any two of these do the same job*,
-because the roster is named after callers: an agent is `e2e-`something because `/sparkle:verify`
-needed it first, not because walking a live app is an E2E-specific act. Sort by owning command
-and duplication hides in plain sight — `research` and `c4` own the most agents, and
-`go`/`doctor`/`roadmap`/`rules-index` own none, which is a fact you can already get from `ls`.
+because agents are named after the command that first needed them: an agent is `e2e-`something
+because `/sparkle:verify` needed it first, not because walking a live app is an E2E-specific act.
 
-So the map is keyed on **capability shape**, with the owning command demoted to a column.
-Six shapes, closed, defined in
-[`context/capability-shapes.md`](../context/capability-shapes.md):
+So the map is keyed on **capability shape**, with the owning command as a column. Six shapes,
+closed, defined in [`context/capability-shapes.md`](../context/capability-shapes.md), which also
+holds the one judgment in the map, each agent's shape:
 
 | Shape | What it does | What makes it distinct |
 |---|---|---|
@@ -245,109 +252,50 @@ Six shapes, closed, defined in
 | `verify` | Re-derives a claim independently and returns a verdict | Changes nothing it inspects |
 | `mutate` | Changes the repository — source, tests, docs at declared markers, or the working tree | The only shape that writes **outside `.sparkle/`** |
 
-**The map is generated, not written here.** A table pasted into this file would be a copy, and
-copies drift — the same defect `CLAUDE.md` already records against its own Commands table,
-which had silently lost two rows before anyone noticed. Print the live one:
+**The full map is generated, not written here.** A table pasted into this file would be a copy,
+and copies drift. Print the live one (it is slow on Windows):
 
 ```bash
 bash scripts/agent-registry-guard.sh --map
 ```
 
-It reuses the guard's existing A1/A2 resolution, so the roster it prints is the roster that
-dispatches. Three fail-closed checks keep the shape table honest against it: an agent with no
-shape row (`M1`), a row naming a dead agent (`M2`), a shape outside the closed set (`M3`).
-Adding an agent without classifying it turns `tests/scripts/agent-registry-guard.test.sh` red.
+It joins `context/capability-shapes.md` to the live `agents/*.md` roster, adds each agent's
+owning command, model and a **tool-grant fingerprint** (its `tools:` list as a set), and fails
+closed: an agent with no shape row (`M1`), a row naming a dead agent (`M2`), a shape outside the
+closed set (`M3`). Adding an agent without classifying it turns
+`tests/scripts/agent-registry-guard.test.sh` red.
 
-### What the map showed
+Two agents in one shape with the same fingerprint have the same capability and the same
+permissions. That is either a merge candidate or a difference the grant should show and does
+not. What the fingerprints show today (checked against each agent's frontmatter):
 
-The map's one derived column is a **tool-grant fingerprint** — the agent's `tools:` list
-normalized to a set and given a short id. Two agents in the same shape carrying the same
-fingerprint have indistinguishable capability *and* indistinguishable permissions, which is
-either a merge candidate or a difference that should have shown up in the grant and did not.
-That pairing is computed, so it is evidence rather than a reviewer's impression.
+- **`walk` is two agents that differ only in what they write at the end.** `e2e-walker-agent`
+  and `ux-walker-agent` share a 14-entry tool grant and both drive a browser. One writes journey
+  findings for `/sparkle:verify`, the other drafts `ux-patterns.md` for `/sparkle:ignite ux`.
+  One capability reached through two front doors.
+- **Fan-in merging has two cost profiles.** `c4-entity-aggregator-agent` and
+  `c4-glossary-aggregator-agent` say "mechanical merge, no synthesis" and run at Haiku;
+  `research-synthesis-agent` and `e2e-synthesizer-agent` assign verdicts and run at Opus and
+  Sonnet. All four have the same four-tool grant.
+- **`c4-annotator-agent` and `c4-backlink-agent` are an identical pair:** same shape, grant,
+  model and command. Both make marker-scoped edits into docs already written.
+- **Five research lanes share one grant** (`research-academic-research`,
+  `research-deep-research-agent`, `research-docs`, `research-oss-production`,
+  `research-practitioner-discourse`). What differs is the corpus each is pointed at.
+- **`build-standards-agent` (Sonnet) and `build-verifier-agent` (Haiku)** are the same shape
+  on the same four-tool grant at different tiers. `build-adversarial-verifier-agent` is filed
+  `mutate`, not `verify`, because it writes tests and drives a mutation tool over source.
 
-Findings from the roster as of 2026-09-03 (the `verify` bullet updated for the Phase 61
-reviewer split), all reproducible from the command above:
+These are findings, not decisions. Acting on any of them is separate work.
 
-- **`walk` is two agents that differ only in what they write at the end.**
-  `e2e-walker-agent` and `ux-walker-agent` share a 14-entry tool grant, byte for byte, and
-  both drive a live app in a browser. One writes journey findings for `/sparkle:verify`,
-  the other drafts `ux-patterns.md` for `/sparkle:ignite ux`. The browser-driving half is
-  identical; only the output contract differs.
-- **Fan-in aggregation ships under four names.** `c4-entity-aggregator-agent`,
-  `c4-glossary-aggregator-agent`, `research-synthesis-agent` and `e2e-synthesizer-agent` all
-  merge sibling artifacts into one, all on the same four-tool grant. They split cleanly on one
-  axis the shape does not capture: the two C4 aggregators declare themselves "mechanical merge,
-  no synthesis" and run at Haiku, while synthesis and the E2E synthesizer assign verdicts and
-  run at Opus and Sonnet. `aggregate` is currently one word covering two cost profiles.
-- **`c4-annotator-agent` and `c4-backlink-agent` are a second identical pair** — same shape,
-  same four-tool grant, same model, same command, same pass. Both do marker-scoped edits into
-  already-written docs. This one was not in the review that commissioned the map; it fell out
-  of the fingerprint.
-- **Five research lanes are one agent with five prompts.** `research-academic-research`,
-  `research-deep-research-agent`, `research-docs`, `research-oss-production` and
-  `research-practitioner-discourse` share a grant and a shape; what differs is which corpus
-  each is pointed at. That may well be the right design — but it is a design choice nothing
-  had stated.
-- **`verify` holds a wide tier spread on one grant.** `build-standards-agent` (Sonnet) and
-  `build-verifier-agent` (Haiku) are the same shape on the same four-tool grant at different
-  tiers. `build-standards-agent` is the conformance half of the old `build-code-reviewer-agent`,
-  which was doing two unrelated jobs; ROADMAP.md Phase 61 split it, moving the *"are the tests
-  any good?"* half to `build-adversarial-verifier-agent` — filed `mutate`, not `verify`, because
-  it writes tests and drives a mutation tool over source to produce its evidence.
-
-### What the map answered
-
-Three questions were blocked on it. The map answers them as findings; **acting on any of them
-is separate work and deliberately not done here.**
-
-**(a) Is the walker / report-writer / spec-writer trio actually E2E-specific?** No. The `e2e-`
-prefix names the shape, not the caller — the walker family is owned by two different
-commands (the three `e2e-*` agents by `/sparkle:verify`, `ux-walker-agent` by `/sparkle:ignite`), which is already visible in the
-map's owning-command column and is not what a prefix is for. `walk` in particular is general
-capability: driving a live app and recording what happened is the same act whether the output
-is an E2E finding or a UX pattern. The report-writer and spec-writer are weaker cases —
-`e2e-synthesizer-agent` sits in `aggregate` beside a research agent and a C4 agent, so it is
-general; `e2e-spec-writer-agent` sits in `author` but declares itself "structured
-templating," which makes it neither clearly general nor clearly E2E-shaped.
-
-**(b) Does `/sparkle:design` earn its own command?** The map does not settle it, and says so.
-Its four agents all sit in `author`, but neither tier nor grant sets them apart: three run at
-Opus and `design-uiux-agent` at Sonnet, `spec-writer-agent` is also an Opus `author`, and three
-of the four share grant G5 with `e2e-spec-writer-agent` while `design-user-journey-agent` has
-G4. So the shape gives no argument either way. What the map
-cannot see is invocation: whether the lanes that would nest them (`spec`, `build`) actually
-reach for design work often enough to justify the nesting. That is a usage question, and no
-usage data exists. Marc's standing call is **no action** on this until the map exists; the map
-now exists and hands back no shape argument plus a missing measurement, not a verdict.
-
-**(c) Is the command surface cohesive enough for `/sparkle:go` to sit at the top of it?** By
-ownership, yes with one visible seam: some commands own no agents (`go`, `doctor`, `roadmap`,
-`rules-index`, `brainstorm`, `close`). The ones that do are the multi-agent fan-outs of §3
-(`build`, `c4`, `research`, `design`, `verify`), `task` (which shares build's verifier,
-standards and adversarial agents), and single-agent `spec`, `reflect` and `ignite`.
-`scout-agent` declares no owning command; `task`, `brainstorm` and `roadmap` reach it through
-`context/scout.md`. The seam is that `ux-walker-agent` is owned by
-`/sparkle:ignite` while its three siblings are owned by `/sparkle:verify` — one capability
-reached through two front doors, which is a cohesion cost the naming currently hides.
-
-### Where the vocabulary bent
-
-The review that commissioned this map proposed five shapes — walk, extract, aggregate, author,
-verify — to be confirmed against the real roster rather than assumed. Confirming them **added
-two**: nine agents wrote to the repository or dispatched other agents, and neither act is
-authoring an artifact from evidence. `mutate` and `orchestrate` existed because filing those
-nine under `author` would have erased the one distinction with a security consequence — which
-agents can touch source code.
-
-`orchestrate` had exactly one member, `build-orchestrator-agent`, the only agent granted
-`Task`. It was dropped in v16.4.0 when that agent folded into `/sparkle:build`. No agent now
-holds `Task` or `Agent`, so no agent can dispatch another; only a command's session does.
-`tests/scripts/agent-registry-guard.test.sh` pins that.
-
-Five agents half-fit their shape. Those are recorded in
-[`context/capability-shapes.md`](../context/capability-shapes.md) § Half-fits rather than
-rounded off, because a half-fit is evidence about the vocabulary.
+**`mutate` is the shape that matters for security.** It exists so that a reader asking "which
+agents can touch source code" finds them in one place. The review that opened this work proposed
+five shapes; confirming them against the real roster added two, `mutate` and `orchestrate` (for the one
+agent that held `Task`). `orchestrate` left with that agent in 16.4.0, so the shapes
+are six and **no agent can dispatch another**; `tests/scripts/agent-registry-guard.test.sh` pins
+that. Five agents half-fit their shape. They are recorded in
+`context/capability-shapes.md` § Half-fits rather than rounded off, because a half-fit is
+evidence about the vocabulary.
 
 ---
 
@@ -360,11 +308,11 @@ against. Canonical source: [`context/branch-routing.md`](../context/branch-routi
 ```mermaid
 flowchart LR
     subgraph Buckets["Every .sparkle/ path is exactly one of these"]
-        CS["Core State — global, cross-task<br/>product.md, standards.md, architecture.md,<br/>technology.md, roadmap/, agent-rules/, completed/, c4/"]
+        CS["Core State — global, cross-task<br/>sparkle-config.md, product.md, standards.md, architecture.md,<br/>technology.md, roadmap/ (Scout's graphs), agent-rules/, completed/,<br/>c4/, ux-patterns.md, e2e-config.md"]
         WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/"]
     end
 
-    CS -->|"chore/sparkle-admin<br/>rolling PR"| MB(("metadata_branch"))
+    CS -->|"chore/sparkle-admin (rolling PR),<br/>or chore/sparkle-init / chore/sparkle-upgrade-*"| MB(("metadata_branch"))
     WS -->|"feature/&lt;slug&gt; or task/&lt;slug&gt;<br/>rides with the code diff"| PT(("pr_target"))
     MB -.->|"collapses to one branch when<br/>pr_target == metadata_branch (the default)"| PT
 ```
@@ -374,6 +322,20 @@ merges locally into a protected branch** (invariant 5) — every write above lan
 branch first; only a merged PR reaches `metadata_branch` or `pr_target`.
 `hooks/protected-branch-guard.sh` is the local backstop; it is not a substitute for the
 consuming repo's own GitHub branch protection.
+
+Two more mechanics sit beside the routing:
+
+- **Worktrees are for code branches only.** A `feature/*` or `task/*` branch is worked in a git
+  worktree, created by `scripts/worktree-setup.sh`, never by hand-typed `git worktree add`.
+  `scripts/worktree-root.sh` is the one place that says where worktrees live: a person's own
+  `.sparkle/.local/worktree_root`, then `sparkle-config.md`'s `worktree_root`, then
+  `~/sparkle-wt/<repo-slug>/`. `chore/*` branches skip worktrees and use a stash around the
+  checkout (`context/git-operations.md` § Worktree Operations,
+  `context/branch-routing.md` § Chore Branches and Worktrees).
+- **Close-out follows the buckets.** When `pr_target` and `metadata_branch` differ, `/sparkle:close`
+  opens the feature PR (code and Work-Specific files) and adds a second commit to the rolling
+  admin PR for the Core State bookkeeping (`completed/<slug>-*`, learned rules, roadmap status).
+  When they are the same branch, it is all one PR.
 
 ---
 
@@ -406,7 +368,8 @@ mechanism.
 A recurring design choice across the plugin: **anything two competent reviewers would
 always agree on is a script, not a prose instruction asking the model to notice and
 self-report.** A sample of the load-bearing ones — not the complete set, which is
-`scripts/*.sh` and `hooks/*.sh` with a header comment on every file:
+`scripts/*.sh` and `hooks/*.sh` with a header comment on every file (the hook wiring is
+`hooks/hooks.json`):
 
 | Gate | Fires at | Checks |
 |---|---|---|
@@ -424,7 +387,9 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am`, merge-creating pull, or pull of another branch (`--ff-only` and `--rebase` included) on a protected branch, a rewrite of the rolling branch, and any PR merge |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential; for `git add … && git commit` it also scans what the add will stage |
 | `hooks/learned-rules-guard.sh` | `PreToolUse` on commit | Blocks a commit while a learned rule (`.sparkle/agent-rules/_learned/`) that fails `scripts/rules-safety-guard.sh` is staged or in the working tree, so an unsafe rule is never committed (the index rebuild only leaves it out of the index) |
-| `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran, and re-hashes each lens and agent-rule block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
+| `hooks/dispatch-record.sh` | `PostToolUse` on `Task`, `Agent` and `SubagentHandback` | Records each subagent dispatch that ran, and re-hashes each lens and agent-rule block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
+| `hooks/auto-approve-plugin-reads.sh` | `PermissionRequest` on `Read` | Not a gate: stops the permission prompt for reads of files inside the plugin's own directory |
+| `templates/claude_hook_session_end.sh` | `SessionEnd` | Not a gate: writes a Markdown log of the session for reflection, only when `SPARKLE_SESSION_LOGS=1` |
 
 The same line governs work that *builds* something rather than checking it.
 `/sparkle:rules-index` used to walk a series of prose steps — scan, parse frontmatter, count
@@ -505,7 +470,9 @@ declares and scores its response times by Apdex; Step 10's evidence line recompu
 from that run's record. When `output-accuracy-evals` or `grounding` is on and the phase has an
 LLM surface, it runs `scripts/eval-run.sh` (7.4e) the same way: the command `technology.md` §
 Evals declares prints one `pass|fail <case-id>` line per case, and Step 10 reads the pass ratio,
-and the ratio of the cases tagged `grounding`, from that run's record. `quality-profile-svg.sh`
+and the ratio of the cases tagged `grounding`, from that run's record. For a UI phase, latency's
+reading is Core Web Vitals: `scripts/web-vitals.sh`, fed by the lines `/sparkle:verify`'s browser
+walk keeps, filled in by `quality-evidence.sh --web-vitals` at the verify capture. `quality-profile-svg.sh`
 writes its pictures to
 `.sparkle/.local/profile/`; no command shows them yet.
 
@@ -538,7 +505,8 @@ This guide only orients. Each of these is the actual source of truth for its top
 | Why subagents are dispatched the way they are (no polling, no background) | [`context/subagent-dispatch.md`](../context/subagent-dispatch.md) |
 | The prompt-caching trade behind dispatch-prompt layout | [`context/cacheable-prompt-layout.md`](../context/cacheable-prompt-layout.md) |
 | Why TDD enforcement isn't a file-classifying script | [`docs/quality-engineering-strategy.md`](quality-engineering-strategy.md) |
+| How agents are filed by what they do, and the roster's half-fits | [`context/capability-shapes.md`](../context/capability-shapes.md) |
+| How one phase is built, step by step | [`commands/build.md`](../commands/build.md) and `context/build-steps/` |
 | The standard this plugin's own code is held to | [`docs/guiding-principles.md`](guiding-principles.md) |
-| Cost findings measured under the old Level 3 / orchestrator setup (historical, not reproducible) | [`docs/orchestrator-cost-findings.md`](orchestrator-cost-findings.md) |
 | Open questions, known gaps, planned work | [`ROADMAP.md`](../ROADMAP.md) |
 | What shipped and when | [`CHANGELOG.md`](../CHANGELOG.md) |
