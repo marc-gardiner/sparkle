@@ -65,8 +65,6 @@ regression-safety|enforce|default|0|agents/build-verifier-agent.md|enforce|verif
 latency|enforce|named|0.85|scripts/latency-apdex.sh,scripts/web-vitals.sh|off|verify
 test-effectiveness|enforce|default|yes|scripts/adversarial-guard.sh|enforce|nightly
 resource-use|advise|default|0|context/lenses/resource-use.md|advise|weekly
-fault-tolerance|enforce|default|0|context/lenses/fault-tolerance.md|enforce|per-pr
-operability|enforce|default|0|context/lenses/operability.md|enforce|per-push
 observability|enforce|default|0|context/lenses/observability.md|enforce|release'
 
 # ---------------------------------------------------------------------------
@@ -94,8 +92,11 @@ t "build: weekly and release read the same way"
   expect_line observability "    - observability | enforce | context/lenses/observability.md | - | 0 | skipped — runs release, not per phase"
 
 t "build: per-pr and per-push are read at build, never skipped (nothing else stores their reading)"
-  case "$(line fault-tolerance)" in *skipped*|"") _no "fault-tolerance (per-pr) not skipped" "$OUTPUT" ;; *) _ok ;; esac
-  case "$(line operability)" in *skipped*|"") _no "operability (per-push) not skipped" "$OUTPUT" ;; *) _ok ;; esac
+  mk_s; mk_stub 'functional-correctness|enforce|default|yes|agents/build-tdd-agent.md|enforce|per-pr
+regression-safety|enforce|default|0|agents/build-verifier-agent.md|enforce|per-push'; run_stub
+  expect_exit 0
+  expect_line functional-correctness "    - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass"
+  expect_line regression-safety "    - regression-safety | enforce | agents/build-verifier-agent.md | 0 | 0 | pass"
 
 t "build: a topology row with no cadence column is per-phase (measured), never silently moved"
   mk_s; mk_stub "functional-correctness|enforce|default|yes|agents/build-tdd-agent.md|enforce"; run_stub
