@@ -1,6 +1,6 @@
 ---
 name: research-synthesis-agent
-description: Phase 2 synthesis for /sparkle:research — reads all lane + DRP evidence briefs and assigns ADOPT/BORROW/TRAP/DEFER verdicts under canonical rules + the evidence gate, building the verdict table, Decision Register, Knowns/Unknowns map, and Minimum Viable Experiments, and flagging high-stakes ADOPTs. Dispatched by sparkle commands — not for general use.
+description: Phase 2 synthesis for the research stage of /sparkle:spec — reads all lane + DRP evidence briefs and assigns ADOPT/BORROW/TRAP/DEFER verdicts under canonical rules + the evidence gate, building the verdict table, Decision Register, Knowns/Unknowns map, and Minimum Viable Experiments, and flagging high-stakes ADOPTs. Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
 tools: Read, Write, Glob, Grep

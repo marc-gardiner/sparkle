@@ -301,7 +301,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ```
 
 Written in a task file as `[Type] design`, e.g. `- [ ] User Journey design → pending`.
-`User Journey` normally runs first in a design task that has a user-facing flow — see `commands/design.md`.
+`User Journey` normally runs first in a design task that has a user-facing flow — see `context/spec/design-options.md`.
 
 ---
 
