@@ -403,10 +403,9 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional browser E2E | - |
 | `/sparkle:ignite e2e` | E2E configuration setup (one-time) | - |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
-| `/sparkle:task` | Fix a bug or make a change — Scout sizes it first, and a small one runs straight through | drop spec |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
 | `/sparkle:spec` | Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases | keep spec |
-| `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For spec tasks; a no-spec task runs through `/sparkle:task` instead | keep spec |
+| `/sparkle:build` | Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first | All |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | Recommended after /sparkle:ignite on large brownfield codebases |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
