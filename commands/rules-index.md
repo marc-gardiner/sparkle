@@ -132,13 +132,12 @@ it needs from the index is the ordered list, which is a fact.
 
 Run this command:
 - After adding or modifying rule files
-- The command is automatically triggered by `/sparkle:spec`, `/sparkle:design`, and `/sparkle:build` if rules have changed
+- The command is automatically triggered by `/sparkle:spec` and `/sparkle:build` if rules have changed
 
 ## Auto-Reindex Check
 
 The following commands check if reindexing is needed:
 - `/sparkle:spec`
-- `/sparkle:design`
 - `/sparkle:build`
 
 **Check logic:**

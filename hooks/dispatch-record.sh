@@ -17,7 +17,7 @@
 # It also fires for tool calls made inside subagents, so a dispatch is recorded
 # whichever context made it (https://code.claude.com/docs/en/hooks#hook-lifecycle,
 # #hook-locations). Since v16.4.0 the /sparkle:build session dispatches the workers
-# itself, as /sparkle:task's no-spec path always has. Sparkle dispatch is synchronous
+# itself, as the old /sparkle:task's no-spec path always had. Sparkle dispatch is synchronous
 # (context/subagent-dispatch.md), so "returned" is "finished". Before ROADMAP.md
 # Phase 97 the record was kept by a PreToolUse hook (since removed), which logged the
 # dispatch before it ran.

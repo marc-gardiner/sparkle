@@ -153,7 +153,7 @@ The **Spec Writer Agent** produces initial acceptance criteria as part of the fe
 2. Human reviews and approves or adjusts the criteria
 3. The plan maps each AC to specific implementation tasks and identifies which tests will verify each AC
 
-### During /sparkle:design (User Journey Phase — if flagged)
+### During /sparkle:spec's options stage (User Journey Phase — if flagged)
 
 When design exploration is needed, the User Journey Design Agent:
 1. Refines and expands acceptance criteria from the Spec Writer's draft
