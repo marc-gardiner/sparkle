@@ -6,10 +6,10 @@
 
 GUARD="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/scout-ready.sh"
 
-entry() { # entry <slug> <blocked_by> <task|spec> — task drops spec, spec keeps it
+entry() { # entry <slug> <blocked_by> <build|spec> — the entry word: build drops spec, spec keeps it
   local dropped='[]'
-  [ "$3" = task ] && dropped='[spec: tiny]'
-  printf '  - slug: %s\n    goal: g\n    blocked_by: %s\n    dropped: %s\n' "$1" "$2" "$dropped"
+  [ "$3" = build ] && dropped='[spec: tiny]'
+  printf '  - slug: %s\n    goal: g\n    covers: []\n    blocked_by: %s\n    dropped: %s\n' "$1" "$2" "$dropped"
 }
 
 # mk_graph_repo — a repo whose feature file chains a -> (b, c) -> d.
@@ -19,9 +19,9 @@ mk_graph_repo() {
   mkdir -p "$r/.sparkle/roadmap" "$r/.sparkle/completed"
   {
     printf -- '---\nversion: next\ntasks:\n'
-    entry a-task '[]' task
+    entry a-task '[]' build
     entry b-task '[a-task]' spec
-    entry c-task '[a-task]' task
+    entry c-task '[a-task]' build
     entry d-task '[b-task, c-task]' spec
     printf -- 'created: 2026-10-29\n---\n'
   } > "$r/.sparkle/roadmap/feat.md"
@@ -40,7 +40,7 @@ F="$r/.sparkle/roadmap/feat.md"
 t "R1: with nothing done, only the unblocked task is ready"
 run_guard --root "$r" "$F"
 expect_exit 0
-expect_out "a-task	ready	task	-"
+expect_out "a-task	ready	build	-"
 t "R1: b-task waits on a-task"
 expect_out "b-task	blocked	spec	a-task"
 t "R1: next is a-task"
@@ -132,10 +132,10 @@ r=$(mk_graph_repo)
 F="$r/.sparkle/roadmap/feat.md"
 
 t "P1: a task with a branch is in progress, not ready, and is not next"
-on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+on_branch "$r" feature/a-task .sparkle/tasks/a-task.md "# a-task"
 run_guard --root "$r" "$F"
 expect_exit 0
-expect_out "a-task	in-progress	task	-	task/a-task	"
+expect_out "a-task	in-progress	build	-	feature/a-task	"
 expect_no_out "a-task	ready"
 expect_out "next	-"
 
@@ -144,15 +144,15 @@ expect_out "b-task	blocked	spec	a-task	-	-	-"
 
 t "P2: the owner is the author of the branch's own latest commit"
 GIT_AUTHOR_NAME="Sarah Dev" GIT_AUTHOR_EMAIL=sarah@example.com \
-  on_branch "$r" task/a-task src/a.txt "change"
+  on_branch "$r" feature/a-task src/a.txt "change"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sarah Dev	"
+expect_out "feature/a-task	Sarah Dev	"
 
 t "P3: a leftover team: map in the config changes nothing; the git author name is shown"
 printf -- '# config\n\n```yaml\nteam:\n  # <git-email>: <friendly first name>\n  sarah@example.com: Sarah\n```\n' > "$r/.sparkle/sparkle-config.md"
 git -C "$r" add -A && git -C "$r" commit -qm "config"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sarah Dev	"
+expect_out "feature/a-task	Sarah Dev	"
 
 t "P4: a branch with no commits of its own falls back to the tip author, and says so"
 git -C "$r" branch -q feature/b-task
@@ -160,32 +160,32 @@ run_guard --root "$r" "$F"
 expect_out "b-task	in-progress	spec	a-task	feature/b-task	Sparkle Test (no branch commits yet)	spec"
 
 t "P5: a branch that exists only on the remote counts"
-on_branch "$r" task/c-task .sparkle/tasks/c-task.md "# c-task"
-git -C "$r" update-ref refs/remotes/origin/task/c-task task/c-task
-git -C "$r" branch -q -D task/c-task
+on_branch "$r" feature/c-task .sparkle/tasks/c-task.md "# c-task"
+git -C "$r" update-ref refs/remotes/origin/feature/c-task feature/c-task
+git -C "$r" branch -q -D feature/c-task
 run_guard --root "$r" "$F"
-expect_out "c-task	in-progress	task	a-task	origin/task/c-task	"
+expect_out "c-task	in-progress	build	a-task	origin/feature/c-task	"
 
 t "P6: a done task stays done while its branch lingers"
 close_out "$r" a-task
 run_guard --root "$r" "$F"
-expect_out "a-task	done	task	-	-	-	-"
+expect_out "a-task	done	build	-	-	-	-"
 
 t "D1: a done task's close-out with no usage lines (written before them) shows - for model and tokens"
-expect_out "a-task	done	task	-	-	-	-	-	-"
+expect_out "a-task	done	build	-	-	-	-	-	-"
 
 t "D2: a done task shows the close-out's models and tokens used, as two appended columns"
 printf '# Close-out\r\n\r\n## Metadata\r\n- Task: c-task\r\n- Models: claude-opus-5-5, claude-haiku-5-5\r\n- Tokens used: 5482 (uncached input 1120, cache read 4000, cache write 300, output 62)\r\n' \
   > "$r/.sparkle/completed/c-task-closeout.md"
 git -C "$r" add -A && git -C "$r" commit -qm "close c-task"
 run_guard --root "$r" "$F"
-expect_out "c-task	done	task	-	-	-	-	claude-opus-5-5, claude-haiku-5-5	5482"
+expect_out "c-task	done	build	-	-	-	-	claude-opus-5-5, claude-haiku-5-5	5482"
 
 t "D3: unknown tokens in a close-out show as -"
 printf -- '- Models: unknown\n- Tokens used: unknown\n' > "$r/.sparkle/completed/a-task-closeout.md"
 git -C "$r" add -A && git -C "$r" commit -qm "a-task unknown"
 run_guard --root "$r" "$F"
-expect_out "a-task	done	task	-	-	-	-	-	-"
+expect_out "a-task	done	build	-	-	-	-	-	-"
 
 t "D4: rows that are not done carry - in the model and tokens columns"
 expect_out "b-task	in-progress	spec	-	feature/b-task	Sparkle Test (no branch commits yet)	spec	-	-"
@@ -206,7 +206,7 @@ for w in $words; do
   OUTPUT="$OUTPUT $w"
   [ -f "$(dirname "$GUARD")/../commands/$w.md" ] || OUTPUT="$OUTPUT missing:$w"
 done
-expect_out "words: build"
+expect_out "words: build close spec verify"
 expect_no_out "missing:"
 
 t "S1: a spec task's branch with no task file is at spec"
@@ -219,10 +219,10 @@ on_branch "$r" feature/b-task "$TASKF" "$(spec_task '- [ ] Phase 1: [phase name]
 run_guard --root "$r" "$F"
 expect_out "	spec"
 
-t "S3: an open design with no design document is at design"
+t "S3: an open design with no design document is at spec (the spec command resumes at the options stage)"
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task "$TWO" '' '- [ ] Architecture design → pending')"
 run_guard --root "$r" "$F"
-expect_out "	design"
+expect_out "Sparkle Test	spec	"
 
 t "S3: the template's design placeholder is not an open design"
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task "$TWO" '' '- [ ] [Architecture | User Journey | UI/UX | Algorithm] design → pending')"
@@ -233,7 +233,7 @@ t "S3: another task's design document whose name contains this slug does not cou
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task "$TWO" '' '- [ ] Architecture design → pending')"
 on_branch "$r" feature/b-task .sparkle/design/sub-b-task-notes.md "# not b-task's"
 run_guard --root "$r" "$F"
-expect_out "	design"
+expect_out "Sparkle Test	spec	"
 
 t "S4: once the design document is on the branch, the task is at its first phase"
 on_branch "$r" feature/b-task .sparkle/design/b-task-architecture.md "# design"
@@ -282,20 +282,20 @@ expect_out "	close"
 
 # --- the step column, a task that drops spec ---
 
-t "F1: a task that dropped spec with no change outside .sparkle/ is at task"
-on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+t "F1: a task that dropped spec with no change outside .sparkle/ is at build"
+on_branch "$r" feature/a-task .sparkle/tasks/a-task.md "# a-task"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sparkle Test	task"
+expect_out "feature/a-task	Sparkle Test	build"
 
 t "F2: once a commit changes code, the task that dropped spec is at verify"
-on_branch "$r" task/a-task src/a.txt "change"
+on_branch "$r" feature/a-task src/a.txt "change"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sparkle Test	verify"
+expect_out "feature/a-task	Sparkle Test	verify"
 
 t "F3: with its capture on the branch, the task that dropped spec is at close"
-on_branch "$r" task/a-task .sparkle/reflection/a-task-capture.md "# capture"
+on_branch "$r" feature/a-task .sparkle/reflection/a-task-capture.md "# capture"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sparkle Test	close"
+expect_out "feature/a-task	Sparkle Test	close"
 
 t "B1: --base sets the line a branch's own commits are counted from"
 # The code commit is on devline, not on the task branch, so against devline the
@@ -303,19 +303,19 @@ t "B1: --base sets the line a branch's own commits are counted from"
 r=$(mk_graph_repo)
 F="$r/.sparkle/roadmap/feat.md"
 on_branch "$r" devline src/other.txt "theirs"
-git -C "$r" branch -q task/a-task devline
-on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+git -C "$r" branch -q feature/a-task devline
+on_branch "$r" feature/a-task .sparkle/tasks/a-task.md "# a-task"
 run_guard --root "$r" --base devline "$F"
-expect_out "task/a-task	Sparkle Test	task"
+expect_out "feature/a-task	Sparkle Test	build"
 run_guard --root "$r" "$F"
 t "B1: without --base, the base is --ref, and devline's commit counts as the branch's"
-expect_out "task/a-task	Sparkle Test	verify"
+expect_out "feature/a-task	Sparkle Test	verify"
 
 # --- the step list (ROADMAP.md Phase 100): dropped steps ---
 
 # entry_d <slug> <blocked_by> <dropped> — an entry that carries a dropped list.
 entry_d() {
-  printf '  - slug: %s\n    goal: g\n    blocked_by: %s\n    dropped: %s\n' "$1" "$2" "$3"
+  printf '  - slug: %s\n    goal: g\n    covers: []\n    blocked_by: %s\n    dropped: %s\n' "$1" "$2" "$3"
 }
 
 # row <slug> — the output line for that task.
@@ -339,11 +339,11 @@ mk_dropped_repo() {
 }
 
 t "X1: a ready task lists the steps it drops as a last column, names only"
-r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny, one file; design: no open design question]')")
+r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny, one file; verify: nothing a user sees]')")
 F="$r/.sparkle/roadmap/feat.md"
 run_guard --root "$r" "$F"
 expect_exit 0
-expect_row a-task "a-task	ready	task	-	-	-	-	-	-	spec,design	-	-"
+expect_row a-task "a-task	ready	build	-	-	-	-	-	-	spec,verify	-	-"
 
 t "X2: a task that drops nothing shows - in the dropped column"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[]')")
@@ -363,47 +363,40 @@ t "X4: blocked and done rows carry the dropped column too"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny]')" "$(entry_d b-task '[a-task]' '[spec: tiny; verify: nothing a user sees]')")
 F="$r/.sparkle/roadmap/feat.md"
 run_guard --root "$r" "$F"
-expect_row b-task "b-task	blocked	task	a-task	-	-	-	-	-	spec,verify	-	-"
+expect_row b-task "b-task	blocked	build	a-task	-	-	-	-	-	spec,verify	-	-"
 close_out "$r" a-task
 run_guard --root "$r" "$F"
-expect_row a-task "a-task	done	task	-	-	-	-	-	-	spec	-	-"
+expect_row a-task "a-task	done	build	-	-	-	-	-	-	spec	-	-"
 
 t "X5: a task that dropped both spec and verify is at close once its code is committed, with no capture"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny; verify: nothing a user sees]')")
 F="$r/.sparkle/roadmap/feat.md"
-on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
-on_branch "$r" task/a-task src/a.txt "change"
+on_branch "$r" feature/a-task .sparkle/tasks/a-task.md "# a-task"
+on_branch "$r" feature/a-task src/a.txt "change"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sparkle Test	close"
+expect_out "feature/a-task	Sparkle Test	close"
 
 t "X5: the same task keeping verify is still at verify"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny]')")
 F="$r/.sparkle/roadmap/feat.md"
-on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
-on_branch "$r" task/a-task src/a.txt "change"
+on_branch "$r" feature/a-task .sparkle/tasks/a-task.md "# a-task"
+on_branch "$r" feature/a-task src/a.txt "change"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sparkle Test	verify"
+expect_out "feature/a-task	Sparkle Test	verify"
 
-t "X6: a task that dropped both spec and verify but has not changed code is still at task"
+t "X6: a task that dropped both spec and verify but has not changed code is still at build"
 r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny; verify: nothing a user sees]')")
 F="$r/.sparkle/roadmap/feat.md"
-on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+on_branch "$r" feature/a-task .sparkle/tasks/a-task.md "# a-task"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sparkle Test	task"
+expect_out "feature/a-task	Sparkle Test	build"
 
-t "X7: a spec task that dropped design is not sent to design by an open design in its task file"
-r=$(mk_dropped_repo "$(entry_d b-task '[]' '[design: no open design question]')")
-F="$r/.sparkle/roadmap/feat.md"
-on_branch "$r" feature/b-task "$TASKF" "$(spec_task "$TWO" '' '- [ ] Architecture design → pending')"
-run_guard --root "$r" "$F"
-expect_out "	build phase 1/2"
-
-t "X7: the same task keeping design is sent to design"
+t "X7: a spec task with an open design and no design document is at spec"
 r=$(mk_dropped_repo "$(entry_d b-task '[]' '[]')")
 F="$r/.sparkle/roadmap/feat.md"
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task "$TWO" '' '- [ ] Architecture design → pending')"
 run_guard --root "$r" "$F"
-expect_out "	design"
+expect_out "Sparkle Test	spec	"
 
 t "X8: a spec task that dropped verify is at close once every phase is built and approved, with no capture"
 r=$(mk_dropped_repo "$(entry_d b-task '[]' '[verify: nothing a user sees]')")
@@ -411,6 +404,79 @@ F="$r/.sparkle/roadmap/feat.md"
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task '- [x] Phase 1: parse' "$(block 1 approved)")"
 run_guard --root "$r" "$F"
 expect_out "	close"
+
+# --- the words are command names (v20: spec, build, verify, close) --------------------------
+
+t "W1: a task that drops spec starts at build: entry build, and step build while no code is committed"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny]')")
+F="$r/.sparkle/roadmap/feat.md"
+run_guard --root "$r" "$F"
+expect_row a-task "a-task	ready	build	-	-	-	-	-	-	spec	-	-"
+on_branch "$r" feature/a-task .sparkle/tasks/a-task.md "# a-task"
+run_guard --root "$r" "$F"
+expect_out "a-task	in-progress	build	-	feature/a-task	Sparkle Test	build	"
+
+t "W2: only feature/<slug> is a task's branch: a task/<slug> branch is not found"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" task/a-task src/a.txt "change"
+run_guard --root "$r" "$F"
+expect_exit 0
+expect_row a-task "a-task	ready	build	-	-	-	-	-	-	spec	-	-"
+expect_no_out "in-progress"
+t "W2: the same name on a remote-tracking task/ ref is not found either"
+git -C "$r" update-ref refs/remotes/origin/task/a-task task/a-task
+run_guard --root "$r" "$F"
+expect_row a-task "a-task	ready	build	-	-	-	-	-	-	spec	-	-"
+t "W2 control: feature/<slug> on the same repo is found"
+git -C "$r" branch -q feature/a-task task/a-task
+run_guard --root "$r" "$F"
+expect_out "a-task	in-progress	build	-	feature/a-task	"
+
+t "W3: a design-question task (keeps spec and close, drops build and verify) in progress is at spec"
+r=$(mk_dropped_repo "$(entry_d q-task '[]' '[build: a decision, no code; verify: a decision, no code]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" feature/q-task .sparkle/tasks/q-task.md "# q-task"
+run_guard --root "$r" "$F"
+expect_out "q-task	in-progress	spec	-	feature/q-task	Sparkle Test	spec	-	-	build,verify	"
+t "W3: once its design document is on the branch it is at close, never build or verify"
+on_branch "$r" feature/q-task .sparkle/design/q-task-options.md "# options"
+run_guard --root "$r" "$F"
+expect_out "q-task	in-progress	spec	-	feature/q-task	Sparkle Test	close	"
+t "W3 control: a design document that belongs to a longer slug (q-task-more-*) does not finish it"
+r=$(mk_dropped_repo "$(entry_d q-task '[]' '[build: a decision, no code; verify: a decision, no code]')" "$(entry_d q-task-more '[]' '[]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" feature/q-task .sparkle/design/q-task-more-options.md "# not q-task's"
+run_guard --root "$r" "$F"
+expect_out "q-task	in-progress	spec	-	feature/q-task	Sparkle Test	spec	"
+
+t "W4: a design question that keeps verify is at verify once its document is there, then close with a capture"
+r=$(mk_dropped_repo "$(entry_d q-task '[]' '[build: a decision, no code]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" feature/q-task .sparkle/design/q-task-options.md "# options"
+run_guard --root "$r" "$F"
+expect_out "Sparkle Test	verify	"
+on_branch "$r" feature/q-task .sparkle/reflection/q-task-capture.md "# capture"
+run_guard --root "$r" "$F"
+expect_out "Sparkle Test	close	"
+
+t "W5: no row ever prints design, task or plan as its entry or its step word"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' '[spec: tiny]')" \
+  "$(entry_d b-task '[]' '[]')" \
+  "$(entry_d c-task '[]' '[]')" \
+  "$(entry_d q-task '[]' '[build: a decision, no code; verify: a decision, no code]')" \
+  "$(entry_d s-task '[]' '[spec: tiny; verify: nothing a user sees]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" feature/a-task .sparkle/tasks/a-task.md "# a-task"
+on_branch "$r" feature/b-task "$TASKF" "$(spec_task "$TWO" '' '- [ ] Architecture design → pending')"
+git -C "$r" branch -q feature/c-task
+on_branch "$r" feature/q-task .sparkle/tasks/q-task.md "# q-task"
+on_branch "$r" feature/s-task src/s.txt "change"
+run_guard --root "$r" "$F"
+expect_exit 0
+bad=$(printf '%s\n' "$OUTPUT" | awk -F'\t' '$1 != "next" { e = $3; st = $7; sub(/ .*/, "", st); if ((e != "spec" && e != "build") || (st != "-" && st != "spec" && st != "build" && st != "verify" && st != "close")) print $1 ": entry " e ", step " st }')
+OUTPUT="${bad:-every entry and step is spec, build, verify, close}"
+expect_out "every entry and step is spec, build, verify, close"
 
 # --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
 # BUG-203: the design rule asked whether .sparkle/design/ held a file whose name STARTS with
@@ -424,8 +490,8 @@ mk_design_repo() {
   mkdir -p "$r/.sparkle/roadmap"
   {
     printf -- '---\nversion: next\ntasks:\n'
-    printf '  - slug: login\n    goal: g\n    blocked_by: []\n    dropped: []\n'
-    printf '  - slug: login-form\n    goal: g\n    blocked_by: []\n    dropped: []\n'
+    printf '  - slug: login\n    goal: g\n    covers: []\n    blocked_by: []\n    dropped: []\n'
+    printf '  - slug: login-form\n    goal: g\n    covers: []\n    blocked_by: []\n    dropped: []\n'
     printf -- '---\n'
   } > "$r/.sparkle/roadmap/feat.md"
   git -C "$r" add -A && git -C "$r" commit -qm "graph"
@@ -452,7 +518,8 @@ t "BUG-203: another task's design document (login-form-*) does not close login's
   run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
   expect_exit 0
   expect_out "login	in-progress	spec	-	feature/login	"
-  expect_out "	design	"
+  expect_out "feature/login	Sparkle Test	spec	"
+  expect_no_out "build phase"
 
 t "BUG-203 control: login's own design document moves it to its first phase"
   r=$(mk_design_repo)
@@ -467,10 +534,11 @@ t "BUG-203 control: a name that only looks like the longer slug (login-forms-*) 
   run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
   expect_out "	build phase 1/2	"
 
-t "BUG-203 control: with no design document, login is at design"
+t "BUG-203 control: with no design document, login is at spec"
   r=$(mk_design_repo)
   run_guard --root "$r" "$r/.sparkle/roadmap/feat.md"
-  expect_out "	design	"
+  expect_out "feature/login	Sparkle Test	spec	"
+  expect_no_out "build phase"
 
 # BUG-201, the plan view's side: scout-graph-check.sh unquotes list items, so a quoted
 # blocked_by entry passes its G6; the plan view must read it as the same slug.
@@ -478,7 +546,7 @@ t "BUG-201: a quoted blocked_by entry names the task it quotes"
   r=$(mk_repo)
   mkdir -p "$r/.sparkle/roadmap" "$r/.sparkle/completed"
   { printf -- '---\nversion: next\ntasks:\n'
-    entry a-task '[]' task
+    entry a-task '[]' build
     entry b-task '["a-task"]' spec
     printf -- '---\n'; } > "$r/.sparkle/roadmap/feat.md"
   git -C "$r" add -A && git -C "$r" commit -qm "graph"
@@ -542,12 +610,12 @@ expect_gh_calls() {
   if [ "${got:-0}" = "$1" ]; then _ok; else _no "expected $1 gh call(s), got ${got:-0}"; fi
 }
 
-# mk_pr_repo — a graph repo with a remote and task/a-task in progress.
+# mk_pr_repo — a graph repo with a remote and feature/a-task in progress.
 mk_pr_repo() {
   local rr
   rr=$(mk_graph_repo)
   git -C "$rr" remote add origin https://example.invalid/sparkle-test.git
-  on_branch "$rr" task/a-task src/a.txt "change"
+  on_branch "$rr" feature/a-task src/a.txt "change"
   printf '%s' "$rr"
 }
 
@@ -561,13 +629,13 @@ pass${TAB}lint
 skipping${TAB}deploy" "" 0 --root "$r" "$F"
 expect_exit 0
 expect_checks a-task "passing"
-expect_out "a-task	in-progress	task	-	task/a-task	Sparkle Test	verify	-	-	spec	passing"
+expect_out "a-task	in-progress	build	-	feature/a-task	Sparkle Test	verify	-	-	spec	passing"
 t "K1: gh found the branch's PR, then read that PR's checks by number"
 expect_gh_calls 2
 expect_out_log=$(sed -n 1p "$GH_LOG")
 # The whole --jq program: the stub does not run it, so only the text says a closed or merged
 # PR gives its state and never its number.
-case "$expect_out_log" in 'pr view task/a-task --json number,state --jq if .state == "OPEN" then .number else .state end') _ok ;; *) _no "gh args: $expect_out_log" ;; esac
+case "$expect_out_log" in 'pr view feature/a-task --json number,state --jq if .state == "OPEN" then .number else .state end') _ok ;; *) _no "gh args: $expect_out_log" ;; esac
 expect_out_log=$(sed -n 2p "$GH_LOG")
 case "$expect_out_log" in "pr checks 42 --json name,bucket --jq "*) _ok ;; *) _no "gh args: $expect_out_log" ;; esac
 
@@ -601,7 +669,7 @@ pass${TAB}tests" "" 0 --root "$r" "$F"
 expect_checks a-task "passing"
 
 t "K4: no PR for the branch shows -, not unknown"
-GH_VIEW_OUT="" GH_VIEW_ERR='no pull requests found for branch "task/a-task"' GH_VIEW_RC=1 \
+GH_VIEW_OUT="" GH_VIEW_ERR='no pull requests found for branch "feature/a-task"' GH_VIEW_RC=1 \
   run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
 expect_checks a-task "-"
 expect_no_out "unknown"
@@ -625,7 +693,7 @@ if grep -q '^pr checks 7 ' "$GH_LOG"; then _ok; else _no "checks not read by num
 
 t "K4 control: a repository with no remote shows - and never asks gh"
 r2=$(mk_graph_repo)
-on_branch "$r2" task/a-task src/a.txt "change"
+on_branch "$r2" feature/a-task src/a.txt "change"
 run_gh "pass${TAB}build" "" 0 --root "$r2" "$r2/.sparkle/roadmap/feat.md"
 expect_checks a-task "-"
 expect_gh_calls 0
@@ -658,7 +726,7 @@ expect_checks a-task "unknown — gh not logged in"
 t "K7: gh succeeding with nothing to say is not passing"
 run_gh "" "" 0 --root "$r" "$F"
 expect_checks a-task "unknown — no checks reported"
-run_gh "" "no checks reported on the 'task/a-task' branch" 1 --root "$r" "$F"
+run_gh "" "no checks reported on the 'feature/a-task' branch" 1 --root "$r" "$F"
 expect_checks a-task "unknown — no checks reported"
 
 t "K8: a bucket this script does not know is unknown, not passing"
@@ -672,12 +740,12 @@ fail${TAB}tests" "" 1 --root "$r" "$F"
 expect_checks a-task "failing: tests"
 
 t "K9: a branch only on origin is asked about by its own name, without origin/"
-on_branch "$r" task/c-task .sparkle/tasks/c-task.md "# c-task"
-git -C "$r" update-ref refs/remotes/origin/task/c-task task/c-task
-git -C "$r" branch -q -D task/c-task
+on_branch "$r" feature/c-task .sparkle/tasks/c-task.md "# c-task"
+git -C "$r" update-ref refs/remotes/origin/feature/c-task feature/c-task
+git -C "$r" branch -q -D feature/c-task
 run_gh "pass${TAB}build" "" 0 --root "$r" "$F"
 expect_checks c-task "passing"
-if grep -q '^pr view task/c-task ' "$GH_LOG"; then _ok; else _no "gh not asked about task/c-task: $(cat "$GH_LOG")"; fi
+if grep -q '^pr view feature/c-task ' "$GH_LOG"; then _ok; else _no "gh not asked about feature/c-task: $(cat "$GH_LOG")"; fi
 
 t "K9 control: rows not in progress carry - and gh is asked only about in-progress ones"
 expect_checks b-task "-"
@@ -712,8 +780,8 @@ mk_outcome_repo() {
   mkdir -p "$rr/.sparkle/roadmap"
   {
     printf -- '---\nversion: next\ntasks:\n'
-    entry a-task '[]' task
-    entry b-task '[a-task]' task
+    entry a-task '[]' build
+    entry b-task '[a-task]' build
     printf -- 'created: 2026-09-01\n---\n'
   } > "$rr/.sparkle/roadmap/feat.md"
   git -C "$rr" add -A
