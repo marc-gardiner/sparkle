@@ -511,7 +511,7 @@ t "BUG-100: 'git log --grep merge' on a protected branch is not blocked (it is a
 # `git checkout main && git merge feature/x` from a feature branch is judged on
 # the feature branch and allowed: a local merge into a protected branch, the
 # exact thing invariant 1 names. The mirror image is a false block:
-# `git checkout -b task/x && git commit -m x` from main is judged on main and
+# `git checkout -b feature/x && git commit -m x` from main is judged on main and
 # refused, though the commit lands on the new branch -- the branch-off shape
 # the guard's own message tells the agent to use.
 # ---------------------------------------------------------------------------
@@ -539,7 +539,7 @@ t "BUG-101: switching to the rolling branch and rebasing it in one command is bl
 
 t "BUG-101: branching off a protected branch and committing on the new branch is allowed"
   R=$(protected_repo)
-  run_hook "git checkout -b task/x && git commit -m x" "$R"
+  run_hook "git checkout -b feature/x && git commit -m x" "$R"
   expect_exit 0
 
 t "BUG-101 control: a commit on a feature branch is allowed"
