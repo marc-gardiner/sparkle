@@ -15,7 +15,7 @@ contract that can drift from the first.
 ## Which steps run
 
 Read the task file's frontmatter. `dropped:` is copied there from the task's graph entry
-(`commands/task.md` Step 4.2). A quality step listed in `dropped` with a reason is skipped, and
+(`commands/build.md` Step 0.6). A quality step listed in `dropped` with a reason is skipped, and
 the run prints `<step>: skipped — <reason>`. A step not listed is run. A task file with no
 `dropped:` line (a task with no graph entry) runs all four. `build` dropped with a reason skips
 all four, since they are parts of it (`context/scout.md` "Steps").
@@ -33,7 +33,7 @@ entry does it use the task file's `dropped:` line. A step you skip without a rea
 |---|---|---|---|---|
 | 1 | `tests-first` | `build-tdd-agent` | `build-steps/step3-tdd.md` | One pass for the whole task. Record `BASE=$(git rev-parse HEAD)` first. |
 | — | affected tests | none | `affected-test-selection.md` | One run after the TDD agent. Unchanged. |
-| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command, 7.4, 7.4a, 7.4b, 7.4c, 7.4d and 7.4e | The verifier runs the spec check itself, so the separate inline spec check in `commands/task.md` Step 5 runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. A test the verifier reports under `known_failures:` (listed in standards.md § Known Failures) does not fail the step; show the list, and a `known_now_passing:` entry means its row can go (`step7-integration-verification.md` § Known failures). |
+| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command, 7.4, 7.4a, 7.4b, 7.4c, 7.4d and 7.4e | The verifier runs the spec check itself, so the separate inline spec check in `commands/build.md` § The spec check when the verifier is dropped runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. A test the verifier reports under `known_failures:` (listed in standards.md § Known Failures) does not fail the step; show the list, and a `known_now_passing:` entry means its row can go (`step7-integration-verification.md` § Known failures). |
 | 3 | `standards` | `build-standards-agent` | `build-steps/step8a-standards-check.md` | — |
 | 4 | `adversarial` | `build-adversarial-verifier-agent` | `build-steps/step8b-adversarial-verification.md`, incl. its bound check | The log is `.sparkle/.test-logs/adversarial-<slug>.md`. |
 

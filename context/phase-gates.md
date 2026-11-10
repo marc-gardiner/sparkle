@@ -93,10 +93,15 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - Warnings (severity = WARNING) do NOT block build; surface them in a
      non-blocking notice and continue.
 
-1. **Task has a populated plan**
+1. **Task has a populated plan, or drops `spec`**
    - Read the task file from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
    - Check that the `## Implementation Roadmap` section contains at least one phase entry (e.g., `- [ ] Phase 1:` or `- [x] Phase 1:`)
-   - If Implementation Roadmap is empty or contains only template placeholders:
+   - If it has none, read the task's entry in Scout's approved graph (`scripts/lib/approved-graph.sh`, through `scripts/step-dropped.sh`; a commit id, not the branch name, because Git Bash rewrites `feature/x:path`):
+     ```bash
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh "$(git rev-parse --show-toplevel)" <slug> spec "$(git rev-parse <branch>)"
+     ```
+     Exit 0 means its `dropped` list names `spec` with a reason: the task has no phases and is built in one pass (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md`). The check passes. Any other exit means the task keeps `spec`.
+   - If Implementation Roadmap is empty or contains only template placeholders, and the task keeps `spec`:
      ```
      PHASE GATE FAILED: <slug> has no implementation plan.
 
