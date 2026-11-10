@@ -44,7 +44,7 @@ grader that fits without going through an LLM judge — exactly the thing
 Rule 0 says not to do for a checkable claim.
 
 **Not `benchmark/`'s lifecycle harness** (`harness.py` / `run_lifecycle`).
-That machinery is built around a `/sparkle:task → /sparkle:reflect →
+That machinery is built around a `/sparkle:build → /sparkle:reflect →
 /sparkle:close` command sequence with DECISION_NEEDED/HALT protocol parsing
 — none of the dozen Haiku agents this initiative cares about (c4-code,
 c4-annotator, c4-backlink, c4-verifier, the two aggregators,

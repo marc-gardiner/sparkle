@@ -47,7 +47,7 @@ def make_config(tmp_path, **overrides):
 class TestBuildClaudeArgv:
     def test_first_call_uses_session_id_not_resume(self, tmp_path):
         config = make_config(tmp_path)
-        argv = bh.build_claude_argv(config, "/sparkle:task foo", session_id="abc", resume=False)
+        argv = bh.build_claude_argv(config, "/sparkle:build foo", session_id="abc", resume=False)
         assert "--session-id" in argv
         assert "abc" in argv
         assert "--resume" not in argv
@@ -128,6 +128,25 @@ class TestStageTeardown:
 
         log = bh._run(["git", "log", "--oneline"], cwd=sut_dir)
         assert "pinned hello-world baseline" in log.stdout
+
+    def test_stage_writes_the_worktree_root_override_inside_the_run_folder(self, tmp_path):
+        """scripts/worktree-root.sh reads .sparkle/.local/worktree_root first; it
+        must name a folder inside the run folder, so teardown removes every
+        worktree a build made."""
+        config = make_config(tmp_path)
+        sut_dir = bh.stage(config)
+
+        override = sut_dir / ".sparkle" / ".local" / "worktree_root"
+        value = Path(override.read_text(encoding="utf-8").strip())
+        assert value == config.run_dir() / "worktrees"
+        assert config.run_dir() in value.parents
+        # Left out of the committed baseline, as a gitignored file would be.
+        tracked = bh._run(["git", "ls-files"], cwd=sut_dir).stdout
+        assert ".sparkle/.local" not in tracked
+
+    def test_default_sequence_is_build_verify_close(self):
+        config = bh.RunConfig(label="x")
+        assert [c for c, _ in config.commands] == ["build", "verify", "close"]
 
     def test_stage_is_idempotent_across_reruns(self, tmp_path):
         config = make_config(tmp_path)
@@ -227,7 +246,7 @@ class TestCleanSubprocessEnv:
 
     def test_run_lifecycle_passes_clean_env_to_execute(self, tmp_path, monkeypatch):
         monkeypatch.setenv("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH", "1")
-        config = make_config(tmp_path, commands=[("task", '"{brief}" --slug {slug}')])
+        config = make_config(tmp_path, commands=[("build", '"{brief}" --slug {slug}')])
         seen_envs = []
 
         def _execute(argv, cwd, env, capture_output, text, **kwargs):
@@ -264,7 +283,7 @@ class TestCheckSubscriptionAuth:
 
     def test_run_lifecycle_checks_before_staging_or_executing(self, tmp_path, monkeypatch):
         monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
-        config = make_config(tmp_path, commands=[("task", '"{brief}" --slug {slug}')])
+        config = make_config(tmp_path, commands=[("build", '"{brief}" --slug {slug}')])
         execute = fake_execute_factory([{"result": "unused"}])
         with pytest.raises(bh.HarnessHalt, match="ANTHROPIC_API_KEY"):
             bh.run_lifecycle(config, execute=execute)
@@ -292,19 +311,19 @@ def fake_execute_factory(responses):
 class TestRunLifecycle:
     def test_happy_path_records_phases_and_logs(self, tmp_path):
         config = make_config(tmp_path, commands=[
-            ("task", '"{brief}" --slug {slug}'),
-            ("build", "{slug}"),
+            ("build", '"{brief}" --slug {slug}'),
+            ("verify", "{slug}"),
         ])
         execute = fake_execute_factory([
-            # A real /sparkle:task final summary doesn't reliably contain any
-            # literal marker -- task-phase success is judged by is_error alone.
+            # A real /sparkle:build final summary doesn't reliably contain any
+            # literal marker -- build-phase success is judged by is_error alone.
             {"result": "Task complete. Slug: hello-world-greeting-arg", "is_error": False, "total_cost_usd": 0.01, "num_turns": 2},
             {"result": "run summary ... BUILD_COMPLETE", "is_error": False, "total_cost_usd": 0.20, "num_turns": 30},
         ])
 
         results = bh.run_lifecycle(config, execute=execute)
 
-        assert [r.command for r in results] == ["task", "build"]
+        assert [r.command for r in results] == ["build", "verify"]
         assert results[0].status_marker is None
         assert results[1].status_marker == "BUILD_COMPLETE"
         assert results[1].cost_usd == 0.20
@@ -315,7 +334,7 @@ class TestRunLifecycle:
         assert json.loads(lines[0])["event"] == "phase_start"
 
     def test_undeclared_decision_needed_halts_closed(self, tmp_path):
-        config = make_config(tmp_path, commands=[("build", "{slug}")])
+        config = make_config(tmp_path, commands=[("verify", "{slug}")])
         execute = fake_execute_factory([
             {"result": "status: DECISION_NEEDED", "is_error": False},
         ])
@@ -368,7 +387,7 @@ class TestRunLifecycle:
             bh.run_lifecycle(config, execute=execute)
 
     def test_is_error_without_marker_raises(self, tmp_path):
-        config = make_config(tmp_path, commands=[("task", '"{brief}" --slug {slug}')])
+        config = make_config(tmp_path, commands=[("build", '"{brief}" --slug {slug}')])
         execute = fake_execute_factory([
             {"result": "", "is_error": True},
         ])
@@ -387,12 +406,12 @@ class TestRunConfigFromJson:
             "_comment": "ignored",
             "label": "from-json",
             "slug": "my-slug",
-            "commands": [["task", "\"{brief}\" --slug {slug}"]],
+            "commands": [["build", "\"{brief}\" --slug {slug}"]],
         }))
         config = bh.RunConfig.from_json(cfg_path)
         assert config.label == "from-json"
         assert config.slug == "my-slug"
-        assert config.commands == [("task", '"{brief}" --slug {slug}')]
+        assert config.commands == [("build", '"{brief}" --slug {slug}')]
 
     def test_quality_topology_resolves_against_repo_root_and_defaults_to_none(self, tmp_path):
         cfg_path = tmp_path / "config.json"
@@ -510,7 +529,7 @@ def test_documented_harness_invocation_leaves_what_metrics_and_compare_read(tmp_
     def successful_run(config):
         sut = bh.stage(config)
         bh._append_log(config.run_dir(), config.label,
-                       {"event": "phase_start", "phase": "task", "timestamp": "t", "session_id": "s"})
+                       {"event": "phase_start", "phase": "build", "timestamp": "t", "session_id": "s"})
         seen["run_dir"], seen["label"], seen["sut"] = config.run_dir(), config.label, sut
         return []
 
@@ -597,7 +616,7 @@ def test_bug252_control_a_plain_label_leaves_other_runs(tmp_path):
 # "session limit" still match.
 
 def _failed(text):
-    return bh.PhaseResult(command="task", session_id="s", started_at="a", ended_at="b",
+    return bh.PhaseResult(command="build", session_id="s", started_at="a", ended_at="b",
                           status_marker=None, is_error=True, cost_usd=None, num_turns=None,
                           duration_ms=None, raw_result_text=text)
 
@@ -617,7 +636,7 @@ def test_bug253_control_weekly_limit_matches_and_plain_error_does_not():
 # RunConfig.resolutions default (lines 236-238) and from_json() (line 298).
 #
 # Since Scout (2026-10-29) RunConfig defaults resolutions to
-# {"task": "Approve the Scout graph as shown, then continue."} -- "the one
+# {"build": "Approve the Scout graph as shown, then continue."} -- "the one
 # expected by default". config.example.json, which the README says to copy for
 # every cost run, still carries "resolutions": {}, and from_json() replaces the
 # default with it. So a config-driven run has no answer for Scout's approval: when
@@ -629,13 +648,13 @@ def test_bug253_control_weekly_limit_matches_and_plain_error_does_not():
 def test_the_example_config_keeps_the_scout_approval_answer():
     config = bh.RunConfig.from_json(REPO_ROOT / "benchmark" / "config.example.json")
     default = bh.RunConfig(label="x").resolutions
-    assert config.resolutions.get("task") == default["task"], (
+    assert config.resolutions.get("build") == default["build"], (
         f"config.example.json yields resolutions={config.resolutions!r}; the default run has "
         f"{default!r}, so a config run halts at Scout's approval where a --label run proceeds")
 
 
 def test_bug254_control_the_default_has_the_scout_answer():
-    assert "task" in bh.RunConfig(label="x").resolutions
+    assert "build" in bh.RunConfig(label="x").resolutions
 
 
 # ---------------------------------------------------------------------------

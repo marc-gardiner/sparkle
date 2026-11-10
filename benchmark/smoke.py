@@ -3,7 +3,7 @@
 commit -> PR-gate handoff chain still work end to end?
 
 Drives the Hello World fixture through `harness.RunConfig`'s default
-sequence — task -> verify -> close. No cost/token analysis (that's
+sequence — build -> verify -> close. No cost/token analysis (that's
 benchmark/metrics.py + compare.py) — this is a pass/fail check, meant to
 run before a PR against the Sparkle repo itself
 (`scripts/hello-world-check.sh`).
@@ -43,16 +43,32 @@ def _git(sut_dir: Path, *args: str) -> subprocess.CompletedProcess:
     )
 
 
+def _worktree_for(sut_dir: Path, branch: str) -> Path:
+    """The worktree that has `branch` checked out (`git worktree list`), or
+    sut_dir itself when none does. Every build works in a worktree on
+    `feature/<slug>` (scripts/worktree-setup.sh); git history is shared, so
+    the main checkout can read it too, but the worktree is where the work was
+    done and is what we look in."""
+    listing = _git(sut_dir, "worktree", "list", "--porcelain").stdout
+    path = None
+    for line in listing.splitlines():
+        if line.startswith("worktree "):
+            path = line[len("worktree "):].strip()
+        elif line.strip() == f"branch refs/heads/{branch}" and path:
+            return Path(path)
+    return Path(sut_dir)
+
+
 def check_end_state(sut_dir: Path, slug: str) -> list:
-    """What the task -> verify -> close run must have left in the fixture,
+    """What the build -> verify -> close run must have left in the fixture,
     read from git rather than from anything a command said about itself.
     Returns one line per missing fact, each led by its check id; [] is a pass.
 
       E0  the fixture repository exists at all
-      E1  the task branch exists
+      E1  the task's branch, feature/<slug>, exists
       E2  the task file is on it
       E3  a commit on it, not on main, changes something outside .sparkle/
-          (task implemented the change, not just its bookkeeping)
+          (build implemented the change, not just its bookkeeping)
       E4  the capture is on it                         (verify did its job)
       E5  a commit on some branch adds the task's close-out
           (close reached its close-out; it writes it on the task branch, or on
@@ -60,9 +76,10 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     """
     if not Path(sut_dir).is_dir():
         return [f"E0 no fixture repository at {sut_dir}"]
-    branch = f"task/{slug}"
+    branch = f"feature/{slug}"
     if _git(sut_dir, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode != 0:
-        return [f"E1 no branch {branch} — /sparkle:task did not create it"]
+        return [f"E1 no branch {branch} — /sparkle:build did not create it"]
+    sut_dir = _worktree_for(sut_dir, branch)
 
     failures = []
     task_path = f".sparkle/tasks/{slug}.md"
@@ -74,7 +91,7 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     code = [p for p in changed.stdout.splitlines() if p and not p.startswith(".sparkle/")]
     if not code:
         failures.append(f"E3 no commit on {branch} changes anything outside .sparkle/ "
-                        "— the task's change was never committed")
+                        "— the build's change was never committed")
 
     capture = f".sparkle/reflection/{slug}-capture.md"
     if _git(sut_dir, "cat-file", "-e", f"{branch}:{capture}").returncode != 0:
