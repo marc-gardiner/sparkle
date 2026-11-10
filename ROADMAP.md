@@ -69,32 +69,33 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | 7 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
 | 8 | 108 — Verify sets itself up | `ignite e2e` and `ignite ux` go away: verify asks its questions and drafts `ux-patterns.md` the first time it walks the app. | — |
 | 9 | 109 — One command for shaping work | Brainstorm, research, design and spec become one command: four overlapping front doors become one. | 15 |
+| 10 | 110 — One build command | `/sparkle:task` folds into `/sparkle:build`: the steps Scout keeps decide what runs, so a small fix is not a special case. | 109 |
 | | **Next** | | |
-| 10 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
-| 11 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
-| 12 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
-| 13 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
-| 14 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
-| 15 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
+| 11 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
+| 12 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
+| 13 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
+| 14 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
+| 15 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
+| 16 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
 | | **After the first real run** | | |
-| 16 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
-| 17 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
-| 18 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
-| 19 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
-| 20 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
-| 21 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
-| 22 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
-| 23 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
-| 24 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
-| 25 | 87 — The quality programme: what is left | Three waiting items, plus Phase 40's three. | See phase |
+| 17 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
+| 18 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
+| 19 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
+| 20 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
+| 21 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
+| 22 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
+| 23 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
+| 24 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
+| 25 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
+| 26 | 87 — The quality programme: what is left | Three waiting items, plus Phase 40's three. | See phase |
 | | **Small, lower impact** | | |
-| 26 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
-| 27 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
-| 28 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
-| 29 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
-| 30 | 91 — API spec-versus-code drift | Code-first projects only. | — |
-| 31 | 46 — Grilling | Fewer round-trips in brainstorm. Measure before keeping it. | 14 |
-| 32 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
+| 27 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
+| 28 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
+| 29 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
+| 30 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
+| 31 | 91 — API spec-versus-code drift | Code-first projects only. | — |
+| 32 | 46 — Grilling | Fewer round-trips in brainstorm. Measure before keeping it. | 14 |
+| 33 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
 
 ---
 
@@ -583,6 +584,16 @@ open, and end with an approved spec (or a Scout graph of tasks, each to be speci
 stay; only the front doors merge. It also settles what a design task does next (Marc was unsure
 what `/sparkle:design` is for): there is no separate design command to send it to.
 
+**Settled with Marc, 2026-11-10:**
+
+- **Scout stays a shared step, and shape is one of its callers.** Shape works at two levels:
+  first the whole idea (talk it through, then hand it to Scout to split into tasks), then each
+  task that keeps `spec` (research when evidence is missing, options when a decision is open,
+  then the spec). Scout's design tasks are shape's to handle. Scout is not folded into shape, so
+  a small fix never has to pass through a shaping command (Phase 110).
+- **Research stays whole and runs only when a question needs outside evidence** (build vs.
+  buy, choosing a library, an unfamiliar area). Most tasks never run it.
+
 **Open questions for Marc** (decide before building):
 
 - [ ] **The name.** Keep `/sparkle:brainstorm` (already the conversational front door), or a new
@@ -590,9 +601,6 @@ what `/sparkle:design` is for): there is no separate design command to send it t
       "brainstorm" does not describe specifying a task Scout already split.
 - [ ] **Scout's steps.** `spec` and `design` are separate steps in Scout's closed set today. Merge
       them into one `shape` step, or keep both so a task can drop design but keep spec.
-- [ ] **How much of research stays.** Its full pipeline (framing, lanes, synthesis, adversarial
-      review) is the heaviest part. Keep it whole, called when a question needs evidence, or cut
-      it to fewer lanes.
 
 **Work** (after the questions):
 
@@ -607,6 +615,62 @@ what `/sparkle:design` is for): there is no separate design command to send it t
 
 **Done when** a user with an idea, a question or a task slug has one command to run, and it ends
 with an approved spec or graph either way.
+
+---
+
+## Phase 110 — One build command: `/sparkle:task` folds into `/sparkle:build`
+
+Added 2026-11-10 (Marc): "Task is this weird special case. But Scout says there are no
+complexity tiers anymore. So therefore, there is no special case. Every case is unique and
+handled as such as per Scout." Since Phase 89 (10.0.0) every request goes through Scout, and
+since Phase 100 (15.0.0) the steps a task keeps say what runs. Yet two commands still build
+code: `/sparkle:task` for a task that drops `spec`, `/sparkle:build` for one that keeps it. They
+run the same agents (TDD, verifier, standards, adversarial) and the same commit check
+(`scripts/commit-guard.sh` C6).
+
+**What `/sparkle:task` does today that `/sparkle:build` does not** (`commands/task.md`,
+`context/task-quality-steps.md`), each of which needs a home:
+
+| Today, in task | Where it goes |
+|---|---|
+| Scouts a new request (§ Step 2: Scout a New Request), and runs a one-task, silent-approval graph straight through | Open question below |
+| Builds without a spec: one phase, no human phase approval, no worktree | Build reads the task's steps: with `spec` dropped there is one phase and no phase gate. Whether it still gets a worktree is decided in the phase |
+| Writes a `## Quality Steps` block, not a Trust Ledger (`quality-evidence.sh --no-spec`) | One record shape for both; the fields are already the same |
+| Lazy, cached discovery | Build uses it when `spec` is dropped |
+| `--ci-repair` (`context/ci-repair.md`), continuing on an existing branch, slug collisions | Move to build as they are |
+
+**The command set after Phases 109 and 110:**
+
+```
+/sparkle:go ──► /sparkle:shape ──► /sparkle:build ──► /sparkle:verify ──► /sparkle:close
+ start here     idea, question,     write the tests,    run it as a user     close-out, PR
+                spec (calls Scout)  then the code       would
+```
+
+**Open questions for Marc** (decide before building):
+
+- [ ] **Where a new request goes.** A bug report needs Scout but no shaping. Either
+      `/sparkle:build "<request>"` runs Scout first and builds a one-task, silent-approval plan
+      straight away (sending anything bigger to shape), or `/sparkle:go "<request>"` runs Scout
+      and says what to run next. Recommendation: build, so a fix is one command.
+- [ ] **A worktree for every build.** Build works in a worktree; task works on `task/<slug>` in
+      the main checkout. One way for both, or keep the light one for a task that drops `spec`.
+
+**Work** (after the questions):
+
+- [ ] `commands/build.md` routes by the task's steps; `commands/task.md` and
+      `context/task-quality-steps.md` go, their content moved into build and `context/build-steps/`.
+      No alias.
+- [ ] `scripts/phase-approval-check.sh` accepts a task that drops `spec` (no phases to approve);
+      commit-guard C6 and `quality-evidence.sh` read one record shape.
+- [ ] Phase 70 (the Iron Law on the bug-fix path) is written against `/sparkle:task`; do it
+      against build's path here, or re-point it before it starts.
+- [ ] Update Scout, `/sparkle:go`'s next-step logic, the `task/` branch prefix if it goes, the
+      command tables, the guides, and every reference.
+- [ ] Ship as a **major** bump, with the full docs pass; land after Phase 109.
+
+**Done when** one command builds every task Scout plans, and the steps a task keeps are the only
+thing that decides what runs.
 
 ---
 
