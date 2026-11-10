@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 19.30.2 (Claude Code plugin)
+**Covers:** Sparkle 19.30.3 (Claude Code plugin)
 **Updated:** 2026-11-10
 
 This guide explains how Sparkle works, how to set it up, and how to use it with Story Complete, a separate tool that keeps a product spec in a form a machine can check. Part 3 is Sparkle. Part 2 is a short summary of Story Complete: it has its own documentation, which this repo cannot check, so Part 2 says only what Sparkle needs and links to the rest. Where something is planned but not built, the guide says so.

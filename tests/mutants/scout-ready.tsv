@@ -1,0 +1,3 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/scout-ready.sh's step words (19.30.3): /sparkle:go runs /sparkle:<the step's first word>, so each must be a command that exists.
+no-task-file-step-back-to-plan	scripts/scout-ready.sh	task=$(show_at "$b" ".sparkle/tasks/$s.md") || { printf 'spec'; return; }	task=$(show_at "$b" ".sparkle/tasks/$s.md") || { printf 'plan'; return; }	tests/scripts/scout-ready
+placeholder-phases-step-back-to-plan	scripts/scout-ready.sh	[ "$real" = 1 ] || { printf 'spec'; return; }	[ "$real" = 1 ] || { printf 'plan'; return; }	tests/scripts/scout-ready

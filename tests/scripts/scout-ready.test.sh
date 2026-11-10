@@ -157,7 +157,7 @@ expect_out "task/a-task	Sarah Dev	"
 t "P4: a branch with no commits of its own falls back to the tip author, and says so"
 git -C "$r" branch -q feature/b-task
 run_guard --root "$r" "$F"
-expect_out "b-task	in-progress	spec	a-task	feature/b-task	Sparkle Test (no branch commits yet)	plan"
+expect_out "b-task	in-progress	spec	a-task	feature/b-task	Sparkle Test (no branch commits yet)	spec"
 
 t "P5: a branch that exists only on the remote counts"
 on_branch "$r" task/c-task .sparkle/tasks/c-task.md "# c-task"
@@ -188,7 +188,7 @@ run_guard --root "$r" "$F"
 expect_out "a-task	done	task	-	-	-	-	-	-"
 
 t "D4: rows that are not done carry - in the model and tokens columns"
-expect_out "b-task	in-progress	spec	-	feature/b-task	Sparkle Test (no branch commits yet)	plan	-	-"
+expect_out "b-task	in-progress	spec	-	feature/b-task	Sparkle Test (no branch commits yet)	spec	-	-"
 expect_out "d-task	blocked	spec	b-task	-	-	-	-	-"
 
 # --- the step column, a task that keeps spec ---
@@ -196,15 +196,28 @@ expect_out "d-task	blocked	spec	b-task	-	-	-	-	-"
 r=$(mk_graph_repo)
 F="$r/.sparkle/roadmap/feat.md"
 
-t "S1: a spec task's branch with no task file is at plan"
+# /sparkle:go runs `/sparkle:<the step's first word>`, so every word step_of can print must be a
+# command that exists. The spec step was printed as `plan` long after /sparkle:plan was gone, and
+# /sparkle:go then offered a command that did not exist (2026-11-10).
+t "S0: every step word the plan view prints is a command in commands/"
+words=$(awk '/^step_of\(\)/,/^}/' "$GUARD" | grep -oE "printf '[a-z]+" | sed "s/printf '//" | sort -u)
+OUTPUT="words:"
+for w in $words; do
+  OUTPUT="$OUTPUT $w"
+  [ -f "$(dirname "$GUARD")/../commands/$w.md" ] || OUTPUT="$OUTPUT missing:$w"
+done
+expect_out "words: build"
+expect_no_out "missing:"
+
+t "S1: a spec task's branch with no task file is at spec"
 on_branch "$r" feature/b-task src/scratch.txt "x"
 run_guard --root "$r" "$F"
-expect_out "feature/b-task	Sparkle Test	plan"
+expect_out "feature/b-task	Sparkle Test	spec"
 
-t "S2: a task file whose phases are still the template's is at plan"
+t "S2: a task file whose phases are still the template's is at spec"
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task '- [ ] Phase 1: [phase name]')"
 run_guard --root "$r" "$F"
-expect_out "	plan"
+expect_out "	spec"
 
 t "S3: an open design with no design document is at design"
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task "$TWO" '' '- [ ] Architecture design → pending')"

@@ -27,7 +27,7 @@
 #          first word is always the command; the rest says why. First rule that
 #          matches wins:
 #            a task that keeps spec
-#              plan                         no task file, or no phase that is not
+#              spec                         no task file, or no phase that is not
 #                                           the template's placeholder
 #              design                       an open design (## Design Decisions) and
 #                                           no .sparkle/design/<slug>-* document (one
@@ -310,7 +310,7 @@ step_of() {
     local task kind a c d n real=0 design=0 first_open=""
     local -a order=()
     local -A ticked=() block=() verdict=()
-    task=$(show_at "$b" ".sparkle/tasks/$s.md") || { printf 'plan'; return; }
+    task=$(show_at "$b" ".sparkle/tasks/$s.md") || { printf 'spec'; return; }
     while IFS=$'\t' read -r kind a c d; do
       case "$kind" in
         P) order+=("$a"); ticked[$a]="$c"; [ "$d" = 1 ] || real=1 ;;
@@ -319,7 +319,7 @@ step_of() {
         D) design=1 ;;
       esac
     done < <(printf '%s\n' "$task" | awk -f "$SCRIPT_DIR/lib/task-phases.awk")
-    [ "$real" = 1 ] || { printf 'plan'; return; }
+    [ "$real" = 1 ] || { printf 'spec'; return; }
     # A design file is <slug>-*, and the longest task slug that prefixes its name owns it
     # (context/slug-rules.md § Journey and design files): login-form-sso-architecture.md is login-form's,
     # never login's (bug hunt 2026-11-06, BUG-203).
