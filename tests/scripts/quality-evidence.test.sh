@@ -608,6 +608,22 @@ t "write: a default dimension set off is listed, not dropped"
   expect_out "    - code-security | off | agents/build-standards-agent.md | - | 0 | not covered — off in quality.md"
   expect_out "  quality_off_by_default: 36"
 
+# --effective prints seven fields; the loop names five and drops the rest. A dimension with one
+# checker, or none, shows whether the rest leaked into the checker field: each has no comma to
+# cut it at.
+t "write: one checker, or none, is the whole checker field"
+  reset_fields
+  mk_topology '  - id: supply-chain
+    mode: off
+  - id: privacy
+    mode: off'
+  mk_task "$(blk 1)"
+  run_qe --quality "$Q" "$T" 1
+  expect_exit 0
+  OUTPUT=$(norm < "$T")
+  expect_out "    - supply-chain | off | scripts/dependency-audit.sh | - | 0 | not covered — off in quality.md"
+  expect_out "    - privacy | off | none | - | - | not covered — off in quality.md"
+
 t "write: a quality.md the topology check fails stops it, and nothing is written"
   reset_fields
   mk_topology '  - id: no-such-dimension
