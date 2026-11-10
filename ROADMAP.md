@@ -455,7 +455,8 @@ having if each named file and function is checked (Phase 82's `--anchors`).
 
 Added 2026-11-10, from the roadmap review of that date. No other phase covers these, and each one
 is met in a new team's first hour, before any gate runs. Most are short docs changes; the
-first is a decision.
+first is a decision. Findings under `docs/guiding-principles.md` Lens 3 (what ties Sparkle to
+Claude Code) are logged here too (Marc, 2026-11-10), since they decide who else can run it.
 
 - [ ] **Access.** Both repositories are private (`README.md` says so), so no team outside can
       install Sparkle today, although `LICENSE` is MIT. Keeping them private is Marc's decision
@@ -516,8 +517,8 @@ task to see its steps, files, budget and its dropped steps with their reasons; f
       which stays.
 
 **Not this phase:** a static Mermaid block in the `chore/sparkle-admin` PR body, which could come
-later. Phase 80 (parked) wants a fuller project picture behind a new command; this phase draws
-only Scout's graph and adds no command.
+later. A later version of the page may add what dropped Phase 80 wanted: which features sit in
+which version, and how far along each is. It adds no command either way.
 
 **Done when** a human can approve a Scout graph from the page alone, and a test shows the page
 carries every task, arrow and dropped-step reason the graph holds.
@@ -2061,7 +2062,7 @@ the check now runs at the end of `/sparkle:spec`.
 | `verify e2e` | `/sparkle:verify` (**changed 2026-10-30**) | `verify` is the one command, so the subcommand word just goes. No `verify-e2e`. `/sparkle:verify e2e` prints a redirect for one major version. Phase 67's `e2e` name stays on the report and the config. |
 | `ignite e2e` | `/sparkle:ignite-e2e` | Sets up E2E config. Sorts beside `ignite`. |
 | `ignite ux` | `/sparkle:ignite-ux` | Sets up the UX baseline. Sorts beside `ignite`. |
-| `go status` | `/sparkle:project-status` | Where the project stands: team in-flight work, pending reviews. Becomes the visual in Phase 80. A standalone task, not a variant of `go`, so no prefix. |
+| `go status` | `/sparkle:project-status` | Where the project stands: team in-flight work, pending reviews. Phase 107 draws the plan as a picture. A standalone task, not a variant of `go`, so no prefix. |
 | `go cleanup` | `/sparkle:cleanup` | Orphaned worktrees and files only (**narrowed 2026-10-30**): the ordinary cleanup runs at the end of close. Still a real write, so still visible. |
 | `verify --taxonomy` | **Retired** (done, Phase 101) | Capability stays reachable: `taxonomy-lint.sh` runs at the end of `/sparkle:spec` and in `/sparkle:brainstorm`, gates `build` (`context/phase-gates.md`), and runs directly as `bash scripts/taxonomy-lint.sh <task-file>`. |
 | `go cd <slug>` | **Retire** (decided) | Capability stays reachable: the README's `bcd <slug>` shell helper does the jump (a slash command can't change your shell's directory), `project-status` gains each in-flight item's worktree path, and `/sparkle:build` creates a missing worktree via `worktree-setup.sh` (`git-operations.md:135`). Only creating a worktree *without* building is lost. |
@@ -2111,58 +2112,6 @@ capability stays reachable another way. The table names the route for each.
 
 ---
 
-## Phase 80 — `/sparkle:project-status` shows the plan, not a list: parked
-
-**Parked because** it adds a command and a template, and it lands after Phase 79, also parked. Phase 107 draws Scout's graph without a new command; take this up only if a fuller project picture is still wanted.
-
-Added 2026-09-21 (Marc); restated 2026-10-30 against the plan view (Phase 97). `/sparkle:go` now
-reads the plan view, `scripts/scout-ready.sh`: one row per task in Scout's graph, either done,
-in progress (with its branch, owner and step), ready or blocked, and a done task shows its model
-and tokens. What nothing shows is the plan as a picture: which features sit in which version,
-which task serves which feature, and how far along each one is. Marc wants a plan visualization.
-
-**Name.** `project-status`, decided in Phase 79. `plan-status` reads as the status of the
-`plan` command and covers less than this shows (roadmap, tasks, team). A single plan is a
-drill-down: `/sparkle:project-status <slug>` narrows to it. A slug narrows the same task, so
-it stays an argument, per Phase 79's rule.
-
-**Shape, proposed.**
-- **Data is Tier 0, not model work** (`context/model-selection-strategy.md` Rule 0). A script
-  reads git, not memory files on a checkout: `.sparkle/roadmap/` for versions, features and
-  each feature's `tasks:` graph, `scripts/scout-ready.sh` for each task's state, owner and
-  updated-ago from discovery, open PRs via the provider CLI (skipped silently without one, as
-  `go.md` already does). It emits structured data; nothing renders from a model's recall.
-- **The plan is the map.** Columns come from the roadmap's versions, and each feature's tasks are
-  drawn from its `tasks:` list with Scout's `blocked_by` as the arrows. Nothing is hardcoded.
-  `scout-ready.sh` exists because a hand-kept status drifted; a hand-kept diagram would repeat that.
-- **Three views in one file:** a roadmap board (versions as columns, feature cards with their
-  tasks); each feature's task graph, coloured by state (done, in progress, ready, blocked); and
-  the team panel (owner, updated-ago, pending review). Phase progress within an in-progress task
-  (the `6/16` the text list shows) is the plan view's step column.
-- **Output:** one self-contained HTML file in `.untracked/` (Marc's rule for HTML reports),
-  plus a compact text summary and the file's path in the terminal, so nothing depends on a
-  browser. It never opens itself.
-- **Starting point:** Marc's `Projects/HTML Report Templates/` already has
-  `11-status-report.html`, `16-implementation-plan.html`, `13-flowchart-diagram.html` and
-  `18-editor-triage-board.html`. The plugin cannot reference that folder, so the chosen
-  template is ported into `templates/`, the same constraint as Phase 78.
-
-- [ ] Read `scout-ready.sh`'s output, a task file's plan and Trust Ledger sections and
-      `.sparkle/roadmap/*.md` to fix the data contract before designing any view. Nothing here is
-      built on assumed field names.
-- [ ] `scripts/project-status.py` (or bash if the read stays small): data out, tested against
-      a fixture repo with a roadmap and tasks in each of the four states.
-- [ ] HTML template in `templates/`, filled in at run time from that data.
-- [ ] `commands/project-status.md`: text summary always, HTML path, optional `<slug>` filter.
-- [ ] Ship: `reference-guard.sh`, `bash tests/run.sh project-status`, `hello-world-check.sh`,
-      changelog and minor bump. Land after Phase 79 so the rename is not done twice.
-
-**Decided (Marc, 2026-09-21).** A text summary plus the untracked HTML file is enough: no
-terminal diagram, and no publishing to an external page. The file reaches only its author.
-Revisit sharing only if a teammate needs the view.
-
----
-
 ## Phase 81 — Decision maps: chart large work as a graph of open decisions: parked
 
 **Parked because** it adds a command and a file type for a problem Scout's graph may already solve (its first item). Its fog-of-war block was rewritten 2026-11-10 as a question about Scout.
@@ -2199,7 +2148,7 @@ second way to do the work:
 **Two design constraints.**
 - *Adoption.* `docs/story-complete-integration-design.md` § 4.6 records that more machinery did
   not produce adoption; an unavoidable cue and an immediate reward did. So the frontier must
-  appear where people already look, in `/sparkle:go` and in Phase 80's `project-status`, and
+  appear where people already look, in `/sparkle:go` and on Phase 107's plan page, and
   each entry must name the next ticket *and* the command to run.
 - *Ownership.* Tickets are how work moves, so their blocking links are Sparkle's. A ticket
   may also be blocked on a Story Complete node reaching `ratified`, answered by querying the
@@ -2229,7 +2178,7 @@ second way to do the work:
       one ticket end to end with the existing commands.
 - [ ] Ship: `reference-guard.sh`, `bash tests/run.sh`, changelog,
       minor bump.
-- [ ] Sequencing: after Phase 80, which draws the map. Independent of Story Complete Seams 1–2.
+- [ ] Sequencing: after Phase 107, which draws the map. Independent of Story Complete Seams 1–2.
 
 **Open.**
 - [ ] **Chronium has no `.sparkle/` directory** (checked 2026-09-21), and neither its
@@ -3115,6 +3064,7 @@ reasoning for everything dropped before 2026-11-10 is in git history (`git show 
 - **Phase 41 — Schedule by locality** (order work by C4 construct): it rests on Phase 30's field, which is parked, and its premise no longer matches `commands/roadmap.md`.
 - **Phase 45 — Code review smell baseline: the missing nine**: settled by `context/lenses/code-smells.md`, which leaves open-ended structural smells to the human at the gate.
 - **Phase 51 — A canonical registry of Sparkle's own leading words**: a registry and a lint for internal vocabulary; the vocabulary audit (Phase 65) already did the useful part.
+- **Phase 80 — `/sparkle:project-status`** (the plan as a picture, behind a new command): folded into Phase 107, which draws the plan with no new command (Marc, 2026-11-10).
 - **Phase 73 — A dead-zone detector**: the 2026-11-03 hand count found no dead files, and `scripts/reference-guard.sh` already checks every path resolves.
 - **Phase 12's last item** (re-check the other "already aligned" entries): no finish line. Phase 12 is otherwise done.
 - **Phase 34's last item** (audit skills once they grow past one file): a condition, not work. Phase 34 is otherwise done.
