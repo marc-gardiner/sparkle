@@ -97,10 +97,12 @@ for the same reason the first one does, rather than looping.
 1. `cp benchmark/config.example.json benchmark/config.json` and edit —
    `plugin_dir` should point at the Sparkle build under test.
 2. `python benchmark/harness.py --config benchmark/config.json --keep` — stages a
-   clean copy of the fixture into `benchmark/.runs/<label>/`, drives the
-   command sequence, writes `<label>.harness.log`. `--keep` matters: without it
-   a run that succeeds deletes `benchmark/.runs/<label>/`, log and SUT, and
-   steps 3 and 4 have nothing to read.
+   clean copy of the fixture into `benchmark/.runs/<label>/sut`, with a local bare
+   `origin.git` beside it (Sparkle cuts its branches from `origin`) and a `worktrees/`
+   folder for the build's worktrees, drives the command sequence, writes
+   `<label>.harness.log`. `--keep` matters: without it a run that succeeds deletes
+   `benchmark/.runs/<label>/` (SUT, origin, worktrees and log), and steps 3 and 4 have
+   nothing to read. A run that fails is always kept.
 3. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json`
 4. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut --config benchmark/config.json`
 
@@ -158,7 +160,7 @@ run: an `enforce` dimension with no checker is refused at plan time, and an `off
   comparable with a run of the current sequence (`build` → `verify` → `close`).** Smoke is the
   only check re-pointed for now; re-recording the baselines waits until the roadmap is clear.
 - **Re-baselined 2026-11-09.** `benchmark/baselines/hello-world-19.28.0.json` is run b
-  of two on the Hello World fixture, driven `build` → `verify` → `close` with Scout in front
+  of two on the Hello World fixture, driven `task` → `verify` → `close` (`task` is gone since 20.0.0; `build` replaced it) with Scout in front
   ($7.18 and $7.39, 86 and 88 turns; both gates passed, rates verified; per-run table in
   `benchmark/baselines/README.md`). The two are within 2% of each other, but two runs
   do not settle the ±25–35% noise range, so read a

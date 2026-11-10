@@ -8,8 +8,8 @@ Context: 18% | 35.5k/200k | Sonnet 4 🎯
 ```
 
 The model name comes from `model` in `~/.claude/settings.json`, not from the
-running session. Only Sonnet 4 and 4.6 ids get a friendly name; others are
-shown as written.
+running session. Sonnet 4.6, Sonnet 4, Opus and Haiku ids get a short name
+(`Sonnet 4.6`, `Sonnet 4`, `Opus`, `Haiku`); others are shown as written.
 
 The status line refreshes about every 30 seconds and updates per-terminal —
 each open Claude Code session gets its own reading, even when several are
@@ -51,7 +51,8 @@ bash tools/context-status-line/install.sh
 
 What it does:
 
-1. Backs up `~/.claude/settings.json` to `settings.json.bak`.
+1. Backs up `~/.claude/settings.json` to `settings.json.bak`. On a re-install it keeps
+   the existing `.bak`, so it still holds your pre-install settings.
 2. Copies `status-helper.sh` and `context-poller.sh` to `~/.claude/`.
 3. Merges this entry into `~/.claude/settings.json` (other settings are kept):
 
@@ -70,8 +71,11 @@ Restart Claude Code for the new status line to take effect.
 bash tools/context-status-line/install.sh --uninstall
 ```
 
-Removes the two helper scripts, deletes `.statusLine` from `settings.json`,
-and cleans up the `claude-ctx-*.json` caches under `$TMPDIR` (default `/tmp`).
+Removes the two helper scripts, deletes `.statusLine` from `settings.json` only if it
+points at `status-helper.sh` (a status line you set yourself is left in place), and
+cleans up the `claude-ctx-*.json` caches, `claude-session-*` files and the poller lock
+under `$TMPDIR` (default `/tmp`). `install.sh --help` prints the script's header;
+an unknown argument exits 2 without installing.
 
 ---
 
@@ -79,9 +83,9 @@ and cleans up the `claude-ctx-*.json` caches under `$TMPDIR` (default `/tmp`).
 
 | Glyph | Meaning                                            |
 |-------|----------------------------------------------------|
-| 🎯    | Fresh real data from your session (under 45 s old) |
-| 📍    | Slightly stale real data (under 90 s old)          |
-| ⏱️    | Time-based estimate — no real reading yet          |
+| 🎯    | Fresh data from your session (under 45 s old)      |
+| 📍    | Slightly stale data (under 90 s old), or a reading that did not come from your session |
+| ⏱️    | Older than 90 s, or a time-based estimate (no cached reading yet or older than 5 min) |
 
 You'll see ⏱️ for the first few seconds of a new session. Once the poller
 finishes its first `/context` call, it flips to 🎯.
@@ -100,22 +104,24 @@ finishes its first `/context` call, it flips to 🎯.
 2. **Cheap reads, fresh data.** The status helper itself never calls the
    `claude` CLI. It reads a per-session cache at
    `$TMPDIR/claude-ctx-<SESSION_ID>.json` (`$TMPDIR` defaults to `/tmp`). If
-   the cache is older than ~30 s,
+   the cache is older than ~30 s and no poller holds the lock,
    it spawns `context-poller.sh` in the background. The poller calls
    `echo "/context" | claude --resume <SESSION_ID> --fork-session --print`,
    which forks a throwaway copy of the session to read context without
    touching the live one, then parses the `Tokens: …` line and writes the
-   cache.
+   cache. If the fork returns nothing, it falls back to a plain `claude --print`
+   and marks the reading `approximate`, which never shows 🎯.
 
 3. **Cross-terminal safety.** A single `$TMPDIR/claude-context-poller.lock`
    prevents more than one poller running at a time. Each session has its
    own cache file, so opening five terminals does not cause five concurrent
    `claude` invocations. The status helper checks the lock age on every
-   refresh and removes stale locks before spawning a new poller, so a killed
-   poller cannot freeze future updates.
+   refresh and removes a lock older than 25 s before spawning a new poller, so a
+   killed poller cannot freeze future updates.
 
-4. **Self-cleanup.** Every poller pass garbage-collects `claude-ctx-*`
-   and `claude-session-*` files (under `$TMPDIR`) older than two hours. Both
+4. **Self-cleanup.** Every poller pass deletes `claude-ctx-*` and
+   `claude-context-*` files (under `$TMPDIR`) older than two hours, and
+   `claude-session-*` files (the estimate's start time) older than 24 hours. Both
    the helper and the poller recover stale `claude-context-poller.lock` files.
 
 ---

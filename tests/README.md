@@ -31,7 +31,7 @@ those directories into consumer projects.
 has, needed because the code under test is itself Python with real logic worth
 unit testing, not a shell wrapper. It covers two sources: `templates/*.py`
 (`claude_transcript_to_md.py`, ROADMAP Phase 13, and `claude_telemetry.py`) and the `benchmark/` harness
-(`harness.py`, `metrics.py`, `compare.py` — Phase 14), plus the bug-hunt repros
+(`harness.py`, `metrics.py`, `compare.py`, `smoke.py` — Phase 14) and its `agent-evals/` scripts, plus the bug-hunt repros
 in `test_bughunt_*.py` described below. `run.sh` invokes it as a second step, gated
 behind the same filter argument as the shell loop; the entry point stays
 `bash tests/run.sh`. `tests/python/conftest.py` puts `templates/` on
