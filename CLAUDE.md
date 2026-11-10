@@ -61,7 +61,6 @@ sparkle/
 ├── .claude-plugin/
 │   └── plugin.json         # Plugin manifest
 ├── commands/               # slash commands
-│   ├── brainstorm.md      # Conversational front-end (roadmap+spec+design)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
 │   ├── close.md           # Close out the finished task + open the pull request (last stage)
@@ -150,7 +149,7 @@ sparkle/
 │   ├── task-quality-steps.md     # The quality steps /sparkle:task's no-spec path runs, and the commit check after them
 │   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a subagent
 │   ├── process-management.md    # Long-running process handling
-│   ├── brainstorming.md         # /sparkle:brainstorm conversational flow
+│   ├── spec/feature-spec.md     # /sparkle:spec's feature spec: an idea into purpose, success criteria, design
 │   ├── evidence-brief-contract.md   # Evidence brief shape
 │   ├── critique-paste-guard.md  # Handling user-pasted external critique
 │   ├── observability-checklist.md   # What a service change is checked against (standards, architecture)
