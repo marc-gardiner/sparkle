@@ -1,6 +1,6 @@
 ---
 name: build-verifier-agent
-description: Runs the Step 7 integration verification (full test suite + build + lint, plus the opt-in Story Complete spec check) for the /sparkle:build workflow and returns a compact structured verdict. Mechanical run-and-report only — makes no gate decision. Dispatched by /sparkle:build and /sparkle:task — not for general use.
+description: Runs the Step 7 integration verification (full test suite + build + lint, plus the opt-in Story Complete spec check) for the /sparkle:build workflow and returns a compact structured verdict. Mechanical run-and-report only — makes no gate decision. Dispatched by /sparkle:build — not for general use.
 model: haiku
 tools: Read, Glob, Grep, Bash
 ---

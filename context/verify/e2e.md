@@ -129,7 +129,7 @@ Validate sections are in the vocabulary; unknown values STOP with usage error.
    a. Read the task file from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
    b. Otherwise, **Glob** `.sparkle/design/<slug>-*-user-journey.md` and drop a match that belongs to a longer task slug (`${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files) — if exactly one match is left, use it
    c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
-   d. Otherwise: STOP with creation instructions (run `/sparkle:design` for task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
+   d. Otherwise: STOP with creation instructions (run `/sparkle:spec` for a task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
 3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 
 Set `mode = task | journey` for downstream artifact naming.
@@ -156,7 +156,7 @@ specific to E2E, not because this step performs them. They live in
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
 5. Isolation strategy feasibility (only when `incognito` is the configured strategy)
 6. Task readiness (only when a task slug is provided): every phase built and
-   approved (`scripts/phase-approval-check.sh --all-built`), or for a no-spec task a
+   approved (`scripts/phase-approval-check.sh --all-built`), or for a task that drops `spec` a
    commit on the branch outside `.sparkle/`
 
 ---
@@ -293,7 +293,7 @@ The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESI
 ```
 IF Blocker count > 0:
     ├─> The run FAILS. A journey a user cannot complete is a build problem:
-    │     the next step is /sparkle:build (or /sparkle:task for a no-spec task),
+    │     the next step is /sparkle:build (a task that drops `spec` runs it too),
     │     then this command again.
     ├─> Skip Step 6 (no E2E spec on FAIL)
     └─> Proceed to Step 7 (commit) and Step 8 (report)
@@ -440,8 +440,8 @@ Recommended placement, by whether the task keeps `spec`:
 
 | Task | Workflow with E2E                                                                                                                  |
 |-------|------------------------------------------------------------------------------------------------------------------------------------|
-| drops spec | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`                                                        |
-| keeps spec | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:close` |
+| drops spec | `/sparkle:build <slug>` → `/sparkle:verify` → `/sparkle:close`                                                        |
+| keeps spec | `/sparkle:spec <slug>` → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:close` |
 
 **E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify` after build completes.
 

@@ -82,7 +82,7 @@ and does not block** — that split is the shipped behaviour and the script pres
    `scripts/critique-paste-guard.sh` read — and the two must not disagree about what
    "canonical" means. Removing them from the allow-list is how a project opts out.
 6. **T-005's dimension half asks for criteria only in a file with a `## Specification`.** A
-   no-spec task has no acceptance criteria to carry one, and Scout already showed the human
+   task that drops `spec` has no acceptance criteria to carry one, and Scout already showed the human
    that it drops `spec`. A dimension criterion found anywhere is still checked. Only the
    dimensions a project *raised* need one: the fourteen enforced by default are checked by the
    build every phase and get an evidence line each (`scripts/quality-evidence.sh`), so a

@@ -5,7 +5,7 @@ argument-hint: [continue | status | cd <slug> | cleanup]
 
 # GO Command — Single Entrypoint
 
-The one command a team member needs to know. With no argument, `/sparkle:go` inspects discovery state and runs the right thing; subcommands cover team status, worktree navigation, and cleanup. The original commands (`/sparkle:task`, `/sparkle:spec`, `/sparkle:build`, ...) remain as explicit aliases for muscle memory and scripting.
+The one command a team member needs to know. With no argument, `/sparkle:go` inspects discovery state and runs the right thing; subcommands cover team status, worktree navigation, and cleanup. The commands it points at (`/sparkle:spec`, `/sparkle:build`, ...) can also be run directly.
 
 ---
 
@@ -37,7 +37,7 @@ task file says on that branch, and whether its close-out has landed. The rules f
 the step it is at live in that script's header and are tested there; this file does
 not restate them, so they cannot drift apart.
 
-1. **Not on a `feature/<slug>` or `task/<slug>` branch** → show team status
+1. **Not on a `feature/<slug>` branch** → show team status
    (see `status` below), which ends with the next task to start from Scout's graphs. On `chore/sparkle-admin`, show instead: "Currently editing
    roadmap; commit and push when ready (the rolling admin PR auto-updates)."
 
@@ -74,7 +74,7 @@ not restate them, so they cannot drift apart.
    the `checks:` line:
 
    ```
-   repair: /sparkle:task <slug> --ci-repair   (up to 3 attempts; context/ci-repair.md)
+   repair: /sparkle:build <slug> --ci-repair   (up to 3 attempts; context/ci-repair.md)
    ```
 
    The command is the same for a task that keeps `spec` and one that drops it. `go` does not run the
@@ -141,7 +141,7 @@ Sparkle profile:
 Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
 ```
 
-- **In-flight features**: from the discovery index — every `feature/*`/`task/*` branch (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
+- **In-flight features**: from the discovery index — every `feature/*` branch (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
 - **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
@@ -158,7 +158,7 @@ Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh" --ref <metadata_branch> --as-of "$(date -u +%Y-%m-%d)" 2>&1
   ```
   and paste what it prints, word for word (`--as-of` is today's UTC date: a nightly or weekly reading is judged by its age against it, and the script reads no clock; `docs/quality-programme-design.md` § 46): where the whole project stands on every quality dimension it chose, from the task files on `<metadata_branch>` (no `--task`: status is about the project, not one task; `docs/quality-programme-design.md` § 22). Nothing is summarised, reordered or added — there is no overall score. A project with no `.sparkle/quality.md` gets the registry's default topology, and one with no task file yet prints every chosen dimension hollow ("Readings from 0 task file(s)"); both are the script's to say, not a reason to leave the section out. Exit 1 (a task file's evidence lines on `<metadata_branch>`, or `quality.md`, fail their check) → paste its FAIL lines in place of the table; `go` is a query and fixes nothing, so they stay on screen until the file they name is fixed. Exit 2 (it could not run, e.g. `<metadata_branch>` not found) → paste its one line. Never hand-write the table, and never drop it silently. Bare `/sparkle:go` and `continue` show the status display without this section: the script reads every task file on the branch (about 6 s plus 0.75 s per task file on Windows, measured 2026-11-05), too slow for the command run most often.
-- **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → the first ready task: `/sparkle:task <task-slug>` (the task drops spec) or `/sparkle:spec <task-slug>` (it keeps spec); with nothing ready either → `/sparkle:task "<request>"`.
+- **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → the first ready task: `/sparkle:build <task-slug>` (the task drops spec) or `/sparkle:spec <task-slug>` (it keeps spec); with nothing ready either → `/sparkle:build "<request>"`.
 
 ---
 
@@ -175,7 +175,7 @@ A session that stopped partway leaves its branch as it was, and the step is read
 Print the worktree path for the slug so the user can jump there:
 
 1. Take `<slug>` from the argument.
-2. Find the worktree via `git worktree list --porcelain` (branch `feature/<slug>` or `task/<slug>`).
+2. Find the worktree via `git worktree list --porcelain` (branch `feature/<slug>`).
 3. Found → print:
    ```
    cd <worktree-path>
@@ -191,7 +191,7 @@ Print the worktree path for the slug so the user can jump there:
 Remove orphans left behind by merged/abandoned work. **Never touches branches listed in `protected_branches`.**
 
 1. **Worktree without a branch** (branch deleted): `git worktree remove <path>` then `git worktree prune`.
-2. **Branch without a worktree, fully merged into `metadata_branch`** (`git branch --merged <metadata_branch>` among `feature/*`/`task/*`/`chore/sparkle-*`): offer to delete (`git branch -d`); list-and-confirm before deleting, never force-delete unmerged branches.
+2. **Branch without a worktree, fully merged into `metadata_branch`** (`git branch --merged <metadata_branch>` among `feature/*`/`chore/sparkle-*`): offer to delete (`git branch -d`); list-and-confirm before deleting, never force-delete unmerged branches.
 3. **Stale remote refs**: `git fetch origin --prune` (already done by discovery).
 4. Report what was removed and what was kept (and why), e.g.:
    ```

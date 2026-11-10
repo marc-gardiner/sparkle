@@ -1,6 +1,6 @@
 ---
 name: build-adversarial-verifier-agent
-description: Attacks a finished /sparkle:build phase — mutation-tests the diff and writes edge-case tests it must prove catch something — and returns evidence, not an opinion. Dispatched by /sparkle:build and /sparkle:task — not for general use.
+description: Attacks a finished /sparkle:build phase — mutation-tests the diff and writes edge-case tests it must prove catch something — and returns evidence, not an opinion. Dispatched by /sparkle:build — not for general use.
 model: opus
 effort: high
 tools: Read, Write, Edit, Glob, Grep, Bash
