@@ -45,8 +45,8 @@ If this task introduced or shifted any of the following:
 …consider refreshing ux-patterns.md so future /sparkle:verify runs catch
 regressions accurately:
 
-  /sparkle:ignite ux --live-walk <dev-base-url>      # scaffold + live walk
-  (or hand-edit .sparkle/ux-patterns.md directly)
+  hand-edit .sparkle/ux-patterns.md directly
+  (or delete it: the next /sparkle:verify browser walk drafts a new one from the live app)
 
 This is advisory — the close proceeds either way.
 ─────────────────────────────────────────────────────────────────────────

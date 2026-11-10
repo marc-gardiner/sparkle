@@ -44,8 +44,8 @@ resolution, the branch sync and the checkout do not apply. Per-branch deltas:
 | First token | Branch | Load and execute in full |
 |---|---|---|
 | *(empty)* | full initialization | `${CLAUDE_PLUGIN_ROOT}/context/ignite/ignite-flow.md` |
-| `e2e` | E2E config interview | `${CLAUDE_PLUGIN_ROOT}/context/ignite/e2e-init.md` |
-| `ux` | UX pattern scaffold | `${CLAUDE_PLUGIN_ROOT}/context/ignite/ux-ingest.md` |
+| `e2e` | E2E config interview | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e-init.md` |
+| `ux` | UX pattern scaffold | `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` |
 | anything else | — | Display the usage summary below and STOP |
 
 **Load exactly one of those files.** They are mutually exclusive branches, not

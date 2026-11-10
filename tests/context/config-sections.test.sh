@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Tests for what /sparkle:ignite puts in a project's sparkle-config.md.
+# Tests for what goes into a project's sparkle-config.md, and by whom.
 #
-# 1. The E2E section is written only when E2E is set up (`/sparkle:ignite e2e`), never by default,
+# 1. The E2E section is written only by /sparkle:verify's first-walk setup (context/verify/e2e-init.md),
+#    never by ignite or the template,
 #    so a project with no web interface has none. A missing section means "not configured" to
 #    every reader, with a fallback and no error.
 # 2. worktree_root is shared as the generic `~/sparkle-wt/<repo-slug>/` (never a filled-in,
@@ -14,7 +15,7 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TEMPLATE="$REPO_ROOT/templates/sparkle-config-template.md"
-E2E_INIT="$REPO_ROOT/context/ignite/e2e-init.md"
+E2E_INIT="$REPO_ROOT/context/verify/e2e-init.md"
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
 GITOPS="$REPO_ROOT/context/git-operations.md"
 BUILD="$REPO_ROOT/commands/build.md"
@@ -41,14 +42,14 @@ t "the config template carries none of the E2E keys"
   OUTPUT=$(grep -n 'default_sections\|default_environment\|default_skip_ux_check\|artifact_git_policy' "$TEMPLATE")
   [ -z "$OUTPUT" ] && _ok || _no "the template still carries: $OUTPUT"
 
-t "ignite e2e adds the ## E2E section, with its four keys"
+t "the first-walk setup adds the ## E2E section, with its four keys"
   OUTPUT=$(section "$E2E_INIT" '^### Add the E2E Section' '^### Verify')
   for k in '^## E2E' 'default_sections' 'default_skip_ux_check' 'default_environment' 'artifact_git_policy'; do
     printf '%s\n' "$OUTPUT" | grep -q "$k" || { _no "the step does not carry: $k" "$OUTPUT"; k=""; break; }
   done
   [ -n "$k" ] && _ok
 
-t "ignite e2e adds the section only when absent, never over an edited one"
+t "the first-walk setup adds the section only when absent, never over an edited one"
   OUTPUT=$(section "$E2E_INIT" '^### Add the E2E Section' '^### Verify')
   case "$OUTPUT" in *"is already there (never overwrite"*) _ok ;; *) _no "no add-only-when-absent rule" "$OUTPUT" ;; esac
 

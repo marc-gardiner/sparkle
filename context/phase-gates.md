@@ -9,11 +9,11 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 - **`/sparkle:verify` gate** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`
 - **Reference Integrity Checks (Fail-Fast)** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`
 
-**Exempt invocation**: bare `/sparkle:ignite` — it bootstraps state and is exempt from all checks. Its `e2e` and `ux` subcommands are not exempt; each has its own section below.
+**Exempt invocation**: `/sparkle:ignite` — it bootstraps state and is exempt from all checks.
 
 ## How to Use This File
 
-Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation** — a subcommand has its own section, so classify the subcommand before picking one. Checks on Sparkle state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
+Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation**. Checks on Sparkle state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
 `<branch>` below means the task's routed branch from discovery: `feature/<slug>`, the one branch every task uses. `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
@@ -271,49 +271,6 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      graph approved (context/scout.md S5).
      ```
      **STOP** — do not proceed.
-
----
-
-## Phase Gate: /sparkle:ignite e2e
-
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
-
-**Checks**: None — always runnable.
-
-**Soft check**: If `.sparkle/e2e-config.md` already exists, prompt the user before overwriting. With `--force`, skip the prompt.
-
----
-
-## Phase Gate: /sparkle:ignite ux
-
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
-
-**Checks**:
-
-1. **Mode-specific input**
-   - If `--scaffold` (default when no flag given): no further input required
-   - If `--live-walk <url>`: URL must be provided AND `.sparkle/e2e-config.md` must exist (for persona credential resolution)
-   - If `--live-walk` provided without `e2e-config.md`:
-     ```
-     PHASE GATE FAILED: --live-walk requires .sparkle/e2e-config.md for persona resolution.
-
-     Resolution: Run /sparkle:ignite e2e first.
-     ```
-     **STOP** — do not proceed.
-
-2. **Existing file protection**
-   - If `.sparkle/ux-patterns.md` exists AND `--force` not set:
-     ```
-     PHASE GATE FAILED: .sparkle/ux-patterns.md already exists.
-
-     Resolution options:
-       - Pass --force to overwrite
-       - Hand-edit the existing file
-       - Wait for the full multi-source ingest, which supports incremental merge
-     ```
-     **STOP** — do not proceed.
-
-3. **(full-ingest only — not enforced by the stub that ships today)** At least one source flag from the full set: `--design-doc`, `--figma`, `--storybook`, `--live-walk`, `--tokens`. Documented here for forward compatibility.
 
 ---
 

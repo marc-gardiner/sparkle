@@ -74,9 +74,10 @@ is a usage error (§ Step 0.2).
 | A task slug with no user-journey document | entry-point run | `${CLAUDE_PLUGIN_ROOT}/context/verify/entry-point.md` |
 
 A journey document is the signal that the task has a browser flow to walk, so a task that
-has one gets the browser walk even if `e2e-config.md` is missing: the E2E gate then tells
-you to run `/sparkle:ignite e2e`, which is the right answer. Say which mode was chosen, and
-why, in one line before starting.
+has one gets the browser walk even if `e2e-config.md` is missing: the E2E gate then runs the
+setup interview itself (`context/verify/e2e-init.md`), writes the file, and the walk goes on. When
+nobody can be asked (a cloud or `claude -p` run) the gate writes nothing, names the answers
+that are missing and stops. Say which mode was chosen, and why, in one line before starting.
 
 A human approved the graph that drops `verify` (the gate prints `approval  required` for it), so
 the drop wins over a journey document. Nothing is run and no report is written; the capture says
@@ -114,6 +115,8 @@ The browser options (`--sections` and the rest) and their examples are at the en
 
 - `/sparkle:close` requires this report (not FAIL), or a graph that drops `verify` with an
   approved reason — `phase-gates.md` § Phase Gate: /sparkle:close, check 2.
-- A browser walk needs `.sparkle/e2e-config.md` and a running app (set up once with
-  `/sparkle:ignite e2e`). An entry-point run needs a command a user would run, recorded in
+- A browser walk needs `.sparkle/e2e-config.md` and a running app. Nothing is set up beforehand:
+  the first walk asks for the config and drafts `.sparkle/ux-patterns.md`, and both land on the
+  rolling `chore/sparkle-admin` PR (`context/verify/e2e-init.md`, `context/verify/ux-ingest.md`).
+  An entry-point run needs a command a user would run, recorded in
   `.sparkle/technology.md` § Running or discoverable from the project's own files.

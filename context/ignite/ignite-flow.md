@@ -543,12 +543,12 @@ configured later by running `/sparkle:ignite e2e` directly.
 
 If **Y**:
 
-1. Run the `/sparkle:ignite e2e` sub-flow inline (one-question-at-a-time interview per `${CLAUDE_PLUGIN_ROOT}/context/ignite/e2e-init.md`).
+1. Run the `/sparkle:ignite e2e` sub-flow inline (one-question-at-a-time interview per `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e-init.md`).
 2. After e2e-config.md is written, ask:
    ```
    Scaffold ux-patterns.md? [y/N]:
    ```
-   If Y, run the `/sparkle:ignite ux` sub-flow inline in `--scaffold` mode (template-only — no live walk during init), per `${CLAUDE_PLUGIN_ROOT}/context/ignite/ux-ingest.md`.
+   If Y, run the `/sparkle:ignite ux` sub-flow inline in `--scaffold` mode (template-only — no live walk during init), per `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md`.
 3. Add a one-line note to the final init summary so the user sees E2E was configured.
 
 **Note**: do NOT run `/sparkle:ignite ux --live-walk` during init. Live-walks require a working dev deployment and a captured persona token; that's a manual setup the user does between init and their first E2E run.
