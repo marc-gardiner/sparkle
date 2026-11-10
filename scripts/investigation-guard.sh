@@ -14,7 +14,7 @@
 #
 # The discipline itself is context/iron-law.md; this is its check. Its consumer is
 # agents/build-tdd-agent.md, the one fix loop, re-entered from Steps 7 and 8 (Step 7
-# opens with the affected-test run) and from the no-spec path (context/task-quality-steps.md).
+# opens with the affected-test run) and from the no-spec path (context/build-steps/spec-dropped.md).
 #
 # Usage:
 #   investigation-guard.sh <iteration-log> [<iteration-log> ...]

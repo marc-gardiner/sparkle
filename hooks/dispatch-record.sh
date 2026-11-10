@@ -30,7 +30,7 @@
 # WHICH SLUG. First match wins, in this order:
 #   1. A prompt line that is only `slug: <slug>` (leading spaces or tabs and a
 #      trailing CR allowed; the first such line). Every Sparkle worker dispatch
-#      carries one (commands/build.md, context/task-quality-steps.md).
+#      carries one (commands/build.md, context/build-steps/spec-dropped.md).
 #   2. The cwd's branch, when it is feature/* or task/*.
 #   3. A looser match anywhere in the prompt: `slug:` mid-line, or a feature/ or
 #      task/ branch name.

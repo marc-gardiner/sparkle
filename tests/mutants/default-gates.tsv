@@ -14,17 +14,17 @@ protected-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_RO
 dispatch-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",	"command": "true",	tests/quality/default-gates
 dispatch-hook-misses-agent	hooks/hooks.json	"matcher": "Task|Agent|SubagentHandback",	"matcher": "Task|SubagentHandback",	tests/quality/default-gates
 commit-guard-not-run-step11	context/build-steps/step11-git-completion.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect <file>]	<EMPTY>	tests/quality/default-gates
-commit-guard-not-run-nospec	context/task-quality-steps.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh "$(git rev-parse --show-toplevel)" HEAD	<EMPTY>	tests/quality/default-gates
+commit-guard-not-run-spec-dropped	context/build-steps/spec-dropped.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh "$(git rev-parse --show-toplevel)" HEAD	<EMPTY>	tests/quality/default-gates
 adversarial-guard-not-run-8b	context/build-steps/step8b-adversarial-verification.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh \	<EMPTY>	tests/quality/default-gates
-adversarial-guard-gone-nospec	context/task-quality-steps.md	Run `scripts/adversarial-guard.sh` over	Run the guard over	tests/quality/default-gates
+adversarial-guard-gone-spec-dropped	context/build-steps/spec-dropped.md	Run `scripts/adversarial-guard.sh` over	Run the guard over	tests/quality/default-gates
 investigation-guard-not-run-step7	context/build-steps/step7-integration-verification.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \	<EMPTY>	tests/quality/default-gates
-investigation-guard-gone-nospec	context/task-quality-steps.md	`scripts/investigation-guard.sh` over its iteration logs	the guard over its iteration logs	tests/quality/default-gates
+investigation-guard-gone-spec-dropped	context/build-steps/spec-dropped.md	`scripts/investigation-guard.sh` over its iteration logs	the guard over its iteration logs	tests/quality/default-gates
 glossary-lint-not-run	context/lenses/naming-glossary.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-lint.sh	<EMPTY>	tests/quality/default-gates
 observability-checklist-not-loaded	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
 observability-checklist-not-loaded	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
 affected-tests-gone-step7	context/build-steps/step7-integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
 affected-tests-gone-step7	context/build-steps/step7-integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
-affected-tests-gone-nospec	context/task-quality-steps.md	`affected-test-selection.md`	the selection page	tests/quality/default-gates
+affected-tests-gone-spec-dropped	context/build-steps/spec-dropped.md	`affected-test-selection.md`	the selection page	tests/quality/default-gates
 phase-approval-not-run	commands/build.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh"	<EMPTY>	tests/quality/default-gates
 phase-approval-not-run	commands/build.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh"	<EMPTY>	tests/quality/default-gates
 pr-body-guard-not-run	context/close/merge-and-pr.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh"	<EMPTY>	tests/quality/default-gates
