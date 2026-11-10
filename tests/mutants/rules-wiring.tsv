@@ -48,6 +48,6 @@ arl-agent-opens	context/agent-rules-loading.md	script picks them and the session
 arl-no-tdd-row	context/agent-rules-loading.md	| `build-tdd-agent`, build Step 3 | `build-steps/step3-tdd.md` § The Rules block |	| `build-tdd-agent`, build Step 3 | its own Agent Rules section |	tests/context/rules-wiring
 arl-no-reentry-row	context/agent-rules-loading.md	| `build-tdd-agent`, every fix-loop re-entry (Steps 7, 8a, 8b) |	| `build-tdd-agent`, Step 7 only |	tests/context/rules-wiring
 arl-no-standards-row	context/agent-rules-loading.md	| `build-standards-agent`, build Step 8a and each re-run | `build-steps/step8a-standards-check.md` § The Rules block |	| `build-standards-agent`, build Step 8a | its own Agent Rules section |	tests/context/rules-wiring
-arl-no-nospec-row	context/agent-rules-loading.md	| both, for a task that drops spec | `build-steps/spec-dropped.md` § Order and dispatch |	<EMPTY>	tests/context/rules-wiring
+arl-no-nospec-row	context/agent-rules-loading.md	| both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch |	<EMPTY>	tests/context/rules-wiring
 arl-step4-renamed	context/agent-rules-loading.md	### Step 4: Apply Rules While Working	### Apply Rules While Working	tests/context/rules-wiring
 new-site-without-rules	context/iron-law.md	# The Iron Law of debugging	# The Iron Law of debugging - subagent_type: "sparkle:build-tdd-agent"	tests/context/rules-wiring

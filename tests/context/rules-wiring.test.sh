@@ -205,7 +205,7 @@ t "agent-rules-loading.md: rules arrive pasted, and it names each dispatch that 
   expect_out '| `build-tdd-agent`, build Step 3 | `build-steps/step3-tdd.md` § The Rules block |'
   expect_out '| `build-tdd-agent`, every fix-loop re-entry (Steps 7, 8a, 8b) |'
   expect_out '| `build-standards-agent`, build Step 8a and each re-run | `build-steps/step8a-standards-check.md` § The Rules block |'
-  expect_out '| both, for a task that drops spec | `build-steps/spec-dropped.md` § Order and dispatch |'
+  expect_out '| both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch |'
 
 t "agent-rules-loading.md: the Step 4 the agents point to is still there"
   OUTPUT=$(tr -d '\r' < "$ARL")

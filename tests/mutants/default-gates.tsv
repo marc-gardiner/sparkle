@@ -28,4 +28,4 @@ affected-tests-gone-spec-dropped	context/build-steps/spec-dropped.md	`affected-t
 phase-approval-not-run	commands/build.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh"	<EMPTY>	tests/quality/default-gates
 phase-approval-not-run	commands/build.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh"	<EMPTY>	tests/quality/default-gates
 pr-body-guard-not-run	context/close/merge-and-pr.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh"	<EMPTY>	tests/quality/default-gates
-step-dropped-not-run	context/phase-gates.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh	<EMPTY>	tests/quality/default-gates
+step-dropped-not-run	context/phase-gates.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify <branch>	<EMPTY>	tests/quality/default-gates

@@ -47,7 +47,7 @@ t "build takes --ci-repair and diverts to the one procedure, running nothing els
   OUTPUT=$(tr -d '' < "$BUILD")
   expect_out 'IF it contains `--ci-repair`:'
   expect_out 'Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and'
-  expect_out 'No other step of this command runs. A task that keeps `spec` and one that drops it alike.'
+  expect_out 'Steps 0.2 onward do not run, whether the task keeps'
   expect_out 'pass its slug'
 
 t "the procedure is Step 7's fix loop: same worker, same guard, a CI repair Trigger and its own slug"
