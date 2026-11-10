@@ -56,7 +56,8 @@ the one distinction with a security consequence, which is the shape that touches
 `orchestrate` was dropped in v16.4.0, when its last member, `build-orchestrator-agent`, was
 folded into `/sparkle:build` (`CHANGELOG.md` 16.4.0). **With
 it gone, no Sparkle agent holds `Task` (or `Agent`), so no agent can dispatch another: only a
-command's session dispatches.** `tests/scripts/agent-registry-guard.test.sh` pins both halves:
+command's session dispatches** — for the research and design agents, `/sparkle:spec`'s stages
+(`context/spec/research.md`, `context/spec/design-options.md`). `tests/scripts/agent-registry-guard.test.sh` pins both halves:
 the shipped map has no `orchestrate` heading, and every agent lists its tools without `Task` or
 `Agent`. Bringing the shape back means reopening that property on purpose.
 

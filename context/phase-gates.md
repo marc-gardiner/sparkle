@@ -15,7 +15,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation** — a subcommand has its own section, so classify the subcommand before picking one. Checks on Sparkle state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
-`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (a task that keeps `spec`) or `task/<slug>` (one that drops it). `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
+`<branch>` below means the task's routed branch from discovery: `feature/<slug>`, the one branch every task uses. `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
 ---
 
@@ -23,11 +23,11 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
-**Note**: `/sparkle:spec` auto-provisions tasks in Step 0/0.1 when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
+**Note**: `/sparkle:spec` runs at two levels, and this gate covers the task spec. A feature spec (an idea, no task slug) and a question (`context/spec/research.md`) have no task file yet and skip these checks. The options stage (`context/spec/design-options.md`) is part of the task spec: it runs inside this gate's pass, ahead of the acceptance criteria, so it needs no gate of its own. `/sparkle:spec` auto-provisions tasks in Step 0/0.1 when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
 
 **Checks:**
 
-1. **Task file exists on the feature/task branch tip**
+1. **Task file exists on the feature branch tip**
    - Run `git show <branch>:.sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
    - If the file does NOT exist on the branch tip:
      ```
@@ -41,39 +41,17 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
----
-
-## Phase Gate: /sparkle:design
-
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
-
-**Checks:**
-
-1. **Task has a populated plan**
-   - Read the task file from the branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`
-   - Check that the `## Implementation Roadmap` section contains at least one phase entry (e.g., `- [ ] Phase 1:`)
-   - If Implementation Roadmap is empty or contains only template placeholders:
+2. **The task keeps `spec`**
+   - Read the task's entry in Scout's approved graph (`scripts/lib/approved-graph.sh`). If its `dropped` list names `spec`:
      ```
-     PHASE GATE FAILED: <slug> has no implementation plan.
+     PHASE GATE FAILED: <slug> drops its spec step.
 
-     The design step requires a plan to exist first so design exploration
-     is grounded in concrete implementation phases.
+     Scout dropped its spec, so there is nothing to specify. If an open design
+     question turned up now, the graph is out of date.
 
-     Resolution: Run /sparkle:spec <slug> first.
-     ```
-     **STOP** — do not proceed.
-
-2. **The task keeps `spec`, so it can have a design phase**
-   - Read the task file (same branch-tip read). It has no `## Implementation Roadmap` when `/sparkle:task` created it for a task that dropped `spec`
-   - If it has none:
-     ```
-     PHASE GATE FAILED: <slug> is a no-spec task.
-
-     Scout dropped its spec because it has no open design question. A design
-     question found now means the graph is out of date.
-
-     Resolution: re-scout the feature — /sparkle:roadmap feature scout <feat-slug> —
-     so the question becomes its own design task ahead of the work it blocks.
+     Resolution: run /sparkle:build <slug> to implement it as it is, or re-scout the
+     feature (/sparkle:roadmap feature scout <feat-slug>) so the question becomes its
+     own design task ahead of the work it blocks.
      ```
      **STOP** — do not proceed.
 
@@ -140,7 +118,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
        Incomplete design decisions:
        - [list incomplete phases]
 
-       Resolution: Run /sparkle:design <slug> to complete design exploration.
+       Resolution: Run /sparkle:spec <slug> to complete the options stage.
        ```
        **STOP** — do not proceed.
 
@@ -209,8 +187,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.reflect.md"
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "${TMPDIR:-/tmp}/<slug>.reflect.md" --all-built
      ```
-   - A no-spec task has no Implementation Roadmap, so the script passes it and says so.
-     For a no-spec task, the evidence that its change was made is a commit on the branch
+   - A task that dropped `spec` has no Implementation Roadmap, so the script passes it and says so.
+     For such a task, the evidence that its change was made is a commit on the branch
      that touches something outside `.sparkle/` (the same test as the benchmark's
      smoke check E3):
      ```bash
@@ -222,8 +200,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      PHASE GATE FAILED: <slug> has not been through the build phase yet.
 
-     Resolution: Run /sparkle:build <slug> (or /sparkle:task <slug> for a task that
-     dropped spec) to implement it first, and answer each phase's gate.
+     Resolution: Run /sparkle:build <slug> to implement it first, and answer each
+     phase's gate.
      ```
      **STOP** — do not proceed.
 

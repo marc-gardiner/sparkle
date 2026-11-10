@@ -2,7 +2,7 @@
 
 Helper utility that builds an in-memory index of all in-flight sparkle work from git refs. Git branches — not local files — are the source of truth for what is in flight.
 
-**Status**: **mandatory** pre-step for every mutating command (`task`, `brainstorm`, `plan`, `build`, `design`, `reflect`, `close`, `roadmap *`, `ignite`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify` without its `e2e` subcommand) background-fetch instead (see Fetch Policy).
+**Status**: **mandatory** pre-step for every mutating command (`spec`, `build`, `reflect`, `close`, `roadmap *`, `ignite`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify`) background-fetch instead (see Fetch Policy).
 
 ---
 
@@ -12,14 +12,14 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
 
 ```
 1. git fetch origin --prune
-2. git branch --list "feature/*" "chore/*" "task/*"          # local candidates
-3. git ls-remote origin "feature/*" "chore/*" "task/*"       # remote candidates
+2. git branch --list "feature/*" "chore/*"                     # local candidates
+3. git ls-remote origin "feature/*" "chore/*"                  # remote candidates
 4. git worktree list --porcelain                             # local worktree map
 5. Reconcile stale branches (a candidate is STALE, not in-flight, if either holds):
      - its upstream is gone:  git branch -vv shows "[origin/<branch>: gone]"
        (the remote was deleted, e.g. PR merged with --delete-branch)
      - it is fully merged into its base ref (per branch-routing.md § Base Ref
-       by Bucket): feature/* and task/* → git branch --merged origin/<pr_target>;
+       by Bucket): feature/* → git branch --merged origin/<pr_target>;
        chore/* → git branch --merged origin/<metadata_branch>. (A feature merges
        into pr_target, not metadata_branch, so checking metadata_branch would miss
        merged-but-undeleted feature branches. When collapsed the two refs are equal.)
@@ -45,7 +45,7 @@ Notes:
 
 | Question | Source |
 |---|---|
-| Which tasks/features are in-flight? | `feature/*`, `chore/*`, `task/*` branches (local + remote) |
+| Which tasks/features are in-flight? | `feature/*`, `chore/*` branches (local + remote) |
 | Where is feature `<slug>` checked out? | `git worktree list` |
 | What step is task `<slug>` at, and who owns it? | `scripts/scout-ready.sh` on its feature file — the plan view reads the branch tip for you |
 | What tasks are complete? | Core State on `metadata_branch`: `roadmap/<feat>` feature `status: completed` + the `completed/<slug>-closeout.md` entry. (The live `tasks/<slug>.md` is Work-Specific and rides to `pr_target` with the code, so it is NOT a completion truth-source when `pr_target != metadata_branch`; the COMPLETE marker on it is advisory. When collapsed, the task file lands on `metadata_branch` too and either source agrees.) |
@@ -78,7 +78,7 @@ cacheable prefix stable across dispatches.
 
 ## Fetch Policy
 
-- **Mutating commands** (`task`, `brainstorm`, `plan`, `build`, `design`, `reflect`, `close`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
+- **Mutating commands** (`spec`, `build`, `reflect`, `close`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
 - **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
 - `--offline` flag on any command skips the fetch with a `WARNING: cached refs only` banner.
 
@@ -107,7 +107,7 @@ This is advisory cache only (`.local/` is gitignored, never a truth source).
 
 ## Sync-Before-Resume
 
-For commands that continue work on an existing feature branch (`build`, `design`, `reflect`, `close`), run immediately after discovery:
+For commands that continue work on an existing feature branch (`spec`, `build`, `reflect`, `close`), run immediately after discovery:
 
 ```
 1. Compare HEAD of the current feature branch to origin/<pr_target>
@@ -129,7 +129,7 @@ Auto-rebase is local to the feature branch — it never writes to a protected br
 Discovery is how the following v2 invariants hold at every command boundary (spec §1):
 
 5. **No commits to protected branches.** Everything goes via PR to `pr_target` (routing: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
-6. **No reading Sparkle files from local working trees.** All reads use `git show <branch>:...` — baseline/completed state from `metadata_branch`, in-flight state from the `feature/*`/`task/*` branch tip. (Exception: a file the command is itself about to write, inside the active feature-branch checkout it was routed to.)
+6. **No reading Sparkle files from local working trees.** All reads use `git show <branch>:...` — baseline/completed state from `metadata_branch`, in-flight state from the `feature/*` branch tip. (Exception: a file the command is itself about to write, inside the active feature-branch checkout it was routed to.)
 7. **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. Commit or stash before proceeding.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: feature/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously write to their own task's files, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
 8. **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
 
@@ -142,7 +142,7 @@ Owner of an in-flight branch = author of its most recent commit **unique to the 
 ```bash
 git log -1 --format='%ae|%an' <base_ref>..<branch>   # author email | author name
 # <base_ref> = the branch's base ref (branch-routing.md § Base Ref by Bucket):
-#   origin/<pr_target> for feature/* and task/*; origin/<metadata_branch> for chore/*.
+#   origin/<pr_target> for feature/*; origin/<metadata_branch> for chore/*.
 # Using metadata_branch for a feature based on pr_target would count all of
 # pr_target's lead over metadata_branch as branch-unique, misattributing those
 # authors. When collapsed the two refs are equal.
