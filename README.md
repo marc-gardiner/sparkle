@@ -400,15 +400,12 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | Command | Purpose | Tasks |
 |---------|---------|-------|
 | `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All |
-| `/sparkle:brainstorm` | Talk a rough idea into a design and a graph of tasks that are ready to build | All |
 | `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional browser E2E | - |
 | `/sparkle:ignite e2e` | E2E configuration setup (one-time) | - |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
 | `/sparkle:task` | Fix a bug or make a change — Scout sizes it first, and a small one runs straight through | drop spec |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
-| `/sparkle:spec` | Write one spec task's specification — its acceptance criteria, tests and phases — and get it approved. No-spec tasks skip this and go straight to `/sparkle:task` | keep spec |
-| `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use `/sparkle:design` for that | keep spec / pre-planning |
-| `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why. For design tasks Scout split out, or a question a plan flagged; for settling an open technical question with outside evidence first, use `/sparkle:research` instead | design tasks |
+| `/sparkle:spec` | Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases | keep spec |
 | `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For spec tasks; a no-spec task runs through `/sparkle:task` instead | keep spec |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | Recommended after /sparkle:ignite on large brownfield codebases |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |

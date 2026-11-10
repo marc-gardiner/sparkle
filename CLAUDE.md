@@ -306,11 +306,8 @@ sparkle/
 |---------|---------|------------|
 | `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All |
 | `/sparkle:task` | Fix a bug or make a change — Scout sizes it first, and a small one runs straight through | drop spec |
-| `/sparkle:brainstorm` | Talk a rough idea into a design and a graph of tasks that are ready to build | All |
-| `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use `/sparkle:design` for that | keep spec / pre-planning |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
-| `/sparkle:spec` | Write one spec task's specification — its acceptance criteria, tests and phases — and get it approved. No-spec tasks skip this and go straight to `/sparkle:task` | keep spec |
-| `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why. For design tasks Scout split out, or a question a plan flagged; for settling an open technical question with outside evidence first, use `/sparkle:research` instead | design tasks |
+| `/sparkle:spec` | Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases | keep spec |
 | `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For spec tasks; a no-spec task runs through `/sparkle:task` instead | keep spec |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
