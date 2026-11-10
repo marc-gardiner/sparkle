@@ -104,7 +104,11 @@ It prints a `QUALITY BULLET` part and a `NOT COVERED` part. Paste each where the
 above marks it, word for word. It lists every dimension the phases recorded, `skipped` (n/a, or
 a dropped step) and `not covered` (off, or no reading) ones included, each with its reason, and
 says an alike result once for every phase. The Not covered part lists every not-covered and
-still-pending dimension, then how many other dimensions are off by default. A task with no
+still-pending dimension, then how many other dimensions are off by default. A dimension whose
+cadence is `verify` (latency, by default) is written `pending` at build and filled by
+`/sparkle:verify`'s capture; one still `pending` here was never filled, and the script lists it as
+`still pending: never filled at /sparkle:verify`, not covered. Do not fill it by hand, and do
+not call it met. A task with no
 evidence lines, or whose every dimension is off or n/a, gets a "No quality dimension was checked
 for this task" line, never an empty or missing section. Exit 1 means a line is malformed
 (QE1-QE5): say so in the package and fix the task file; do not hand-write the bullet instead.

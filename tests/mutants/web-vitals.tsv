@@ -22,16 +22,16 @@ lcp-threshold	scripts/web-vitals.sh	judge LCP "$v ms" "$v" 2500 4000	judge LCP "
 inp-threshold	scripts/web-vitals.sh	judge INP "$v ms" "$v" 200 500	judge INP "$v ms" "$v" 250 500	tests/scripts/web-vitals
 cls-threshold	scripts/web-vitals.sh	"$v" 1000 2500 "0.1"	"$v" 1500 2500 "0.1"	tests/scripts/web-vitals
 qe-pending-not-read	scripts/quality-evidence.sh	    "0:latency: pending — "?*) R=pending; return 0 ;;	<EMPTY>	tests/scripts/web-vitals
-qe-fills-any-line	scripts/quality-evidence.sh	/^[[:space:]]*-[[:space:]]+latency[[:space:]]+\|.*\|[[:space:]]*pending[[:space:]]*$/ { print NR }	/^[[:space:]]*-[[:space:]]+latency[[:space:]]+\|/ { print NR }	tests/scripts/web-vitals
+qe-fills-any-line	scripts/quality-evidence.sh	/^[[:space:]]*-[[:space:]]+[a-z0-9-]+[[:space:]]+\|.*\|[[:space:]]*pending[[:space:]]*$/ {	/^[[:space:]]*-[[:space:]]+[a-z0-9-]+[[:space:]]+\|/ {	tests/scripts/web-vitals
 qe-fills-outside-ledger	scripts/quality-evidence.sh	    sec != "Trust Ledger" { next }	    { }	tests/scripts/web-vitals
 qe-default-threshold	scripts/quality-evidence.sh	if awk -v m="$M" -v t="$D_THR"	if awk -v m="$M" -v t="0.85"	tests/scripts/web-vitals
-qe-walk-uncovered-passes	scripts/quality-evidence.sh	"1:web-vitals: not covered — "?*) R="not covered — ${last#web-vitals: not covered — }" ;;	"1:web-vitals: not covered — "?*) R=pass ;;	tests/scripts/web-vitals
+qe-walk-uncovered-passes	scripts/quality-evidence.sh	"1:web-vitals: not covered — "?*) VNC="${last#web-vitals: not covered — }" ;;	"1:web-vitals: not covered — "?*) VM=1.00 ;;	tests/scripts/web-vitals
 qe-drop-not-read	scripts/quality-evidence.sh	elif why=$(bash "$SCRIPT_DIR/step-dropped.sh"	elif false && why=$(bash "$SCRIPT_DIR/step-dropped.sh"	tests/scripts/web-vitals
-qe-entry-point-not-skipped	scripts/quality-evidence.sh	entry-point) R="skipped — /sparkle:verify ran the entry point	entry-pointx) R="skipped — /sparkle:verify ran the entry point	tests/scripts/web-vitals
-qe-browser-skipped	scripts/quality-evidence.sh	browser) R="not covered — the verify report	browser) R="skipped — the verify report	tests/scripts/web-vitals
-qe-no-report-skipped	scripts/quality-evidence.sh	*) R="not covered — no verify report	*) R="skipped — no verify report	tests/scripts/web-vitals
+qe-entry-point-not-skipped	scripts/quality-evidence.sh	entry-point) VSK="/sparkle:verify ran the entry point	entry-pointx) VSK="/sparkle:verify ran the entry point	tests/scripts/web-vitals
+qe-browser-skipped	scripts/quality-evidence.sh	browser) VNC="the verify report	browser) VSK="the verify report	tests/scripts/web-vitals
+qe-no-report-skipped	scripts/quality-evidence.sh	*) VNC="no verify report	*) VSK="no verify report	tests/scripts/web-vitals
 qe-bad-dir-accepted	scripts/quality-evidence.sh	[ -z "$WHERE" ] || [ -d "$WHERE" ] || die "no run directory at	true || die "no run directory at	tests/scripts/web-vitals
-qe-render-reason	scripts/quality-evidence.sh	if [ "$D_ID" = latency ]; then reason="still pending: never filled from /sparkle:verify's browser walk"	if false; then reason="still pending: never filled from /sparkle:verify's browser walk"	tests/scripts/web-vitals
+qe-render-reason	scripts/quality-evidence.sh	      else reason="still pending: never filled at /sparkle:verify"; fi ;;	      else reason="still pending: never filled from the commit guard"; fi ;;	tests/scripts/web-vitals
 ui-phase-skipped	scripts/latency-apdex.sh	answer 0 "pending — a UI file changed	answer 0 "skipped — a UI file changed	tests/scripts/web-vitals
 registry-one-checker	context/quality-registry.yaml	checker: [scripts/latency-apdex.sh, scripts/web-vitals.sh]	checker: [scripts/latency-apdex.sh]	tests/scripts/web-vitals
 ui-not-proposed	scripts/quality-topology-check.sh	if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then	if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; } && { [ "$id" != latency ] || [[ ",$PROPOSE," == *",api,"* ]]; }; then	tests/scripts/latency-apdex

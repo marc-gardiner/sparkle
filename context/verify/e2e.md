@@ -35,6 +35,7 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
     │            └─ errors:    one walker per error scenario (parallel where same-persona)
     │
     ├─ Step 3.5  Core Web Vitals: scripts/web-vitals.sh over the walker files
+    ├─ Step 3.6  Backend latency: scripts/latency-apdex.sh --verify, when the task changed an API
     ├─ Step 4    Spawn Synthesizer agent — strips walker reasoning,
     │            applies evidence gate, dedupes, severity rubric, ux conformance
     ├─ Step 4.5  First walk with no ux-patterns.md: ux-walker-agent drafts one
@@ -278,6 +279,28 @@ the same files, by the capture (Step 9).
 
 ---
 
+### Step 3.6: Backend latency
+
+Latency's cadence is `verify`: build wrote its evidence line `pending`, and both halves are read
+now. Step 3.5 was the UI half. The other half is the Apdex score of the project's own latency
+command (`.sparkle/technology.md` § Development Commands § Latency), which starts its own service,
+sends its requests and stops it. Run it once for the task, after the walkers have finished, from
+the task's worktree (or checkout):
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/latency-apdex.sh --verify --task .sparkle/tasks/<slug>.md .
+```
+
+The script decides for itself whether the task is API work, from the files the task changed
+since it branched; its first line, `surface: api|ui|api, ui|none`, says what it found. A task with
+no API surface prints `skipped` and runs nothing. Keep the lines it printed for the summary. Like
+Step 3.5 it is not a finding and does not change the result; it keeps a record
+(`<git dir>/sparkle-reports/<slug>/latency.txt`) that the capture's `quality-evidence.sh --verify`
+reads, so the number is computed by a script and copied by no model. Run it whether or not latency
+is on: with latency off it says so and stops.
+
+---
+
 ### Step 4: Spawn Synthesizer Agent
 
 Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "E2E synthesis for run <run-id>"`. The prompt MUST include:
@@ -415,7 +438,8 @@ Do NOT auto-invoke /sparkle:build. The user drives the next step.
 
 Unless the result is `FAIL`, load `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` and write
 the capture. It is the last thing a verify run does, whichever mode ran. Give it this run's
-directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills latency's pending lines from it.
+directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills every `pending` evidence line a
+`verify`-cadence dimension left at build (latency, today) from it and from Step 3.6's record.
 
 ---
 

@@ -85,6 +85,24 @@ the exact command (or request), the exit code, and the output that bears on the 
 - **Needs credentials or data it does not have:** record the criterion as `not run` with the
   reason. Do not invent fixtures.
 
+## Step 3.5: Backend latency
+
+Latency's cadence is `verify`: build wrote its evidence line `pending`, and this run reads it. The
+project's own latency command (`.sparkle/technology.md` § Development Commands § Latency) starts
+its own service, sends its requests and stops it, so first stop any server Step 3 left running
+(by its PID), then run, from `working_directory`:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/latency-apdex.sh --verify --task .sparkle/tasks/<slug>.md .
+```
+
+The script decides for itself whether the task is API work, from the files the task changed since
+it branched; its first line, `surface: api|ui|api, ui|none`, says what it found. A task with no API
+surface prints `skipped` and runs nothing. It is not a finding and does not change the result.
+Keep the lines it printed for the report's Summary. It keeps a record
+(`<git dir>/sparkle-reports/<slug>/latency.txt`) that the capture's `quality-evidence.sh --verify`
+reads. Run it whether or not latency is on: with latency off it says so and stops.
+
 ## Step 4: Judge
 
 Compare each result with the criterion's Then.

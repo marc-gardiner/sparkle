@@ -19,4 +19,4 @@ verified-by-field-unread	scripts/taxonomy-lint.sh	\*\*Verified[[:space:]]by\*\*:
 verify-row-restored	context/canonical-taxonomy.md	  AC-INTEGRATION         NFR Infrastructure	  AC-VERIFY              NFR Infrastructure	tests/scripts/taxonomy-lint.test
 effective-default-is-effective	scripts/quality-topology-check.sh	"${chk:--}" "${REG_MODE[$id]}"	"${chk:--}" "${MODE_OF[$id]:-${REG_MODE[$id]}}"	tests/scripts/quality-topology-check
 effective-default-lint	scripts/quality-topology-check.sh	"${chk:--}" "${REG_MODE[$id]}"	"${chk:--}" "${MODE_OF[$id]:-${REG_MODE[$id]}}"	tests/scripts/taxonomy-lint-dimensions
-evidence-reads-sixth	scripts/quality-evidence.sh	read -r id mode src thr chk _; do	read -r id mode src thr chk; do	tests/scripts/quality-evidence
+evidence-reads-sixth	scripts/quality-evidence.sh	read -r id mode src thr chk _ cad _; do	read -r id mode src thr chk; do	tests/scripts/quality-evidence

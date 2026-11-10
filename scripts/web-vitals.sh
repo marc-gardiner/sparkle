@@ -49,7 +49,7 @@
 #   web-vitals: <1.00|0.66|0.33|0.00> — <g> of 3 Core Web Vitals good at p75, <N> page load(s) from <F> walker file(s)[; * under 4 page loads, p75 is the worst]
 #   web-vitals: not covered — <why>
 # The number on the last line is the share of the three metrics that are good, cut (never
-# rounded) to two places. scripts/quality-evidence.sh --web-vitals reads it as latency's measured
+# rounded) to two places. scripts/quality-evidence.sh --verify reads it as latency's measured
 # value; at latency's default threshold, 0.85, only all three good passes, which is web.dev's
 # assessment.
 #

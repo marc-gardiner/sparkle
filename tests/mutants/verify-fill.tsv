@@ -1,0 +1,19 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v20.0.0, ROADMAP.md Phase 111: a check runs when it measures best. quality-evidence.sh writes each dimension by its effective cadence (per-phase measured, verify pending, anything else skipped), --verify fills the pending lines of a verify-cadence dimension once from a script's reading and from this task's own run, and a line still pending at close renders not covered.
+pending-passes-render	scripts/quality-evidence.sh	      if [ "$D_ID" = process-integrity ]; then reason="still pending: never filled from the commit guard"	      if true; then reason=""	tests/scripts/quality-evidence-cadence
+verify-cadence-measured-at-build	scripts/quality-evidence.sh	        case "${cad:-per-phase}" in	        case "${cad/verify/per-phase}" in	tests/scripts/quality-evidence-cadence
+nightly-measured-at-build	scripts/quality-evidence.sh	        case "${cad:-per-phase}" in	        case "${cad/nightly/per-phase}" in	tests/scripts/quality-evidence-cadence
+cadence-ignored	scripts/quality-evidence.sh	        case "${cad:-per-phase}" in	        case "per-phase" in	tests/scripts/quality-evidence-cadence
+verify-refills-filled-line	scripts/quality-evidence.sh	/^[[:space:]]*-[[:space:]]+[a-z0-9-]+[[:space:]]+\|.*\|[[:space:]]*pending[[:space:]]*$/ {	/^[[:space:]]*-[[:space:]]+[a-z0-9-]+[[:space:]]+\|.*\|[[:space:]]*[a-z]+[[:space:]]*$/ {	tests/scripts/web-vitals
+verify-fills-other-dimension	scripts/quality-evidence.sh	  VERIFY_READERS=" latency "	  VERIFY_READERS=" latency process-integrity "	tests/scripts/quality-evidence-cadence
+other-tasks-run-accepted	scripts/quality-evidence.sh	    [ "$rid" = "$(basename "${WHERE%/}")" ] \	    true \	tests/scripts/web-vitals
+run-with-no-report-accepted	scripts/quality-evidence.sh	    [ -n "$rid" ] || fail_now	    true || fail_now	tests/scripts/web-vitals
+web-vitals-alias-kept	scripts/quality-evidence.sh	    --verify) ACTION=verify; shift ;;	    --verify|--web-vitals) ACTION=verify; shift ;;	tests/scripts/web-vitals
+both-halves-take-the-higher	scripts/quality-evidence.sh	print ((a + 0 <= b + 0) ? a : b)	print ((a + 0 >= b + 0) ? a : b)	tests/scripts/latency-apdex
+owed-half-missing-passes	scripts/quality-evidence.sh	    nc="$anc"; [ -z "$VNC" ] || nc="${nc:+$nc; }$VNC"	    nc=""	tests/scripts/latency-apdex
+latency-off-here-skipped	scripts/quality-evidence.sh	R="not covered — build wrote this line pending, but ${last#latency: skipped — } here: run this from the task's checkout, or pass --quality"	R="skipped — ${last#latency: skipped — }"	tests/scripts/web-vitals
+no-base-skipped	scripts/latency-apdex.sh	    || uncovered "no base to diff the task against (the merge base with origin/HEAD): which files the task changed is unknown"	    || DIFF_BASE=HEAD	tests/scripts/latency-apdex
+verify-record-any-commit	scripts/latency-apdex.sh	    [ "$ok" = 1 ] || uncovered	    true || uncovered	tests/scripts/latency-apdex
+verify-record-any-file	scripts/latency-apdex.sh	        case "$f" in .sparkle/*) ;; *) ok=0; break ;; esac	        case "$f" in .sparkle/*) ;; *) ;; esac	tests/scripts/latency-apdex
+phase-read-takes-verify-slack	scripts/latency-apdex.sh	    if [ "$VERIFY" = 1 ] && [[ "$rec_head" =~ ^[0-9a-f]{40}$ ]] \	    if [[ "$rec_head" =~ ^[0-9a-f]{40}$ ]] \	tests/scripts/latency-apdex
+verify-diffs-from-head	scripts/latency-apdex.sh	  DIFF_BASE=$(git -C "$ROOT" merge-base HEAD refs/remotes/origin/HEAD 2>/dev/null) \	  DIFF_BASE=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null) \	tests/scripts/latency-apdex
+api-drop-not-skipped	scripts/quality-evidence.sh	if [[ "$anc" == "no latency run is recorded"* ]] \	if false \	tests/scripts/latency-apdex
