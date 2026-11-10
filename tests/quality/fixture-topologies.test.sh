@@ -58,7 +58,7 @@ mk_sut() {
   printf '%s' "$d"
 }
 
-# mk_graph <repo> -- the fixture's request as Scout plans it: one task, spec and design
+# mk_graph <repo> -- the fixture's request as Scout plans it: one task, spec
 # dropped, every quality step kept, measured for real. Prints the feature file's path.
 mk_graph() {
   local r="$1" f t d c
@@ -66,9 +66,9 @@ mk_graph() {
   read -r t d c < <(bash "$MEASURE" --root "$r" hello.py test_hello.py | awk -F '\t' '$1 == "total" { print $2, $3, $4 }')
   {
     printf -- '---\nversion: next\nstatus: planned\ntasks:\n'
-    printf '  - slug: hello-world-greeting-arg\n    goal: add an optional --shout flag\n    blocked_by: []\n'
+    printf '  - slug: hello-world-greeting-arg\n    goal: add an optional --shout flag\n    covers: []\n    blocked_by: []\n'
     printf '    steps: [build, tests-first, verifier, standards, adversarial, verify, close]\n'
-    printf '    dropped: [spec: two files; design: no open design question]\n'
+    printf '    dropped: [spec: two files]\n'
     printf '    model: sonnet\n    effort: medium\n    est_context_tokens: 50000\n    files: [hello.py, test_hello.py]\n'
     printf '    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n' "$t" "$d" "$c"
     printf -- 'created: 2026-11-04\n---\n\n# Hello World greeting\n'

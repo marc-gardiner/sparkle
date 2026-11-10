@@ -713,8 +713,8 @@ from_template() {  # <name> [sed-expr] — template with the Work Item Type fill
 }
 
 t "a task file derived from templates/task-template.md carries no ERRORS"
-  # The template ships BOTH feature-type branches — Invocation Method + Success
-  # Criteria for End-User, Verification Method for NFR — with an instruction to
+  # The template ships BOTH feature-type branches — Invocation Method + Done when
+  # for End-User, Verification Method for NFR — with an instruction to
   # delete the pair that does not apply. So filling in the Work Item Type alone
   # can never be error-free-and-warning-free, and T-010 firing here is the
   # template's own instruction being enforced rather than a defect.
@@ -734,7 +734,7 @@ t "the template's NFR branch warns on exactly the End-User-only blocks"
   from_template "from-template-nfr.md" 's|^\*\*Work Item Type\*\*.*$|**Work Item Type**: NFR Infrastructure|'
   run_lint "$TASK_PATH"
   expect_out "### Invocation Method (NFR Infrastructure task)"
-  expect_out "### Success Criteria (NFR Infrastructure task)"
+  expect_out "### Done when (NFR Infrastructure task)"
   expect_no_out "### Verification Method (NFR Infrastructure task)"
 
 t "deleting the inapplicable block makes a template-derived file fully clean"
