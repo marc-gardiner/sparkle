@@ -1,8 +1,7 @@
 # Init — Learner Loop setup (SBOM, toolchain, skill map)
 
 **Loaded by** `context/ignite/ignite-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`,
-inline, the same way `context/ignite/ignite-flow.md § Optional E2E Setup (Greenfield + Brownfield)`
-loads `e2e-init.md`. Not a
+inline. Not a
 standalone `/sparkle:ignite` subcommand — there is no `/sparkle:ignite learn` token; this file only
 ever runs as part of the default init flow, on first run when the user opts in.
 
@@ -84,7 +83,7 @@ Set up the Learner Loop now? [y/N]:
 
 If **N**: continue to `context/ignite/ignite-flow.md § CODEOWNERS Offer (optional)` (this file
 contributes nothing further). Print no further output — same "skipped silently if declined"
-discipline as E2E (`context/ignite/ignite-flow.md § Optional E2E Setup (Greenfield + Brownfield)`) and C4
+discipline as C4
 (`context/ignite/ignite-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`).
 
 If **Y**: continue.

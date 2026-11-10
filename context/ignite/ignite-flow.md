@@ -42,7 +42,7 @@ Run the discovery + environment gather as a **single call** to the plugin's prob
 bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>
 ```
 
-This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
+This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
 
 In `auto` mode this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
 
@@ -77,7 +77,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
 - `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (each appears when its first file is written)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
-- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:ignite e2e` adds them (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
+- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:verify` adds them on its first browser walk (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
 - `.claude/settings.local.json` - The deny list (not committed). No session-logging scripts or hook are written: the plugin's own hook does that work
@@ -113,7 +113,7 @@ Check if `.sparkle/` directory and core files exist.
 ├── standards.md      ← principles, code organization, testing patterns, test execution
 ├── architecture.md   ← component structure, system architecture, patterns, C4
 ├── technology.md     ← tech stack, external services, API, dev commands
-├── sparkle-config.md ← machine-config only (version, git keys; E2E defaults only after `/sparkle:ignite e2e`)
+├── sparkle-config.md ← machine-config only (version, git keys; E2E defaults only after `/sparkle:verify`'s first browser walk)
 └── (other files as needed)
 ```
 
@@ -514,50 +514,15 @@ Suite command, or nothing fails: skip.
 
 ### Optional E2E Setup (Greenfield + Brownfield)
 
-After CLAUDE.md is in place, prompt the user about E2E configuration. This step is **optional** — E2E is purely additive and projects without `e2e-config.md` are unaffected.
+Ignite sets up no browser E2E. `/sparkle:verify` asks its own setup questions (base URLs, persona map, auth strategy, UX patterns) on its first browser walk, so there is nothing to ask here and nothing to run first.
 
-**Skip this step entirely when:**
-- `.sparkle/e2e-config.md` already exists (already configured — leave alone)
-- The project has no web/UI surface that could be E2E-walked (heuristic: no `package.json`, no `tsconfig.json`, no `.html` files in repo)
-
-**Otherwise prompt:**
-
-```
-─────────────────────────────────────────────────────────────────────────────
-OPTIONAL: Browser-Based End-to-End Verification (/sparkle:verify)
-─────────────────────────────────────────────────────────────────────────────
-
-Sparkle ships /sparkle:verify — agentic E2E that walks documented user
-journeys in a real Chromium instance via the Claude-in-Chrome MCP. It emits
-findings reports and, on PASS, generates framework-agnostic E2E specs.
-
-E2E requires a one-time setup:
-  - .sparkle/e2e-config.md      — base URLs, persona map, auth strategy
-  - .sparkle/ux-patterns.md     — UX consistency rules (or hand-author)
-
-Configure E2E now? [y/N]:
-```
-
-If **N**: continue to `§ Optional C4 Architecture Documentation (Brownfield Only)`. E2E can be
-configured later by running `/sparkle:ignite e2e` directly.
-
-If **Y**:
-
-1. Run the `/sparkle:ignite e2e` sub-flow inline (one-question-at-a-time interview per `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e-init.md`).
-2. After e2e-config.md is written, ask:
-   ```
-   Scaffold ux-patterns.md? [y/N]:
-   ```
-   If Y, run the `/sparkle:ignite ux` sub-flow inline in `--scaffold` mode (template-only — no live walk during init), per `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md`.
-3. Add a one-line note to the final init summary so the user sees E2E was configured.
-
-**Note**: do NOT run `/sparkle:ignite ux --live-walk` during init. Live-walks require a working dev deployment and a captured persona token; that's a manual setup the user does between init and their first E2E run.
+This heading stays because `§ Quality Topology` reads the project's web/UI heuristic from it: a `package.json`, a `tsconfig.json` or an `.html` file in the repo.
 
 ---
 
 ### Optional C4 Architecture Documentation (Brownfield Only)
 
-After E2E setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:spec`, `/sparkle:design`, and `/sparkle:build` ground decisions in the existing system.
+Next, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:spec` and `/sparkle:build` ground decisions in the existing system.
 
 **Skip this step entirely when:**
 - The project was classified as **greenfield** in `§ Brownfield Detection & Sparkle Bootstrap` (too small to need C4)
@@ -617,8 +582,7 @@ additive and entirely local: everything it writes lives under the gitignored
 
 **Otherwise**, load `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md` inline and follow it in
 full — it owns the opt-in prompt, SBOM tool selection and run, the toolchain interview, and
-deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as E2E and
-C4 above. Add a one-line note to the final init summary (`§ Final Summary and Next Steps`) when
+deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as C4 above. Add a one-line note to the final init summary (`§ Final Summary and Next Steps`) when
 it completes.
 
 ---
@@ -709,7 +673,7 @@ Files created/updated:
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
     - design/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
-    - sparkle-config.md      - Machine-config: version, git (E2E defaults after /sparkle:ignite e2e)
+    - sparkle-config.md      - Machine-config: version, git (E2E defaults after /sparkle:verify's first browser walk)
     - agent-rules/ + _learned/ - appear when a rule is first written
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
@@ -729,13 +693,13 @@ Next steps:
   [If a PR was opened] Merge the init PR first: [URL]
 
   For any change — Scout splits it into session-sized tasks:
-    /sparkle:task "<request>"
+    /sparkle:build "<request>"
 
   For a feature to track on the roadmap:
     /sparkle:roadmap feature create [name]
 
-Next likely: /sparkle:task "<request>"
+Next likely: /sparkle:build "<request>"
 ```
 
-(R8 breadcrumb: the final display always ends with `Next likely: /sparkle:roadmap feature create <name>` — or `Next likely: /sparkle:task <description>` when the user indicated their first piece of work is a quick fix.)
+(R8 breadcrumb: the final display always ends with `Next likely: /sparkle:roadmap feature create <name>` — or `Next likely: /sparkle:build <description>` when the user indicated their first piece of work is a quick fix.)
 

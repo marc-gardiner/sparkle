@@ -1,6 +1,6 @@
 # Project Configuration Template
 
-`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, E2E defaults (added by `/sparkle:ignite e2e`), glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
+`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, E2E defaults (added by `/sparkle:verify` on its first browser walk), glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
 
 > Component structure, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/standards.md` (see `context/sparkle-manifest.md`). Project foundation and product context live in `.sparkle/product.md`.
 
@@ -39,7 +39,7 @@ universe. Empty or absent means off, and nothing below changes how Sparkle behav
                                      # Set, it does two things (both via scripts/spec-gate.sh):
                                      #   - /sparkle:build refuses to start until the universe exists,
                                      #     holds at least one node, and nsm-validate is installed
-                                     #   - every build phase (Step 7) and /sparkle:task's no-spec path
+                                     #   - every build phase (Step 7) and a task that drops `spec` (build runs it)
                                      #     run `nsm-validate --path <universe_path>`; a spec problem
                                      #     or a broken setup stops the work before it commits
                                      # Needs nsm-validate on PATH — Story Complete's Python package
