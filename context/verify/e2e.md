@@ -12,7 +12,9 @@ Phase Gate: /sparkle:close, check 2).
 
 `commands/verify.md` has already run the preflight and handled the retired `e2e` word and
 `--taxonomy` flag before loading this file; its deltas (slug-or-journey resolution, the
-E2E phase gate) are stated there.
+E2E phase gate) are stated there. The gate also does the first-walk setup: with no
+`e2e-config.md` it runs the interview in `context/verify/e2e-init.md` (or, when nobody can be
+asked, prints what is missing and stops), so a project needs nothing set up beforehand.
 
 ## Architecture Overview
 
@@ -20,7 +22,7 @@ E2E phase gate) are stated there.
 /sparkle:verify (Orchestrator — Sonnet)
     │
     ├─ Entry     preflight.md — context line, discovery, slug, sync, branch,
-    │            phase gate.
+    │            phase gate (sets up e2e-config.md itself when it is missing).
     ├─ Step 0    Parse args + resolve journey source
     ├─ Step 0.5  Assign the run id
     ├─ Step 1    Load all inputs (journey, e2e-config, ux-patterns, etc.)
@@ -35,6 +37,7 @@ E2E phase gate) are stated there.
     ├─ Step 3.5  Core Web Vitals: scripts/web-vitals.sh over the walker files
     ├─ Step 4    Spawn Synthesizer agent — strips walker reasoning,
     │            applies evidence gate, dedupes, severity rubric, ux conformance
+    ├─ Step 4.5  First walk with no ux-patterns.md: ux-walker-agent drafts one
     │
     ├─ Step 5    Decision gate
     │            ├─ Blocker > 0 → STOP, direct user to /sparkle:build
@@ -53,9 +56,13 @@ E2E phase gate) are stated there.
 - `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
 - `.sparkle/design/<slug>-*-user-journey.md` — primary journey location (design-user-journey-agent output)
 - `.sparkle/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
-- `.sparkle/sparkle-config.md` — `## E2E` section (default_sections, default_skip_ux_check, etc.); optional, written by `/sparkle:ignite e2e`. No section means every key takes its fallback below, with no error
+- `.sparkle/sparkle-config.md` — `## E2E` section (default_sections, default_skip_ux_check, etc.); optional, written by the setup interview (`e2e-init.md`). No section means every key takes its fallback below, with no error
 - `.sparkle/e2e-config.md` — base URL, persona map, auth, isolation strategy
 - `.sparkle/ux-patterns.md` — UX consistency rules
+
+The three setup files (`e2e-config.md`, the `## E2E` section, `ux-patterns.md`) are read from the
+first place that has them: the working tree, the `chore/sparkle-admin` tip, then `<metadata_branch>`
+(`context/phase-gates/e2e-gate.md`), because setup commits them on the admin PR, not on the task's branch.
 - `.sparkle/product.md` — personas, NFRs
 - `.sparkle/architecture.md` — architectural context (cross-check only)
 - `.sparkle/standards.md` — detected E2E framework for spec writer
@@ -63,6 +70,7 @@ E2E phase gate) are stated there.
 - `.auth/<persona>.json` — pre-captured auth tokens (token mode)
 
 **Creates:**
+- `.sparkle/e2e-config.md`, the `## E2E` section and `.sparkle/ux-patterns.md`, on the first walk only, each on the `chore/sparkle-admin` PR (`e2e-init.md`, `ux-ingest.md`)
 - `.sparkle/e2e/e2e-<slug>.md` — E2E report (task-scoped)
 - `.sparkle/e2e/e2e-<journey-id>-<YYYYMMDD-HHMM>.md` — E2E report (journey-scoped)
 - `.sparkle/e2e/spec-<slug>-e2e.md` — E2E spec (on PASS, task-scoped)
@@ -150,8 +158,8 @@ specific to E2E, not because this step performs them. They live in
 `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`.
 
 1. Journey file exists (design or e2e-journeys path resolved)
-2. `.sparkle/e2e-config.md` exists (else: "Run /sparkle:ignite e2e")
-3. `.sparkle/ux-patterns.md` exists (skipped if `--skip-ux-check`)
+2. `.sparkle/e2e-config.md` exists, or the setup interview just wrote it (else, when nobody can be asked: the SETUP NEEDED block, and stop)
+3. `.sparkle/ux-patterns.md` exists (skipped if `--skip-ux-check`); if it does not, `ux_first_walk` is set: the UX pass is skipped this run and Step 4.5 drafts the file
 3.1. ux-patterns.md cross-file duplication soft-warning (non-blocking — injects a Major finding)
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
 5. Isolation strategy feasibility (only when `incognito` is the configured strategy)
@@ -166,7 +174,7 @@ specific to E2E, not because this step performs them. They live in
 Read into orchestrator context:
 - The resolved journey doc — parse sections (happy / mobile / negatives / errors) and per-section: steps, Verify checklist, Cleanup, Actor (persona role per step)
 - `e2e-config.md` — base URL for the resolved environment (default from `sparkle-config.md` `default_environment`, fallback to first env marked `Default: yes`)
-- `ux-patterns.md` (skip if `--skip-ux-check`)
+- `ux-patterns.md` (skip if `--skip-ux-check` or `ux_first_walk`)
 - `product.md` Key Personas section
 - `architecture.md` (light pass for cross-references)
 - `standards.md` — extract E2E framework for spec writer use
@@ -230,7 +238,7 @@ For each walker job, use the **Task tool** with `subagent_type: "sparkle:e2e-wal
 1. The section subset of the journey doc (parsed step list, Verify checklist, Cleanup)
 2. Resolved persona role + test account email + auth reference
 3. `e2e-config.md` content snapshot (base URL, viewport for this walker, auth strategy, default timeout)
-4. `ux-patterns.md` content (when `--skip-ux-check` is not set)
+4. `ux-patterns.md` content (when neither `--skip-ux-check` nor `ux_first_walk` is set)
 5. Run-scoped artifact output directory: `.sparkle/e2e/artifacts/<run-id>/`
 6. Section name prefix for artifacts (e.g., `happy`, `mobile`, `negatives-ceo`)
 7. Prior-run selector cache path when applicable
@@ -276,7 +284,7 @@ Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model:
 
 1. Paths to all `walker-<section>.stripped.json` files (NOT the originals — the stripped variants)
 2. The journey doc path
-3. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header)
+3. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header). With `--skip-ux-check` or `ux_first_walk`, leave it out and tell the synthesizer to skip its conformance pass; with `ux_first_walk` also tell it to write `Skipped: no ux-patterns.md yet. A draft is on the chore/sparkle-admin PR for review.` in the report's UX Pattern Conformance section
 4. `product.md` content
 5. Run metadata: run_id, journey id, task slug (if applicable), feature slug (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections walked
 6. Output paths:
@@ -285,6 +293,16 @@ Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model:
 7. The `web-vitals:` lines Step 3.5 printed, verbatim
 
 The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESIZER STATUS` line and counts from that return (no polling).
+
+---
+
+### Step 4.5: Draft `ux-patterns.md` (first walk only)
+
+When `ux_first_walk` is set and `--skip-ux-check` is not, load
+`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `ux-walker-agent` walks the app
+and drafts the file, which goes on the `chore/sparkle-admin` PR for a human to correct. This runs
+whether the result is PASS or FAIL. Its hand-review note goes into Step 8's report. A later walk
+finds the file and does not do this.
 
 ---
 
@@ -327,6 +345,7 @@ The dispatch blocks and returns — then verify the spec file exists.
 
 **Commit composition**:
 - Always include: `.sparkle/e2e/e2e-*.md` (the report), `.sparkle/e2e/spec-*-e2e.md` (the spec, if produced)
+- When `e2e-init.md` added the vault path to `.gitignore`: include `.gitignore`
 - When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) report-link update, committed to the task's feature branch
 - When `artifact_git_policy: commit`: also include `.sparkle/e2e/artifacts/<run-id>/`
 - When `artifact_git_policy: ignore` (default): exclude artifacts; user keeps them locally
@@ -347,6 +366,11 @@ Do NOT push. Pushing happens during `/sparkle:close` (or per the team's conventi
 ---
 
 ### Step 8: Report Completion
+
+If this walk set up anything (the E2E config, the `## E2E` section, the `ux-patterns.md` draft),
+say so first, in one line each, with the admin PR's link: those files are on the
+`chore/sparkle-admin` PR, not on this task's branch. When Step 4.5 ran, add its hand-review note
+(`context/verify/ux-ingest.md` § Show the hand-review note).
 
 Display to the user:
 
@@ -407,6 +431,8 @@ directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills latency's pendin
 | No Blocker findings but 50+ Major findings                  | Result remains PASS_WITH_MAJOR_FINDINGS; synthesizer surfaces "high noise" warning                     |
 | Journey file not found                                             | Phase gate STOPs with creation instructions                                                             |
 | `ux-patterns.md` empty / placeholder                               | Synthesizer skips conformance pass, emits Major finding; does NOT block PASS                      |
+| `ux-patterns.md` missing (first walk)                              | Gate sets `ux_first_walk`; conformance pass skipped and the report says so; Step 4.5 drafts the file |
+| `e2e-config.md` missing, nobody can be asked                       | Gate prints SETUP NEEDED with the missing answers and STOPs; nothing is written                         |
 | Multiple journeys for same task                                    | STOP and prompt user; user re-invokes with `--journey <id>` to disambiguate                             |
 | Walker JSON missing reasoning fields after orchestrator strip      | Synthesizer logs warning and proceeds (no impact)                                                       |
 
@@ -461,7 +487,7 @@ Recommended placement, by whether the task keeps `spec`:
 /sparkle:verify add-newsletter-distribution --sections happy,mobile   # explicit sections
 /sparkle:verify add-newsletter-distribution --sections all            # full walkthrough (~12-16 min)
 /sparkle:verify add-newsletter-distribution --sections errors         # only error scenarios
-/sparkle:verify --skip-ux-check                       # bypass ux-patterns.md gate (first-time setup)
+/sparkle:verify <slug> --skip-ux-check               # no UX-conformance pass and no ux-patterns.md draft
 /sparkle:verify add-newsletter-distribution --persona-override admin=test@example.com,ceo=ceo@example.com
 ```
 

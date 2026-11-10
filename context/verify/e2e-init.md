@@ -1,29 +1,59 @@
-# Init — the `e2e` subcommand
+# Verify — first-walk setup: the E2E config interview
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/ignite.md` when `/sparkle:ignite e2e` is
-invoked. Populates `.sparkle/e2e-config.md` via a one-question-at-a-time interview.
-This is a one-time setup per project (re-runnable when the env or persona map
-changes).
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md` (check 2) when a browser
+walk starts and `.sparkle/e2e-config.md` is missing. Verify asks the questions itself, one at a
+time, writes `.sparkle/e2e-config.md` and the `## E2E` section of `sparkle-config.md`, and then
+walks. There is no separate setup command: nothing here runs unless the walk needs it.
 
 The interview gathers project-specific E2E infrastructure: base URLs, auth strategy,
 credential vault location, persona-role → test-account map, viewport presets,
 parallelism cap, isolation strategy, and screenshot retention.
 
-**Note**: this subcommand also adds the `## E2E` section (project-wide ergonomics) to
-`sparkle-config.md`, only if it is not there yet (`§ Add the E2E Section`). Users edit
-it freely afterwards; a re-run never overwrites it. A project with no E2E has no such section.
+The `## E2E` section (project-wide ergonomics) is added to `sparkle-config.md` only if it is
+not there yet (`§ Add the E2E Section`). Users edit it freely afterwards; nothing overwrites it. A
+project with no E2E has no such section.
 
-`commands/ignite.md` has already run the preflight and classified the subcommand
-before loading this file; the phase gate executed
-the **Phase Gate: /sparkle:ignite e2e** section of `phase-gates.md`, whose only
-behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
+`commands/verify.md` has already run the preflight and chosen the browser walk, and the phase
+gate checked that a journey exists. The interview is part of the gate's check 2; the checks after
+it read the file this writes.
 
 ---
 
 ## When It Runs
 
-- Auto-invoked by `/sparkle:ignite`'s default flow on greenfield projects (after `technology.md` is drafted) — only when the user opts in
-- Invokable directly any time to update config (`/sparkle:ignite e2e`; re-run prompts before overwriting)
+- Once per project, the first time a web task reaches the browser walk with no
+  `.sparkle/e2e-config.md` (looked up as `e2e-gate.md` says: working tree, the
+  `chore/sparkle-admin` tip, then `<metadata_branch>`).
+- Never on a later walk: a project that has the file is not asked again. To change the config,
+  edit the file by hand; to be asked again, delete it.
+
+## Who Can Be Asked
+
+The interview needs a person. Use the test ignite's Story Complete Spec Gate Offer uses
+(`context/ignite/ignite-flow.md`): can anyone be asked? A cloud routine or a `claude -p` run
+cannot. Everything else can.
+
+### When nobody can be asked
+
+Write nothing: no `e2e-config.md`, no `## E2E` section, no `.gitignore` edit. Read
+`product.md` and `technology.md` as in § Discover Project Context, then print this block, listing
+only the answers that have no default and could not be found, and **STOP** (the walk does not run):
+
+```
+SETUP NEEDED: .sparkle/e2e-config.md is missing and nobody can be asked.
+
+Nothing was written. The browser walk needs these answers:
+  - Q1  the dev URL to walk (technology.md names none)
+  - Q6  a test account email and auth reference for each persona: <roles from product.md, or admin and user>
+
+Every other question has a default (auth token+fallback, vault .auth/, 4 tabs, and so on).
+
+To fix it, run /sparkle:verify <slug> once in an interactive session, where you will be asked,
+or write .sparkle/e2e-config.md by hand from templates/e2e-config-template.md.
+```
+
+If Q1's URL was found in `technology.md`, leave Q1 out of the list. The block is printed even
+then: persona accounts are never guessed, and the file is what the walk reads.
 
 ## Sparkle Integration
 
@@ -32,37 +62,15 @@ behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 - `.sparkle/technology.md` — Detected base URLs, dev environment hints
 
 **Creates / updates:**
-- `.sparkle/e2e-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/e2e-config-template.md`
-- `.sparkle/sparkle-config.md` — the `## E2E` section, added only when absent
+- `.sparkle/e2e-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/e2e-config-template.md`, committed on the `chore/sparkle-admin` PR (§ Write the Setup Files)
+- `.sparkle/sparkle-config.md` — the `## E2E` section, added only when absent, committed the same way
+- `.gitignore` — the credential vault path, when it was missing (an ordinary project file: it rides the task's branch, in verify's own commit)
 
 **Does not touch:**
-- `.auth/` — credential vault is the user's job; this subcommand only records its path
-- `ux-patterns.md` — UX patterns belong to `/sparkle:ignite ux`
+- `.auth/` — credential vault is the user's job; this setup only records its path
+- `ux-patterns.md` — `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` drafts it, after the walk
 
 ## Workflow
-
-### Parse Args
-
-`commands/ignite.md` has already consumed the `e2e` token. What remains:
-
-```
-Remaining $ARGUMENTS:
-  --force      # skip the "config already exists" prompt
-  (no args)    # standard interactive run
-```
-
-### Overwrite Prompt
-
-The phase gate has no hard checks here. Its only behaviour: if
-`.sparkle/e2e-config.md` already exists, prompt:
-
-```
-.sparkle/e2e-config.md already exists.
-
-Overwrite? [y/N]:
-```
-
-With `--force`, skip the prompt and overwrite.
 
 ### Discover Project Context
 
@@ -281,13 +289,13 @@ Show the rendered config to the user (full file contents). Ask:
 Write this to .sparkle/e2e-config.md? [Y/n]:
 ```
 
-On Y, write the file. On n, ask which question to revise and re-prompt only that question, then re-render.
+On Y, write the files (§ Write the Setup Files). On n, ask which question to revise and re-prompt only that question, then re-render.
 
 ### Add the E2E Section
 
-After the file is written, add this section to `.sparkle/sparkle-config.md` unless a `## E2E`
+Along with the config file, add this section to `.sparkle/sparkle-config.md` unless a `## E2E`
 heading is already there (never overwrite one; the user may have edited it). `sparkle-config-template.md`
-does not carry it, so a project that never sets up E2E never has it. Set `default_environment`
+does not carry it, so a project that never walks a browser never has it. Set `default_environment`
 to the `name` of the environment marked Default in the file you just wrote:
 
 ```markdown
@@ -301,6 +309,30 @@ Project-wide defaults for `/sparkle:verify`. Edit freely. All keys are optional;
 - **artifact_git_policy**: ignore      # ignore | commit: whether run-scoped artifacts (screenshots, GIFs) are committed with the report
 ```
 
+### Write the Setup Files
+
+Both files are Core State, so they land on the rolling `chore/sparkle-admin` PR, not on the
+task's branch (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). Follow the mechanics in
+`${CLAUDE_PLUGIN_ROOT}/commands/roadmap.md` § Admin Write Path (freshness check, stash-around-checkout
+in the primary checkout, one commit, push, create or extend the PR, return to the previous branch):
+
+- The primary checkout is the one `scripts/worktree-root.sh` calls MAIN: the parent of
+  `git rev-parse --path-format=absolute --git-common-dir`. Verify itself runs in the task's worktree;
+  the admin commit is made from MAIN, then verify carries on in the worktree.
+- ONE commit, `verify(setup): e2e config for <slug>`, holding `.sparkle/e2e-config.md` and the
+  `sparkle-config.md` with the `## E2E` section added. Read `sparkle-config.md` from the
+  `chore/sparkle-admin` tip when it is there, else from `<metadata_branch>`, add the section, and
+  commit that, so no other edit is lost.
+- Add one line to the admin PR's running `## Changes` list: `Set up E2E config (first browser
+  walk of <slug>)`. The PR's title, labels and body follow `context/pr-conventions.md`; this commit is
+  `additive`.
+- If the PR cannot be opened (no `gh`, not signed in), leave the branch pushed, print its URL, and
+  carry on with the walk: the files are on that branch, so the walk finds them by the lookup in
+  `e2e-gate.md`. Never fall back to committing on the task's branch or on a protected branch.
+
+The walk then reads the files by that lookup, from the `chore/sparkle-admin` tip, until the PR
+merges and they reach the task's branch with it.
+
 ### Verify .gitignore
 
 After writing, **Grep** `.gitignore` for the vault path. If absent:
@@ -310,36 +342,25 @@ After writing, **Grep** `.gitignore` for the vault path. If absent:
    credentials. (You can review with `git diff .gitignore`.)
 ```
 
-Append the path. If `.gitignore` doesn't exist, create it with the vault path entry.
+Append the path. If `.gitignore` doesn't exist, create it with the vault path entry. This edit is
+in the task's worktree and is not part of the admin commit: verify's own commit (Step 7 of
+`e2e.md`) carries it.
 
 ### Suggest Next Steps
 
-```
-✓ .sparkle/e2e-config.md written.
-
-Next steps:
-  1. Capture pre-auth tokens for at least one persona (only needed for token
-     or token+fallback strategy). Typical workflow:
-       - Log in to the app manually
-       - Export localStorage + cookies to .auth/<persona>.json
-       (Specific tooling varies by app — see your team's runbook.)
-
-  2. Optionally run /sparkle:ignite ux to scaffold ux-patterns.md
-     (E2E's UX-conformance pass requires this file unless you pass
-     --skip-ux-check).
-
-  3. When you have a task with a journey doc, run:
-       /sparkle:verify <task-slug>
-```
-
----
-
-## Usage
+Print this, then go straight on to the walk:
 
 ```
-/sparkle:ignite e2e           # standard interactive setup
-/sparkle:ignite e2e --force   # overwrite an existing e2e-config.md without prompting
+✓ .sparkle/e2e-config.md written (on the chore/sparkle-admin PR).
+
+If the strategy is token or token+fallback, capture pre-auth tokens for at least one persona
+before the walk can log in. Typical workflow:
+  - Log in to the app manually
+  - Export localStorage + cookies to .auth/<persona>.json
+  (Specific tooling varies by app — see your team's runbook.)
 ```
+
+A walk that cannot authenticate says so in its own findings.
 
 ---
 
@@ -347,15 +368,17 @@ Next steps:
 
 | Situation                                          | Behavior                                                              |
 |----------------------------------------------------|-----------------------------------------------------------------------|
-| User cancels mid-interview                         | Write nothing; do not write a half-built `e2e-config.md`. The next run starts at Q1 |
+| User cancels mid-interview                         | Write nothing; do not write a half-built `e2e-config.md`. The walk does not run. The next run starts at Q1 |
+| Nobody can be asked                                | Write nothing, print the SETUP NEEDED block, stop (§ When nobody can be asked)       |
 | Vault path is not in `.gitignore`                  | Prompt to add; user can decline (warned but not blocked)              |
 | `product.md` is missing                       | Default persona prompt to `admin` + `user`; user can add more         |
 | User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:verify` phase gate will fail; record |
 |                                                    | (forward-compatible — works once Claude-in-Chrome adds support)       |
+| The admin PR cannot be opened                      | Leave the branch pushed, print its URL, carry on                      |
 
 ---
 
 ## Notes
 
-- This subcommand is **idempotent**: re-running with the same answers produces the same `e2e-config.md`. Use `--force` to skip the overwrite prompt in CI.
+- A run that completes the interview with the same answers produces the same `e2e-config.md`.
 - Persona roles are case-sensitive throughout Sparkle. Match what `product.md` declares.
