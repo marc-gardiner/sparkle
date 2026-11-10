@@ -59,7 +59,7 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | # | Phase | Why here | Waits on |
 |---:|---|---|---|
 | | **First: prove it, price it, make it honest** | | |
-| 1 | 15 — Prove it works (+ 17) | Every claim in the repo is design confidence until this run finishes, and about 15 items in 12 phases wait on it. The run is on Story Complete, from a fresh ignite on 19.30.0. | — |
+| 1 | 15 — Prove it works (+ 17) | Every claim in the repo is design confidence until this run finishes, and about 15 items in 12 phases wait on it. The run is on Story Complete, from a fresh ignite on 20.0.0. | — |
 | 2 | 105 — The cost of a run (+ 43's harness cap) | $7.39 and 18 minutes for a ten-line flag is the first number a new team sees. The Sonnet baseline, a clean benchmark config, a cost beside each kept step and the harness's spend cap need no real run. | Re-measure on 15 |
 | 3 | 69 — Ignite writes a project profile | Ignite is a new team's first impression. One short profile replaces four templates of copied docs. | Best after 15 |
 | 4 | 70 — The Iron Law on bug fixes | A bug fix through `/sparkle:build` gets a checked root cause. A Scout field marks a bug, so it does not wait on Phase 60. | — |
@@ -103,7 +103,7 @@ The audit can only inspect. Everything in this file is a hypothesis until Sparkl
 - [ ] Install into one real project and complete a full task lifecycle. Nothing has ever run it; every confidence in this repo is design confidence.
       **The project is Story Complete** (`marc-gardiner/story-complete`, Marc, 2026-11-09), not Chronium.
       The first ignite there (2026-11-09) was closed unmerged: its 15 findings were fixed in Sparkle
-      19.30.0, and the run starts again from a fresh ignite.
+      19.30.0, and the run starts again from a fresh ignite, on 20.0.0.
 - [ ] Capture telemetry from that run (`templates/claude_telemetry.py` already appends per-session token/turn/latency records) and use it as the baseline for Phase 11's cache measurement and Phase 27's roster audit.
 - [ ] Re-run this audit after the first real run. Prompts are per-model artifacts; each new model release is the trigger to run it again.
 - [ ] **Use the Story Complete gate (Phase 18a) on this run.** Moved from Phase 18, 2026-11-03.
@@ -1389,7 +1389,7 @@ Choose). The wave plan, its session procedure and kick-off prompts are in git hi
 (`git show 5410ede:ROADMAP.md`).
 
 **Sources.** `docs/quality-dimensions-coverage.md` (the 53 dimensions in nine families, re-rated
-against 19.30.0, with evidence per row; families 1-7 follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html)
+against 19.30.0 and its evidence re-checked against 20.0.0; families 1-7 follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html)
 loosely), `docs/quality-programme-design.md` (every decision, by §), and
 `docs/quality-engineering-strategy.md` (why the test-presence gate was removed).
 
