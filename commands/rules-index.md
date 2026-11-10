@@ -132,13 +132,11 @@ it needs from the index is the ordered list, which is a fact.
 
 Run this command:
 - After adding or modifying rule files
-- The command is automatically triggered by `/sparkle:spec` and `/sparkle:build` if rules have changed
+- Every command's preflight rebuilds the index when it is stale (`context/preflight.md`, the rules-index check), so you rarely need to run this yourself
 
 ## Auto-Reindex Check
 
-The following commands check if reindexing is needed:
-- `/sparkle:spec`
-- `/sparkle:build`
+Every command checks whether reindexing is needed, in its preflight (`context/preflight.md`): it skips the check only when `.sparkle/agent-rules/` holds no rule file.
 
 **Check logic:**
 ```

@@ -173,9 +173,10 @@ canonical terms. For this command:
 
 #### View Full Roadmap
 ```
-/sparkle:roadmap
 /sparkle:roadmap view
 ```
+
+A bare `/sparkle:roadmap` prints the usage summary and stops (Step 0.1).
 
 `view` aggregates the per-entity files at read time — there is no stored summary to keep in sync:
 
@@ -638,7 +639,7 @@ Description...
 
 | Operation | Command | Notes |
 |-----------|---------|-------|
-| View all | `/sparkle:roadmap` | Aggregates per-entity files at read time |
+| View all | `/sparkle:roadmap view` | Aggregates per-entity files at read time |
 | View version | `/sparkle:roadmap view v1.0.0` | Shows specific version |
 | Create feature | `/sparkle:roadmap feature create [name] [desc?]` | Derives `<feat-slug>`, runs Scout, creates in `next` |
 | Re-scout feature | `/sparkle:roadmap feature scout newsletter-distribution` | Re-splits the tasks that are not done; same gate and approval |
