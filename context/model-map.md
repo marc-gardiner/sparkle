@@ -2,7 +2,7 @@
 
 Scout (`context/scout.md` S3) sets each task's two fields from this page, using the numbers S2
 measured and the agent's estimate. The fields name what the agents that implement the task run
-at: the TDD agent, in `/sparkle:build` and on `/sparkle:task`'s no-spec path, which
+at: the TDD agent, in `/sparkle:build`, which
 read them with `scripts/task-model.sh`. A task with no graph entry runs at that agent's frontmatter,
 which is this page's starting row (`scripts/model-tier-lint.sh` L3b). Every other
 agent runs at its own frontmatter, whatever the task. This rule is a written design, reasoned and
@@ -57,7 +57,7 @@ count.
 ## The rescue
 
 An agent cannot change its own model, so the caller runs the rescue: the `/sparkle:build` session, or
-`/sparkle:task` on the no-spec path. It applies when the TDD agent escalates with the
+`/sparkle:build`. It applies when the TDD agent escalates with the
 trigger `hypotheses exhausted` or `root cause outside your scope`, and it runs at most once per
 fix loop.
 

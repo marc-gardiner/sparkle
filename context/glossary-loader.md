@@ -1,7 +1,7 @@
 # The glossary loader — the glossary excerpt, authored once
 
 Five commands hand their agents the project's canonical vocabulary before any writing starts:
-`/sparkle:task`, `/sparkle:spec`, `/sparkle:design`, `/sparkle:roadmap` and `/sparkle:build`.
+`/sparkle:spec`, `/sparkle:roadmap` and `/sparkle:build`.
 This file is the procedure. Each command's own file says only what differs for it: the
 **scope**, **who receives the block**, and **where to look for new terms** afterwards.
 

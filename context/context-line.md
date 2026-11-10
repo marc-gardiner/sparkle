@@ -33,7 +33,7 @@ git branch --show-current
 ```
 
 Append the task's step from the plan view — ` (build phase 2/3)` — only when:
-- the current branch matches `feature/*` or `task/*`, AND
+- the current branch matches `feature/*`, AND
 - the branch's task file names its feature in its frontmatter (`feature:`), and that
   feature's roadmap file lists the task. Read both from the branch tip
   (slug = branch name minus prefix).
@@ -62,7 +62,7 @@ step segment. Omit it rather than guessing — per Graceful Degradation below.
 - If discovery has already run this command (see `${CLAUDE_PLUGIN_ROOT}/context/discovery.md`): use its index size.
 - Otherwise, count from cached refs without fetching:
   ```bash
-  git branch -r --list "origin/feature/*" "origin/task/*" | wc -l
+  git branch -r --list "origin/feature/*" | wc -l
   ```
 - Render as `<N> in-flight by team`.
 

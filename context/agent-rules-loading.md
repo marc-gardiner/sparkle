@@ -29,7 +29,7 @@ the prompt (`context/cacheable-prompt-layout.md`: it changes with the files):
 | `build-tdd-agent`, build Step 3 | `build-steps/step3-tdd.md` § The Rules block | the `files` of the task's entry in Scout's graph (no code exists yet); none when there is no entry |
 | `build-tdd-agent`, every fix-loop re-entry (Steps 7, 8a, 8b) | the same section, named at each re-entry | every file the phase has changed so far |
 | `build-standards-agent`, build Step 8a and each re-run | `build-steps/step8a-standards-check.md` § The Rules block | the files the Lenses block is given |
-| both, on `/sparkle:task`'s no-spec path | `task-quality-steps.md` § Order and dispatch | as above: Scout's `files` first, then the diff's files |
+| both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch | as above: Scout's `files` first, then the diff's files |
 
 `hooks/dispatch-record.sh` re-hashes each pasted rule and logs `rules=<rule>:<hash>:ok|altered`,
 or `rules=none` for the empty block, on the dispatch's line, so which rules were in front of

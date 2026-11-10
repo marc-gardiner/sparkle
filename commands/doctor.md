@@ -74,10 +74,10 @@ Run every check; never stop at the first failure. Collect results, then render t
   git worktree list --porcelain
   ```
   ```bash
-  git branch --list "feature/*" "task/*" "chore/*"
+  git branch --list "feature/*" "chore/*"
   ```
 - A worktree whose branch no longer exists → YELLOW, fix: `git worktree remove <path> && git worktree prune`.
-- A `feature/*`/`task/*` branch fully merged into the metadata branch but still present with no worktree → YELLOW, fix: `git branch -d <branch>` (or `/sparkle:go cleanup` on v2 projects).
+- A `feature/*` branch fully merged into the metadata branch but still present with no worktree → YELLOW, fix: `git branch -d <branch>` (or `/sparkle:go cleanup` on v2 projects).
 - None found → GREEN.
 
 ### C6: metadata branch reflects merged sparkle PRs
