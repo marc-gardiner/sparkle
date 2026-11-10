@@ -164,14 +164,10 @@ t "phase-gates.md has no ignite sections"
   OUTPUT=$(tr -d '\r' < "$GATES" | grep -n 'Phase Gate: /sparkle:ignite')
   [ -z "$OUTPUT" ] && _ok || _no "a Phase Gate: /sparkle:ignite section is back: $OUTPUT"
 
-# CLAUDE.md, README.md and docs/ are rewritten by the docs pass. The seven files named below
-# are the ignite command's own (the ignite change removes the words there); take them off this
-# list once that change is merged, so the scan covers the whole plugin.
+# CLAUDE.md, README.md and docs/ are rewritten by the docs pass, so they stay excluded.
 t "no file names /sparkle:ignite e2e or /sparkle:ignite ux"
   OUTPUT=$(cd "$REPO_ROOT" && grep -rn -E 'ignite (e2e|ux)' \
     --exclude-dir=.git --exclude-dir=docs --exclude-dir=tests --exclude-dir=.untracked \
     --exclude-dir=.claude --exclude=CHANGELOG.md --exclude=ROADMAP.md --exclude=CLAUDE.md --exclude=README.md \
-    --exclude=ignite.md --exclude=ignite-flow.md --exclude=quality-topology.md \
-    --exclude=sparkle-config-template.md --exclude=command-table-check.sh --exclude=quality-topology-check.sh \
     . | cut -c1-200)
   [ -z "$OUTPUT" ] && _ok || _no "the old subcommand names are still in the plugin" "$OUTPUT"
