@@ -455,7 +455,7 @@ t "evidence: the files left out of the reading are named on a note line"
   keep_run 2,1 5,1
   run_qe --quality "$Q" "$T" -
   expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | 1 | 0.8 | pass"
-  grep -qF -- '- quality_note: diff-coverage — not in the coverage report, so not counted: src/c.py' "$T" \
+  grep -qF -- '  quality_note: diff-coverage — not in the coverage report, so not counted: src/c.py' "$T" \
     && _ok || _no "note line" "$(cat "$T")"
 
 t "evidence: Scout dropping the verifier skips it"

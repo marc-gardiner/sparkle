@@ -1349,13 +1349,13 @@ t "docs: a broken link in a changed README fails, counted"
   printf '# R\n\n[a](src/a.py) [b](src/b.py) [c](docs/c.md)\n' > "$E/README.md"
   run_e
   expect_exit 0
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 2 | 0 | fail'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 2 | 0 | fail'
 
 t "docs: a file the change renamed, which the untouched README names, fails"
   mk_erepo
   gce mv src/a.py src/b.py
   run_e
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
 
 t "docs: Scout dropping the standards step does not skip it -- nothing in it is the agent's"
   # The drop is approved (the task file's dropped: line, with no graph, as C6 reads it), so the
@@ -1364,13 +1364,13 @@ t "docs: Scout dropping the standards step does not skip it -- nothing in it is 
   STEPS='- standards: skipped — a one-line typo fix' FM='dropped: [standards: a one-line typo fix]' mk_erepo
   gce mv src/a.py src/b.py
   run_e
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
 
 t "docs: no doc in scope is skipped, with the script's reason"
   NODOCS=1 mk_erepo
   printf 'y\n' > "$E/src/b.py"
   run_e
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | skipped — no README, CONTRIBUTING or docs/ Markdown in the repo'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | skipped — no README, CONTRIBUTING or docs/ Markdown in the repo'
 
 t "docs: the line is one --render accepts, under the script's name"
   mk_erepo
@@ -1390,22 +1390,22 @@ t "docs: a script that dies without its line is not covered, with its last line"
   stub_da 'echo "doc-accuracy: needs bash 4 or later" >&2; exit 2'
   mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
   expect_exit 0
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 2): doc-accuracy: needs bash 4 or later'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 2): doc-accuracy: needs bash 4 or later'
 
 t "docs: an exit code that disagrees with the count is not covered"
   stub_da 'echo "docs: 0 unresolved reference(s) in 1 doc(s)"; exit 1'
   mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 1): docs: 0 unresolved reference(s) in 1 doc(s)'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 1): docs: 0 unresolved reference(s) in 1 doc(s)'
 
 t "docs: its not-covered line is copied as it is"
   stub_da 'echo "docs: not covered — could not read README.md"; exit 2'
   mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — could not read README.md'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — could not read README.md'
 
 t "docs: a skipped line with a failing exit code is not a skip"
   stub_da 'echo "docs: skipped — nothing"; exit 1'
   mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 1): docs: skipped — nothing'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 1): docs: skipped — nothing'
 
 t "docs control: the stub tree reads a real-shaped clean count as a pass"
   stub_da 'echo "docs: 0 unresolved reference(s) in 1 doc(s)"; exit 0'
@@ -1415,4 +1415,4 @@ t "docs control: the stub tree reads a real-shaped clean count as a pass"
 t "docs: a count with exit 2 is not covered -- exit 2 is the script's can-not-run code"
   stub_da 'echo "docs: 0 unresolved reference(s) in 1 doc(s)"; exit 2'
   mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
-  expect_da '  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 2): docs: 0 unresolved reference(s) in 1 doc(s)'
+  expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 2): docs: 0 unresolved reference(s) in 1 doc(s)'
