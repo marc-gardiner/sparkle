@@ -1,6 +1,6 @@
 # Quality Engineering Strategy
 
-**Status**: Decided 2026-08-08 (Marc); this text brought up to date 2026-11-10, checked against Sparkle 19.30.0. The decision stands. What changed is that the "what still runs" list and the open gap below now match the code, because the quality programme (`ROADMAP.md` Phase 87) built most of what this strategy said it needed.
+**Status**: Decided 2026-08-08 (Marc); this text brought up to date 2026-11-10, checked against Sparkle 20.0.0. The decision stands. What changed is that the "what still runs" list and the open gap below now match the code, because the quality programme (`ROADMAP.md` Phase 87) built most of what this strategy said it needed.
 **The decision**: Sparkle carries a TDD mandate, and a human who is actually looking, instead of a script that classifies files and blocks a commit over test presence. *"We will not be helping it differentiate file types, we will trust it, and we will watch it to sustain that trust."*
 **Where the details live**: which testing techniques are in, and who owns each, is [`docs/quality-programme-design.md`](quality-programme-design.md) § 13. How each reading is recorded and judged is the rest of that record. The history of the removed check is in `ROADMAP.md` § Dropped ("The test-presence check and its dependents").
 **Related**: [`docs/guiding-principles.md`](guiding-principles.md) Lens 2, principle 7 (human-in-the-loop cadence), is the standing principle this strategy is an instance of.
@@ -18,7 +18,7 @@ Nothing here classifies files. Each item runs, reads or attacks the actual work.
 | What | Where | What it proves |
 |---|---|---|
 | **TDD mandate** | `agents/build-tdd-agent.md` | A failing test came before the code (RED, then GREEN). |
-| **Integration run** | `agents/build-verifier-agent.md`, Step 7 | The suite, build and lint pass. |
+| **Integration run** | `agents/build-verifier-agent.md`, Step 7 | The affected tests, build and lint pass each phase. The full suite runs once, at `/sparkle:verify` (in build's last phase when the task drops verify). |
 | **Standards check** | `agents/build-standards-agent.md`, Step 8a | The diff meets the project's rules and the lenses the project chose. |
 | **Adversarial check** | `agents/build-adversarial-verifier-agent.md`, Step 8b, `scripts/adversarial-guard.sh` | The tests catch something. It mutates the diff and writes edge-case tests that must fail on a broken copy; a real defect blocks, a survived mutant goes to the Trust Ledger. |
 | **Commit guard** | `scripts/commit-guard.sh` | C1 the tree is clean, C3 every file a worker reported is in the commit, C5 no session link in the message, C6 each quality step's agent ran, C7 the standards agent was sent every lens, C8 its report agrees with itself, C9 it was sent every selected agent rule. It proves the steps ran, not that the tests are good. There is deliberately no C2. |
