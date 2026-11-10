@@ -27,8 +27,8 @@ ct-never-fires	scripts/adversarial-techniques.sh	if [ -n "$CONTRACT" ]; then	if 
 ct-always-fires	scripts/adversarial-techniques.sh	if [ -n "$CONTRACT" ]; then	if true; then	tests/scripts/adversarial-techniques
 ct-task-file-optional	scripts/adversarial-techniques.sh	[ $# -eq 3 ] ||	[ $# -ge 2 ] ||	tests/scripts/adversarial-techniques
 ct-missing-task-accepted	scripts/adversarial-techniques.sh	[ -f "$TASK" ] || die "task file not found: $TASK"	:	tests/scripts/adversarial-techniques
-ct-ledger-read	scripts/adversarial-techniques.sh	  low ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }	<EMPTY>	tests/scripts/adversarial-techniques
-ct-quality-steps-read	scripts/adversarial-techniques.sh	low ~ /^## (trust ledger|quality steps|guard & recovery log)/	low ~ /^## (trust ledger|guard & recovery log)/	tests/scripts/adversarial-techniques
+ct-ledger-read	scripts/adversarial-techniques.sh	  low ~ /^## (trust ledger|guard & recovery log)/ { exit }	<EMPTY>	tests/scripts/adversarial-techniques
+ct-guard-log-read	scripts/adversarial-techniques.sh	low ~ /^## (trust ledger|guard & recovery log)/	low ~ /^## (trust ledger)/	tests/scripts/adversarial-techniques
 ct-api-yes-dropped	scripts/adversarial-techniques.sh	    YES = B flag E	    YES = "^$"	tests/scripts/adversarial-techniques
 ct-api-no-fires	scripts/lib/api-patterns.sh	api[* ]*:[* ]*yes'	api'	tests/scripts/adversarial-techniques
 ct-graphql-yes-dropped	scripts/lib/api-patterns.sh	(rest|graphql) api[* ]*	(rest) api[* ]*	tests/scripts/adversarial-techniques
@@ -51,7 +51,7 @@ ct-order-swapped	scripts/adversarial-techniques.sh	  TECH="$TECH, contract"	  TE
 guard-contract-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract characterization"	TECHNIQUES="edge-case fault-injection characterization"	tests/scripts/adversarial-guard
 ch-never-fires	scripts/adversarial-techniques.sh	if [ -n "$CHAR_HIT" ]; then	if false; then	tests/scripts/adversarial-techniques
 ch-always-fires	scripts/adversarial-techniques.sh	if [ -n "$CHAR_HIT" ]; then	if true; then	tests/scripts/adversarial-techniques
-ch-ledger-read	scripts/adversarial-techniques.sh	  tolower(line) ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }	<EMPTY>	tests/scripts/adversarial-techniques
+ch-ledger-read	scripts/adversarial-techniques.sh	  tolower(line) ~ /^## (trust ledger|guard & recovery log)/ { exit }	<EMPTY>	tests/scripts/adversarial-techniques
 ch-ledger-case-sensitive	scripts/adversarial-techniques.sh	  tolower(line) ~ /^## (trust ledger	  line ~ /^## (trust ledger	tests/scripts/adversarial-techniques
 ch-bold-only	scripts/adversarial-techniques.sh	match(line, /^(\*\*Work Item Type\*\*|Work Item Type):/)	match(line, /^\*\*Work Item Type\*\*:/)	tests/scripts/adversarial-techniques
 ch-plain-only	scripts/adversarial-techniques.sh	match(line, /^(\*\*Work Item Type\*\*|Work Item Type):/)	match(line, /^Work Item Type:/)	tests/scripts/adversarial-techniques

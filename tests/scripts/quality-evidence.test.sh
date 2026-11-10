@@ -2,8 +2,8 @@
 # Tests for scripts/quality-evidence.sh, the evidence lines a phase records per quality
 # dimension (ROADMAP.md Phase 87, Wave 2 item 4; docs/quality-programme-design.md § 14).
 #
-# The script writes one line per dimension into a phase's Trust Ledger block (or a no-spec
-# task's ## Quality Steps block): dimension | mode | checker | measured | threshold | result.
+# The script writes one line per dimension into a phase's Trust Ledger block (or, for a task that
+# drops spec, the one block whose phase is `-`): dimension | mode | checker | measured | threshold | result.
 # Every measured value is read through a fixed table, from a field the block already holds or,
 # for a lens, from the standards report the hook kept (§ 41; every dispatch these cases log
 # keeps one, and tests/scripts/quality-evidence-report.test.sh tests that reading on its own);
@@ -96,10 +96,14 @@ norm() {
           s#design/(task|nospec)-[0-9]+-export#design/<slug>-export#g'
 }
 
-# mk_nospec <lines> -- a no-spec task file with a ## Quality Steps block. Sets T.
+# mk_nospec <lines> -- the task file of a task that drops spec: no Implementation Roadmap, and one
+# Trust Ledger block, `- phase: -`, holding <lines> (each `- <step>: ...`, written as a field) and the
+# gate it ends with. Sets T.
 mk_nospec() {
   T="$TEST_TMP/nospec-$RANDOM$RANDOM.md"
-  printf -- '---\nslug: t\n---\n# Task: t\n\n## Quality Steps\n\n%s\n\n## Notes\n\nafter\n' "$1" > "$T"
+  { printf -- '---\nslug: t\n---\n# Task: t\n\n## Trust Ledger\n\n```yaml\n- phase: -\n'
+    printf '%s\n' "$1" | sed 's/^- /  /'
+    printf '  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Guard & Recovery Log\n\nafter\n'; } > "$T"
   [ "${NODELIVER:-0}" = 1 ] || deliver "$T" "$(lens_field_except)"
 }
 
@@ -198,7 +202,7 @@ t "usage: a phase that is not a number exits 2"
   mk_task "$(blk 1)"
   run_qe "$T" one
   expect_exit 2
-  expect_out "phase number or --no-spec"
+  expect_out "phase number or -"
 
 t "usage: a missing task file exits 2"
   run_qe "$TEST_TMP/no-such-task.md" 1
@@ -678,42 +682,74 @@ t "block: the template's example block (phase: [N]) is not a phase"
   expect_out "no Trust Ledger block for phase 1"
 
 # ---------------------------------------------------------------------------
-# The no-spec path: ## Quality Steps
+# A task that drops spec: its one Trust Ledger block, `phase: -`
 # ---------------------------------------------------------------------------
 
-t "no-spec: the same lines go at the end of ## Quality Steps"
+t "spec dropped: the same lines go in the 'phase: -' block, above its phase_gate"
   mk_nospec '- tests-first: ran
 - verifier: PASS {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
 - standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
 - adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged) {guard: pass}'
-  run_qe "$T" --no-spec
+  run_qe "$T" -
   expect_exit 0
+  expect_out "the task's Trust Ledger block (phase: -)"
   OUTPUT=$(norm < "$T")
   expect_out "{guard: pass}
-- quality:   # dimension | mode | checker | measured | threshold | result
-  - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass"
-  expect_out "  - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending
-- quality_off_by_default: 36
+  quality:   # dimension | mode | checker | measured | threshold | result
+    - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass"
+  expect_out "    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending
+  quality_off_by_default: 36
+  phase_gate: {verdict: n/a — spec dropped}"
 
-## Notes"
-
-t "no-spec: a step Scout dropped skips the dimensions it would have measured"
+t "spec dropped: a step Scout dropped skips the dimensions it would have measured"
   mk_nospec '- tests-first: ran
 - verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
 - standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
 - adversarial: skipped — a rename, nothing to mutate'
   # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: t$/slug: t\ndropped: [adversarial: a rename, nothing to mutate]/' "$T"
-  run_qe "$T" --no-spec
+  run_qe "$T" -
   expect_exit 0
   OUTPUT=$(norm < "$T")
   expect_out "  - test-effectiveness | enforce | scripts/adversarial-guard.sh | - | yes | skipped — adversarial dropped: a rename, nothing to mutate"
 
-t "no-spec: a task file with no ## Quality Steps fails"
+t "spec dropped: a task file with no 'phase: -' block fails"
   T="$TEST_TMP/bare-$RANDOM.md"; printf '# Task\n\n## Notes\n' > "$T"
-  run_qe "$T" --no-spec
+  run_qe "$T" -
   expect_exit 1
-  expect_out "no ## Quality Steps"
+  expect_out "no Trust Ledger block with phase: -"
+
+t "spec dropped: a ## Quality Steps section is not a place for the lines any more"
+  T="$TEST_TMP/oldsec-$RANDOM.md"
+  printf -- '---\nslug: t\n---\n# Task: t\n\n## Quality Steps\n\n- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n\n## Notes\n' > "$T"
+  run_qe "$T" -
+  expect_exit 1
+  expect_out "no Trust Ledger block with phase: -"
+  before=$(cat "$T")
+  [ "$(cat "$T")" = "$before" ] && _ok || _no "the file changed"
+
+t "spec dropped: a phase's block does not stand in for the task's"
+  reset_fields; mk_task "$(blk 1)"
+  run_qe "$T" -
+  expect_exit 1
+  expect_out "no Trust Ledger block with phase: -"
+
+t "usage: --no-spec is gone: a call with it is a usage error and writes nothing"
+  mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
+  before=$(cat "$T")
+  run_qe "$T" --no-spec
+  expect_exit 2
+  expect_out "unknown flag '--no-spec'"
+  [ "$(cat "$T")" = "$before" ] && _ok || _no "the file changed"
+
+t "usage: - with a --guard-exit and no task file first is refused"
+  run_qe --guard-exit 0 -
+  expect_exit 2
+
+t "usage: --web-vitals takes no phase, '-' included"
+  mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
+  run_qe --web-vitals "$T" -
+  expect_exit 2
 
 # ---------------------------------------------------------------------------
 # --guard-exit: process-integrity, filled at Step 12
@@ -763,15 +799,15 @@ t "guard: process-integrity off — nothing to fill, exit 0"
   expect_exit 0
   expect_out "nothing to fill"
 
-t "guard: the no-spec block is filled the same way"
+t "guard: the 'phase: -' block is filled the same way"
   mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
 - standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
 - adversarial: CLEAN {guard: pass}'
-  run_qe "$T" --no-spec
-  run_qe --guard-exit 0 "$T" --no-spec
+  run_qe "$T" -
+  run_qe --guard-exit 0 "$T" -
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "  - process-integrity | enforce | scripts/commit-guard.sh | yes | yes | pass"
+  expect_out "    - process-integrity | enforce | scripts/commit-guard.sh | yes | yes | pass"
 
 # ---------------------------------------------------------------------------
 # --render: the trust package's Quality bullet and Not covered lines
@@ -877,16 +913,23 @@ t "render: a task whose every dimension is off or n/a gets the not-covered block
   expect_exit 0
   expect_out "- No quality dimension was checked for this task: every dimension listed is off or n/a in quality.md."
 
-t "render: the no-spec block renders with no phase numbers"
+t "render: the 'phase: -' block renders with no phase numbers"
   mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
 - standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
 - adversarial: CLEAN {guard: pass}'
-  run_qe "$T" --no-spec; run_qe --guard-exit 0 "$T" --no-spec
+  run_qe "$T" -; run_qe --guard-exit 0 "$T" -
   run_qe --render "$T"
   expect_exit 0
-  expect_out "- **Quality** — 17 dimension(s), no-spec task"
+  expect_out "- **Quality** — 17 dimension(s), a task that drops spec"
   expect_out '  - `code-security` (enforce) — context/lenses/code-security.md — 0 vs 0: pass'
   expect_no_out "every phase"
+
+t "render: a ## Quality Steps section is not read: its lines are no evidence"
+  T="$TEST_TMP/oldrender-$RANDOM.md"
+  printf -- '# Task\n\n## Quality Steps\n\n- quality:   # dimension | mode | checker | measured | threshold | result\n  - code-security | enforce | context/lenses/code-security.md | 0 | 0 | pass\n- quality_off_by_default: 36\n' > "$T"
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "no evidence lines in this task file"
 
 t "render: the template's example lines are not read"
   run_qe --render "$TEMPLATE"
@@ -1013,11 +1056,11 @@ t "delivery: a lens's fail stands even when it was not delivered -- only pass ne
   OUTPUT=$(norm < "$T")
   expect_out "    - resource-use | enforce | context/lenses/resource-use.md | 2 | 0 | fail"
 
-t "delivery: the no-spec path judges its lenses the same way, and --render accepts the line"
+t "delivery: a task that drops spec judges its lenses the same way, and --render accepts the line"
   reset_fields
   NODELIVER=1 mk_nospec "- standards: no Blockers $LSTD"
   deliver "$T" "$(lens_field_except operability),operability:$(printf 'edited\n' | lens_canon | _lens_sha256):altered"
-  run_qe "$T" --no-spec
+  run_qe "$T" -
   expect_exit 0
   OUTPUT=$(norm < "$T")
   expect_out "  - operability | enforce | context/lenses/operability.md | - | 0 | not covered — lens not delivered to the agent"
@@ -1171,8 +1214,8 @@ t "BUG-159 control: a dimension in every phase is still grouped as every phase"
 
 BH_STEPS_V='- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
 
-# mk_qe_task <standards line> [<frontmatter line>] [<verifier line>] -- a git repo holding a
-# no-spec task file at .sparkle/tasks/demo.md. Sets QT.
+# mk_qe_task <standards line> [<frontmatter line>] [<verifier line>] -- a git repo holding the
+# task file of a task that drops spec (its `phase: -` block) at .sparkle/tasks/demo.md. Sets QT.
 mk_qe_task() {
   local r
   r=$(mk_repo qe)
@@ -1180,20 +1223,21 @@ mk_qe_task() {
   QT="$r/.sparkle/tasks/demo.md"
   { printf -- '---\nslug: demo\n'
     [ -z "${2:-}" ] || printf '%s\n' "$2"
-    printf -- '---\n# Task: demo\n\n## Quality Steps\n\n- tests-first: ran\n%s\n%s\n- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nx\n' "${3:-$BH_STEPS_V}" "$1"
+    printf -- '---\n# Task: demo\n\n## Trust Ledger\n\n```yaml\n- phase: -\n  tests-first: ran\n%s\n%s\n  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nx\n' \
+      "$(printf '%s' "${3:-$BH_STEPS_V}" | sed 's/^- /  /')" "$(printf '%s' "$1" | sed 's/^- /  /')"
   } > "$QT"
 }
 
 # run_qe_task -- runs the script on QT from its repo; OUTPUT is the code-security line, or the
 # script's own output when it did not write.
 run_qe_task() {
-  run_cmd bash -c "cd '$(dirname "$QT")' && bash '$QE' '$QT' --no-spec"
+  run_cmd bash -c "cd '$(dirname "$QT")' && bash '$QE' '$QT' -"
   if [ "$STATUS" -eq 0 ]; then OUTPUT=$(grep -E '(code-security|functional-correctness) \|' "$QT"); fi
 }
 
 # mk_qe_graph <dropped> -- QT's repo gets a metadata branch (origin/HEAD's, named in its own
 # sparkle-config.md) holding Scout's graph for feature feat-x, whose entry for demo has
-# `dropped: <dropped>`; QT names the feature. The task file is left uncommitted on task/demo.
+# `dropped: <dropped>`; QT names the feature. The task file is left uncommitted on feature/demo.
 mk_qe_graph() {
   local r base
   r=$(cd "$(dirname "$QT")/../.." && pwd)
@@ -1204,7 +1248,7 @@ mk_qe_graph() {
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    dropped: %s\n---\n\n# Feature\n' "$1" > "$r/.sparkle/roadmap/feat-x.md"
   git -C "$r" add -A && git -C "$r" commit -qm "config and graph"
   set_origin_head "$r" "$base"
-  git -C "$r" checkout -qb task/demo
+  git -C "$r" checkout -qb feature/demo
   sed 's/^slug: demo$/slug: demo\nfeature: feat-x/' "$TEST_TMP/qt-hold.md" > "$QT"
 }
 
@@ -1259,13 +1303,13 @@ t "BUG-270: a graph that keeps standards wins over the task file's own dropped: 
 # ---------------------------------------------------------------------------
 # The lens's value on the standards report is not the reading. Each case is a fresh repo E,
 # outside TEST_TMP's own repo, whose base commit holds src/a.py and a README that links to it;
-# the task is a no-spec task in E/.sparkle/tasks/, and E has no dispatch log at all: the reading
+# the task is a task that drops spec, in E/.sparkle/tasks/, and E has no dispatch log at all: the reading
 # needs no lens delivery and no report. tests/scripts/doc-accuracy.test.sh tests the script.
 
 gce() { git -C "$E" -c user.name=t -c user.email=t@example.com "$@"; }
 # mk_erepo -- a fresh E. Sets E and T.
 #   NODOCS=1      E has no README
-#   STEPS=<text>  the no-spec task's standards line (default a clean one)
+#   STEPS=<text>  the task's standards line (default a clean one)
 #   FM=<line>     one more frontmatter line for the task (a `dropped:` list, say)
 mk_erepo() {
   E=$(mktemp -d "$TEST_TMP/e.XXXXXX")
@@ -1276,14 +1320,14 @@ mk_erepo() {
   gce add -A && gce commit -qm base
   T="$E/.sparkle/tasks/e.md"
   { printf -- '---\nslug: e\n'; [ -z "${FM:-}" ] || printf '%s\n' "$FM"
-    printf -- '---\n# Task: e\n\n## Quality Steps\n\n'; } > "$T"
-  printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
-  printf -- '%s\n' "${STEPS:-- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}}" >> "$T"
-  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+    printf -- '---\n# Task: e\n\n## Trust Ledger\n\n```yaml\n- phase: -\n'; } > "$T"
+  printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
+  printf -- '%s\n' "${STEPS:-- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}}" | sed 's/^- /  /' >> "$T"
+  printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
 }
 # run_e [<quality-evidence.sh>] -- write E's evidence lines; DAL is the documentation-accuracy line.
 run_e() {
-  OUTPUT=$(cd "$E" && bash "${1:-$QE}" "$T" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$E" && bash "${1:-$QE}" "$T" - 2>&1); STATUS=$?
   DAL=$(grep 'documentation-accuracy |' "$T" | tr -d '\r')
 }
 expect_da() {
@@ -1291,7 +1335,7 @@ expect_da() {
 got:  $DAL
 $OUTPUT"
 }
-DA_PASS='  - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 0 | 0 | pass'
+DA_PASS='    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 0 | 0 | pass'
 
 t "docs: a changed README whose links resolve passes, named for doc-accuracy.sh, with no lens delivery on record"
   mk_erepo

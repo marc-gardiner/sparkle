@@ -2,7 +2,7 @@
 flag-ignored	scripts/api-surface.sh	low ~ (B re E) {	low ~ "^never$" {	tests/scripts/api-surface
 schema-ignored	scripts/api-surface.sh	awk -v re="$API_SCHEMA_ERE" '$0 ~ re { found = 1 }	awk -v re="$API_SCHEMA_ERE" 'false { found = 1 }	tests/scripts/api-surface
 unreadable-says-no	scripts/api-surface.sh	    hits+=("  $TASK  uncertain  task file not found or unreadable, so the declared surface is unknown")	    :	tests/scripts/api-surface
-ledger-read	scripts/api-surface.sh	  low ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }	  0 { exit }	tests/scripts/api-surface
+ledger-read	scripts/api-surface.sh	  low ~ /^## (trust ledger|guard & recovery log)/ { exit }	  0 { exit }	tests/scripts/api-surface
 flag-says-no-too	scripts/lib/api-patterns.sh	API_FLAG_ERE='(rest|graphql) api[* ]*:[* ]*yes'	API_FLAG_ERE='(rest|graphql) api[* ]*:[* ]*(yes|no)'	tests/scripts/api-surface
 bare-api-fires	scripts/lib/api-patterns.sh	API_FLAG_ERE='(rest|graphql) api[* ]*:[* ]*yes'	API_FLAG_ERE='api'	tests/scripts/api-surface
 adversarial-unshared	scripts/adversarial-techniques.sh	. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/api-patterns.sh"	:	tests/scripts/adversarial-techniques

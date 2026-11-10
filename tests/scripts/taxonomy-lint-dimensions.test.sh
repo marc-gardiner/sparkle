@@ -225,7 +225,7 @@ t "T-005 dims: a Dimension line outside an AC block does not count as a criterio
   expect_exit 1
   expect_out "no criterion for accessibility"
 
-t "T-005 dims: a file with no ## Specification (a no-spec task) is not asked for criteria"
+t "T-005 dims: a file with no ## Specification (a task that drops spec) is not asked for criteria"
   mk_quality "$RAISE_A11Y"
   mk_task "q-nospec.md" $'---\nslug: quick-fix\n---\n## Task Description\n\nA small fix.\n'
   run_lint --quality "$QF" "$TASK_PATH"

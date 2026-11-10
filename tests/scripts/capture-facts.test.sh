@@ -93,6 +93,19 @@ t "ledger: adversarial tests kept and rule violations fixed are summed"
   expect_out "Adversarial tests kept: 2"
   expect_out "Rule violations fixed in-loop: 2"
 
+t "ledger: a task that drops spec writes one 'phase: -' block, counted as one unit built"
+  ledger_task l4 '- phase: -
+  verifier: {tests: 5/5, build: n/a, lint: pass}
+  standards: {rule_violations_fixed: 1}
+  adversarial:
+    mutation: "3/4 killed on phase diff"
+    adversarial_tests_kept: 1
+  phase_gate: {verdict: n/a — spec dropped}'
+  run_cf --root "$TEST_TMP" demo "$TASK"
+  expect_out "Phases built: 1; gates approved: 0/1"
+  expect_out "Verifier: 5/5 tests passing"
+  expect_out "Mutation: 3/4 killed; 1 survivor(s)"
+
 t "ledger: no mutation line anywhere says none recorded, not 0"
   ledger_task l3 '- phase: 1
   verifier: {tests: 1/1, build: pass}

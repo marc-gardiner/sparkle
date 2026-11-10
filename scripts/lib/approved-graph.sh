@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Reads a task's fields from Scout's approved graph. Sourced, not run.
-# Shared by scripts/commit-guard.sh (C6: which quality steps a no-spec task owes),
+# Shared by scripts/commit-guard.sh (C6: which quality steps a task that drops spec owes, and whether it drops spec at all),
 # scripts/step-dropped.sh (which /sparkle:close and /sparkle:verify ask whether `verify`
 # was dropped) and scripts/task-model.sh (the model and effort a task's agents run at), so
 # they cannot disagree about where the graph is.
@@ -81,7 +81,7 @@ ag_graph_field() {
 #   1. the metadata branch, named by `metadata_branch:` in origin/HEAD's sparkle-config.md
 #   2. the chore/sparkle-admin tip, where a graph waits until its admin PR merges
 # The remote-tracking ref is tried first because it is the fresher one.
-# Never in the checked commit's own tree: a task branch does not write the graph (it goes
+# Never in the checked commit's own tree: a feature branch does not write the graph (it goes
 # through the admin PR, context/scout.md), so a copy there is one the commit under check
 # wrote itself. Read first, it let one phase commit rewrite its own entry to drop `build`
 # (C6 then demanded no worker) or `verify` (bug hunt 2026-11-06, BUG-104). Nor under a name
@@ -128,7 +128,7 @@ _ag_field_at() {
 #   1. the task's entry in Scout's graph (ag_approved_field), when the task file names a feature.
 #      A human approved that graph, so it wins over the task file.
 #   2. only when no graph has the entry anywhere: the `dropped:` line in the task file's
-#      frontmatter, which /sparkle:task copied from the graph entry. The model wrote that copy,
+#      frontmatter, which /sparkle:build copied from the graph entry. The model wrote that copy,
 #      so it is the fallback and never the first choice.
 #   3. neither: nothing was dropped.
 # When the task names a feature but the metadata branch cannot be named (ag_approved_field exit

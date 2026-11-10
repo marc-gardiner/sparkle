@@ -13,7 +13,8 @@
 # Where readings come from (§ 22 D1). Every task file on <ref> (the metadata branch), under
 # .sparkle/tasks/, ordered by the last commit on <ref> that touched it (commit order, read with
 # --topo-order, never commit dates); files touched by the same commit are ordered by path.
-# Inside a task, its ## Quality Steps block comes first, then its phases in number order.
+# Inside a task, its `phase: -` Trust Ledger block (a task that drops spec) comes first, then its
+# phases in number order.
 # --task lays a working copy over the branch's copy of the same slug, as the newest task.
 # Every task's evidence lines are first checked by `scripts/quality-evidence.sh --render`
 # (QE1-QE5); one bad line fails the profile.
@@ -74,7 +75,7 @@
 #   dimension  <family> <id> <mode> <state> <distance> <measured> <threshold> <flags> <from> <note>
 #              state: met | below | hollow | not-applied; flags: comma list of advise,
 #              human-attested, overridden:<registry default>, threshold-was:<line's threshold>
-#              (or -); from: <slug>:phase-<n> | <slug>:no-spec | readings:<date>:<run> | -
+#              (or -); from: <slug>:phase-<n> | <slug>:task | readings:<date>:<run> | -
 #   na         <family> <id> <reason>
 #   gap        <family> <id> <mode> <state> <cost> <findings> <distance>
 #              one per chosen dimension that is below or hollow (advise too; not-applied is not
@@ -266,7 +267,7 @@ for ((t = 0; t < nt; t++)); do
     ANY_LINE=1
     case "$res" in
       pass|fail)
-        if [ "$ph" = - ]; then key=-1 from="$s:no-spec"; else key="$ph" from="$s:phase-$ph"; fi
+        if [ "$ph" = - ]; then key=-1 from="$s:task"; else key="$ph" from="$s:phase-$ph"; fi
         if [ -z "${TKEY[$t:$id]+x}" ] || [ "$key" -ge "${TKEY[$t:$id]}" ]; then
           TKEY[$t:$id]="$key"; TREAL[$t:$id]="$m"$'\x1f'"$thr"$'\x1f'"$res"$'\x1f'"$from"
         fi ;;
@@ -472,7 +473,7 @@ fi
 # --- the text table: the same rows, in words ------------------------------------------------
 cell() { local v="${1//|/\\|}"; printf '%s' "${v:--}"; }
 words() { case "$1" in none-chosen) printf 'none chosen' ;; advise-only) printf 'advise only' ;; not-applied) printf 'not applied' ;; *) printf '%s' "$1" ;; esac; }
-from_words() { case "$1" in -) printf -- '-' ;; readings:*) local r="${1#readings:}"; printf '%s run %s' "${r%%:*}" "${r#*:}" ;; *:no-spec) printf '%s no-spec' "${1%:no-spec}" ;; *) printf '%s phase %s' "${1%:phase-*}" "${1##*:phase-}" ;; esac; }
+from_words() { case "$1" in -) printf -- '-' ;; readings:*) local r="${1#readings:}"; printf '%s run %s' "${r%%:*}" "${r#*:}" ;; *:task) printf '%s task' "${1%:task}" ;; *) printf '%s phase %s' "${1%:phase-*}" "${1##*:phase-}" ;; esac; }
 
 src="$nbranch task file(s) on $REF"
 [ -z "$TASKF" ] || src+=", and the working copy of $TASKF"

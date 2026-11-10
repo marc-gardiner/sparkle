@@ -378,15 +378,15 @@ t "kept: a run kept before the last commit is not this phase's"
 # The evidence line (scripts/quality-evidence.sh)
 # ---------------------------------------------------------------------------
 
-# mk_qtask [<verifier line>] -- a no-spec task file in R; sets T.
+# mk_qtask [<verifier line>] -- a task that drops spec file in R; sets T.
 mk_qtask() {
   mkdir -p "$R/.sparkle/tasks"
   T="$R/.sparkle/tasks/g.md"
-  printf -- '---\nslug: g\n---\n# Task: g\n\n## Quality Steps\n\n' > "$T"
-  local ver='- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
+  printf -- '---\nslug: g\n---\n# Task: g\n\n## Trust Ledger\n\n```yaml\n- phase: -\n' > "$T"
+  local ver='  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
   printf -- '%s\n' "${1:-$ver}" >> "$T"
-  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
-  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+  printf -- '  standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
+  printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
 }
 # mk_q <mode> [<threshold>] -- a quality.md naming diff-coverage; sets Q.
 mk_q() {
@@ -413,69 +413,69 @@ $OUTPUT"
 t "evidence: a kept reading below the 0.8 default fails, named for diff-coverage.sh"
   mk_crepo; change_a; mk_qtask; mk_q enforce
   keep_run 2,1 5,0
-  run_qe --quality "$Q" "$T" --no-spec
+  run_qe --quality "$Q" "$T" -
   expect_exit 0
-  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | 0.5 | 0.8 | fail"
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | 0.5 | 0.8 | fail"
 
 t "evidence: a kept reading at or above the threshold passes"
   mk_crepo; change_a; mk_qtask; mk_q enforce
   keep_run 2,1 5,1
-  run_qe --quality "$Q" "$T" --no-spec
-  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | 1 | 0.8 | pass"
+  run_qe --quality "$Q" "$T" -
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | 1 | 0.8 | pass"
 
 t "evidence: quality.md's threshold is the one compared, and advise is kept as the mode"
   mk_crepo; change_a; mk_qtask; mk_q advise 0.5
   keep_run 2,1 5,0
-  run_qe --quality "$Q" "$T" --no-spec
-  expect_dcl "  - diff-coverage | advise | scripts/diff-coverage.sh | 0.5 | 0.5 | pass"
+  run_qe --quality "$Q" "$T" -
+  expect_dcl "    - diff-coverage | advise | scripts/diff-coverage.sh | 0.5 | 0.5 | pass"
 
 t "evidence: a reading just below the threshold fails"
   mk_crepo; mk_qtask; mk_q enforce 0.67
   printf 'def a():\n    return 10\n\ndef b():\n    return 20\n# changed\n' > "$R/src/a.py"
   keep_run 2,1 5,1 6,0
-  run_qe --quality "$Q" "$T" --no-spec
-  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | 0.6666 | 0.67 | fail"
+  run_qe --quality "$Q" "$T" -
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | 0.6666 | 0.67 | fail"
 
 t "evidence: no coverage run kept is not covered, never a pass"
   mk_crepo; change_a; mk_qtask; mk_q enforce
-  run_qe --quality "$Q" "$T" --no-spec
+  run_qe --quality "$Q" "$T" -
   expect_exit 0
-  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/technology.md § Coverage)"
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/technology.md § Coverage)"
 
 t "evidence: a skipped reading is skipped"
   mk_crepo; mk_qtask; mk_q enforce
   printf '# Readme\nmore\n' > "$R/README.md"
   keep_run 2,1
-  run_qe --quality "$Q" "$T" --no-spec
-  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | skipped — no executable line changed"
+  run_qe --quality "$Q" "$T" -
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | skipped — no executable line changed"
 
 t "evidence: the files left out of the reading are named on a note line"
   mk_crepo; change_a; mk_qtask; mk_q enforce
   printf 'z = 1\n' > "$R/src/c.py"
   keep_run 2,1 5,1
-  run_qe --quality "$Q" "$T" --no-spec
-  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | 1 | 0.8 | pass"
+  run_qe --quality "$Q" "$T" -
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | 1 | 0.8 | pass"
   grep -qF -- '- quality_note: diff-coverage — not in the coverage report, so not counted: src/c.py' "$T" \
     && _ok || _no "note line" "$(cat "$T")"
 
 t "evidence: Scout dropping the verifier skips it"
-  mk_crepo; change_a; mk_qtask '- verifier: skipped — docs only'; mk_q enforce
+  mk_crepo; change_a; mk_qtask '  verifier: skipped — docs only'; mk_q enforce
   # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: g$/slug: g\ndropped: [verifier: docs only]/' "$T"
   keep_run 2,1 5,1
-  run_qe --quality "$Q" "$T" --no-spec
-  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | skipped — verifier dropped: docs only"
+  run_qe --quality "$Q" "$T" -
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | skipped — verifier dropped: docs only"
 
 t "BUG-270: a verifier step the task file calls skipped, with no drop approved, is not covered"
-  mk_crepo; change_a; mk_qtask '- verifier: skipped — docs only'; mk_q enforce
+  mk_crepo; change_a; mk_qtask '  verifier: skipped — docs only'; mk_q enforce
   keep_run 2,1 5,1
-  run_qe --quality "$Q" "$T" --no-spec
-  expect_dcl "  - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — verifier was not run and Scout did not drop it"
+  run_qe --quality "$Q" "$T" -
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — verifier was not run and Scout did not drop it"
 
 t "evidence: off by default, diff-coverage has no line and nothing runs"
   mk_crepo; change_a; mk_qtask
   keep_run 2,1 5,0
-  run_qe "$T" --no-spec
+  run_qe "$T" -
   expect_exit 0
   expect_dcl ""
 
@@ -483,7 +483,7 @@ t "evidence: the lines it writes pass --render's checks"
   mk_crepo; change_a; mk_qtask; mk_q enforce
   printf 'z = 1\n' > "$R/src/c.py"
   keep_run 2,1 5,0
-  run_qe --quality "$Q" "$T" --no-spec
+  run_qe --quality "$Q" "$T" -
   run_qe --render "$T"
   expect_exit 0
   expect_out '`diff-coverage` (enforce) — scripts/diff-coverage.sh — 0.5 vs 0.8: fail'

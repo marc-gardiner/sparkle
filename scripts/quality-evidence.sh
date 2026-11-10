@@ -97,12 +97,12 @@
 # Usage:
 #   quality-evidence.sh [--quality <quality.md>] <task-file> <phase>
 #       Build Step 10: insert phase <phase>'s lines into its Trust Ledger block, just above
-#       its phase_gate line. --quality is the project's quality.md (left out: the topology
+#       its phase_gate line. <phase> is `-` for a task that drops `spec`: it has no phases and
+#       one Trust Ledger block, `- phase: -`, written by build's spec-dropped pass
+#       (context/build-steps/spec-dropped.md). --quality is the project's quality.md (left out: the topology
 #       check's own default, .sparkle/quality.md in the current directory, or the registry's
 #       defaults when there is none).
-#   quality-evidence.sh [--quality <quality.md>] <task-file> --no-spec
-#       /sparkle:task's no-spec path: the same lines, at the end of ## Quality Steps.
-#   quality-evidence.sh --guard-exit <0|1> <task-file> <phase|--no-spec>
+#   quality-evidence.sh --guard-exit <0|1> <task-file> <phase|->
 #       Fill process-integrity from scripts/commit-guard.sh's exit code: 0 is yes, 1 is no.
 #       Build Step 12 runs it in the commit that records the phase gate.
 #   quality-evidence.sh --web-vitals <task-file> [<run-dir>]
@@ -148,7 +148,7 @@ TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
 
 ACTION=write QUALITY="" GEXIT="" TASK="" WHERE=""
-USAGE="usage: quality-evidence.sh [--quality <quality.md>] <task-file> <phase|--no-spec> | --guard-exit <0|1> <task-file> <phase|--no-spec> | --web-vitals <task-file> [<run-dir>] | --render <task-file>"
+USAGE="usage: quality-evidence.sh [--quality <quality.md>] <task-file> <phase|-> | --guard-exit <0|1> <task-file> <phase|-> | --web-vitals <task-file> [<run-dir>] | --render <task-file>"
 [ $# -gt 0 ] || die "$USAGE"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -158,8 +158,10 @@ while [ $# -gt 0 ]; do
       ACTION=guard; GEXIT="$2"; shift 2 ;;
     --render) ACTION=render; shift ;;
     --web-vitals) ACTION=vitals; shift ;;
-    --no-spec) [ -z "$WHERE" ] || die "one phase only"; WHERE=nospec; shift ;;
-    -*) die "unknown flag '$1' — the flags are --quality, --guard-exit, --web-vitals, --render and --no-spec; there is no override" ;;
+    -) [ -n "$TASK" ] || die "give the task file first — $USAGE"
+       [ -z "$WHERE" ] || die "too many arguments — $USAGE"
+       WHERE=-; shift ;;
+    -*) die "unknown flag '$1' — the flags are --quality, --guard-exit, --web-vitals and --render; there is no override" ;;
     *)
       if [ -z "$TASK" ]; then TASK="$1"
       elif [ -z "$WHERE" ]; then WHERE="$1"
@@ -171,22 +173,22 @@ done
 [ -f "$TASK" ] || die "task file not found: $TASK"
 if [ "$ACTION" = vitals ]; then
   [ -z "$QUALITY" ] || die "--web-vitals fills lines already written; it takes no --quality"
-  [ "$WHERE" != nospec ] || die "--web-vitals takes the task file and the walk's run directory, not --no-spec"
+  [ "$WHERE" != - ] || die "--web-vitals takes the task file and the walk's run directory, not a phase"
   [ -z "$WHERE" ] || [ -d "$WHERE" ] || die "no run directory at '$WHERE'"
 elif [ "$ACTION" = render ]; then
   [ -z "$WHERE" ] || die "--render takes the task file only: it reads every phase"
   [ -z "$QUALITY" ] || die "--render reads the lines already written; it takes no --quality"
 else
-  [ -n "$WHERE" ] || die "give a phase number or --no-spec — $USAGE"
-  [ "$WHERE" = nospec ] || [[ "$WHERE" =~ ^[0-9]+$ ]] || die "'$WHERE' is not a phase number or --no-spec"
+  [ -n "$WHERE" ] || die "give a phase number, or - for a task that drops spec — $USAGE"
+  [ "$WHERE" = - ] || [[ "$WHERE" =~ ^[0-9]+$ ]] || die "'$WHERE' is not a phase number or -"
   [ "$ACTION" = write ] || [ -z "$QUALITY" ] || die "--guard-exit fills a line already written; it takes no --quality"
 fi
 
 HEADER='quality:   # dimension | mode | checker | measured | threshold | result'
-if [ "$WHERE" = nospec ]; then UNIT=task; PLACE="## Quality Steps"; else UNIT=phase; PLACE="phase $WHERE's Trust Ledger block"; fi
+if [ "$WHERE" = - ]; then UNIT=task; PLACE="the task's Trust Ledger block (phase: -)"; else UNIT=phase; PLACE="phase $WHERE's Trust Ledger block"; fi
 
 # --- locate: the block, its fields, and where the lines go -----------------------------
-# Emits START/END/LAST (block lines), GATE <line> <indent>, HASQ, PI <line>,
+# Emits START/END (block lines), GATE <line> <indent>, HASQ, PI <line>,
 # F <field> <value> and DROP <step> <reason>.
 LOCATE_AWK='
 function kv(line, key,   s) {
@@ -198,23 +200,21 @@ function kv(line, key,   s) {
   return s
 }
 function put(field, v) { if (v != "\001") print "F\t" field "\t" v }
-function close_block(n) { if (inb) { print "END\t" n; print "LAST\t" lastnb; inb = 0; done = 1 } }
+function close_block(n) { if (inb) { print "END\t" n; inb = 0; done = 1 } }
 { sub(/\r$/, "") }
 /^## / {
   close_block(NR - 1)
   sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec)
-  if (want == "nospec" && sec == "Quality Steps" && !done) { inb = 1; lastnb = NR; print "START\t" NR }
   next
 }
-want != "nospec" && sec == "Trust Ledger" && /^[[:space:]]*-[[:space:]]+phase:/ {
+sec == "Trust Ledger" && /^[[:space:]]*-[[:space:]]+phase:/ {
   close_block(NR - 1)
   v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v)
-  if (v == want && !done) { inb = 1; lastnb = NR; print "START\t" NR }
+  if (v == want && !done) { inb = 1; print "START\t" NR }
   next
 }
-want != "nospec" && inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
+inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
 !inb { next }
-/[^[:space:]]/ { lastnb = NR }
 /^[[:space:]]*(-[[:space:]]+)?quality(_off_by_default)?:/ { print "HASQ"; next }
 /^[[:space:]]*-[[:space:]]+[a-z0-9-]+[[:space:]]+\|/ {
   id = $0; sub(/^[[:space:]]*-[[:space:]]+/, "", id); sub(/[[:space:]]*\|.*$/, "", id)
@@ -234,14 +234,13 @@ want != "nospec" && inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
 END { close_block(NR) }
 '
 
-START="" END_L="" LAST="" GATE="" GATE_IND=0 HASQ=0 PI=""
+START="" END_L="" GATE="" GATE_IND=0 HASQ=0 PI=""
 declare -A F=() DROP=()
 want="$WHERE"
 while IFS=$'\t' read -r kind a b; do
   case "$kind" in
     START) START="$a" ;;
     END) END_L="$a" ;;
-    LAST) LAST="$a" ;;
     GATE) GATE="$a"; GATE_IND="$b" ;;
     HASQ) HASQ=1 ;;
     PI) PI="$a" ;;
@@ -268,7 +267,7 @@ fi
 
 need_block() {
   if [ -z "$START" ]; then
-    if [ "$WHERE" = nospec ]; then fail_now "no ## Quality Steps section in $TASK — write the block first (context/task-quality-steps.md)"; fi
+    if [ "$WHERE" = - ]; then fail_now "no Trust Ledger block with phase: - in $TASK — write it first (context/build-steps/spec-dropped.md)"; fi
     fail_now "no Trust Ledger block for phase $WHERE in $TASK — write it first (build Step 10)"
   fi
 }
@@ -773,7 +772,7 @@ case "$ACTION" in
 write)
   need_block
   [ "$HASQ" = 0 ] || fail_now "$PLACE already has evidence lines — the ledger is append-only; they are written once, at Step 10"
-  [ "$WHERE" = nospec ] || [ -n "$GATE" ] || fail_now "$PLACE has no phase_gate line — the lines go just above it (build Step 10's block shape)"
+  [ -n "$GATE" ] || fail_now "$PLACE has no phase_gate line — the lines go just above it (build Step 10's block shape)"
 
   eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -812,20 +811,12 @@ write)
   NOTE=""
   [ -z "$DC_NOTE" ] || NOTE="quality_note: diff-coverage — not in the coverage report, so not counted: $DC_NOTE"
   ins=$(mktemp "${TMPDIR:-/tmp}/qe-ins.XXXXXX") || die "cannot make a temp file"
-  if [ "$WHERE" = nospec ]; then
-    { printf -- '- %s\n' "$HEADER"
-      for l in "${LINES[@]}"; do printf '  - %s\n' "$l"; done
-      printf -- '- quality_off_by_default: %s\n' "$OFF"
-      [ -z "$NOTE" ] || printf -- '- %s\n' "$NOTE"; } > "$ins"
-    insert_at "$LAST" 1 "$ins"
-  else
-    ind=$(printf '%*s' "$GATE_IND" '')
-    { printf '%s%s\n' "$ind" "$HEADER"
-      for l in "${LINES[@]}"; do printf '%s  - %s\n' "$ind" "$l"; done
-      printf '%squality_off_by_default: %s\n' "$ind" "$OFF"
-      [ -z "$NOTE" ] || printf '%s%s\n' "$ind" "$NOTE"; } > "$ins"
-    insert_at "$GATE" 0 "$ins"
-  fi
+  ind=$(printf '%*s' "$GATE_IND" '')
+  { printf '%s%s\n' "$ind" "$HEADER"
+    for l in "${LINES[@]}"; do printf '%s  - %s\n' "$ind" "$l"; done
+    printf '%squality_off_by_default: %s\n' "$ind" "$OFF"
+    [ -z "$NOTE" ] || printf '%s%s\n' "$ind" "$NOTE"; } > "$ins"
+  insert_at "$GATE" 0 "$ins"
   rm -f "$ins"
   printf 'quality-evidence: %s line(s) written to %s (%s other dimension(s) off by default)\n' "${#LINES[@]}" "$PLACE" "$OFF"
   exit 0
@@ -833,7 +824,7 @@ write)
 
 guard)
   need_block
-  [ "$HASQ" = 1 ] || fail_now "$PLACE has no evidence lines — write them first: quality-evidence.sh <task-file> <phase|--no-spec>"
+  [ "$HASQ" = 1 ] || fail_now "$PLACE has no evidence lines — write them first: quality-evidence.sh <task-file> <phase|->"
   if [ -z "$PI" ]; then
     printf 'quality-evidence: process-integrity is not listed in %s — nothing to fill\n' "$PLACE"; exit 0
   fi
@@ -856,12 +847,12 @@ guard)
   ;;
 
 vitals)
-  # Every latency line that reads pending, in a Trust Ledger phase block or ## Quality Steps (§ 69).
+  # Every latency line that reads pending, in any Trust Ledger block: a phase's, or the task's (§ 69).
   AT=()
   while IFS= read -r n; do [ -n "$n" ] && AT+=("$n"); done < <(awk '
     { sub(/\r$/, "") }
     /^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); next }
-    sec != "Trust Ledger" && sec != "Quality Steps" { next }
+    sec != "Trust Ledger" { next }
     /^[[:space:]]*-[[:space:]]+latency[[:space:]]+\|.*\|[[:space:]]*pending[[:space:]]*$/ { print NR }
   ' "$TASK")
   if [ "${#AT[@]}" -eq 0 ]; then
@@ -934,7 +925,7 @@ FAILS=()
 declare -A SEEN=() STR=() MODE_L=() CHK_L=() NC=() NC_PH=()
 IDS=() PHASES=() NCKEYS=()
 OFFN="" ACTIVE=0
-where_of() { if [ "$1" = - ]; then printf 'no-spec'; else printf 'phase %s' "$1"; fi; }
+where_of() { if [ "$1" = - ]; then printf 'the task'; else printf 'phase %s' "$1"; fi; }
 while IFS=$'\t' read -r kind ph rest; do
   case "$kind" in
     O) OFFN="$rest"; continue ;;
@@ -995,7 +986,7 @@ if [ "${#IDS[@]}" -eq 0 ]; then
 fi
 
 np="${#PHASES[@]}"
-if [ "$np" -eq 1 ] && [ "${PHASES[0]}" = - ]; then scope="no-spec task"; else scope="$np phase(s)"; fi
+if [ "$np" -eq 1 ] && [ "${PHASES[0]}" = - ]; then scope="a task that drops spec"; else scope="$np phase(s)"; fi
 printf -- '- **Quality** — %s dimension(s), %s, from each phase'"'"'s evidence lines (`scripts/quality-evidence.sh`):\n' "${#IDS[@]}" "$scope"
 MISSING=()
 for id in "${IDS[@]}"; do

@@ -28,12 +28,11 @@
 #
 # "Changed" is everything between <base-ref> and the working tree: committed,
 # uncommitted and untracked, added lines and removed ones. Build Step 8b runs
-# before the phase commit and the no-spec path commits nothing before its quality
+# before the phase commit, and a task that drops `spec` commits nothing before its quality
 # steps, so a diff of commits alone would see neither.
 # "Production" leaves out test files and prose (.md .txt .rst ...): a test that
 # expects an exception, or a README that says "retries", adds no seam to attack.
-# The task file is read down to its `## Trust Ledger` (or `## Quality Steps`, or
-# `## Guard & Recovery Log`): below that is the record of earlier runs, including
+# The task file is read down to its `## Trust Ledger` (or `## Guard & Recovery Log`): below that is the record of earlier runs, including
 # this script's own why: lines, which must not decide the next run.
 #
 # It is a keyword heuristic, deliberately (Phase 87 Wave 0 D1). So every decision is
@@ -150,7 +149,7 @@ TASK_HIT=$(awk -v flag="$API_FLAG_ERE" '
     OUTSIDE = B "(external|third[- ]party) (apis?|services?|systems?)" E
   }
   { line = $0; sub(/\r$/, "", line); low = tolower(line) }
-  low ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }
+  low ~ /^## (trust ledger|guard & recovery log)/ { exit }
   match(low, YES) || match(low, NAMED) || match(low, OUTSIDE) {
     kw = substr(low, RSTART, RLENGTH); gsub(/^[^a-z]+|[^a-z]+$/, "", kw)
     gsub(/^[ \t]+|[ \t]+$/, "", line)
@@ -183,7 +182,7 @@ CONTRACT=$( { [ -z "$TASK_HIT" ] || printf '%s\n' "$TASK_HIT"
 # as scripts/taxonomy-lint.sh reads it), matched exactly, as T-002 does.
 CHAR_HIT=$(awk '
   { line = $0; sub(/\r$/, "", line) }
-  tolower(line) ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }
+  tolower(line) ~ /^## (trust ledger|guard & recovery log)/ { exit }
   match(line, /^(\*\*Work Item Type\*\*|Work Item Type):/) {
     v = substr(line, RLENGTH + 1); gsub(/^[ \t]+|[ \t]+$/, "", v)
     if (v == "Technology") print "task file (Work Item Type: Technology)"

@@ -231,7 +231,7 @@ mk_verdict_pr() {
   up=$(mk_repo up)
   git -C "$up" branch -qM main
   mkdir -p "$up/.sparkle/tasks"
-  printf -- '# Task\n\n## Quality Steps\n\n- quality:   # dimension | mode | checker | measured | threshold | result\n  - code-security | enforce | context/lenses/code-security.md | 2 | 0 | fail\n- quality_off_by_default: 36\n' \
+  printf -- '# Task\n\n## Trust Ledger\n\n```yaml\n- phase: -\n  quality:   # dimension | mode | checker | measured | threshold | result\n    - code-security | enforce | context/lenses/code-security.md | 2 | 0 | fail\n  quality_off_by_default: 36\n  phase_gate: {verdict: n/a — spec dropped}\n```\n' \
     > "$up/.sparkle/tasks/old.md"
   [ -z "${2:-}" ] || printf '%s\n' "$2" > "$up/.sparkle/quality.md"
   git -C "$up" add -A && git -C "$up" commit -qm "a task with a failing reading"
