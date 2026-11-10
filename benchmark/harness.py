@@ -431,6 +431,19 @@ def stage(config: RunConfig) -> Path:
         cwd=sut_dir,
     )
 
+    # A real project has an `origin`, and Sparkle cuts every new branch from it
+    # (scripts/worktree-setup.sh refuses a base that is not `origin/*`;
+    # context/branch-routing.md), reads the metadata branch through
+    # origin/HEAD, and pushes the admin and feature branches there. A local
+    # bare repository inside the run folder stands in for it, so teardown()
+    # removes it with the run. Opening the pull request still stops at close:
+    # the remote is not on GitHub.
+    origin_dir = run_dir / "origin.git"
+    _run(["git", "init", "-q", "--bare", "-b", "main", str(origin_dir)], cwd=run_dir)
+    _run(["git", "remote", "add", "origin", str(origin_dir)], cwd=sut_dir)
+    _run(["git", "push", "-q", "-u", "origin", "main"], cwd=sut_dir)
+    _run(["git", "remote", "set-head", "origin", "main"], cwd=sut_dir)
+
     # Every build works in a worktree under the root scripts/worktree-root.sh
     # names; its first rule is this file. Pointing it inside the run folder
     # means teardown() removes the worktrees with the run. Written after the

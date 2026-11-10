@@ -144,6 +144,21 @@ class TestStageTeardown:
         tracked = bh._run(["git", "ls-files"], cwd=sut_dir).stdout
         assert ".sparkle/.local" not in tracked
 
+    def test_stage_gives_the_sut_an_origin_inside_the_run_folder(self, tmp_path):
+        """Sparkle cuts every new branch from origin (scripts/worktree-setup.sh
+        refuses a base that is not origin/*) and reads origin/HEAD, so a fixture
+        with no origin stops build at its worktree step."""
+        config = make_config(tmp_path)
+        sut_dir = bh.stage(config)
+
+        url = Path(bh._run(["git", "remote", "get-url", "origin"], cwd=sut_dir).stdout.strip())
+        assert url == config.run_dir() / "origin.git"
+        local = bh._run(["git", "rev-parse", "main"], cwd=sut_dir).stdout.strip()
+        remote = bh._run(["git", "rev-parse", "origin/main"], cwd=sut_dir).stdout.strip()
+        assert local == remote
+        head = bh._run(["git", "symbolic-ref", "refs/remotes/origin/HEAD"], cwd=sut_dir).stdout.strip()
+        assert head == "refs/remotes/origin/main"
+
     def test_default_sequence_is_build_verify_close(self):
         config = bh.RunConfig(label="x")
         assert [c for c, _ in config.commands] == ["build", "verify", "close"]
