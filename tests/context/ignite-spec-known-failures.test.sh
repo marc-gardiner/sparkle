@@ -35,7 +35,7 @@ t "the verifier reads the list and reports known and now-passing tests separatel
   OUTPUT=$(tr -d '\r' < "$VERIFIER")
   expect_out '§ Known Failures'
   expect_out 'known_failures:'
-  expect_out 'known_now_passing:'
+  expect_out 'A listed id that ran and passed goes under `known_now_passing:`.'
   expect_out 'any failing test not listed is a failure as before'
 
 t "step 7 keeps the gate honest: a listed failure does not block, an unlisted one does"

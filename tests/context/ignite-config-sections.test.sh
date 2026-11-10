@@ -90,4 +90,7 @@ t "no command reads worktree_root out of the config by hand any more"
 
 t "build Step 0.5b gets the root from worktree-root.sh"
   OUTPUT=$(section "$BUILD" '^### Step 0.5b' '^[|] Exit')
-  case "$OUTPUT" in *'worktree-setup.sh'*'worktree-root.sh'*) _ok ;; *) _no "Step 0.5b does not call worktree-root.sh" "$OUTPUT" ;; esac
+  # The call itself: worktree-setup.sh's root argument is worktree-root.sh's answer, on one line.
+  # A sentence elsewhere in the step also names worktree-root.sh, so matching the section is not enough.
+  if printf '%s\n' "$OUTPUT" | grep -q 'worktree-setup\.sh".*"\$(bash "\${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root\.sh"'; then _ok
+  else _no "Step 0.5b does not pass worktree-root.sh's answer to worktree-setup.sh" "$OUTPUT"; fi
