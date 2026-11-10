@@ -9,11 +9,10 @@
 #                <ref>. That is what /sparkle:close writes when the task lands. The name
 #                is matched exactly: a prefix match would count `login` done the moment
 #                `login-form` closed out. Done wins over a branch that lingers.
-#   in-progress  not done, and a task/<slug> or feature/<slug> branch exists, local or
-#                on origin (a remote-tracking ref: this script does not fetch; the
-#                caller's discovery step has). The prefix of the command that starts
-#                the task is looked for first: task/ when the task drops `spec`,
-#                feature/ when it keeps it. Local before origin.
+#   in-progress  not done, and a feature/<slug> branch exists, local or on origin (a
+#                remote-tracking ref: this script does not fetch; the caller's discovery
+#                step has). Every task branches as feature/<slug>; no other prefix is
+#                looked at. Local before origin.
 #   ready        not done, no branch, and every task in its blocked_by is done.
 #   blocked      not done, no branch, and some task in its blocked_by is not done.
 #
@@ -29,10 +28,12 @@
 #            a task that keeps spec
 #              spec                         no task file, or no phase that is not
 #                                           the template's placeholder
-#              design                       an open design (## Design Decisions) and
+#              spec                         an open design (## Design Decisions) and
 #                                           no .sparkle/design/<slug>-* document (one
 #                                           a longer slug in the graph prefixes,
-#                                           <slug>-form-*, is that task's)
+#                                           <slug>-form-*, is that task's): run the
+#                                           spec command again, it resumes at the
+#                                           options stage
 #              build missing-evidence <n>   phase n is ticked with no Trust Ledger block
 #              build gate <n>               phase n's phase_gate is not answered
 #              build changes-requested <n>  phase n's gate answer was no
@@ -41,8 +42,13 @@
 #                                           (verify writes it last, once it passed or
 #                                           was dropped with a reason)
 #              close                        otherwise
+#            a task that keeps spec and drops build (a design question: a decision, no code)
+#              spec                         no .sparkle/design/<slug>-* document yet
+#                                           (same ownership rule as above)
+#              verify                       a document, and verify not dropped, no capture
+#              close                        otherwise
 #            a task that drops spec
-#              task                         no commit in <base>..<branch> touches
+#              build                        no commit in <base>..<branch> touches
 #                                           anything outside .sparkle/
 #              verify                       no capture
 #              close                        otherwise
@@ -50,11 +56,12 @@
 #          parser scripts/phase-approval-check.sh uses, so the step named here and the
 #          gate that command runs agree.
 #
+# Every step word printed is the name of a command that exists: spec, build, verify, close.
 # A step the task dropped (its `dropped:` list in the graph, ROADMAP.md Phase 100) is never
-# the next step: with `design` dropped the design rule above is skipped, and with `verify`
-# dropped a task that has finished building is at close. The rest of the list is not read
-# here; scripts/scout-graph-check.sh is what checks it. Whether `spec` is dropped picks the
-# branch prefix and which rule list applies (the graph has no route field since Phase 100).
+# the next step: with `build` dropped the phase rules are skipped, and with `verify` dropped
+# a task that has finished building is at close. The rest of the list is not read here;
+# scripts/scout-graph-check.sh is what checks it. Whether `spec` is dropped picks which rule
+# list applies (the graph has no route field since Phase 100).
 #
 # For a done task it also says how the task was done, from its close-out on <ref>:
 #
@@ -151,7 +158,7 @@
 #   <slug>  done|in-progress|ready|blocked  entry  <blocked-by slugs not done, or ->
 #           <branch or ->  <owner or ->  <step or ->  <model or ->  <tokens or ->
 #           <dropped steps, comma-separated, or ->  <checks, or ->  <outcome, or ->
-# entry is the command that starts the task: `spec` when the task keeps spec, `task` when
+# entry is the command that starts the task: `spec` when the task keeps spec, `build` when
 # it drops it. (This column held the graph's `route`, fast or full, before Phase 100.)
 # Columns are only ever appended, so a reader of the first ones keeps working.
 # then one line:
@@ -265,18 +272,14 @@ dropped_of() {
 # is_dropped <csv> <step> — whether <step> is among the comma-separated names.
 is_dropped() { case ",$1," in *",$2,"*) return 0 ;; esac; return 1; }
 
-# branch_of <slug> <entry> — the task's branch, as a short ref name, or nothing.
+# branch_of <slug> — the task's branch, as a short ref name, or nothing. Local before origin.
 branch_of() {
-  local first=feature second=task p
-  [ "$2" = task ] && { first=task; second=feature; }
-  for p in "$first" "$second"; do
-    if git -C "$ROOT" rev-parse --verify --quiet "refs/heads/$p/$1" >/dev/null; then
-      printf '%s' "$p/$1"; return
-    fi
-    if git -C "$ROOT" rev-parse --verify --quiet "refs/remotes/origin/$p/$1" >/dev/null; then
-      printf '%s' "origin/$p/$1"; return
-    fi
-  done
+  if git -C "$ROOT" rev-parse --verify --quiet "refs/heads/feature/$1" >/dev/null; then
+    printf 'feature/%s' "$1"; return
+  fi
+  if git -C "$ROOT" rev-parse --verify --quiet "refs/remotes/origin/feature/$1" >/dev/null; then
+    printf 'origin/feature/%s' "$1"; return
+  fi
 }
 
 # owner_of <branch>
@@ -299,13 +302,32 @@ longer_slugs() {
   printf '%s' "${out# }"
 }
 
+# has_design_doc <slug> <branch> — whether <branch> holds a .sparkle/design/<slug>-* document.
+# A design file is <slug>-*, and the longest task slug that prefixes its name owns it
+# (context/slug-rules.md § Journey and design files): login-form-sso-architecture.md is login-form's,
+# never login's (bug hunt 2026-11-06, BUG-203).
+has_design_doc() {
+  git -C "$ROOT" ls-tree --name-only "$2" .sparkle/design/ 2>/dev/null \
+    | sed 's#.*/##' | awk -v p="$1-" -v others="$(longer_slugs "$1")" '
+        BEGIN { n = split(others, o, " ") }
+        index($0, p) == 1 {
+          mine = 1
+          for (i = 1; i <= n; i++) if (o[i] != "" && index($0, o[i] "-") == 1) mine = 0
+          if (mine) f = 1
+        }
+        END { exit (f ? 0 : 1) }'
+}
+
 # step_of <slug> <entry> <branch> <dropped> — the rules are in the header, in the same order.
 step_of() {
   local s="$1" entry="$2" b="$3" dropped="${4:--}"
-  if [ "$entry" = task ]; then
+  if [ "$entry" = build ]; then
     if [ -z "$(git -C "$ROOT" log --format= --name-only "$BASE..$b" -- . ':(exclude).sparkle' 2>/dev/null)" ]; then
-      printf 'task'; return
+      printf 'build'; return
     fi
+  elif is_dropped "$dropped" build; then
+    # A design question: it keeps spec and close, and the decision is the work.
+    if ! has_design_doc "$s" "$b"; then printf 'spec'; return; fi
   else
     local task kind a c d n real=0 design=0 first_open=""
     local -a order=()
@@ -320,20 +342,8 @@ step_of() {
       esac
     done < <(printf '%s\n' "$task" | awk -f "$SCRIPT_DIR/lib/task-phases.awk")
     [ "$real" = 1 ] || { printf 'spec'; return; }
-    # A design file is <slug>-*, and the longest task slug that prefixes its name owns it
-    # (context/slug-rules.md § Journey and design files): login-form-sso-architecture.md is login-form's,
-    # never login's (bug hunt 2026-11-06, BUG-203).
-    if [ "$design" = 1 ] && ! is_dropped "$dropped" design && ! git -C "$ROOT" ls-tree --name-only "$b" .sparkle/design/ 2>/dev/null \
-         | sed 's#.*/##' | awk -v p="$s-" -v others="$(longer_slugs "$s")" '
-             BEGIN { n = split(others, o, " ") }
-             index($0, p) == 1 {
-               mine = 1
-               for (i = 1; i <= n; i++) if (o[i] != "" && index($0, o[i] "-") == 1) mine = 0
-               if (mine) f = 1
-             }
-             END { exit (f ? 0 : 1) }'; then
-      printf 'design'; return
-    fi
+    # An open design with no design document: the spec command resumes at the options stage.
+    if [ "$design" = 1 ] && ! has_design_doc "$s" "$b"; then printf 'spec'; return; fi
     for n in "${order[@]}"; do
       if [ "${ticked[$n]}" = 1 ]; then
         if [ -z "${block[$n]+x}" ]; then printf 'build missing-evidence %s' "$n"; return; fi
@@ -428,7 +438,7 @@ next="-"
 for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
   dropped=$(dropped_of "$i")
-  if is_dropped "$dropped" spec; then entry=task; else entry=spec; fi
+  if is_dropped "$dropped" spec; then entry=build; else entry=spec; fi
   outcome=$(outcome_of "$s" "${DONE[$s]+done}")
   if [ -n "${DONE[$s]+x}" ]; then
     printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\t%s\t-\t%s\n' "$s" "$entry" "$(usage_of "$s")" "$dropped" "$outcome"
@@ -445,7 +455,7 @@ for ((i = 1; i <= N; i++)); do
     [ -n "$dep" ] || continue
     [ -n "${DONE[$dep]+x}" ] || waiting="${waiting:+$waiting,}$dep"
   done
-  branch=$(branch_of "$s" "$entry")
+  branch=$(branch_of "$s")
   if [ -n "$branch" ]; then
     printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
       "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$entry" "$branch" "$dropped")" "$dropped" \
