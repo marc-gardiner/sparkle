@@ -26,7 +26,8 @@ section before trusting a cost number).
   (`benchmark/smoke.py`'s `check_end_state()`, E0–E5): the task branch,
   the task file on it, a commit that changes code outside `.sparkle/`, the
   verify capture, and the close-out. `close` halting at the PR step is
-  expected (the fixture has no remote; `docs/automation-notes.md` §3), but
+  expected (the fixture's `origin` is a local bare repository, not GitHub, so
+  there is no PR to open; `docs/automation-notes.md` §3), but
   the halt is not the pass: a run passes only when all of E0–E5 hold.
 
 - **Cost comparison against a baseline** — see below.
@@ -37,17 +38,20 @@ section before trusting a cost number).
    plugin build under test (`plugin_dir`), a settings file
    (`benchmark/settings.template.json`), the SUT fixture (defaults to
    `benchmark/fixtures/hello-world`), and the command sequence to drive
-   (defaults to `task` → `verify` → `close`).
+   (defaults to `build` → `verify` → `close`).
 2. **A baseline** to compare against, from `benchmark/baselines/`. For an
    apples-to-apples result the candidate must run against the **same
-   fixture** the baseline did. The only stored baseline,
-   `hello-world-9.3.1.json`, predates Scout (10.0.0), so a 10.x+ run is
-   not comparable with it until it is re-baselined (`benchmark/README.md`).
+   fixture** the baseline did. `hello-world-19.28.0.json` is the current
+   anchor, but it was recorded with `task` → `verify` → `close`, and `task`
+   is gone in 20.0.0, so a run of today's `build` → `verify` → `close` is not
+   comparable with it until it is re-baselined. `hello-world-9.3.1.json`
+   is history only (`benchmark/README.md`, `benchmark/baselines/README.md`).
 
 ## Procedure
 
 1. `python benchmark/harness.py --config <candidate>.json --keep` — stages a
-   clean, disposable copy of the fixture, drives the command sequence via
+   clean, disposable copy of the fixture (with a local bare `origin.git` and a
+   `worktrees/` folder inside the run folder), drives the command sequence via
    `claude -p`/`--resume`, writes `benchmark/.runs/<label>/<label>.harness.log`.
    `--keep` matters: without it a run that succeeds deletes
    `benchmark/.runs/<label>/`, and steps 2 and 3 have nothing to read.
