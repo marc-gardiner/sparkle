@@ -125,11 +125,11 @@ standards report the hook kept, once `scripts/standards-report-check.sh` passes 
 (`docs/quality-programme-design.md` § 41).
 Then add the evidence lines with the script, never by hand. It appends them to this block, one
 per quality dimension, and reads every other measured value from those fields. It tells this case
-from a phase by the block's `phase: -`; it takes no flag for it:
+from a phase by the block's `phase: -`; its phase argument is `-`, not a flag:
 
 ```bash
 Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md -
 ```
 
 A dimension whose step was skipped reads `skipped — <step> dropped: <reason>` only when Scout's
@@ -149,7 +149,7 @@ Exit 0: the task is committed. Fill `process-integrity`'s evidence line from tha
 and commit the one-line change on its own:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --guard-exit 0 .sparkle/tasks/<slug>.md
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --guard-exit 0 .sparkle/tasks/<slug>.md -
 git add .sparkle/tasks/<slug>.md && git commit -m "build(<slug>): record the commit guard's result"
 ```
 
