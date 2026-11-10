@@ -13,7 +13,7 @@
   --ground:#F3F4F7; --surface:#FFFFFF; --sunk:#E9EBF1; --line:#D8DCE6;
   --ink:#151A2D; --ink-2:#4A5270; --ink-3:#7A819B;
   --spark:#C7820C; --spark-soft:#FBF0DA; --spark-ink:#8A5A05;
-  --spec:#5566D6; --build:#1E8C7A; --verify:#B8580F; --learn:#9249B8; --land:#2F7FC1;
+  --spec:#5566D6; --build:#1E8C7A; --verify:#B8580F; --close:#2F7FC1;
   --term:#12162A; --term-ink:#D6DAEA; --term-dim:#7C84A6;
   --ok:#1E8C5A; --bad:#C23B3B;
   --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
@@ -26,7 +26,7 @@
     --ground:#0E1120; --surface:#161A2C; --sunk:#1D2236; --line:#2A3050;
     --ink:#E8EAF3; --ink-2:#AAB0CA; --ink-3:#7D84A3;
     --spark:#F2B340; --spark-soft:#2E2512; --spark-ink:#F5C467;
-    --spec:#8A97F0; --build:#4FC2AE; --verify:#EE9150; --learn:#C58BE6; --land:#6CB2EC;
+    --spec:#8A97F0; --build:#4FC2AE; --verify:#EE9150; --close:#6CB2EC;
     --term:#080A14; --term-ink:#D6DAEA; --term-dim:#6E7696;
     --ok:#4FC28A; --bad:#F07474;
   }
@@ -36,7 +36,7 @@
   --ground:#0E1120; --surface:#161A2C; --sunk:#1D2236; --line:#2A3050;
   --ink:#E8EAF3; --ink-2:#AAB0CA; --ink-3:#7D84A3;
   --spark:#F2B340; --spark-soft:#2E2512; --spark-ink:#F5C467;
-  --spec:#8A97F0; --build:#4FC2AE; --verify:#EE9150; --learn:#C58BE6; --land:#6CB2EC;
+  --spec:#8A97F0; --build:#4FC2AE; --verify:#EE9150; --close:#6CB2EC;
   --term:#080A14; --term-ink:#D6DAEA; --term-dim:#6E7696;
   --ok:#4FC28A; --bad:#F07474;
 }
@@ -107,7 +107,7 @@ code{background:var(--sunk);padding:1px 5px;border-radius:4px}
 .why{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);font-size:14px;color:var(--ink)}
 
 /* spine */
-.spine{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.spine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
 .col{display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-right:1px solid var(--line);text-decoration:none;border-top:3px solid var(--c);position:relative}
 .col:nth-child(5){border-right:0}
 .col:hover{background:color-mix(in srgb,var(--c) 6%,transparent)}
@@ -226,14 +226,14 @@ th.us{color:var(--spark-ink)}
 
 <header class="topbar"><div class="topbar-in">
   <a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1L2.5 11l7.1-2.4z" fill="var(--spark)"/><circle cx="19.5" cy="4.5" r="1.6" fill="var(--spark)"/></svg>Sparkle <small>v20.0</small></a>
-  <nav class="lanenav" aria-label="Page"><a href="#start">start</a><span class="sep"></span><a href="#spec" data-c style="--c:var(--spec)">spec</a><a href="#build" data-c style="--c:var(--build)">build</a><a href="#verify" data-c style="--c:var(--verify)">verify</a><a href="#learn" data-c style="--c:var(--learn)">learn</a><a href="#land" data-c style="--c:var(--land)">land</a><span class="sep"></span><a href="#foundation">foundation</a><a href="#compare">compare</a></nav>
+  <nav class="lanenav" aria-label="Page"><a href="#start">start</a><span class="sep"></span><a href="#spec" data-c style="--c:var(--spec)">spec</a><a href="#build" data-c style="--c:var(--build)">build</a><a href="#verify" data-c style="--c:var(--verify)">verify</a><a href="#close" data-c style="--c:var(--close)">close</a><span class="sep"></span><a href="#foundation">foundation</a><a href="#compare">compare</a></nav>
 </div></header>
 <div class="wrap" id="top">
   <section class="hero">
     <div>
       <p class="eyebrow">Sparkle · quality engineering for Claude Code</p>
       <h1>Agents write the code. <em>Evidence</em> decides if it ships.</h1>
-      <p class="lede">Spec tools help you agree on what to build. Sparkle proves what got built. Work moves through five lanes, and each one adds evidence that the next one checks. Tests come first, an adversary attacks them, scripted checks can’t be overridden, and every pull request lists what wasn’t covered.</p>
+      <p class="lede">Spec tools help you agree on what to build. Sparkle proves what got built. Work moves through four lanes, and each one adds evidence that the next one checks. Tests come first, an adversary attacks them, scripted checks can’t be overridden, and every pull request lists what wasn’t covered.</p>
       <div class="ctas"><a class="btn primary" href="#pipeline">See the pipeline →</a><a class="btn" href="#compare">Compare with Spec Kit and OpenSpec</a></div>
     </div>
     <figure class="pkg" aria-label="Example trust package">
@@ -282,13 +282,13 @@ th.us{color:var(--spark-ink)}
   </section>
 
   <section class="block" id="pipeline">
-    <div class="block-h"><h2>The pipeline</h2><p>Five lanes, in order. Each hands evidence to the next, and the foundation runs under all of them. Select a lane to see everything that happens in it.</p></div>
-    <div class="spine"><a class="col" href="#spec" style="--c:var(--spec)"><span class="n">1</span><b>spec</b><span class="q">Decide what to build</span><span class="cm">spec</span><span class="hand">An approved spec with testable criteria</span></a><a class="col" href="#build" style="--c:var(--build)"><span class="n">2</span><b>build</b><span class="q">Build it, one phase at a time</span><span class="cm">build</span><span class="hand">Committed phases, each with its evidence</span></a><a class="col" href="#verify" style="--c:var(--verify)"><span class="n">3</span><b>verify</b><span class="q">Prove it works for real users</span><span class="cm">verify</span><span class="hand">A verdict backed by screenshots, logs and tests</span></a><a class="col" href="#learn" style="--c:var(--learn)"><span class="n">4</span><b>learn</b><span class="q">Capture what it taught</span><span class="cm">reflect</span><span class="hand">Lessons and debt, ready to promote</span></a><a class="col" href="#land" style="--c:var(--land)"><span class="n">5</span><b>land</b><span class="q">Ship it with its evidence</span><span class="cm">close</span><span class="hand">A PR you can decide on in one screen</span></a><div class="found"><span>Foundation · every lane</span><a href="#f-memory">Shared state</a><a href="#f-plan">See where everything stands</a><a href="#f-gates">Scripts with no override</a><a href="#f-hooks">Commit hooks</a><a href="#f-models">Right model for the job</a><a href="#f-context">Load only what’s needed</a></div></div>
+    <div class="block-h"><h2>The pipeline</h2><p>Four lanes, in order. Each hands evidence to the next, and the foundation runs under all of them. Select a lane to see everything that happens in it.</p></div>
+    <div class="spine"><a class="col" href="#spec" style="--c:var(--spec)"><span class="n">1</span><b>spec</b><span class="q">Decide what to build</span><span class="cm">spec</span><span class="hand">An approved spec with testable criteria</span></a><a class="col" href="#build" style="--c:var(--build)"><span class="n">2</span><b>build</b><span class="q">Build it, one phase at a time</span><span class="cm">build</span><span class="hand">Committed phases, each with its evidence</span></a><a class="col" href="#verify" style="--c:var(--verify)"><span class="n">3</span><b>verify</b><span class="q">Prove it works for real users</span><span class="cm">verify</span><span class="hand">A verdict backed by screenshots, logs and tests</span></a><a class="col" href="#close" style="--c:var(--close)"><span class="n">4</span><b>close</b><span class="q">Learn from it, then ship it</span><span class="cm">close</span><span class="hand">Rules for the next task, and a PR you can decide on in one screen</span></a><div class="found"><span>Foundation · every lane</span><a href="#f-memory">Shared state</a><a href="#f-plan">See where everything stands</a><a href="#f-gates">Scripts with no override</a><a href="#f-hooks">Commit hooks</a><a href="#f-models">Right model for the job</a><a href="#f-context">Load only what’s needed</a></div></div>
     <div class="enf-key"><span>Who enforces each step:</span><span class="k"><span class="enf script">Script</span> exit code, no override</span><span class="k"><span class="enf agent">Agent</span> judgment, returns evidence</span><span class="k"><span class="enf human">Human</span> a person who decides</span></div>
   </section>
 
   <section class="lane" id="spec" style="--c:var(--spec)">
-    <div class="lane-h"><div class="lane-tag"><small>Lane 1 of 5</small>spec</div><h2>Decide what to build</h2><div class="cmds"><span class="chip">/sparkle:spec</span></div></div>
+    <div class="lane-h"><div class="lane-tag"><small>Lane 1 of 4</small>spec</div><h2>Decide what to build</h2><div class="cmds"><span class="chip">/sparkle:spec</span></div></div>
     <div class="route" id="routing">
       <div class="route-h"><b>Steps by kind of task</b><div class="sizes" role="group" aria-label="Kind of task">
         <button type="button" data-s="0">Task that drops spec</button><button type="button" data-s="1" aria-pressed="true">Task that keeps spec</button><button type="button" data-s="2">A design question</button></div></div>
@@ -308,7 +308,7 @@ th.us{color:var(--spark-ink)}
     </div>
   </section>
   <section class="lane" id="build" style="--c:var(--build)">
-    <div class="lane-h"><div class="lane-tag"><small>Lane 2 of 5</small>build</div><h2>Build it, one phase at a time</h2><div class="cmds"><span class="chip">/sparkle:build</span></div></div>
+    <div class="lane-h"><div class="lane-tag"><small>Lane 2 of 4</small>build</div><h2>Build it, one phase at a time</h2><div class="cmds"><span class="chip">/sparkle:build</span></div></div>
     
     <div class="lane-b">
       <ol class="steps"><li class="sub">Write</li><li><div><h3>Tests first, then code</h3><p>The TDD agent writes the tests and watches them fail, then writes code until they pass. A test written first is a specification.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Run only the tests that matter</h3><p>One run of the tests the change can affect, so problems surface fast. The whole suite runs once, later, at verify.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>No fix without a root cause</h3><p>Any unexpected failure is reproduced and narrowed down before code changes. <code>investigation-guard.sh</code> checks the investigation was recorded.</p></div><span class="enfs"><span class="enf agent">Agent</span><span class="enf script">Script</span></span></li><li class="sub">Check</li><li><div><h3>Build and lint</h3><p>An agent runs your build and lint commands, and the affected tests again; their exit codes decide. Checks that need the running app, such as latency, wait for verify. It separates new failures from ones that were already there.</p></div><span class="enfs"><span class="enf agent">Agent</span><span class="enf script">Script</span></span></li><li><div><h3>Standards check</h3><p>The diff is checked against your agent rules and one lens per quality dimension your project turned on: security, architecture, error handling, API docs, glossary, task scope and more. A script picks the lenses, and the commit is refused if one was not sent.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Mutation testing</h3><p>An adversarial agent makes small changes to the code (mutants) to see if the tests catch them, then writes edge-case tests, plus fault-injection, contract or characterization tests when a script says the change calls for them. It keeps a test only if it passes on the real code and fails on a changed version, and <code>adversarial-guard.sh</code> checks that proof.</p></div><span class="enfs"><span class="enf agent">Agent</span><span class="enf script">Script</span></span></li><li class="sub">Commit</li><li><div><h3>Commit integrity</h3><p>Every file an agent says it wrote must be in the commit, with nothing left over. The phase’s evidence is written to its Trust Ledger block, with one line per quality dimension.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Approve the phase on its evidence</h3><p>Each build run finishes one phase and stops. You see the Trust Ledger block and approve the phase against its acceptance criteria before the next one starts.</p></div><span class="enfs"><span class="enf human">Human</span></span></li></ol>
@@ -320,38 +320,27 @@ th.us{color:var(--spark-ink)}
     </div>
   </section>
   <section class="lane" id="verify" style="--c:var(--verify)">
-    <div class="lane-h"><div class="lane-tag"><small>Lane 3 of 5</small>verify</div><h2>Prove it works for real users</h2><div class="cmds"><span class="chip">/sparkle:verify</span></div></div>
+    <div class="lane-h"><div class="lane-tag"><small>Lane 3 of 4</small>verify</div><h2>Prove it works for real users</h2><div class="cmds"><span class="chip">/sparkle:verify</span></div></div>
     
     <div class="lane-b">
       <ol class="steps"><li class="sub">No browser</li><li><div><h3>Run the full suite, then the real entry point</h3><p>Verify first runs your full test suite once. Then a CLI, library, API or script is run the way a user would run it: the real command or a real request, checked against the acceptance criteria. Lint and build already ran in build’s Step 7, so verify does not repeat them. The checks that need a running app, such as latency, are measured here and filled into the task’s evidence.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li class="sub">Journey, in a real browser</li><li><div><h3>Walk the user journey</h3><p>Walker agents drive the running app in a browser: the happy path, a mobile viewport, each negative path and each error scenario, grouped by persona.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Every finding carries proof</h3><p>A finding must cite a screenshot, console message, network request, DOM snapshot or accessibility violation. Findings without evidence are dropped, and low-confidence findings cannot fail the run.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Accessibility and UX conformance</h3><p>Pages are scanned for accessibility violations with axe-core, and screens are compared against the UX patterns recorded for your product. The first walk in a project asks you the E2E setup questions (nobody to ask: it prints SETUP NEEDED and stops) and drafts the UX patterns from the live app.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Blockers send work back</h3><p>Any blocker stops the run and points you back to <code>/sparkle:build</code>. A clean run becomes a framework-agnostic E2E spec you can keep. It refuses to run against an environment named <code>prod</code>.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li></ol>
       <div class="aside">
         <div class="box prin"><small>Principle</small><b>Verdicts rest on what was observed</b><p>A gate passes on something that actually ran, such as a test suite, a mutant the tests caught, or a real browser. A model saying it’s done is not enough.</p><cite>Lens 6 · Ground</cite></div>
         
-        <div class="box hand" style="--c2:var(--learn)"><small>Hands on to learn</small><ul><li>Verification result and E2E report, each finding with its evidence</li><li>A reusable E2E spec from a clean run</li></ul><a href="#learn">Next: learn →</a></div>
+        <div class="box hand" style="--c2:var(--close)"><small>Hands on to close</small><ul><li>Verification result and E2E report, each finding with its evidence</li><li>A reusable E2E spec from a clean run</li></ul><a href="#close">Next: close →</a></div>
       </div>
     </div>
   </section>
-  <section class="lane" id="learn" style="--c:var(--learn)">
-    <div class="lane-h"><div class="lane-tag"><small>Lane 4 of 5</small>learn</div><h2>Capture what it taught</h2><div class="cmds"><span class="chip">/sparkle:reflect</span><span class="chip">/sparkle:rules-index</span></div></div>
+  <section class="lane" id="close" style="--c:var(--close)">
+    <div class="lane-h"><div class="lane-tag"><small>Lane 4 of 4</small>close</div><h2>Learn from it, then ship it with its evidence</h2><div class="cmds"><span class="chip">/sparkle:close</span><span class="chip">/sparkle:reflect (optional)</span></div></div>
     
     <div class="lane-b">
-      <ol class="steps"><li><div><h3>Reflect on the finished work (optional)</h3><p><code>/sparkle:verify</code> already writes a short capture of how the task went. If you want a deeper look, a reflection agent records what worked, what didn’t, and what the next task should do differently, including debt that was deferred.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Turn lessons into agent rules</h3><p>When you close the task, lessons from verify’s capture and any reflection become rules in <code>agent-rules/_learned/</code>, each tracing back to the task it came from. Later tasks’ agents load them automatically.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Promote on evidence, expire on silence</h3><p>A rule confirmed by three tasks is promoted. A routine lesson nothing reinforces for 90 days is removed. Lessons marked high-stakes never expire on a timer.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Keep rule files safe</h3><p>Rules you write yourself are scanned for prompt injection and off-topic content before they reach an agent, and the index is rebuilt so agents see the latest version.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Watch the structure drift</h3><p>Each shipped task adds a structural reading of the codebase to a ledger. Trends that cross a threshold, like a file that grows every PR, are flagged for the roadmap.</p></div><span class="enfs"><span class="enf script">Script</span></span></li></ol>
+      <ol class="steps"><li><div><h3>Reflect first, if you want (optional)</h3><p><code>/sparkle:verify</code> already writes a short capture of how the task went, and close learns from it. If you want a deeper look before closing, run <code>/sparkle:reflect</code>: a reflection agent records what worked, what didn’t, and what the next task should do differently, including debt that was deferred.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Nothing left behind</h3><p>Closing stops if any work is uncommitted, untracked or stashed.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Turn lessons into agent rules</h3><p>Lessons from verify’s capture and any reflection become rules in <code>agent-rules/_learned/</code>, each tracing back to the task it came from. Later tasks’ agents load them automatically.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Promote on evidence, expire on silence</h3><p>A rule confirmed by three tasks is promoted. A routine lesson nothing reinforces for 90 days is removed. Lessons marked high-stakes never expire on a timer.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Keep rule files safe</h3><p>Rules you write yourself are scanned for prompt injection and off-topic content before they reach an agent, and the index is rebuilt so agents see the latest version.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Record how it was done</h3><p><code>closeout-usage.sh</code> writes the models and tokens the task used into its close-out, next to Scout’s estimate.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Watch the structure drift</h3><p>Each shipped task adds a structural reading of the codebase to a ledger. Trends that cross a threshold, like a file that grows every PR, are flagged for the roadmap.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Assemble the trust package</h3><p>Evidence from every phase’s Trust Ledger goes into the PR, one line per kind of evidence, each naming its source.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>List what wasn’t covered</h3><p>Surviving mutants, untested paths, deferred debt and skipped optional checks go in a required Not covered list. <code>pr-body-guard.sh</code> fails a PR without one.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Only through a pull request</h3><p>Work reaches a protected branch only by PR, titled in your project’s own commit style. A hook blocks any direct commit to a protected branch.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Clean up</h3><p>The worktree and branch stay while the PR is open, since review may need more commits. They are removed after it merges, or sooner with <code>/sparkle:go cleanup</code>.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li></ol>
       <div class="aside">
         <div class="box prin"><small>Principle</small><b>Every task makes the next one better</b><p>Lessons become agent rules, and a rule is promoted because it helped, not because it sounded important.</p><cite>Lens 6 · Label</cite></div>
-        <div class="box lean"><small>Lean practice</small><ul><li><b>Build, measure, learn.</b> Each task feeds evidence into the next one’s rules.</li></ul></div>
-        <div class="box hand" style="--c2:var(--land)"><small>Hands on to land</small><ul><li>Reflection with deferred debt listed</li><li>Learned rules for the next task</li></ul><a href="#land">Next: land →</a></div>
-      </div>
-    </div>
-  </section>
-  <section class="lane" id="land" style="--c:var(--land)">
-    <div class="lane-h"><div class="lane-tag"><small>Lane 5 of 5</small>land</div><h2>Ship it with its evidence</h2><div class="cmds"><span class="chip">/sparkle:close</span></div></div>
-    
-    <div class="lane-b">
-      <ol class="steps"><li><div><h3>Nothing left behind</h3><p>Closing stops if any work is uncommitted, untracked or stashed.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>Record how it was done</h3><p><code>closeout-usage.sh</code> writes the models and tokens the task used into its close-out, next to Scout’s estimate.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Assemble the trust package</h3><p>Evidence from every phase’s Trust Ledger goes into the PR, one line per kind of evidence, each naming its source.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li><li><div><h3>List what wasn’t covered</h3><p>Surviving mutants, untested paths, deferred debt and skipped optional checks go in a required Not covered list. <code>pr-body-guard.sh</code> fails a PR without one.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Only through a pull request</h3><p>Work reaches a protected branch only by PR, titled in your project’s own commit style. A hook blocks any direct commit to a protected branch.</p></div><span class="enfs"><span class="enf script">Script</span></span></li><li><div><h3>Clean up</h3><p>The worktree and branch stay while the PR is open, since review may need more commits. They are removed after it merges, or sooner with <code>/sparkle:go cleanup</code>.</p></div><span class="enfs"><span class="enf agent">Agent</span></span></li></ol>
-      <div class="aside">
         <div class="box prin"><small>Principle</small><b>Show the gaps</b><p>A confident claim with nothing behind it costs more trust than an honest gap, so every PR lists what wasn’t covered.</p><cite>Lens 4 · Prove</cite></div>
-        
-        <div class="box hand" style="--c2:var(--spark)"><small>Delivers</small><ul><li>A pull request with a trust package and a Not covered list</li></ul><a href="#foundation">Next: the foundation →</a></div>
+        <div class="box lean"><small>Lean practice</small><ul><li><b>Build, measure, learn.</b> Each task feeds evidence into the next one’s rules.</li></ul></div>
+        <div class="box hand" style="--c2:var(--spark)"><small>Delivers</small><ul><li>Learned rules for the next task</li><li>A pull request with a trust package and a Not covered list</li></ul><a href="#foundation">Next: the foundation →</a></div>
       </div>
     </div>
   </section>
@@ -396,7 +385,7 @@ th.us{color:var(--spark-ink)}
     {s:{spec:1,build:1,verify:1,reflect:2,close:1},n:"A task that keeps spec. A spec with acceptance criteria (and design options, if it flags a decision it cannot settle), then build, one phase at a time."},
     {s:{spec:1,build:0,verify:0,reflect:2,close:1},n:"A choice has to be made first. Scout splits the question out as its own task, ahead of the ones that need its answer. It runs <code>/sparkle:spec</code>, which records the decision, then closes: a decision, no code. The tasks that depend on it wait until it is closed."}
   ];
-  var ORDER=[["spec","--spec"],["build","--build"],["verify","--verify"],["reflect","--learn"],["close","--land"]];
+  var ORDER=[["spec","--spec"],["build","--build"],["verify","--verify"],["reflect","--close"],["close","--close"]];
   var box=document.getElementById("stops"), note=document.getElementById("route-note");
   function paint(i){
     box.innerHTML="";
