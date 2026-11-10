@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [20.0.1] - 2026-11-10
+
+A documentation review after 20.0.0: every doc a person reads was checked against the code, and
+what had drifted now says what the code does.
+
+### Fixed
+
+- **`/sparkle:c4`'s argument hint lists all 12 flags** its Step 0 reads, not 6, so the slash
+  menu shows `--refresh-from`, `--no-glossary`, `--no-backlink`, `--dry-run`, `--accept-all` and
+  `--reject-all`.
+- **`/sparkle:rules-index` says every command's preflight reindexes** a stale index, not only spec
+  and build. **`/sparkle:roadmap`'s view is `/sparkle:roadmap view`**: a bare `/sparkle:roadmap`
+  prints its usage and stops, as Step 0.1 always did.
+- **The quality-step list says build's verifier runs the affected tests**, with the full suite at
+  verify (`context/canonical-taxonomy.md`).
+- **README, CLAUDE.md and the guides.** README: build's and spec's flags, ignite's writes and
+  offers, c4's agents, outputs and verifier modes, the Story Complete gate on a one-pass build,
+  and the spec blocks moved from roadmap's section to spec's. CLAUDE.md: the plugin tree (it now
+  lists `scripts/licence-scan.sh`), the `.sparkle/` tree, the verifier's return lines,
+  `tests/pr-checks.sh`'s flags, and a re-measured plugin-root count. The Story Complete guide:
+  ignite offers no E2E setup, verify's usage, and build's affected tests. The quality, technical,
+  test, benchmark and status-line docs: the full suite at verify, the Hello World fixture's local
+  `origin`, the status line's model names and clean-up.
+
 ## [20.0.0] - 2026-11-10
 
 One major version for four phases (ROADMAP.md Phases 108 to 111). Sparkle has fewer commands,
