@@ -11,11 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Ignite no longer asks to set `permissions.defaultMode: "auto"`.** The answer could change
+  nothing: on Claude Code v2.1.283 or later, interactive sessions already start in `auto`, and a
+  `defaultMode: "auto"` in `.claude/settings.local.json`, where ignite wrote it, does not take
+  effect ([permission modes](https://code.claude.com/docs/en/permission-modes)). Ignite now writes
+  only the deny list and leaves the permission mode alone.
 - **The quality template's `enforce` example can now be met.** It used `accessibility`, which has
   no checker, so a project that copied it got a dimension that always reads `not covered`. The
   example is now `diff-coverage` with a 0.9 threshold. The coverage doc's copy matches.
 - **The resource-use lens no longer promises measured budgets "later".** No roadmap phase plans
   them; the lens now says Sparkle does not measure them.
+
+### Changed
+
+- **ROADMAP.md, from Marc's answers of 2026-11-10.** Phase 80 is folded into Phase 107. Lens 3
+  findings are logged in Phase 106. New Phase 108: verify sets itself up, so `ignite e2e` and
+  `ignite ux` move into its first browser walk. New Phase 109: brainstorm, research, design and
+  spec become one command for shaping work.
 
 ## [19.30.1] - 2026-11-10
 
