@@ -3378,8 +3378,8 @@ against its targets, and "done" for a task is defined in one place.
 the registry fixes its entry shape, and 64 and 63 supply its first entries and checkers. Planned
 as six phases, the same field, file and decision would each be built two or three times.
 
-**Sources.** `docs/quality-dimensions-coverage.md` (52 dimensions in nine families, with evidence
-per row; families 1-7 follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html)
+**Sources.** `docs/quality-dimensions-coverage.md` (the 53 dimensions in nine families, re-rated
+against 19.30.0, with evidence per row; families 1-7 follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html)
 loosely), `docs/adversarial-technique-gating-design.md` (Wave 1a),
 `docs/nfr-quality-dimensions-design.md` (Wave 1b), `docs/quality-engineering-strategy.md` (why the
 test-presence gate was removed).
