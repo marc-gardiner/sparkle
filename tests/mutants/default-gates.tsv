@@ -24,6 +24,7 @@ observability-checklist-not-loaded	context/lenses/observability.md	${CLAUDE_PLUG
 observability-checklist-not-loaded	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
 affected-tests-gone-step7	context/build-steps/step7-integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
 affected-tests-gone-step7	context/build-steps/step7-integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
+affected-tests-gone-step7	context/build-steps/step7-integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
 affected-tests-gone-spec-dropped	context/build-steps/spec-dropped.md	`affected-test-selection.md`	the selection page	tests/quality/default-gates
 phase-approval-not-run	commands/build.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh"	<EMPTY>	tests/quality/default-gates
 phase-approval-not-run	commands/build.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh"	<EMPTY>	tests/quality/default-gates

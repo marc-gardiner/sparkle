@@ -10,9 +10,11 @@ user would and reports what it found: a browser walk through the task's document
 journey for a web app, the project's real command or request for anything else. It is the
 third stage: `spec -> build -> verify -> close`.
 
-It does one job. The checks that read the code — lint, types, build, tests — run inside
-`/sparkle:build` (Step 7), as the code is written, and the taxonomy lint runs at the end of
-`/sparkle:spec`. Verify does not repeat either.
+It does one job: run the finished work the way a user would. The checks that read the code —
+lint, types, build, and the tests the phase affects — run inside `/sparkle:build` (Step 7), as the
+code is written, and the taxonomy lint runs at the end of `/sparkle:spec`. Verify does not repeat
+either. The one test run it does own is the **full suite**, once, before it starts the app
+(§ Step 0.3): build runs only the affected tests each phase.
 
 ## Entry
 
@@ -83,9 +85,27 @@ A human approved the graph that drops `verify` (the gate prints `approval  requi
 the drop wins over a journey document. Nothing is run and no report is written; the capture says
 verify was dropped and gives the reason the script printed.
 
-Load **one** file for the run. They are two modes, not two chapters. Everything after the load is that
+For a task slug in either run mode, run the full suite first (§ Step 0.3). Then load **one** file for the run. They are two modes, not two chapters. Everything after the load is that
 file's own step numbering; pass it the remaining arguments (the `e2e` token, if there was
 one, is already consumed).
+
+## Step 0.3: Run the full suite
+
+The full suite runs once per task, here, so build does not pay for it in every phase
+(ROADMAP.md Phase 111). Run it **before** the browser walk or the entry-point run, in the modes that
+load `e2e.md` or `entry-point.md` for a task slug. A journey id has no task and no code change to
+test, and a dropped verify ran the full suite in build's last phase (`step7-integration-verification.md`
+§ Step 7), so neither runs it here.
+
+1. Take the command from `.sparkle/standards.md` § Test Execution Strategy, the `#### Full Suite`
+   block (the one `scripts/flake-scan.sh` reads). When that section is absent or still at its
+   placeholder, discover the command as `step7-integration-verification.md` Step 7.1 does.
+   Run it from the task's checkout and tee its full output to a log; read back only the summary and
+   the failing lines.
+2. A failing test listed in `.sparkle/standards.md` § Known Failures does not count, as in build
+   Step 7.1: show the list. Any other failing test **stops verify**: show the failures, do not start
+   the app, write no report and no capture, and tell the human the task goes back to `/sparkle:build`.
+3. Green: say `full suite: PASS (<passed>/<total>)` in one line and go on to the mode's own steps.
 
 ## The last step: the capture
 
