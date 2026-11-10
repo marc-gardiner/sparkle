@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [19.30.3] - 2026-11-10
+
+### Fixed
+
+- **`/sparkle:go` no longer offers `/sparkle:plan`, which does not exist.** The plan view
+  (`scripts/scout-ready.sh`) named the next step for a spec task with no task file, or only the
+  template's placeholder phases, `plan`, and `/sparkle:go` runs `/sparkle:<the step's first
+  word>`. The step is now `spec`. A new test checks that every step word the plan view can print
+  is a command in `commands/`, and `tests/mutants/scout-ready.tsv` proves the tests catch the old
+  word coming back.
+
 ## [19.30.2] - 2026-11-10
 
 ### Fixed
