@@ -480,6 +480,13 @@ Claude Code) are logged here too (Marc, 2026-11-10), since they decide who else 
 - [ ] **A stability promise.** Sparkle is at major 19 with no backwards compatibility yet. Say
       how often a major version may break a project and how to move to the next one, before
       anyone outside depends on it.
+- [ ] **Say "Definition of Done".** Present `.sparkle/quality.md` and the quality steps as the
+      project's Definition of Done in the README, the user guide, the field guide and the
+      template's opening (`templates/quality-template.md`): one bar every task clears, beside
+      each task's own acceptance criteria. A Scrum team already knows the idea
+      ([Scrum.org](https://www.scrum.org/resources/what-definition-done)); the words "quality
+      topology" can stay for the file format. Use "success criteria" for a feature and
+      "acceptance criteria" for a task in the same places (Phase 109).
 - [ ] **The README describes today's flow.** § The Ideas Behind It still says
       `spec → build → verify → learn → land`, the old five-lane shape. Today's stages are spec,
       build, verify and close (Phase 101). Phase 94 tracks the same fix for the field guide.
@@ -636,6 +643,16 @@ idea ──► /sparkle:spec: feature spec ──► Scout: split into tasks, �
   and surface only at verify, or never. This moves that check to before any code is written.
 - **Research stays whole and runs only when a question needs outside evidence** (build vs.
   buy, choosing a library, an unfamiliar area). Most tasks never run it.
+- **The words** (Marc, 2026-11-10). Keep "feature spec" and "task spec": plain words, and
+  already the names of Sparkle's files and Scout's units ("epic" and "story" were weighed and
+  not taken, since a story implies a slice a user can see, and Scout cuts by session size).
+  Name the three kinds of criteria the way the industry does: **success criteria** for a
+  feature, **acceptance criteria** for a task (already Sparkle's word), and **Definition of
+  Done** for the one quality bar every task must clear (`quality.md` and the kept quality steps;
+  Phase 106). In the Scrum Guide the Definition of Done is "a formal description of the state of
+  the Increment when it meets the quality measures required for the product", shared by every
+  item ([Scrum.org](https://www.scrum.org/resources/what-definition-done)); acceptance criteria
+  belong to one item.
 
 **Work:**
 
