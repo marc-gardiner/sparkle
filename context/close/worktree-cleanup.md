@@ -111,7 +111,7 @@ Then run /sparkle:close again.
 The feature branch has been merged locally (into a non-protected target) and is no longer needed.
 
 ```bash
-BRANCH="[branch from tasks/<slug>.md header]"  # e.g., feature/fix-auth-null-pointer or task/update-readme
+BRANCH="[branch from tasks/<slug>.md header]"  # e.g., feature/fix-auth-null-pointer
 
 # Safe delete (only if fully merged)
 git branch -d "${BRANCH}"

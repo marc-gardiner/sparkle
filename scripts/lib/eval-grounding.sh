@@ -10,6 +10,9 @@
 # Hallucinations) is their catalogue:
 # a question about an entity the sources do not hold passes only on "not in the sources".
 #
+# With `eval-run.sh --tag <tag>` the cases file it is handed is already cut down to the cases carrying
+# that tag (or is the whole set when none does), so grounding is counted within the same subset.
+#
 # eval_grounding <cases file> -- prints `<passed> <total>` over the grounding cases, from the
 #   runner's parsed cases: one tab-separated row per case, `<pass|fail>\t<case-id>\t<tags,
 #   space-separated>\t<tokens or ->`. A total of 0 is the runner's to call `not covered`.

@@ -13,7 +13,7 @@
 #
 # Usage:
 #   standards-report-check.sh <worktree> <slug> [<ref>]
-#     <worktree>  the checkout the phase is built in (the repo root on /sparkle:task's no-spec path)
+#     <worktree>  the checkout the phase is built in (its own worktree, on a task that drops spec too)
 #     <slug>      the task's slug
 #     <ref>       the phase commit (scripts/commit-guard.sh C8 passes it): its files are its diff
 #                 against its first parent, and the phase began at that parent's committer time.

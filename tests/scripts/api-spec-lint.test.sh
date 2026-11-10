@@ -78,10 +78,10 @@ mk_api() {
   T="$R/.sparkle/tasks/a.md"
   printf -- '---\nslug: a\n---\n# Task: a\n\n' > "$T"
   [ "${1:-}" != flag ] || printf 'REST API: Yes\n\n' >> "$T"
-  printf -- '## Quality Steps\n\n' >> "$T"
-  printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
-  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
-  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+  printf -- '## Trust Ledger\n\n```yaml\n- phase: -\n' >> "$T"
+  printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
+  printf -- '  standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
+  printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
   git -C "$R" add -A && git -C "$R" commit -qm api
   rm -f "$LOG"
 }
@@ -336,7 +336,7 @@ t "break: output with no count reads not covered, never 0"
 # ---------------------------------------------------------------------------
 
 run_qe() {
-  OUTPUT=$(cd "$R" && PATH="$STUB:$PATH" bash "$QE" --quality "$Q" "$T" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$R" && PATH="$STUB:$PATH" bash "$QE" --quality "$Q" "$T" - 2>&1); STATUS=$?
   IL=$(grep 'interoperability |' "$T" | tr -d '\r')
   AL=$(grep 'api-compatibility |' "$T" | tr -d '\r')
 }
@@ -350,29 +350,29 @@ t "evidence: Spectral errors are the interoperability reading, and fail against 
   mk_api flag; mk_q enforce enforce; results "$E1" "$E2"; SPECTRAL_RC=1; export SPECTRAL_RC
   run_qe
   expect_exit 0
-  expect_line "$IL" '  - interoperability | enforce | scripts/api-spec-lint.sh | 2 | 0 | fail'
-  expect_line "$AL" '  - api-compatibility | enforce | scripts/api-breaking.sh | - | 0 | skipped — no OpenAPI document changed since HEAD (1 checked, 0 new, with no earlier version to compare)'
+  expect_line "$IL" '    - interoperability | enforce | scripts/api-spec-lint.sh | 2 | 0 | fail'
+  expect_line "$AL" '    - api-compatibility | enforce | scripts/api-breaking.sh | - | 0 | skipped — no OpenAPI document changed since HEAD (1 checked, 0 new, with no earlier version to compare)'
   unset SPECTRAL_RC
 
 t "evidence: control — no error passes"
   mk_api flag; mk_q enforce enforce; results "$W1"
   run_qe
-  expect_line "$IL" '  - interoperability | enforce | scripts/api-spec-lint.sh | 0 | 0 | pass'
+  expect_line "$IL" '    - interoperability | enforce | scripts/api-spec-lint.sh | 0 | 0 | pass'
 
 t "evidence: a breaking change is the api-compatibility reading, and fails"
   mk_api; mk_q advise enforce; results
   printf '%s\n# changed\n' "$OAS" > "$R/openapi.yaml"
   OASDIFF_OUT='1 changes: 1 error, 0 warning, 0 info'; export OASDIFF_OUT
   run_qe
-  expect_line "$AL" '  - api-compatibility | enforce | scripts/api-breaking.sh | 1 | 0 | fail'
-  expect_line "$IL" '  - interoperability | advise | scripts/api-spec-lint.sh | 0 | 0 | pass'
+  expect_line "$AL" '    - api-compatibility | enforce | scripts/api-breaking.sh | 1 | 0 | fail'
+  expect_line "$IL" '    - interoperability | advise | scripts/api-spec-lint.sh | 0 | 0 | pass'
   unset OASDIFF_OUT
 
 t "evidence: a tool missing is copied as not covered, never a pass"
   mk_api flag; mk_q enforce off
-  OUTPUT=$(cd "$R" && PATH="$NOTOOL" bash "$QE" --quality "$Q" "$T" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$R" && PATH="$NOTOOL" bash "$QE" --quality "$Q" "$T" - 2>&1); STATUS=$?
   IL=$(grep 'interoperability |' "$T" | tr -d '\r')
-  expect_line "$IL" '  - interoperability | enforce | scripts/api-spec-lint.sh | - | 0 | not covered — spectral not found on PATH or in node_modules/.bin: npm install --save-dev @stoplight/spectral-cli@6.17.0'
+  expect_line "$IL" '    - interoperability | enforce | scripts/api-spec-lint.sh | - | 0 | not covered — spectral not found on PATH or in node_modules/.bin: npm install --save-dev @stoplight/spectral-cli@6.17.0'
 
 # ---------------------------------------------------------------------------
 # The registry, the proposal, and the probe

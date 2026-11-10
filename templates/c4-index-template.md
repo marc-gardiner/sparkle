@@ -39,7 +39,7 @@ Every doc in this hierarchy links both DOWN (to its constituent layer) and UP (t
 
 ## How to Use This Documentation
 
-### From `/sparkle:spec` or `/sparkle:design`
+### From `/sparkle:spec` (including its options stage)
 - For a task that crosses containers or components, read `c4-context.md` and `c4-container.md` to ground the plan in the existing system shape.
 - For a UI change, jump to `c4-container.md` to find which container hosts the affected components.
 - For an algorithm or refactor, drill into the relevant `components/c4-component-<name>.md` and only then into `code/c4-code-<dir>.md`.

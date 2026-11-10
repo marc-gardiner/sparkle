@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 20.0.0 (ROADMAP.md Phase 110, answer 11): one branch prefix, feature/<slug>; task/ is no longer special. Each break puts task/ back and a test must turn red.
+cwd-branch-task-filed	hooks/dispatch-record.sh	  case "$branch" in feature/*) printf	  case "$branch" in feature/*|task/*) printf	tests/hooks/dispatch-record
+loose-task-filed	hooks/dispatch-record.sh	(slug:[[:space:]]*|feature\/)	(slug:[[:space:]]*|feature\/|task\/)	tests/hooks/dispatch-record
+transcript-task-pattern	templates/claude_transcript_to_md.py	re.compile(r'\bfeature/(' + _SLUG	re.compile(r'\b(?:feature|task)/(' + _SLUG	py:tests/python/test_claude_transcript_to_md.py task_prefix_is_not

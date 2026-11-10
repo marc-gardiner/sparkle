@@ -79,9 +79,10 @@ class TestExtractTaskSlugs:
         events = [_user_event("working on feature/add-oauth right now")]
         assert ctm.extract_task_slugs(events) == ["add-oauth"]
 
-    def test_task_branch_pattern(self):
+    def test_task_prefix_is_not_a_branch_pattern(self):
+        # One branch prefix, feature/: task/ is no longer special.
         events = [_user_event("checked out task/typo-fix")]
-        assert ctm.extract_task_slugs(events) == ["typo-fix"]
+        assert ctm.extract_task_slugs(events) == []
 
     def test_sparkle_command_pattern(self):
         events = [_assistant_event("running /sparkle:build my-slug now")]
@@ -541,7 +542,7 @@ def test_a_slash_command_argument_indexes_the_session(tmp_path, monkeypatch, nam
 def test_bug257_control_a_branch_name_in_prose_is_found(tmp_path, monkeypatch):
     repo = _repo(tmp_path, ["login-form"])
     _, logs = _run_main(tmp_path, monkeypatch,
-                        [_assistant("Committed on `task/login-form`.")], repo)
+                        [_assistant("Committed on `feature/login-form`.")], repo)
     assert "login-form" in _slugs_header(logs[0].read_text(encoding="utf-8"))
 
 
@@ -556,19 +557,19 @@ def test_bug257_control_a_branch_name_in_prose_is_found(tmp_path, monkeypatch):
 # 'when', 'or']: the command files' example slugs and the English word after a
 # command name in prose ("Run /sparkle:build for remaining phases"). Only
 # hello-world-greeting-arg was the task. Each becomes a `**Task Slugs**` entry and
-# a by-task/<word>/ directory, so every session that ran /sparkle:task is filed
+# a by-task/<word>/ directory, so every session that ran /sparkle:build is filed
 # under by-task/login-button/, by-task/for/ and the rest.
 
 @pytest.mark.parametrize("junk,event", [
     ("fix-null-pointer-in-user-service",
-     _meta_prompt("Example:\n→ Branch: task/fix-null-pointer-in-user-service (off origin/main)\n")),
+     _meta_prompt("Example:\n→ Branch: feature/fix-null-pointer-in-user-service (off origin/main)\n")),
     ("for", _meta_prompt("-> Guidance: Run /sparkle:build for remaining phases\n")),
     ("when", _assistant("Next: run /sparkle:verify when all phases pass.")),
 ])
 def test_example_slugs_and_prose_words_are_not_task_slugs(tmp_path, monkeypatch, junk, event):
     repo = _repo(tmp_path, ["login-form"])
     _, logs = _run_main(tmp_path, monkeypatch,
-                        [event, _assistant("Committed on `task/login-form`.")], repo)
+                        [event, _assistant("Committed on `feature/login-form`.")], repo)
     slugs = _slugs_header(logs[0].read_text(encoding="utf-8"))
     assert junk not in slugs, f"{junk!r} was indexed as a task slug: {slugs}"
     assert "login-form" in slugs
@@ -589,10 +590,10 @@ def test_example_slugs_and_prose_words_are_not_task_slugs(tmp_path, monkeypatch,
 def test_the_by_task_index_is_written_on_every_platform(tmp_path, monkeypatch):
     repo = _repo(tmp_path, ["login-form"])
     _, logs = _run_main(tmp_path, monkeypatch,
-                        [_assistant("Committed on `task/login-form`.")], repo)
+                        [_assistant("Committed on `feature/login-form`.")], repo)
     assert logs
     entries = list((repo / ".untracked" / "agent-logs" / "claude" / "by-task" / "login-form").glob("*"))
-    assert entries, "by-task/login-form/ is empty -- /sparkle:reflect's primary source has nothing"
+    assert entries, "by-feature/login-form/ is empty -- /sparkle:reflect's primary source has nothing"
     text = entries[0].read_text(encoding="utf-8")
     assert text == logs[0].read_text(encoding="utf-8") or logs[0].name in text, (
         "the by-task entry neither is nor points at the session log")
@@ -800,13 +801,13 @@ def test_bug258_control_a_task_branch_alone_keeps_its_slug(tmp_path):
     (repo / "README.md").write_text("x\n", encoding="utf-8")
     subprocess.run(git + ["add", "-A"], cwd=repo, check=True, capture_output=True)
     subprocess.run(git + ["commit", "-qm", "base"], cwd=repo, check=True, capture_output=True)
-    subprocess.run(["git", "branch", "task/branch-only"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "branch", "feature/branch-only"], cwd=repo, check=True, capture_output=True)
     assert ctm.known_task_slugs(["branch-only", "not-a-task"], repo) == ["branch-only"]
 
 
 def test_bug258_an_is_meta_event_is_not_scanned_for_slugs():
     # The repo filter in main() would drop this example slug too; this pins the
     # isMeta skip on its own.
-    events = [_meta_prompt("→ Branch: task/login-button (off origin/main)\n"),
-              _assistant("Committed on `task/login-form`.")]
+    events = [_meta_prompt("→ Branch: feature/login-button (off origin/main)\n"),
+              _assistant("Committed on `feature/login-form`.")]
     assert ctm.extract_task_slugs(events) == ["login-form"]

@@ -1,21 +1,22 @@
-# No-spec path: the quality steps
+# A task that drops spec: the quality steps
 
-`/sparkle:task` Step 5 loads this page when it implements a task inline. It is the no-spec path's
-version of build Steps 3, 7, 8a and 8b (ROADMAP.md Phase 100). It does not restate those steps. It
+`/sparkle:build` loads this page for a task whose graph drops `spec`. It is that task's version of
+build Steps 3, 7, 8a and 8b (ROADMAP.md Phase 100, Phase 110). It does not restate those steps. It
 names the agent each one dispatches, the page that owns the prompt and the gate, and what differs
-because a no-spec task has no worktree, no phases and no human phase approval.
+because the task has no phases and no human phase approval. It runs in the task's worktree, on
+`feature/<slug>`, like every build.
 
 **The agents are the build agents, dispatched the same way.** Each runs with its own contract
 (Phase 59: the verifier only runs and reports; Phase 61: the adversarial verifier returns evidence,
 not an opinion), at its own model tier (the TDD agent at the task's, below), synchronously
-(`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). The no-spec path owns the gate decisions, as the
+(`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). `/sparkle:build` owns the gate decisions, as the
 `/sparkle:build` session does. Nothing here is a lighter copy of an agent, because a copy is a second
 contract that can drift from the first.
 
 ## Which steps run
 
 Read the task file's frontmatter. `dropped:` is copied there from the task's graph entry
-(`commands/task.md` Step 4.2). A quality step listed in `dropped` with a reason is skipped, and
+(`commands/build.md` Step 0.6). A quality step listed in `dropped` with a reason is skipped, and
 the run prints `<step>: skipped — <reason>`. A step not listed is run. A task file with no
 `dropped:` line (a task with no graph entry) runs all four. `build` dropped with a reason skips
 all four, since they are parts of it (`context/scout.md` "Steps").
@@ -29,26 +30,25 @@ entry does it use the task file's `dropped:` line. A step you skip without a rea
 
 ## Order and dispatch
 
-| # | Step | Agent | Prompt and gate: follow this page | What differs on the no-spec path |
+| # | Step | Agent | Prompt and gate: follow this page | What differs when spec is dropped |
 |---|---|---|---|---|
 | 1 | `tests-first` | `build-tdd-agent` | `build-steps/step3-tdd.md` | One pass for the whole task. Record `BASE=$(git rev-parse HEAD)` first. |
 | — | affected tests | none | `affected-test-selection.md` | One run after the TDD agent. Unchanged. |
-| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command, 7.4, 7.4a, 7.4b, 7.4c, 7.4d and 7.4e | The verifier runs the spec check itself, so the separate inline spec check in `commands/task.md` Step 5 runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. A test the verifier reports under `known_failures:` (listed in standards.md § Known Failures) does not fail the step; show the list, and a `known_now_passing:` entry means its row can go (`step7-integration-verification.md` § Known failures). |
+| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command and suite (the one pass is the task's last phase, so a task that also drops verify runs the full suite), 7.4, 7.4a, 7.4b, 7.4d and 7.4e | The verifier runs the spec check itself, so the separate inline spec check in `commands/build.md` § The spec check when the verifier is dropped runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. A test the verifier reports under `known_failures:` (listed in standards.md § Known Failures) does not fail the step; show the list, and a `known_now_passing:` entry means its row can go (`step7-integration-verification.md` § Known failures). |
 | 3 | `standards` | `build-standards-agent` | `build-steps/step8a-standards-check.md` | — |
 | 4 | `adversarial` | `build-adversarial-verifier-agent` | `build-steps/step8b-adversarial-verification.md`, incl. its bound check | The log is `.sparkle/.test-logs/adversarial-<slug>.md`. |
 
 Substitutions in every prompt template on those pages:
 
-- **Working directory**: the repo root, `git rev-parse --show-toplevel`. A no-spec task uses a direct
-  branch, not a worktree.
+- **Working directory**: the task's worktree, `git rev-parse --show-toplevel` from inside it.
 - **Phase name** (and "phase N of M"): the task's goal; there is one phase.
 - **The diff**: nothing is committed yet, so the three-dot form `git diff <base>...HEAD` shows
   nothing. Give the agent `git diff BASE` plus the untracked files from
   `git status --porcelain`, as the files changed. `scripts/adversarial-techniques.sh` takes `BASE`
   as it is (it reads uncommitted and untracked changes itself) and `.sparkle/tasks/<slug>.md`.
-- **Acceptance criteria**: the graph entry's goal. Scout writes none for a no-spec task.
+- **Acceptance criteria**: the graph entry's goal. Scout writes none for a task that drops spec.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
-  dispatch even if the agent's working directory is not on `task/<slug>`.
+  dispatch even if the agent's working directory is not on `feature/<slug>`.
 - **The standards prompt's Lenses block**: run `quality-lenses.sh --inject` as
   `build-steps/step8a-standards-check.md` § The Lenses block says, from the repo root, with the
   same files as the diff above, and paste its whole output. `scripts/commit-guard.sh` C7 checks
@@ -58,12 +58,12 @@ Substitutions in every prompt template on those pages:
   and paste its whole output. The files: at the first TDD dispatch, the `files` of the task's
   graph entry; at every later dispatch, the same files as the diff above. A refusal is handled
   there too: rebuild the index once and run it again; a second refusal stops the step, with the
-  work left uncommitted on `task/<slug>`, and the dispatch does not go out.
+  work left uncommitted on `feature/<slug>`, and the dispatch does not go out.
 - **The standards report check**: when the agent returns, run
   `bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh "$(git rev-parse --show-toplevel)" <slug>`
   as `build-steps/step8a-standards-check.md` § The report check says: one re-dispatch on exit 1,
   then stop and show the human. C8 checks the task commit's last standards report the same way.
-- **Where the Trust Ledger note goes**: the `## Quality Steps` block below. A no-spec task has no ledger.
+- **Where the Trust Ledger note goes**: the one `## Trust Ledger` block below. There is no phase, so its `phase` is `-`.
 
 **The task's model and effort.** Before the first dispatch, run
 `bash ${CLAUDE_PLUGIN_ROOT}/scripts/task-model.sh "$(git rev-parse --show-toplevel)" <slug>` and print
@@ -83,7 +83,7 @@ re-run the affected tests, then the step that failed and the ones after it. An `
 of `hypotheses exhausted` or `root cause outside your scope` gets the rescue in
 `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. At the ceiling, or on
 a guard exit 1 that a re-dispatch does not clear, **stop**: leave the work uncommitted on
-`task/<slug>`, show what failed, and let the human decide. A survived mutant is recorded and does
+`feature/<slug>`, show what failed, and let the human decide. A survived mutant is recorded and does
 not block, as in build.
 
 Run `scripts/adversarial-guard.sh` over the adversarial log, as Step 8b says. You run it; the
@@ -91,34 +91,45 @@ agent does not.
 
 ## What gets written
 
-After the steps, append one block to the task file and commit it with the work. It is a
-reading aid for the human, for `/sparkle:verify`'s capture and for the trust package.
+After the steps, append one `## Trust Ledger` block to the task file and commit it with the work. The
+task has no Implementation Roadmap and one pass, so the block's `phase` is `-`. It is a reading aid
+for the human, for `/sparkle:verify`'s capture and for the trust package.
 `scripts/commit-guard.sh` C6 never reads it; it reads the dispatch log.
 
-```markdown
-## Quality Steps
-
-- tests-first: ran
-- verifier: PASS {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
-- adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged) {guard: pass}
-  techniques: mutation, edge-case: always; fault-injection: not run — no changed production line handles an error; contract: src/rates_client.py (client module); characterization: not run — Technology work-item type does not exist yet (Phase 60)
+```yaml
+- phase: -
+  verifier: {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
+  standards: {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
+  adversarial:
+    techniques_resolved: "mutation, edge-case: always; fault-injection: not run — no changed production line handles an error"
+    techniques_run: [mutation, edge-case]
+    mutation: "4/5 killed on phase diff"
+    survivors: [src/rates.py:41 — no test asserts the rounding]
+    adversarial_tests_kept: 2
+    adversarial_tests_discarded: 0
+    defects_found: 0
+    guard: pass
+  deliberately_not_tested: []
+  quality:
+    - <one line per dimension>
+  phase_gate: {verdict: n/a — spec dropped}
 ```
 
-The `techniques:` line is the resolver's `why:` lines, joined, so the decision is on record.
-
-A skipped step reads `- adversarial: skipped — a rename, nothing to mutate`.
-
-The `{...}` fields are the same ones build Steps 7, 8a and 8b record in a Trust Ledger
-(`build-steps/step10-memory.md` § The Trust Ledger block), copied from the same returns. No lens
-value is copied: the script reads each lens dimension's value from the standards report the hook
-kept, once `scripts/standards-report-check.sh` passes it (`docs/quality-programme-design.md` § 41).
+The fields are the ones build Steps 7, 8a and 8b record in a Trust Ledger
+(`build-steps/step10-memory.md` § The Trust Ledger block), copied from the same returns, and the
+block has the same shape. Two things differ: `phase` is `-`, and `phase_gate` is
+`{verdict: n/a — spec dropped}`, because no human approves a phase. A quality step that was
+skipped has its field read `skipped — <reason>`, for example `adversarial: skipped — a rename,
+nothing to mutate`. No lens value is copied: the script reads each lens dimension's value from the
+standards report the hook kept, once `scripts/standards-report-check.sh` passes it
+(`docs/quality-programme-design.md` § 41).
 Then add the evidence lines with the script, never by hand. It appends them to this block, one
-per quality dimension, and reads every other measured value from those fields:
+per quality dimension, and reads every other measured value from those fields. It tells this case
+from a phase by the block's `phase: -`; its phase argument is `-`, not a flag:
 
 ```bash
 Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md --no-spec
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md -
 ```
 
 A dimension whose step was skipped reads `skipped — <step> dropped: <reason>` only when Scout's
@@ -138,8 +149,8 @@ Exit 0: the task is committed. Fill `process-integrity`'s evidence line from tha
 and commit the one-line change on its own:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --guard-exit 0 .sparkle/tasks/<slug>.md --no-spec
-git add .sparkle/tasks/<slug>.md && git commit -m "task(<slug>): record the commit guard's result"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --guard-exit 0 .sparkle/tasks/<slug>.md -
+git add .sparkle/tasks/<slug>.md && git commit -m "build(<slug>): record the commit guard's result"
 ```
 
 Exit 1: the guard names each step with no recorded dispatch. The

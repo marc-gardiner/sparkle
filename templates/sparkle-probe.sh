@@ -59,11 +59,11 @@ fi
 # ---- In-flight work (local + remote) ----
 echo "=== INFLIGHT ==="
 echo "local_branches:"
-q git branch --list "feature/*" "chore/*" "task/*" --format='  %(refname:short)'
+q git branch --list "feature/*" "chore/*" --format='  %(refname:short)'
 echo "remote_branches:"
 q git for-each-ref --format='  %(refname:short)' refs/remotes/origin/feature refs/remotes/origin/chore refs/remotes/origin/task 2>/dev/null
 # broader remote glob (covers nested names)
-q git ls-remote --heads origin "feature/*" "chore/*" "task/*" 2>/dev/null | awk '{print "  remote: "$2}'
+q git ls-remote --heads origin "feature/*" "chore/*" 2>/dev/null | awk '{print "  remote: "$2}'
 
 echo "=== WORKTREES ==="
 q git worktree list --porcelain | sed 's/^/  /'

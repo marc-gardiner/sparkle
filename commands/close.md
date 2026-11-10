@@ -24,7 +24,7 @@ run rule extraction, the close-out and the PR, in that order.
 Deltas for this command:
 
 - Slug resolution requires a slug: `Usage: /sparkle:close <slug>`. The
-  branch is `feature/<slug>`, or `task/<slug>` for a no-spec task.
+  branch is `feature/<slug>`.
 - The branch sync runs — close works on an existing branch.
 - The phase gate executes the **Phase Gate: /sparkle:close** section of
   `phase-gates.md` plus any Reference Integrity Checks
@@ -104,7 +104,7 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 - `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`
 
-**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for a no-spec task) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
+**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
 
 ## Prerequisites
 
@@ -589,7 +589,7 @@ too — the capture wrote it and nobody would otherwise learn it went nowhere.]
   ⚑ NOT PROMOTED — <the observation, one line>
       names a code smell, not a future cost — left in the capture
 
-Next likely: merge the PR(s), then /sparkle:task or /sparkle:spec for the next item
+Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item
 ```
 
 **Mode B output (local-merge):**
@@ -600,7 +600,7 @@ Sparkle findings: .sparkle/completed/<slug>-sparkle-findings.md — [the sparkle
 Merged into [target branch] locally; worktree cleaned up.
 [The Overrun check lines from scripts/scout-misses.sh, verbatim.]
 
-Next likely: /sparkle:task or /sparkle:spec for the next item
+Next likely: /sparkle:build or /sparkle:spec for the next item
 ```
 
 ---

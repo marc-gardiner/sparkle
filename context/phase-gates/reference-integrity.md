@@ -1,7 +1,7 @@
 # Reference Integrity Checks (Fail-Fast)
 
 Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11). These checks are shared by
-several commands (`/sparkle:spec`, `/sparkle:design`, `/sparkle:reflect`, `/sparkle:close`,
+several commands (`/sparkle:spec`, `/sparkle:reflect`, `/sparkle:close`,
 and `/sparkle:build`), so they load on their own rather than dragging the whole
 phase-gates file in behind them.
 
@@ -13,7 +13,7 @@ These checks are NOT a separate audit step. They are performed **inline** whenev
 
 ### Discovery → Task File
 
-**When**: Discovery lists an in-flight `feature/<slug>` or `task/<slug>` branch and a command needs its task state.
+**When**: Discovery lists an in-flight `feature/<slug>` branch and a command needs its task state.
 
 **Check**: Verify the task file exists on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> .sparkle/tasks/` — verify there instead.)
 
@@ -42,7 +42,7 @@ but no corresponding document found in .sparkle/design/ on <branch>.
 Expected pattern: .sparkle/design/<slug>-*-[type].md
 
 Resolution options:
-- Re-run the design: /sparkle:design <slug>
+- Re-run the options stage: /sparkle:spec <slug>
 - Unmark the phase in the task file if it was not actually completed
 ```
 **STOP** — do not proceed.

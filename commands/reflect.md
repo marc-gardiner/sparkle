@@ -13,7 +13,7 @@ Creates a reflection document analyzing the completed task implementation. Run t
 reflect. Deltas for this command:
 
 - Slug resolution requires a slug: `Usage: /sparkle:reflect <slug>`. The
-  branch is `feature/<slug>`, or `task/<slug>` for a no-spec task.
+  branch is `feature/<slug>`.
 - The branch sync runs — reflection works on an existing branch.
 - The phase gate executes the **Phase Gate: /sparkle:reflect** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task

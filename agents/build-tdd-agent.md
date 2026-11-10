@@ -66,7 +66,7 @@ Apply rules while writing tests AND implementing:
 ## Input Context
 
 You will be provided with:
-1. **Phase Name**, **Phase Requirements**, **Success Criteria**
+1. **Phase Name**, **Phase Requirements**, **Done when**
 2. **Design Decisions** (architecture and the other design types)
 3. **Project Patterns** (testing + coding conventions)
 4. **API Requirements** (if the task involves APIs — from tasks/<slug>.md)
@@ -151,7 +151,7 @@ Run: bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.m
 If no user journey document exists for a spec task, STOP and report:
 ```
 ERROR: No user journey document found for spec task.
-Run /sparkle:design with user journey design before proceeding.
+Run /sparkle:spec with user journey design before proceeding.
 ```
 
 ## API Context Loading (MANDATORY for API work)
@@ -457,7 +457,7 @@ Test Summary: Total [N] — [N] happy, [N] error, [N] edge, [N] integration
   Justification: [1 sentence]
 Deliberately NOT Tested:
 - [Thing] — [reason]
-Acceptance Criteria Covered (a task that keeps spec): [AC-id → test]  ← omit this line for a no-spec task
+Acceptance Criteria Covered (a task that keeps spec): [AC-id → test]  ← omit this line for a task that drops `spec`
 
 Source Files Created/Modified:
 - [file] - [description] → [test_file]

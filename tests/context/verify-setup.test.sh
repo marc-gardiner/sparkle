@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# Tests for /sparkle:verify setting itself up on a project's first browser walk
+# (ROADMAP.md Phase 108). Nothing is set up beforehand and there is no setup command:
+#
+#   - no .sparkle/e2e-config.md: the phase gate runs the interview in context/verify/e2e-init.md
+#     itself; when nobody can be asked it writes nothing, names the answers that are missing, and
+#     stops
+#   - no .sparkle/ux-patterns.md: the walk skips its UX-conformance pass and says so, and after the
+#     walk ux-walker-agent drafts the file
+#   - the setup files go on the rolling chore/sparkle-admin PR, not on the task's branch
+#   - /sparkle:ignite no longer has an `e2e` or `ux` word anywhere in the plugin
+#
+# The flow is prose, so these cases read the files that carry each rule. Each is paired with a
+# row in tests/mutants/verify-setup.tsv that takes the rule's line out.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+GATE="$REPO_ROOT/context/phase-gates/e2e-gate.md"
+WALK="$REPO_ROOT/context/verify/e2e.md"
+INIT="$REPO_ROOT/context/verify/e2e-init.md"
+UX="$REPO_ROOT/context/verify/ux-ingest.md"
+VERIFY="$REPO_ROOT/commands/verify.md"
+ROUTING="$REPO_ROOT/context/branch-routing.md"
+FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
+GATES="$REPO_ROOT/context/phase-gates.md"
+
+# section <file> <start-regex> <stop-regex> -- lines from the first start match up to, not
+# including, the next stop match. Carriage returns are taken off.
+section() {
+  tr -d '\r' < "$1" | awk -v a="$2" -v b="$3" 'on && $0 ~ b { exit } $0 ~ a { on = 1 } on'
+}
+
+# ---------------------------------------------------------------------------
+# The two files moved under context/verify/
+# ---------------------------------------------------------------------------
+
+t "the setup interview and the ux draft flow live under context/verify/"
+  if [ -f "$INIT" ] && [ -f "$UX" ] \
+     && [ ! -e "$REPO_ROOT/context/ignite/e2e-init.md" ] && [ ! -e "$REPO_ROOT/context/ignite/ux-ingest.md" ]; then _ok
+  else _no "e2e-init.md and ux-ingest.md must be in context/verify/ and gone from context/ignite/"; fi
+
+# ---------------------------------------------------------------------------
+# No e2e-config.md: the walk asks
+# ---------------------------------------------------------------------------
+
+t "the gate's e2e-config check runs the interview from context/verify/e2e-init.md"
+  OUTPUT=$(section "$GATE" '^2[.] [*][*]' '^3[.] [*][*]')
+  expect_out '`${CLAUDE_PLUGIN_ROOT}/context/verify/e2e-init.md` now, in this session'
+
+t "a missing e2e-config.md does not stop the gate when someone can be asked"
+  OUTPUT=$(section "$GATE" '^2[.] [*][*]' '^3[.] [*][*]')
+  expect_out 'Do not stop, and do not tell the user to run another command.'
+
+t "the gate says what the interview wrote and where it went"
+  OUTPUT=$(section "$GATE" '^2[.] [*][*]' '^3[.] [*][*]')
+  expect_out 'file and the `## E2E` section onto the `chore/sparkle-admin` PR'
+
+t "verify.md says the gate runs the interview itself"
+  OUTPUT=$(tr -d '\r' < "$VERIFY")
+  expect_out 'setup interview itself (`context/verify/e2e-init.md`)'
+
+# ---------------------------------------------------------------------------
+# No e2e-config.md and nobody to ask: write nothing, name what is missing, stop
+# ---------------------------------------------------------------------------
+
+t "the gate, with nobody to ask, writes nothing and prints the missing answers"
+  OUTPUT=$(section "$GATE" '^2[.] [*][*]' '^3[.] [*][*]')
+  expect_out 'write nothing and print the block in `e2e-init.md`'
+
+t "the gate stops on a headless run"
+  OUTPUT=$(section "$GATE" '^2[.] [*][*]' '^3[.] [*][*]')
+  expect_out 'names each answer still missing. **STOP**'
+
+t "the interview file says a headless run writes nothing"
+  OUTPUT=$(section "$INIT" '^### When nobody can be asked' '^## Sparkle Integration')
+  expect_out 'Write nothing: no `e2e-config.md`, no `## E2E` section, no `.gitignore` edit.'
+
+t "the headless block names the dev URL and the persona accounts as the missing answers"
+  OUTPUT=$(section "$INIT" '^### When nobody can be asked' '^## Sparkle Integration')
+  case "$OUTPUT" in
+    *'SETUP NEEDED: .sparkle/e2e-config.md is missing'*'Q1  the dev URL'*'Q6  a test account email'*) _ok ;;
+    *) _no "the SETUP NEEDED block does not name Q1 and Q6" "$OUTPUT" ;;
+  esac
+
+t "the headless block stops the walk"
+  OUTPUT=$(section "$INIT" '^### When nobody can be asked' '^## Sparkle Integration')
+  expect_out 'and **STOP** (the walk does not run)'
+
+t "the headless test is the one ignite's spec-gate offer uses"
+  OUTPUT=$(section "$INIT" '^## Who Can Be Asked' '^### When nobody')
+  expect_out "Story Complete Spec Gate Offer uses"
+
+t "ignite's spec-gate offer still carries that test"
+  OUTPUT=$(section "$FLOW" '^### Story Complete Spec Gate Offer' '^### Known Failures')
+  expect_out 'When nobody can be asked (a non-interactive run)'
+
+# ---------------------------------------------------------------------------
+# The setup files go on the admin PR
+# ---------------------------------------------------------------------------
+
+t "the e2e config and the ## E2E section are committed on the rolling chore/sparkle-admin PR"
+  OUTPUT=$(section "$INIT" '^### Write the Setup Files' '^### Verify')
+  expect_out 'land on the rolling `chore/sparkle-admin` PR, not on the'
+
+t "the setup follows the roadmap command's admin write path"
+  OUTPUT=$(section "$INIT" '^### Write the Setup Files' '^### Verify')
+  expect_out '§ Admin Write Path'
+
+t "the ux-patterns draft is committed on the rolling chore/sparkle-admin PR"
+  OUTPUT=$(section "$UX" '^### Commit the draft' '^### Show')
+  expect_out 'on the rolling `chore/sparkle-admin` PR'
+
+t "branch-routing routes verify's first-walk setup to chore/sparkle-admin"
+  OUTPUT=$(tr -d '\r' < "$ROUTING" | grep 'first-walk setup')
+  expect_out '**`chore/sparkle-admin`**, never the task'
+
+t "the ux draft is written to the gitignored scratch folder, not into the task's tree"
+  OUTPUT=$(tr -d '\r' < "$UX")
+  expect_out 'Output path: `.sparkle/.local/ux-patterns-draft.md`'
+
+# ---------------------------------------------------------------------------
+# No ux-patterns.md: skip the UX pass, draft the file
+# ---------------------------------------------------------------------------
+
+t "a missing ux-patterns.md does not stop the gate"
+  OUTPUT=$(section "$GATE" '^3[.] [*][*]' '^3[.]1[.]')
+  expect_out 'this is the first walk. Do not stop. Set `ux_first_walk`'
+
+t "the gate's ux check hands the draft to ux-ingest.md"
+  OUTPUT=$(section "$GATE" '^3[.] [*][*]' '^3[.]1[.]')
+  expect_out '`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` drafts the file'
+
+t "the gate's ux check no longer has a stop block"
+  OUTPUT=$(section "$GATE" '^3[.] [*][*]' '^3[.]1[.]')
+  expect_no_out 'PHASE GATE FAILED'
+
+t "walkers are not given ux-patterns.md on the first walk"
+  OUTPUT=$(section "$WALK" '^### Step 3: Dispatch' '^### Step 3[.]5')
+  expect_out 'when neither `--skip-ux-check` nor `ux_first_walk` is set'
+
+t "the synthesizer skips its conformance pass on the first walk, and the report says so"
+  OUTPUT=$(section "$WALK" '^### Step 4: Spawn' '^### Step 4[.]5')
+  expect_out 'with `ux_first_walk` also tell it to write `Skipped: no ux-patterns.md yet.'
+
+t "the walk's Step 4.5 loads ux-ingest.md and sends the ux walker"
+  OUTPUT=$(section "$WALK" '^### Step 4[.]5' '^### Step 5')
+  expect_out '`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `ux-walker-agent` walks the app'
+
+t "ux-ingest.md dispatches the ux walker agent"
+  OUTPUT=$(tr -d '\r' < "$UX")
+  expect_out 'subagent_type: "sparkle:ux-walker-agent"'
+
+t "no draft when the user asked to skip the UX check"
+  OUTPUT=$(section "$UX" '^## When it runs' '^## Sparkle Integration')
+  expect_out '`--skip-ux-check` was not passed'
+
+# ---------------------------------------------------------------------------
+# ignite has no e2e or ux word left
+# ---------------------------------------------------------------------------
+
+t "phase-gates.md has no ignite sections"
+  OUTPUT=$(tr -d '\r' < "$GATES" | grep -n 'Phase Gate: /sparkle:ignite')
+  [ -z "$OUTPUT" ] && _ok || _no "a Phase Gate: /sparkle:ignite section is back: $OUTPUT"
+
+# CLAUDE.md, README.md and docs/ are rewritten by the docs pass, so they stay excluded.
+t "no file names /sparkle:ignite e2e or /sparkle:ignite ux"
+  OUTPUT=$(cd "$REPO_ROOT" && grep -rn -E 'ignite (e2e|ux)' \
+    --exclude-dir=.git --exclude-dir=docs --exclude-dir=tests --exclude-dir=.untracked \
+    --exclude-dir=.claude --exclude=CHANGELOG.md --exclude=ROADMAP.md --exclude=CLAUDE.md --exclude=README.md \
+    . | cut -c1-200)
+  [ -z "$OUTPUT" ] && _ok || _no "the old subcommand names are still in the plugin" "$OUTPUT"

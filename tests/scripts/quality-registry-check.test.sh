@@ -406,7 +406,9 @@ t "real repo: Phase 64's five each name a pinned standard, not none"
 # The cross-check with Wave 2 item 1. A gate there is pinned to one dimension; it must be a
 # checker of that dimension here. And every checker of an enforced dimension must be a pinned
 # gate, so the two lists cannot drift apart in either direction.
-PINNED=$(tr -d '\r' < "$GATES_TSV" | grep -v '^#' | grep -v '^[[:space:]]*$' | cut -f1,2 | sort -u)
+# A gate may carry its call's arguments after its path (`scripts/x.sh . <slug> verify`); the path
+# is the checker.
+PINNED=$(tr -d '\r' < "$GATES_TSV" | grep -v '^#' | grep -v '^[[:space:]]*$' | awk -F'\t' '{ split($2, g, " "); print $1 "\t" g[1] }' | sort -u)
 
 t "cross-check: every pinned gate is a checker of the dimension it is pinned to"
   bad=""

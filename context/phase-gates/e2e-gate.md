@@ -11,6 +11,18 @@ each command loads only the gate its invocation runs.
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
+**Setup files** are `.sparkle/e2e-config.md`, the `## E2E` section of `.sparkle/sparkle-config.md`
+and `.sparkle/ux-patterns.md`. Verify sets them up itself, and the setup commits them on the
+rolling `chore/sparkle-admin` PR, not on the task's branch
+(`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`), so a setup file may not be in the task's
+working tree yet. Everywhere verify reads one, it takes the first place that has it:
+
+1. the working tree
+2. `git show origin/chore/sparkle-admin:.sparkle/<file>` (after the preflight's fetch)
+3. `git show <metadata_branch>:.sparkle/<file>`
+
+"Exists" below means found in one of those three.
+
 **Checks** (hard blocks — STOP with the error block if any fail):
 
 1. **Journey file exists**
@@ -25,37 +37,31 @@ each command loads only the gate its invocation runs.
        - .sparkle/e2e-journeys/<feat-slug>.md
 
      Resolution:
-       - For task-scoped journey: run /sparkle:design <slug>
+       - For task-scoped journey: run /sparkle:spec <slug>
        - For reusable cross-task journey: hand-author .sparkle/e2e-journeys/<id>.md
      ```
      **STOP** — do not proceed.
 
-2. **`e2e-config.md` exists**
-   - Use **Glob** for `.sparkle/e2e-config.md`
-   - If NOT found:
-     ```
-     PHASE GATE FAILED: .sparkle/e2e-config.md not found.
+2. **`e2e-config.md` exists, or gets set up now**
+   - Look it up as above.
+   - If found: carry on.
+   - If NOT found and someone can be asked: run the setup interview in
+     `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e-init.md` now, in this session. It writes the
+     file and the `## E2E` section onto the `chore/sparkle-admin` PR. Then carry on with the checks
+     below, which read the new file. Do not stop, and do not tell the user to run another command.
+   - If NOT found and nobody can be asked (a non-interactive run: a cloud routine or
+     `claude -p`; the same test `context/ignite/ignite-flow.md` § Story Complete Spec Gate Offer
+     uses): write nothing and print the block in `e2e-init.md` § When nobody can be asked, which
+     names each answer still missing. **STOP** — do not proceed.
 
-     E2E requires a project-specific config (base URL, persona map, auth strategy).
-
-     Resolution: Run /sparkle:ignite e2e
-     ```
-     **STOP** — do not proceed.
-
-3. **`ux-patterns.md` exists** (skipped when `--skip-ux-check` flag is set)
-   - Use **Glob** for `.sparkle/ux-patterns.md`
-   - If NOT found AND `--skip-ux-check` not set:
-     ```
-     PHASE GATE FAILED: .sparkle/ux-patterns.md not found.
-
-     E2E's UX-conformance synthesizer pass requires a patterns file.
-
-     Resolution options:
-       - Run /sparkle:ignite ux (scaffolds the template + an optional live walk)
-       - Hand-author from ${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md
-       - Pass --skip-ux-check to bypass (UX-conformance pass will be skipped)
-     ```
-     **STOP** — do not proceed.
+3. **`ux-patterns.md` exists** (skipped when `--skip-ux-check` is set, or `default_skip_ux_check` is true)
+   - Look it up as above.
+   - If found: carry on.
+   - If NOT found: this is the first walk. Do not stop. Set `ux_first_walk`: the UX-conformance
+     pass is skipped this run (there is nothing to conform to yet) and the report says so, and after
+     the walk `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` drafts the file from what the
+     browser saw, for a human to correct. A hand-written file from
+     `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` is also fine; it is simply found.
 
 3.1. **`ux-patterns.md` cross-file duplication soft-warning** (non-blocking)
    - When `ux-patterns.md` is present, scan it for content that appears duplicated from `technology.md` or `standards.md`. Heuristic: identical depth-2 headings, OR bulleted lists whose first 3+ items match items in the other file.
@@ -95,7 +101,7 @@ each command loads only the gate its invocation runs.
      git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.e2e.md"
      bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<slug>.e2e.md" --all-built
      ```
-     and for a no-spec task (no Implementation Roadmap), a commit on `<branch>` that
+     and for a task that drops `spec` (no Implementation Roadmap), a commit on `<branch>` that
      changes something outside `.sparkle/`.
    - On a failure → print the script's output (or "no commit on <branch> changes
      anything outside .sparkle/") followed by:
@@ -111,7 +117,7 @@ each command loads only the gate its invocation runs.
      approved, and the fix lands as another commit on the branch.
 
 7. **No prod environment** (always)
-   - Read the resolved environment from `e2e-config.md` (per `default_environment` in `sparkle-config.md`'s `## E2E` section; no such section or key means the first env marked Default)
+   - Read the resolved environment from `e2e-config.md` (looked up as above; per `default_environment` in `sparkle-config.md`'s `## E2E` section; no such section or key means the first env marked Default)
    - If the environment row's `name` is `prod`:
      ```
      PHASE GATE FAILED: /sparkle:verify refuses to run against environments named 'prod'.

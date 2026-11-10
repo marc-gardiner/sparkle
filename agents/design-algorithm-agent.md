@@ -1,6 +1,6 @@
 ---
 name: design-algorithm-agent
-description: Algorithm/data-processing design exploration for the /sparkle:design workflow (design tasks). Dispatched by sparkle commands — not for general use.
+description: Algorithm/data-processing design exploration for the options stage of /sparkle:spec (design tasks). Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
 tools: Read, Write, Glob, Grep

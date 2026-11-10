@@ -1,35 +1,21 @@
----
-description: Explore a flagged design decision and record which option you chose, and why. For design tasks Scout split out, or a question a plan flagged; for settling an open technical question with outside evidence first, use /sparkle:research instead
-argument-hint: <slug> [--offline]
----
+# Options — a stage of `/sparkle:spec`
 
-# DESIGN Command — Design Decisions
-
-Orchestrates structured design exploration using specialized subagents. Each design decision runs in its own subagent to prevent context window overflow.
+`/sparkle:spec` loads this stage when a task has an open design decision. It orchestrates structured design exploration using specialized subagents. Each design decision runs in its own subagent to prevent context window overflow.
 
 ## Entry
 
-**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then
-do the design work below. Deltas for this command:
+`/sparkle:spec` has already run the preflight, resolved the slug, checked out `feature/<slug>`
+and run the phase gate; this stage does not run them again.
 
-- **Every step applies.** Design works on an existing feature branch, so
-  the branch sync runs and slug resolution requires a slug argument:
-  `Usage: /sparkle:design <slug>`.
-- The phase gate executes the **Phase Gate: /sparkle:design** section of
-  `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
-  file (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
-- `--offline` skips discovery's fetch with a
-  `WARNING: cached refs only` banner. The rest of the preflight still runs.
-
-Hold the discovery index in memory for the duration of this command and pass it
-to every subagent in its dispatch prompt.
+`/sparkle:spec` hands this stage a task slug whose task file has an open design decision. Hold the
+discovery index `/sparkle:spec` already built and pass it to every subagent in its dispatch prompt.
 
 ---
 
 ## Architecture Overview
 
 ```
-/sparkle:design <slug> (this session)
+options stage (inside the /sparkle:spec session)
     │
     ├── Task Agent: User Journey Design
     │   └── Writes: .sparkle/design/<slug>-*-user-journey.md
@@ -49,7 +35,7 @@ Which task a design file belongs to when one slug prefixes another (`login`, `lo
 
 ## Prerequisites
 
-- `/sparkle:spec <slug>` completed — the `feature/<slug>` branch exists and carries the plan
+- Scout has split the feature — the `feature/<slug>` branch exists and carries the task file
 - Design decisions identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
 - At least one design decision in the task file is still pending. The phase gate
   is what checks this.
@@ -181,12 +167,12 @@ Update `.sparkle/tasks/<slug>.md` (in the feature-branch checkout):
 - Mark completed design decisions in the Design Decisions section
 
 That is what moves the item on: once no design decision is pending, the plan view
-(`scripts/scout-ready.sh`, which `/sparkle:go` reads) puts the task at build.
+(`scripts/scout-ready.sh`, which `/sparkle:go` reads) shows the decision recorded.
 
 **Commit and push** the design documents and task-file updates on
 `feature/<slug>` per the Auto-Branching Sequence in
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (write → conventional
-commit → push). **No PR is opened by this command** — design rides the
+commit → push). **No PR is opened by this stage** — design rides the
 feature branch; the PR opens at `/sparkle:close`.
 
 ```
@@ -399,10 +385,14 @@ Validation:
 - [ ] tasks/<slug>.md Design Decisions marked complete
 - [ ] Design docs + task file committed and pushed on feature/<slug>
 
-Next likely: /sparkle:build <slug>
 ```
 
-The final display always ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
+Then return to `/sparkle:spec` in this same run, which carries on:
+- a task that keeps `build` goes on to the Spec Writer (the task-spec stage) with the recorded
+  decisions in its context;
+- a design-question task (steps `[spec, close]`, build and verify dropped: "a decision, no code")
+  has nothing more to specify: its work ends here, and `/sparkle:close` is next. Its close-out
+  still unblocks the tasks waiting on it.
 
 ---
 

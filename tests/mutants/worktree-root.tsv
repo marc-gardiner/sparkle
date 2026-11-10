@@ -11,7 +11,7 @@ override-read-from-the-worktree	scripts/worktree-root.sh	MAIN=$(dirname "$COMMON
 config-read-from-the-tree-not-the-branch	scripts/worktree-root.sh	cfg=$(git -C "$REPO" show "$META:.sparkle/sparkle-config.md" 2>/dev/null)	cfg=$(cat "$MAIN/.sparkle/sparkle-config.md" 2>/dev/null)	tests/scripts/worktree-root
 override-comment-lines-not-skipped	scripts/worktree-root.sh	grep -v '^[[:space:]]*\(#\|$\)'	grep -v '^[[:space:]]*$'	tests/scripts/worktree-root
 trailing-comment-kept	scripts/worktree-root.sh	-e 's/[[:space:]]#.*$//'	-e 's/XX//'	tests/scripts/worktree-root
-template-carries-e2e-again	templates/sparkle-config-template.md	## Story Complete	## E2E	tests/context/ignite-config-sections
-e2e-init-no-longer-adds-the-section	context/ignite/e2e-init.md	### Add the E2E Section	### Add the Section	tests/context/ignite-config-sections
-ignite-fills-the-slug-in	context/ignite/ignite-flow.md	placeholder left in	placeholder filled in	tests/context/ignite-config-sections
-build-passes-the-config-value-by-hand	commands/build.md	"$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>")" "<branch>"	"<worktree_root>" "<branch>"	tests/context/ignite-config-sections
+template-carries-e2e-again	templates/sparkle-config-template.md	## Story Complete	## E2E	tests/context/config-sections
+e2e-init-no-longer-adds-the-section	context/verify/e2e-init.md	### Add the E2E Section	### Add the Section	tests/context/config-sections
+ignite-fills-the-slug-in	context/ignite/ignite-flow.md	placeholder left in	placeholder filled in	tests/context/config-sections
+build-passes-the-config-value-by-hand	commands/build.md	"$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>")" "<branch>"	"<worktree_root>" "<branch>"	tests/context/config-sections

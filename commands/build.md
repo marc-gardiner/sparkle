@@ -1,24 +1,41 @@
 ---
-description: Write the failing tests, then the code that passes them — one phase per run. For spec tasks; a no-spec task runs through /sparkle:task instead
-argument-hint: <slug> [--offline] [--fresh]
+description: Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first
+argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair] [--offline] [--fresh]
 ---
 
 # SPARKLE-BUILD Command — Code Implementation
 
-Builds ONE phase of a task by TDD, then asks the human to approve it. You, the session, run
-the phase's steps yourself and dispatch a worker agent for each step that has one. You route
-and gate; the workers do the work.
+Builds a task by TDD. Two ways in, one command:
+
+- **`/sparkle:build "<request>"`** — a new request. Scout reads the code and splits it into a
+  graph of session-sized tasks (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`), saved in the roadmap
+  feature file. If the graph is one task that drops `spec` and the gate printed
+  `approval  silent`, this command carries straight on and builds it, so a one-file fix is one
+  command. Anything else is saved, shown, and the next command is named (Step 0.2).
+- **`/sparkle:build <task-slug>`** — build a task from an approved graph. Its steps say how:
+  - **it keeps `spec`** — one phase per run, then the human approves the phase (Steps 0.4–12).
+    `/sparkle:spec <task-slug>` comes first; it writes the phases.
+  - **it drops `spec`** — one pass, no phases and no phase approval:
+    `${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md` runs the quality steps the task
+    keeps (§ A task that drops spec: one pass).
+
+There are no complexity levels. Which way a task is built is read from its `steps` and
+`dropped` in Scout's graph: Scout set them from the measured size, and the human approved them.
+Every build runs in a worktree on `feature/<slug>` (Step 0.5). You, the session, run the steps
+yourself and dispatch a worker agent for each step that has one. You route and gate; the
+workers do the work.
 
 ## Rules
 
-1. **One phase per run.** Build the first unchecked phase, then stop at the phase gate
-   (Step 12). Never go on to the next phase on your own.
+1. **One phase per run** for a task that keeps `spec`. Build the first unchecked phase, then
+   stop at the phase gate (Step 12). Never go on to the next phase on your own. A task that
+   drops `spec` has no phases: it is built in one pass and has no phase gate.
 2. **Never do a worker's step yourself.** Steps 3, 7, 8a and 8b each dispatch an agent:
    `build-tdd-agent`, `build-verifier-agent`, `build-standards-agent`,
    `build-adversarial-verifier-agent`. `hooks/dispatch-record.sh` logs each dispatch that
-   ran, and `scripts/commit-guard.sh` C6 refuses the phase commit when one of the four has no
-   record for this slug since the commit the phase is built on, whatever the task file says.
-   Phase 1's dispatches do not cover phase 2. Reason only as far as it takes to
+   ran, and `scripts/commit-guard.sh` C6 refuses the commit when one of the four the task
+   keeps has no record for this slug since the commit the work is built on, whatever the task
+   file says. Phase 1's dispatches do not cover phase 2. Reason only as far as it takes to
    enforce the gates and run recovery; the deep work lives in the workers. Do not lower their
    fidelity.
 3. **TDD holds every phase.** Whatever production code a phase produces, its tests ship in
@@ -30,7 +47,7 @@ and gate; the workers do the work.
 4. **Gates are scripts; obey their exit codes.** The phase gate, Step 7 (verifier + spec
    gate), Step 8a, Step 8b (+ `scripts/adversarial-guard.sh`), every fix loop
    (`scripts/investigation-guard.sh`) and the Step 11 commit guard. None has an override
-   flag. A gate that fails past its budget stops the phase and goes to the human.
+   flag. A gate that fails past its budget stops the work and goes to the human.
 5. **Trust a worker's content; check its plumbing.** Do not re-read its code, re-run the
    tests it already passed, or re-review its diff: Steps 7, 8a and 8b cover that. Do confirm
    its files *landed* (§ Artifact Seam Check). A phase that commits the code but silently
@@ -41,13 +58,13 @@ and gate; the workers do the work.
    **AskUserQuestion** (the question, 2–4 options, your recommended default first). Do not
    guess and do not abort.
 7. **Protected branches.** Route per invariant 5 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`);
-   every phase commits to `feature/<slug>` (or `task/<slug>`), never to a branch in
-   `protected_branches`. `hooks/protected-branch-guard.sh` blocks a violation regardless.
+   every build commits to `feature/<slug>`, never to a branch in `protected_branches`.
+   `hooks/protected-branch-guard.sh` blocks a violation regardless.
 8. **Security by design.** All code is written to prevent the common vulnerabilities (XSS,
    SQL injection, command injection, …). The Standards Agent audits dependencies; a
    significant upgrade is deferred to `product.md` (Step 8a).
 9. **Little narration.** Between tool calls, emit only a compact state delta
-   (`Step 7.0 → PASS · 14 affected tests`), a blocker, or the phase result
+   (`Step 7.0 → PASS · 14 affected tests`), a blocker, or the result
    (`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`). This terseness is for
    bookkeeping only, never for the workers' output.
 10. **Tool use.** Follow `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`: no
@@ -56,60 +73,195 @@ and gate; the workers do the work.
 ## The pipeline
 
 ```
-/sparkle:build <slug>  (this session)
-    ├─ Preflight ....................... context line → discovery → clean tree → slug
-    │                                    → sync → checkout → Step 0.4 → phase gate → rules index
-    ├─ Step 0.4  Earlier phases approved (asks any open phase gate first)
-    ├─ Step 0.5  Worktree (inline; scripts/worktree-setup.sh only to create one)
-    ├─ Step 1    Read the task; find the first unchecked phase
-    ├─ Step 2    Read the task's graph entry; the task's model and effort
-    ├─ Loaders   Glossary excerpt + SYSTEM PATTERNS, read once
-    ├─ Step 3    build-tdd-agent ....................... RED → GREEN
-    ├─ Step 7    7.0 affected tests (you) → build-verifier-agent (suite + build ∥ lint + spec)
-    │            fix loop ⟲ ceiling 2 (I9)
-    ├─ Step 8a   build-standards-agent ................ Blocker → fix loop ⟲ ceiling 2 (I9)
-    ├─ Step 8b   scripts/adversarial-techniques.sh → build-adversarial-verifier-agent
-    │            + scripts/adversarial-guard.sh
-    ├─ Step 9    build-documentation-agent
-    ├─ Step 10   Tick the phase; write its Trust Ledger block (you)
-    ├─ Step 11   Commit, scripts/commit-guard.sh, push (no PR — /sparkle:close opens it)
-    └─ Step 12   The phase gate: show the evidence, ask the human, record the verdict
+/sparkle:build <task-slug | "<request>">  (this session)
+    ├─ Preflight ....................... context line → discovery (may be cached) → version → clean tree
+    ├─ Step 0.1  Read the argument; --ci-repair → context/ci-repair.md, and nothing else runs
+    ├─ Step 0.2  A request: Scout (context/scout.md S1–S6); one silent task that drops spec goes on
+    ├─ Step 0.3  Route by the task's steps; can it start; slug collisions
+    │
+    ├─ the task drops spec (one pass)
+    │   ├─ branch sync (an existing branch only)
+    │   ├─ Step 0.5  Worktree on feature/<slug> (scripts/worktree-setup.sh; creates the branch)
+    │   ├─ Step 0.6  The task file, written at intake (first build only)
+    │   ├─ Phase gate → rules index → Step 2 → Loaders
+    │   └─ context/build-steps/spec-dropped.md: the kept quality steps, the Trust Ledger block
+    │      (phase -), commit, scripts/commit-guard.sh, push → Next likely: /sparkle:verify
+    │
+    └─ the task keeps spec (one phase per run)
+        ├─ branch sync
+        ├─ Step 0.4  Earlier phases approved (asks any open phase gate first)
+        ├─ Phase gate → rules index
+        ├─ Step 0.5  Worktree (inline; scripts/worktree-setup.sh only to create one)
+        ├─ Step 1    Read the task; find the first unchecked phase
+        ├─ Step 2    Read the task's graph entry; the task's model and effort
+        ├─ Loaders   Glossary excerpt + SYSTEM PATTERNS, read once
+        ├─ Step 3    build-tdd-agent ....................... RED → GREEN
+        ├─ Step 7    7.0 affected tests (you) → build-verifier-agent (suite + build ∥ lint + spec)
+        │            fix loop ⟲ ceiling 2 (I9)
+        ├─ Step 8a   build-standards-agent ................ Blocker → fix loop ⟲ ceiling 2 (I9)
+        ├─ Step 8b   scripts/adversarial-techniques.sh → build-adversarial-verifier-agent
+        │            + scripts/adversarial-guard.sh
+        ├─ Step 9    build-documentation-agent
+        ├─ Step 10   Tick the phase; write its Trust Ledger block (you)
+        ├─ Step 11   Commit, scripts/commit-guard.sh, push (no PR — /sparkle:close opens it)
+        └─ Step 12   The phase gate: show the evidence, ask the human, record the verdict
 ```
 
 ---
 
 ## Entry
 
-**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, in full, with
-Step 0.4 slotted in just before its phase gate. Deltas:
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, with Steps 0.1–0.3 in
+place of its slug resolution and Step 0.5 as its checkout. Deltas:
 
-- **Slug resolution** requires a slug: on an empty `$ARGUMENTS`, STOP with
-  `Usage: /sparkle:build <slug>`. The branch is `feature/<slug>`, or `task/<slug>` for a
-  no-spec task handed over by `/sparkle:task --full`. If neither exists, STOP with
-  `Run /sparkle:spec first (or /sparkle:task for a no-spec task).`
 - **Discovery** may serve from the short-TTL cache (`discovery.md` § Async / Cached
   Discovery); `--fresh` forces a fetch, and **the live branch tip is re-validated before any
   write regardless of cache** (P2-3). `--offline` skips the fetch with a
-  `WARNING: cached refs only` banner.
-- **The branch sync** always runs — a build always continues an existing branch.
-- **The phase gate** executes the **Phase Gate: /sparkle:build** section of `phase-gates.md`:
-  a clean taxonomy, a populated Implementation Roadmap, required design decisions complete,
-  a universe for a project that opted in, every built phase approved (check 4, the backstop
+  `WARNING: cached refs only` banner. The index supplies the in-flight slugs Step 0.3's
+  collision check needs.
+- **Slug resolution** is Steps 0.1–0.3: the argument may be a request, not a slug, and a task
+  that drops `spec` has no branch until its first build. Intake is where its work item comes
+  into existence, so resolving it is this command's own work.
+- **The branch sync** runs on a branch that already exists. A branch this run creates
+  (Step 0.5b) is current already.
+- **The checkout** is Step 0.5: every build runs in a worktree on `feature/<slug>`.
+- **The phase gate** executes the **Phase Gate: /sparkle:build** section of `phase-gates.md`,
+  for both routes: a clean taxonomy, a populated Implementation Roadmap (a task that drops
+  `spec` has none, and check 1 lets it through), required design decisions complete, a
+  universe for a project that opted in, every built phase approved (check 4, the backstop
   for Step 0.4), and fail-fast on broken references
-  (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
+  (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`). For a task that keeps
+  `spec`, Step 0.4 runs just before it. For a task that drops `spec`, it runs after Step 0.6,
+  so the task file it reads is on the branch.
+
+The order after Step 0.3:
+
+| The task | Then |
+|---|---|
+| keeps `spec` | branch sync → Step 0.4 → the phase gate → the rules-index check → Step 0.5 → Steps 1–12 |
+| drops `spec` | branch sync (existing branch only) → Step 0.5 → Step 0.6 → the phase gate → the rules-index check → Step 2 → Loaders → § A task that drops spec: one pass |
 
 `metadata_branch`, `protected_branches` and `pr_target` come from
 `git show <metadata_branch>:.sparkle/sparkle-config.md`. The worktree root does not: it is
-`scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): the task file and
-design docs from `git show <branch>:…`, baseline docs (`standards.md`, `technology.md`,
-`product.md`, `c4/c4-glossary.md`, agent rules) from `git show <metadata_branch>:…`. The
-writes this command makes land in the build's worktree and are committed to the item's
-branch at Step 11 (Step 12's verdict in its own small commit).
+`scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): Scout's graph from
+`git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the
+`chore/sparkle-admin` tip), the task file and design docs from `git show <branch>:…`, baseline
+docs (`standards.md`, `technology.md`, `product.md`, `c4/c4-glossary.md`, agent rules) from
+`git show <metadata_branch>:…`. The task file this command creates at Step 0.6 is the one
+exception: it is written in the worktree. The writes this command makes land in the build's
+worktree and are committed to `feature/<slug>` (Step 12's verdict in its own small commit).
+
+Pass any subagent only its minimal projection of the discovery index
+(`discovery.md` § Minimal Projection).
+
+## Step 0.1: Read the argument
+
+**Arguments provided**: `$ARGUMENTS`
+
+```
+Parse $ARGUMENTS:
+    IF it contains `--slug <value>`:
+        Extract the value as slug_override
+        Validate against ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md
+        (charset [a-z0-9-], ≤ 60 chars); invalid → reject with a corrected suggestion
+    `--offline` and `--fresh` belong to discovery (Entry). The remainder is the argument.
+    IF it contains `--ci-repair`:
+        The argument must be the slug of a task that has a branch and an open pull request
+        (otherwise STOP: "--ci-repair repairs the failing checks of a task's open pull
+        request: pass its slug."). Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and
+        nothing else in this command: Steps 0.2 onward do not run, whether the task keeps
+        `spec` or drops it.
+
+IF the argument is empty:
+    Ask the user: "What would you like to build? A task slug, or the change in your own words."
+    Wait for the response
+
+IF the argument is a task slug in an approved graph:
+    git grep -l -F "  - slug: <argument>" <metadata_branch> -- .sparkle/roadmap/
+    (falling back to the chore/sparkle-admin tip, where a graph waits until its
+    admin PR merges — context/scout.md S6)
+    → Step 0.3 with that task's graph entry
+ELSE IF feature/<argument> carries .sparkle/tasks/<argument>.md (a task started before Scout,
+        so it has no graph entry):
+    → Step 0.3; it keeps spec
+ELSE:
+    → Step 0.2: it is a new request
+```
+
+## Step 0.2: Scout a new request
+
+Run Scout per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the request as its input.
+A `--slug` override names the feature and, for a one-task graph, the task.
+
+When the graph is committed — approved by the human, or saved without a question because the gate
+said `approval  silent` (scout.md S5; the steps were shown either way):
+
+```
+IF the graph is exactly one task AND the gate printed `approval  silent` AND the task drops `spec`:
+    → Step 0.3 with that task
+ELSE (several tasks, a task that keeps `spec`, or a graph a human had to approve):
+    Print the graph and the first ready task:
+      bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md
+    Next likely: /sparkle:spec <slug>    (the task keeps spec)
+                 /sparkle:build <slug>   (the task drops spec)
+    STOP — each task is its own session.
+```
+
+## Step 0.3: Route by the task's steps
+
+Read the graph entry's `steps` and `dropped`. A step is dropped only when `dropped` lists it with
+a reason (the gate refuses a graph that drops one without a reason).
+
+- **It drops `build`** (a design question: a decision, no code). There is nothing to build:
+  print its reason and `Next likely: /sparkle:spec <slug>`, and STOP. Create nothing.
+- **It keeps `spec`.** Its spec comes first, and `/sparkle:spec` is where its `feature/<slug>`
+  branch comes into existence. If there is no `feature/<slug>` branch (not in discovery, not
+  local, not remote), print `<slug> keeps spec — it gets a specification first.` and
+  `Next likely: /sparkle:spec <slug>`, and STOP. Create nothing. Otherwise go on as the order
+  table in Entry says: the branch sync, then Step 0.4.
+- **It drops `spec`.** Check it can start and that its slug is free (below), then go on as the
+  order table in Entry says: the branch sync if the branch exists, then Step 0.5.
+
+### Can it start (a task that drops `spec`)
+
+Run `scripts/scout-ready.sh --ref <metadata_branch>` on the task's feature file. A task whose
+state is `blocked` cannot start: print the tasks it waits on and stop. A task that is `done`
+has already landed: say so and stop. A task that is `in-progress` already has a branch: the
+collision check below offers to pick it up.
+
+The slug is the graph entry's slug — the canonical identifier and the display label
+everywhere. Never derive a second one or invent a numeric ID.
+
+### Slug collisions (a task that drops `spec`)
+
+Check the slug against the discovery index (in-flight `feature/*` branches) and against
+`git ls-tree <metadata_branch> .sparkle/tasks/` (completed tasks).
+
+```
+IF a branch for the slug already exists:
+    Offer three options (per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md):
+    (a) Continue on the existing branch — show its recent scope:
+        git log --oneline -10 <existing-branch>
+        On accept: Step 0.5 finds or makes its worktree, and Step 0.6 is skipped when the
+        task file is already on the branch
+    (b) Re-scout — the graph is out of date; run Step 0.2 again for this feature
+    (c) Abort — STOP, create nothing
+```
+
+**Output to user (no collision, or after resolution):**
+```
+TASK SLUG: <slug>
+Feature: <feat-slug>
+Steps: <the graph entry's steps line>
+Goal: [the graph entry's goal]
+
+Setting up the worktree on feature/<slug>...
+```
 
 ## Step 0.4: Earlier phases are approved
 
-A phase starts only when every phase already built has its evidence and a human's
-approval. Read the task file off the item's branch and run the check:
+*A task that keeps `spec` only.* A phase starts only when every phase already built has its
+evidence and a human's approval. Read the task file off the item's branch and run the check:
 
 ```bash
 git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.gate.md"
@@ -138,9 +290,10 @@ There is no override flag.
 
 ## Step 0.5: The worktree (inline; `scripts/worktree-setup.sh` creates one)
 
-All phases commit to the item's branch; no phase branches. Never check out a protected
-branch for writes. No agent runs at this step: confirming a worktree is a read of the
-discovery map, and creating one is a single script call.
+Every build runs in a worktree on `feature/<slug>`, whether the task keeps `spec` or drops
+it. All phases commit to that branch; no phase branches. Never check out a protected branch
+for writes. No agent runs at this step: confirming a worktree is a read of the discovery map,
+and creating one is a single script call.
 
 ### Step 0.5a: Confirm it (the common path)
 
@@ -150,21 +303,21 @@ Compute WORKTREE_PATH = <worktree_root>/<branch-with-slashes→hyphens>, where <
   (e.g. ~/sparkle-wt/<repo>/feature-<slug>/) per context/git-operations.md §Worktree Location.
 
 IF the branch is listed in protected_branches:
-    → STOP: "❌ <branch> is a protected branch. Builds run on feature/<slug> or task/<slug> only."
+    → STOP: "❌ <branch> is a protected branch. Builds run on feature/<slug> only."
 
 ELSE IF the discovery worktree map lists a worktree for the branch
    AND its path matches WORKTREE_PATH AND it is checked out on that branch
    AND the entry has no `prunable` line (its directory still exists):
-    → Worktree confirmed. Keep worktreePath. Log "✓ Worktree present: <path>". Go to Step 1.
+    → Worktree confirmed. Keep worktreePath. Log "✓ Worktree present: <path>". Go on.
     → (The steady state for phases 2..N and any re-run of a phase.)
 
-ELSE IF the branch is checked out in the main repository itself (a no-spec task handed
-   over by `/sparkle:task --full` builds on a direct branch, not a worktree):
-    → worktreePath = the repository root. Go to Step 1. (`git worktree add` would refuse a
-      branch that is already checked out.)
+ELSE IF the branch is checked out in the main repository itself (`git worktree add` would
+   refuse a branch that is already checked out there):
+    → worktreePath = the repository root. Go on.
 
 ELSE IF the branch does not exist at all (not in discovery, not local, not remote):
-    → STOP: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a no-spec task)."
+    → The task drops `spec` (Step 0.3): Step 0.5b creates the branch and its worktree.
+    → The task keeps `spec`: STOP: "❌ No feature/<slug> branch. Run /sparkle:spec <slug> first."
 
 ELSE (the branch exists but has no worktree yet — the first build on this machine,
       or the worktree was pruned or removed):
@@ -178,22 +331,24 @@ Run from the main repository, never from inside a worktree:
 ```bash
 git -C "<repo>" worktree prune     # drop the record of a worktree whose directory was removed;
                                    # without this, `git worktree add` refuses the stale path
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>"   "$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>")" "<branch>"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>"   "$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>")" "<branch>" <base>
 ```
 
-The branch already exists (Step 0.5a stopped otherwise), so the call takes no fourth
-argument; the script finds the branch locally or on `origin`. `worktree-root.sh` has already
-filled in `~` and the repo name; `worktree-setup.sh` still resolves a relative root against
-the directory it runs from.
+`<base>` is the fourth argument. Leave it out when the branch already exists: the script finds
+it locally or on `origin`. Give `"origin/<pr_target>"` when this build creates the branch (a
+task that drops `spec`, built for the first time): a `feature/<slug>` branch is cut from
+`origin/<pr_target>` (`branch-routing.md` § Base Ref by Bucket), and the script refuses a base
+that does not start with `origin/`. `worktree-root.sh` has already filled in `~` and the repo
+name; `worktree-setup.sh` still resolves a relative root against the directory it runs from.
 
 No fetch first: discovery already ran `git fetch origin --prune`. Act on the exit code;
 there is no retry and no override:
 
 | Exit | Meaning | Action |
 |---|---|---|
-| 0 | Worktree created | Read `WORKTREE_PATH=` from stdout and use **that** as worktreePath (on a name collision the script adds a short suffix). If the task file's `**Worktree**:` header is empty, fill it in the worktree. Go to Step 1 |
+| 0 | Worktree created | Read `WORKTREE_PATH=` from stdout and use **that** as worktreePath (on a name collision the script adds a short suffix). If the task file's `**Worktree**:` header is empty, fill it in the worktree. Go on |
 | 1 | `git worktree add` (or `mkdir`) failed | STOP and show the human git's own error from stderr, verbatim |
-| 2 | Usage error, or a state the script will not guess at (not a repository, branch nowhere, both the path and its suffixed form exist) | STOP and show the script's stderr, verbatim: a bug in this call, or a tangle to resolve by hand |
+| 2 | Usage error, or a state the script will not guess at (not a repository, branch nowhere and no base given, both the path and its suffixed form exist) | STOP and show the script's stderr, verbatim: a bug in this call, or a tangle to resolve by hand |
 
 > **The worktree is not where you, or your workers, are.** The worktree defaults to
 > `~/sparkle-wt/<repo-slug>/`, outside the project. A `cd` that leaves the project directory
@@ -211,13 +366,91 @@ there is no retry and no override:
 >    never a bare `git` that resolves to the main checkout.
 > 4. If worktreePath equals the project root, all of this still applies; pass it explicitly.
 
+## Step 0.6: The task file, written at intake
+
+*A task that drops `spec`, when `.sparkle/tasks/<slug>.md` is not on its branch yet.* A task
+that keeps `spec` got its task file from `/sparkle:spec`; a continued branch (Step 0.3,
+option a) already has one.
+
+Create `<worktreePath>/.sparkle/tasks/<slug>.md` from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
+Fill the frontmatter and header from the task's graph entry and trim the plan-level sections:
+
+```markdown
+---
+slug: <slug>
+feature: <feat-slug>
+status: INITIALIZED
+steps: <the graph entry's steps line, copied verbatim>
+dropped: <the graph entry's dropped line, copied verbatim>
+---
+
+# <slug>: [the graph entry's goal]
+
+**Status**: INITIALIZED
+**Roadmap**: <feat-slug>
+**Branch**: feature/<slug>
+**Worktree**: <worktreePath>
+
+## Task Description
+
+[The graph entry's goal, and the request it came from]
+
+## Implementation Notes
+
+[Any inferred context about the fix]
+
+## Out of Scope
+
+[1-3 bullets: adjacent things this fix deliberately does NOT touch — e.g. other
+call sites of the same bug pattern, related cleanup, a broader refactor the
+description gestures at. Infer from the task description; if genuinely nothing
+is adjacent enough to call out, write "N/A — narrowly scoped fix, no adjacent
+work to exclude."]
+
+```
+
+**Copy the `steps` and `dropped` lines, never retype them.** `scripts/commit-guard.sh` C6
+reads which quality steps this task owes from Scout's approved graph, and the task file's copy
+only when no graph has the entry, so a copy that disagrees with the approved graph does not
+win. Copy exactly what the entry says: a quality step is skipped only if `dropped` lists it
+with a reason.
+
+**No `## Implementation Roadmap`.** A task that drops `spec` has no phases, and having none,
+with `spec` in the graph's `dropped`, is what marks its record as the one-pass kind: the
+phase gate (check 1), `scripts/phase-approval-check.sh`, C6 and `scripts/quality-evidence.sh`
+all read it so. Nothing else goes in the file when it is created. The one block added later is
+its single `## Trust Ledger` block, whose `phase` is `-`, written by
+`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md`. `/sparkle:reflect`'s phase gate lets
+such a task in once its branch carries a commit outside `.sparkle/`
+(`context/phase-gates.md` § Phase Gate: /sparkle:reflect).
+
+Commit and push, in the worktree (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Commit
+Operations):
+
+```bash
+git -C <worktreePath> add .sparkle/tasks/<slug>.md
+git -C <worktreePath> commit -m "build(<slug>): create task file"
+git -C <worktreePath> push -u origin feature/<slug>
+```
+
+The pushed branch tip is now the in-flight truth source for this task — other team members'
+discovery will surface it.
+
+**If the push fails** (no remote, auth failure):
+```
+⚠️ Push failed: <error>
+The task branch and file exist locally. Push manually when the remote is
+reachable — until then, teammates' discovery will not see this task.
+```
+Carry on: the local branch carries the state.
+
 ## Step 1: Read the task; find the phase
 
-From the task file (`git show <branch>:.sparkle/tasks/<slug>.md`):
+*A task that keeps `spec`.* From the task file (`git show <branch>:.sparkle/tasks/<slug>.md`):
 
 1. The phase to build is the **first unchecked `[ ]` phase** in `## Implementation Roadmap`
    → `### Phases`. With a single implementation and no phase list, build that.
-2. Its requirements and success criteria, and the design decisions in
+2. Its requirements and **Done when** criteria, and the design decisions in
    `.sparkle/design/<slug>-*.md` if a design task fed this one.
 3. How many phases there are, and which number this is.
 
@@ -234,12 +467,12 @@ dispatch is synchronous, and which workers ran is recorded for you by
 
 ## Step 2: Read the task's graph entry
 
-The task file's `feature:` names the feature whose graph holds this task. Read the task's
-entry from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to the
+*Both routes.* The task file's `feature:` names the feature whose graph holds this task. Read
+the task's entry from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to the
 `chore/sparkle-admin` tip) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
-`files` to the TDD agent as the phase's expected scope, and to the rules selector at Step 3
-(`step3-tdd.md` § The Rules block). A phase that needs files outside
-that list is bigger than Scout measured: tell the human in the phase result rather than
+`files` to the TDD agent as the expected scope, and to the rules selector at Step 3
+(`step3-tdd.md` § The Rules block). Work that needs files outside
+that list is bigger than Scout measured: tell the human in the result rather than
 absorbing it, so they can re-scout (`/sparkle:roadmap feature scout <feat-slug>`). A task with
 no `feature:` (started before Scout) has no list.
 
@@ -251,13 +484,13 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/task-model.sh <worktreePath> <slug>
 
 Print each `warning:` line it prints (a user setting that overrides the task's model); it
 never stops a build. Exit 0 prints `model:` and `effort:`: pass both on every
-`build-tdd-agent` dispatch this phase (Step 3 and every fix loop in Steps 7, 8a, 8b). Exit 1
+`build-tdd-agent` dispatch of this run (Step 3 and every fix loop in Steps 7, 8a, 8b). Exit 1
 means no usable graph entry: leave both out, and the agent runs at its frontmatter. Exit 2:
 fix the invocation.
 
 ## Loaders (once per run, before the first dispatch)
 
-Batch the two reads into one parallel turn
+*Both routes.* Batch the two reads into one parallel turn
 (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1). Both blocks go into the
 stable prefix of the **TDD, Standards, Adversarial Verifier and Documentation** dispatches,
 so those agents do not each cold-read the same files (Rule 2).
@@ -267,10 +500,12 @@ so those agents do not each cold-read the same files (Rule 2).
 Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md`. For this command:
 
 - **Scope**: component-scoped on the phase's primary component, from the Implementation Roadmap
-  (or the C4 component index if the task names a component); otherwise system-wide.
+  (or the C4 component index if the task names a component, or the request names exactly one);
+  otherwise system-wide.
 - **Inject into**: the stable prefix of the TDD, Standards, Adversarial Verifier and
   Documentation dispatches.
-- **New terms**: every worker's return for the phase, shown at Step 12.
+- **New terms**: every worker's return for the run, shown at Step 12 (or, for a task that
+  drops `spec`, with the result before `Next likely`).
 
 ### SYSTEM PATTERNS (P3)
 
@@ -298,9 +533,81 @@ The block is a read-side copy. The Documentation agent still edits `standards.md
 
 ---
 
+## A task that drops spec: one pass
+
+Read `${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md` and follow it. It runs the
+quality steps the task keeps, in order — the TDD agent and one affected-test run, then the
+verifier, standards and adversarial agents — each dispatched as the step files of Steps 3, 7,
+8a and 8b say, in `<worktreePath>`, under § How every worker is dispatched, § Artifact Seam
+Check and § Recovery Ladder below. It writes the task's one `## Trust Ledger` block
+(`phase: -`), commits on `feature/<slug>` and runs the commit check. There is no Step 0.4,
+Step 1, Step 9, Step 10 tick or Step 12: the task has no phases to approve.
+
+Print what will run before the first dispatch:
+
+```
+BUILD <slug> — drops spec: one pass
+Worktree: <worktreePath>  (feature/<slug>; PR to <pr_target> later, via /sparkle:close)
+Quality steps this task keeps: <tests-first, verifier, standards, adversarial, less any dropped>
+Skipped (reason approved with the graph): <step: reason, or "none">
+```
+
+If you got here by continuing on an existing branch (Step 0.3, option a), read what the branch
+already carries before dispatching, so work already committed is not redone.
+
+### The spec check when the verifier is dropped
+
+When the verifier ran, it ran this check already (`spec:` line in its return, decided per
+Step 7.4) — do not run it twice. When the task dropped `verifier`, run it here yourself, after
+the affected tests pass and before the commit (ROADMAP.md Phase 18a):
+
+```bash
+git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh \
+  --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" <worktreePath>
+```
+
+Print its last line (`spec: …`) and obey its exit code — the script owns every
+decision about the result (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`
+Step 7.4 has the table):
+
+- **Exit 0** — `spec: n/a` (no `universe_path`: nothing changes for a project that has not
+  opted in) or `spec: PASS`. Commit.
+- **Exit 1** — `spec: FAIL`, the spec has a problem. **Do not commit.** Show the
+  `nsm-validate` `[BLOCK]` lines and stop: the universe needs fixing, and editing it to
+  make the check pass is not this command's call.
+- **Exit 2** — `spec: ERROR`, run wrong or nothing to validate. **Do not commit.** Show the
+  script's message — it names the install command, the missing directory, or the empty
+  universe — and stop.
+
+The work is left uncommitted on `feature/<slug>` in both failure cases, so nothing is lost:
+fix the spec or the setup, run the spec check again, and commit once it exits 0.
+
+### The end of the pass
+
+The commit check can fail even when every step passed: it refuses a commit when a kept
+quality step has no dispatch recorded. Do not push the commit or print the breadcrumb until it
+exits 0. Then push, in the worktree: `git -C <worktreePath> push origin feature/<slug>`.
+
+That commit is what lets `/sparkle:verify` and `/sparkle:reflect` in (their phase gates want
+a commit outside `.sparkle/` on the branch), and what the plan view
+(`scripts/scout-ready.sh`, read by `/sparkle:go`) reads to say "verify next".
+
+Show the human the result of each quality step, the verifier's `ci_not_run:` lines
+(Step 7.4a), any `FLAGGED_FOR_REVIEW:` block, any new glossary terms and any files outside
+Scout's list (Step 2). End with `Next likely: /sparkle:verify <slug>`. Do NOT auto-run verify
+or close.
+
+If the work outgrows the task while it runs — more files, a design question nobody named —
+stop and re-scout the feature (`/sparkle:roadmap feature scout <feat-slug>`) rather than
+widening the task in place. The graph is the plan; change it there, where the human approves it.
+
+---
+
 ## Steps 3–11: one step file at a time
 
-Read ONLY the file for the step you are on; read the next one when you move on.
+*A task that keeps `spec`.* Read ONLY the file for the step you are on; read the next one when
+you move on.
 
 | Step | Step file | What it does |
 |------|-----------|--------------|
@@ -318,6 +625,8 @@ shown to the human, and the phase stops there.
 
 ### How every worker is dispatched
 
+*Both routes.*
+
 - **Synchronously.** Set `run_in_background: false` on every Agent call, and act on the
   worker's return, which comes back as the tool result. Never background a worker, poll its
   output file, `SendMessage` it, or keep its agent ID
@@ -330,16 +639,18 @@ shown to the human, and the phase stops there.
 - **Every prompt carries** the `WORKTREE (…): <worktreePath>` line and a line that is only
   `slug: <slug>` (Step 0.5's box).
 - **The TDD agent's `FLAGGED_FOR_REVIEW:` block**, if it returns one, goes to the human at
-  Step 12 as returned. Those are judgment calls on ambiguous scope or requirements, not
-  code-quality findings, so they do not route through Step 8a and you never resolve them on
-  your own initiative.
+  Step 12 (or at the end of the one pass) as returned. Those are judgment calls on ambiguous
+  scope or requirements, not code-quality findings, so they do not route through Step 8a and
+  you never resolve them on your own initiative.
 
 ### Step 7: the verifier runs it; you decide
 
-Step 7.1–7.3 (full suite, build ∥ lint) is heavy mechanical I/O, so do not run it on this
+Step 7.1–7.3 (the phase's tests, build ∥ lint) is heavy mechanical I/O, so do not run it on this
 loop. Dispatch **`sparkle:build-verifier-agent`** with the project's verify commands (from
-`standards.md` / `technology.md`), the worktree path, the spec config path, the quality path
-(Steps 7.4b, 7.4c, 7.4d and 7.4e) and the task file's path, and act on
+`standards.md` / `technology.md`), the suite (`affected`, or `full` in the last phase of a task that
+drops verify), the worktree path, the spec config path, the quality path (Steps 7.4b, 7.4d and
+7.4e), any `skip:` steps whose dimension runs at another cadence, and the task file's path, all as
+`step7-integration-verification.md` § Step 7 says, and act on
 its structured verdict exactly as `step7-integration-verification.md` says (block on FAIL; on
 a regression, route the failures back to the TDD agent's fix loop). The agent only runs and
 reports; the decision is yours.
@@ -348,7 +659,7 @@ reports; the decision is yours.
 - subagent_type: "sparkle:build-verifier-agent"
 - run_in_background: false
 - description: "Integration verify <slug> phase [N]"
-- prompt: [verify commands + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + task file path + what Step 7 requires]
+- prompt: [verify commands + `suite:` + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + `skip:` (if any) + task file path + what Step 7 requires]
 ```
 
 **The spec gate is yours, not the verifier's** (ROADMAP.md Phase 18a). Before dispatching,
@@ -411,10 +722,10 @@ bad agent). It is committed with the phase.
 
 ## Step 12: The phase gate (ask the human, record the verdict)
 
-**Show the evidence first, then ask.** After Step 11's commit guard exits 0 and the push
-lands, show: the phase summary (tests, build, lint, standards, security, adversarial; which
-Step 7.0 mode ran), this phase's `## Trust Ledger` block **as committed** (it is what the
-human approves against — never summarise it away), the completion checklist
+*A task that keeps `spec`.* **Show the evidence first, then ask.** After Step 11's commit guard
+exits 0 and the push lands, show: the phase summary (tests, build, lint, standards, security,
+adversarial; which Step 7.0 mode ran), this phase's `## Trust Ledger` block **as committed** (it
+is what the human approves against — never summarise it away), the completion checklist
 (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/completion-checklists.md`), the pushed commit, any
 `FLAGGED_FOR_REVIEW:` block, any new glossary terms, any files outside Scout's list
 (Step 2), and the verifier's `ci_not_run:` lines (Step 7.4a).
@@ -435,8 +746,8 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    carries no note.
 
 2. **Locate the worktree.** In this run it is worktreePath. From Step 0.4, find it with
-   `git worktree list --porcelain` (the path whose branch is `refs/heads/feature/<slug>` or
-   `refs/heads/task/<slug>`). Confirm `git -C <worktreePath> rev-parse HEAD` is the phase
+   `git worktree list --porcelain` (the path whose branch is `refs/heads/feature/<slug>`).
+   Confirm `git -C <worktreePath> rev-parse HEAD` is the phase
    commit (Step 0.4: the branch tip). A mismatch means something else wrote to the worktree:
    tell the human and stop rather than writing over it.
 
@@ -485,13 +796,70 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
 ## Usage
 
 ```
-/sparkle:build <slug> [--offline] [--fresh]
+/sparkle:build "<request>" [--slug <slug>] [--offline] [--fresh]
+/sparkle:build <task-slug> [--offline] [--fresh]
+/sparkle:build <task-slug> --ci-repair
 ```
 
-One run builds one phase and stops at its gate. Run it again for the next phase; after the
-last one the breadcrumb points to `/sparkle:verify <slug>`, then `/sparkle:close <slug>`
-opens the PR from the item's branch to `pr_target`. `/sparkle:reflect` is an optional deeper
-look; verify and close are required — the close-out is what marks the task done in the graph.
+A task that keeps `spec`: one run builds one phase and stops at its gate. Run it again for the
+next phase; after the last one the breadcrumb points to `/sparkle:verify <slug>`. A task that
+drops `spec`: one run builds it all, then points to `/sparkle:verify <slug>`. Either way
+`/sparkle:close <slug>` then opens the PR from `feature/<slug>` to `pr_target`.
+`/sparkle:reflect` is an optional deeper look; verify and close are required — the close-out is
+what marks the task done in the graph.
 
 On a multi-phase task this session carries each phase's worker returns into the next run
 unless you start a fresh session per phase (`CHANGELOG.md` 16.4.0).
+
+### Examples
+
+```
+User: /sparkle:build "Fix null pointer exception in user service"
+
+→ Scout: 1 task, fix-null-pointer-in-user-service, 2 files, drops spec; approval  silent
+→ The graph is saved and shown; Step 0.3 routes it: drops spec
+→ Worktree: ~/sparkle-wt/<repo>/feature-fix-null-pointer-in-user-service (off origin/<pr_target>)
+→ Task file committed and pushed; phase gate passes (no phases)
+→ One pass: TDD agent, one affected-test run, then verifier, standards and adversarial agents
+  (a step the graph dropped with a reason is skipped), commit, commit check passes, push
+→ Next likely: /sparkle:verify fix-null-pointer-in-user-service
+```
+
+```
+User: /sparkle:build "Add user authentication with OAuth"
+
+→ Scout: 4 tasks — oauth-provider-choice (a design question: drops build and verify),
+  oauth-callback (keeps spec, blocked by the design), session-store (keeps spec),
+  login-button (drops spec, blocked by oauth-callback)
+→ Human approves the graph; it is committed
+→ Next likely: /sparkle:spec oauth-provider-choice
+```
+
+```
+User: /sparkle:go
+→ fix-null-pointer-in-user-service · close · checks: failing: tests
+→ Offers: /sparkle:build fix-null-pointer-in-user-service --ci-repair
+User: yes
+→ ci-repair-gate.sh: PROCEED attempt 1 of 3; the TDD Agent investigates the failing log (Iron Law),
+  one commit with a Sparkle-CI-Repair trailer, a plain push, stop. (context/ci-repair.md)
+```
+
+```
+User: /sparkle:build update-database-timeout
+
+→ Graph entry: drops spec; feature/update-database-timeout already in flight (@kevin)
+→ Options: (a) continue on existing branch (b) re-scout (c) abort
+```
+
+## Error Handling
+
+**Not a git repository.**
+```
+ERROR: Not a git repository.
+Sparkle v2 requires git — branches are the source of truth for in-flight work.
+Initialize the repository (git init + remote) and re-run /sparkle:build.
+```
+STOP. Create nothing.
+
+Sparkle not set up, and uncommitted Sparkle changes, stop the preflight (its version check
+and its clean-tree check) before this command does anything.

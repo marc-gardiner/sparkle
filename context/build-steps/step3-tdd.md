@@ -46,7 +46,7 @@ slug: <slug>
 
 ## Context from Task (feature-branch tip of .sparkle/tasks/<slug>.md)
 - Phase description and requirements
-- Success criteria
+- Done when (the phase's list)
 - Relevant design decisions
 
 ## User Journey Document (CRITICAL for a task with a spec)

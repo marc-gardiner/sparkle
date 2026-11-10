@@ -26,24 +26,24 @@ row() { local IFS="$TAB"; printf '%s\n' "$*"; }
 
 ROWS="$(
 row family behaves-correctly hollow 1.00 functional-completeness
-row dimension behaves-correctly functional-correctness enforce met 1.00 yes yes - task-c:no-spec -
+row dimension behaves-correctly functional-correctness enforce met 1.00 yes yes - task-c:task -
 row dimension behaves-correctly functional-completeness enforce hollow - - 0 - - "no reading"
 row dimension behaves-correctly solves-real-problem advise hollow - - - advise,human-attested - "no attestation record yet"
 row family performs-and-scales advise-only - -
-row dimension performs-and-scales latency advise below 0.94 0.80 0.85 advise task-c:no-spec -
+row dimension performs-and-scales latency advise below 0.94 0.80 0.85 advise task-c:task -
 row family stays-up hollow - observability
 row dimension stays-up observability enforce hollow - 0 0 - task-a:phase-1 "stale: 2 later task(s) recorded no reading"
 row family protects-people-and-data met 1.00 code-security
-row dimension protects-people-and-data code-security enforce met 1.00 1 2 overridden:0,threshold-was:0 task-c:no-spec -
+row dimension protects-people-and-data code-security enforce met 1.00 1 2 overridden:0,threshold-was:0 task-c:task -
 row dimension protects-people-and-data llm-security enforce not-applied - - 0 - - "did not apply lately"
 row na protects-people-and-data privacy "the product stores no personal data <& more>"
 row family usable-by-people not-applied - -
 row dimension usable-by-people accessibility enforce not-applied - - 0 - - "did not apply lately"
 row family fits-surroundings none-chosen - -
 row family easy-to-change below 0.66 readability-complexity
-row dimension easy-to-change readability-complexity enforce below 0.66 3 2 overridden:0 task-c:no-spec -
+row dimension easy-to-change readability-complexity enforce below 0.66 3 2 overridden:0 task-c:task -
 row family evidence-quality below 0.00 test-effectiveness
-row dimension evidence-quality test-effectiveness enforce below 0.00 no yes - task-c:no-spec -
+row dimension evidence-quality test-effectiveness enforce below 0.00 no yes - task-c:task -
 row family ai-specific none-chosen - -
 )"
 
@@ -189,7 +189,7 @@ file_has "$D1/family-fits-surroundings.svg" 'class="none-chosen"'
 file_lacks "$D1/family-fits-surroundings.svg" 'class="bar'
 
 t "D7: the drill-down shows the row's text as it is: reading, target, from, flags, note"
-file_has "$D1/family-protects-people-and-data.svg" "measured 1; target 2; from task-c:no-spec; target 2 is looser than the registry's 0; target was 0 when measured"
+file_has "$D1/family-protects-people-and-data.svg" "measured 1; target 2; from task-c:task; target 2 is looser than the registry's 0; target was 0 when measured"
 file_has "$D1/family-behaves-correctly.svg" 'advise: shown, not counted; human-attested; no attestation record yet'
 file_has "$D1/family-behaves-correctly.svg" 'Family: hollow, fresh ones at 1.00, decided by functional-completeness'
 

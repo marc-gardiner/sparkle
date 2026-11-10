@@ -119,7 +119,7 @@
 ## Conflicts Requiring Resolution
 
 <!--
-  Populated by /sparkle:ignite ux when sources disagree (full multi-source ingest).
+  Populated when sources disagree (full multi-source ingest).
   Hand-authored files start with this section empty.
 
   Example:

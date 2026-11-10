@@ -14,6 +14,10 @@
 #      Counting it would block every task that kept the example.
 #   4. --all-built fails on an unticked phase; without it, an unticked phase is the
 #      next one to build and is fine.
+#   5. A task file with NO Implementation Roadmap passes only when Scout's approved graph says
+#      the task drops spec (read from the repository the check runs in, by the task file's
+#      slug and feature). A graph that keeps spec, no graph entry, or an unreadable graph fails:
+#      a task that keeps spec owes a roadmap, and its own file's word is no proof.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -41,6 +45,35 @@ block() {  # block <phase> <verdict-field>
   printf -- '- phase: %s\n  verifier: {tests: 4/4, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}\n  phase_gate: %s\n' "$1" "$2"
 }
 APPROVED='{verdict: approved, by: human, at: 2026-10-29T10:00:00Z}'
+
+# mk_graph_repo <dropped> [<slug>] -- a repo whose metadata branch (its first branch, named in
+# origin/HEAD's sparkle-config.md) holds Scout's graph for feature feat-x with one entry, <slug>
+# (default demo), whose dropped list is <dropped>. Sets GR. "" gives a repo with no graph at all.
+mk_graph_repo() {
+  local b
+  GR=$(mk_repo)
+  b=$(git -C "$GR" symbolic-ref --short HEAD)
+  mkdir -p "$GR/.sparkle/roadmap"
+  printf 'metadata_branch: %s\n' "$b" > "$GR/.sparkle/sparkle-config.md"
+  if [ -n "$1" ]; then
+    printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: %s\n    dropped: %s\n---\n\n# Feature\n' "${2:-demo}" "$1" \
+      > "$GR/.sparkle/roadmap/feat-x.md"
+  fi
+  git -C "$GR" add -A; git -C "$GR" commit -qm graph
+  set_origin_head "$GR" "$b"
+}
+# roadmapless <name> -- a task file with no Implementation Roadmap, a tmp copy as the gates make
+# (outside the repo, named for the gate), whose frontmatter names slug demo and feature feat-x.
+roadmapless() {
+  TASK="$TEST_TMP/$1.gate.md"
+  printf -- '---\nslug: demo\nfeature: feat-x\nstatus: INITIALIZED\n---\n\n# demo\n\n## Task Description\n\nFix it.\n' > "$TASK"
+}
+# run_in <repo> <args>... -- the check, run from <repo> the way a build session runs it.
+run_in() {
+  local repo="$1"; shift
+  OUTPUT=$(cd "$repo" && bash "$PAC" "$@" 2>&1)
+  STATUS=$?
+}
 
 # --- usage (exit 2) ------------------------------------------------------------
 
@@ -151,10 +184,80 @@ t "a quoted verdict reads the same"
   run_check "$TASK"
   expect_exit 0
 
-t "a task file with no Implementation Roadmap has nothing to check"
-  TASK="$TEST_TMP/fast.md"
-  printf '# Task: demo\n\n## Task Description\n\nFix it.\n\n## Implementation Notes\n\nOne line.\n' > "$TASK"
-  run_check "$TASK"
+t "no Implementation Roadmap: passes when Scout's graph drops spec for the task"
+  mk_graph_repo "[spec: a one-file fix]"
+  roadmapless nr1
+  run_in "$GR" "$TASK"
+  expect_exit 0
+  expect_out "graph drops spec for demo"
+
+t "no Implementation Roadmap: FAILS when Scout's graph keeps spec for the task"
+  mk_graph_repo "[]"
+  roadmapless nr2
+  run_in "$GR" "$TASK"
+  expect_exit 1
+  expect_out "A0 spec"
+  expect_out "keeps spec"
+
+t "no Implementation Roadmap: a graph that drops other steps but not spec still fails"
+  mk_graph_repo "[adversarial: a rename; verify: no UI]"
+  roadmapless nr3
+  run_in "$GR" "$TASK"
+  expect_exit 1
+  expect_out "A0 spec"
+
+t "no Implementation Roadmap: spec dropped with no reason is not dropped"
+  mk_graph_repo "[spec:]"
+  roadmapless nr4
+  run_in "$GR" "$TASK"
+  expect_exit 1
+  expect_out "A0 spec"
+
+t "no Implementation Roadmap: no graph at all fails closed"
+  mk_graph_repo ""
+  roadmapless nr5
+  run_in "$GR" "$TASK"
+  expect_exit 1
+  expect_out "A0 spec"
+
+t "no Implementation Roadmap: the task file's own dropped: line is not proof"
+  mk_graph_repo "[]"
+  roadmapless nr6
+  sed -i 's/^feature: feat-x$/feature: feat-x\ndropped: [spec: claimed in the file]/' "$TASK"
+  run_in "$GR" "$TASK"
+  expect_exit 1
+  expect_out "A0 spec"
+
+t "no Implementation Roadmap: a graph with no entry for the task is no proof, even when the file claims spec dropped"
+  mk_graph_repo "[spec: a one-file fix]" some-other-task
+  roadmapless nr6b
+  sed -i 's/^feature: feat-x$/feature: feat-x\ndropped: [spec: claimed in the file]/' "$TASK"
+  run_in "$GR" "$TASK"
+  expect_exit 1
+  expect_out "A0 spec"
+  expect_out "no entry for demo"
+
+t "no Implementation Roadmap: a task file naming no feature fails closed"
+  mk_graph_repo "[spec: a one-file fix]"
+  roadmapless nr7
+  sed -i '/^feature: /d' "$TASK"
+  run_in "$GR" "$TASK"
+  expect_exit 1
+  expect_out "A0 spec"
+
+t "no Implementation Roadmap: a repo with no origin/HEAD cannot read the graph, so it fails"
+  mk_graph_repo "[spec: a one-file fix]"
+  git -C "$GR" symbolic-ref --delete refs/remotes/origin/HEAD
+  roadmapless nr8
+  run_in "$GR" "$TASK"
+  expect_exit 1
+  expect_out "Scout's graph was not read"
+
+t "no Implementation Roadmap: a CRLF task file reads its slug and feature"
+  mk_graph_repo "[spec: a one-file fix]"
+  roadmapless nr9
+  sed -i 's/$/\r/' "$TASK"
+  run_in "$GR" "$TASK"
   expect_exit 0
 
 # --- before reflection (--all-built) ----------------------------------------------
@@ -184,9 +287,9 @@ t "--all-built: an Implementation Roadmap with no phases at all fails"
   expect_exit 1
   expect_out "no phases"
 
-t "--all-built: no Implementation Roadmap (a no-spec task) is left to the caller's git check"
-  TASK="$TEST_TMP/fast2.md"
-  printf '# Task: demo\n\n## Task Description\n\nFix it.\n' > "$TASK"
-  run_check "$TASK" --all-built
+t "--all-built: no Implementation Roadmap on a task that drops spec is left to the caller's git check"
+  mk_graph_repo "[spec: a one-file fix]"
+  roadmapless nr10
+  run_in "$GR" "$TASK" --all-built
   expect_exit 0
   expect_out "no Implementation Roadmap"

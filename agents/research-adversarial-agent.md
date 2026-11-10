@@ -1,6 +1,6 @@
 ---
 name: research-adversarial-agent
-description: Phase 3 adversarial refutation of high-stakes ADOPTs for /sparkle:research — procedurally independent, evidence-anchored, returns Upheld/Revised. Dispatched by sparkle commands — not for general use.
+description: Phase 3 adversarial refutation of high-stakes ADOPTs for the research stage of /sparkle:spec — procedurally independent, evidence-anchored, returns Upheld/Revised. Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
 tools: Read, Write, Glob, Grep

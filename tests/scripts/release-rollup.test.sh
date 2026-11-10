@@ -9,7 +9,7 @@
 # The fixture's known shape, version v1.0.0 (features feat-a, feat-b):
 #   t1  closed  phase 1: functional-correctness fail; phase 2: functional-correctness pass,
 #               observability pass, llm-security skipped  (the later phase wins: met)
-#   t2  closed  no-spec: functional-correctness pass, observability fail, api-security not covered
+#   t2  closed  spec dropped: functional-correctness pass, observability fail, api-security not covered
 #   t5  closed  a task file with no evidence line at all
 #   t6  closed  no task file on the branch at all
 #   t3  open    a task file with a line, but no close-out: never counted
@@ -37,9 +37,9 @@ ledger_task() { # ledger_task <file> <phase-blocks...>: each block is "N|lines"
   } > "$f"
 }
 
-nospec_task() { # nospec_task <file> <lines>
-  { printf '# Task\n\n## Quality Steps\n\n'
-    printf -- '- quality:   # dimension | mode | checker | measured | threshold | result\n%s\n' "$2"
+nospec_task() { # nospec_task <file> <lines>: a task that drops spec, its one `phase: -` block
+  { printf '# Task\n\n## Trust Ledger\n\n```yaml\n'
+    printf -- '- phase: -\n  quality:   # dimension | mode | checker | measured | threshold | result\n%s\n  phase_gate: {verdict: n/a — spec dropped}\n```\n' "$2"
   } > "$1"
 }
 
@@ -189,7 +189,7 @@ expect_exit 1
 
 t "E6: a task whose evidence lines fail their check fails the rollup"
 r4=$(mk_rr_repo)
-on_dev "$r4" sh -c "printf '# Task\n\n## Quality Steps\n\n- quality:\n    - not-a-dimension | enforce | x | 1 | 1 | pass\n' > .sparkle/tasks/t2.md"
+on_dev "$r4" sh -c "printf '# Task\n\n## Trust Ledger\n\n- phase: -\n  quality:\n    - not-a-dimension | enforce | x | 1 | 1 | pass\n' > .sparkle/tasks/t2.md"
 run_rr "$r4" --ref dev v1.0.0
 expect_exit 1
 

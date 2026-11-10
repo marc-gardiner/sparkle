@@ -100,11 +100,20 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .spa
 ```
 
 One line per dimension the project chose, `dimension | mode | checker | measured | threshold |
-result`, then a count of the dimensions left off by default. Every measured value is read from a
-field above, through the script's fixed table (`docs/quality-programme-design.md` § 14), so the
-fields must be filled from the workers' returns first. Exit 1 means a field is not a reading, or
+result`, then a count of the dimensions left off by default. What each line says depends on the
+dimension's effective cadence (`scripts/quality-topology-check.sh --effective`, the project's
+`quality.md` over the registry's default), and the script decides it, never you:
+
+| Cadence | The line's result |
+|---|---|
+| `per-phase`, `per-pr`, `per-push` | measured now (nothing stores a per-pr or per-push reading anywhere else yet, and a skip would tell the profile the dimension did not apply): every value is read from a field above, through the script's fixed table (`docs/quality-programme-design.md` § 14), so the fields must be filled from the workers' returns first |
+| `verify` | `pending`: `/sparkle:verify`'s capture fills it (`quality-evidence.sh --verify`) from the running app. Latency is one by default |
+| `nightly`, `weekly`, `release` | `skipped — runs <cadence>, not per phase`: its reading comes from the scheduled run, on the `sparkle-readings` branch, not this phase |
+
+A line still `pending` when the task closes is `not covered`, never met.
+Exit 1 means a field is not a reading, or
 `quality.md` fails its check: fix that, then run it again. It writes nothing on a failure.
 
-`process-integrity` starts `pending`: its gate, `scripts/commit-guard.sh`, runs at Step 11,
+`process-integrity` also starts `pending`: its gate, `scripts/commit-guard.sh`, runs at Step 11,
 after this block is written. Step 12 fills it from the guard's exit code
 (`quality-evidence.sh --guard-exit 0 ...`), in the same commit as the phase gate.

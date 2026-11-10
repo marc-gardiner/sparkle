@@ -23,11 +23,11 @@ QE="$REPO_ROOT/scripts/quality-evidence.sh"
 gc() { git -C "$1" -c user.name=t -c user.email=t@example.com "${@:2}"; }
 
 # The ledger's standards line, with no lens field: what Step 8a notes now.
-LEDGER_STD='- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}'
+LEDGER_STD='  standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}'
 # Every loaded lens's key, all clean: what the agent's `Lens results:` line gives.
 CLEAN='code_security: pass, observability: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, naming_glossary: 0, process_integrity: 0'
 
-# mk_rrepo -- a fresh R with a no-spec task. Sets R and T.
+# mk_rrepo -- a fresh R with a task that drops spec. Sets R and T.
 #   STEPS=<line>  the task's standards line (default LEDGER_STD)
 mk_rrepo() {
   R=$(mktemp -d "$TEST_TMP/r.XXXXXX")
@@ -36,10 +36,10 @@ mk_rrepo() {
   GIT_COMMITTER_DATE="@1700000000 +0000" gc "$R" commit -q --allow-empty -m base
   mkdir -p "$R/.sparkle/tasks"
   T="$R/.sparkle/tasks/r.md"
-  printf -- '---\nslug: r\n---\n# Task: r\n\n## Quality Steps\n\n' > "$T"
-  printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
+  printf -- '---\nslug: r\n---\n# Task: r\n\n## Trust Ledger\n\n```yaml\n- phase: -\n' > "$T"
+  printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
   printf -- '%s\n' "${STEPS:-$LEDGER_STD}" >> "$T"
-  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+  printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
 }
 
 # carried [<id>...] -- the lenses= field for the lenses the loader loads for T, less <id>s.
@@ -79,13 +79,13 @@ dispatch() {
 }
 
 # run_r [--quality <file>] -- write R's evidence lines.
-run_r() { OUTPUT=$(cd "$R" && bash "$QE" "$@" "$T" --no-spec 2>&1); STATUS=$?; }
+run_r() { OUTPUT=$(cd "$R" && bash "$QE" "$@" "$T" - 2>&1); STATUS=$?; }
 # line <id> -- the task's evidence line for <id>.
-line() { grep "^  - $1 |" "$T" | tr -d '\r'; }
+line() { grep "^    - $1 |" "$T" | tr -d '\r'; }
 # expect_line <id> <rest> -- the line for <id> is exactly `  - <id> | <rest>`.
 expect_line() {
   local got; got=$(line "$1")
-  [ "$got" = "  - $1 | $2" ] && _ok || _no "$1's evidence line" "want:   - $1 | $2
+  [ "$got" = "    - $1 | $2" ] && _ok || _no "$1's evidence line" "want:     - $1 | $2
 got:  $got
 $OUTPUT"
 }
@@ -97,7 +97,7 @@ AS_SKIP='enforce | context/lenses/api-security.md | - | 0 | skipped — api: api
 # ---------------------------------------------------------------------------
 
 t "a lens's value is read from the kept report, and a copy left in the ledger is not read"
-  STEPS='- standards: no Blockers {security: pass, observability: n/a, llm_surface: no, fault_tolerance: pass}' mk_rrepo
+  STEPS='  standards: no Blockers {security: pass, observability: n/a, llm_surface: no, fault_tolerance: pass}' mk_rrepo
   dispatch "${CLEAN/fault_tolerance: pass/fault_tolerance: blocking-2}" "$(findings Blocker fault-tolerance 2)"
   run_r
   expect_exit 0
@@ -157,7 +157,7 @@ t "a dispatch logged before the phase's base commit is not read"
 # ---------------------------------------------------------------------------
 
 t "no standards dispatch: a lens that applies is not covered, and one the loader skips is skipped"
-  STEPS='- standards: no Blockers {security: pass, observability: n/a, llm_surface: no, resource_use: pass}' mk_rrepo
+  STEPS='  standards: no Blockers {security: pass, observability: n/a, llm_surface: no, resource_use: pass}' mk_rrepo
   run_r
   expect_exit 0
   expect_line resource-use 'enforce | context/lenses/resource-use.md | - | 0 | not covered — no standards report: no build-standards-agent dispatch is logged for this task since HEAD'
@@ -213,7 +213,7 @@ t "a value the check judged by another quality.md is not covered, not refused"
   expect_line fault-tolerance 'advise | context/lenses/fault-tolerance.md | - | 0 | not covered — the standards report gives fault_tolerance: pass, but fault-tolerance is advise here, where its lens reports the number of findings it raised'
 
 t "Scout dropped the standards step: skipped, as before, with no report"
-  STEPS='- standards: skipped — docs only' mk_rrepo
+  STEPS='  standards: skipped — docs only' mk_rrepo
   # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: r$/slug: r\ndropped: [standards: docs only]/' "$T"
   run_r
@@ -221,7 +221,7 @@ t "Scout dropped the standards step: skipped, as before, with no report"
   expect_line resource-use 'enforce | context/lenses/resource-use.md | - | 0 | skipped — standards dropped: docs only'
 
 t "BUG-270: a standards step the task file calls skipped, with no drop approved, is not covered"
-  STEPS='- standards: skipped — docs only' mk_rrepo
+  STEPS='  standards: skipped — docs only' mk_rrepo
   run_r
   expect_exit 0
   expect_line resource-use 'enforce | context/lenses/resource-use.md | - | 0 | not covered — standards was not run and Scout did not drop it'

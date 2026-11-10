@@ -17,7 +17,7 @@
 # It also fires for tool calls made inside subagents, so a dispatch is recorded
 # whichever context made it (https://code.claude.com/docs/en/hooks#hook-lifecycle,
 # #hook-locations). Since v16.4.0 the /sparkle:build session dispatches the workers
-# itself, as /sparkle:task's no-spec path always has. Sparkle dispatch is synchronous
+# itself, as the old /sparkle:task's no-spec path always had. Sparkle dispatch is synchronous
 # (context/subagent-dispatch.md), so "returned" is "finished". Before ROADMAP.md
 # Phase 97 the record was kept by a PreToolUse hook (since removed), which logged the
 # dispatch before it ran.
@@ -30,10 +30,10 @@
 # WHICH SLUG. First match wins, in this order:
 #   1. A prompt line that is only `slug: <slug>` (leading spaces or tabs and a
 #      trailing CR allowed; the first such line). Every Sparkle worker dispatch
-#      carries one (commands/build.md, context/task-quality-steps.md).
-#   2. The cwd's branch, when it is feature/* or task/*.
-#   3. A looser match anywhere in the prompt: `slug:` mid-line, or a feature/ or
-#      task/ branch name.
+#      carries one (commands/build.md, context/build-steps/spec-dropped.md).
+#   2. The cwd's branch, when it is feature/*.
+#   3. A looser match anywhere in the prompt: `slug:` mid-line, or a feature/
+#      branch name.
 # A dispatch that names none of them is recorded with no slug and counts for
 # nothing -- an unattributed record must not satisfy anyone's check.
 #
@@ -49,8 +49,8 @@
 #     invoked" (https://code.claude.com/docs/en/hooks, "Common input fields").
 # A build worktree defaults to ~/sparkle-wt/<repo-slug>/ (context/git-operations.md
 # § Worktree Location), outside the project, so the session dispatches from the main
-# checkout, on whatever branch that is. If it is on another task's task/ or feature/
-# branch (say, mid no-spec task), a cwd-first rule files this build's dispatches under
+# checkout, on whatever branch that is. If it is on another task's feature/
+# branch (say, mid spec-dropped task), a cwd-first rule files this build's dispatches under
 # the other task: this build's C6 fails, or the other task's C6 passes for work it did
 # not get. The line-anchored prompt line names the item the dispatcher meant.
 #
@@ -154,11 +154,11 @@ line_slug() {
 branch_slug() {
   local branch
   branch=$(git -C "$cwd" branch --show-current 2>/dev/null)
-  case "$branch" in feature/*|task/*) printf '%s' "${branch#*/}" ;; esac
+  case "$branch" in feature/*) printf '%s' "${branch#*/}" ;; esac
 }
 loose_slug() {
   printf '%s\n' "$HOOK_PROMPT" \
-    | sed -nE 's/.*(^|[^A-Za-z0-9_-])(slug:[[:space:]]*|feature\/|task\/)([a-z0-9][a-z0-9-]*).*/\3/p' \
+    | sed -nE 's/.*(^|[^A-Za-z0-9_-])(slug:[[:space:]]*|feature\/)([a-z0-9][a-z0-9-]*).*/\3/p' \
     | head -1
 }
 

@@ -10,7 +10,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 
 | File | Purpose | Required |
 |---|---|---|
-| `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys, E2E defaults (added by `/sparkle:ignite e2e`), the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
+| `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys, E2E defaults (written by `/sparkle:verify`'s first browser walk), the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
 | `product.md` | **Product & project context**: project foundation/objectives/repo structure **and** product functionality, markets, personas | yes |
 | `standards.md` | **How we build and how we test**: guiding principles, code organization, testing patterns, and test execution | yes |
 | `architecture.md` | **How the system is shaped**: component structure, system architecture, design/integration patterns, C4 architecture | yes |
@@ -38,8 +38,8 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `tasks/` | `<slug>.md` per task (the listing IS the registry) |
 | `roadmap/` | `<feat-slug>.md` per feature |
 | `roadmap/versions/` | `<version-slug>.md` per version |
-| `design/` | `<slug>-<feature>.md` design docs, written by `/sparkle:design` |
-| `research/` | `/sparkle:research` artifacts, all prefixed `<work-slug>-`: the `-options-analysis.md` verdict artifact plus its `-framing`, `-staging-*-evidence-brief`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` (optional: research projects) |
+| `design/` | `<slug>-<feature>.md` design docs, written by `/sparkle:spec`'s options stage |
+| `research/` | `/sparkle:spec` research-stage artifacts, all prefixed `<work-slug>-`: the `-options-analysis.md` verdict artifact plus its `-framing`, `-staging-*-evidence-brief`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` (optional: research projects) |
 | `reflection/` | `<slug>-reflection.md`, and `<slug>-capture.md` written by `/sparkle:verify` |
 | `completed/` | `<slug>-*.md` completed-task close-out docs |
 | `agent-rules/` | user-authored rule files (`<topic>.md`) |
@@ -48,7 +48,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `.local/` | advisory cache, incl. `.local/learning/` — Learner Loop SBOM/toolchain/skill-map (`docs/learner-loop-design.md` § 6, `context/ignite/sbom-init.md`) — **gitignored**, never tracked |
 
 **`design/` was `creative/` until 18.0.0, and it moved with its whole cluster.**
-The command that writes it became `/sparkle:design` in v6.0.0, leaving the directory
+The command that writes it was renamed in v6.0.0, leaving the directory
 named after a command that no longer existed. The directory is one member of a
 task-file *schema* cluster: `## Design Decisions` and `**Design Required**` are
 entries in `taxonomy://TASK_SECTIONS` and `taxonomy://DESIGN_TYPE`, read by

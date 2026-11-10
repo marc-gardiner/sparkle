@@ -38,7 +38,7 @@ meta_repo() {
 }
 
 # task_file <phases> [<guard-log-lines>] -- a task t1 of feature feat with <phases> approved Trust
-# Ledger blocks (0: no ledger, a no-spec task). Sets TASK.
+# Ledger blocks (0: no ledger, a task that skipped build). Sets TASK.
 task_file() {
   local i
   TASK="$TEST_TMP/t1.$RANDOM.md"

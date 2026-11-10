@@ -1,0 +1,17 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 111 (the verify cadence): each break switches off one rule of it: the taxonomy and registry (verify is a cadence value, latency is read there), scripts/quality-topology-check.sh (QT11 and --propose), scripts/quality-profile.sh (a verify reading is judged like a per-phase one), scripts/quality-ci.sh (no workflow for verify, the nightly eval job) and scripts/eval-nightly.sh.
+verify-not-a-cadence-value	context/canonical-taxonomy.md	  verify      at /sparkle:verify, on the running app	<EMPTY>	tests/scripts/verify-cadence
+latency-back-to-per-phase	context/quality-registry.yaml	    cadence: verify	    cadence: per-phase	tests/scripts/verify-cadence
+qt11-verify-is-scheduled	scripts/quality-topology-check.sh	nightly|weekly|release) SCHED_ENF+=("$id") ;;	nightly|weekly|release|verify) SCHED_ENF+=("$id") ;;	tests/scripts/verify-cadence
+propose-needs-per-phase	scripts/quality-topology-check.sh	 || [ "${REG_CAD[$id]}" = verify ]	<EMPTY>	tests/scripts/verify-cadence
+profile-verify-is-scheduled	scripts/quality-profile.sh	in nightly|weekly) SCHED+=("$id") ;; esac	in nightly|weekly|verify) SCHED+=("$id") ;; esac	tests/scripts/verify-cadence
+profile-verify-reads-readings-branch	scripts/quality-profile.sh	        nightly|weekly) sched_state "$id" ;;	        nightly|weekly|verify) sched_state "$id" ;;	tests/scripts/verify-cadence
+ci-verify-listed-as-not-covered	scripts/quality-ci.sh	  case "$cad" in per-phase|verify) continue ;; esac	  case "$cad" in per-phase) continue ;; esac	tests/scripts/verify-cadence
+nightly-eval-job-not-written	scripts/quality-ci.sh	  eval_take "$id" "$mode" "$cad"	  :	tests/scripts/verify-cadence
+nightly-eval-taken-at-any-cadence	scripts/quality-ci.sh	  [ "$3" = per-phase ] || return 0	  :	tests/scripts/verify-cadence
+eval-nightly-off-still-runs	scripts/eval-nightly.sh	if ! on output-accuracy-evals && ! on grounding; then	if false; then	tests/scripts/eval-nightly
+eval-nightly-threshold-ignored	scripts/eval-nightly.sh	  if at_least "$m" "$thr"; then line	  if true; then line	tests/scripts/eval-nightly
+eval-nightly-no-grounding-case-passes	scripts/eval-nightly.sh	      if [ "$GN" -eq 0 ]; then	      if false; then	tests/scripts/eval-nightly
+eval-nightly-failed-install-ignored	scripts/eval-nightly.sh	"install: ok"|"install: none — "*) ;;	"install: ok"|"install: none — "|"install: failed — "*) ;;	tests/scripts/eval-nightly
+eval-nightly-no-watchdog	scripts/eval-nightly.sh	( sleep "$TIMEOUT"; : > "$flag";	( sleep 100000; : > "$flag";	tests/scripts/eval-nightly
+eval-nightly-ratio-rounds-up	scripts/eval-nightly.sh	ratio() { local q=$(( $1 * 10000 / $2 ));	ratio() { local q=$(( ($1 * 10000 + $2 - 1) / $2 ));	tests/scripts/eval-nightly
+eval-nightly-untagged-cases-dropped	scripts/eval-nightly.sh	    printf "%s\t%s\t%s\t-\n", w[1], w[2], tags > out	    if (tags == "") next; printf "%s\t%s\t%s\t-\n", w[1], w[2], tags > out	tests/scripts/eval-nightly

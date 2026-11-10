@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the prose that wires the CI repair route (ROADMAP.md Phase 93; docs/quality-programme-design.md
-# § 58): /sparkle:go offers the repair on a failing check, /sparkle:task --ci-repair runs the one
+# § 58): /sparkle:go offers the repair on a failing check, /sparkle:build --ci-repair runs the one
 # procedure in context/ci-repair.md, and that procedure is Step 7's fix loop with a capped count.
 #
 # The wiring is prose, so these cases read it. The behaviour of the gate and of the I9 ceiling is
@@ -12,7 +12,7 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 GO="$REPO_ROOT/commands/go.md"
-TASK="$REPO_ROOT/commands/task.md"
+BUILD="$REPO_ROOT/commands/build.md"
 CR="$REPO_ROOT/context/ci-repair.md"
 GATE="$REPO_ROOT/scripts/ci-repair-gate.sh"
 IVG="$REPO_ROOT/scripts/investigation-guard.sh"
@@ -26,7 +26,7 @@ section() { # section <file> <start-pattern> <stop-pattern>
 t "go offers the repair under a failing checks line, naming the one command, for any task"
   OUTPUT=$(section "$GO" '^   [*][*]When the value starts `failing:`' '^   The twelfth column')
   expect_out 'offer the repair, and run it only on a yes'
-  expect_out 'repair: /sparkle:task <slug> --ci-repair   (up to 3 attempts; context/ci-repair.md)'
+  expect_out 'repair: /sparkle:build <slug> --ci-repair   (up to 3 attempts; context/ci-repair.md)'
   expect_out 'The command is the same for a task that keeps `spec` and one that drops it.'
 
 t "go runs neither the gate nor gh for the repair, and does not poll"
@@ -41,13 +41,13 @@ t "go's checks line stays a fact, not a step"
   OUTPUT=$(section "$GO" '^   The row.s eleventh column' '^   [*][*]When the value starts')
   expect_out 'It is a fact for the human, not a step'
 
-t "task takes --ci-repair and diverts to the one procedure, skipping Steps 2-5"
-  OUTPUT=$(grep -a '^argument-hint:' "$TASK")
+t "build takes --ci-repair and diverts to the one procedure, running nothing else"
+  OUTPUT=$(grep -a '^argument-hint:' "$BUILD")
   expect_out '[--ci-repair]'
-  OUTPUT=$(section "$TASK" '^## Step 1: Read the Argument' '^## Step 2')
+  OUTPUT=$(tr -d '' < "$BUILD")
   expect_out 'IF it contains `--ci-repair`:'
   expect_out 'Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and'
-  expect_out 'Steps 2-5 do not run. Spec and no-spec tasks alike.'
+  expect_out 'Steps 0.2 onward do not run, whether the task keeps'
   expect_out 'pass its slug'
 
 t "the procedure is Step 7's fix loop: same worker, same guard, a CI repair Trigger and its own slug"

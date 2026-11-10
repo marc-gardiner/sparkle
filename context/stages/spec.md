@@ -1,6 +1,6 @@
 # Specifying One Task
 
-`/sparkle:spec` loads this for a `full` task. The task is already scoped: Scout traced it, measured
+`/sparkle:spec` loads this for its task spec, on a task that keeps `spec`. The task is already scoped: Scout traced it, measured
 its files, and a human approved its slot in the graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`).
 This stage adds what Scout does not: the specification, its acceptance criteria, the tests, and the
 order of the work. It does not re-scope. If this stage finds the task is bigger than the graph says —
@@ -23,7 +23,7 @@ This provides:
 ## Spec Workflow
 
 1. Review product brief for context
-2. **Spec Writer Agent** generates feature specification with invocation, success criteria, and ACs
+2. **Spec Writer Agent** drafts the task specification: invocation, done-when conditions and acceptance criteria
 3. Human reviews and approves spec
 4. Break down into subtasks — starting from the files Scout listed for the task
 5. Update `.sparkle/tasks/<slug>.md` with subtasks (on the feature branch)

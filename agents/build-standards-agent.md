@@ -1,6 +1,6 @@
 ---
 name: build-standards-agent
-description: Checks a finished /sparkle:build phase against the project's rules, the security checklist, and the architecture — the conformance half of the old code reviewer. Dispatched by /sparkle:build and /sparkle:task — not for general use.
+description: Checks a finished /sparkle:build phase against the project's rules, the security checklist, and the architecture — the conformance half of the old code reviewer. Dispatched by /sparkle:build — not for general use.
 model: sonnet
 effort: low
 tools: Read, Glob, Grep, Bash

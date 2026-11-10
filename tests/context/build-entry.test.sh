@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Tests for /sparkle:build as the one command that builds every task (ROADMAP.md Phase 110).
+#
+# /sparkle:task folded into /sparkle:build. The wiring is prose, so these cases read it:
+# commands/build.md runs Scout for a new request and builds a one-task, silent-approval graph
+# that drops spec straight away; it routes a task that drops spec to
+# context/build-steps/spec-dropped.md; every build gets its worktree from
+# scripts/worktree-setup.sh, which cuts a new feature/<slug> branch from origin/<pr_target>;
+# --ci-repair goes to context/ci-repair.md and nothing else; the build phase gate lets a task
+# that drops spec through; and no commands/task.md is left behind.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+BUILD="$REPO_ROOT/commands/build.md"
+GATES="$REPO_ROOT/context/phase-gates.md"
+
+# section <file> <start-pattern> <stop-pattern> -- the lines from the first match of start up
+# to, not including, the next line matching stop (to the end when stop never matches). Carriage
+# returns are taken off, so a CRLF checkout reads the same.
+section() {
+  tr -d '\r' < "$1" | awk -v a="$2" -v b="$3" 'on && $0 ~ b { exit } $0 ~ a { on = 1; print; next } on'
+}
+
+# flat -- stdin with line breaks turned into spaces, so a sentence wrapped across lines reads
+# as one.
+flat() { tr '\n' ' ' | tr -s ' '; }
+
+# shellcheck disable=SC2016  # the literal ${CLAUDE_PLUGIN_ROOT} the prose names
+ROOT='${CLAUDE_PLUGIN_ROOT}'
+
+# ---------------------------------------------------------------------------
+# The front door: a task slug or a request
+# ---------------------------------------------------------------------------
+
+t "the frontmatter says build takes a task slug or a request, and the moved flags"
+  OUTPUT=$(tr -d '\r' < "$BUILD" | grep -a '^argument-hint:')
+  expect_out '<task-slug | "request">'
+  expect_out '[--slug <slug>]'
+  expect_out '[--ci-repair]'
+  OUTPUT=$(tr -d '\r' < "$BUILD" | grep -a '^description:')
+  expect_out 'Takes a task slug, or a request that Scout sizes first'
+
+t "a request runs Scout, and only a one-task silent graph that drops spec is built at once"
+  OUTPUT=$(section "$BUILD" '^## Step 0.2: Scout a new request' '^## Step 0.3')
+  expect_out "Run Scout per \`$ROOT/context/scout.md\`, S1 to S6, with the request as its input."
+  # Not flattened: the gate's line has two spaces, `approval  silent`.
+  expect_out 'IF the graph is exactly one task AND the gate printed `approval  silent` AND the task drops `spec`:'
+  OUTPUT=$(printf '%s\n' "$OUTPUT" | flat)
+  expect_out 'Next likely: /sparkle:spec <slug> (the task keeps spec)'
+  expect_out 'STOP — each task is its own session.'
+
+t "a free-text argument that is no graph slug goes to Scout"
+  OUTPUT=$(section "$BUILD" '^## Step 0.1: Read the argument' '^## Step 0.2')
+  expect_out '→ Step 0.2: it is a new request'
+
+# ---------------------------------------------------------------------------
+# Routing a task slug by its steps
+# ---------------------------------------------------------------------------
+
+t "a task that keeps spec with no branch is sent to /sparkle:spec"
+  OUTPUT=$(section "$BUILD" '^## Step 0.3: Route' '^### Can it start' | flat)
+  expect_out '**It keeps `spec`.**'
+  expect_out '`Next likely: /sparkle:spec <slug>`, and STOP. Create nothing.'
+
+t "a task that drops spec loads context/build-steps/spec-dropped.md, one pass"
+  OUTPUT=$(section "$BUILD" '^## A task that drops spec: one pass' '^### The spec check' | flat)
+  expect_out "Read \`$ROOT/context/build-steps/spec-dropped.md\` and follow it."
+  expect_out 'There is no Step 0.4, Step 1, Step 9, Step 10 tick or Step 12'
+
+t "a task that drops spec gets its task file at intake, with no Implementation Roadmap"
+  OUTPUT=$(section "$BUILD" '^## Step 0.6' '^## Step 1:' | flat)
+  expect_out '**Branch**: feature/<slug>'
+  expect_out '**No `## Implementation Roadmap`.**'
+  expect_out 'git -C <worktreePath> push -u origin feature/<slug>'
+
+# ---------------------------------------------------------------------------
+# Every build gets a worktree
+# ---------------------------------------------------------------------------
+
+t "Step 0.5b calls worktree-setup.sh, with origin/<pr_target> as the base for a new branch"
+  OUTPUT=$(section "$BUILD" '^### Step 0.5b' '^[|] Exit' | flat)
+  expect_out 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>"'
+  expect_out 'Give `"origin/<pr_target>"` when this build creates the branch'
+
+t "a missing branch is created for a task that drops spec, and refused for one that keeps it"
+  OUTPUT=$(section "$BUILD" '^### Step 0.5a' '^### Step 0.5b')
+  expect_out '→ The task drops `spec` (Step 0.3): Step 0.5b creates the branch and its worktree.'
+  expect_out '→ The task keeps `spec`: STOP: "❌ No feature/<slug> branch. Run /sparkle:spec <slug> first."'
+
+t "build names one branch prefix"
+  OUTPUT=$(tr -d '\r' < "$BUILD")
+  expect_no_out 'task/<slug>'
+
+# ---------------------------------------------------------------------------
+# --ci-repair moved in from task, as it was
+# ---------------------------------------------------------------------------
+
+t "--ci-repair diverts to the one procedure and nothing after Step 0.1 runs"
+  OUTPUT=$(section "$BUILD" '^## Step 0.1: Read the argument' '^## Step 0.2')
+  expect_out 'IF it contains `--ci-repair`:'
+  expect_out 'Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and'
+  expect_out 'Steps 0.2 onward do not run'
+  expect_out 'pass its slug'
+
+# ---------------------------------------------------------------------------
+# The build phase gate lets a task that drops spec through
+# ---------------------------------------------------------------------------
+
+t "build check 1 reads the approved graph through step-dropped.sh before it refuses"
+  OUTPUT=$(section "$GATES" '^1[.] [*][*]Task has a populated plan' '^2[.] ' | flat)
+  expect_out "bash $ROOT/scripts/step-dropped.sh"
+  expect_out '<slug> spec'
+  expect_out 'The check passes.'
+  expect_out 'and the task keeps `spec`:'
+
+# ---------------------------------------------------------------------------
+# /sparkle:task is gone
+# ---------------------------------------------------------------------------
+
+t "no commands/task.md is left behind"
+  if [ -e "$REPO_ROOT/commands/task.md" ]; then _no "commands/task.md still exists"; else _ok; fi

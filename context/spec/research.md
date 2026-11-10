@@ -1,12 +1,8 @@
----
-description: Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use /sparkle:design for that
-argument-hint: <work-slug | topic-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
----
+# Research — a stage of `/sparkle:spec`
 
-# RESEARCH Command — Multi-Source Research
-
-`/sparkle:research` is a repeatable, evidence-driven R&D command — an **uncertainty-reduction
-pipeline controller**. It classifies the ambiguity of a research question *first*, then
+This stage is a repeatable, evidence-driven R&D flow — an **uncertainty-reduction
+pipeline controller**. `/sparkle:spec` loads it when a question needs outside evidence before a
+spec can be written. It classifies the ambiguity of a research question *first*, then
 routes to the right research lanes, grades every piece of evidence by source quality
 (A/B/C/D), synthesizes verdicts (ADOPT / BORROW / TRAP / DEFER), adversarially challenges
 high-stakes ADOPTs, and writes a planning-ready artifact to
@@ -17,7 +13,7 @@ high-stakes ADOPTs, and writes a planning-ready artifact to
 > probes (if any) run.
 
 **Use this for**: pre-engagement scoping, build-shaping research, architecture/build-vs-buy
-questions, evaluating an unfamiliar space. The artifact feeds directly into `/sparkle:spec`.
+questions, evaluating an unfamiliar space. The artifact feeds directly into the task-spec stage of `/sparkle:spec`.
 
 ---
 
@@ -32,7 +28,7 @@ Phase 3  Adversarial  → refute high-stakes ADOPTs (≤3)
 Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write options analysis
 ```
 
-**Build status of this command file:** ✅ **Complete — runs end-to-end.**
+**Build status of this stage file:** ✅ **Complete — runs end-to-end.**
 - Phase 0 + Human Gate #1, Phase 1 lane fan-out, Phase 1b deep-research probes, Phase 2
   synthesis, Phase 3 adversarial / first-principles / peer-review, and Phase 4 artifact write
   are all implemented below with their dispatch contracts and agents authored.
@@ -44,13 +40,16 @@ Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write options analysis
 
 ## Entry
 
-**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** A research run
-is research that happens *before* a plan exists, so the branch sync and the
-checkout do not apply. On any
-error computing the context line, print the short form `[<repo>]` and continue.
+`/sparkle:spec` has already run the preflight; this stage does not run it again.
+
+`/sparkle:spec` hands this stage one of: a task slug (research scoped to that task), or a topic
+slug with `--topic` (ad-hoc research on a free topic). It may also hand `--mode <mode>` (one of
+`landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep`), which forces the
+depth/lane preset; the classifier still runs. `--topic` and `--mode` mean exactly what they
+meant when they were arguments of a separate command.
 
 Slug resolution here resolves either a work slug or, with `--topic`, a free
-topic — see Step 1, which is this command's own work. Its partial-run detection
+topic — see Step 1, which is this stage's own work. Its partial-run detection
 (Step 1.5) is not a resume: it exists so a half-written options analysis is never
 overwritten, and it always starts the run fresh.
 
@@ -67,11 +66,11 @@ overwritten, and it always starts the run fresh.
 
    No research is attempted. *(Satisfies AC-ERROR-3.)*
 
-2. **Argument required.** If no argument was provided, **STOP** with:
+2. **Argument required.** If `/sparkle:spec` handed no slug or topic, **STOP** with:
 
    ```
-   Usage: /sparkle:research <work-slug>           # research scoped to an existing task
-          /sparkle:research <topic-slug> --topic  # ad-hoc research on a free topic
+   Usage: /sparkle:spec <task-slug>                      # research scoped to an existing task
+          /sparkle:spec <topic-slug> --topic             # ad-hoc research on a free topic
    ```
 
 ---
@@ -94,8 +93,8 @@ ELSE (ARG is interpreted as a work slug):
         STOP immediately (no partial artifact written) with:
 
         <ARG> not found in .sparkle/tasks/. Create a work file at
-        tasks/<ARG>.md (via /sparkle:task or roadmap linking) or pass a topic
-        slug directly: /sparkle:research <ARG> --topic
+        tasks/<ARG>.md (Scout creates it when it splits a feature) or pass a topic
+        slug directly: /sparkle:spec <ARG> --topic
 ```
 
 *(Satisfies AC-ERROR-2.)*
@@ -107,7 +106,7 @@ Derive `artifact_slug` from the work/topic (kebab-case, ≤60 chars). Re-runs us
 
 ## Step 1.5: Partial-Run Detection (REQUIRED — AC-ASYNC-3)
 
-A prior `/sparkle:research <work_slug>` may have stopped mid-phase (context reset, timeout,
+A prior research run for `<work_slug>` may have stopped mid-phase (context reset, timeout,
 Ctrl-C). Before any framing or fan-out runs, detect a partial run and move it aside —
 **never silently overwrite a partial artifact.** There is no resume: the run always starts
 fresh at Phase 0.
@@ -135,7 +134,7 @@ IF an -options-analysis.md exists with `status: approved`:
         An approved options analysis already exists at
         .sparkle/research/<work_slug>-<artifact_slug>-options-analysis.md.
         Approved artifacts are immutable — re-run with a new artifact slug
-        or a -v2 suffix (e.g. /sparkle:research <work_slug>  → derive <artifact_slug>-v2).
+        or a -v2 suffix (e.g. a re-run for <work_slug>  → derive <artifact_slug>-v2).
 
       (A different artifact_slug is a fresh re-run — fall through to Step 2.)
 ```
@@ -395,7 +394,7 @@ Present a structured summary **before writing anything**:
   `## Phase 4 Overrides` (OV-IDs) needing an explicit decision.
 - Top 3 Recommended Next Steps.
 
-Then offer at least: **(A)** Write artifact and continue to /sparkle:spec · **(B)** Write artifact only ·
+Then offer at least: **(A)** Write artifact and continue to the task spec · **(B)** Write artifact only ·
 **(C)** Discard and re-run with different angles. **Do not write the artifact until an option is selected.**
 
 **Override resolution**: for each `## Phase 4 Overrides` item the developer explicitly accepts (keep the
@@ -427,9 +426,9 @@ re-run uses a new artifact slug or `-v2`.
 
 On **option A** only, after Step 7b has written the artifact, write the handoff yourself — no agent:
 you just wrote and reconciled the artifact, so you already hold everything it needs. It is a compact
-summary for `/sparkle:spec`'s Spec Writer: `/sparkle:spec <slug>` finds
+summary for the Spec Writer: `/sparkle:spec <slug>` finds
 `.sparkle/research/<slug>-*-handoff.md` in the checkout and pastes it into the Spec Writer's prompt
-(`commands/spec.md` Step 3.1). That match is by slug, so it reaches a spec only when this run's
+(the task-spec stage in `commands/spec.md`). That match is by slug, so it reaches a spec only when this run's
 `work_slug` is the task's slug; a `--topic` run's handoff is read by no command, so tell the user
 where it is.
 
@@ -475,7 +474,12 @@ Then tell the user, in one line, the handoff path and how many ADOPTs, Unknowns 
 
 **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
 
-`/sparkle:research` now runs end-to-end.
+After the handoff is written, return to `/sparkle:spec`'s task-spec stage in this same run: do not
+tell the user to run another command. `/sparkle:spec` carries on to the Spec Writer (or to the options
+stage first, when a decision is still open). A `--topic` run has no task to spec, so it ends here
+with the handoff path.
+
+This stage runs end-to-end.
 
 ---
 
@@ -495,7 +499,7 @@ explicit override in `sparkle-config.md` changes a phase's model.
 ## Usage
 
 ```
-/sparkle:research <work-slug>                     # research run scoped to an existing task file
-/sparkle:research <topic-slug> --topic            # ad-hoc research on a free topic
-/sparkle:research <work-slug> --mode architecture # force a mode (depth/lane preset); classifier still runs
+/sparkle:spec <work-slug>                     # research run scoped to an existing task file
+/sparkle:spec <topic-slug> --topic            # ad-hoc research on a free topic
+/sparkle:spec <work-slug> --mode architecture # force a mode (depth/lane preset); classifier still runs
 ```

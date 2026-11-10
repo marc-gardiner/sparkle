@@ -8,7 +8,7 @@
 #
 # Each case is a fresh repo L with a committed baseline. Its technology.md declares
 # `bash stub.sh`, a stub that prints whatever cases.txt holds: never a model, never the network.
-# The task is a no-spec task that flags `LLM Integration: Yes`, so the phase is LLM work unless a
+# The task is a task that drops spec that flags `LLM Integration: Yes`, so the phase is LLM work unless a
 # case says not. quality.md sits outside the repo and turns both dimensions on unless a case says
 # not.
 
@@ -50,11 +50,11 @@ mk_l() {
   TK="$L/.sparkle/tasks/ev.md"
   printf -- '---\nslug: ev\n---\n# Task: ev\n\n' > "$TK"
   [ "${LLM:-yes}" = no ] || printf -- '- **LLM Integration**: Yes\n\n' >> "$TK"
-  printf -- '## Quality Steps\n\n' >> "$TK"
-  local vdef='- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
+  printf -- '## Trust Ledger\n\n```yaml\n- phase: -\n' >> "$TK"
+  local vdef='  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}'
   printf -- '%s\n' "${VLINE:-$vdef}" >> "$TK"
-  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: yes, api_security: n/a, llm_security: pass}\n' >> "$TK"
-  printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n' >> "$TK"
+  printf -- '  standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: yes, api_security: n/a, llm_security: pass}\n' >> "$TK"
+  printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$TK"
 }
 
 # Run from the test's temp folder, never from L: the script must find L's files itself.
@@ -62,7 +62,7 @@ run_er() { run_cmd bash -c 'cd "$1" && shift && bash "$@"' _ "$TEST_TMP" "$ER" -
 run_read() { run_cmd bash "$ER" --read "$1" --quality "$Q" --task "$TK" "$L"; }
 # run_qe -- write L's evidence lines; OAE and GRD are the two lines.
 run_qe() {
-  OUTPUT=$(cd "$L" && bash "$QE" --quality "$Q" "$TK" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$L" && bash "$QE" --quality "$Q" "$TK" - 2>&1); STATUS=$?
   OAE=$(grep 'output-accuracy-evals |' "$TK" | tr -d '\r')
   GRD=$(grep '  - grounding |' "$TK" | tr -d '\r')
 }
@@ -302,6 +302,76 @@ t "an SDK import in a changed file is LLM work, without the task flag, read from
   expect_out "evals: 1 of 1 case(s) passed (1.0000)"
 
 # ---------------------------------------------------------------------------
+# --tag phase: the cases a phase runs (ROADMAP.md Phase 111)
+# ---------------------------------------------------------------------------
+
+TAGGED=$(lines "pass a phase" "fail b phase grounding" "pass c" "fail d grounding" "fail e")
+
+t "--tag phase counts only the cases tagged phase, and says so"
+  mk_q "$Q_ON"; mk_l "$TAGGED"
+  run_er --tag phase
+  expect_exit 0
+  expect_out "evals: 1 of 2 case(s) passed (0.5000); grounding: 0 of 1 (0.0000); only cases tagged phase"
+
+t "--tag phase: grounding is counted within the phase cases, not outside them"
+  mk_q "$Q_ON"; mk_l "$(lines "pass a phase" "pass b phase" "fail g grounding")"
+  run_er --tag phase
+  expect_out "evals: 2 of 2 case(s) passed (1.0000); grounding: no case tagged grounding; only cases tagged phase"
+
+t "--tag phase: no case tagged phase counts every case, and the line says so"
+  mk_q "$Q_ON"; mk_l "$NINE_ONE"
+  run_er --tag phase
+  expect_exit 0
+  expect_out "evals: 9 of 10 case(s) passed (0.9000); grounding: no case tagged grounding; no case tagged phase, so every case counted"
+
+t "--tag phase: a tag that only starts with phase (phases, phase-2) is not the phase tag"
+  mk_q "$Q_ON"; mk_l "$(lines "pass a phase" "fail b phases" "fail c phase-2")"
+  run_er --tag phase
+  expect_exit 0
+  expect_out "evals: 1 of 1 case(s) passed (1.0000)"
+
+t "--tag phase: tokens are summed over the counted cases only"
+  mk_q "$Q_ON"; mk_l "$(lines "pass a phase tokens=10" "pass b tokens=99")"
+  run_er --tag phase
+  expect_out "tokens: 10;"
+
+t "no --tag: the run counts every case and names no tag, as before"
+  mk_q "$Q_ON"; mk_l "$TAGGED"
+  run_er
+  expect_out "evals: 2 of 5 case(s) passed (0.4000); grounding: 0 of 2 (0.0000)"
+  expect_no_out "tagged phase"
+
+t "--tag takes one tag word, and --read takes no --tag"
+  mk_q "$Q_ON"; mk_l "pass a"
+  run_cmd bash "$ER" --tag "bad tag" --quality "$Q" --task "$TK" "$L"
+  expect_exit 2
+  run_cmd bash "$ER" --read grounding --tag phase --quality "$Q" --task "$TK" "$L"
+  expect_exit 2
+
+t "--read counts the same subset the --tag phase run kept"
+  mk_q "$Q_ON"; mk_l "$TAGGED"
+  run_er --tag phase
+  run_read output-accuracy-evals
+  expect_exit 0
+  expect_out "evals: 0.5000 — 1 of 2 case(s) passed (only cases tagged phase)"
+  run_read grounding
+  expect_exit 0
+  expect_out "evals: 0.0000 — 0 of 1 case(s) tagged grounding passed (only cases tagged phase)"
+
+t "--read after a --tag phase run with no phase case reads every case, with the note"
+  mk_q "$Q_ON"; mk_l "$NINE_ONE"
+  run_er --tag phase
+  run_read output-accuracy-evals
+  expect_out "evals: 0.9000 — 9 of 10 case(s) passed (no case tagged phase, so every case counted)"
+
+t "--read after a run with no --tag reads every case, no note"
+  mk_q "$Q_ON"; mk_l "$TAGGED"
+  run_er
+  run_read output-accuracy-evals
+  expect_out "evals: 0.4000 — 2 of 5 case(s) passed"
+  expect_no_out "tagged phase"
+
+# ---------------------------------------------------------------------------
 # --read: the record the Step 7 run kept
 # ---------------------------------------------------------------------------
 
@@ -403,39 +473,39 @@ t "evidence: 0.9000 meets the 0.9 threshold (higher is better), named for the ru
   run_er
   run_qe
   expect_exit 0
-  expect_line "$OAE" "  - output-accuracy-evals | enforce | scripts/eval-run.sh | 0.9000 | 0.9 | pass"
-  expect_line "$GRD" "  - grounding | enforce | scripts/lib/eval-grounding.sh | 0.5000 | 0.9 | fail"
+  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | 0.9000 | 0.9 | pass"
+  expect_line "$GRD" "    - grounding | enforce | scripts/lib/eval-grounding.sh | 0.5000 | 0.9 | fail"
 
 t "evidence: 0.8888 is under 0.9 and fails"
   mk_q "$Q_ON"; mk_l "$(lines "pass a" "pass b" "pass c" "pass d" "pass e" "pass f" "pass g" "pass h" "fail i")"
   run_er
   run_qe
-  expect_line "$OAE" "  - output-accuracy-evals | enforce | scripts/eval-run.sh | 0.8888 | 0.9 | fail"
-  expect_line "$GRD" "  - grounding | enforce | scripts/lib/eval-grounding.sh | - | 0.9 | not covered — no case is tagged grounding: the eval suite holds no grounding case (AITG-APP-11)"
+  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | 0.8888 | 0.9 | fail"
+  expect_line "$GRD" "    - grounding | enforce | scripts/lib/eval-grounding.sh | - | 0.9 | not covered — no case is tagged grounding: the eval suite holds no grounding case (AITG-APP-11)"
 
 t "evidence: no Step 7 run is not covered, never a pass"
   mk_q "$Q_ON"; mk_l "pass a"
   run_qe
-  expect_line "$OAE" "  - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — no eval run is recorded for this phase: build-verifier-agent runs scripts/eval-run.sh at Step 7"
+  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — no eval run is recorded for this phase: build-verifier-agent runs scripts/eval-run.sh at Step 7"
 
 t "evidence: a phase with no LLM surface reads skipped"
   mk_q "$Q_ON"; LLM=no mk_l "pass a"
   printf 'x = 1\n' > "$L/lib.py"
   run_qe
-  expect_line "$OAE" "  - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | skipped — the phase touches no LLM surface (1 files checked, 1 skipped as docs, 0 not found; no LLM or agent SDK import, LLM endpoint or tool-calling loop; the task file does not declare LLM Integration: Yes)"
+  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | skipped — the phase touches no LLM surface (1 files checked, 1 skipped as docs, 0 not found; no LLM or agent SDK import, LLM endpoint or tool-calling loop; the task file does not declare LLM Integration: Yes)"
 
 t "evidence: a dropped verifier step reads skipped"
-  VLINE='- verifier: skipped — docs only' mk_l "pass a"
+  VLINE='  verifier: skipped — docs only' mk_l "pass a"
   sed -i 's/^slug: ev$/slug: ev\ndropped: [verifier: docs only]/' "$TK"
   mk_q "$Q_ON"
   run_qe
-  expect_line "$GRD" "  - grounding | enforce | scripts/lib/eval-grounding.sh | - | 0.9 | skipped — verifier dropped: docs only"
+  expect_line "$GRD" "    - grounding | enforce | scripts/lib/eval-grounding.sh | - | 0.9 | skipped — verifier dropped: docs only"
 
 t "evidence: a verifier step the task file calls skipped, with no drop approved, is not covered"
-  VLINE='- verifier: skipped — docs only' mk_l "pass a"
+  VLINE='  verifier: skipped — docs only' mk_l "pass a"
   mk_q "$Q_ON"
   run_qe
-  expect_line "$OAE" "  - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — verifier was not run and Scout did not drop it"
+  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — verifier was not run and Scout did not drop it"
 
 t "evidence: a raised threshold is read from quality.md"
   mk_q '  - id: output-accuracy-evals
@@ -444,4 +514,4 @@ t "evidence: a raised threshold is read from quality.md"
   mk_l "$NINE_ONE"
   run_er
   run_qe
-  expect_line "$OAE" "  - output-accuracy-evals | advise | scripts/eval-run.sh | 0.9000 | 1 | fail"
+  expect_line "$OAE" "    - output-accuracy-evals | advise | scripts/eval-run.sh | 0.9000 | 1 | fail"

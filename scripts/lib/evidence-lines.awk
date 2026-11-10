@@ -3,21 +3,23 @@
 # checks and prints them for the trust package, and scripts/quality-profile.sh, which reads the
 # latest reading per dimension across tasks (§ 22), so both see one file the same way.
 #
-# The lines sit in a phase's Trust Ledger block (`- phase: <n>`) or in a no-spec task's
-# ## Quality Steps block, under a `quality:` key, one `- <six fields>` line each.
+# The lines sit in a Trust Ledger block, under a `quality:` key, one `- <six fields>` line each.
+# The block is `- phase: <n>` for a phase, or `- phase: -` for a task that drops `spec`: it has
+# no phases, and one block stands for the whole task. Nothing else is read (a `## Quality Steps`
+# section is no longer a place for evidence lines).
 #
 # Emits, in file order:
 #   Q <TAB> phase <TAB> line             one evidence line, its leading "- " taken off;
-#                                        phase is the number, or "-" for ## Quality Steps
+#                                        phase is the number, or "-" for the task's one block
 #   O <TAB> phase <TAB> count            a quality_off_by_default: line
 { sub(/\r$/, "") }
 /^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); inq = 0
-         ph = (sec == "Quality Steps") ? "-" : ""; next }
+         ph = ""; next }
 sec == "Trust Ledger" && /^[[:space:]]*-[[:space:]]+phase:/ {
   v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v)
-  ph = (v ~ /^[0-9]+$/) ? v : ""; inq = 0; next
+  ph = (v ~ /^([0-9]+|-)$/) ? v : ""; inq = 0; next
 }
-sec != "Trust Ledger" && sec != "Quality Steps" { next }
+sec != "Trust Ledger" { next }
 ph == "" { next }
 /^[[:space:]]*(-[[:space:]]+)?quality:/ { inq = 1; next }
 /^[[:space:]]*(-[[:space:]]+)?quality_off_by_default:/ {

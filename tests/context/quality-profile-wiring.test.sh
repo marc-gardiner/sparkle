@@ -111,8 +111,8 @@ t "the usage line says status shows the profile"
 # What the prose leans on, against the real script
 # ---------------------------------------------------------------------------
 
-nospec() { # nospec <file> <measured> <result>: a no-spec task with one functional-correctness line
-  printf '# Task\n\n## Quality Steps\n\n- quality:   # dimension | mode | checker | measured | threshold | result\n    - functional-correctness | enforce | build-verifier-agent | %s | yes | %s\n' "$2" "$3" > "$1"
+nospec() { # nospec <file> <measured> <result>: a task that drops spec, one functional-correctness line
+  printf '# Task\n\n## Trust Ledger\n\n```yaml\n- phase: -\n  quality:   # dimension | mode | checker | measured | threshold | result\n    - functional-correctness | enforce | build-verifier-agent | %s | yes | %s\n' "$2" "$3" > "$1"
 }
 
 r=$(mk_repo wiring)
@@ -127,7 +127,7 @@ t "saved as <slug>.md, the task being closed replaces the branch's copy of itsel
   OUTPUT=$(cd "$r" && bash "$QP" --ref HEAD --task "$tmp/my-task.md" 2>&1); STATUS=$?
   expect_exit 0
   expect_out 'Readings from 0 task file(s) on HEAD, and the working copy of'
-  expect_out '| functional-correctness | behaves-correctly | enforce | no | yes | 0.00 | below | my-task no-spec |'
+  expect_out '| functional-correctness | behaves-correctly | enforce | no | yes | 0.00 | below | my-task task |'
 
 t "saved under any other name, the same task is counted twice"
   cp "$tmp/my-task.md" "$tmp/task-file.md"

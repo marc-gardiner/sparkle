@@ -14,17 +14,17 @@ stderr-is-samples	scripts/latency-apdex.sh	exec bash -c "$cmds") > "$out" 2> "$e
 runs-when-off	scripts/latency-apdex.sh	  enforce|advise) ;;	  enforce|advise|off) ;;	tests/scripts/latency-apdex
 tsx-not-ui	scripts/latency-apdex.sh	*.jsx|*.tsx|*.vue	*.jsx|*.vue	tests/scripts/latency-apdex
 html-not-ui	scripts/latency-apdex.sh	*.html|*.htm|*.css	*.htm|*.css	tests/scripts/latency-apdex
-no-api-still-runs	scripts/latency-apdex.sh	answer 0 "skipped — the phase touches no API surface and no UI file (	: "(	tests/scripts/latency-apdex
+no-api-still-runs	scripts/latency-apdex.sh	answer 0 "skipped — the $unit touches no API surface and no UI file (	: "(	tests/scripts/latency-apdex
 placeholder-is-a-command	scripts/latency-apdex.sh	$0 !~ /^[[:space:]]*(#|\[|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/latency-apdex
 many-commands-run	scripts/latency-apdex.sh	[ "$ncmd" -eq 1 ] || fail_kept	true || fail_kept	tests/scripts/latency-apdex
-stale-record-read	scripts/latency-apdex.sh	[ "$rec_head" = "$HEAD_ID" ] \	true \	tests/scripts/latency-apdex
+stale-record-read	scripts/latency-apdex.sh	if [ "$rec_head" != "$HEAD_ID" ]; then	if false; then	tests/scripts/latency-apdex
 read-ignores-samples	scripts/latency-apdex.sh	sed -n '/^samples:$/,$p' "$REC" | sed 1d > "$samples"	: > "$samples"	tests/scripts/latency-apdex
 t-glued-to-word	scripts/lib/apdex.sh	=~ (^|[^A-Za-z0-9_])T=	=~ ()T=	tests/scripts/latency-apdex
 t-twice-allowed	scripts/lib/apdex.sh	if [ "$n" -gt 1 ]; then	if false; then	tests/scripts/latency-apdex
 t-zero-allowed	scripts/lib/apdex.sh	if [ "$t" -lt 1 ]; then	if false; then	tests/scripts/latency-apdex
 no-qt10	scripts/quality-topology-check.sh	&& ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then	&& false; then	tests/scripts/latency-apdex
 file-standard-ignored	scripts/quality-topology-check.sh	[ "$known" = 1 ] && STD_OF[$id]="$std"	:	tests/scripts/latency-apdex
-latency-not-proposed	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then	    if has_checker "$id" && [ "$id" != latency ] && [ -n "${REG_UNIT[$id]}" ] && [ "${REG_CAD[$id]}" = per-phase ]; then	tests/scripts/latency-apdex
+latency-not-proposed	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then	    if has_checker "$id" && [ "$id" != latency ] && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then	tests/scripts/latency-apdex
 no-checker	context/quality-registry.yaml	    checker: [scripts/latency-apdex.sh, scripts/web-vitals.sh]	    checker: []	tests/scripts/latency-apdex
 threshold-exclusive	scripts/quality-evidence.sh	exit !(m + 0 >= t + 0)	exit !(m + 0 > t + 0)	tests/scripts/latency-apdex
 reading-not-from-script	scripts/quality-evidence.sh	        latency) latency_reading ;;	        latency) M=1.00 ;;	tests/scripts/latency-apdex

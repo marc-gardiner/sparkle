@@ -1,8 +1,8 @@
 # Repairing a failing pull-request check
 
 **The one place the repair is written down.** `/sparkle:go` shows `checks: failing: <names>` on
-an in-progress task's row and offers this; `/sparkle:task <slug> --ci-repair` runs it
-(`commands/task.md` Step 1). There is no repair command, no repair agent, no watcher and no
+an in-progress task's row and offers this; `/sparkle:build <slug> --ci-repair` runs it
+(`commands/build.md` Step 0.1). There is no repair command, no repair agent, no watcher and no
 polling (`context/subagent-dispatch.md`): the human runs `go`, says yes, and later runs `go`
 again to see what CI said about the push (ROADMAP.md Phase 93; design record § 58).
 
@@ -19,7 +19,7 @@ a root cause first.
 ## The steps
 
 1. **Preflight.** Run `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`. The branch is the task's
-   `task/<slug>` or `feature/<slug>`, already pushed, with an open pull request. Slug
+   `feature/<slug>`, already pushed, with an open pull request. Slug
    resolution is the argument; the branch sync and the phase gate do not apply (a repair is not a
    phase, and a finished task has none left to gate).
 

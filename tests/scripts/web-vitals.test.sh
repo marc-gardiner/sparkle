@@ -2,7 +2,7 @@
 # Tests for latency's UI half, Core Web Vitals (ROADMAP.md Phase 87 Wave 4;
 # docs/quality-programme-design.md § 69): scripts/web-vitals.sh reads the sealed lines the E2E
 # walker copied from context/verify/web-vitals.js into its walker-<section>.json, and
-# scripts/quality-evidence.sh --web-vitals turns that reading into latency's pending evidence lines.
+# scripts/quality-evidence.sh --verify turns that reading into latency's pending evidence lines.
 #
 # Recorded walker telemetry only: no browser, no network, no live app. The fixtures in
 # tests/fixtures/web-vitals/ hold lines the real snippet returned under a mocked browser, so
@@ -236,12 +236,12 @@ t "usage: no argument, two, or a flag exits 2"
   expect_out "there are no flags"
 
 # ---------------------------------------------------------------------------
-# The evidence lines: quality-evidence.sh --web-vitals fills latency's pending lines
+# The evidence lines: quality-evidence.sh --verify fills latency's pending lines
 # ---------------------------------------------------------------------------
 
-# mk_task [<threshold>] -- a repo on task/vt (origin/HEAD and the metadata branch are its base)
-# whose task file has three phases: two UI phases with latency pending, and an API phase with
-# an Apdex reading. Sets R, TK.
+# mk_task [<threshold>] -- a repo on feature/vt (origin/HEAD and the metadata branch are its base)
+# whose branch changes a UI file (page.tsx) and whose task file has three phases: two with latency
+# pending, and one with an Apdex reading. Q is a quality.md that turns latency on. Sets R, TK, Q.
 mk_task() {
   local base thr="${1:-0.85}"
   R=$(mk_repo)
@@ -250,7 +250,8 @@ mk_task() {
   printf 'metadata_branch: %s\n' "$base" > "$R/.sparkle/sparkle-config.md"
   gc "$R" add -A; gc "$R" commit -qm config
   set_origin_head "$R" "$base"
-  git -C "$R" checkout -qb task/vt
+  git -C "$R" checkout -qb feature/vt
+  printf 'export const A = 1\n' > "$R/page.tsx"
   TK="$R/.sparkle/tasks/vt.md"
   { printf -- '---\nslug: vt\nfeature: feat-x\n---\n# Task: vt\n\n## Trust Ledger\n\n'
     printf -- '- phase: 1\n  quality:   # dimension | mode | checker | measured | threshold | result\n'
@@ -264,8 +265,10 @@ mk_task() {
     printf -- '  quality_off_by_default: 0\n  phase_gate: approved\n\n## Notes\n\n- latency | x | y | z | w | pending\n'
   } > "$TK"
   gc "$R" add -A; gc "$R" commit -qm "task(vt)"
+  Q=$(mktemp "$TEST_TMP/q.XXXXXX")
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: latency\n    mode: enforce\n```\n' > "$Q"
 }
-run_fill() { run_cmd bash "$QE" --web-vitals "$TK" "$@"; }
+run_fill() { run_cmd bash "$QE" --verify --quality "$Q" "$TK" "$@"; }
 # lat <n> -- the n-th latency evidence line in TK.
 lat() { grep '^    - latency |' "$TK" | sed -n "${1}p" | tr -d '\r'; }
 expect_lat() { # <n> <want>
@@ -273,10 +276,15 @@ expect_lat() { # <n> <want>
 got:  $(lat "$1")
 $OUTPUT"
 }
-report() { mkdir -p "$R/.sparkle/e2e"; printf '# E2E Report: x\n\n**Mode**: %s\n**Result**: PASS\n' "$1" > "$R/.sparkle/e2e/e2e-vt.md"; }
+# report <mode> [<run-id>] -- the verify report the task's verify wrote: its Mode and the Run ID
+# the capture ties a walk's directory to.
+report() {
+  mkdir -p "$R/.sparkle/e2e"
+  printf '# E2E Report: x\n\n**Mode**: %s\n**Run ID**: %s\n**Result**: PASS\n' "$1" "${2:-none}" > "$R/.sparkle/e2e/e2e-${SLUG:-vt}.md"
+}
 
 t "evidence: the walk's reading fills every pending latency line, and only those"
-  mk_task
+  mk_task; report browser run-mixed
   run_fill "$FIX/run-mixed"
   expect_exit 0
   expect_out "quality-evidence: 2 pending latency line(s) filled: fail (scripts/web-vitals.sh)"
@@ -286,29 +294,55 @@ t "evidence: the walk's reading fills every pending latency line, and only those
   grep -q '^- latency | x | y | z | w | pending$' "$TK" && _ok || _no "a line outside the ledger was left alone" "$(cat "$TK")"
 
 t "evidence: all three good passes at the default threshold"
-  mk_task
+  mk_task; report browser run-good
   run_fill "$FIX/run-good"
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | 1.00 | 0.85 | pass"
 
 t "evidence: the line's own threshold is the one compared (0.6 passes two of three)"
-  mk_task 0.6
+  mk_task 0.6; report browser run-mixed
   run_fill "$FIX/run-mixed"
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | 0.66 | 0.6 | pass"
 
 t "evidence: a walk that recorded nothing is not covered, never a pass"
   mk_task
-  D=$(mktemp -d "$TEST_TMP/run.XXXXXX")
+  D=$(mktemp -d "$TEST_TMP/run.XXXXXX"); report browser "$(basename "$D")"
   run_fill "$D"
   expect_exit 0
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — no walker telemetry (walker-<section>.json) in $D"
 
 t "evidence: a filled line is filled once; a second run changes nothing"
-  mk_task
+  mk_task; report browser run-good
   run_fill "$FIX/run-good"
   before=$(cat "$TK")
+  report browser run-mixed
   run_fill "$FIX/run-mixed"
   expect_exit 0
-  expect_out "no latency line in"
+  expect_out "no pending line of a dimension read at verify"
+  [ "$(cat "$TK")" = "$before" ] && _ok || _no "the task file did not change" "$(cat "$TK")"
+
+t "evidence: --web-vitals is gone: an unknown flag, and nothing is written"
+  mk_task; report browser run-good
+  before=$(cat "$TK")
+  run_cmd bash "$QE" --web-vitals "$TK" "$FIX/run-good"
+  expect_exit 2
+  expect_out "unknown flag '--web-vitals'"
+  [ "$(cat "$TK")" = "$before" ] && _ok || _no "the task file did not change" "$(cat "$TK")"
+
+t "evidence: a walk of another task's run is refused, and nothing is written"
+  # The verify report names this task's run (run-good); a directory of another run is not it.
+  mk_task; report browser run-good
+  before=$(cat "$TK")
+  run_fill "$FIX/run-mixed"
+  expect_exit 1
+  expect_out "is not the run this task's verify report records (Run ID run-good)"
+  [ "$(cat "$TK")" = "$before" ] && _ok || _no "the task file did not change" "$(cat "$TK")"
+
+t "evidence: a run directory with no verify report to tie it to is refused"
+  mk_task
+  before=$(cat "$TK")
+  run_fill "$FIX/run-good"
+  expect_exit 1
+  expect_out "records no Run ID"
   [ "$(cat "$TK")" = "$before" ] && _ok || _no "the task file did not change" "$(cat "$TK")"
 
 t "evidence: an entry-point run, by its report's Mode, reads skipped"
@@ -317,7 +351,7 @@ t "evidence: an entry-point run, by its report's Mode, reads skipped"
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | skipped — /sparkle:verify ran the entry point, not a browser walk: no page to read Core Web Vitals from"
 
 t "evidence: a browser walk's report with no run directory is not covered"
-  mk_task; report browser
+  mk_task; report browser run-good
   run_fill
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — the verify report (.sparkle/e2e/e2e-vt.md) is a browser walk, but no walk directory was given"
 
@@ -333,15 +367,40 @@ t "evidence: verify dropped in Scout's approved graph reads skipped, with its re
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: vt\n    dropped: [verify: a config-only change]\n---\n\n# Feature\n' > "$R/.sparkle/roadmap/feat-x.md"
   gc "$R" add -A; gc "$R" commit -qm graph
-  git -C "$R" checkout -q task/vt
+  git -C "$R" checkout -q feature/vt
   run_fill
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | skipped — verify dropped: a config-only change"
 
 t "evidence: a dropped verify written only in the task file is not a drop"
-  mk_task; report browser
+  mk_task; report browser run-good
   sed -i 's/^feature: feat-x$/feature: feat-x\ndropped: [verify: I would rather not]/' "$TK"
   run_fill
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — the verify report (.sparkle/e2e/e2e-vt.md) is a browser walk, but no walk directory was given"
+
+t "evidence: a task that changed no UI file and no API owes no walk: skipped, and the walk's failure is nobody's debt"
+  mk_task; report browser run-good
+  git -C "$R" rm -q page.tsx; printf 'x = 1\n' > "$R/lib.py"; gc "$R" add -A; gc "$R" commit -qm "no ui"
+  D=$(mktemp -d "$TEST_TMP/run.XXXXXX"); report browser "$(basename "$D")"
+  run_fill "$D"
+  expect_exit 0
+  case "$(lat 1)" in
+    "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | skipped — the task touches no API surface and no UI file ("*) _ok ;;
+    *) _no "skipped, in latency-apdex.sh's own words" "$(lat 1)" ;;
+  esac
+
+t "evidence: latency off in the quality.md it reads is not covered, never a skip"
+  mk_task; report browser run-good
+  printf '# Quality
+
+```yaml
+dimensions:
+  - id: code-security
+    mode: enforce
+```
+' > "$Q"
+  run_fill "$FIX/run-good"
+  expect_exit 0
+  expect_lat 1 "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — build wrote this line pending, but latency is off in quality.md here: run this from the task's checkout, or pass --quality"
 
 t "evidence: a run directory that does not exist is refused, and nothing is written"
   mk_task
@@ -350,38 +409,42 @@ t "evidence: a run directory that does not exist is refused, and nothing is writ
   expect_exit 2
   [ "$(cat "$TK")" = "$before" ] && _ok || _no "the task file did not change" "$(cat "$TK")"
 
-t "evidence: --render passes the filled lines, and names a pending one as owed by the walk"
-  mk_task
+t "evidence: --render passes the filled lines, and names a pending one as owed by verify"
+  mk_task; report browser run-mixed
   run_cmd bash "$QE" --render "$TK"
   expect_exit 0
-  expect_out "\`latency\` — still pending: never filled from /sparkle:verify's browser walk (phase 1, phase 3)."
+  expect_out "\`latency\` — still pending: never filled at /sparkle:verify (phase 1, phase 3)."
   run_fill "$FIX/run-mixed"
   run_cmd bash "$QE" --render "$TK"
   expect_exit 0
   expect_out "phase 1: 0.66 vs 0.85: fail"
 
-t "evidence, end to end: a UI phase writes pending at Step 10, and the walk fills it"
+t "evidence, end to end: a UI task writes pending at Step 10, and the walk fills it"
   L=$(mktemp -d "$TEST_TMP/l.XXXXXX")
   git -C "$L" init -q; git -C "$L" config core.autocrlf false
   mkdir -p "$L/.sparkle/tasks"; : > "$L/.base"
   gc "$L" add -A && gc "$L" commit -qm base
+  base=$(git -C "$L" symbolic-ref --short HEAD); set_origin_head "$L" "$base"
+  git -C "$L" checkout -qb feature/ui
   Q=$(mktemp "$TEST_TMP/q.XXXXXX")
-  printf '# Quality\n\n```yaml\ndimensions:\n  - id: latency\n    mode: enforce\n```\n' > "$Q"
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: latency\n    mode: enforce\n    cadence: per-phase\n```\n' > "$Q"
   TK="$L/.sparkle/tasks/ui.md"
-  { printf -- '---\nslug: ui\n---\n# Task: ui\n\n## Quality Steps\n\n'
-    printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n'
-    printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n'
-    printf -- '- adversarial: CLEAN {guard: pass}\n\n## Notes\n\nafter\n'; } > "$TK"
+  { printf -- '---\nslug: ui\n---\n# Task: ui\n\n## Trust Ledger\n\n```yaml\n- phase: -\n'
+    printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n'
+    printf -- '  standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n'
+    printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n'; } > "$TK"
   printf '<p>hi</p>\n' > "$L/index.html"
   run_cmd bash "$LA" --quality "$Q" --task "$TK" "$L"
   expect_out "latency: pending — a UI file changed (index.html)"
-  OUTPUT=$(cd "$L" && bash "$QE" --quality "$Q" "$TK" --no-spec 2>&1); STATUS=$?
+  OUTPUT=$(cd "$L" && bash "$QE" --quality "$Q" "$TK" - 2>&1); STATUS=$?
   got=$(grep 'latency |' "$TK" | tr -d '\r')
-  [ "$got" = "  - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | pending" ] && _ok || _no "Step 10 writes pending" "$got
+  [ "$got" = "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | pending" ] && _ok || _no "Step 10 writes pending" "$got
 $OUTPUT"
-  run_cmd bash "$QE" --web-vitals "$TK" "$FIX/run-good"
+  gc "$L" add -A; gc "$L" commit -qm ui
+  R="$L" SLUG=ui; report browser run-good
+  run_cmd bash "$QE" --verify --quality "$Q" "$TK" "$FIX/run-good"
   got=$(grep 'latency |' "$TK" | tr -d '\r')
-  [ "$got" = "  - latency | enforce | scripts/web-vitals.sh | 1.00 | 0.85 | pass" ] && _ok || _no "the walk fills it" "$got
+  [ "$got" = "    - latency | enforce | scripts/web-vitals.sh | 1.00 | 0.85 | pass" ] && _ok || _no "the walk fills it" "$got
 $OUTPUT"
 
 t "registry: latency lists both checkers, and the check passes"
@@ -389,4 +452,3 @@ t "registry: latency lists both checkers, and the check passes"
   expect_exit 0
   grep -q '^    checker: \[scripts/latency-apdex.sh, scripts/web-vitals.sh\]$' "$REPO_ROOT/context/quality-registry.yaml" \
     && _ok || _no "latency's checker list" "$(grep -n 'web-vitals' "$REPO_ROOT/context/quality-registry.yaml")"
-

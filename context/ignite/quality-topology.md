@@ -97,7 +97,7 @@ shown beside the profile in § 5.
    `quality.md`, because enforced without one, every API phase reads `not covered` and the
    verdict fails on it. A UI's reading is its Core Web Vitals, measured by `/sparkle:verify`'s
    browser walk (`docs/quality-programme-design.md` § 69), and needs no command: for a `ui`
-   surface alone, keep latency when the project has browser E2E (`/sparkle:ignite e2e`), or
+   surface alone, keep latency when the project has a browser walk (`/sparkle:verify` sets it up on its first one), or
    the human says it will. A task verified without a walk reads `skipped`, never a pass.
 
    **output-accuracy-evals and grounding need the eval command**, and are proposed for an `llm`

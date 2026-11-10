@@ -19,7 +19,7 @@ S3="$REPO_ROOT/context/build-steps/step3-tdd.md"
 S7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
 S8A="$REPO_ROOT/context/build-steps/step8a-standards-check.md"
 S8B="$REPO_ROOT/context/build-steps/step8b-adversarial-verification.md"
-TQS="$REPO_ROOT/context/task-quality-steps.md"
+TQS="$REPO_ROOT/context/build-steps/spec-dropped.md"
 ARL="$REPO_ROOT/context/agent-rules-loading.md"
 TDD="$REPO_ROOT/agents/build-tdd-agent.md"
 STD="$REPO_ROOT/agents/build-standards-agent.md"
@@ -149,10 +149,10 @@ t "step 8a: the startup reads tell the agent not to open the rules itself"
   expect_out 'Your agent rules are in the Agent Rules block below; do NOT open `.sparkle/agent-rules/`'
 
 # ---------------------------------------------------------------------------
-# The no-spec path: context/task-quality-steps.md
+# A task that drops spec: context/build-steps/spec-dropped.md
 # ---------------------------------------------------------------------------
 
-t "no-spec path: every TDD and standards prompt carries the Rules block, refusal included"
+t "spec-dropped page: every TDD and standards prompt carries the Rules block, refusal included"
   OUTPUT=$(section "$TQS" '^- [*][*]The Rules block' '^- [*][*]The standards report check' | tr '\n' ' ' | tr -s ' ')
   expect_out 'in every TDD and standards prompt: run `agent-rules-select.sh --inject` as `build-steps/step3-tdd.md` § The Rules block says'
   expect_out 'at the first TDD dispatch, the `files` of the task'"'"'s graph entry'
@@ -205,7 +205,7 @@ t "agent-rules-loading.md: rules arrive pasted, and it names each dispatch that 
   expect_out '| `build-tdd-agent`, build Step 3 | `build-steps/step3-tdd.md` § The Rules block |'
   expect_out '| `build-tdd-agent`, every fix-loop re-entry (Steps 7, 8a, 8b) |'
   expect_out '| `build-standards-agent`, build Step 8a and each re-run | `build-steps/step8a-standards-check.md` § The Rules block |'
-  expect_out '| both, on `/sparkle:task`'"'"'s no-spec path | `task-quality-steps.md` § Order and dispatch |'
+  expect_out '| both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch |'
 
 t "agent-rules-loading.md: the Step 4 the agents point to is still there"
   OUTPUT=$(tr -d '\r' < "$ARL")

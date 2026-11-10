@@ -1,130 +1,160 @@
 ---
-description: Write one spec task's specification — its acceptance criteria, tests and phases — and get it approved. No-spec tasks skip this and go straight to /sparkle:task
-argument-hint: <task-slug> [--offline]
+description: Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases
+argument-hint: <idea | question | task-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep] [--offline]
 ---
 
-# SPARKLE-SPEC Command - Task Specification
+# SPARKLE-SPEC Command — Shaping Work
 
-Specifies one task that keeps `spec` from a feature's Scout graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`):
-the specification, its acceptance criteria, the tests, and the order of the work. Scout already
-decided what the task covers and that it fits one session; this command does not re-scope it.
-It is the first of the four stages: `spec -> build -> verify -> close`.
+One command for deciding what to build before building it. It runs at two levels, with Scout
+(`${CLAUDE_PLUGIN_ROOT}/context/scout.md`) between them:
+
+```
+idea ──► feature spec ──► Scout: split into tasks, ──► task spec (per task that keeps spec)
+         purpose, success   each naming the success     options when a decision is open,
+         criteria, design   criteria it covers          then acceptance criteria, tests, phases
+         (approved whole)
+
+question ──► research: graded outside evidence ──► (on a task slug) back into that task's spec
+```
+
+What it is given decides which stage runs (Step 0). Each stage lives in its own file; this
+command runs the preflight once, and the stage files start after it.
 
 ## Entry
 
-**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then
-specify. Deltas for this command:
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then route. Step 0 is this
+command's slug resolution; which later preflight steps run depends on the stage it picks:
 
-- Slug resolution resolves a task slug from a graph, and may have to create the
-  task file — see Step 0.0 and Step 0.1,
-  which are this command's own work and are not part of the shared preflight.
-- The phase gate executes the **Phase Gate: /sparkle:spec** section of
-  `phase-gates.md`.
-- The rules-index check reads the metadata branch rather than the working tree
-  here, because spec runs before the feature checkout is necessarily
-  populated: compare `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules/`
-  against the same for `agent-rules-index.md`.
-- `--offline` skips discovery's fetch with a
-  `WARNING: cached refs only` banner.
+| Stage | Preflight deltas |
+|---|---|
+| Feature spec | No work item exists until the spec is approved, so the branch sync, the checkout, the phase gate and the rules-index check do not run (the rules-index check commits; `context/spec/feature-spec.md` reads the rules directly instead). The clean-tree check covers **the current checkout only**: other worktrees are other people's in-flight branches. |
+| Research on a topic | Research runs before a plan exists: the branch sync, the checkout and the phase gate do not run. |
+| Task spec (research on a task slug included) | Every step. The phase gate runs the **Phase Gate: /sparkle:spec** section of `phase-gates.md`, after Step 1.1 has written the task file. The rules-index check reads the metadata branch, not the working tree, because the feature checkout may not be populated yet: compare `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules/` against the same for `agent-rules-index.md`. |
 
-Hold the discovery index in memory and pass it to every subagent dispatched
-below (Spec Writer, etc.).
+`--offline` skips discovery's fetch with a `WARNING: cached refs only` banner. Hold the discovery
+index in memory and pass it to every subagent dispatched below.
 
 ---
 
-## Sparkle Integration
-
-**Reads (via `git show` — never the local working tree, invariant 6):**
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state (requirements, steps, execution state)
-- `git show <metadata_branch>:.sparkle/tasks/<slug>.md` - Completed-task lookups
-- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details and Scout's `tasks:` graph (this task's goal, steps, files, model)
-- `git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md` - The approved design, when the feature came from `/sparkle:brainstorm`
-- `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
-- `git show <metadata_branch>:.sparkle/product.md` - Product context (personas, markets)
-- `git show <metadata_branch>:.sparkle/quality.md` - The quality topology: which dimensions are enforced, and against what standard (absent = the registry's defaults; read by Spec Writer Agent)
-- `git show <metadata_branch>:.sparkle/standards.md` - Guiding Principles, code and testing conventions
-- `git show <metadata_branch>:.sparkle/architecture.md` - Architecture, design and integration patterns
-- `git show <metadata_branch>:.sparkle/technology.md` - Tech stack, components, APIs (read by Spec Writer Agent)
-- `git show <metadata_branch>:.sparkle/agent-rules/_learned/*.md` - Learned patterns (read by Spec Writer Agent)
-- `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
-
-**Updates (on the `feature/<slug>` branch — committed and pushed, no PR yet; `/sparkle:close` opens it):**
-- `.sparkle/tasks/<slug>.md` - Created/updated with Specification section (via Spec Writer Agent) and implementation plan
-
-There is no registry file to update: the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus in-flight branch tips from discovery.
-
-## Prerequisites
-
-**Required state:**
-- Sparkle is set up (`/sparkle:ignite` completed)
-- The task is in an approved Scout graph — written by `/sparkle:task "<request>"`, `/sparkle:brainstorm`,
-  or `/sparkle:roadmap feature create` — that keeps `spec`, and nothing it waits on is unfinished
-- OR: the task file already exists on `feature/<slug>` (a task already started)
-
-**Note:** The task file (`.sparkle/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:spec` writes it from the graph entry (see Step 0.1).
-
-## Progressive Context Loading
-
-**Before starting workflow**: read `${CLAUDE_PLUGIN_ROOT}/context/stages/spec.md` — the
-spec steps and the task-file layout, the same for every task.
-
-## Workflow
-
-### Step 0.0: Parse Arguments and Resolve Task (REQUIRED)
+## Step 0: Route
 
 **Arguments provided**: `$ARGUMENTS`
 
 ```
 IF $ARGUMENTS is empty or blank:
     STOP with:
-    "Usage: /sparkle:spec <task-slug>
+    "Usage: /sparkle:spec \"<idea>\"                  # talk an idea into a feature spec and tasks
+            /sparkle:spec \"<question>\"              # settle a question with graded evidence
+            /sparkle:spec <topic-slug> --topic        # research a free topic
+            /sparkle:spec <task-slug> [--mode <mode>] # spec one task from a Scout graph
 
-    The task slug comes from a feature's Scout graph. To see the next ready task: /sparkle:go
-    To scout new work: /sparkle:task \"<request>\" or /sparkle:roadmap feature create [name]"
+     To see the next ready task: /sparkle:go"
 
-ELSE:
-    EXTRACT identifier from $ARGUMENTS (first word)
+IF --topic was passed:
+    → RESEARCH on the first word as a topic slug (with --mode when given)
 
-    RESOLVE the slug:
+IF the first word is a slug (kebab-case, no spaces), RESOLVE it:
     ├─> task_match  = slug in the discovery index (in-flight feature/<slug>)
     │                 OR git show <metadata_branch>:.sparkle/tasks/<slug>.md exists
     ├─> graph_match = git grep -l -F "  - slug: <slug>" <metadata_branch> -- .sparkle/roadmap/
     │                 (fall back to the chore/sparkle-admin tip, where a graph waits until
     │                 its admin PR merges — context/scout.md S6)
     └─> feat_match  = git show <metadata_branch>:.sparkle/roadmap/<slug>.md exists
+                      (same fallback)
 
-    IF task_match:
-        ├─> SET slug = identifier                       (a task already started)
-        └─> CONTINUE to Step 0.3 (Branch Setup)
+    task_match or graph_match → TASK SPEC (Step 1; with --mode, research runs at Step 1.3)
+    feat_match, with a tasks: graph → ask one question:
+        "<slug> is a feature.
+          A. Its next ready task: <task-slug>   (scripts/scout-ready.sh; when none is
+             ready, name what each task waits on instead of offering A)
+          B. Rework the feature spec — Scout re-splits it; tasks already done stay"
+        A → TASK SPEC on <task-slug> (a task that drops spec: STOP, "Run /sparkle:build <task-slug>.")
+        B → FEATURE SPEC on <slug>
+    feat_match, no tasks: graph → FEATURE SPEC on <slug>
+    no match → STOP with:
+        "No task or feature named <slug>. To shape new work, describe it:
+         /sparkle:spec \"<idea or question>\""
 
-    ELSE IF graph_match:
-        ├─> SET slug = identifier, feat_slug = the feature file's slug
-        ├─> READ the task's graph entry (goal, steps, files, design_questions)
-        ├─> IF `spec` is in the entry's `dropped` list:
-        │       STOP with "<slug> is a no-spec task — it needs no spec. Run /sparkle:task <slug>."
-        ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
-        │       blocked → STOP, naming the tasks it waits on
-        │       done    → STOP, "<slug> has already landed"
-        │       in-progress → continue; its branch already exists and Step 0.1 uses it
-        └─> GOTO Step 0.1 (Start the Task)
-
-    ELSE IF feat_match:
-        STOP with the feature's next ready task (scripts/scout-ready.sh), e.g.
-        "newsletter-distribution is a feature. Its next ready task is
-         subscriber-list-import: /sparkle:spec subscriber-list-import"
-        — or, when the feature has no tasks: graph, "Run /sparkle:roadmap feature scout <slug>."
-
-    ELSE:
-        STOP with:
-        "No task found for: [identifier].
-        Scout new work first: /sparkle:task \"<request>\""
+ELSE (free text):
+    --mode was passed                                            → RESEARCH on the
+                                                                   question as a topic
+    asks to settle something with outside evidence (build or buy, which library or
+    service, how others solve it, whether an approach holds up) → RESEARCH on the
+                                                                   question as a topic
+    describes something to build or change                       → FEATURE SPEC
+    unclear → ask one multiple-choice question:
+        "Build something, or settle a question?
+          A. Build something — talk it into a feature spec and a graph of tasks
+          B. Settle a question — research it with graded outside evidence"
 ```
+
+### The stages
+
+Load only the file for the stage Step 0 picked:
+
+- **FEATURE SPEC** — read `${CLAUDE_PLUGIN_ROOT}/context/spec/feature-spec.md` and follow it: the
+  conversation, the HARD GATE, the design doc, the numbered success criteria, and Scout.
+- **RESEARCH** — read `${CLAUDE_PLUGIN_ROOT}/context/spec/research.md` and follow it from its
+  first step after the preflight. Hand it the argument with `--topic` and `--mode` exactly as
+  given; for a free-text question, derive a topic slug per
+  `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`, pass `--topic`, and give it the question as the
+  research question. A topic run's handoff is read by no task spec, so tell the user where it is.
+- **TASK SPEC** — Step 1 below. It loads `${CLAUDE_PLUGIN_ROOT}/context/spec/research.md` only when
+  research is asked for (Step 1.3), `${CLAUDE_PLUGIN_ROOT}/context/spec/design-options.md` only
+  when a decision is open (Step 2), and dispatches the spec writer (Step 3).
 
 ---
 
-### Step 0.1: Start the Task
+## The Task Spec
 
-**Purpose**: Write the task file the first time a task that keeps `spec` from a graph is specified.
+Specifies one task that keeps `spec` in a feature's Scout graph: options when a decision is open,
+then its acceptance criteria, the tests, and the order of the work. Scout already decided what the
+task covers and that it fits one session; this stage does not re-scope it.
+
+**Reads (via `git show` — never the local working tree, invariant 6):**
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state
+- `git show <metadata_branch>:.sparkle/tasks/<slug>.md` - Completed-task lookups
+- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - The feature, its `success_criteria:` and Scout's `tasks:` graph (this task's goal, covers, steps, files, model)
+- `git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md` - The approved design, when the feature has a feature spec
+- `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
+- `git show <metadata_branch>:.sparkle/product.md`, `quality.md`, `standards.md`, `architecture.md`, `technology.md`, `agent-rules/_learned/*.md` - read by the spec writer (Step 3.1)
+- `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
+
+**Updates (on `feature/<slug>` — committed and pushed, no PR yet; `/sparkle:close` opens it):**
+`.sparkle/tasks/<slug>.md`, and the option records in `.sparkle/design/` when Step 2 runs. There is
+no registry file: the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus the
+in-flight branch tips from discovery.
+
+**Before starting**: read `${CLAUDE_PLUGIN_ROOT}/context/stages/spec.md` — the spec steps and the
+task-file layout, the same for every task.
+
+### Step 1: Resolve and Start the Task
+
+```
+IF task_match:
+    SET slug = identifier                       (a task already started)
+    READ its graph entry too, when there is one
+    CONTINUE to Step 1.2 (Branch Setup)
+
+IF graph_match:
+    ├─> SET slug = identifier, feat_slug = the feature file's slug
+    ├─> READ the task's graph entry (goal, covers, steps, dropped, files, design_questions)
+    ├─> IF `spec` is in the entry's `dropped` list:
+    │       STOP with "<slug> drops spec — it needs none. Run /sparkle:build <slug>."
+    ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
+    │       blocked → STOP, naming the tasks it waits on
+    │       done    → STOP, "<slug> has already landed"
+    │       in-progress → continue; its branch already exists and Step 1.1 uses it
+    └─> GOTO Step 1.1
+```
+
+**A design-question task** keeps `spec` and drops `build` (`steps: [spec, close]`): Scout split it
+out to answer an open design question for the tasks that wait on it. It runs Step 1 and Step 2,
+then ends (Step 2.1); it has no acceptance criteria to write.
+
+#### Step 1.1: Start the Task
+
+Write the task file the first time a task from a graph is specified.
 
 ```
 1. CHECK the slug for collisions per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md against
@@ -132,7 +162,7 @@ ELSE:
    — on conflict offer (a) continue on the existing branch (b) re-scout the feature (c) abort.
    The slug is the graph entry's: never derive a second one.
 
-2. CREATE the feature branch (Step 0.3 mechanics):
+2. CREATE the feature branch (Step 1.2 mechanics):
    └─> feature/<slug> branched off origin/<pr_target> (the feature base ref —
        branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>),
        switch to it
@@ -145,7 +175,8 @@ ELSE:
    │   - Status: INITIALIZED
    │   - Roadmap: [feat_slug]
    │   - Branch: feature/<slug>
-   │   - Task Description: [the graph entry's goal, its files, and the feature description]
+   │   - Task Description: [the graph entry's goal, the success criteria it covers
+   │     (id and text, from the feature file), its files, and the feature description]
    └─> Write to .sparkle/tasks/<slug>.md
 
 4. LOG:
@@ -155,17 +186,13 @@ ELSE:
 
 The roadmap feature file is not edited: the graph already lists this task.
 
-**CONTINUE** to the phase gate with the newly created task.
+#### Step 1.2: Branch Setup (invariant 5)
 
----
-
-### Step 0.3: Branch Setup (invariant 5)
-
-The checkout step routes reads and the checkout; this is the one piece of
-branch handling that is specific to this command, because `/sparkle:spec` is where
-`feature/<slug>` first comes into existence.
-
-Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:spec` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:close` opens it).
+`/sparkle:spec` is where `feature/<slug>` first comes into existence. Work-specific writes land on
+`feature/<slug>` — never on a protected branch. Routing and mechanics:
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:spec` row: `feature/<slug>`, created
+off `origin/<pr_target>`, holds the spec and later the implementation; PR target `pr_target`, but
+**no PR is opened by this command** — `/sparkle:close` opens it).
 
 ```
 IF feature/<slug> already exists (discovery index):
@@ -176,29 +203,75 @@ ELSE:
         auto-branching sequence in branch-routing.md, switch to it
 ```
 
-From this point on, `.sparkle/tasks/<slug>.md` may be read and edited directly in this checkout — it is the file this command is about to write (the invariant-6 exception).
+From this point on, `.sparkle/tasks/<slug>.md` may be read and edited directly in this checkout — it
+is the file this command is about to write (the invariant-6 exception).
+
+Then run the preflight's phase gate (**Phase Gate: /sparkle:spec**).
+
+#### Step 1.3: Research (only when asked for)
+
+Research runs on a task when `--mode` was passed with its slug, or when the human picks it at
+Step 2. Read `${CLAUDE_PLUGIN_ROOT}/context/spec/research.md` and run it on `<slug>` (with `--mode`
+when given), in this checkout: the task file now exists, so research scopes itself to it. When it
+ends with option A, its handoff (`.sparkle/research/<slug>-*-handoff.md`) is in this checkout, and
+this run carries on at Step 2; Step 3.1 pastes the handoff into the spec writer's prompt. Option B
+or C ends the run where research says.
+
+---
+
+### Step 2: Options (when a decision is open)
+
+A decision is open when the task is a design-question task, when the task file's Design Decisions
+section has a decision still pending, or when Step 3.2 or 3.3 flags one. Otherwise skip to Step 3.
+
+When the open question is one only outside evidence settles — build or buy, which library or
+service, an area this project has never touched — and research has not run in this invocation,
+ask once: "Research it first (Step 1.3), or lay out the options now?"
+
+Read `${CLAUDE_PLUGIN_ROOT}/context/spec/design-options.md` and follow it for this task: it
+dispatches the design agents (user journey, architecture, UI/UX, algorithm), records the option
+chosen and why in `.sparkle/design/`, and marks the decision done in the task file. The
+user-journey record keeps its path, `.sparkle/design/<slug>-*-user-journey.md`, because
+`/sparkle:verify`'s walk reads it there.
+
+#### Step 2.1: A design-question task ends here
+
+Commit the option records and the task file on `feature/<slug>` and push (as Step 7, item 3), then
+show:
+
+```
+SPEC COMPLETE — design question answered
+
+Task:     <slug> ([feature name])
+Branch:   feature/<slug> (pushed to origin)
+Decision: [the option chosen, one line] → .sparkle/design/<slug>-<type>.md
+
+Next likely: /sparkle:close <slug>   (its close-out unblocks the tasks waiting on this answer)
+```
+
+Any other task carries on to Step 3, and the spec writer reads the options chosen.
 
 ---
 
 ## Glossary Loader (skippable when there is no glossary)
 
-Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before the Spec Writer dispatch. For this command:
+Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before the spec writer dispatch. For this
+command:
 
 - **Scope**: component-scoped when the task file (`.sparkle/tasks/<slug>.md`) names one or more
   components; otherwise system-wide.
-- **Inject into**: the Spec Writer's dispatch prompt.
-- **New terms**: the Spec Writer's output.
+- **Inject into**: the spec writer's dispatch prompt.
+- **New terms**: the spec writer's output.
 
 ---
 
-### Step 3: Generate Feature Specification (CRITICAL STEP)
+### Step 3: Generate the Specification (CRITICAL STEP)
 
 **MANDATORY**: Load acceptance criteria requirements:
 `${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-requirements.md`
 
-**Purpose**: Spawn the **Spec Writer Agent** to generate a draft specification from product context and codebase analysis, for human review.
-
----
+**Purpose**: Spawn the **Spec Writer Agent** to draft the specification from product context and
+codebase analysis, for human review.
 
 #### 3.1: Spawn Spec Writer Agent
 
@@ -216,7 +289,7 @@ for the agents that implement it (`context/model-map.md`).
 
 **Spec Writer Agent Prompt Template:**
 ```
-You are a Spec Writer Agent generating a feature specification.
+You are a Spec Writer Agent generating a task specification.
 
 ## Your Task
 Generate a draft specification for: [SLUG] - [TASK_NAME]
@@ -224,17 +297,22 @@ Generate a draft specification for: [SLUG] - [TASK_NAME]
 ## Task Context
 [PASTE from .sparkle/tasks/<slug>.md]:
 - Spec task description
-- Feature name, and this task's Scout graph entry (goal, files, blocked_by)
+- Feature name, and this task's Scout graph entry (goal, covers, files, blocked_by)
+- The feature success criteria this task covers (id and text) — its acceptance
+  criteria together deliver these
 
 ## Approved Design
 [ONLY when git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md exists —
-the feature came from /sparkle:brainstorm. PASTE it. Omit this whole section otherwise.]
+the feature has a feature spec. PASTE it. Omit this whole section otherwise.]
+
+## Options Chosen
+[ONLY when Step 2 recorded a decision for this task. PASTE each record's decision and
+its reason from .sparkle/design/<slug>-*.md. Omit this whole section otherwise.]
 
 ## Research Handoff
 [ONLY when Glob `.sparkle/research/<slug>-*-handoff.md` finds a file in this checkout —
-/sparkle:research <slug> ended with option A (its Step 7c). PASTE it; if there are several,
-the newest by modification time, and name the others in one line. Omit this whole section
-otherwise.]
+research on <slug> ended with option A. PASTE it; if there are several, the newest by
+modification time, and name the others in one line. Omit this whole section otherwise.]
 
 ## Discovery Context
 [PASTE the discovery result: metadata_branch, in-flight index]
@@ -267,18 +345,17 @@ Save directly to: .sparkle/tasks/<slug>.md
 add the ## Specification section after the Task Description section)
 
 Be concrete. Reference actual files and patterns from the codebase.
-Be honest about confidence levels — flag LOW confidence for design exploration.
+Be honest about confidence levels — flag LOW confidence where a decision is still open.
 ```
-
----
 
 #### 3.2a: Taxonomy Lint Gate (HARD GATE — runs before human review)
 
-After the Spec Writer Agent writes the draft, immediately run the taxonomy linter against the just-written task file **before** presenting it to the human.
+After the Spec Writer Agent writes the draft, immediately run the taxonomy linter against the
+just-written task file **before** presenting it to the human.
 
-**Linter invocation** — run the script and obey its exit code. Do not read
-`taxonomy-linter.md` and apply the rules yourself; that is the model-judgment step this
-script replaces (ROADMAP.md Phase 8).
+**Linter invocation** — run the script and obey its exit code. Do not read `taxonomy-linter.md`
+and apply the rules yourself; that is the model-judgment step this script replaces (ROADMAP.md
+Phase 8).
 
 ```bash
 Q="${TMPDIR:-/tmp}/<slug>.quality.md"
@@ -291,13 +368,11 @@ raises to `enforce` needs a criterion naming it, and a criterion may not name an
 is the copy the Spec Writer read (1b above). When `<metadata_branch>` has none, the linter
 uses the registry's defaults, which raise nothing.
 
-**If exit 0 and the report says CLEAN:**
+**If exit 0 and the report says CLEAN:** continue to Step 3.2 (Human Review) without comment.
+Append `[Taxonomy: CLEAN]` to the spec summary header.
 
-Continue to Step 3.2 (Human Review) without comment. Append `[Taxonomy: CLEAN]` to the spec summary header.
-
-**If exit 0 and the report says PASS WITH WARNINGS:**
-
-Continue to Step 3.2, but surface the warnings in the human review block so the human can decide whether to accept them.
+**If exit 0 and the report says PASS WITH WARNINGS:** continue to Step 3.2, but surface the
+warnings in the human review block so the human can decide whether to accept them.
 
 **If exit 2:** the linter could not read its allow-lists, or the topology check could not
 run. STOP and report the script's own stderr — an unreadable taxonomy is not a clean one.
@@ -311,7 +386,8 @@ TAXONOMY LINT FAILED — [N] error(s) found. Re-prompting Spec Writer.
 Retry 1 of 2.
 ```
 
-**Re-prompt the Spec Writer Agent** (same model, same context) with the following addition to the original prompt:
+**Re-prompt the Spec Writer Agent** (same model, same context) with the following addition to
+the original prompt:
 
 ```
 ## Taxonomy Lint Violations (MUST FIX)
@@ -353,8 +429,6 @@ The task file has NOT been updated with a non-canonical draft.
 
 STOP — do not proceed to Step 3.2.
 
----
-
 #### 3.2: Human Review of Specification
 
 **After the Spec Writer Agent completes**, present the specification to the human for review:
@@ -369,39 +443,37 @@ Please review the specification in .sparkle/tasks/<slug>.md:
 
 Key fields to validate:
   - Invocation Method: [summary]
-  - Success Criteria: [summary]
+  - Done when: [summary]
   - Acceptance Criteria: [count] criteria defined
-  - Design Exploration: [Yes/No — if Yes, what questions]
+  - Covers: [the feature success criteria this task delivers]
+  - Open decisions: [None | the questions the Spec Writer flagged]
 
 Options:
   [A] Approve — specification is concrete, proceed to codebase analysis
   [B] Adjust — I'll make changes, then approve
-  [C] Design needed — flag for /sparkle:design to explore design questions
+  [C] Options needed — lay out the options for an open decision first (Step 2)
 ```
 
 **If human approves (A)**: Proceed to Step 4.
 **If human adjusts (B)**: Wait for edits, then proceed to Step 4.
-**If human flags design (C)**: Record the design questions, proceed to Step 4.
+**If human picks options (C)**: Record the decision in the task file's Design Decisions section,
+run Step 2, then dispatch the spec writer again (Step 3.1, with its `## Options Chosen` block) and
+review the new draft.
 
----
-
-#### 3.3: Design Decision
+#### 3.3: Open Decisions
 
 Based on the Spec Writer Agent's confidence assessment AND human review:
 
-| Task | Spec Status | Action |
-|------|------------|--------|
-| A design task (Scout made it for an open design question — its `files` are `.sparkle/design/` records) | Any | **REQUIRED**: the design decision that answers the question |
-| Any other task | All HIGH confidence, human approved | No design needed, proceed |
-| Any other task | Any LOW confidence field, or human flagged | Flag the design decision the field needs — and say plainly that Scout missed a design question, so the reflection can record it |
+| Spec Status | Action |
+|------------|--------|
+| All HIGH confidence, human approved | No decision open, proceed |
+| Any LOW confidence field, or human picked (C) | Record the decision the field needs, run Step 2, then re-dispatch the spec writer — and say plainly that Scout missed a design question, so the reflection can record it |
 
-**Design decisions that may be flagged:**
-- `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-user-journey-agent.md` — when invocation or success criteria need design exploration
-- `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-architecture-agent.md` — when system design decisions are needed
-- `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-algorithm-agent.md` — when algorithmic approach needs exploration
-- `UI/UX Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-uiux-agent.md` — when interface design needs exploration
-
----
+**Decisions that may be recorded** (the design agent that answers each runs in Step 2):
+- `User Journey` — when invocation or the done-when conditions need exploring
+- `Architecture` — when system design decisions are needed
+- `Algorithm` — when the algorithmic approach needs exploring
+- `UI/UX` — when interface design needs exploring
 
 #### 3.4: Finalize Specification in Task File
 
@@ -417,7 +489,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ### Invocation Method
 [filled by Spec Writer Agent, validated by human]
 
-### Success Criteria
+### Done when
 [filled by Spec Writer Agent, validated by human]
 
 ### Acceptance Criteria
@@ -441,7 +513,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ### Step 5: Create Implementation Plan
 
-1. **Follow the planning rules** in `context/stages/spec.md` (loaded in Progressive Context Loading). One phase is the norm: Scout sized the task to one session
+1. **Follow the planning rules** in `context/stages/spec.md` (loaded before starting). One phase is the norm: Scout sized the task to one session
 
 2. **Structure plan around specification:**
    - Implementation phases must map to the specification's acceptance criteria
@@ -539,39 +611,39 @@ Obey the exit code, as in Step 3.2a:
 
    **For ALL tasks:**
    - [ ] Specification reviewed and approved by human (Step 3.2)
+   - [ ] Every open decision answered (Step 2), none still pending in Design Decisions
    - [ ] Implementation approach respects Guiding Principles in standards.md
    - [ ] No undocumented deviations from established architectural patterns
 
-   **IF ANY checkbox fails**: Return to Step 3 and resolve, or flag a design decision.
+   **IF ANY checkbox fails**: Return to Step 3 and resolve, or run Step 2 for the open decision.
 
-2. **Set Design Decisions** (from the Step 3.3 decision): required for a design task, and for any
-   other task only where the Spec Writer flagged LOW confidence or the human flagged design
+2. **Say what comes next: build.** Every decision was answered in this run, so the plan view
+   (`scripts/scout-ready.sh`) puts the task at build; there is nothing else to mark.
 
-3. **Say what comes next.** Design, if item 2 flagged a design decision; otherwise
-   build. The task file's Design Decisions section is the whole record of that choice,
-   and the plan view (`scripts/scout-ready.sh`) reads it, so there is nothing else to
-   mark.
-
-4. **Commit and push the plan (invariant 5 — see branch-routing.md):**
-   - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
+3. **Commit and push the spec (invariant 5 — see branch-routing.md):**
+   - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md`, and the `.sparkle/design/` records Step 2 wrote, with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
    - Push to origin
-   - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`
+   - **Do NOT open a PR** for the feature branch — the spec rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`
 
-5. **Final display:**
+4. **Final display:**
    ```
    SPEC COMPLETE
 
    Task: <slug> ([feature name])
    Branch: feature/<slug> (pushed to origin)
    Phases: [N]
-   Design: [flagged type(s) | not required]
+   Options: [the decisions recorded in Step 2 | none open]
 
-   Next likely: [/sparkle:design <slug> if a design decision was flagged,
-                 otherwise /sparkle:build <slug>]
+   Next likely: /sparkle:build <slug>
    ```
 
 ## Usage
 
 ```
-/sparkle:spec <task-slug>        # Specify a spec task from a Scout graph (or continue one already started)
+/sparkle:spec "<idea>"                         # talk an idea into a feature spec, then Scout's graph of tasks
+/sparkle:spec "<question>"                     # settle a question with graded outside evidence
+/sparkle:spec <topic-slug> --topic             # research a free topic
+/sparkle:spec <task-slug>                      # spec a task from a Scout graph (or continue one already started)
+/sparkle:spec <task-slug> --mode architecture  # research the task first, then spec it
+/sparkle:spec <feat-slug>                      # spec the feature's next ready task, or rework its feature spec
 ```

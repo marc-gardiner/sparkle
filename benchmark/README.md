@@ -20,13 +20,13 @@ which the original design needed and never had — the old setup showed ±25–3
 variance that only repeat runs can resolve. A fixture too expensive to repeat can't
 fix that. A heavier fixture, whose Scout graph has tasks that keep `spec`, and design tasks, can be added later under
 `benchmark/fixtures/` for work the Hello World fixture is too small to
-exercise (`/sparkle:design`, multi-phase plans) — swap `commands` in the
+exercise (`/sparkle:spec`, multi-phase plans) — swap `commands` in the
 config for that fixture's sequence.
 
 ## Two consumers, one harness core
 
 - **`smoke.py`** (+ `scripts/hello-world-check.sh`) — fast, no cost
-  analysis. Drives `/sparkle:task` → `/sparkle:verify` →
+  analysis. Drives `/sparkle:build` → `/sparkle:verify` →
   `/sparkle:close`, then checks the fixture's git history for what each step
   must leave behind: the task branch and task file, a committed code
   change, the capture, and a commit adding the task's close-out
@@ -154,16 +154,19 @@ run: an `enforce` dimension with no checker is refused at plan time, and an `off
   wrote in every local transcript checked), and Haiku 5.5's higher rate for
   prompts over 100K tokens is not applied, so long Haiku prompts are
   under-costed. A model with no row is priced as Sonnet 5.5.
+- **Baselines recorded before 20.0.0 ran an earlier command that `/sparkle:build` has replaced; they are not
+  comparable with a run of the current sequence (`build` → `verify` → `close`).** Smoke is the
+  only check re-pointed for now; re-recording the baselines waits until the roadmap is clear.
 - **Re-baselined 2026-11-09.** `benchmark/baselines/hello-world-19.28.0.json` is run b
-  of two on the Hello World fixture, driven `task` → `verify` → `close` with Scout in front
+  of two on the Hello World fixture, driven `build` → `verify` → `close` with Scout in front
   ($7.18 and $7.39, 86 and 88 turns; both gates passed, rates verified; per-run table in
   `benchmark/baselines/README.md`). The two are within 2% of each other, but two runs
   do not settle the ±25–35% noise range, so read a
   cost difference under about 20% on this fixture as noise. It covers only a
-  task that drops `spec` (the no-spec path, started with `/sparkle:task`); a task
+  task that drops `spec` (started with `/sparkle:build "<request>"`); a task
   that keeps `spec` (started with `/sparkle:spec`) needs a heavier fixture. The older
   `hello-world-9.3.1.json` ($2.07, 33 turns) is kept as history only: it ran
-  `task` → `reflect` → `ship` with no Scout trace, so no run from 10.0.0 on compares with it.
+  an older command sequence with no Scout trace, so no run from 10.0.0 on compares with it.
   The first live run
   (2026-08-18, 91 turns) confirmed the command → agent → worktree → commit
   chain and `metrics.py`'s transcript-location assumption work for real.

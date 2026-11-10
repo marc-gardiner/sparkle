@@ -137,10 +137,10 @@ A leading `~` and `<repo-slug>` (the repository's directory name, lower-cased an
 
 ```
 ~/sparkle-wt/myrepo/feature-fix-auth/        ← feature/fix-auth
-~/sparkle-wt/myrepo/task-update-readme/      ← task/update-readme
+~/sparkle-wt/myrepo/feature-update-readme/   ← feature/update-readme
 ```
 
-Worktrees are reserved for `feature/*` and `task/*` branches — chore branches use stash-around-checkout instead (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
+Worktrees are reserved for `feature/*` branches — chore branches use stash-around-checkout instead (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
 
 ### Create Worktree
 

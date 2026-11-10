@@ -82,7 +82,7 @@ and does not block** — that split is the shipped behaviour and the script pres
    `scripts/critique-paste-guard.sh` read — and the two must not disagree about what
    "canonical" means. Removing them from the allow-list is how a project opts out.
 6. **T-005's dimension half asks for criteria only in a file with a `## Specification`.** A
-   no-spec task has no acceptance criteria to carry one, and Scout already showed the human
+   task that drops `spec` has no acceptance criteria to carry one, and Scout already showed the human
    that it drops `spec`. A dimension criterion found anywhere is still checked. Only the
    dimensions a project *raised* need one: the fourteen enforced by default are checked by the
    build every phase and get an evidence line each (`scripts/quality-evidence.sh`), so a
@@ -134,7 +134,6 @@ code and nothing else changes it.
 |---|---|---|
 | `/sparkle:spec` § 3.2a lint gate | `commands/spec.md` | Re-prompt the Spec Writer with the violation list, 2 retries |
 | `/sparkle:spec` § Step 6, the whole file | `commands/spec.md` | Fix the named section, 2 fixes at most; do not commit |
-| `/sparkle:brainstorm` § G.1 quality gate | `commands/brainstorm.md` | Same re-prompt loop; do not commit |
 | Phase gate before `/sparkle:build` | `context/phase-gates.md` | Refuse to enter the build |
 
 The critique-paste guard (`context/critique-paste-guard.md`) runs a narrower scan over

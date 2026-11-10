@@ -23,7 +23,7 @@ Worked examples:
 | `Add  --  newsletter   distribution` | `add-newsletter-distribution` |
 | `Implement cross-region replication for the analytics warehouse pipeline` (72 chars) | `implement-cross-region-replication-for-the-analytics` |
 
-**User override**: any creation command accepts `--slug <value>`, e.g. `/sparkle:task "fix auth" --slug fix-auth-google-oauth`. Validate the override against the same charset (`[a-z0-9-]`) and length (≤ 60); reject with a corrected suggestion otherwise.
+**User override**: any creation command accepts `--slug <value>`, e.g. `/sparkle:build "fix auth" --slug fix-auth-google-oauth`. Validate the override against the same charset (`[a-z0-9-]`) and length (≤ 60); reject with a corrected suggestion otherwise.
 
 The slug is the display label everywhere — command output, PR titles, status displays. Never invent a numeric label.
 
@@ -47,11 +47,11 @@ If two parallel chore PRs created the same slug, the second PR's merge errors on
 
 ## Journey and design files
 
-A design file is named `.sparkle/design/<slug>-<feature>-<type>.md` (`commands/design.md`); a journey design is the one whose `<type>` is `user-journey`. Slugs can extend one another (Scout splits `auth` and `auth-api`), so the name alone is ambiguous: `auth-api-checkout-user-journey.md` could be task `auth`'s `api-checkout` journey or task `auth-api`'s `checkout` journey.
+A design file is named `.sparkle/design/<slug>-<feature>-<type>.md` (`context/spec/design-options.md`); a journey design is the one whose `<type>` is `user-journey`. Slugs can extend one another (Scout splits `auth` and `auth-api`), so the name alone is ambiguous: `auth-api-checkout-user-journey.md` could be task `auth`'s `api-checkout` journey or task `auth-api`'s `checkout` journey.
 
 **A design file belongs to the longest task slug that prefixes its name.** To find task `<slug>`'s files, glob `.sparkle/design/<slug>-*.md` (a journey: `.sparkle/design/<slug>-*-user-journey.md`), then drop every match that also starts with `<longer>-`, where `<longer>` is another task's slug that starts with `<slug>-` (a file `.sparkle/tasks/<longer>.md`, or another entry in the same Scout graph). With `.sparkle/tasks/auth-api.md` present, `auth-api-checkout-user-journey.md` is task `auth-api`'s, and the lookup for `auth` skips it; with tasks `login` and `login-form` in one graph, `login-form-sso-architecture.md` is login-form's design, never login's.
 
-Two scripts apply the rule: `scripts/quality-lenses.sh` when it decides whether the functional-completeness lens loads (a journey design), and `scripts/scout-ready.sh` when it decides whether a task is still at design.
+Two scripts apply the rule: `scripts/quality-lenses.sh` when it decides whether the functional-completeness lens loads (a journey design), and `scripts/scout-ready.sh` when it decides whether a task is still at spec.
 
 ---
 

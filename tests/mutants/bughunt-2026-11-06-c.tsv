@@ -8,7 +8,7 @@ bug202-separators-kept-lib	scripts/lib/metadata-branch.sh	  v=${v//,/}; v=${v//_
 bug202-malformed-is-default	scripts/lib/metadata-branch.sh	    *[!0-9]*) return 1 ;;	    *[!0-9]*) printf '%s\n' "$2" ;;	tests/scripts/scout-graph-check
 bug202-overflow-accepted	scripts/lib/metadata-branch.sh	[ "${#v}" -le 15 ] || return 1; 	<EMPTY>	tests/scripts/lib/metadata-branch
 bug202-misses-malformed-is-default	scripts/scout-misses.sh	else BUDGET_BAD=1; BUDGET_WHY=$MB_WHY; fi	else BUDGET=$DEFAULT_BUDGET; fi	tests/scripts/scout-misses
-bug203-shorter-slug-claims-design	scripts/scout-ready.sh	               for (i = 1; i <= n; i++) if (o[i] != "" && index($0, o[i] "-") == 1) mine = 0	<EMPTY>	tests/scripts/scout-ready
+bug203-shorter-slug-claims-design	scripts/scout-ready.sh	          for (i = 1; i <= n; i++) if (o[i] != "" && index($0, o[i] "-") == 1) mine = 0	<EMPTY>	tests/scripts/scout-ready
 bug204-store-alias-trusted	scripts/closeout-usage.sh	  "$c" -c 'import sys; assert sys.version_info[0] == 3' </dev/null >/dev/null 2>&1 && { PY=$c; break; }	  command -v "$c" >/dev/null 2>&1 && { PY=$c; break; }	tests/scripts/closeout-usage
 bug205-quoted-branch-refused	scripts/lib/metadata-branch.sh	| mb_config_key metadata_branch)	| tr -d '\r' | awk '/^metadata_branch:/ { v = $2; sub(/#.*/, "", v); print v; exit }')	tests/scripts/lib/metadata-branch
 bug206-lines-not-joined	scripts/rules-safety-guard.sh	TEXT=$(printf '%s\n' "$TEXT" | awk 'BEGIN { RS = ""; ORS = "\n" } { gsub(/\n/, " "); print }')	<EMPTY>	tests/scripts/rules-safety-guard

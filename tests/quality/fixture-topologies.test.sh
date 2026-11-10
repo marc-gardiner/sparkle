@@ -58,7 +58,7 @@ mk_sut() {
   printf '%s' "$d"
 }
 
-# mk_graph <repo> -- the fixture's request as Scout plans it: one task, spec and design
+# mk_graph <repo> -- the fixture's request as Scout plans it: one task, spec
 # dropped, every quality step kept, measured for real. Prints the feature file's path.
 mk_graph() {
   local r="$1" f t d c
@@ -66,9 +66,9 @@ mk_graph() {
   read -r t d c < <(bash "$MEASURE" --root "$r" hello.py test_hello.py | awk -F '\t' '$1 == "total" { print $2, $3, $4 }')
   {
     printf -- '---\nversion: next\nstatus: planned\ntasks:\n'
-    printf '  - slug: hello-world-greeting-arg\n    goal: add an optional --shout flag\n    blocked_by: []\n'
+    printf '  - slug: hello-world-greeting-arg\n    goal: add an optional --shout flag\n    covers: []\n    blocked_by: []\n'
     printf '    steps: [build, tests-first, verifier, standards, adversarial, verify, close]\n'
-    printf '    dropped: [spec: two files; design: no open design question]\n'
+    printf '    dropped: [spec: two files]\n'
     printf '    model: sonnet\n    effort: medium\n    est_context_tokens: 50000\n    files: [hello.py, test_hello.py]\n'
     printf '    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n' "$t" "$d" "$c"
     printf -- 'created: 2026-11-04\n---\n\n# Hello World greeting\n'
@@ -82,24 +82,24 @@ mk_spec() {
   printf -- '---\nslug: hello-world-greeting-arg\n---\n## Specification\n\n**Work Item Type**: NFR Infrastructure\n' > "$S"
 }
 
-# A no-spec task's ## Quality Steps block, the fixture's path through /sparkle:task.
+# The task file of a task that drops spec: its one Trust Ledger block (`phase: -`), the fixture's path through /sparkle:build.
 mk_nospec() {
   T="$TEST_TMP/nospec-$RANDOM$RANDOM.md"
-  printf -- '---\nslug: hello-world-greeting-arg\n---\n# Task: hello-world-greeting-arg\n\n## Quality Steps\n\n' > "$T"
-  printf -- '- tests-first: ran\n' >> "$T"
-  printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
-  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
-  printf -- '- adversarial: CLEAN (mutation 4/4 killed) {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+  printf -- '---\nslug: hello-world-greeting-arg\n---\n# Task: hello-world-greeting-arg\n\n## Trust Ledger\n\n```yaml\n- phase: -\n' > "$T"
+  printf -- '  tests-first: ran\n' >> "$T"
+  printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
+  printf -- '  standards: no Blockers {security: pass, observability: n/a — no service code, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
+  printf -- '  adversarial: CLEAN (mutation 4/4 killed) {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
 }
 
-# evidence <topology|""> -- write the no-spec evidence lines with the topology, fill
+# evidence <topology|""> -- write the evidence lines with the topology, fill
 # process-integrity, and render the trust package. OUTPUT is the task file then the render.
 evidence() {
   mk_nospec
   local q=()
   [ -z "$1" ] || q=(--quality "$1")
-  bash "$QE" "${q[@]}" "$T" --no-spec > /dev/null 2>&1 || { OUTPUT="evidence write failed"; STATUS=9; return; }
-  bash "$QE" --guard-exit 0 "$T" --no-spec > /dev/null 2>&1 || { OUTPUT="guard-exit failed"; STATUS=9; return; }
+  bash "$QE" "${q[@]}" "$T" - > /dev/null 2>&1 || { OUTPUT="evidence write failed"; STATUS=9; return; }
+  bash "$QE" --guard-exit 0 "$T" - > /dev/null 2>&1 || { OUTPUT="guard-exit failed"; STATUS=9; return; }
   run_cmd bash "$QE" --render "$T"
   OUTPUT="$(cat "$T")
 $OUTPUT"
@@ -178,7 +178,7 @@ plan_refuses() {
   t "$name: with an origin, the topology on origin/HEAD is checked, even when the branch has none"
     r=$(mk_sut "$Q")
     set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
-    git -C "$r" checkout -qb task/hello
+    git -C "$r" checkout -qb feature/hello
     git -C "$r" rm -q .sparkle/quality.md && git -C "$r" commit -qm "no topology on my branch"
     f=$(mk_graph "$r")
     run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"

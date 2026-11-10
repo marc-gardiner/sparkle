@@ -21,7 +21,7 @@ section before trusting a cost number).
   ```
   bash scripts/hello-world-check.sh
   ```
-  Drives `/sparkle:task` → `/sparkle:verify` → `/sparkle:close`
+  Drives `/sparkle:build` → `/sparkle:verify` → `/sparkle:close`
   against the Hello World fixture, then checks what the run left in git
   (`benchmark/smoke.py`'s `check_end_state()`, E0–E5): the task branch,
   the task file on it, a commit that changes code outside `.sparkle/`, the

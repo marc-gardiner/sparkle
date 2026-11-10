@@ -10,9 +10,11 @@ user would and reports what it found: a browser walk through the task's document
 journey for a web app, the project's real command or request for anything else. It is the
 third stage: `spec -> build -> verify -> close`.
 
-It does one job. The checks that read the code — lint, types, build, tests — run inside
-`/sparkle:build` (Step 7), as the code is written, and the taxonomy lint runs at the end of
-`/sparkle:spec`. Verify does not repeat either.
+It does one job: run the finished work the way a user would. The checks that read the code —
+lint, types, build, and the tests the phase affects — run inside `/sparkle:build` (Step 7), as the
+code is written, and the taxonomy lint runs at the end of `/sparkle:spec`. Verify does not repeat
+either. The one test run it does own is the **full suite**, once, before it starts the app
+(§ Step 0.3): build runs only the affected tests each phase.
 
 ## Entry
 
@@ -74,17 +76,36 @@ is a usage error (§ Step 0.2).
 | A task slug with no user-journey document | entry-point run | `${CLAUDE_PLUGIN_ROOT}/context/verify/entry-point.md` |
 
 A journey document is the signal that the task has a browser flow to walk, so a task that
-has one gets the browser walk even if `e2e-config.md` is missing: the E2E gate then tells
-you to run `/sparkle:ignite e2e`, which is the right answer. Say which mode was chosen, and
-why, in one line before starting.
+has one gets the browser walk even if `e2e-config.md` is missing: the E2E gate then runs the
+setup interview itself (`context/verify/e2e-init.md`), writes the file, and the walk goes on. When
+nobody can be asked (a cloud or `claude -p` run) the gate writes nothing, names the answers
+that are missing and stops. Say which mode was chosen, and why, in one line before starting.
 
 A human approved the graph that drops `verify` (the gate prints `approval  required` for it), so
 the drop wins over a journey document. Nothing is run and no report is written; the capture says
 verify was dropped and gives the reason the script printed.
 
-Load **one** file for the run. They are two modes, not two chapters. Everything after the load is that
+For a task slug in either run mode, run the full suite first (§ Step 0.3). Then load **one** file for the run. They are two modes, not two chapters. Everything after the load is that
 file's own step numbering; pass it the remaining arguments (the `e2e` token, if there was
 one, is already consumed).
+
+## Step 0.3: Run the full suite
+
+The full suite runs once per task, here, so build does not pay for it in every phase
+(ROADMAP.md Phase 111). Run it **before** the browser walk or the entry-point run, in the modes that
+load `e2e.md` or `entry-point.md` for a task slug. A journey id has no task and no code change to
+test, and a dropped verify ran the full suite in build's last phase (`step7-integration-verification.md`
+§ Step 7), so neither runs it here.
+
+1. Take the command from `.sparkle/standards.md` § Test Execution Strategy, the `#### Full Suite`
+   block (the one `scripts/flake-scan.sh` reads). When that section is absent or still at its
+   placeholder, discover the command as `step7-integration-verification.md` Step 7.1 does.
+   Run it from the task's checkout and tee its full output to a log; read back only the summary and
+   the failing lines.
+2. A failing test listed in `.sparkle/standards.md` § Known Failures does not count, as in build
+   Step 7.1: show the list. Any other failing test **stops verify**: show the failures, do not start
+   the app, write no report and no capture, and tell the human the task goes back to `/sparkle:build`.
+3. Green: say `full suite: PASS (<passed>/<total>)` in one line and go on to the mode's own steps.
 
 ## The last step: the capture
 
@@ -93,10 +114,13 @@ short record of how the task went, built from the logs and numbers that already 
 `e2e.md` and `entry-point.md` load it after their report is committed. A run that ends `FAIL` does not write it; the task is going
 back to build.
 
-The capture also fills latency's UI half. A browser walk reads each page's Core Web Vitals
-(LCP, INP, CLS) through a fixed snippet, `context/verify/web-vitals.js`; `scripts/web-vitals.sh`
-judges them at the 75th percentile against web.dev's "good" thresholds, the report shows its
-lines, and the capture writes them onto the task's `pending` latency evidence lines
+The capture also fills what build left `pending`: every evidence line of a check whose cadence
+is `verify` (`scripts/quality-evidence.sh --verify`). Today that is latency, in two halves. A
+browser walk reads each page's Core Web Vitals (LCP, INP, CLS) through a fixed snippet,
+`context/verify/web-vitals.js`, and `scripts/web-vitals.sh` judges them at the 75th percentile
+against web.dev's "good" thresholds. A task that changed an API has its Apdex score taken by
+`scripts/latency-apdex.sh --verify` before the capture, in either mode. A line the capture
+cannot fill stays `pending`, and close reports it not covered
 (`docs/quality-programme-design.md` § 69).
 
 ## Usage
@@ -114,6 +138,8 @@ The browser options (`--sections` and the rest) and their examples are at the en
 
 - `/sparkle:close` requires this report (not FAIL), or a graph that drops `verify` with an
   approved reason — `phase-gates.md` § Phase Gate: /sparkle:close, check 2.
-- A browser walk needs `.sparkle/e2e-config.md` and a running app (set up once with
-  `/sparkle:ignite e2e`). An entry-point run needs a command a user would run, recorded in
+- A browser walk needs `.sparkle/e2e-config.md` and a running app. Nothing is set up beforehand:
+  the first walk asks for the config and drafts `.sparkle/ux-patterns.md`, and both land on the
+  rolling `chore/sparkle-admin` PR (`context/verify/e2e-init.md`, `context/verify/ux-ingest.md`).
+  An entry-point run needs a command a user would run, recorded in
   `.sparkle/technology.md` § Running or discoverable from the project's own files.

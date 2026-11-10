@@ -7,6 +7,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [20.0.0] - 2026-11-10
+
+One major version for four phases (ROADMAP.md Phases 108 to 111). Sparkle has fewer commands,
+and each check runs at the time it measures best. **Breaking:** `/sparkle:task`,
+`/sparkle:brainstorm`, `/sparkle:research`, `/sparkle:design`, `/sparkle:ignite e2e` and
+`/sparkle:ignite ux` are gone, with no redirect. What they did now lives in `/sparkle:spec`,
+`/sparkle:build` and `/sparkle:verify`.
+
+### Added
+
+- **`/sparkle:spec` shapes any work.** A task slug gets its acceptance criteria, tests and phases,
+  as before. An idea becomes a feature spec with numbered success criteria
+  (`context/spec/feature-spec.md`). A question gets graded evidence (`context/spec/research.md`),
+  and a design question gets its options (`context/spec/design-options.md`). Unclear free text
+  gets one multiple-choice question. `--topic` and `--mode` moved here.
+- **Every success criterion has a task.** A feature's criteria live in its roadmap file as
+  `success_criteria:` (`SC-<n>`). Each task in Scout's graph names the ones it delivers in a
+  required `covers:` field, and the new G17 refuses a criterion no task covers, or a task that
+  covers one that does not exist.
+- **`/sparkle:build` takes a request.** `/sparkle:build "<request>"` runs Scout first. A request
+  that comes out as one task, approved silently, that drops `spec` is built at once. Anything
+  bigger stops at the plan for approval.
+- **Verify sets itself up.** The first browser walk with no `.sparkle/e2e-config.md` asks the E2E
+  questions itself (`context/phase-gates/e2e-gate.md`). With nobody to ask (a cloud or `claude -p`
+  run), it prints `SETUP NEEDED`, naming the missing answers, and stops. With no `ux-patterns.md`,
+  verify sends `ux-walker-agent` to draft one and skips the UX pass that run. Setup commits go on
+  the `chore/sparkle-admin` PR.
+- **`verify` is a cadence** (`context/canonical-taxonomy.md`). Latency moved to it, both the API's
+  Apdex score and the UI's Core Web Vitals. Build writes the line `pending`, and verify's capture
+  fills it (`scripts/quality-evidence.sh --verify`). A line still pending at close reads
+  `not covered`, never met. The fill refuses a browser run that is not the one the task's verify
+  report records.
+- **`scripts/eval-nightly.sh`**: the full eval set, run nightly by the generated
+  `sparkle-quality-nightly.yml` when output-accuracy-evals or grounding is on. Its reading is
+  recorded like flake-scan's.
+- **`scripts/eval-run.sh --tag phase`**: build counts only the cases tagged `phase`. A project
+  with no tagged case still has every case counted, and the line says so.
+
+### Changed
+
+- **A task that drops `spec` runs in one pass inside `/sparkle:build`**
+  (`context/build-steps/spec-dropped.md`, which was `context/task-quality-steps.md`). The steps
+  Scout keeps decide what runs, and C6 reads them from the approved graph
+  (`scripts/lib/approved-graph.sh`). With no graph, all four quality workers are owed.
+- **One record shape.** A task that drops spec writes one `## Trust Ledger` block with
+  `phase: -`, not a separate Quality Steps block. `quality-evidence.sh` takes `-` as the phase,
+  and `phase-approval-check.sh` accepts that block only when there is no Implementation Roadmap.
+- **One branch prefix, `feature/<slug>`**, for every task. The hooks, the probe, the plan view and
+  the transcript tool no longer treat `task/` specially.
+- **The plan view prints command names only** (`scripts/scout-ready.sh`): spec, build, verify,
+  close. Scout's step set lost `design`. A design question becomes a task that keeps
+  `[spec, close]`.
+- **"Success Criteria" in a task file is now "Done when"**, so it is not confused with a
+  feature's success criteria.
+- **Build runs the affected tests each phase; the full suite runs once, at `/sparkle:verify`.**
+  When a task drops verify, build runs the full suite in its last phase instead
+  (`scripts/step-dropped.sh`). The verifier's `tests:` line says which suite it ran.
+- **Build obeys each check's effective cadence.** Per-phase, per-pr and per-push checks are read
+  at build. Nightly, weekly and release ones read `skipped — runs <cadence>, not per phase` there,
+  because their readings live on the `sparkle-readings` branch. Verify-cadence ones read
+  `pending`. Build no longer runs backend latency at all.
+- **`/sparkle:ignite` takes no arguments.** Its description says "optional CI" in place of
+  "optional browser E2E".
+- **The Hello World check runs build, verify and close**, with its worktrees inside the run
+  folder.
+- **The default-gates pin can name a call's arguments**, so the close gate's
+  `step-dropped.sh . <slug> verify` call is told apart from build's spec check.
+
+### Removed
+
+- `commands/task.md` and its `--full` flag; `commands/brainstorm.md` and
+  `context/brainstorming.md`. `commands/research.md` and `commands/design.md` moved under
+  `context/spec/`.
+- `/sparkle:ignite e2e` and `/sparkle:ignite ux`. Their flows moved to `context/verify/e2e-init.md`
+  and `context/verify/ux-ingest.md`.
+- `quality-evidence.sh --no-spec` and `--web-vitals` (now `--verify`).
+- Step 7.4c's latency run, and the verifier's `latency:` line.
+
 ## [19.30.3] - 2026-11-10
 
 ### Fixed

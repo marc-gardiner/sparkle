@@ -13,8 +13,8 @@
 #           at its own frontmatter.
 #   Exit 2  usage error
 #
-# The /sparkle:build session (Step 2) and /sparkle:task's no-spec path pass these two values on
-# every TDD dispatch; commands/build.md and commands/task.md show the warnings.
+# The /sparkle:build session (Step 2) and the pass for a task that drops spec pass these two
+# values on every TDD dispatch; commands/build.md shows the warnings.
 # The rule that sets the values, and what no script can detect, is context/model-map.md.
 #
 # The lookup is scripts/lib/approved-graph.sh, shared with commit-guard C6 and step-dropped.sh,

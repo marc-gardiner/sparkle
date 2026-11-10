@@ -29,7 +29,7 @@ _SLUG = r'[a-z0-9][a-z0-9-]{0,59}'
 # BUG-257/258).
 TASK_SLUG_PATTERNS = [
     re.compile(r'\.sparkle/tasks/(' + _SLUG + r')\.md'),
-    re.compile(r'\b(?:feature|task)/(' + _SLUG + r')\b'),
+    re.compile(r'\bfeature/(' + _SLUG + r')\b'),
     re.compile(r'/sparkle:[a-z][a-z-]*\s+(' + _SLUG + r')\b'),
 ]
 # How Claude Code records a typed slash command: the name and its arguments in
@@ -158,7 +158,7 @@ def extract_task_slugs(events: List[Dict[str, Any]]) -> List[str]:
     """Extract task slugs from transcript events.
 
     Scans user and assistant message text for slugs in unambiguous contexts — a
-    task-file path, a feature/task branch name, or a sparkle command argument.
+    task-file path, a feature branch name, or a sparkle command argument.
     Returns deduplicated list preserving first-occurrence order.
     """
     seen = set()
@@ -176,8 +176,8 @@ def extract_task_slugs(events: List[Dict[str, Any]]) -> List[str]:
         if event_type not in ("user", "assistant"):
             continue
         # An isMeta event carries the expanded slash command, i.e. Sparkle's
-        # own commands/*.md: its example slugs ("→ Branch: task/login-button")
-        # filed every /sparkle:task session under by-task/login-button/ (bug
+        # own commands/*.md: its example slugs ("→ Branch: feature/login-button")
+        # filed every /sparkle:build session under by-task/login-button/ (bug
         # hunt 2026-11-06, BUG-258).
         if event.get("isMeta"):
             continue
@@ -234,7 +234,7 @@ def _metadata_branch(repo_root: Path) -> Optional[str]:
 def known_task_slugs(slugs: List[str], repo_root: Path) -> List[str]:
     """Keep only slugs that name a task this project has: a
     .sparkle/tasks/<slug>.md in the working tree or on the metadata branch, or
-    a task/<slug> or feature/<slug> branch, local or fetched. A word that only
+    a feature/<slug> branch, local or fetched. A word that only
     followed a command name in prose ("/sparkle:build for ...") or an example
     in a command file names none, and became a by-task/<word>/ directory
     (bug hunt 2026-11-06, BUG-258)."""
@@ -245,7 +245,7 @@ def known_task_slugs(slugs: List[str], repo_root: Path) -> List[str]:
             continue
         task_file = f".sparkle/tasks/{slug}.md"
         refs = [f"refs/{kind}/{prefix}/{slug}"
-                for kind in ("heads", "remotes/origin") for prefix in ("task", "feature")]
+                for kind in ("heads", "remotes/origin") for prefix in ("feature",)]
         found = (repo_root / task_file).is_file() or any(
             _git_ok(repo_root, "rev-parse", "--verify", "--quiet", ref) for ref in refs)
         if not found and metadata:
