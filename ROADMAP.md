@@ -67,6 +67,7 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | | **Adoption** | | |
 | 6 | 106 — Ready for a team outside | The gaps a new adopter hits first: access, prerequisites, a price, a way back out, a stability promise. | — |
 | 7 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
+| | **One major version, 20.0.0: 108, 109 and 110 land together** (Marc, 2026-11-10) | | |
 | 8 | 108 — Verify sets itself up | `ignite e2e` and `ignite ux` go away: verify asks its questions and drafts `ux-patterns.md` the first time it walks the app. | — |
 | 9 | 109 — One command for shaping work | Brainstorm, research, design and spec become one command: four overlapping front doors become one. | 15 |
 | 10 | 110 — One build command | `/sparkle:task` folds into `/sparkle:build`: the steps Scout keeps decide what runs, so a small fix is not a special case. | 109 |
@@ -524,6 +525,30 @@ carries every task, arrow and dropped-step reason the graph holds.
 
 ---
 
+## The 20.0.0 batch: Phases 108, 109 and 110 as one major version
+
+Marc, 2026-11-10: "plan to do a larger batch of work and just do one major version step." All
+three change which commands exist, so they ship together, and a user meets the new command set
+once:
+
+| Before | After |
+|---|---|
+| `/sparkle:ignite e2e`, `/sparkle:ignite ux` | Verify sets itself up on its first browser walk (108) |
+| `/sparkle:brainstorm`, `/sparkle:research`, `/sparkle:design`, `/sparkle:spec` | One shaping command (109) |
+| `/sparkle:task` | `/sparkle:build`, which also takes a new request (110) |
+
+- [ ] **Order inside the batch:** 109 first (shape is what build hands bigger work to), then
+      110, then 108. Each lands on one batch branch, not on `main`; parallel work goes to `main`
+      as one combined PR with one version (no stacked PRs).
+- [ ] **Before it starts:** Phase 109's two open questions (the name; one Scout step or two).
+      Phase 70 is re-pointed at build's path, or done inside 110.
+- [ ] **One full docs pass** against what is on disk at the end: README, CLAUDE.md, the user,
+      field and technical guides, the command tables (`scripts/command-table-check.sh`).
+- [ ] **Proof:** `bash tests/run.sh` in the cloud, `bash scripts/hello-world-check.sh`, and one
+      real task through go → shape → build → verify → close on Phase 15's project.
+
+---
+
 ## Phase 108 — Verify sets itself up: `ignite e2e` and `ignite ux` move into its first walk
 
 Added 2026-11-10 (Marc agreed: "there may be a better home for these capabilities"). Two setup
@@ -554,7 +579,8 @@ steps hide behind subcommand words a user has to already know, and both only mat
       has no users yet.
 - [ ] **A test** that the walk with no config asks (or stops naming what is missing), and that
       `ignite` no longer accepts `e2e` or `ux`.
-- [ ] Ship as a **major** bump (a command's arguments change), with the docs pass that goes with it.
+- [ ] Ships in **one major version (20.0.0) with Phases 108, 109 and 110** (Marc, 2026-11-10):
+      one batch, one bump, one full docs pass, one combined PR. See § The 20.0.0 batch below.
 
 **Done when** a new web project reaches its first browser walk with nothing set up beforehand,
 and verify gets it walking.
@@ -611,7 +637,9 @@ what `/sparkle:design` is for): there is no separate design command to send it t
       `.sparkle/design/<slug>-*-user-journey.md` (`context/verify/e2e.md`).
 - [ ] Update Scout (`context/scout.md`), `/sparkle:go`'s next-step logic, the phase gates, the
       command tables (`scripts/command-table-check.sh`), and every reference.
-- [ ] Ship as a **major** bump, with the full docs pass. Run it on Phase 15's project first.
+- [ ] Ships in **one major version (20.0.0) with Phases 108, 109 and 110** (Marc, 2026-11-10):
+      one batch, one bump, one full docs pass, one combined PR. See § The 20.0.0 batch below.
+- [ ] Run shape on Phase 15's project before the batch ships.
 
 **Done when** a user with an idea, a question or a task slug has one command to run, and it ends
 with an approved spec or graph either way.
@@ -647,16 +675,16 @@ run the same agents (TDD, verifier, standards, adversarial) and the same commit 
                 spec (calls Scout)  then the code       would
 ```
 
-**Open questions for Marc** (decide before building):
+**Settled with Marc, 2026-11-10:**
 
-- [ ] **Where a new request goes.** A bug report needs Scout but no shaping. Either
-      `/sparkle:build "<request>"` runs Scout first and builds a one-task, silent-approval plan
-      straight away (sending anything bigger to shape), or `/sparkle:go "<request>"` runs Scout
-      and says what to run next. Recommendation: build, so a fix is one command.
-- [ ] **A worktree for every build.** Build works in a worktree; task works on `task/<slug>` in
-      the main checkout. One way for both, or keep the light one for a task that drops `spec`.
+- **Build takes a new request.** `/sparkle:build "<request>"` runs Scout first; a one-task,
+  silent-approval plan is built straight away, and anything bigger is sent to shape. A fix is
+  one command.
+- **Every build gets a worktree**, including a task that drops `spec`. The light path on
+  `task/<slug>` in the main checkout goes, and with it the `task/` branch prefix (Scout's
+  tasks branch as `feature/<slug>`; decide in the phase if a second prefix is still useful).
 
-**Work** (after the questions):
+**Work:**
 
 - [ ] `commands/build.md` routes by the task's steps; `commands/task.md` and
       `context/task-quality-steps.md` go, their content moved into build and `context/build-steps/`.
@@ -665,9 +693,10 @@ run the same agents (TDD, verifier, standards, adversarial) and the same commit 
       commit-guard C6 and `quality-evidence.sh` read one record shape.
 - [ ] Phase 70 (the Iron Law on the bug-fix path) is written against `/sparkle:task`; do it
       against build's path here, or re-point it before it starts.
-- [ ] Update Scout, `/sparkle:go`'s next-step logic, the `task/` branch prefix if it goes, the
+- [ ] Update Scout, `/sparkle:go`'s next-step logic, branch routing for the `task/` prefix, the
       command tables, the guides, and every reference.
-- [ ] Ship as a **major** bump, with the full docs pass; land after Phase 109.
+- [ ] Ships in **one major version (20.0.0) with Phases 108, 109 and 110** (Marc, 2026-11-10):
+      one batch, one bump, one full docs pass, one combined PR. See § The 20.0.0 batch below.
 
 **Done when** one command builds every task Scout plans, and the steps a task keeps are the only
 thing that decides what runs.
