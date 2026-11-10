@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 20.0.0 (Claude Code plugin)
+**Covers:** Sparkle 20.0.1 (Claude Code plugin)
 **Updated:** 2026-11-10
 
 This guide explains how Sparkle works, how to set it up, and how to use it with Story Complete, a separate tool that keeps a product spec in a form a machine can check. Part 3 is Sparkle. Part 2 is a short summary of Story Complete: it has its own documentation, which this repo cannot check, so Part 2 says only what Sparkle needs and links to the rest. Where something is planned but not built, the guide says so.
@@ -271,7 +271,7 @@ Run once per project, from inside Claude Code in the project folder.
       ├─ if it finds a Story Complete universe: offer the spec gate (section 14)
       ├─ run your test suite once and offer to list tests that already fail on the
       │  target branch as Known Failures in standards.md
-      └─ offers (opt-in):  C4 map (big brownfield) · E2E setup · Learner Loop · CODEOWNERS
+      └─ offers (opt-in):  C4 map (big brownfield) · Learner Loop · CODEOWNERS
 ```
 
 **What gets created in `.sparkle/`:**
@@ -449,8 +449,8 @@ One phase at a time is the only mode for a task with phases. Each phase runs the
 ### `/sparkle:verify` — run it the way a user would
 
 ```
-/sparkle:verify [slug]
-        [--sections csv] [--skip-ux-check]
+/sparkle:verify <slug | journey-id>
+        [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]
 ```
 
 One job: does the finished work hold up for a real user? It is a required stage of every task. A web app gets a browser walk through its documented journey. A project with no journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`, or one verify finds in `package.json`, `pyproject.toml`, a `Makefile` or the main file), with the task's user-visible acceptance criteria checked against what comes back. It first runs the full test suite once. Either way it writes a report, `.sparkle/e2e/e2e-<slug>.md`, and then a short **capture** of how the task went (below). The lint, type, build and test checks run inside `/sparkle:build`, and the taxonomy lint runs at the end of `/sparkle:spec` (or by hand with `bash scripts/taxonomy-lint.sh <task-file>`). A leading `e2e` word (`/sparkle:verify e2e <slug>`) is ignored, with a one-line notice.
@@ -1012,7 +1012,7 @@ What happens, in order:
 
 1. **Phase gate.** Taxonomy lint passes, the plan exists, and `spec-gate.sh --presence` says `spec: ready`.
 2. The TDD agent writes a failing test for phase 1, then the code. The affected tests run once.
-3. **Integration verify** runs the whole suite, build, lint, and `nsm-validate --path universe/acme`. The verifier prints `spec: PASS (…)`.
+3. **Integration verify** runs the affected tests again, build, lint, and `nsm-validate --path universe/acme` (the whole suite runs once, at `/sparkle:verify`). The verifier prints `spec: PASS (…)`.
 4. The standards agent checks the diff. The adversarial verifier mutates the diff and proves its edge-case tests catch breaks.
 5. A guarded commit. Sparkle shows the **trust ledger**, and you approve phase 1.
 

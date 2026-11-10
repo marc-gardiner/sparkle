@@ -94,7 +94,7 @@ Read this table as **what goes in → what comes back**. That is the contract; t
 | Spec Writer | Product context + codebase | A drafted specification, each field confidence-rated | Opus |
 | Architecture Design | A component and its constraints | 2-4 explored options and a justified decision | Opus |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet |
-| Verifier | A finished phase | Full test suite, build and lint results as one verdict | Haiku |
+| Verifier | A finished phase | Test, build and lint results as one verdict | Haiku |
 | Standards Agent | A phase's diff + the lenses pasted into its prompt | One result per lens (security, architecture, error handling, …), Blockers first | Sonnet |
 | Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault (plus fault-injection, contract or characterization tests when the diff calls for them) | Opus |
 | E2E Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet |
@@ -114,7 +114,7 @@ Each agent receives only the context it needs, maximizing the effective use of t
 
 `/sparkle:build` runs each phase in your session: the session runs the gates and the steps, and dispatches the TDD, verifier, standards, adversarial-verifier and documentation agents, each at its own tier — Haiku for mechanical run-and-report, Opus where the reasoning is hard. The session is routing and gating; the **deep reasoning happens in the specialist agents**. On a multi-phase task, start a fresh session per phase to keep its context small.
 
-**Where the cost goes.** Orchestrator cost ≈ **turns × cached-prefix size**. An old single-loop orchestrator paid Opus rates while dragging the entire plan→design→build history forward, its re-read prefix re-billed on *every* turn; moving orchestration into a per-phase Sonnet subagent cut a pre-10.0.0 Level-3 build's **total cost by ~55%** (measured on that old setup, in a write-up since deleted; `benchmark/README.md` is how Sparkle measures now). Once the work itself moved into the specialist agents, the first measured `--full` run put that orchestrator agent at **14.9%** of the run, so v16.4.0 folded it back into the command for less surface and one orchestration shape instead of two (`CHANGELOG.md` 16.4.0). That gave some of the saving back: on a one-phase task the build cost 19% and 26% more than the 9.3.5 run in the fold's two measured runs, because the session's model now does the routing the Sonnet agent did. A multi-phase build has not been re-measured since.
+**Where the cost goes.** Orchestrator cost ≈ **turns × cached-prefix size**. An old single-loop orchestrator paid Opus rates while dragging the entire plan→design→build history forward, its re-read prefix re-billed on *every* turn; moving orchestration into a per-phase Sonnet subagent cut a pre-10.0.0 Level-3 build's **total cost by ~55%** (measured on that old setup, in a write-up since deleted; `benchmark/README.md` is how Sparkle measures now). Once the work itself moved into the specialist agents, the first measured full-pipeline run put that orchestrator agent at **14.9%** of the run, so v16.4.0 folded it back into the command for less surface and one orchestration shape instead of two (`CHANGELOG.md` 16.4.0). That gave some of the saving back: on a one-phase task the build cost 19% and 26% more than the 9.3.5 run in the fold's two measured runs, because the session's model now does the routing the Sonnet agent did. A multi-phase build has not been re-measured since.
 
 **Trust the work, verify the artifacts.** The build session does *not* re-read code a subagent already wrote, and beyond one affected-test run (Step 7.0) it does not repeat a subagent's test runs — that re-verification was the single biggest cost sink. Instead it mechanically confirms the work *landed*: a **deterministic commit-guard script** (not an LLM judgment) catches anything written to the wrong tree or reported-but-missing from the commit; a **self-healing recovery ladder** re-dispatches the responsible agent on a miss, escalating to a human only as a last resort. (Test coverage itself is enforced by the TDD mandate and human review, not by this script — see [`docs/quality-engineering-strategy.md`](docs/quality-engineering-strategy.md).)
 
@@ -128,7 +128,7 @@ The build process follows a **strict, repeatable sequence** that enforces qualit
 ├─────────────────────────────────────────────────────────────────┤
 │  1. Git Setup       → Create worktree off the PR target         │
 │  2. TDD Agent       → Write failing tests FIRST, then implement │
-│  3. Verify          → Affected tests, then suite + build + lint │
+│  3. Verify          → Affected tests, then tests + build + lint │
 │  4. Standards Agent → Your rules + the quality lenses you chose │
 │  5. Adversarial     → Attacks the tests: mutation, edge cases   │
 │  6. Record          → Docs, Trust Ledger, quality evidence lines│
@@ -330,9 +330,9 @@ After installation, set up Sparkle in your project:
 The `/sparkle:ignite` command will:
 - Detect if your project is new or existing
 - Discover your tech stack and architecture (for existing projects)
-- Create the `.sparkle/` directory with all tracking files
+- Create the Sparkle files in `.sparkle/` (product, standards, architecture, technology) and the Sparkle block in your `CLAUDE.md`
 - Propose a quality topology (`.sparkle/quality.md`) and a CI workflow, writing each only if you say yes
-- Commit them: directly on an unprotected branch, or through a `sparkle:ignite` PR on a protected one.
+- Commit them: directly on an unprotected branch, or through a `chore/sparkle-init` PR (labelled `sparkle:ignite`) on a protected one.
   **Merge that PR before your first task** — until then, other commands can't see the Sparkle files.
 
 ### First Task
@@ -423,8 +423,10 @@ when its branch exists — so nothing has to be kept up to date by hand.
 The front door for shaping work. What you give it decides what it does:
 
 - **Free text describing something to build** (`/sparkle:spec "<idea>"`) — a feature spec. It turns an idea into an approved design through a guided, one-question-at-a-time conversation, numbers the success criteria, then runs Scout on that design to split it into tasks, each naming the criteria it covers (`context/spec/feature-spec.md`).
-- **A question to settle** (`/sparkle:spec "<question>"`, or `<topic-slug> --topic`) — research. See below.
-- **A task slug** (`/sparkle:spec <slug>`) — the task spec for a task that keeps `spec`. See below.
+- **A question to settle** (`/sparkle:spec "<question>"`, or `<topic-slug> --topic`) — research. `--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep` picks a depth and lane preset (the framing step still runs). See below.
+- **A task slug** (`/sparkle:spec <slug>`) — the task spec for a task that keeps `spec`. See below. A feature slug asks whether you want its next ready task or a rework of the feature spec.
+
+`--offline` skips the fetch at the start with a `cached refs only` warning.
 
 The feature spec loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/close-outs) to ground its questions and the final design.
 
@@ -433,40 +435,6 @@ On approval — and only on approval — it writes two things through the rollin
 - `.sparkle/roadmap/<feat-slug>.md` — the feature's `success_criteria:` and Scout's graph of tasks, once you approve it
 
 No task file is written yet; each task's file is written when that task starts. Ends with the next ready task.
-
-#### `/sparkle:ignite`
-Sets up Sparkle for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
-
-It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk.
-
-**Creates:**
-```
-.sparkle/
-├── tasks/             # Per-task files (plan + live execution state; slug IS the ID)
-├── roadmap/           # Per-feature roadmap files + versions/
-├── sparkle-config.md  # Machine-config only: version stamp + v2 git keys
-├── product.md         # Product & project context (foundation, objectives, personas)
-├── quality.md         # Optional: the quality dimensions you hold the project to
-├── standards.md       # Guiding principles, code organization, testing, test execution
-├── architecture.md    # Component structure, system architecture, patterns, C4
-├── technology.md      # Tech stack, external services, API, dev commands
-└── .local/            # Gitignored advisory cache
-```
-
-There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*` branches.
-
-#### `/sparkle:roadmap [subcommand]`
-Manages the product roadmap with versions and features.
-
-```bash
-/sparkle:roadmap                              # View roadmap
-/sparkle:roadmap feature create [name]        # Create feature (runs Scout)
-/sparkle:roadmap feature scout [feat-slug]    # Re-split a feature whose graph is out of date
-/sparkle:roadmap feature move add-auth v1.0   # Assign to version
-/sparkle:roadmap version create v1.0.0        # Create version
-/sparkle:roadmap version activate v1.0.0      # Activate version (freezes its features)
-/sparkle:roadmap version release v1.0.0       # Lock version as released
-```
 
 **The task spec** (`/sparkle:spec <slug>`) is the first stage of a task that keeps `spec`. When the task has an open decision, an options stage (`context/spec/design-options.md`) runs first: it spawns specialized design agents, shows the options, and records the one you chose in `.sparkle/design/<slug>-<feature>-<type>.md`.
 - **Architecture Agent** (Opus) - System design, component boundaries
@@ -488,27 +456,64 @@ Then it writes the task file, spawns the **Spec Writer Agent** to draft the spec
 - `.sparkle/research/<work-slug>-<artifact-slug>-options-analysis.md`
 - `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option: a short summary of the analysis for the task spec, written by the command itself; `/sparkle:spec <work-slug>` hands it to the Spec Writer
 
+#### `/sparkle:ignite`
+Sets up Sparkle for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
+
+It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk. Its offers (the quality topology and CI workflow, the Story Complete gate, C4 docs on a large brownfield codebase, CODEOWNERS, the Learner Loop skill map) are each acted on only if you say yes.
+
+**Creates** (it also adds a Sparkle block to `CLAUDE.md`, `.sparkle/.local/` and `.untracked/` to `.gitignore`, and a deny list in `.claude/settings.local.json`; a folder under `.sparkle/` appears when its first file is written):
+```
+.sparkle/
+├── tasks/             # Per-task files (plan + live execution state; slug IS the ID)
+├── roadmap/           # Per-feature roadmap files + versions/
+├── sparkle-config.md  # Machine-config only: version stamp + v2 git keys
+├── product.md         # Product & project context (foundation, objectives, personas)
+├── quality.md         # Optional: the quality dimensions you hold the project to
+├── standards.md       # Guiding principles, code organization, testing, test execution
+├── architecture.md    # Component structure, system architecture, patterns, C4
+├── technology.md      # Tech stack, external services, API, dev commands
+└── .local/            # Gitignored advisory cache
+```
+
+There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*` branches.
+
+#### `/sparkle:roadmap [subcommand]`
+Manages the product roadmap with versions and features.
+
+```bash
+/sparkle:roadmap view                         # View roadmap (view v1.0.0 shows one version)
+/sparkle:roadmap feature create [name] [description]   # Create feature (runs Scout)
+/sparkle:roadmap feature scout [feat-slug]    # Re-split a feature whose graph is out of date
+/sparkle:roadmap feature update [feat-slug] [description]   # Update feature metadata
+/sparkle:roadmap feature move add-auth v1.0   # Assign to version
+/sparkle:roadmap version create v1.0.0        # Create version
+/sparkle:roadmap version activate v1.0.0      # Activate version (freezes its features)
+/sparkle:roadmap version release v1.0.0       # Lock version as released
+```
+
 #### `/sparkle:build`
-TDD implementation. It takes a task slug, or a quoted request (`/sparkle:build "<request>"`), which Scout sizes first; a request that is one task, drops spec and needs no approval is built at once. A task that keeps spec runs **one phase at a time**, as below. A task that drops spec runs the quality steps it keeps (tests first, verifier, standards, adversarial) in one pass: no phases and no phase approval.
+TDD implementation. It takes a task slug, or a quoted request (`/sparkle:build "<request>"`, with `--slug <slug>` to name it), which Scout sizes first; a request that is one task, drops spec and needs no approval is built at once. A task that keeps spec runs **one phase at a time**, as below. A task that drops spec runs the quality steps it keeps (tests first, verifier, standards, adversarial) in one pass: no phases and no phase approval.
 
 1. **Git Setup** - Create worktree and feature branch
 2. **TDD Agent** - Write tests first (RED), then implement to pass (GREEN)
-3. **Affected tests, then the Verifier** - One run of the tests the change can affect; a failure goes back to the TDD Agent's fix loop (at the model and effort Scout set for the task). Then the Verifier runs build and lint (the full suite is not run per phase; it runs once at `/sparkle:verify`, or here in the last phase when the task drops verify), and lists any command your CI workflows run that it did not (a report, not a gate)
+3. **Affected tests, then the Verifier** - One run of the tests the change can affect; a failure goes back to the TDD Agent's fix loop (at the model and effort Scout set for the task). Then the Verifier runs the tests once more as the authoritative run, plus build and lint (affected tests only: the full suite runs once at `/sparkle:verify`, or here in the last phase when the task drops verify), and lists any command your CI workflows run that it did not (a report, not a gate)
 4. **Standards Agent** - Checks the diff against your rules and the lenses your quality topology turns on (security, architecture, error handling and the rest) before commit
 5. **Adversarial Verifier** - Mutation-tests the diff and adds edge-case tests it proves catch a fault, plus fault-injection, contract or characterization tests when the diff calls for them; survivors logged to the Trust Ledger
 6. **Documentation** - Update Sparkle files
 7. **Git Commit** - Commit phase changes
 
+Other flags: `--ci-repair` repairs a failing pull-request check (up to 3 attempts; `/sparkle:go` offers it when a task's checks fail), `--offline` skips the fetch, `--fresh` forces one.
+
 Each phase's evidence (tests, mutation score, survivors, gate verdicts, and one line per quality dimension) is written to the task file's Trust Ledger, and `/sparkle:close` renders it into a one-screen **trust package** in the PR body.
 
-**Story Complete spec gate (opt-in).** If your project keeps its specification as a [Story Complete](https://github.com/marc-gardiner/story-complete) universe, set `universe_path` in `.sparkle/sparkle-config.md` (`## Story Complete`). Then `/sparkle:build` refuses to start until the universe exists and `nsm-validate` is installed, every phase's integration verification runs `nsm-validate` over the universe, and the one-pass build of a task that drops spec is told to run the same check before it commits — all through `scripts/spec-gate.sh`. The one-pass check is an instruction, not enforced. A problem in the spec and a broken setup are reported as different results, and both stop the work. The check proves the universe is present and internally valid, not that the tests cover it (that is Test Continuity, ROADMAP.md Phase 18b). Leave the key empty and nothing changes.
+**Story Complete spec gate (opt-in).** If your project keeps its specification as a [Story Complete](https://github.com/marc-gardiner/story-complete) universe, set `universe_path` in `.sparkle/sparkle-config.md` (`## Story Complete`). Then `/sparkle:build` refuses to start until the universe exists and `nsm-validate` is installed, and every phase's integration verification runs `nsm-validate` over the universe — all through `scripts/spec-gate.sh`. A one-pass build whose graph dropped the verifier is told to run the same check itself before it commits; that instruction is not enforced. A problem in the spec and a broken setup are reported as different results, and both stop the work. The check proves the universe is present and internally valid, not that the tests cover it (that is Test Continuity, ROADMAP.md Phase 18b). Leave the key empty and nothing changes.
 
 Each dimension's evidence is written by its cadence: per-phase, per-pr and per-push checks are read at build; latency (cadence `verify`) is written `pending` and filled at `/sparkle:verify`; nightly, weekly and release checks are written `skipped — runs <cadence>, not per phase`, and their readings come from the scheduled workflows. Eval-based dimensions run only the cases tagged `phase` at build; a nightly job runs the full set.
 
 Human review required between phases for multi-phase tasks.
 
 #### `/sparkle:verify`
-The one verify job, and a required stage of every task. Lint, type, build and the tests a phase affects run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Verify owns the **full test suite**, run once before it starts the app. A project with no user-journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`) and the task's user-visible acceptance criteria checked against what comes back; the same report is written either way. A run that does not FAIL ends by writing a short capture of how the task went (`.sparkle/reflection/<slug>-capture.md`), which `/sparkle:close` needs. For a web app it drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, writes a framework-agnostic E2E test specification; no Sparkle command turns it into tests yet.
+The one verify job, and a required stage of every task. It takes a task slug or a journey id; the browser options are `--sections csv`, `--skip-ux-check`, `--max-tabs N` and `--persona-override role=email,...`. Lint, type, build and the tests a phase affects run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Verify owns the **full test suite**, run once before it starts the app. A project with no user-journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`) and the task's user-visible acceptance criteria checked against what comes back; the same report is written either way. A run that does not FAIL ends by writing a short capture of how the task went (`.sparkle/reflection/<slug>-capture.md`), which `/sparkle:close` needs. For a web app it drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, writes a framework-agnostic E2E test specification; no Sparkle command turns it into tests yet.
 
 **Subagents:**
 - **E2E Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
@@ -535,8 +540,12 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units (Dockerfile / k8s / terraform / serverless), captures tech stacks and links to canonical API specs
 - **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `product.md`)
+- **c4-entity-aggregator**, **c4-glossary-aggregator** (Haiku) — merge the domain entities and terms the code-level docs extracted into `c4-entities.md` and `c4-glossary.md`
+- **c4-backlink** (Haiku) — writes the parent/child cross-references between the docs
 - **c4-annotator** (Haiku) — idempotently inserts `## C4 Architecture` and `## C4 References` into `architecture.md` and `technology.md` between AUTO-MANAGED markers
-- **c4-verifier** (Haiku) — independent sanity check across three modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), and `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable). Dispatched at the end of every `/sparkle:c4` run, and by the `/sparkle:build` session after Step 9 for build-time drift detection
+- **c4-verifier** (Haiku) — independent sanity check with seven modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `entities`, `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run, and in `drift` mode by the `/sparkle:build` session after Step 9 for build-time drift detection
+
+**Flags**: `--refresh`, `--refresh-from <level>`, `--scope <path>`, `--levels csv`, `--exclude <pattern>`, `--max-parallel-walkers N`, `--no-annotate`, `--no-glossary`, `--no-backlink`, `--dry-run`, `--accept-all`, `--reject-all` (`commands/c4.md` § Step 0).
 
 **Idempotent**: a content-hash manifest at `.sparkle/c4/c4-manifest.md` tracks per-directory hashes (preferring `git ls-tree` on clean trees). Reruns only re-walk subtrees with changed hashes. Higher levels regenerate when their inputs change.
 
@@ -546,7 +555,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 
 **Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (product.md's Integration Points section, architecture.md's Integration Patterns section, technology.md's External Services section as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
 
-**Hand-authored content preservation**: each generated C4 doc reserves USER-MANAGED marker blocks (e.g., `<!-- USER-MANAGED-START: additional-external-integrations -->`) where hand-curated entries are preserved verbatim across regenerations. For content outside marker blocks, an approval gate detects when regeneration would remove or materially alter existing entries (per the Material-Change Taxonomy: name, type, class, integration type, direction, critical-path are material; description and source attribution are minor). Agents write proposed content to `<file>.proposed.md` + a structured diff to `<file>.pending-approval.md` and return `APPROVAL_REQUIRED`; the orchestrator prompts the user with options (accept all / reject all / inspect / per-file / defer). `--accept-all` and `--reject-all` flags bypass prompts in CI.
+**Hand-authored content preservation**: each generated C4 doc reserves USER-MANAGED marker blocks (e.g., `<!-- USER-MANAGED-START: additional-external-integrations -->`) where hand-curated entries are preserved verbatim across regenerations. For content outside marker blocks, an approval gate detects when regeneration would remove or materially alter existing entries (per the Material-Change Taxonomy: name, type, class, integration type, direction, critical-path are material; description and source attribution are minor). Agents write proposed content to `<file>.proposed.md` + a structured diff to `<file>.pending-approval.md` and return `APPROVAL_REQUIRED`; the orchestrator prompts the user with options (accept all / reject all / inspect / per-file / defer). `--accept-all` overwrites without asking; `--reject-all` never overwrites and leaves the `.proposed.md` and `.pending-approval.md` files for you to reconcile (both skip the prompt, for CI).
 
 **Build integration**: when C4 docs exist, `/sparkle:build`'s Documentation Agent finds the changed source directories and the build session runs the c4-verifier in `drift` mode (scoped to the changed directories) and surfaces a recommendation in the build's completion signal. The build never auto-runs `/sparkle:c4`; refresh stays a user-driven decision.
 
@@ -558,6 +567,8 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - `.sparkle/c4/containers/c4-container-<name>.md` — per-container detail (always-on, one file per container)
 - `.sparkle/c4/components/c4-component-<name>.md` — per-component
 - `.sparkle/c4/code/c4-code-<sanitized-dir>.md` — per-source-directory (the foundation)
+- `.sparkle/c4/c4-container-relationships.md`, `c4-component-relationships.md` — the system-wide diagrams, kept out of the master indexes
+- `.sparkle/c4/c4-glossary.md` — ubiquitous-language glossary; `c4-entities.md` — domain entities rolled up from the code docs
 - `.sparkle/c4/c4-manifest.md` — idempotency manifest
 - `.sparkle/c4/archive/<run-id>/` — old docs for directories no longer in source
 
@@ -636,7 +647,7 @@ needs no clean-tree check) is simply not run.
 ### Prerequisites
 
 - Claude Code CLI installed
-- Python 3.x (for session logging hooks)
+- Python 3.x (for the optional session logging hook and the close-out's usage lines)
 - Git initialized in your project
 - `gh` CLI, authenticated (`gh auth login`) — `/sparkle:ignite` and `/sparkle:close` open PRs with it and stop without it
 - `jq` and bash — the hooks read their input with `jq`; without it they allow everything
@@ -760,7 +771,7 @@ sparkle/
 ├── hooks/        # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks (hooks.json)
 ├── templates/    # Sparkle document templates, scaffolded by /sparkle:ignite
 ├── skills/       # Claude Code skills this plugin ships (e.g. benchmark-compare)
-├── tools/        # Opt-in developer tooling (e.g. the context-status-line shell prompt)
+├── tools/        # Opt-in developer tooling (e.g. the context-status-line status line)
 ├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py`
 ├── tests/        # `bash tests/run.sh` — shell suite (bash + git), then a pytest step
 ├── docs/         # This guide, the technical guide, the user guide, design records
@@ -899,7 +910,7 @@ Templates in `templates/` are used by `/sparkle:ignite`:
 | `task-template.md` | Per-task file structure (plan + live execution state) |
 | `product-template.md` | Product & project context |
 | `quality-template.md` | The shape of `.sparkle/quality.md`, the project's quality topology |
-| `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, team, E2E, glossary, Story Complete universe) |
+| `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, Scout's context budgets, E2E defaults, glossary policy, Story Complete universe) |
 | `standards-template.md` | Guiding principles, code organization, testing, test execution |
 | `architecture-template.md` | Component structure, system architecture, patterns |
 | `technology-template.md` | Tech stack, external services, dev commands |

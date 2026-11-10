@@ -10,8 +10,9 @@ run before a PR against the Sparkle repo itself
 
 Success takes two things. First, `run_lifecycle()` completes without
 raising `HarnessHalt` — `close` is in `expected_halt_commands` below, since
-it's expected to halt at the PR-creation gate (`gh` unauthenticated / no
-remote, see docs/automation-notes.md §3) on a local-only fixture. Second,
+it's expected to halt at the PR-creation gate: the fixture's `origin` is a
+local bare repository inside the run folder, not GitHub, so there is no pull
+request to open (docs/automation-notes.md § 3). Second,
 `check_end_state()` finds in the fixture's git history what each step must
 leave behind. The second half exists because the first was never enough: on
 2026-09-27 `/sparkle:reflect` refused at its own entry check and wrote
@@ -97,8 +98,9 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     if _git(sut_dir, "cat-file", "-e", f"{branch}:{capture}").returncode != 0:
         failures.append(f"E4 no {capture} on {branch} — /sparkle:verify wrote no capture")
 
-    # The file itself, on any branch: close halts at the PR step on a local-only
-    # fixture, after the close-out is committed and before anything is merged.
+    # The file itself, on any branch: close halts at the PR step (the fixture's
+    # origin is not GitHub), after the close-out is committed and before anything
+    # is merged.
     closeout = f".sparkle/completed/{slug}-closeout.md"
     added = _git(sut_dir, "log", "--all", "--diff-filter=A", "--format=%H", "--", closeout)
     if not added.stdout.strip():

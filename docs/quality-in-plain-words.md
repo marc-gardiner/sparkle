@@ -3,7 +3,7 @@
 How Sparkle decides whether work is good, and how it proves it. Written for a developer who
 has never seen Sparkle. If this page and the design record ever disagree, the design record is
 right; open an issue against this page. Written 2026-11-08, and every count and script name below
-was checked against Sparkle 19.30.0 on 2026-11-10.
+was checked against Sparkle 20.0.0 on 2026-11-10.
 
 **Not this document:**
 - **The task lifecycle and the plugin's parts** -> [`docs/technical-guide.md`](technical-guide.md).

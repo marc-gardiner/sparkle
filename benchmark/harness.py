@@ -749,8 +749,9 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
                 f"DECISION_NEEDED during '{command}' with no pre-declared resolution — "
                 "failing closed rather than guessing an answer (see benchmark/README.md)."
             )
-        # Re-dispatch with the resolution appended, per commands/build.md's
-        # DECISION_NEEDED handling (`commands/build.md:41`). Its result used
+        # Re-dispatch with the resolution appended, the way a human answers the
+        # question commands/build.md tells the session to ask (its rule 6, "Ask
+        # the human yourself"). Its result used
         # to be dropped on the floor — never parsed, never checked for
         # `is_error`, never logged — so a resolution turn that failed
         # outright left the run reporting the phase as a success.

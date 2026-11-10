@@ -1,7 +1,7 @@
 # Software quality dimensions: where Sparkle stands
 
-**Status**: Re-assessment against Sparkle 19.30.0. The 2026-09-30 version, which rated Sparkle 9.3.0, is in git history. Every rating below is read from the code as it is now.
-**Date**: 2026-11-10, against Sparkle 19.30.0
+**Status**: Re-assessment against Sparkle 20.0.0. The 2026-09-30 version, which rated Sparkle 9.3.0, is in git history. Every rating below is read from the code as it is now.
+**Date**: 2026-11-10, against Sparkle 20.0.0
 **Roadmap**: `ROADMAP.md` Phase 87 (the quality programme) built the registry, the checkers and the reports named here. Its open items, and the other open phases that touch a dimension, are in the last column of the map.
 **Rendered copy**: [`quality-dimensions-coverage.html`](quality-dimensions-coverage.html) has the same content with filters and coverage bars. This markdown file is the source of truth; if the two disagree, this one wins, and the HTML should be regenerated or corrected.
 
@@ -72,7 +72,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 |---|---|---|---|---|
 | Latency | ● | off | Script. An API's check runs a command the project declares in `technology.md`, and `latency-apdex.sh` scores the response times by [Apdex 1.1](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf) (target 0.85 at T=300ms). Both halves run at `/sparkle:verify`, against the running app (cadence `verify`; build writes the line `pending` and the verify capture fills it): an API by `latency-apdex.sh --verify`; a UI from the browser walk's Core Web Vitals (LCP, INP, CLS) at the 75th percentile, against [web.dev's "good" thresholds](https://web.dev/articles/vitals). No command, or no walk, reads `not covered` | no gap |
 | Resource use (CPU, memory, size, energy) | ◐ | enforce | Lens. Looks for obvious performance faults by reading the change. Nothing measures memory, size or CPU | No roadmap home |
-| Capacity and scalability | ○ | off | Design agents score scalability when a design task runs. Nothing measures it | No roadmap home |
+| Capacity and scalability | ○ | off | The design agents score scalability when `/sparkle:spec`'s options stage runs. Nothing measures it | No roadmap home |
 | Cost efficiency of the built product | ✕ | off | Sparkle tracks its own token cost, not the project's running cost | No roadmap home |
 
 ### 3. Stays up and can be run

@@ -115,7 +115,7 @@ sparkle/
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run), the first-walk setup it runs itself (e2e-init: the E2E config interview; ux-ingest: drafting ux-patterns.md), and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
-│   ├── lenses/                  # One standards-agent lens per quality dimension; scripts/quality-lenses.sh says which load (Phase 87)
+│   ├── lenses/                  # One standards-agent lens per quality dimension it checks (14 files); scripts/quality-lenses.sh says which load (Phase 87)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 5 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
 │   ├── preflight.md             # THE prologue every command runs — authored once, not restated
@@ -192,9 +192,9 @@ sparkle/
 │   ├── e2e-config-template.md
 │   ├── e2e-report-template.md
 │   ├── ux-patterns-template.md
-│   ├── claude_hook_session_end.sh    # Session logging hook (run in place by hooks/hooks.json's SessionEnd entry; never copied into a project)
+│   ├── claude_hook_session_end.sh    # Session logging hook (run in place by hooks/hooks.json's SessionEnd entry; never copied into a project; does nothing unless SPARKLE_SESSION_LOGS=1)
 │   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (run by the hook above, from the plugin)
-│   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts); --usage for the close-out
+│   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts), also run by the hook above; `--usage <slug>` for the close-out
 │   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once, in place, by /sparkle:ignite discovery; never copied into a project); its QUALITY section lists config files that already cover a dimension
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
@@ -206,9 +206,9 @@ sparkle/
 │   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
 │   ├── adversarial-techniques.sh # which attacks Step 8b runs (mutation, edge-case, fault-injection, contract, characterization), from the diff and task file, with the reason for each
-│   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task no-spec path)
+│   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, and build's inline check when the verifier is dropped)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
-│   ├── scout-graph-check.sh     # G1…G17 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason, origin/HEAD's quality.md passing its own check
+│   ├── scout-graph-check.sh     # G1…G17 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason, origin/HEAD's quality.md passing its own check, every success criterion covered by a task
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens; with --outcomes, what git recorded after it merged) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
@@ -226,16 +226,16 @@ sparkle/
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by `tests/pr-checks.sh --body`
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
-│   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch (Phase 56a; nothing calls it until 56b)
+│   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch; the TDD and standards dispatches paste it, and commit-guard C9 runs it again
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, and no agent .md in a subfolder; --map prints the capability map
 │   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
-│   ├── command-table-check.sh   # the command tables in CLAUDE.md, README.md and the CLAUDE template vs. commands/*.md: a row per command, Purpose equal to its description:
+│   ├── command-table-check.sh   # the command tables in CLAUDE.md and README.md vs. commands/*.md: a row per command, Purpose equal to its description:
 │   ├── version-stamp-check.sh   # a doc's "Covers ... Sparkle x.y.z" stamp vs. plugin.json's version (Phase 94)
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q10 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback; Q10 the stale_after block
-│   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: no nightly, weekly or release dimension enforced until Wave 3b item 1b stores its readings); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
+│   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: a nightly, weekly or release dimension is enforced only when a generated scheduled workflow runs it and records its reading; release has none, so never); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
 │   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default plus the debt added since the reading 30 days before --as-of (tech-debt-freshness's two halves, one line); prints evidence lines and a counts line, stores nothing
 │   ├── mutation-sweep.sh        # test-effectiveness's weekly second checker (run by the generated weekly workflow when .sparkle/mutation.md exists): one suspect module, the most fix: commits in 28 days, mutation-tested by StrykerJS, Stryker.NET or mutmut; prints survivors, a score per file and an always-advise evidence line; --report writes the CI artifact
 │   ├── flake-scan.sh            # flake-detection (nightly, run by the generated nightly workflow): the Full Suite command from standards.md run 5 times; the reading is how many runs' exit codes disagreed with the rest; a hung run or a command that cannot run is not covered; prints an evidence line, stores nothing
@@ -254,6 +254,7 @@ sparkle/
 │   ├── ci-repair-gate.sh        # may a failing PR check be repaired: the cap of 3 counted from `Sparkle-CI-Repair:` commit trailers, outside-repo and red-on-base blocks, the failing log fetched with `gh run view --log-failed`; `--after <sha>` checks the repair commit is a plain push (Phase 93)
 │   ├── ci-parity.sh             # the run: commands in a project's .github/workflows/ that build Step 7 did not run; report-only, the verifier's ci: line
 │   ├── quality-lenses.sh        # which context/lenses/ files the standards agent is handed, from the effective topology, the surface checks and a lens's own condition (a journey design, API work); --inject prints their text for the dispatch
+│   ├── licence-scan.sh          # licence-compliance's reading: how many dependencies carry a licence the allow-list (QT9) does not allow, from CycloneDX SBOMs the verifier builds, one per folder of each ecosystem; `--needs-sbom` says whether one must be built; an ecosystem or folder it cannot read is `not covered`
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (one block with `phase: -` for a task that drops spec), written by each dimension's cadence (per-phase, per-pr and per-push read at build; verify `pending`; nightly, weekly and release `skipped — runs <cadence>, not per phase`); `--verify` fills the `pending` lines at /sparkle:verify's capture; the lens dimensions from the kept standards report, once standards-report-check.sh passes it; naming-glossary from its own glossary-lint.sh run, readability-complexity from its own structure-scan.sh --per-file run, latency from latency-apdex.sh --read, output-accuracy-evals and grounding from eval-run.sh --read, diff-coverage from diff-coverage.sh --kept; --render for the trust package (QE1…QE5)
 │   ├── diff-coverage.sh         # diff coverage: an LCOV or Cobertura report against the phase's changed lines; --run is Step 7's coverage run (and keeps the reading), --kept is what the evidence line reads
 │   ├── quality-profile.sh       # the sparkle profile: per family and chosen dimension, the latest reading's distance from target, fresh or hollow, from the metadata branch's task files and, for a nightly or weekly one, the sparkle-readings branch, judged against --as-of <date>; --rows for the radar; --verdict exits 1, naming each enforced dimension below target or hollow (Wave 3c)
@@ -370,7 +371,7 @@ The plugin spawns specialized subagents for complex work:
 ### Build Agents
 The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing. Its agent rules are pasted into its prompt (`scripts/agent-rules-select.sh --inject`); it opens no rule file itself
-- **Verifier** - Step 7 integration verification (the tests the phase affects + build + lint; the full suite only in the last phase of a task that drops `verify`; plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict, and a `ci:` line from `scripts/ci-parity.sh` naming CI commands it did not run (a report, never a gate); when licence-compliance is on and a dependency file changed, it builds the CycloneDX SBOMs `scripts/licence-scan.sh` reads, one per folder of each ecosystem (`sbom:` line); when output-accuracy-evals or grounding is on and the phase has an LLM surface, an `evals:` line from `scripts/eval-run.sh --tag phase`, the pass ratio of the `phase`-tagged cases of the eval command `technology.md` declares and of those tagged grounding (also a report). Latency is not read here: its cadence is `verify`
+- **Verifier** - Step 7 integration verification (the tests the phase affects + build + lint; the full suite only in the last phase of a task that drops `verify`; plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict, and a `ci:` line from `scripts/ci-parity.sh` naming CI commands it did not run (a report, never a gate); when licence-compliance is on and a dependency file changed, it builds the CycloneDX SBOMs `scripts/licence-scan.sh` reads, one per folder of each ecosystem (`sbom:` line); when output-accuracy-evals or grounding is on and the phase has an LLM surface, an `evals:` line from `scripts/eval-run.sh --tag phase`, the pass ratio of the `phase`-tagged cases of the eval command `technology.md` declares and of those tagged grounding (also a report); on an API phase, `api-lint:` and `api-break:` lines from `scripts/api-spec-lint.sh` and `scripts/api-breaking.sh` (reports too). Latency is not read here: its cadence is `verify`
 - **Standards Agent** - Step 8a: checks the phase diff against the agent rules `scripts/agent-rules-select.sh --inject` and the lenses `scripts/quality-lenses.sh --inject` paste into its prompt: the security checklists (code, API, LLM), the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope. It reads no lens or rule file itself; commit-guard C7 refuses the commit if a lens was not sent, and C8 if its report contradicts itself (`scripts/standards-report-check.sh`, which Step 8a also runs when it returns)
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant, and adds fault-injection, contract or characterization tests when `scripts/adversarial-techniques.sh` says the diff calls for them; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
 - **Documentation** - Sparkle file updates
@@ -421,18 +422,24 @@ When initialized, the plugin creates:
 ├── roadmap/              # Per-feature roadmap files
 │   ├── <feat-slug>.md    # Frontmatter: version, status, and Scout's tasks: graph
 │   └── versions/         # One file per version, listing feature slugs
-├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, worktree_root)
+├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, close_strategy, worktree_root), plus the optional E2E defaults, `universe_path` and Scout's per-model context budgets
 ├── product.md            # Product & project context (foundation, objectives, repo structure, personas)
 ├── quality.md            # Optional quality topology: per dimension enforce / advise / off / n/a — <reason>, with its standard; absent = the registry's defaults
 ├── standards.md          # Guiding principles, code organization, testing patterns, test execution
 ├── architecture.md       # Component structure, system architecture, design/integration patterns, C4
 ├── technology.md         # Tech stack, external services, API, development commands
+├── e2e-config.md         # Optional: /sparkle:verify's E2E configuration, written on its first browser walk
+├── ux-patterns.md        # Optional: component-usage and behavioral-UI rules, drafted on that first walk
+├── futures-ledger.md     # Generated: one structural reading per closed task, written by /sparkle:close
+├── agent-rules-index.md  # Generated by /sparkle:rules-index from agent-rules/
+├── agent-rules/          # Your rule files (<topic>.md); _learned/ below holds the auto-learned ones
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by, kind: checkable | judgment)
+├── c4/                   # C4 docs + c4-manifest.md, written by /sparkle:c4 (C4 projects only)
 ├── design/               # Design decision documents (<slug>-feature-type.md), written by `/sparkle:spec`'s options stage
 ├── research/             # `/sparkle:spec` research options analyses (<work-slug>-*)
 ├── reflection/           # Captures (<slug>-capture.md, from verify) and reflections (<slug>-reflection.md)
 ├── completed/            # Completed task close-out docs (<slug>-*.md), and each task's <slug>-sparkle-findings.md
-└── .local/               # Gitignored advisory cache (never a truth source)
+└── .local/               # Gitignored advisory cache (never a truth source): worktree_root override, profile pictures, Learner Loop files
 ```
 
 There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `feature/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All Sparkle writes reach protected branches via PR only (see `context/branch-routing.md`).
@@ -491,7 +498,7 @@ binary `bun.lockb`, a missing SBOM for any folder) makes the reading `not covere
 ### Story Complete Spec Gate (opt-in)
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the build session decides), and in the one-pass build of a task that drops spec before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. `/sparkle:ignite` offers to set the key when it finds a universes folder (`nsm-context root`, `.story-complete.toml` or `universes/`). It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
 
-### One Prologue, Not Fifteen
+### One Prologue, Not Eleven
 
 Every command runs the same preflight before it does anything — context line,
 discovery, version check, clean-tree gate, slug resolution, branch sync, checkout, phase gate,
@@ -524,7 +531,7 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
 - **`${CLAUDE_PLUGIN_ROOT}`** — a path Claude Code sets to the installed plugin's
   directory ([docs](https://code.claude.com/docs/en/plugins/loading#find-plugins-on-disk)).
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
-  `context/` (528 references across 98 files, per a 2026-11-10 `git grep -o`); there is no
+  `context/` (526 references across 97 files, per a 2026-11-10 `git grep -o '${CLAUDE_PLUGIN_ROOT}' -- commands agents context`); there is no
   documented fallback or equivalent for a host without that loader convention.
 - **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
   `SessionEnd` events are Claude Code's own hook system
@@ -565,6 +572,8 @@ minutes ran short). Before opening or updating a PR, commit, then run:
 bash tests/pr-checks.sh --body <the PR body file>   # Linux suite + shellcheck in Docker, the Windows subset, the body
 ```
 
+Its flags: `--linux-only` or `--windows-only` runs one half; `--base <ref>` sets what the body is diffed against (default: origin/HEAD, then main). It exits 0 when every check passed, 1 when one failed, 2 on a usage or setup error.
+
 It needs Docker Desktop running. The Linux half runs the whole suite and `shellcheck -S warning`
 in a container built from `tests/ci/Dockerfile` (Ubuntu 24.04, a non-root user, like
 `ubuntu-latest`), on a clone of HEAD, so uncommitted changes are not tested. The Windows half
@@ -601,13 +610,12 @@ verdicts and the OS caveat are in [`tests/README.md`](tests/README.md). It is no
 
 Touching `commands/`, `agents/`, or `context/`? Those are the surfaces most likely to
 break a handoff silently and the shell suite cannot see them. `bash scripts/hello-world-check.sh`
-drives the Hello World fixture through a real `claude` session and checks the
-command → agent → worktree → commit → PR-gate chain end to end.
+drives the Hello World fixture through `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` in a real, non-interactive `claude` session and checks that each handoff reaches its expected end state. It needs the `claude` CLI logged in, and runs on the plan, never the metered API.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
 2. Add its row to the `## Commands` table above, and to `README.md`'s, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
-3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`". The command's own
+3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`" (`/sparkle:ignite` runs it second, after its deny-list step). The command's own
    file carries only what is true of that command and not the others: which preflight steps do
    not apply to it and why (when the reason is not preflight's own table), its argument shape and
    usage error, which `phase-gates.md` section or sidecar its phase gate runs, and the work it does

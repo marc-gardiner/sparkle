@@ -403,7 +403,7 @@ STEP VALUES (exact strings, case-sensitive):
 ```
 QUALITY STEP VALUES (exact strings, case-sensitive):
   tests-first   build's TDD agent writes the failing tests before the code
-  verifier      build Step 7: the full test suite, build and lint
+  verifier      build Step 7: the affected tests, build and lint (the full suite runs at verify)
   standards     build Step 8a: the diff against the project's rules, security and architecture
   adversarial   build Step 8b: mutation and edge-case tests that must catch something
 ```
