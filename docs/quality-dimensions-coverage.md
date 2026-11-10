@@ -192,9 +192,9 @@ Registry  ->  Topology  ->  Spec + plan  ->  Checkers  ->  Evidence lines  ->  P
 
 ```yaml
 dimensions:
-  - id: accessibility
+  - id: diff-coverage
     mode: enforce
-    standard: "WCAG 2.2 AA (W3C Recommendation, 12 December 2024)"
+    threshold: "0.9"
 
   - id: availability-slo
     mode: off

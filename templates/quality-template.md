@@ -33,9 +33,9 @@ dimensions:
   # Add an entry per dimension, two spaces in, as in the examples below. Quote a value that
   # holds a colon or a dash.
   #
-  #  - id: accessibility
+  #  - id: diff-coverage
   #    mode: enforce
-  #    standard: "WCAG 2.2 AA (W3C Recommendation, 12 December 2024)"
+  #    threshold: "0.9"
   #
   #  - id: availability-slo
   #    mode: off

@@ -1,8 +1,8 @@
 # Lens: resource-use — performance
 
 > *Does it stay within its CPU, memory, size and energy budget?* This lens checks the part the
-> standards agent always checked: the obvious performance faults in the change. Measured
-> budgets come later (ROADMAP.md Phase 87, Wave 3a).
+> standards agent always checked: the obvious performance faults in the change. Sparkle does
+> not measure the budgets themselves.
 > One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6c). It is loaded
 > when `scripts/quality-lenses.sh` lists it. Under `enforce`, findings take the severity
 > below. Under `advise`, report them at Major at most: advise never blocks.

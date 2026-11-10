@@ -67,32 +67,34 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | | **Adoption** | | |
 | 6 | 106 — Ready for a team outside | The gaps a new adopter hits first: access, prerequisites, a price, a way back out, a stability promise. | — |
 | 7 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
+| 8 | 108 — Verify sets itself up | `ignite e2e` and `ignite ux` go away: verify asks its questions and drafts `ux-patterns.md` the first time it walks the app. | — |
+| 9 | 109 — One command for shaping work | Brainstorm, research, design and spec become one command: four overlapping front doors become one. | 15 |
 | | **Next** | | |
-| 8 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
-| 9 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
-| 10 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
-| 11 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
-| 12 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
-| 13 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
+| 10 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
+| 11 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
+| 12 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
+| 13 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
+| 14 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
+| 15 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
 | | **After the first real run** | | |
-| 14 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
-| 15 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
-| 16 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
-| 17 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
-| 18 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
-| 19 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
-| 20 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
-| 21 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
-| 22 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
-| 23 | 87 — The quality programme: what is left | Three waiting items, plus Phase 40's three. | See phase |
+| 16 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
+| 17 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
+| 18 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
+| 19 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
+| 20 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
+| 21 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
+| 22 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
+| 23 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
+| 24 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
+| 25 | 87 — The quality programme: what is left | Three waiting items, plus Phase 40's three. | See phase |
 | | **Small, lower impact** | | |
-| 24 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
-| 25 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
-| 26 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
-| 27 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
-| 28 | 91 — API spec-versus-code drift | Code-first projects only. | — |
-| 29 | 46 — Grilling | Fewer round-trips in brainstorm. Measure before keeping it. | 14 |
-| 30 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
+| 26 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
+| 27 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
+| 28 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
+| 29 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
+| 30 | 91 — API spec-versus-code drift | Code-first projects only. | — |
+| 31 | 46 — Grilling | Fewer round-trips in brainstorm. Measure before keeping it. | 14 |
+| 32 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
 
 ---
 
@@ -455,7 +457,8 @@ having if each named file and function is checked (Phase 82's `--anchors`).
 
 Added 2026-11-10, from the roadmap review of that date. No other phase covers these, and each one
 is met in a new team's first hour, before any gate runs. Most are short docs changes; the
-first is a decision.
+first is a decision. Findings under `docs/guiding-principles.md` Lens 3 (what ties Sparkle to
+Claude Code) are logged here too (Marc, 2026-11-10), since they decide who else can run it.
 
 - [ ] **Access.** Both repositories are private (`README.md` says so), so no team outside can
       install Sparkle today, although `LICENSE` is MIT. Keeping them private is Marc's decision
@@ -475,10 +478,6 @@ first is a decision.
 - [ ] **A stability promise.** Sparkle is at major 19 with no backwards compatibility yet. Say
       how often a major version may break a project and how to move to the next one, before
       anyone outside depends on it.
-- [ ] **Cut ignite's `defaultMode` question.** `context/ignite/ignite-flow.md` § Pre-Provision
-      the Deny List and Confirm `defaultMode` still asks it; Marc wants it gone (2026-08-27),
-      since the reason given was that Claude Code already defaults to `auto`. Check Claude
-      Code's current default against its docs before cutting.
 - [ ] **The README describes today's flow.** § The Ideas Behind It still says
       `spec → build → verify → learn → land`, the old five-lane shape. Today's stages are spec,
       build, verify and close (Phase 101). Phase 94 tracks the same fix for the field guide.
@@ -516,11 +515,98 @@ task to see its steps, files, budget and its dropped steps with their reasons; f
       which stays.
 
 **Not this phase:** a static Mermaid block in the `chore/sparkle-admin` PR body, which could come
-later. Phase 80 (parked) wants a fuller project picture behind a new command; this phase draws
-only Scout's graph and adds no command.
+later. A later version of the page may add what dropped Phase 80 wanted: which features sit in
+which version, and how far along each is. It adds no command either way.
 
 **Done when** a human can approve a Scout graph from the page alone, and a test shows the page
 carries every task, arrow and dropped-step reason the graph holds.
+
+---
+
+## Phase 108 — Verify sets itself up: `ignite e2e` and `ignite ux` move into its first walk
+
+Added 2026-11-10 (Marc agreed: "there may be a better home for these capabilities"). Two setup
+steps hide behind subcommand words a user has to already know, and both only matter once
+`/sparkle:verify` walks a web app in a browser:
+
+- `/sparkle:ignite e2e` (`context/ignite/e2e-init.md`) asks, one question at a time, what the
+  walk needs (the app's address, environments, test users, how to log in) and writes
+  `.sparkle/e2e-config.md` and the `## E2E` section of `sparkle-config.md`. Today the walk
+  stops with "Run /sparkle:ignite e2e" when the file is missing (`context/verify/e2e.md`).
+- `/sparkle:ignite ux` (`context/ignite/ux-ingest.md`) sends `ux-walker-agent` through the app
+  and drafts `.sparkle/ux-patterns.md`, the notes on how its screens look and behave, which the
+  E2E synthesizer's UX-conformance pass reads.
+
+**The change.** Setup happens when it is needed, inside the command that needs it.
+
+- [ ] **Verify asks its own questions.** When a web task reaches the browser walk and
+      `.sparkle/e2e-config.md` is missing, verify runs the e2e interview itself, writes the
+      file, and walks. When nobody can be asked (a cloud or `claude -p` run), it writes nothing,
+      says which answers are missing, and stops, as ignite's spec-gate offer does since 19.30.0.
+- [ ] **Verify drafts `ux-patterns.md`.** With no `ux-patterns.md`, the first walk drafts one
+      from what it saw, for the human to correct, and skips the UX-conformance pass that run
+      (there is nothing yet to conform to). Decide in the phase whether the walker drafts it or
+      `ux-walker-agent` still does, dispatched by verify.
+- [ ] **Remove the subcommands.** `/sparkle:ignite` keeps only its default flow. Move
+      `e2e-init.md` and `ux-ingest.md` under `context/verify/`, and update every reference
+      (CLAUDE.md, README, the guides, `commands/ignite.md`, the e2e gate). No redirect: Sparkle
+      has no users yet.
+- [ ] **A test** that the walk with no config asks (or stops naming what is missing), and that
+      `ignite` no longer accepts `e2e` or `ux`.
+- [ ] Ship as a **major** bump (a command's arguments change), with the docs pass that goes with it.
+
+**Done when** a new web project reaches its first browser walk with nothing set up beforehand,
+and verify gets it walking.
+
+---
+
+## Phase 109 — One command for shaping work: brainstorm, research, design and spec under one roof
+
+Added 2026-11-10 (Marc): "amalgamate design, spec, brainstorm, and research all under one roof.
+Those are all ideation and prototyping activities." Today four commands overlap, and a user has
+to know which one fits before starting:
+
+| Today | What it does | Size |
+|---|---|---|
+| `/sparkle:brainstorm` | Talks a rough idea into a design and a Scout task graph | 135 lines |
+| `/sparkle:research` | Settles an open question with graded outside evidence (framing, up to six evidence lanes, synthesis, adversarial review) | 500 lines |
+| `/sparkle:design` | Lays out options for a flagged decision with up to four agents (user journey, architecture, UI/UX, algorithm) and records the pick | 420 lines |
+| `/sparkle:spec` | Writes one task's acceptance criteria, tests and phases, and gets them approved | 577 lines |
+
+They hand off to each other already: brainstorm runs roadmap, spec and design; spec's design
+fork sends a task to design; research's option A writes a handoff spec reads. Each is one stage
+of the same job: deciding what to build before building it.
+
+**The change.** One command takes an idea, a question, or a task slug, and does the shaping it
+needs: talk it through, research it when evidence is missing, lay out options when a decision is
+open, and end with an approved spec (or a Scout graph of tasks, each to be specified). The agents
+stay; only the front doors merge. It also settles what a design task does next (Marc was unsure
+what `/sparkle:design` is for): there is no separate design command to send it to.
+
+**Open questions for Marc** (decide before building):
+
+- [ ] **The name.** Keep `/sparkle:brainstorm` (already the conversational front door), or a new
+      word for the whole job, such as `/sparkle:shape`. Recommendation: `shape`, since
+      "brainstorm" does not describe specifying a task Scout already split.
+- [ ] **Scout's steps.** `spec` and `design` are separate steps in Scout's closed set today. Merge
+      them into one `shape` step, or keep both so a task can drop design but keep spec.
+- [ ] **How much of research stays.** Its full pipeline (framing, lanes, synthesis, adversarial
+      review) is the heaviest part. Keep it whole, called when a question needs evidence, or cut
+      it to fewer lanes.
+
+**Work** (after the questions):
+
+- [ ] One command file that routes by what it is given and what is missing, loading the existing
+      context for each stage (`context/brainstorming.md`, research's steps, design's agents, the
+      spec writer). The four old command files go; no aliases.
+- [ ] The user-journey agent's output keeps its place: verify's walk reads
+      `.sparkle/design/<slug>-*-user-journey.md` (`context/verify/e2e.md`).
+- [ ] Update Scout (`context/scout.md`), `/sparkle:go`'s next-step logic, the phase gates, the
+      command tables (`scripts/command-table-check.sh`), and every reference.
+- [ ] Ship as a **major** bump, with the full docs pass. Run it on Phase 15's project first.
+
+**Done when** a user with an idea, a question or a task slug has one command to run, and it ends
+with an approved spec or graph either way.
 
 ---
 
@@ -2059,9 +2145,9 @@ the check now runs at the end of `/sparkle:spec`.
 | Today | Proposed | Note |
 |---|---|---|
 | `verify e2e` | `/sparkle:verify` (**changed 2026-10-30**) | `verify` is the one command, so the subcommand word just goes. No `verify-e2e`. `/sparkle:verify e2e` prints a redirect for one major version. Phase 67's `e2e` name stays on the report and the config. |
-| `ignite e2e` | `/sparkle:ignite-e2e` | Sets up E2E config. Sorts beside `ignite`. |
-| `ignite ux` | `/sparkle:ignite-ux` | Sets up the UX baseline. Sorts beside `ignite`. |
-| `go status` | `/sparkle:project-status` | Where the project stands: team in-flight work, pending reviews. Becomes the visual in Phase 80. A standalone task, not a variant of `go`, so no prefix. |
+| `ignite e2e` | **Moved to Phase 108** (Marc, 2026-11-10) | Verify asks these questions itself, on its first walk. |
+| `ignite ux` | **Moved to Phase 108** (Marc, 2026-11-10) | Verify drafts `ux-patterns.md` from its first walk. |
+| `go status` | `/sparkle:project-status` | Where the project stands: team in-flight work, pending reviews. Phase 107 draws the plan as a picture. A standalone task, not a variant of `go`, so no prefix. |
 | `go cleanup` | `/sparkle:cleanup` | Orphaned worktrees and files only (**narrowed 2026-10-30**): the ordinary cleanup runs at the end of close. Still a real write, so still visible. |
 | `verify --taxonomy` | **Retired** (done, Phase 101) | Capability stays reachable: `taxonomy-lint.sh` runs at the end of `/sparkle:spec` and in `/sparkle:brainstorm`, gates `build` (`context/phase-gates.md`), and runs directly as `bash scripts/taxonomy-lint.sh <task-file>`. |
 | `go cd <slug>` | **Retire** (decided) | Capability stays reachable: the README's `bcd <slug>` shell helper does the jump (a slash command can't change your shell's directory), `project-status` gains each in-flight item's worktree path, and `/sparkle:build` creates a missing worktree via `worktree-setup.sh` (`git-operations.md:135`). Only creating a worktree *without* building is lost. |
@@ -2111,58 +2197,6 @@ capability stays reachable another way. The table names the route for each.
 
 ---
 
-## Phase 80 — `/sparkle:project-status` shows the plan, not a list: parked
-
-**Parked because** it adds a command and a template, and it lands after Phase 79, also parked. Phase 107 draws Scout's graph without a new command; take this up only if a fuller project picture is still wanted.
-
-Added 2026-09-21 (Marc); restated 2026-10-30 against the plan view (Phase 97). `/sparkle:go` now
-reads the plan view, `scripts/scout-ready.sh`: one row per task in Scout's graph, either done,
-in progress (with its branch, owner and step), ready or blocked, and a done task shows its model
-and tokens. What nothing shows is the plan as a picture: which features sit in which version,
-which task serves which feature, and how far along each one is. Marc wants a plan visualization.
-
-**Name.** `project-status`, decided in Phase 79. `plan-status` reads as the status of the
-`plan` command and covers less than this shows (roadmap, tasks, team). A single plan is a
-drill-down: `/sparkle:project-status <slug>` narrows to it. A slug narrows the same task, so
-it stays an argument, per Phase 79's rule.
-
-**Shape, proposed.**
-- **Data is Tier 0, not model work** (`context/model-selection-strategy.md` Rule 0). A script
-  reads git, not memory files on a checkout: `.sparkle/roadmap/` for versions, features and
-  each feature's `tasks:` graph, `scripts/scout-ready.sh` for each task's state, owner and
-  updated-ago from discovery, open PRs via the provider CLI (skipped silently without one, as
-  `go.md` already does). It emits structured data; nothing renders from a model's recall.
-- **The plan is the map.** Columns come from the roadmap's versions, and each feature's tasks are
-  drawn from its `tasks:` list with Scout's `blocked_by` as the arrows. Nothing is hardcoded.
-  `scout-ready.sh` exists because a hand-kept status drifted; a hand-kept diagram would repeat that.
-- **Three views in one file:** a roadmap board (versions as columns, feature cards with their
-  tasks); each feature's task graph, coloured by state (done, in progress, ready, blocked); and
-  the team panel (owner, updated-ago, pending review). Phase progress within an in-progress task
-  (the `6/16` the text list shows) is the plan view's step column.
-- **Output:** one self-contained HTML file in `.untracked/` (Marc's rule for HTML reports),
-  plus a compact text summary and the file's path in the terminal, so nothing depends on a
-  browser. It never opens itself.
-- **Starting point:** Marc's `Projects/HTML Report Templates/` already has
-  `11-status-report.html`, `16-implementation-plan.html`, `13-flowchart-diagram.html` and
-  `18-editor-triage-board.html`. The plugin cannot reference that folder, so the chosen
-  template is ported into `templates/`, the same constraint as Phase 78.
-
-- [ ] Read `scout-ready.sh`'s output, a task file's plan and Trust Ledger sections and
-      `.sparkle/roadmap/*.md` to fix the data contract before designing any view. Nothing here is
-      built on assumed field names.
-- [ ] `scripts/project-status.py` (or bash if the read stays small): data out, tested against
-      a fixture repo with a roadmap and tasks in each of the four states.
-- [ ] HTML template in `templates/`, filled in at run time from that data.
-- [ ] `commands/project-status.md`: text summary always, HTML path, optional `<slug>` filter.
-- [ ] Ship: `reference-guard.sh`, `bash tests/run.sh project-status`, `hello-world-check.sh`,
-      changelog and minor bump. Land after Phase 79 so the rename is not done twice.
-
-**Decided (Marc, 2026-09-21).** A text summary plus the untracked HTML file is enough: no
-terminal diagram, and no publishing to an external page. The file reaches only its author.
-Revisit sharing only if a teammate needs the view.
-
----
-
 ## Phase 81 — Decision maps: chart large work as a graph of open decisions: parked
 
 **Parked because** it adds a command and a file type for a problem Scout's graph may already solve (its first item). Its fog-of-war block was rewritten 2026-11-10 as a question about Scout.
@@ -2199,7 +2233,7 @@ second way to do the work:
 **Two design constraints.**
 - *Adoption.* `docs/story-complete-integration-design.md` § 4.6 records that more machinery did
   not produce adoption; an unavoidable cue and an immediate reward did. So the frontier must
-  appear where people already look, in `/sparkle:go` and in Phase 80's `project-status`, and
+  appear where people already look, in `/sparkle:go` and on Phase 107's plan page, and
   each entry must name the next ticket *and* the command to run.
 - *Ownership.* Tickets are how work moves, so their blocking links are Sparkle's. A ticket
   may also be blocked on a Story Complete node reaching `ratified`, answered by querying the
@@ -2229,7 +2263,7 @@ second way to do the work:
       one ticket end to end with the existing commands.
 - [ ] Ship: `reference-guard.sh`, `bash tests/run.sh`, changelog,
       minor bump.
-- [ ] Sequencing: after Phase 80, which draws the map. Independent of Story Complete Seams 1–2.
+- [ ] Sequencing: after Phase 107, which draws the map. Independent of Story Complete Seams 1–2.
 
 **Open.**
 - [ ] **Chronium has no `.sparkle/` directory** (checked 2026-09-21), and neither its
@@ -3115,6 +3149,7 @@ reasoning for everything dropped before 2026-11-10 is in git history (`git show 
 - **Phase 41 — Schedule by locality** (order work by C4 construct): it rests on Phase 30's field, which is parked, and its premise no longer matches `commands/roadmap.md`.
 - **Phase 45 — Code review smell baseline: the missing nine**: settled by `context/lenses/code-smells.md`, which leaves open-ended structural smells to the human at the gate.
 - **Phase 51 — A canonical registry of Sparkle's own leading words**: a registry and a lint for internal vocabulary; the vocabulary audit (Phase 65) already did the useful part.
+- **Phase 80 — `/sparkle:project-status`** (the plan as a picture, behind a new command): folded into Phase 107, which draws the plan with no new command (Marc, 2026-11-10).
 - **Phase 73 — A dead-zone detector**: the 2026-11-03 hand count found no dead files, and `scripts/reference-guard.sh` already checks every path resolves.
 - **Phase 12's last item** (re-check the other "already aligned" entries): no finish line. Phase 12 is otherwise done.
 - **Phase 34's last item** (audit skills once they grow past one file): a condition, not work. Phase 34 is otherwise done.
