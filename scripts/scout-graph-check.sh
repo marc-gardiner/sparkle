@@ -88,6 +88,14 @@
 #                    of its own. The `quality` line says which copy was checked. The fix
 #                    is the human's, in quality.md on the default branch, not Scout's in
 #                    the graph.
+#   G17 criteria     every success criterion is covered. The feature file may carry a
+#                    `success_criteria:` list beside `tasks:`, one `  - SC-<n>: <text>` line
+#                    each (ids unique); every task carries `covers`, an inline list of the
+#                    ids it delivers. When the file has the list: every id in it is in some
+#                    task's `covers`, and every id a `covers` names is in the list. When the
+#                    file has no list (a request with no feature spec): every `covers` must
+#                    be []. Nothing else says which task delivers which criterion, so an
+#                    uncovered one is a criterion nobody will build.
 #   (verify) `verify` is dropped like any step, with a reason (G12). A dropped `verify`
 #                    is the second thing only a human may approve; see the approval line.
 # On PASS the gate also prints one `note` line per dropped quality step, and one per
@@ -150,7 +158,9 @@ taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_STEPS SCOUT_QUA
 # parser is shared with scripts/scout-ready.sh: scripts/lib/scout-graph-parse.awk.
 parse() { awk -f "$SCRIPT_DIR/lib/scout-graph-parse.awk" "$GRAPH"; }
 
-declare -A VAL LINE_OF
+declare -A VAL LINE_OF SC_LINE SC_TEXT
+SC_IDS=()
+SC_PROBLEMS=()
 FAILS=()
 NOTES=()
 QUALITY_DROPPED=0
@@ -163,6 +173,13 @@ while IFS=$'\t' read -r kind a b c d; do
   case "$kind" in
     NOFM) NOFM=1 ;;
     BAD)  fail "G2 shape      line $a: cannot read '$b' (expected '  - key: value' or '    key: value')" ;;
+    SC)
+      if [ -n "${SC_LINE[$b]+x}" ]; then
+        SC_PROBLEMS+=("$b is listed twice in success_criteria (lines ${SC_LINE[$b]} and $a)")
+      else
+        SC_IDS+=("$b"); SC_LINE[$b]="$a"; SC_TEXT[$b]="$c"
+      fi ;;
+    SCBAD) SC_PROBLEMS+=("success_criteria line $a: cannot read '$b' (expected '  - SC-<n>: text')") ;;
     F)
       [ "$a" -gt "$N" ] && N="$a"
       if [ -n "${LINE_OF[$a:$c]+x}" ]; then
@@ -299,7 +316,7 @@ for ((i = 1; i <= N; i++)); do
     [ -n "${LINE_OF[$i:$f]+x}" ] || continue
     is_int "${VAL[$i:$f]}" || fail "G4 values     $s: $f '${VAL[$i:$f]}' is not a whole number"
   done
-  for f in blocked_by files; do
+  for f in blocked_by files covers; do
     [ -n "${LINE_OF[$i:$f]+x}" ] || continue
     list_items "${VAL[$i:$f]}" >/dev/null || fail "G4 values     $s: $f must be an inline list like [a, b] (got '${VAL[$i:$f]}')"
   done
@@ -357,7 +374,7 @@ check_steps() {
 
   v="${VAL[$i:dropped]}"
   if [[ "$v" != \[*\] ]]; then
-    fail "G11 steps       $s: dropped must be an inline list like [design: no open design question] (got '$v')"
+    fail "G11 steps       $s: dropped must be an inline list like [verify: a decision, no code] (got '$v')"
   else
     v="${v#[}"; v="${v%]}"
     IFS=';' read -r -a parts <<< "$v"
@@ -464,6 +481,33 @@ for ((i = 1; i <= N; i++)); do
     [ "${VAL[$i:$f]}" = "$now" ] \
       || fail "G10 measured  $s: $f is ${VAL[$i:$f]}, but scout-measure.sh reports $now — copy the script's numbers, do not type them"
   done
+done
+
+# G17: every success criterion is covered, and every `covers` names a real one. A task whose
+# covers is missing (G3) or not a list (G4) has already failed and is skipped here. The
+# ${arr[@]+...} spelling keeps an empty array from tripping `set -u` on older bash.
+for p in ${SC_PROBLEMS[@]+"${SC_PROBLEMS[@]}"}; do fail "G17 criteria   $p"; done
+for id in ${SC_IDS[@]+"${SC_IDS[@]}"}; do
+  [ -n "${SC_TEXT[$id]}" ] || fail "G17 criteria   $id (line ${SC_LINE[$id]}) has no text"
+done
+declare -A COVERED_BY
+for ((i = 1; i <= N; i++)); do
+  s=$(slug_of "$i")
+  [ -n "${LINE_OF[$i:covers]+x}" ] || continue
+  while IFS= read -r c; do
+    [ -n "$c" ] || continue
+    if [ "${#SC_IDS[@]}" -eq 0 ] && [ "${#SC_PROBLEMS[@]}" -eq 0 ]; then
+      fail "G17 criteria   $s: covers names '$c', but the file has no success_criteria — covers must be [] (or list the criteria in success_criteria)"
+    elif [ -z "${SC_LINE[$c]+x}" ]; then
+      fail "G17 criteria   $s: covers names '$c', which is not in success_criteria"
+    else
+      COVERED_BY[$c]=1
+    fi
+  done < <(list_items "${VAL[$i:covers]}" 2>/dev/null)
+done
+for id in ${SC_IDS[@]+"${SC_IDS[@]}"}; do
+  [ -n "${COVERED_BY[$id]+x}" ] \
+    || fail "G17 criteria   $id is not covered by any task — add it to a task's covers (${SC_TEXT[$id]:-no text})"
 done
 
 # G16: the project's quality topology passes its own check. A dimension enforced

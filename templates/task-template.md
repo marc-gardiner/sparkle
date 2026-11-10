@@ -13,7 +13,7 @@ status: INITIALIZED
      being a second, driftable copy of state kept elsewhere. -->
 **Status**: INITIALIZED
 **Roadmap**: [feat-slug or N/A]
-**Branch**: [task/<slug> or feature/<slug>]
+**Branch**: [feature/<slug>]
 **Worktree**: [worktree path or N/A]
 
 ## Task Description
@@ -27,7 +27,7 @@ status: INITIALIZED
      gate is scripts/taxonomy-lint.sh, which reads that file — it is not a
      style preference, it blocks /sparkle:build. Keep the two blocks below that
      do NOT apply to this task's Work Item Type deleted, not emptied: an
-     End-User feature has Invocation Method + Success Criteria, an
+     End-User feature has Invocation Method + Done when, an
      NFR Infrastructure one has Verification Method instead. -->
 
 **Work Item Type**: [End-User Feature | NFR Infrastructure]
@@ -39,7 +39,7 @@ status: INITIALIZED
 - **Visibility**: [always visible | conditional]
 - **Navigation**: [steps from entry to feature]
 
-### Success Criteria
+### Done when
 - **User sees**: [exact message/screen/feedback]
 - **User can verify at**: [exact location]
 - **Data persisted**: [what and where]
@@ -122,7 +122,7 @@ status: INITIALIZED
 ## Design Decisions
 
 <!-- Type is a closed set — taxonomy://DESIGN_TYPE. It selects which agent
-     /sparkle:design dispatches, so a token outside the set is a routing failure,
+     /sparkle:spec dispatches, so a token outside the set is a routing failure,
      not a naming preference. -->
 
 - [ ] [Architecture | User Journey | UI/UX | Algorithm] design → pending

@@ -117,7 +117,7 @@ mapfile -t LINES < "$FILE"
 # Both are needed before any rule can fire, so they are gathered first.
 
 IS_NFR=0
-SPEC_LINE=0   # line of "## Specification"; 0 when the file has none (a no-spec task)
+SPEC_LINE=0   # line of "## Specification"; 0 when the file has none (a task that drops spec)
 FT_LINE=0
 FT_CANON=""   # "" when the file declares no recognisable Work Item Type
 declare -a SECTION_OF
@@ -392,7 +392,7 @@ fi
 #
 # Every dimension's mode, and which ones are raised, come from
 # `scripts/quality-topology-check.sh --effective`, so the defaults and the project's overrides
-# are merged in that one script. A file with no ## Specification (a no-spec task) and no
+# are merged in that one script. A file with no ## Specification (a task that drops spec) and no
 # dimension criterion is not judged, and the topology is not read.
 
 if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then

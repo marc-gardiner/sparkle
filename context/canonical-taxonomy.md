@@ -150,7 +150,7 @@ APPLICABILITY (token → the Work Item Types it is legal in):
   AC-HAPPY               End-User Feature
   AC-INTEGRATION         NFR Infrastructure
   Invocation Method      End-User Feature
-  Success Criteria       End-User Feature
+  Done when              End-User Feature
   Verification Method    NFR Infrastructure
 ```
 
@@ -189,8 +189,8 @@ ALLOWED SECTIONS (exact strings):
   Specification           the spec — sub-headers are taxonomy://SPEC_SECTION_HEADERS
   Test Strategy           sub-headers are taxonomy://TEST_STRATEGY_HEADERS
   Implementation Roadmap  new source files and the phase list
-  Completed Bug Fixes     tasks that drop `spec` only — /sparkle:task's record, in place of Implementation Roadmap
-  Implementation Notes    tasks that drop `spec` only — inferred context about the fix, written by /sparkle:task
+  Completed Bug Fixes     tasks that drop `spec` only — /sparkle:build's record, in place of Implementation Roadmap
+  Implementation Notes    tasks that drop `spec` only — inferred context about the fix, written by /sparkle:build
   Out of Scope            tasks that drop `spec` only — adjacent work the fix deliberately leaves alone
   Design Decisions        one entry per taxonomy://DESIGN_TYPE
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
@@ -205,7 +205,7 @@ home of its own. (`Halt Record` left with `/sparkle:auto-build`, the only comman
 wrote it — ROADMAP.md Phase 52, PR1.)
 
 **Removed by Phase 97:** `Workflow Provenance` (the workflow ledger) and `Research State`
-(`/sparkle:research`'s resume record). Task files written before it may still carry them;
+(`/sparkle:spec`'s research resume record). Task files written before it may still carry them;
 `scripts/taxonomy-lint.sh` T-009 warns that they are safe to delete, and never blocks.
 
 ---
@@ -222,7 +222,7 @@ As with AC prefixes, which Work Item Type a sub-header is legal in lives in
 ALLOWED SUB-HEADERS (exact strings):
   Invocation Method
   Verification Method
-  Success Criteria
+  Done when
   Acceptance Criteria
   Scope Boundaries
   Design Exploration Needed
@@ -237,7 +237,7 @@ ALLOWED SUB-HEADERS (exact strings):
 | `Output Specification` | part of `Verification Method` body |
 | `Definition of Done` | part of `Acceptance Criteria` (each AC body IS the DoD) |
 | `Quality Checks` | `Test Strategy` (top-level `##` section) |
-| `Success Criteria` as an NFR-section | `Verification Method` |
+| `Done when` as an NFR-section | `Verification Method` |
 
 ---
 
@@ -289,8 +289,8 @@ value. Reliability (an SLO) and backend performance (an Apdex target) are declar
 ## `taxonomy://DESIGN_TYPE` — Design Types
 
 The value in a task file's `## Design Decisions` entry and in `**Design Required**:`.
-This set is a **dispatch table**, not a label: the value selects which agent `/sparkle:design`
-runs, so a token outside the set is a routing failure, not a naming preference.
+This set is a **dispatch table**, not a label: the value selects which agent `/sparkle:spec`
+runs when a decision is open, so a token outside the set is a routing failure, not a naming preference.
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
@@ -357,6 +357,7 @@ outside its set.
 REQUIRED FIELDS:
   slug                 [a-z0-9-], at most 60 characters, unique in the file (context/slug-rules.md)
   goal                 one line: what is different when this task is done
+  covers               inline list of the success criteria (SC-<n>) this task delivers, from the file's `success_criteria:`; [] only when the file has none
   blocked_by           inline list of slugs in this file; [] when nothing blocks it
   steps                inline list of the steps this task runs, from STEP VALUES and QUALITY STEP VALUES
   dropped              inline list of steps skipped, each `step: one-line reason`, joined by `;` ([] if none)
@@ -371,17 +372,30 @@ REQUIRED FIELDS:
 ```
 
 There is no `route` field. Which command starts a task is read from `steps`: a task that keeps
-`spec` starts at `/sparkle:spec`, and one that drops it starts at `/sparkle:task`. A graph that
+`spec` starts at `/sparkle:spec`, and one that drops it starts at `/sparkle:build`. A graph that
 still carries a `route` line fails the gate as an unknown field.
+
+A feature file written through `/sparkle:spec` also carries the feature's numbered success
+criteria, a column-0 `success_criteria:` list beside `tasks:`, one line each:
+
+```
+success_criteria:
+  - SC-1: A visitor can sign in with email and password
+  - SC-2: A wrong password shows one error and keeps the email typed
+```
+
+An id is `SC-<n>` and appears once. `covers` ties a task to them, and `scripts/scout-graph-check.sh`
+(G17) fails a criterion no task covers, a `covers` entry that names no criterion, and a duplicate
+id. A feature file with no `success_criteria:` (a request that never had a feature spec) has
+`covers: []` on every task, and the gate fails a `covers` that names a criterion it does not have.
 
 Every step below is either kept (in `steps`) or dropped (in `dropped`, with a reason). A step
 in neither is a step Scout dropped without saying so, and the gate fails it.
 
 ```
 STEP VALUES (exact strings, case-sensitive):
-  spec     /sparkle:spec: the acceptance criteria, the tests and the phases
-  design   /sparkle:design: record which option was chosen, and why
-  build    /sparkle:build, or the TDD run and quality steps /sparkle:task runs when spec is dropped
+  spec     /sparkle:spec: the acceptance criteria, the tests and the phases, and the options for a decision that is still open
+  build    /sparkle:build: the TDD run and the quality steps, from the task's spec or straight from the request when spec is dropped
   verify   /sparkle:verify: run the finished work the way a user would
   close    /sparkle:close: the close-out document and the pull request
 ```
