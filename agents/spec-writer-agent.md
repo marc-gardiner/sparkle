@@ -171,7 +171,7 @@ Then **explore the codebase** to understand:
 ## Approved Design Mode (only when an approved design is supplied)
 
 Your Task Context **may** include an `## Approved Design` block (supplied by
-`/sparkle:brainstorm` after the user approved a design in conversation). When it is
+`/sparkle:spec` after the user approved a design in conversation). When it is
 present, treat it as **authoritative**:
 
 - Honor its decisions, chosen approach, and **Work Item Type** as given — do **not**
@@ -190,7 +190,7 @@ codebase.
 ## Research Handoff (only when one is supplied)
 
 Your Task Context **may** include a `## Research Handoff` block: the compact summary
-`/sparkle:research` wrote after a human approved its options analysis. Use it this way:
+the research stage wrote after a human approved its options analysis. Use it this way:
 
 - **ADOPTs are the chosen direction.** Build the spec on them; do not pick an approach the
   handoff rejected. A verdict it lists as DEFER, BORROW or TRAP stays that: never treat it as
@@ -208,7 +208,7 @@ First, classify the feature:
 
 ```
 ├─> END-USER FEATURE: Used by personas (UI, API, CLI, workflow)
-│   → Produce Invocation Method + Success Criteria + Acceptance Criteria
+│   → Produce Invocation Method + Done when + Acceptance Criteria
 │
 └─> NFR/INFRASTRUCTURE: Scalability, performance, security, observability
     → Produce Verification Method + Success Metrics + Acceptance Criteria
@@ -234,7 +234,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 - **Navigation**: [steps from app entry point — reference existing nav from codebase]
 - **Confidence**: [HIGH: found exact pattern in codebase | MEDIUM: inferred from similar features | LOW: needs design exploration]
 
-### Success Criteria
+### Done when
 - **User sees**: [exact feedback/message/screen change]
 - **Verifiable at**: [exact location where result is observable]
 - **Data persisted**: [table/collection, specific fields — reference existing data models]
@@ -380,7 +380,7 @@ When confidence is LOW on a critical field (invocation location, success criteri
 ## What NOT to Do
 
 - Don't design the implementation — that's Step 5 of /sparkle:spec
-- Don't explore multiple design options — that's /sparkle:design's job
+- Don't explore multiple design options — that is the options stage's job
 - Don't write tests — that's the TDD Agent's job
 - Don't make major UX decisions when confidence is LOW — flag for design instead
 - Don't add requirements beyond what the task/feature describes — prevent scope creep

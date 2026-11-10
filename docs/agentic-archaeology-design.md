@@ -43,11 +43,11 @@ Checked against the repo on 2026-11-10. This is most of the system:
 
 | Need | Where it exists | Reusable as is? |
 |---|---|---|
-| Concurrent evidence-gathering agents | `commands/research.md` Step 4: the activated lanes are dispatched in one message and the session waits for all of them | Yes. The controller does not care about direction |
+| Concurrent evidence-gathering agents | `context/spec/research.md` Step 4: the activated lanes are dispatched in one message and the session waits for all of them | Yes. The controller does not care about direction |
 | Findings traceable to an artifact | `context/evidence-brief-contract.md`: every findings row carries an A/B/C/D grade **and** a resolvable source. `agents/research-codebase.md` requires a file location, never "the codebase does X" | Yes. This is the load-bearing piece |
 | Unverifiable citations handled | The contract's "Source verifiability & recency" section: an unfetchable citation caps at C, a fabricated one is D or dropped, and `[SOURCE UNVERIFIED]` rows never count toward a gate | Yes |
 | Assumptions challenged | `agents/research-adversarial-agent.md` (independent refutation) and `agents/research-first-principles-review.md` | Yes. Retarget, don't rebuild |
-| A challenged claim cannot survive silently | `commands/research.md` Step 6.5, verdict-merge reconciliation: the final artifact never contains an unchanged ADOPT after a Revised ruling | Yes |
+| A challenged claim cannot survive silently | `context/spec/research.md` Step 6.5, verdict-merge reconciliation: the final artifact never contains an unchanged ADOPT after a Revised ruling | Yes |
 | Uncertainty as an output | `## Unknowns → Path to Known`, plus one Minimum Viable Experiment per top unknown | Yes |
 | Human gates around an expensive run | Gate #1 after framing, Gate #2 before the write, an abort path | Yes |
 | Safe to interrupt | `run_id`, `framing_sha` and `approved_depth` stamped on each evidence brief; stale briefs are re-run, never reused | Yes |

@@ -15,7 +15,7 @@ status: <draft|approved>
 **Immutable after approval**: yes — re-run uses a new artifact slug or `-v2` suffix.
 
 <!--
-  Canonical options analysis for /sparkle:research. The YAML preamble above is the provenance header (AC-VERIFY-5):
+  Canonical options analysis for the research stage of /sparkle:spec. The YAML preamble above is the provenance header (AC-VERIFY-5):
   the first lines carry work_slug/artifact_slug/run_date/model/angles_activated/mcp_servers_available/
   fallback_used so a future /sparkle:spec can confirm the analysis is current. Do NOT auto-write to
   standards.md — use Pattern Candidates + the promotion gate. The 14 `##` sections below appear in
