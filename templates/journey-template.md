@@ -14,7 +14,7 @@ template is not that.
 
 ## Primary Actor
 
-**Role**: [persona role, matching a role in `product.md` Key Personas]
+**Role**: [persona role, matching a role in the profile's Personas section]
 
 The persona `/sparkle:verify` resolves for the `happy` and (unless overridden
 below) `mobile` sections.

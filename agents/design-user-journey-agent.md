@@ -36,21 +36,18 @@ You will be provided with:
 Before designing the user journey, read:
 
 ```
-Read: .sparkle/product.md
+Read: .sparkle/profile.md
+Read: .sparkle/quality.md   (absent is normal: every dimension keeps its registry default)
 ```
 
 This provides critical context:
-- **Key Personas** - Who uses this? Goals, pain points, technical proficiency
-- **User Flows** - Existing journeys this must integrate with
-- **Markets Serviced** - Domain terminology, compliance requirements
-- **Non-Functional Requirements** - Performance expectations users will notice
-- **Accessibility Requirements** - WCAG level, assistive technology support
+- **Personas** (profile) - Who uses this? Goals, pain points, technical proficiency
+- **Purpose** (profile) - Domain terminology
+- **quality.md** - Performance expectations users will notice, accessibility level (WCAG)
 
-Also read:
-```
-Read: .sparkle/standards.md
-Read: .sparkle/architecture.md
-```
+Existing journeys this must integrate with are not recorded in the profile: read the code and the project's own docs.
+
+Also read the profile's **Principles**, **Architecture** and **Stack** sections.
 
 For existing patterns:
 - UI component library and design system
@@ -256,7 +253,7 @@ Write to `.sparkle/design/<slug>-{feature_name}-user-journey.md`:
 ## Persona Context
 
 ### Primary User
-- **Who**: [Persona name from product.md]
+- **Who**: [Persona name from the profile's Personas]
 - **Goal**: [What they're trying to achieve]
 - **Context**: [When/where they use this]
 - **Proficiency**: [Technical level, familiarity]

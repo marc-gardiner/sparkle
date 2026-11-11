@@ -222,7 +222,7 @@ This file contains the complete journey design framework including:
 5. Design error handling and recovery paths
 6. Make a justified decision optimizing for low-friction, intuitive experience
 
-Begin by reading the methodology file, then read the personas from the metadata branch (`git show <metadata_branch>:.sparkle/product.md`), then read relevant codebase files to understand existing patterns, then proceed with the journey design process.
+Begin by reading the methodology file, then read the personas from the metadata branch (`git show <metadata_branch>:.sparkle/profile.md`, its Personas section), then read relevant codebase files to understand existing patterns, then proceed with the journey design process.
 ```
 
 ---
@@ -255,7 +255,7 @@ This file contains the full exploration template, evaluation criteria, and decis
 3. Explore 2-4 real options (not artificial alternatives)
 4. Make a justified decision
 
-Begin by reading the methodology file, then read existing patterns from the metadata branch (`git show <metadata_branch>:.sparkle/standards.md`) and relevant codebase files, then proceed with the design process.
+Begin by reading the methodology file, then read existing patterns from the metadata branch (`git show <metadata_branch>:.sparkle/profile.md`, its Principles, Architecture and Layout sections) and relevant codebase files, then proceed with the design process.
 ```
 
 ### UI/UX Agent Prompt

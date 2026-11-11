@@ -9,20 +9,23 @@ task in place.
 
 ## Context Loading
 
-Before specifying, read the product brief (baseline state — read from the metadata branch, never a local working-tree copy) to understand the product context:
+Before specifying, read the project profile (baseline state — read from the metadata branch, never a local working-tree copy) to understand the product context:
 ```
-git show <metadata_branch>:.sparkle/product.md
+git show <metadata_branch>:.sparkle/profile.md
 ```
 
 This provides:
-- Key personas and their goals (who is this for?)
-- Non-functional requirements (performance, security, a11y constraints)
-- Markets serviced (domain context)
-- Integration points (what systems this connects to)
+- Purpose and personas (who is this for, and what changes for them)
+- Principles and architecture (what the approach must respect)
+- Layout and testing (where new files go, how tests are written)
+- External systems (what this connects to)
+
+A section the project has no answer for is absent; the `## Sources` table at the end says why.
+Quality targets (performance, security, a11y) are in `.sparkle/quality.md`, read the same way.
 
 ## Spec Workflow
 
-1. Review product brief for context
+1. Review the profile for context
 2. **Spec Writer Agent** drafts the task specification: invocation, done-when conditions and acceptance criteria
 3. Human reviews and approves spec
 4. Break down into subtasks — starting from the files Scout listed for the task

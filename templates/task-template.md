@@ -89,7 +89,7 @@ status: INITIALIZED
 ## Test Strategy
 
 ### Approach
-- **Emphasis**: [unit | integration | E2E | balanced — override standards.md default if needed]
+- **Emphasis**: [unit | integration | E2E | balanced — override the profile's Testing default if needed]
 - **Target test count**: [N total across all phases — justify if >20]
 
 ### File Organization
@@ -108,8 +108,7 @@ status: INITIALIZED
 ### New Source Files (pin path + extension)
 <!--
   Pin EVERY new source file (incl. hooks/utils/types — not just components) with
-  its explicit path AND extension, resolved from standards.md → Code
-  Organization Patterns / architecture.md → Source extensions. This removes the
+  its explicit path AND extension, resolved from the profile's Layout table (its `New files` column). This removes the
   extension from being an ad-hoc build-time guess. Use "extend" for files modified.
 -->
 - [ ] [e.g., `frontend/src/hooks/useFeedbackSubmitMutation.ts` — submit mutation hook]

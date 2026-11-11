@@ -18,10 +18,8 @@ missing file is skipped with a one-line note; it never blocks the conversation.
 
 | Source | Use |
 |--------|-----|
-| `.sparkle/product.md` | Personas (pick the Primary Persona), objectives, repo structure |
+| `.sparkle/profile.md` | Purpose and Personas (pick the Primary Persona); **Principles** — proposed approaches respect these, flag any deviation with its reason; Architecture, Layout, Testing, Stack and External systems — ground approaches in what exists |
 | `.sparkle/quality.md` | Quality targets: which dimensions are enforced, and against what standard (absent = the registry's defaults) |
-| `.sparkle/standards.md` | **Guiding Principles** + code/testing conventions — proposed approaches respect these; flag any deviation with its reason |
-| `.sparkle/technology.md` | Tech stack, components, APIs — ground approaches in what exists |
 | `.sparkle/agent-rules/*.md` + `.sparkle/agent-rules/_learned/*.md` | User-supplied + auto-learned rules — they shape the design |
 | `.sparkle/roadmap/` (features + `versions/`) | Avoid duplicating a feature; offer to relate or link; a new feature lands in `next` |
 | `.sparkle/c4/c4-glossary.md` | Canonical vocabulary (`${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` § 1) |
@@ -65,7 +63,7 @@ feature. Scout re-splits it afterwards, and tasks already done stay as they are 
    one question at a time. When reworking a feature, an unchanged criterion keeps its id, and a
    new one takes the next free number; ids are never reused or renumbered, because tasks name them.
 4. **Approaches.** Propose 2–3 with trade-offs; lead with a recommendation and say why, grounded
-   in `standards.md`, `architecture.md` and `technology.md`.
+   in the profile's Principles, Architecture and Stack.
 5. **Design, section by section** — architecture, components, data flow, error handling, testing —
    each scaled to its weight, with a check after each that it looks right. Units with one clear
    purpose, well-defined interfaces, each testable on its own.

@@ -57,7 +57,7 @@ overwritten, and it always starts the run fresh.
 
 ## Step 0: Preconditions (REQUIRED)
 
-1. **Sparkle must be initialized.** Use **Glob** for `.sparkle/product.md` (or the
+1. **Sparkle must be initialized.** Use **Glob** for `.sparkle/profile.md` (or the
    `.sparkle/` directory). If absent, **STOP** immediately with:
 
    ```

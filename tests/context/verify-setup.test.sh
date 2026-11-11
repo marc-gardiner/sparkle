@@ -32,6 +32,9 @@ section() {
   tr -d '\r' < "$1" | awk -v a="$2" -v b="$3" 'on && $0 ~ b { exit } $0 ~ a { on = 1 } on'
 }
 
+# flat -- stdin with line breaks turned into spaces, so a sentence wrapped across lines reads as one.
+flat() { tr '\n' ' ' | tr -s ' '; }
+
 # ---------------------------------------------------------------------------
 # The two files moved under context/verify/
 # ---------------------------------------------------------------------------
@@ -155,6 +158,25 @@ t "ux-ingest.md dispatches the ux walker agent"
 t "no draft when the user asked to skip the UX check"
   OUTPUT=$(section "$UX" '^## When it runs' '^## Sparkle Integration')
   expect_out '`--skip-ux-check` was not passed'
+
+# ---------------------------------------------------------------------------
+# The ux map points at the project's own files (ROADMAP.md Phase 69)
+# ---------------------------------------------------------------------------
+
+t "the ux walker's canonical-source map points design tokens at the project's own token file"
+  OUTPUT=$(section "$REPO_ROOT/agents/ux-walker-agent.md" '^[*][*]Canonical-source map' '^[*][*]Authoritative' | flat)
+  expect_out 'the project'"'"'s own token file: `tailwind.config.*`, `tokens.json`'
+  expect_no_out 'technology.md'
+
+t "the ux template's map points design tokens at the project's own token file"
+  OUTPUT=$(tr -d '\r' < "$REPO_ROOT/templates/ux-patterns-template.md" | flat)
+  expect_out 'the project'"'"'s own token file:'
+  expect_no_out 'see technology.md'
+
+t "the persona map question reads the profile's Personas section"
+  OUTPUT=$(section "$INIT" '^### Discover Project Context' '^### Conduct the Interview')
+  expect_out 'extract the role slugs from its `## Personas` section'
+  expect_no_out 'product.md'
 
 # ---------------------------------------------------------------------------
 # ignite has no e2e or ux word left
