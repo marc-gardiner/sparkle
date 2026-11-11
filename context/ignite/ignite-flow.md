@@ -455,7 +455,7 @@ Re-run /sparkle:ignite, or add templates/CLAUDE-template.md by hand.
 It proposes `.sparkle/quality.md` from the surfaces the project has (UI, API, model calls, a
 data store) and from any Non-Functional Requirements group an older product.md filled in,
 shows the result, and writes it, removing that product.md section, only when the human says
-yes. Nothing to propose → it skips silently, and the registry's defaults apply. Then, whatever
+yes, as `advise` (recommended; reported, never blocks) or `enforce`. It proposes only dimensions the project can read now, and lists the rest as "needs X first". Nothing to propose → it skips silently, and the registry's defaults apply. Then, whatever
 the answer, it offers the CI workflow that topology asks for (`scripts/quality-ci.sh`, with the
 commands build Step 7 runs) and writes it only on yes. Last, it shows the sparkle profile
 (`scripts/quality-profile.sh`) beside the config files the probe found covering a dimension

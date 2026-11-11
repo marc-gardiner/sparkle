@@ -276,13 +276,18 @@ t "--standard prints the file's standard, else the registry's"
   run_cmd bash "$TOPO" --standard latency
   expect_out "Apdex Technical Specification 1.1 (service, T=300ms)"
 
-t "propose: an API proposes latency, and so does a UI alone: the walk reads its Core Web Vitals (§ 69)"
+t "propose: latency needs its command (API) or a browser walk (UI alone, § 69) first; with that, it is proposed"
   run_cmd bash "$TOPO" --propose api
+  expect_no_out "  - id: latency"
+  expect_out "  #   latency — needs the latency command"
+  run_cmd bash "$TOPO" --propose api --have latency
   expect_out "  - id: latency"
   run_cmd bash "$TOPO" --propose ui
+  expect_out "  #   latency — needs a /sparkle:verify browser walk"
+  run_cmd bash "$TOPO" --propose ui --have latency
   expect_out "  - id: latency"
   run_cmd bash "$TOPO" --propose llm
-  expect_no_out "  - id: latency"
+  expect_no_out "latency"
 
 # ---------------------------------------------------------------------------
 # --read: the record the Step 7 run kept

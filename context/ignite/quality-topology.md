@@ -70,12 +70,18 @@ shown beside the profile in § 5.
 1. **What can be checked, recommended**, from the registry, by script
    (`docs/quality-programme-design.md` § 31):
    ```bash
-   bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --propose <surface>[,<surface>...] --covered "<id>=<path>[,<id>=<path>...]"
+   bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --propose <surface>[,<surface>...] --covered "<id>=<path>[,<id>=<path>...]" [--mode enforce] [--have <id>[,<id>...]] [--allow-list "<ids>"]
    ```
    It prints, ready to paste under `dimensions:`, every dimension that is off by default, has
-   a checker, a target and a per-phase reading, and fits the project, as `enforce` with its pinned standard, each
+   a checker, a target and a per-phase reading, fits the project, **and can be read on it now**, as
+   `advise` (reported, never blocks) with its pinned standard, each
    under a comment saying why it fits: it applies to every project, or to a surface in § 1 a.
-   It lists as comments the ones that fit but that nothing measures against a target yet
+   `--mode enforce` prints the same entries as `enforce`; § 3 asks which the human wants.
+   A dimension whose reading needs something the project must supply is not proposed: it is listed
+   as `<id> — needs <X> first` (an allow-list, a coverage command, an eval command, a latency
+   command or a browser walk, a Spectral ruleset). When the human supplies it (below), run the
+   command again with `--have <id>` (and `--allow-list` for licence-compliance) and it becomes an
+   entry. It lists as comments the ones that fit but that nothing measures against a target yet
    ("not yet checkable"). A dimension on by default is never proposed. `--covered` carries
    § 1 d's `covered:` lines, one `<id>=<path>` pair each, and is left out when the probe
    printed `covered: (none)`.
@@ -84,41 +90,45 @@ shown beside the profile in § 5.
    the registry yourself. No surface detected: run it with `--propose ""`, because the
    dimensions that apply to every project are still recommended.
 
-   **licence-compliance comes with an empty allow-list** (`standard: "allow-list:"`), proposed
-   when the `dependencies` surface is detected. Ask the human which licences the project
-   accepts (SPDX ids, e.g. `allow-list: MIT, Apache-2.0, BSD-3-Clause`), and any package to
-   exempt with its reason (`; except <package> — <reason>`). The check refuses the empty one
-   (QT9), so a yes that leaves it blank is caught at § 3 step 2, not written.
+   **licence-compliance needs an allow-list**, so for the `dependencies` surface it is listed as
+   needing one. Ask the human which licences the project accepts (SPDX ids, e.g. `MIT,
+   Apache-2.0, BSD-3-Clause`), and any package to exempt with its reason
+   (`; except <package> — <reason>`). Given an answer, pass it as `--allow-list "<ids>"`; the
+   entry then carries it. No answer: it stays listed, and no entry is written (QT9 refuses an
+   empty one).
 
-   **latency has two halves**, and is proposed for an `api` or a `ui` surface. An API's reading
+   **latency has two halves**, and needs something first for an `api` or a `ui` surface. An API's reading
    runs the one command `technology.md` § Development Commands § Latency declares, which prints
    one response time in ms per line. When an `api` surface was detected, ask the human for that
-   command and write it there with the rest of the yes. No command: leave latency out of
-   `quality.md`, because enforced without one, every API phase reads `not covered` and the
-   verdict fails on it. A UI's reading is its Core Web Vitals, measured by `/sparkle:verify`'s
+   command and write it there with the rest of the yes, then pass `--have latency`. No command: leave
+   latency out of `quality.md`, because without one every API phase reads `not covered`. A UI's reading is its Core Web Vitals, measured by `/sparkle:verify`'s
    browser walk (`docs/quality-programme-design.md` § 69), and needs no command: for a `ui`
    surface alone, keep latency when the project has a browser walk (`/sparkle:verify` sets it up on its first one), or
-   the human says it will. A task verified without a walk reads `skipped`, never a pass.
+   the human says it will (then pass `--have latency`). A task verified without a walk reads `skipped`, never a pass.
 
-   **output-accuracy-evals and grounding need the eval command**, and are proposed for an `llm`
-   surface only, each under a comment saying so (`docs/quality-programme-design.md` § 64). Their
+   **output-accuracy-evals and grounding need the eval command**, and are listed for an `llm`
+   surface only, each as needing it (`docs/quality-programme-design.md` § 64). Their
    readings run the one command `technology.md` § Development Commands § Evals declares, which
    prints one `pass|fail <case-id> [<tag>...]` line per case; a case tagged `grounding` counts for
    grounding too. Keep them in the proposal only when that section already names a command, or
-   the human gives one now (write it there with the rest of the yes). No command: leave both out
-   of `quality.md`, because enforced without one, every LLM phase reads `not covered`. Say that a
+   the human gives one now (write it there with the rest of the yes), then pass `--have
+   output-accuracy-evals,grounding`. No command: leave both out
+   of `quality.md`, because without one every LLM phase reads `not covered`. Say that a
    run calls the project's model, so it costs model calls and needs the API key where Step 7 and
    CI run.
 
    **diff-coverage needs a coverage command too.** It applies to every project, so it is
    recommended unless the probe found a coverage config. Its reading comes from the command and
    `Report:` path in `technology.md` § Development Commands § Coverage, which runs the whole
-   suite with coverage at Step 7. Ask the human for both and write them there with the yes. No
-   command: leave diff-coverage out of `quality.md`, for the same reason as latency.
+   suite with coverage at Step 7. Ask the human for both and write them there with the yes, then
+   pass `--have diff-coverage`. No command: leave diff-coverage out of `quality.md`, for the same reason as latency.
+
+   **interoperability needs a Spectral ruleset.** Pass `--have interoperability` when the project
+   root already has one, or the human says yes to § 3b's offer to write it.
 2. **Entries for the groups and the QUALITY block.** One per dimension id, and where the
    surface step already proposed that id, add to its entry rather than writing a second one:
-   - `mode`: `enforce` when the surface step proposed it, otherwise `off` (it has a target,
-     and nothing checks it yet; the check refuses `enforce` with no checker).
+   - `mode`: the mode the human chose in § 3 when the surface step proposed it, otherwise `off`
+     (it has a target, and nothing checks it yet; the check refuses `enforce` with no checker).
    - `standard`: only when the group names one with its version (`WCAG 2.2 AA`,
      `OWASP ASVS 5.0.0 L1`); otherwise leave it out, and the registry's stands. `latency`'s
      standard names its Apdex target as `T=<whole number>ms` (`"Apdex T=500ms"`), or the check
@@ -136,18 +146,26 @@ proposal: it adds no entry, so it waits for § 5.
 
 ## 3. Ask, then write
 
-Show the whole `quality.md` that would be written, and, when product.md has one, the
+Show the whole `quality.md` that would be written (the `advise` entries from § 2, with the
+"needs X first" list under it), and, when product.md has one, the
 `## Non-Functional Requirements` section that would be removed. Then ask once:
 
 ```
-Write .sparkle/quality.md[ and remove product.md's Non-Functional Requirements section]? [y/N/edit]
+Write .sparkle/quality.md[ and remove product.md's Non-Functional Requirements section]?
+  advise  — report each dimension on every task, never block a pull request (recommended)
+  enforce — the same dimensions, and a pull request fails when one is below target
+  [advise/enforce/N/edit]
 ```
+
+`advise` is the recommended answer: the human can raise one dimension to `enforce` later, once
+the project's numbers show it can meet the target. Re-run the proposal with `--mode enforce` for
+the `enforce` answer, and show it again before writing.
 
 - **N** → write nothing, change nothing, and go on to § 3b. When product.md still has NFR
   groups, add to the final summary: `product.md still holds NFR groups, and no agent reads them now — re-run
   /sparkle:ignite to move them into quality.md`.
 - **edit** → take the human's changes, show the result again, ask again.
-- **y** →
+- **advise** or **enforce** →
   1. Write `.sparkle/quality.md` from `${CLAUDE_PLUGIN_ROOT}/templates/quality-template.md`
      (Read and Write tools), with the entries under `dimensions:` and the notes under
      `## Notes`; on an existing file, add the new entries and notes to it.

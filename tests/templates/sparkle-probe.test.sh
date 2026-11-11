@@ -357,3 +357,48 @@ t "MATURITY counts C# and Vue files, not bin/ or obj/ output"
     *) _no "expected source_file_count: 3 (two .cs, one .vue; bin/ and obj/ skipped)"
        printf '%s\n' "$OUTPUT" | grep 'source_file_count' | sed 's/^/        /' ;;
   esac
+
+# A signal that globs the tree must not fire on a gitignored file. A scratch report in the
+# project's gitignored `.untracked/` folder made web_surface read "likely" for a project with no UI.
+t "web_surface: a gitignored .html file is not a web surface"
+  repo=$(mk_repo)
+  printf '.untracked/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/.untracked"
+  printf '<html></html>\n' > "$repo/.untracked/report.html"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
+t "web_surface: control, an .html file git does not ignore is a web surface"
+  repo=$(mk_repo)
+  printf '.untracked/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/.untracked" "$repo/public"
+  printf '<html></html>\n' > "$repo/.untracked/report.html"
+  printf '<html></html>\n' > "$repo/public/index.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+t "web_surface: outside a git repository nothing is ignored, so an .html file counts"
+  d=$(mktemp -d "$TEST_TMP/nogit.XXXXXX")
+  printf '<html></html>\n' > "$d/index.html"
+  probe_run "$d"
+  expect_out "web_surface: likely"
+
+t "MATURITY: gitignored source files are not counted"
+  repo=$(mk_repo)
+  printf 'generated/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/generated" "$repo/src"
+  printf 'x = 1\n' > "$repo/src/a.py"
+  printf 'x = 1\n' > "$repo/generated/b.py"
+  printf 'x = 1\n' > "$repo/generated/c.py"
+  probe_run "$repo"
+  expect_out "source_file_count: 1"
+
+t "surface: api is not reported from a gitignored OpenAPI document"
+  repo=$(mk_repo)
+  printf 'scratch/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/scratch"
+  printf 'openapi: 3.0.0\n' > "$repo/scratch/api.yaml"
+  printf 'openapi: 3.0.0\n' > "$repo/api.yaml"
+  probe_run "$repo"
+  expect_out "surface: api api.yaml"
+  expect_no_out "surface: api scratch/api.yaml"

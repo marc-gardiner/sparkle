@@ -24,7 +24,10 @@
 # (tests/scripts/llm-surface.test.sh), and every answer, yes or no, prints why, so a miss or a
 # false alarm is visible in the review that followed it. Revisit the list only if the
 # benchmark shows a real false rate. Documentation files (.md .markdown .rst .txt .adoc) are
-# skipped: a README that quotes `import anthropic` is not an LLM call. A changed file that no
+# skipped: a README that quotes `import anthropic` is not an LLM call. An MCP *server* import
+# (`from mcp.server.fastmcp import FastMCP`) is not a signal either: a server exposes tools and
+# calls no model. Only an MCP *client* import counts (https://modelcontextprotocol.io/docs/learn/architecture:
+# the client is the part a host application, one that drives a model, runs to reach servers). A changed file that no
 # longer exists (deleted in the phase) is counted and skipped.
 #
 # No override flag, per scripts/commit-guard.sh.
@@ -57,18 +60,22 @@ SDK_IMPORT=(
   # Python: import X / from X import ..., X a known SDK or framework, then a word end.
   # bedrock_agentcore: AWS's Bedrock AgentCore SDK (https://github.com/aws/bedrock-agentcore-sdk-python).
   # agent_framework: Microsoft Agent Framework (https://github.com/microsoft/agent-framework).
-  '^[[:space:]]*(from|import)[[:space:]]+(anthropic|openai|mistralai|cohere|ollama|groq|litellm|langchain[A-Za-z0-9_]*|langgraph|llama_index|crewai|autogen[A-Za-z0-9_]*|semantic_kernel|claude_agent_sdk|claude_code_sdk|pydantic_ai|smolagents|dspy|haystack|vertexai|google\.generativeai|google\.genai|bedrock_agentcore|agent_framework|mcp)([[:space:].,]|$)'
+  '^[[:space:]]*(from|import)[[:space:]]+(anthropic|openai|mistralai|cohere|ollama|groq|litellm|langchain[A-Za-z0-9_]*|langgraph|llama_index|crewai|autogen[A-Za-z0-9_]*|semantic_kernel|claude_agent_sdk|claude_code_sdk|pydantic_ai|smolagents|dspy|haystack|vertexai|google\.generativeai|google\.genai|bedrock_agentcore|agent_framework)([[:space:].,]|$)'
   '^[[:space:]]*from[[:space:]]+google[[:space:]]+import[[:space:]]+(genai|generativeai)'
+  # Python MCP client: the SDK's mcp.client package, or ClientSession and the stdio client from
+  # `mcp` itself (https://github.com/modelcontextprotocol/python-sdk). mcp.server is not a signal.
+  '^[[:space:]]*(from|import)[[:space:]]+mcp\.client([[:space:].,]|$)'
+  '^[[:space:]]*from[[:space:]]+mcp[[:space:]]+import[[:space:]].*(ClientSession|stdio_client|StdioServerParameters)'
   # JavaScript / TypeScript (Node, Bun, and a .vue file's <script>): from '...', require('...'),
   # import('...'), import '...'. @aws-sdk/client-bedrock-agentcore is AgentCore's data plane
   # (https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-bedrock-agentcore); its
   # -control twin creates resources and calls no model, so it is left out. bedrock-agentcore is
   # AWS's AgentCore TypeScript SDK (https://github.com/aws/bedrock-agentcore-sdk-typescript).
-  "(from|require\\(|import\\(|import)[[:space:]]*['\"](@anthropic-ai/[^'\"]+|openai(/[^'\"]*)?|@openai/[^'\"]+|@google/generative-ai|@google/genai|@mistralai/[^'\"]+|cohere-ai|ollama(/[^'\"]*)?|groq-sdk|langchain(/[^'\"]*)?|@langchain/[^'\"]+|llamaindex|ai|@ai-sdk/[^'\"]+|@aws-sdk/client-bedrock-(runtime|agentcore)|bedrock-agentcore(/[^'\"]*)?|@azure/openai|@modelcontextprotocol/sdk(/[^'\"]*)?)['\"]"
+  "(from|require\\(|import\\(|import)[[:space:]]*['\"](@anthropic-ai/[^'\"]+|openai(/[^'\"]*)?|@openai/[^'\"]+|@google/generative-ai|@google/genai|@mistralai/[^'\"]+|cohere-ai|ollama(/[^'\"]*)?|groq-sdk|langchain(/[^'\"]*)?|@langchain/[^'\"]+|llamaindex|ai|@ai-sdk/[^'\"]+|@aws-sdk/client-bedrock-(runtime|agentcore)|bedrock-agentcore(/[^'\"]*)?|@azure/openai|@modelcontextprotocol/sdk/client(/[^'\"]*)?)['\"]"
   # Go: the module path inside an import block or line.
-  '"(github\.com/anthropics/anthropic-sdk-go|github\.com/openai/openai-go|github\.com/sashabaranov/go-openai|github\.com/tmc/langchaingo|google\.golang\.org/genai|github\.com/google/generative-ai-go|github\.com/mark3labs/mcp-go|github\.com/modelcontextprotocol/go-sdk)(/[^"]*)?"'
+  '"(github\.com/anthropics/anthropic-sdk-go|github\.com/openai/openai-go|github\.com/sashabaranov/go-openai|github\.com/tmc/langchaingo|google\.golang\.org/genai|github\.com/google/generative-ai-go|github\.com/mark3labs/mcp-go/client|github\.com/modelcontextprotocol/go-sdk)(/[^"]*)?"'
   # Java / Kotlin.
-  '^[[:space:]]*import[[:space:]]+(com\.anthropic|com\.openai|com\.theokanning\.openai|dev\.langchain4j|org\.springframework\.ai|com\.google\.genai|io\.modelcontextprotocol)\.'
+  '^[[:space:]]*import[[:space:]]+(com\.anthropic|com\.openai|com\.theokanning\.openai|dev\.langchain4j|org\.springframework\.ai|com\.google\.genai|io\.modelcontextprotocol\.client)\.'
   # C#: a using directive, also `global using`, `using static` and an alias `using X = ...`
   # (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/using-directive).
   # Anthropic is the official SDK's namespace (https://github.com/anthropics/anthropic-sdk-csharp),
@@ -76,7 +83,7 @@ SDK_IMPORT=(
   # Amazon.BedrockAgentCore are the AWSSDK.BedrockRuntime and AWSSDK.BedrockAgentCore packages'
   # (https://docs.aws.amazon.com/sdkfornet/v4/apidocs/items/BedrockAgentCore/NBedrockAgentCore.html).
   # AgentCore's control plane, Amazon.BedrockAgentCoreControl, calls no model and is left out.
-  '^[[:space:]]*(global[[:space:]]+)?using[[:space:]]+(static[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*)?(Anthropic|OpenAI|Azure\.AI\.OpenAI|Microsoft\.SemanticKernel|Microsoft\.Extensions\.AI|Microsoft\.Agents\.AI|ModelContextProtocol|Amazon\.BedrockRuntime|Amazon\.BedrockAgentCore)([[:space:].;]|$)'
+  '^[[:space:]]*(global[[:space:]]+)?using[[:space:]]+(static[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*)?(Anthropic|OpenAI|Azure\.AI\.OpenAI|Microsoft\.SemanticKernel|Microsoft\.Extensions\.AI|Microsoft\.Agents\.AI|ModelContextProtocol\.Client|Amazon\.BedrockRuntime|Amazon\.BedrockAgentCore)([[:space:].;]|$)'
   # Ruby.
   "^[[:space:]]*require[[:space:]]+['\"](anthropic|openai|ruby_llm|langchain)['\"]"
   # Rust.

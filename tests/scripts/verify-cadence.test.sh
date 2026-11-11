@@ -156,14 +156,14 @@ t "QT11: a nightly dimension moved to verify is refused, as a per-phase override
   expect_out "QT11 scheduled supply-chain"
   expect_out "only at nightly and weekly"
 
-t "propose: a UI proposes latency, which is read at verify"
-  run_cmd bash "$TOPO" --propose ui
+t "propose: a UI proposes latency, which is read at verify, once it has a browser walk"
+  run_cmd bash "$TOPO" --propose ui --have latency
   expect_exit 0
   expect_out "  - id: latency"
-  expect_out "    mode: enforce"
+  expect_out "    mode: advise"
 
-t "propose: an API proposes latency too"
-  run_cmd bash "$TOPO" --propose api
+t "propose: an API proposes latency too, once it has the command"
+  run_cmd bash "$TOPO" --propose api --have latency
   expect_out "  - id: latency"
 
 t "propose control: a per-pr dimension (accessibility) is still not proposed"

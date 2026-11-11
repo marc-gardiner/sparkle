@@ -19,6 +19,23 @@
 set +e  # never abort the probe on a failed sub-probe
 q() { "$@" 2>/dev/null; }   # quiet runner
 
+# unignored: reads paths on stdin (one per line, as `find .` prints them) and prints those git
+# does not ignore, so a signal that globs the tree never fires on a gitignored file (a scratch
+# `.untracked/report.html` is not a web surface). Outside a git repo nothing is ignored, so every
+# path passes. Paths are checked in one `git check-ignore --stdin` call.
+unignored() {
+  local all ign
+  all=$(cat)
+  if [ -n "$all" ] && q git rev-parse --is-inside-work-tree | grep -q true; then
+    ign=$(printf '%s\n' "$all" | q git check-ignore --stdin)
+    if [ -n "$ign" ]; then
+      printf '%s\n' "$all" | grep -vxFf <(printf '%s\n' "$ign")
+      return 0
+    fi
+  fi
+  [ -z "$all" ] || printf '%s\n' "$all"
+}
+
 echo "Sparkle-PROBE v1"
 echo "probe_time_epoch: $(q date +%s)"
 
@@ -77,7 +94,7 @@ echo "=== MB ==="
 
 # ---- Codebase maturity (greenfield vs brownfield classification) ----
 echo "=== MATURITY ==="
-src_count=$(q find . -type f \( -name '*.py' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.go' -o -name '*.rs' -o -name '*.java' -o -name '*.rb' -o -name '*.php' -o -name '*.cs' -o -name '*.vue' \) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -not -path '*/bin/*' -not -path '*/obj/*' | wc -l | tr -d ' ')
+src_count=$(q find . -type f \( -name '*.py' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.go' -o -name '*.rs' -o -name '*.java' -o -name '*.rb' -o -name '*.php' -o -name '*.cs' -o -name '*.vue' \) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -not -path '*/bin/*' -not -path '*/obj/*' | unignored | wc -l | tr -d ' ')
 echo "source_file_count: ${src_count:-0}"
 echo "commit_count: $(q git rev-list --count HEAD || echo 0)"
 echo "contributor_count: $(q git log --format='%ae' | sort -u | wc -l | tr -d ' ')"
@@ -101,9 +118,9 @@ done
 q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \
   \( -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \
      -o -name Directory.Packages.props -o -name Directory.Build.props -o -name Directory.Build.targets \
-     -o -name packages.config \) -print | sed 's#^\./##' | LC_ALL=C sort | sed 's/^/manifest: /'
+     -o -name packages.config \) -print | unignored | sed 's#^\./##' | LC_ALL=C sort | sed 's/^/manifest: /'
 # web/UI surface signal (for E2E offer)
-{ [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
+{ [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | unignored | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
 
 # ---- What the project already covers outside Sparkle (ROADMAP.md Phase 87 Wave 3c;
 # docs/quality-programme-design.md § 26). One `covered: <dimension-id> <path>` line per config
@@ -167,7 +184,7 @@ for f in setup.cfg tox.ini; do has "$f" '^\[(flake8\]|pylint\.)' && lint "$f"; d
 oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"
 oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"
 oas=$(q find . -maxdepth 4 \( -name .git -o -name node_modules -o -name .venv -o -name vendor \) -prune -o \
-        -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' \) -print | sed 's#^\./##' | LC_ALL=C sort |
+        -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' \) -print | unignored | sed 's#^\./##' | LC_ALL=C sort |
       while IFS= read -r f; do
         head -c 4096 "$f" 2>/dev/null | grep -qE "$oas_re" && printf '%s\n' "$f"
       done)
