@@ -70,7 +70,7 @@ You will be provided with:
 2. **Design Decisions** (architecture and the other design types)
 3. **Project Patterns** (testing + coding conventions)
 4. **API Requirements** (if the task involves APIs — from tasks/<slug>.md)
-5. **User Journey Document** path (spec tasks)
+5. **User Journey Document** path (only when the task file names one)
 6. **System Patterns** (from .sparkle/standards.md)
 7. **Failure Details** (if re-entered to fix specific failures)
 8. **Naming Conventions block** (optional) — when present, prefer canonical
@@ -106,9 +106,11 @@ standards.md defaults and this agent's generic guidelines.**
 `## Specification`). Treat anything listed there as excluded — do not implement
 or refactor it even if it's adjacent and convenient while you're in the file.
 
-## User Journey & Acceptance Criteria (MANDATORY for spec tasks)
+## User Journey & Acceptance Criteria (a task that keeps spec)
 
 For any user-facing feature (a task that keeps spec) you MUST load and test the acceptance criteria.
+A user journey document is not always there: journey design is an optional part of
+`/sparkle:spec`'s options stage, so a task that keeps spec may have none.
 
 ```
 IF user journey document path provided (.sparkle/design/<slug>-*-user-journey.md; a match that
@@ -117,6 +119,9 @@ IF user journey document path provided (.sparkle/design/<slug>-*-user-journey.md
     → Find the "Acceptance Criteria" section
     → Create E2E tests for EVERY criterion marked "MUST"
     → Create tests for "SHOULD" criteria if time permits
+ELSE (the task file names no journey document):
+    → Test the acceptance criteria in the task file's `## Specification` the same way,
+      and go on. This is not an error.
 ```
 
 **FIRST — Load the canonical taxonomy:** Read
@@ -148,11 +153,12 @@ This prefix is not in the canonical taxonomy (taxonomy://AC_PREFIX).
 Run: bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
 ```
 
-If no user journey document exists for a spec task, STOP and report:
+Only when the task file names a user journey document and that file is not on disk, STOP and report:
 ```
-ERROR: No user journey document found for spec task.
+ERROR: No user journey document found for a task that keeps spec.
 Run /sparkle:spec with user journey design before proceeding.
 ```
+A task file that names none is not this case.
 
 ## API Context Loading (MANDATORY for API work)
 
