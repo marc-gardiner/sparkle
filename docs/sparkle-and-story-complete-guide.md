@@ -260,7 +260,6 @@ Run once per project, from inside Claude Code in the project folder.
 ```
  /sparkle:ignite
       │
-      ├─ pre-provision the permission deny list (before any shell command runs)
       ├─ new project, or existing code?
       │     ├─ existing → explorer agents read the tech stack, structure, patterns
       │     └─ new      → minimal Sparkle files
@@ -271,7 +270,7 @@ Run once per project, from inside Claude Code in the project folder.
       ├─ if it finds a Story Complete universe: offer the spec gate (section 14)
       ├─ run your test suite once and offer to list tests that already fail on the
       │  target branch as Known Failures in standards.md
-      └─ offers (opt-in):  C4 map (big brownfield) · Learner Loop · CODEOWNERS
+      └─ offers (opt-in):  C4 map (big brownfield) · Learner Loop
 ```
 
 **What gets created in `.sparkle/`:**
@@ -295,7 +294,7 @@ Run once per project, from inside Claude Code in the project folder.
 
 A folder appears when something is first written into it, so a new project does not show all of these. There is **no registry file to keep in sync.** Git is the registry: the task list is `git ls-tree` on the metadata branch, progress is `git log`, and in-flight work is read from branch tips.
 
-**Re-running `/sparkle:ignite`** refreshes the Sparkle files after Sparkle itself updates. It also handles the permissions setup, the brownfield exploration, and (opt-in) the Learner Loop: a generated software bill of materials, a hand-kept toolchain list, and a first skill map. The Learner Loop setup has no command of its own. It runs inside the default flow when you opt in.
+**Re-running `/sparkle:ignite`** refreshes the Sparkle files after Sparkle itself updates. It also handles the brownfield exploration, and (opt-in) the Learner Loop: a generated software bill of materials, a hand-kept toolchain list, and a first skill map. The Learner Loop setup has no command of its own. It runs inside the default flow when you opt in.
 
 **`/sparkle:ignite` takes no arguments.** The browser-test setup is not part of it: the first time `/sparkle:verify` walks a project, it runs a short interview that fills `.sparkle/e2e-config.md` (base URLs, login strategy, test accounts per role, viewport presets, parallelism cap, screenshot retention), then drafts `.sparkle/ux-patterns.md` from the live app for the UX-conformance check. Hand-writing either file first is equally supported. With nobody to answer (a headless run), verify prints SETUP NEEDED and stops. Both files ride the `chore/sparkle-admin` PR.
 
@@ -536,7 +535,7 @@ Rebuilds `.sparkle/agent-rules-index.md` from `.sparkle/agent-rules/`. It is a t
 
 On demand only, never automatic. Reports green, yellow, or red for each check, with a one-line fix.
 
-It covers the config file, `.gitignore`, CODEOWNERS, the PR command-line tool, orphan branches and worktrees, whether the metadata branch is current, uncommitted Sparkle edits, structure and naming drift, PR labels, files still carrying template text, context weight, glossary staleness, old E2E paths, mutation config, `quality.md` (C17), the generated CI file (C18), and line numbers in docs (C19). `commands/doctor.md` lists every check.
+It covers the config file, `.gitignore`, the PR command-line tool, orphan branches and worktrees, whether the metadata branch is current, uncommitted Sparkle edits, structure and naming drift, PR labels, files still carrying template text, context weight, glossary staleness, old E2E paths, mutation config, `quality.md` (C17), the generated CI file (C18), and line numbers in docs (C19). `commands/doctor.md` lists every check.
 
 `--normalize` fixes structural drift (wrong place, duplicate, misnamed Sparkle files), through the normal PR process. `--dry-run` previews. It never silently rewrites your project.
 

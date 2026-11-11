@@ -49,15 +49,6 @@ Run every check; never stop at the first failure. Collect results, then render t
   ```
   No match → YELLOW, fix: `Add '.sparkle/.local/' to .gitignore`.
 
-### C3: CODEOWNERS for multi-dev projects
-
-- Count contributors:
-  ```bash
-  git shortlog -sn --all | wc -l
-  ```
-- If >1 contributor AND `.github/CODEOWNERS` does not exist (Glob) → YELLOW, fix: `Create .github/CODEOWNERS routing .sparkle/ paths to a review group (offered by /sparkle:ignite)`.
-- Single contributor or CODEOWNERS present → GREEN.
-
 ### C4: PR CLI installed and authenticated
 
 - Only when `.sparkle/sparkle-config.md` declares `pr_target` (Grep). Absent → ℹ INFO skip.
@@ -323,7 +314,6 @@ SPARKLE DOCTOR
 
   C1 sparkle-config validity .......... GREEN
   C2 .gitignore covers .local/ ....... ℹ INFO  (.sparkle/.local/ not present)
-  C3 CODEOWNERS ...................... YELLOW  Create .github/CODEOWNERS routing .sparkle/ paths
   C4 PR CLI authenticated ............ ℹ INFO  (no pr_target configured)
   C5 orphan branches/worktrees ....... GREEN
   C6 metadata branch current ......... ℹ INFO  (no PR CLI)
@@ -348,7 +338,7 @@ Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTO
 
 ## --normalize Mode
 
-Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, (multi-contributor) the **C3** CODEOWNERS starter, and **C15** the pre-rename E2E config/runtime paths. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
+Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, and **C15** the pre-rename E2E config/runtime paths. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
 
 **Pre-conditions** (halt if unmet):
 - Run discovery + the clean-tree gate first (invariant 7). Uncommitted Sparkle edits → HALT.
@@ -371,20 +361,14 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `context/ignite/ignite-flow.md § CODEOWNERS Offer (optional)` offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
-   ```
-   # Sparkle — review all Sparkle changes
-   .sparkle/ <handle>
-   ```
-   This is a tracked file, so it rides the same admin PR as the C8 changes.
-5. Route the **file** writes (C8 renames/moves, CODEOWNERS) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(sparkle): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
-6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
-7. **C15 pre-rename E2E path migration** (only when C15 found drift): `git mv
+4. Route the **file** writes (C8 renames/moves) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(sparkle): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
+5. Print a summary: per-file action taken, labels provisioned, plus any RED manual-merge items the user must resolve.
+6. **C15 pre-rename E2E path migration** (only when C15 found drift): `git mv
    .sparkle/uat-config.md .sparkle/e2e-config.md` when present; rewrite the `## UAT` header in
    `.sparkle/sparkle-config.md` to `## E2E` in place; `git mv .sparkle/uat/ .sparkle/e2e/`
    (carries `artifacts/` and every report/spec file along with the directory — filenames
    inside are left as-is, since only the directory name was ever the drift). These are file
-   writes and ride the same admin PR as step 5.
+   writes and ride the same admin PR as step 4.
 
 **Idempotent**: re-running after a clean normalize finds no drift, all labels present, and writes nothing.
 

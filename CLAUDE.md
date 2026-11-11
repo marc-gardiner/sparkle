@@ -111,7 +111,7 @@ sparkle/
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, spec-dropped (the quality steps of a task that drops spec, and the commit check after them), step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
-│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, sbom-init, quality-topology)
+│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, session-logging, Sparkle refresh, sbom-init, quality-topology)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run), the first-walk setup it runs itself (e2e-init: the E2E config interview; ux-ingest: drafting ux-patterns.md), and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
@@ -123,7 +123,7 @@ sparkle/
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── ci-repair.md             # Repairing a failing pull-request check: Step 7's fix loop on the failing CI log, three attempts per PR (Phase 93)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
-│   ├── pr-conventions.md        # PR titles, bodies, labels, CODEOWNERS
+│   ├── pr-conventions.md        # PR titles, bodies, labels
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
 │   ├── sparkle-manifest.md      # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
@@ -615,7 +615,7 @@ drives the Hello World fixture through `/sparkle:build` → `/sparkle:verify` �
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
 2. Add its row to the `## Commands` table above, and to `README.md`'s, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
-3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`" (`/sparkle:ignite` runs it second, after its deny-list step). The command's own
+3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`". The command's own
    file carries only what is true of that command and not the others: which preflight steps do
    not apply to it and why (when the reason is not preflight's own table), its argument shape and
    usage error, which `phase-gates.md` section or sidecar its phase gate runs, and the work it does

@@ -123,11 +123,10 @@ Once installed, open Claude Code inside your project folder and run:
 This is a one-time setup step per project. It will:
 
 - Work out whether your project is brand new or already has code in it. If it has code, AI helpers read through it first to learn the tech stack, structure and patterns, and list any place where your existing docs disagree with the code
-- Write a deny list into `.claude/settings.local.json` (no `rm -rf`, `sudo`, `curl`, `wget`, `.env` edits, SSH-key edits). It leaves your permission mode alone, and never overwrites what is already in the file
 - Create `.sparkle/` with four files filled from what it found: `product.md`, `standards.md`, `architecture.md` and `technology.md`, plus `sparkle-config.md` (the version stamp and your git settings: which branches are protected, where task PRs go, where worktrees live). Other folders (`tasks/`, `roadmap/`, `design/`, `completed/`, ...) appear when Sparkle first writes into them
 - Add a short block (14 lines, between `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`) to your project's `CLAUDE.md`. It points every Claude Code session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block
 - Suggest which kinds of quality the project should be held to, and offer a GitHub workflow that runs your tests on every Pull Request. It writes each one only if you say yes (see below)
-- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), a "Known Failures" list for tests that already fail on your main branch, a `.github/CODEOWNERS` entry for `.sparkle/`, a C4 map for a large codebase, and a skill map built from your dependencies
+- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), a "Known Failures" list for tests that already fail on your main branch, a C4 map for a large codebase, and a skill map built from your dependencies
 - Commit all of it. On a project with protected branches that means a `chore/sparkle-init` branch and a pull request
 
 **Merge that setup PR before you start your first task.** Until it is merged, other commands cannot see the `.sparkle/` files, because Sparkle reads them from your main branch.
@@ -353,7 +352,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 ### The typical path
 
 ```
-Any request:  /sparkle:build "<request>"  (or /sparkle:spec <idea>, or /sparkle:roadmap feature create)
+Any new idea:  /sparkle:spec "<your idea>"  (or /sparkle:roadmap feature create; /sparkle:build "<request>" for a quick fix you can state in a sentence)
                 → Scout's task list → you approve it
 
 Then, one task at a time (/sparkle:go names the next one):

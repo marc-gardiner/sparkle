@@ -2,7 +2,7 @@
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/ignite.md` when `/sparkle:ignite` is
 invoked with no subcommand. This is the Sparkle-and-git bootstrap: everything from
-the permission pre-provision through the final summary. The `e2e` and `ux`
+the discovery gather through the final summary. The `e2e` and `ux`
 subcommands do not load it — they have their own sub-flows in this directory.
 
 Sections run top-to-bottom as written — nothing here jumps around except where a
@@ -16,24 +16,6 @@ resolves.
 
 ---
 
-## Pre-Provision the Deny List (FIRST — before any bash) ⚡
-
-**Why first**: the deny list is a real boundary, so it is in place before any bash runs. Ignite does not ask about or write `permissions.defaultMode` (`context/ignite/permissions-setup.md` § Configure `.claude/settings.local.json` says why): interactive sessions on a current Claude Code already start in `auto`, so the gather runs without prompts there.
-
-Do this **using the Read and Write tools only — never bash** (so this step itself costs zero permission prompts):
-
-1. **Read** `.claude/settings.local.json` if it exists (it may be absent on a fresh project).
-2. **Deep-merge the deny list** from `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys).
-3. **Write** the merged result back with the Write tool.
-
-The probe script is not copied anywhere. The gather runs it straight from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` (see `§ Discovery`). Do not write it into the project: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
-
-This is the same deny-list write `permissions-setup.md` describes; it is that file's whole job now, since ignite writes no hook.
-
-Not a git repository → still do steps 1–3 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
-
----
-
 ## Discovery (mandatory) — via the consolidated probe
 
 Run the discovery + environment gather as a **single call** to the plugin's probe, in place:
@@ -43,6 +25,8 @@ bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>
 ```
 
 This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
+
+The probe script is not copied anywhere: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
 
 In `auto` mode this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
 
@@ -80,7 +64,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:verify` adds them on its first browser walk (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
-- `.claude/settings.local.json` - The deny list (not committed). No session-logging scripts or hook are written: the plugin's own hook does that work
+- No session-logging scripts or hook are written: the plugin's own hook does that work
 
 **Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
@@ -400,9 +384,9 @@ only, not again in the final summary. With no language found, say nothing.
 
 ### Session Logging Note
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/permissions-setup.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/session-logging.md`
 
-Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise) and holds the deny-list merge rules (already applied in `§ Pre-Provision the Deny List`).
+Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise).
 
 ---
 
@@ -587,28 +571,6 @@ it completes.
 
 ---
 
-### CODEOWNERS Offer (optional)
-
-If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `.sparkle/` paths (Grep), offer:
-
-```
-Sparkle routes every change to its files through PRs. A CODEOWNERS entry
-auto-requests review from your team on every sparkle PR.
-
-Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
-```
-
-- If **Y**: prompt for the reviewer handle or team (e.g., `@your-team/sparkle-reviewers`), then create/append `.github/CODEOWNERS`:
-  ```
-  # Sparkle — review all Sparkle changes
-  .sparkle/ <handle>
-  ```
-  It is a `.github/` write: `§ Commit Init Writes (Branch Routing)`, next, says where it is
-  committed.
-- If **N**: skip — `/sparkle:doctor` will surface a YELLOW reminder on multi-contributor repos.
-
----
-
 ### Commit Init Writes (Branch Routing)
 
 Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:ignite` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>`.
@@ -618,12 +580,12 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 - **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `chore/sparkle-init`.
 - **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, ignite's `.github/` writes included, commit with `chore: initialize sparkle (v2)`, and continue to `§ Final Summary and Next Steps`.
 
-**Ignite's `.github/` writes are project code, not Sparkle metadata.** They are the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`) and `.github/CODEOWNERS` (`§ CODEOWNERS Offer (optional)`). They belong on `pr_target`: the CI workflow runs on pull requests into it, and GitHub asks code owners for review from a pull request's base branch ([docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#codeowners-file-location)). On the protected-branch path they join the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When they differ (a project whose code merges into a different branch than the one holding Sparkle state, `context/branch-routing.md § Sparkle File Taxonomy`), leave them out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <each .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where they would not take effect.` The unprotected path's direct commit takes them all.
+**Ignite's `.github/` write is project code, not Sparkle metadata.** It is the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`). It belongs on `pr_target`: the workflow runs on pull requests into it. On the protected-branch path it joins the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When the two differ (a project whose code merges into a different branch than the one holding Sparkle state, `context/branch-routing.md § Sparkle File Taxonomy`), leave it out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <the .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where it would not take effect.` The unprotected path's direct commit takes it too.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` stays uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -679,27 +641,28 @@ Files created/updated:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
-    - sparkle:* PR labels    - Provisioned (6) [or: skipped — no PR CLI]
+    - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines step 5 ran>) [or: skipped — no PR CLI]
     - Init PR: [URL]         - sparkle:ignite → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
   Session Logging:
     - off; nothing copied into the project. To switch it on: SPARKLE_SESSION_LOGS=1 and
       CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=30000 under "env" in .claude/settings.local.json
-      (context/ignite/permissions-setup.md § Session logging)
-  Permissions:
-    - .claude/settings.local.json - Deny list; not committed
+      (context/ignite/session-logging.md § Session logging: nothing to copy)
 
 Next steps:
   [If a PR was opened] Merge the init PR first: [URL]
 
-  For any change — Scout splits it into session-sized tasks:
+  Start with your idea — shape it into a spec and tasks:
+    /sparkle:spec "<your idea>"
+
+  For a quick fix you can state in a sentence (second option):
     /sparkle:build "<request>"
 
   For a feature to track on the roadmap:
     /sparkle:roadmap feature create [name]
 
-Next likely: /sparkle:build "<request>"
+Next likely: /sparkle:spec "<your idea>"
 ```
 
-(R8 breadcrumb: the final display always ends with `Next likely: /sparkle:roadmap feature create <name>` — or `Next likely: /sparkle:build <description>` when the user indicated their first piece of work is a quick fix.)
+(R8 breadcrumb: the final display always ends with `Next likely: /sparkle:spec "<your idea>"` — or `Next likely: /sparkle:build "<request>"` only when the user said their first piece of work is a quick fix.)
 
