@@ -1,7 +1,7 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 20.0.1 (Claude Code plugin)
-**Updated:** 2026-11-10
+**Covers:** Sparkle 21.0.0 (Claude Code plugin)
+**Updated:** 2026-11-11
 
 This guide explains how Sparkle works, how to set it up, and how to use it with Story Complete, a separate tool that keeps a product spec in a form a machine can check. Part 3 is Sparkle. Part 2 is a short summary of Story Complete: it has its own documentation, which this repo cannot check, so Part 2 says only what Sparkle needs and links to the rest. Where something is planned but not built, the guide says so.
 
@@ -201,7 +201,7 @@ Ask an AI to "just build it" and it forgets earlier decisions, loses track of wh
 
 **Pull requests (PRs).** A PR asks to merge a branch back into main, with a written description. **Sparkle never changes protected branches directly.** Everything goes through a PR, even solo.
 
-**The `.sparkle/` folder.** Not code. The project's shared brain: what the product is, what is being built, what was decided and why.
+**The `.sparkle/` folder.** Not code. The project's shared brain: what the project is and how it is built, what is being built, what was decided and why.
 
 **Slugs.** Instead of ticket numbers, everything has a short readable name from the task title, like `fix-login-button`. The slug is the ID in branch names, file names, and commands.
 
@@ -271,7 +271,8 @@ Run once per project, from inside Claude Code in the project folder.
       ├─ if it finds a Story Complete universe: offer the spec gate (section 14)
       ├─ run your test suite once and offer to list tests that already fail on the
       │  target branch as Known Failures in profile.md
-      └─ offers (opt-in):  C4 map (big brownfield)
+      └─ end: point you at /sparkle:spec "<your idea>"; on a big existing codebase,
+         name /sparkle:c4 as an optional next step, for its own session
 ```
 
 **What gets created in `.sparkle/`:**
@@ -292,7 +293,9 @@ Run once per project, from inside Claude Code in the project folder.
 
 A folder appears when something is first written into it, so a new project does not show all of these. There is **no registry file to keep in sync.** Git is the registry: the task list is `git ls-tree` on the metadata branch, progress is `git log`, and in-flight work is read from branch tips.
 
-**Re-running `/sparkle:ignite`** refreshes the Sparkle files after Sparkle itself updates. It also handles the brownfield exploration.
+**Re-running `/sparkle:ignite`** refreshes the Sparkle files after Sparkle itself updates. It checks the profile with one script run and sends an explorer back only for a source that changed or a question still open.
+
+**Ignite runs on Sonnet at medium effort**, whatever model your session uses, and so do its explorers. It does not run C4 inside itself.
 
 **`/sparkle:ignite` takes no arguments.** The browser-test setup is not part of it: the first time `/sparkle:verify` walks a project, it runs a short interview that fills `.sparkle/e2e-config.md` (base URLs, login strategy, test accounts per role, viewport presets, parallelism cap, screenshot retention), then drafts `.sparkle/ux-patterns.md` from the live app for the UX-conformance check. Hand-writing either file first is equally supported. With nobody to answer (a headless run), verify prints SETUP NEEDED and stops. Both files ride the `chore/sparkle-admin` PR.
 
@@ -372,7 +375,7 @@ If the project opted in to the Story Complete gate, the verifier runs it on this
 /sparkle:spec I want users to reset their password by email   [--offline]
 ```
 
-Free text gets a one-question-at-a-time conversation (if it is unclear whether you want to build something or settle a question, it asks that first, as one multiple-choice question). It loads what Sparkle already knows (product, standards, technology, rules including learned ones, the roadmap, the C4 glossary, earlier tasks) and grounds each question in it. It proposes approaches with trade-offs and walks the design section by section. **Nothing is written until you approve the whole design.** Scout then splits the design into tasks.
+Free text gets a one-question-at-a-time conversation (if it is unclear whether you want to build something or settle a question, it asks that first, as one multiple-choice question). It loads what Sparkle already knows (the project profile, rules including learned ones, the roadmap, the C4 glossary, earlier tasks) and grounds each question in it. It proposes approaches with trade-offs and walks the design section by section. **Nothing is written until you approve the whole design.** Scout then splits the design into tasks.
 
 On approval it writes the feature spec, `.sparkle/design/<feat-slug>-design.md` (purpose, success criteria, approaches, design), and Scout's task graph, with the success criteria, in `.sparkle/roadmap/<feat-slug>.md`. Both are committed together through the rolling `chore/sparkle-admin` PR; no feature branch or feature PR is opened. It ends by naming the next task: `/sparkle:build <slug>` if that task drops spec, `/sparkle:spec <slug>` if it keeps it. The task spec hands the design document to the **Spec Writer Agent**, so what you agreed in the conversation is not argued again when each task is specified.
 
@@ -423,7 +426,7 @@ Output: `.sparkle/research/<work-slug>-<artifact>-options-analysis.md`, and a `-
 /sparkle:spec <task-slug> [--mode <mode>] [--offline]
 ```
 
-Give it a task slug from Scout's graph; given a feature slug, it stops and names that feature's next ready task. The Spec Writer Agent reads your product and codebase and drafts a specification: how the feature is invoked, what success looks like, acceptance criteria, and scope boundaries. **Each field gets a confidence rating (HIGH / MEDIUM / LOW).** Low confidence flags exactly what needs a design decision. You approve, change, or flag it. Then Sparkle writes the implementation plan (its phases).
+Give it a task slug from Scout's graph; given a feature slug, it stops and names that feature's next ready task. The Spec Writer Agent reads the project profile and the codebase and drafts a specification: how the feature is invoked, what success looks like, acceptance criteria, and scope boundaries. **Each field gets a confidence rating (HIGH / MEDIUM / LOW).** Low confidence flags exactly what needs a design decision. You approve, change, or flag it. Then Sparkle writes the implementation plan (its phases).
 
 **One phase is the norm.** Scout sized the task to fit one session, so a task usually has a single phase. When it has more, each phase maps to the specification's acceptance criteria, produces something that can be tested and shown, and the last one delivers the whole entry-to-success flow. Each phase is built and approved before the next starts (section 7).
 
@@ -499,7 +502,7 @@ Needs the capture from `/sparkle:verify` on the branch (written even when the gr
 
 ```
 /sparkle:c4 [--refresh] [--scope <path>] [--levels code,component,container,context]
-            [--no-annotate] [--max-parallel-walkers N] [--exclude <pattern>]
+            [--no-glossary] [--no-backlink] [--max-parallel-walkers N] [--exclude <pattern>]
 ```
 
 Builds [C4-model](https://c4model.com/) architecture docs into `.sparkle/c4/`, bottom-up, for big existing codebases:
@@ -514,7 +517,7 @@ Builds [C4-model](https://c4model.com/) architecture docs into `.sparkle/c4/`, b
              Dockerfile, Serverless, and common PaaS configs)
  CONTEXT     the system boundary, its users, its external systems
    ▼
- ANNOTATE    cross-reference into architecture.md and technology.md
+ BACKLINK    parent and child cross-references between the docs
    ▼
  VERIFY      independent check: coverage, drift, and an IaC re-walk
 ```
@@ -587,7 +590,8 @@ It also fails fast when a path the plugin's own files point at is missing.
  │ 8b  ADVERSARIAL     attacks the tests: mutation + edge cases, plus fault  │
  │     VERIFIER        injection, contract or characterization tests when    │
  │                     the diff calls for them                               │
- │ 9   DOCUMENTATION   updates the Sparkle files the phase touched           │
+ │ 9   DOCUMENTATION   inline comments; the profile's commands, layout,      │
+ │                     testing, stack and personas, if the phase changed them│
  │ 10  RECORD          tick the phase; Trust Ledger block + quality evidence │
  │                     lines; C4 drift check if C4 docs exist                │
  │ 11  COMMIT          atomic commit, guarded by a script; pushed, no PR     │
@@ -781,24 +785,24 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | Agent | Takes in | Hands back | Model (effort) |
 |---|---|---|---|
 | Scout | A request and the code it touches | A proposed split into session-sized tasks (read-only) | Opus (medium) |
-| Spec Writer | Product context and codebase | A drafted specification, each field confidence-rated | Opus (high) |
+| Spec Writer | The project profile and codebase | A drafted specification, each field confidence-rated | Opus (high) |
 | Architecture, User Journey, Algorithm design | A component and its constraints | Two to four options and a justified decision | Opus (high) |
 | UI/UX design | A flow to design | Interface options | Sonnet (medium) |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Set per task by Scout (`scripts/task-model.sh`); Sonnet (medium) if unset |
-| Verifier | The built phase | Test, build, lint (and spec) verdict | Haiku |
+| Verifier | The built phase | Test, build, lint (and spec) verdict | Haiku (medium) |
 | Standards Agent | A phase's diff and its lenses | One result per lens, Blockers first | Sonnet (low) |
 | Adversarial Verifier | A diff and its tests | Mutation score, survivors, proven edge-case (and fault-injection, contract or characterization) tests | Opus (high) |
-| Documentation Agent | The finished phase | Sparkle file updates | Haiku |
-| E2E Walker, Synthesizer | A journey and a live app | Findings, then one deduped report | Sonnet |
-| E2E Spec Writer | A passing run's vetted telemetry | A framework-agnostic test spec | Haiku |
-| UX Walker | A live app URL | A first draft of `ux-patterns.md` | Sonnet |
-| C4 Code, Entity and Glossary aggregators, Annotator, Backlink, Verifier | Source folders or finished docs | Per-folder docs, merged lists, cross-references, drift report | Haiku |
-| C4 Component, Container, Context | Lower-level docs | Layered architecture docs | Sonnet |
-| Research framing, lanes | A research question | Ambiguity map, graded evidence | Sonnet |
+| Documentation Agent | The finished phase | Inline comments, profile updates | Haiku (medium) |
+| E2E Walker, Synthesizer | A journey and a live app | Findings, then one deduped report | Sonnet (high) |
+| E2E Spec Writer | A passing run's vetted telemetry | A framework-agnostic test spec | Haiku (medium) |
+| UX Walker | A live app URL | A first draft of `ux-patterns.md` | Sonnet (high) |
+| C4 Code, Entity and Glossary aggregators, Backlink, Verifier | Source folders or finished docs | Per-folder docs, merged lists, cross-references, drift report | Haiku (medium) |
+| C4 Component, Container, Context | Lower-level docs | Layered architecture docs | Sonnet (high) |
+| Research framing, lanes | A research question | Ambiguity map, graded evidence | Sonnet (medium; the deep-research probe high) |
 | Research synthesis, adversarial, first-principles | The evidence | Verdicts, challenges, assumption audit | Opus (high) |
 | Reflection Agent | A finished task | Retrospective and extractable lessons | Sonnet (medium) |
 
-The commands themselves run on your session's model, except `/sparkle:ignite` and `/sparkle:c4`, which set their own (Sonnet, medium effort). Tier choices for the agents, and their reasons, are in `context/model-selection-strategy.md`.
+The commands themselves run on your session's model, except `/sparkle:ignite` and `/sparkle:c4`, which set their own (Sonnet, medium effort). Every dispatch names the model and effort it runs at, in the first two letters of its description (for example `SM · …`). Tier choices for the agents, and their reasons, are in `context/model-selection-strategy.md`.
 
 **Least privilege.** Each agent gets only the tools its job needs. The Standards Agent, for example, has no Write or Edit tool: it can read and report, not change code. The deterministic gates (commit guard, investigation guard, adversarial guard) use **no model at all**.
 

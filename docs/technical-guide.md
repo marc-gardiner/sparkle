@@ -40,7 +40,7 @@ flowchart LR
     end
 
     subgraph Project["Consumer project"]
-        SparkleDir[".sparkle/ folder<br/>tasks, roadmap, standards, architecture..."]
+        SparkleDir[".sparkle/ folder<br/>tasks, roadmap, profile, agent rules..."]
         Code["Source code"]
     end
 
@@ -202,7 +202,7 @@ flowchart TD
     BO --> W3["Verifier<br/>Haiku — run and report"]
     BO --> W4["Standards Agent<br/>Sonnet — rules + the lenses it is handed"]
     BO --> W6["Adversarial Verifier<br/>Opus — mutation, edge cases and more, evidence not opinion"]
-    BO --> W5["Documentation Agent<br/>Haiku — Sparkle file updates"]
+    BO --> W5["Documentation Agent<br/>Haiku — inline comments, profile updates"]
 
     BO --> Done(["Step 12: the human approves the phase, then runs the next"])
 ```
@@ -229,7 +229,7 @@ specialists:
 | `/sparkle:spec` (`--topic`, `--mode`) | Framing → lane agents (academic, OSS/production, practitioner discourse, official docs, codebase, plus the deep-research probe) → Synthesis → Adversarial / First-Principles (`context/spec/research.md`; the session writes the spec handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial, first-principles) |
 | `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer, in browser mode only; entry-point mode dispatches nothing | Sonnet (walker, synthesizer) / Haiku (spec writer) |
 | `/sparkle:reflect` | Reflection Agent | Sonnet |
-| `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, aggregators, annotator, backlink, verifier) / Sonnet (component, container, context) |
+| `/sparkle:c4` | code → component → container → context → backlink → verifier, plus entity/glossary aggregators | Haiku (code, aggregators, backlink, verifier) / Sonnet (component, container, context) |
 | `/sparkle:verify` (first walk) | UX Walker, to draft `ux-patterns.md` from a live app | Sonnet |
 
 The table names the subagents. `/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their
@@ -287,8 +287,8 @@ not. What the fingerprints show today (checked against each agent's frontmatter)
   `c4-glossary-aggregator-agent` say "mechanical merge, no synthesis" and run at Haiku;
   `research-synthesis-agent` and `e2e-synthesizer-agent` assign verdicts and run at Opus and
   Sonnet. All four have the same four-tool grant.
-- **`c4-annotator-agent` and `c4-backlink-agent` are an identical pair:** same shape, grant,
-  model and command. Both make marker-scoped edits into docs already written.
+- **`c4-backlink-agent` is the one marker-scoped editor.** It is filed `mutate` and edits only
+  between declared markers, inside `.sparkle/c4/` docs already written.
 - **Five research lanes share one grant** (`research-academic-research`,
   `research-deep-research-agent`, `research-docs`, `research-oss-production`,
   `research-practitioner-discourse`). What differs is the corpus each is pointed at.

@@ -12,7 +12,7 @@ This plugin provides a complete development workflow system for Claude Code with
 - **Progressive context loading** to minimize token usage
 - **A plan view** — which tasks are done, in progress (and by whom), ready or blocked, read from git
 - **Continuous learning** — verify writes a short capture of each task, and close turns it (and any reflection) into reusable agent rules
-- **Spec Writer Agent** — generates feature specifications from product context and codebase
+- **Spec Writer Agent** — generates feature specifications from the project profile and codebase
 
 ## Installation
 
@@ -369,7 +369,7 @@ The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself a
 - **Verifier** - Step 7 integration verification (the tests the phase affects + build + lint; the full suite only in the last phase of a task that drops `verify`; plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict, and a `ci:` line from `scripts/ci-parity.sh` naming CI commands it did not run (a report, never a gate); when licence-compliance is on and a dependency file changed, it builds the CycloneDX SBOMs `scripts/licence-scan.sh` reads, one per folder of each ecosystem (`sbom:` line); when output-accuracy-evals or grounding is on and the phase has an LLM surface, an `evals:` line from `scripts/eval-run.sh --tag phase`, the pass ratio of the `phase`-tagged cases of the eval command `profile.md` § Commands declares and of those tagged grounding (also a report); on an API phase, `api-lint:` and `api-break:` lines from `scripts/api-spec-lint.sh` and `scripts/api-breaking.sh` (reports too). Latency is not read here: its cadence is `verify`
 - **Standards Agent** - Step 8a: checks the phase diff against the agent rules `scripts/agent-rules-select.sh --inject` and the lenses `scripts/quality-lenses.sh --inject` paste into its prompt: the security checklists (code, API, LLM), the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope. It reads no lens or rule file itself; commit-guard C7 refuses the commit if a lens was not sent, and C8 if its report contradicts itself (`scripts/standards-report-check.sh`, which Step 8a also runs when it returns)
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant, and adds fault-injection, contract or characterization tests when `scripts/adversarial-techniques.sh` says the diff calls for them; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
-- **Documentation** - Sparkle file updates
+- **Documentation** - Inline comments, and the profile sections a phase changed
 
 ### Design Agents
 Dispatched by `/sparkle:spec`'s options stage (`context/spec/design-options.md`).
@@ -478,8 +478,8 @@ single evidence line it exits 0, "nothing measured yet — verdict not applied".
 runs it on every pull request, from a second checkout of Sparkle pinned at the release tag of the
 version that wrote the file, which needs the project's `SPARKLE_TOKEN` secret (design record § 34).
 Every release is tagged `v<version>` on its merge to main (`.github/workflows/release-tag.yml`). `/sparkle:ignite` proposes `quality.md` from what the
-project is and writes it only on yes: it recommends every dimension that is off by default, has a
-checker, a target and a per-phase reading, and fits the project (it applies to every project, or to a surface ignite found: a UI, an
+project is and writes it only on yes: it recommends, as `advise` unless the human picks `enforce`, every dimension that is off by default, has a
+checker, a target and a per-phase reading, fits the project and can be read now (the rest are listed as "needs X first"; it applies to every project, or to a surface ignite found: a UI, an
 API, a model call, a data store, package dependencies), skipping dimensions a config file it found
 already covers (a coverage config, Dependabot, a linter), then shows the first
 profile with that covered list beside it. licence-compliance is recommended with an empty
@@ -514,6 +514,8 @@ Different models are used for different tasks:
 - **Haiku** - Simple routing, structured tasks
 - **Sonnet** - General coding, review
 - **Opus** - Complex planning, architecture, hard debugging
+
+Every agent states its `effort` as well as its `model` in its frontmatter, and every dispatch description starts with two letters for what it runs at (model O/S/H, effort L/M/H, e.g. `SM · …`; `scripts/agent-registry-guard.sh` A4, `scripts/model-tier-lint.sh` L4–L6). `/sparkle:ignite` and `/sparkle:c4` pin Sonnet at medium effort for their own session through `model:` and `effort:` frontmatter ([Skills, frontmatter reference](https://code.claude.com/docs/en/skills)); ignite's explorers run there too. The tier table and its reasons are in `context/model-selection-strategy.md`.
 
 ### Claude Code Coupling (the vendor seam)
 Three mechanics below are Claude Code's own, not neutral plumbing — see

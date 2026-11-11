@@ -58,7 +58,7 @@ Two kinds of PR will show up. A task's PR carries its code and its task file. Sp
 
 ### The `.sparkle/` folder
 
-When you set Sparkle up in a project, it creates a `.sparkle/` folder. This isn't code — it's the project's shared brain: what the product is, what's being built, what decisions were made and why, what's finished, and what's next. Every command and every AI helper reads this folder before doing anything, and updates it as it works.
+When you set Sparkle up in a project, it creates a `.sparkle/` folder. This isn't code — it's the project's shared brain: what the project is and how it is built, what's being built, what decisions were made and why, what's finished, and what's next. Every command and every AI helper reads this folder before doing anything, and updates it as it works.
 
 ### Scout and its task list
 
@@ -126,7 +126,7 @@ This is a one-time setup step per project. It will:
 - Create `.sparkle/profile.md`, one file holding what it found: the project's purpose, personas, principles, architecture, layout, testing, stack, commands and known failures. Where your own docs already say something, the profile holds a short digest that points at the doc, and notes which version of it was read, so Sparkle can tell later when it has changed. It shows you what it found and what it did not, and for each thing it did not find you choose: point it at a file, tell it now, or say it does not exist. Anything left open becomes one roadmap item, `profile-gaps.md`. It also writes `sparkle-config.md` (the version stamp and your git settings: which branches are protected, where task PRs go, where worktrees live). Other folders (`tasks/`, `roadmap/`, `design/`, `completed/`, ...) appear when Sparkle first writes into them
 - Add a short block (14 lines, between `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`) to your project's `CLAUDE.md`. It points every Claude Code session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block
 - Suggest which kinds of quality the project should be held to, and offer a GitHub workflow that runs your tests on every Pull Request. It writes each one only if you say yes (see below)
-- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), a "Known Failures" list for tests that already fail on your main branch, and a C4 map for a large codebase
+- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), and a "Known Failures" list for tests that already fail on your main branch
 - Commit all of it. On a project with protected branches that means a `chore/sparkle-init` branch and a pull request
 
 **Merge that setup PR before you start your first task.** Until it is merged, other commands cannot see the `.sparkle/` files, because Sparkle reads them from your main branch.
@@ -139,7 +139,9 @@ If your project already has tools of its own (a test-coverage setting, Dependabo
 
 For a large existing codebase, `/sparkle:ignite` ends by suggesting you run `/sparkle:c4` (see [§8](#8-complete-command-reference)), in a session of its own and not inside ignite, to build a detailed map of the system. This makes later planning much more accurate, at the cost of some upfront time.
 
-After the setup PR is merged, you're ready to give Sparkle its first task.
+Ignite runs on Claude's Sonnet model at medium effort, whatever model your session uses, because setup is reading and asking, not deep design.
+
+After the setup PR is merged, you're ready to give Sparkle its first task. Ignite's last message points you at `/sparkle:spec "<your idea>"`, which talks an idea into a plan. For a fix you can say in one sentence, `/sparkle:build "<request>"` is the quicker way, and the walk-through below uses one.
 
 ---
 
@@ -421,7 +423,7 @@ If something feels off — commands behaving strangely, a task stuck, Pull Reque
 /sparkle:doctor
 ```
 
-It checks your project's Git and GitHub setup end-to-end, plus your Sparkle files (including `.sparkle/quality.md` and the GitHub workflow made from it, if you have them), and reports each check as green (fine), yellow (a minor problem, with a one-line fix), red (something that will actively cause problems — fix before continuing), or info (not applicable to your project, or advice only; never a failure). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
+It checks your project's Git and GitHub setup end-to-end, plus your Sparkle files (including `.sparkle/profile.md`, where it flags a profile that breaks its own format as yellow and notes sources that changed since it was written or questions still open as info, and `.sparkle/quality.md` and the GitHub workflow made from it, if you have them), and reports each check as green (fine), yellow (a minor problem, with a one-line fix), red (something that will actively cause problems — fix before continuing), or info (not applicable to your project, or advice only; never a failure). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
 
 If it finds structural drift (files in the wrong place, duplicate/misnamed Sparkle files), you can have it fix that automatically:
 
