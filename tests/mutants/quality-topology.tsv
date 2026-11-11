@@ -25,3 +25,11 @@ loader-required-misread	scripts/lib/taxonomy-sets.sh	[ "$rest" = required ] && Q
 taxonomy-standard-dropped	context/canonical-taxonomy.md	  - **Standard**:	  - **Observable at**:	tests/scripts/taxonomy-lint
 scan-counts-assessed-again	scripts/placeholder-scan.sh	  echo "VERDICT: no unfilled template lines"	  echo "VERDICT: no unfilled template lines"; grep -q "Assessed" "$FILE" && echo "  (1 group(s) explicitly marked Assessed: no)"	tests/scripts/placeholder-scan
 template-keeps-nfr-groups	templates/product-template.md	## Integration Points	## Non-Functional Requirements	tests/scripts/placeholder-scan
+# --propose offers advise and only what can be read now: the rest is "needs X first"
+propose-default-enforce	scripts/quality-topology-check.sh	PMODE=advise HAVE=""	PMODE=enforce HAVE=""	tests/scripts/quality-topology-check
+propose-mode-flag-ignored	scripts/quality-topology-check.sh	"$id" "$PMODE" "$std"	"$id" advise "$std"	tests/scripts/quality-topology-check
+propose-needs-ignored	scripts/quality-topology-check.sh	if [ -n "$need" ] && [[ "$HAVE" != *",$id,"* ]]; then NEEDS	if false; then NEEDS	tests/scripts/quality-topology-check
+propose-have-ignored	scripts/quality-topology-check.sh	[[ "$HAVE" != *",$id,"* ]]; then NEEDS	[[ "$HAVE" != *",$id,X"* ]]; then NEEDS	tests/scripts/quality-topology-check
+propose-allow-list-unchecked	scripts/quality-topology-check.sh	licence_allow_parse "allow-list: $ALLOW" || die "--allow-list: ${LA_ERRS[0]}"	:	tests/scripts/quality-topology-check
+propose-allow-list-unused	scripts/quality-topology-check.sh	[ "$id" != licence-compliance ] || [ -z "$ALLOW" ] || std="allow-list: $ALLOW"	:	tests/scripts/quality-topology-check
+propose-latency-api-command	scripts/quality-topology-check.sh	if [[ " ${SURF[*]} " == *" api "* ]]	if [[ " ${SURF[*]} " == *" apiX "* ]]	tests/scripts/quality-topology-check

@@ -62,7 +62,14 @@ fires "python: import anthropic"                 sdk-import app/chat.py 'import 
 fires "python: from openai import OpenAI"        sdk-import app/chat.py 'from openai import OpenAI'
 fires "python: from google import genai"         sdk-import app/chat.py 'from google import genai'
 fires "python: langchain submodule"              sdk-import app/chain.py 'from langchain_core.messages import HumanMessage'
-fires "python: an MCP server"                    sdk-import app/srv.py 'from mcp.server.fastmcp import FastMCP'
+fires "python: an MCP client (stdio_client)"     sdk-import app/cli.py 'from mcp.client.stdio import stdio_client'
+fires "python: an MCP ClientSession"             sdk-import app/cli.py 'from mcp import ClientSession, StdioServerParameters'
+fires "python: an MCP server file that also imports anthropic" sdk-import app/agent.py $'from mcp.server.fastmcp import FastMCP
+import anthropic'
+fires "js: an MCP client import"                 sdk-import src/cli.ts "import { Client } from '@modelcontextprotocol/sdk/client/index.js';"
+fires "csharp: using ModelContextProtocol.Client" sdk-import src/Cli.cs 'using ModelContextProtocol.Client;'
+fires "java: an MCP client import"               sdk-import src/Cli.java 'import io.modelcontextprotocol.client.McpClient;'
+fires "go: mcp-go client"                        sdk-import cmd/cli.go '	"github.com/mark3labs/mcp-go/client"'
 fires "python: Claude Agent SDK"                 sdk-import app/agent.py 'from claude_agent_sdk import query'
 fires "js: default import of @anthropic-ai/sdk"  sdk-import src/chat.ts "import Anthropic from '@anthropic-ai/sdk';"
 fires "js: require(\"openai\")"                  sdk-import src/chat.js 'const OpenAI = require("openai");'
@@ -73,6 +80,13 @@ fires "java: com.anthropic"                      sdk-import src/Chat.java 'impor
 fires "csharp: using OpenAI"                     sdk-import src/Chat.cs 'using OpenAI.Chat;'
 fires "ruby: require 'anthropic'"                sdk-import lib/chat.rb "require 'anthropic'"
 
+quiet "control: python MCP server (FastMCP) calls no model"  app/srv.py 'from mcp.server.fastmcp import FastMCP'
+quiet "control: python low-level MCP server"            app/srv.py 'from mcp.server import Server'
+quiet "control: python mcp types only"                  app/srv.py 'from mcp import types'
+quiet "control: js MCP server import"                   src/srv.ts "import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';"
+quiet "control: csharp MCP server"                      src/Srv.cs 'using ModelContextProtocol.Server;'
+quiet "control: java MCP server"                        src/Srv.java 'import io.modelcontextprotocol.server.McpServer;'
+quiet "control: go mcp-go server"                       cmd/srv.go '	"github.com/mark3labs/mcp-go/server"'
 quiet "control: python import of an unrelated module"   app/x.py 'import os'
 quiet "control: python module that only starts with the SDK name" app/x.py 'import openai_helpers'
 quiet "control: python module 'anthropical'"            app/x.py 'from anthropical import thing'

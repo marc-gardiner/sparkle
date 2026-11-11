@@ -450,19 +450,22 @@ t "--effective: both per-phase, threshold 0.9, off by default"
   expect_out "output-accuracy-evals	off	default	0.9	scripts/eval-run.sh	off	per-phase"
   expect_out "grounding	off	default	0.9	scripts/lib/eval-grounding.sh	off	per-phase"
 
-t "propose: an LLM surface proposes both, each saying it needs the eval command"
+t "propose: an LLM surface lists both as needing the eval command first; with it, proposes both"
   run_cmd bash "$TOPO" --propose llm
   expect_exit 0
+  expect_no_out "  - id: output-accuracy-evals"
+  expect_no_out "  - id: grounding"
+  n=$(printf '%s\n' "$OUTPUT" | grep -c 'needs the eval command in technology.md § Development Commands § Evals')
+  [ "$n" = 2 ] && _ok || _no "the eval-command note appears $n time(s), not 2" "$OUTPUT"
+  run_cmd bash "$TOPO" --propose llm --have output-accuracy-evals,grounding
   expect_out "  - id: output-accuracy-evals"
   expect_out "  - id: grounding"
-  n=$(printf '%s\n' "$OUTPUT" | grep -c 'only with the eval command in technology.md § Development Commands § Evals')
-  [ "$n" = 2 ] && _ok || _no "the eval-command note appears $n time(s), not 2" "$OUTPUT"
 
 t "propose: control, no LLM surface proposes neither"
   run_cmd bash "$TOPO" --propose api
   expect_no_out "id: output-accuracy-evals"
   expect_no_out "id: grounding"
-  expect_no_out "only with the eval command"
+  expect_no_out "needs the eval command"
 
 # ---------------------------------------------------------------------------
 # The evidence lines (scripts/quality-evidence.sh)

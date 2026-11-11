@@ -47,7 +47,7 @@ propose-no-surface	scripts/quality-topology-check.sh	        [[ ",$applies," == 
 not-checkable-unlisted	scripts/quality-topology-check.sh	      LATER+=("$id")	<EMPTY>	tests/scripts/licence-scan
 propose-needs-a-surface	scripts/quality-topology-check.sh	      [ $# -ge 2 ] && [[ "$2" != -* ]] \	      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] \	tests/scripts/licence-scan
 covered-alone-proposes	scripts/quality-topology-check.sh	    [ "$PROPOSED" = 1 ] || break	<EMPTY>	tests/scripts/licence-scan
-no-fill-in-note	scripts/quality-topology-check.sh	      [[ "${REG_STANDARD[$id]}" != allow-list:* ]] \	      true \	tests/scripts/licence-scan
+no-fill-in-note	scripts/quality-topology-check.sh	licence-compliance) need="an allow-list of the licences the project accepts" ;;	licence-compliance) need="" ;;	tests/scripts/licence-scan
 registry-always	context/quality-registry.yaml	    applies_when: [dependencies]	    applies_when: [always]	tests/scripts/licence-scan
 registry-filled-default	context/quality-registry.yaml	    default_standard: "allow-list:"	    default_standard: "allow-list: MIT"	tests/scripts/licence-scan
 registry-no-checker	context/quality-registry.yaml	    checker: [scripts/licence-scan.sh]	    checker: []	tests/scripts/licence-scan

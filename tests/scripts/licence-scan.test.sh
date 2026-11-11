@@ -911,20 +911,22 @@ t "propose: a dimension read only in CI (accessibility, per-pr) is not yet check
   run_cmd bash "$TOPO" --propose ""
   expect_no_out "accessibility"
 
-t "propose: dependencies recommends licence-compliance with the empty allow-list to fill"
+t "propose: dependencies lists licence-compliance as needing an allow-list; given one, recommends it"
   run_cmd bash "$TOPO" --propose dependencies
   expect_exit 0
+  expect_no_out "id: licence-compliance"
+  expect_out "  #   licence-compliance — needs an allow-list of the licences the project accepts first"
+  run_cmd bash "$TOPO" --propose dependencies --allow-list MIT
   expect_out "  # licence-compliance: recommended, because the dependencies surface was detected
   - id: licence-compliance
-    mode: enforce
-    standard: \"allow-list:\"
-  #   fill in the allow-list"
+    mode: advise
+    standard: \"allow-list: MIT\""
   run_cmd bash "$TOPO" --propose ui
   expect_no_out "id: licence-compliance"
 
-t "propose: a yes without filling the allow-list in is caught; filled, it passes"
-  run_cmd bash "$TOPO" --propose dependencies
-  P="$TEST_TMP/proposed-$RANDOM.md"; printf 'dimensions:\n%s\n' "$OUTPUT" > "$P"
+t "propose: an entry written with a blank allow-list is caught by QT9; filled, it passes"
+  P="$TEST_TMP/proposed-$RANDOM.md"
+  printf 'dimensions:\n  - id: licence-compliance\n    mode: advise\n    standard: "allow-list:"\n' > "$P"
   run_cmd bash "$TOPO" "$P"
   expect_exit 1
   expect_out "QT9 allow-list licence-compliance"

@@ -378,11 +378,14 @@ t "evidence: a tool missing is copied as not covered, never a pass"
 # The registry, the proposal, and the probe
 # ---------------------------------------------------------------------------
 
-t "propose: an API surface recommends interoperability and api-compatibility"
+t "propose: an API surface recommends api-compatibility, and interoperability once it has a ruleset"
   run_cmd bash "$TOPO" --propose api
   expect_exit 0
-  expect_out "  - id: interoperability"
+  expect_no_out "  - id: interoperability"
+  expect_out "  #   interoperability — needs a Spectral ruleset (.spectral.yaml) first"
   expect_out "  - id: api-compatibility"
+  run_cmd bash "$TOPO" --propose api --have interoperability
+  expect_out "  - id: interoperability"
 
 t "propose: control — a UI alone recommends neither"
   run_cmd bash "$TOPO" --propose ui
