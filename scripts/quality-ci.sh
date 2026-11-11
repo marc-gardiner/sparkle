@@ -199,10 +199,11 @@ declare -A CMD
 CMD_SUITE=$(profile_command .sparkle/profile.md "Full Suite")
 CMD_BUILD=$(profile_command .sparkle/profile.md Build)
 CMD_LINT=$(profile_command .sparkle/profile.md Lint; profile_command .sparkle/profile.md "Type Check")
-[ -z "$CMD_SUITE" ] || CMD[test]="$CMD_SUITE"
-[ -z "$CMD_BUILD" ] || CMD[build]="$CMD_BUILD"
-[ -z "$CMD_LINT" ] || CMD[lint]="$CMD_LINT"
-if [ "$CHECK" = 0 ] && [ "${#CMD[@]}" = 0 ]; then
+NCMD=0
+[ -z "$CMD_SUITE" ] || { CMD[test]="$CMD_SUITE"; NCMD=$((NCMD + 1)); }
+[ -z "$CMD_BUILD" ] || { CMD[build]="$CMD_BUILD"; NCMD=$((NCMD + 1)); }
+[ -z "$CMD_LINT" ] || { CMD[lint]="$CMD_LINT"; NCMD=$((NCMD + 1)); }
+if [ "$CHECK" = 0 ] && [ "$NCMD" = 0 ]; then
   die "no Full Suite, Build, Lint or Type Check command in .sparkle/profile.md § Commands: the job runs the project's own checks, and with none it would check nothing"
 fi
 

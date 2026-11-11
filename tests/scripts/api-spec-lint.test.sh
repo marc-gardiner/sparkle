@@ -417,6 +417,7 @@ mk_ci() {
   printf -- '---\nmetadata_branch: sparkle-meta\n---\n' > "$R/.sparkle/sparkle-config.md"
   git -C "$R" add -A && git -C "$R" commit -qm cfg
 }
+# shellcheck disable=SC2120  # no case passes an argument now; "$@" stays for one that needs a flag
 run_ci() { [ -f "$R/.sparkle/profile.md" ] || write_commands_profile "$R" "npm test"; OUTPUT=$(cd "$R" && bash "$CI" --quality "$Q" --out wf "$@" 2>&1); STATUS=$?; WF=$(cat "$R/wf/sparkle-quality-per-pr.yml" 2>/dev/null); }
 wf_has() { case "$WF" in *"$1"*) _ok ;; *) _no "the workflow has: $1" "$WF" ;; esac; }
 wf_lacks() { case "$WF" in *"$1"*) _no "the workflow lacks: $1" "$WF" ;; *) _ok ;; esac; }
