@@ -75,9 +75,7 @@ Every agent—whether planning, coding, testing, or reviewing—reads from and w
 ```
 .sparkle/
 ├── tasks/<slug>.md    # What we're building and why (one file per task)
-├── standards.md       # How we build and how we test
-├── architecture.md    # How the system is shaped
-├── technology.md      # What we build it with
+├── profile.md         # What the project is and how it is built, tested and run
 ├── design/            # Design decisions with full reasoning
 └── ...
 ```
@@ -428,7 +426,7 @@ The front door for shaping work. What you give it decides what it does:
 
 `--offline` skips the fetch at the start with a `cached refs only` warning.
 
-The feature spec loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/close-outs) to ground its questions and the final design.
+The feature spec loads saved knowledge up front (`profile.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/close-outs) to ground its questions and the final design.
 
 On approval — and only on approval — it writes two things through the rolling `chore/sparkle-admin` PR:
 - `.sparkle/design/<feat-slug>-design.md` — the agreed design, which the task spec later hands the **Spec Writer Agent** as its approved-design block, so each task's spec does not re-argue it
@@ -457,7 +455,7 @@ Then it writes the task file, spawns the **Spec Writer Agent** to draft the spec
 - `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option: a short summary of the analysis for the task spec, written by the command itself; `/sparkle:spec <work-slug>` hands it to the Spec Writer
 
 #### `/sparkle:ignite`
-Sets up Sparkle for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
+Sets up Sparkle for a new or existing project. For existing codebases it lists the project's own docs with a script, then sends two explorers: one reads the code (commands, layout, testing, stack), one digests the docs (purpose, principles, architecture). It shows what it found and what it did not, and asks you per gap: point it at a file, tell it, or say it does not exist. Open gaps become one roadmap item (`profile-gaps.md`).
 
 It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk. Its offers (the quality topology and CI workflow, the Story Complete gate, C4 docs on a large brownfield codebase) are each acted on only if you say yes.
 
@@ -467,11 +465,8 @@ It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's j
 ├── tasks/             # Per-task files (plan + live execution state; slug IS the ID)
 ├── roadmap/           # Per-feature roadmap files + versions/
 ├── sparkle-config.md  # Machine-config only: version stamp + v2 git keys
-├── product.md         # Product & project context (foundation, objectives, personas)
+├── profile.md         # The project profile: purpose, personas, principles, architecture, layout, testing, stack, commands, known failures, and where each answer came from
 ├── quality.md         # Optional: the quality dimensions you hold the project to
-├── standards.md       # Guiding principles, code organization, testing, test execution
-├── architecture.md    # Component structure, system architecture, patterns, C4
-├── technology.md      # Tech stack, external services, API, dev commands
 └── .local/            # Gitignored advisory cache
 ```
 
@@ -513,7 +508,7 @@ Each dimension's evidence is written by its cadence: per-phase, per-pr and per-p
 Human review required between phases for multi-phase tasks.
 
 #### `/sparkle:verify`
-The one verify job, and a required stage of every task. It takes a task slug or a journey id; the browser options are `--sections csv`, `--skip-ux-check`, `--max-tabs N` and `--persona-override role=email,...`. Lint, type, build and the tests a phase affects run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Verify owns the **full test suite**, run once before it starts the app. A project with no user-journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`) and the task's user-visible acceptance criteria checked against what comes back; the same report is written either way. A run that does not FAIL ends by writing a short capture of how the task went (`.sparkle/reflection/<slug>-capture.md`), which `/sparkle:close` needs. For a web app it drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, writes a framework-agnostic E2E test specification; no Sparkle command turns it into tests yet.
+The one verify job, and a required stage of every task. It takes a task slug or a journey id; the browser options are `--sections csv`, `--skip-ux-check`, `--max-tabs N` and `--persona-override role=email,...`. Lint, type, build and the tests a phase affects run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Verify owns the **full test suite**, run once before it starts the app. A project with no user-journey document gets its real entry point run instead (the command or request recorded under `### Run` in `profile.md`) and the task's user-visible acceptance criteria checked against what comes back; the same report is written either way. A run that does not FAIL ends by writing a short capture of how the task went (`.sparkle/reflection/<slug>-capture.md`), which `/sparkle:close` needs. For a web app it drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, writes a framework-agnostic E2E test specification; no Sparkle command turns it into tests yet.
 
 **Subagents:**
 - **E2E Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
@@ -539,7 +534,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - **c4-code** (Haiku) — per-directory function/class extraction with file:line refs (parallel batches of 5)
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units (Dockerfile / k8s / terraform / serverless), captures tech stacks and links to canonical API specs
-- **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `product.md`)
+- **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `profile.md`)
 - **c4-entity-aggregator**, **c4-glossary-aggregator** (Haiku) — merge the domain entities and terms the code-level docs extracted into `c4-entities.md` and `c4-glossary.md`
 - **c4-backlink** (Haiku) — writes the parent/child cross-references between the docs
 - **c4-annotator** (Haiku) — idempotently inserts `## C4 Architecture` and `## C4 References` into `architecture.md` and `technology.md` between AUTO-MANAGED markers
@@ -553,7 +548,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 
 **Infrastructure-as-Code aware (Container level)**: the c4-container agent walks Terraform/OpenTofu, AWS CDK, Pulumi, Azure Bicep, AWS SAM, CloudFormation, raw K8s manifests, Helm charts, Kustomize overlays, docker-compose, Dockerfile, Serverless Framework, Vercel/Netlify/Fly/Render/Railway/Heroku/GAE/Amplify, plus CI workflows (for image-source cross-reference). Each compute/stateful/messaging IaC resource becomes exactly one C4 container — including managed databases, caches, and queues with no source code in the repo. Master index gains an IaC Resource column; per-container detail captures the full IaC declaration chain (Primary + Dockerfile + Helm + CI). Adapter rules live in `context/c4-iac-adapters.md` and are loaded by both the c4-container agent and the c4-verifier (the verifier does an independent IaC re-walk to cross-check).
 
-**Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (product.md's Integration Points section, architecture.md's Integration Patterns section, technology.md's External Services section as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
+**Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (the profile's External systems and Architecture sections as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
 
 **Hand-authored content preservation**: each generated C4 doc reserves USER-MANAGED marker blocks (e.g., `<!-- USER-MANAGED-START: additional-external-integrations -->`) where hand-curated entries are preserved verbatim across regenerations. For content outside marker blocks, an approval gate detects when regeneration would remove or materially alter existing entries (per the Material-Change Taxonomy: name, type, class, integration type, direction, critical-path are material; description and source attribution are minor). Agents write proposed content to `<file>.proposed.md` + a structured diff to `<file>.pending-approval.md` and return `APPROVAL_REQUIRED`; the orchestrator prompts the user with options (accept all / reject all / inspect / per-file / defer). `--accept-all` overwrites without asking; `--reject-all` never overwrites and leaves the `.proposed.md` and `.pending-approval.md` files for you to reconcile (both skip the prompt, for CI).
 
@@ -708,11 +703,8 @@ your-project/
 │   ├── roadmap/            # Per-feature files
 │   │   └── versions/       # Per-version files
 │   ├── sparkle-config.md   # Machine-config only: version stamp + v2 git keys
-│   ├── product.md          # Product & project context (foundation, personas)
+│   ├── profile.md          # The project profile: what it is and how it is built, tested and run
 │   ├── quality.md          # Optional: the quality dimensions you hold the project to
-│   ├── standards.md        # Principles, code organization, testing, test execution
-│   ├── architecture.md     # Component structure, architecture, patterns, C4
-│   ├── technology.md       # Tech stack, external services, API, dev commands
 │   ├── agent-rules/        # User-supplied + auto-learned rules
 │   │   └── _learned/       # Auto-generated rules from captures and reflections (frontmatter carries effectiveness metadata)
 │   ├── design/             # Design decision documents (/sparkle:spec)

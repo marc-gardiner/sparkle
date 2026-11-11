@@ -318,7 +318,7 @@ against. Canonical source: [`context/branch-routing.md`](../context/branch-routi
 ```mermaid
 flowchart LR
     subgraph Buckets["Every .sparkle/ path is exactly one of these"]
-        CS["Core State — global, cross-task<br/>sparkle-config.md, product.md, standards.md, architecture.md,<br/>technology.md, roadmap/ (Scout's graphs), agent-rules/, completed/,<br/>c4/, ux-patterns.md, e2e-config.md"]
+        CS["Core State — global, cross-task<br/>sparkle-config.md, profile.md,<br/>roadmap/ (Scout's graphs), agent-rules/, completed/,<br/>c4/, ux-patterns.md, e2e-config.md"]
         WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/"]
     end
 
@@ -480,12 +480,12 @@ A dimension is read when its **cadence** says so, not always in build. Build rea
 per-pr and per-push ones. `latency` has the cadence `verify`: build writes its evidence line
 `pending`, and `/sparkle:verify` measures it and fills it in with
 `quality-evidence.sh --verify` (the backend's Apdex score from `scripts/latency-apdex.sh --verify`,
-which runs the command `technology.md` § Latency declares; a UI's Core Web Vitals from
+which runs the command `profile.md` § Commands › Latency declares; a UI's Core Web Vitals from
 `scripts/web-vitals.sh`, fed by the lines the browser walk keeps). A line still `pending` when
 the task closes reads "not covered". A dimension that runs nightly, weekly or at release reads
 `skipped — runs <cadence>, not per phase` in build; its reading lives on the `sparkle-readings`
 branch. When `output-accuracy-evals` or `grounding` is on and the phase has an LLM surface, the
-verifier runs `scripts/eval-run.sh --tag phase` (7.4e): the command `technology.md` § Evals
+verifier runs `scripts/eval-run.sh --tag phase` (7.4e): the command `profile.md` § Commands › Evals
 declares prints one `pass|fail <case-id>` line per case, and only the cases tagged `phase` count
 each phase (no tagged case means the full set runs). Step 10 reads the pass ratio, and the ratio
 of the cases tagged `grounding`, from that run's record. A nightly job in the generated workflow

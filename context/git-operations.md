@@ -614,7 +614,7 @@ git worktree remove --force path
 
 ### INIT Phase
 - Detect git environment
-- Record in `product.md`
+- Record the keys in `sparkle-config.md` (`## Git & Branching (v2)`)
 
 ### BUILD Phase
 - Check working tree clean

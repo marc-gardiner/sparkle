@@ -1,96 +1,68 @@
 # Sparkle Refresh (Existing Repos)
 
-**Purpose**: When Sparkle is already set up, launch parallel explorer subagents to review the current codebase and update key Sparkle files.
+**Purpose**: When Sparkle is already set up, check `.sparkle/profile.md` against the project as it is now. A profile that is current costs one script run and no agents.
 
-**When to run**: Sparkle is set up AND any of these conditions:
-- Last refresh was more than 7 days ago (check `## Last Refreshed` in files)
-- User explicitly requests refresh
-- Significant changes detected (many new files, new dependencies)
+**When to run**: `.sparkle/profile.md` exists on the metadata branch and ignite is run again. (A project that has `.sparkle/` but no `profile.md` has nothing to refresh: it runs the brownfield or greenfield flow, which writes one.)
 
-#### Launch Refresh Agents in Parallel
+#### Step 1: Check, with scripts only
 
-Use the Task tool with the `Explore` agent type for each agent. Each names its own `model` and `effort`, so none inherits the session's model.
+The probe has already run (Discovery); use its output. Then run the check from the project root:
 
-**Agent R1: Tech Stack Refresh**
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore tech stack refresh"`
-```
-Prompt: "Review and update the technology stack information. Compare current codebase against
-.sparkle/technology.md and identify:
-1. New dependencies or frameworks added
-2. Removed or deprecated technologies
-3. Version changes
-4. New development commands or scripts
-5. Infrastructure changes
-
-Read the existing technology.md first, then scan the codebase.
-Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh
 ```
 
-**Agent R2: Standards + Architecture Refresh**
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore standards and architecture refresh"`
-```
-Prompt: "Review and update conventions and architecture patterns. Compare the current
-codebase against .sparkle/standards.md and .sparkle/architecture.md and identify:
-1. New architectural patterns introduced
-2. New components or services added
-3. Changed component relationships
-4. New integration patterns
-5. Directory structure changes
-6. Guiding Principles updates:
-   - Are existing Guiding Principles still accurate?
-   - Should new Guiding Principles be added based on patterns that have emerged?
-   - Do any code patterns suggest a principle has been violated or evolved?
-   If the Guiding Principles section does not exist, identify foundational constraints
-   from the codebase and add the section.
-7. Testing Patterns updates:
-   - Has the test framework, location, or naming convention changed?
-   - Are new test grouping patterns emerging (e.g., shift from per-function to per-behavior)?
-   - Has the test-to-source ratio changed significantly?
-   - Are there new test utilities, fixtures, or factories?
-   If the Testing Patterns section does not exist, analyze existing tests and add the section
-   (covering: location, file mapping, naming, grouping, framework, scope emphasis, and
-   what is deliberately not tested).
+It prints `FAIL P<n> ...` lines, then `STALE <question> <path>` lines, then a last line. A `STALE` line
+means a doc or file the answer was read from has changed since (`## Sources` holds each one's git
+blob id). Also read `## Sources` for three kinds of row:
 
-Read the existing standards.md and architecture.md first, then analyze the codebase.
-Output two labelled blocks — one per file. Output ONLY the changes/additions needed,
-or 'NO CHANGES' if current."
-```
+- **Stale**: a `STALE` line names the question.
+- **Open gaps**: rows in state `gap`.
+- **Greenfield rows**: state `none` with Checked `greenfield`. The project had no code then. If the
+  probe's `MATURITY ===` section now classes it as brownfield
+  (`context/ignite/brownfield-exploration.md § Classification Criteria`), they are open again.
 
-**Agent R3: Product Brief Refresh**
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore product brief refresh"`
-```
-Prompt: "Review and update the product brief. Compare current codebase against
-.sparkle/product.md and identify:
-1. New features or functionality added
-2. Changes to user personas or roles
-3. New market indicators or domain concepts
-4. New user flows or capabilities
+`FAIL` lines: show them and fix them with the human before anything else; a refresh does not build on
+a profile that does not pass.
 
-Quality targets (performance, security, availability, accessibility and the like) are not
-product.md's: they live in .sparkle/quality.md. Report any you find, and any surface the
-project gained (a UI, an API, a model call, a data store), in a separate QUALITY block, one
-line each with the file that shows it.
+Nothing stale, no open gaps, no greenfield rows → say `profile current`, run nothing else, and go on to
+Step 4.
 
-Read the existing product.md first, then analyze the codebase.
-Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
-```
+#### Step 2: Re-dispatch only what needs it
 
-#### Apply Refresh Updates
+Use the explorers and prompts of `context/ignite/brownfield-exploration.md § Step 2: Two explorers, in parallel`.
+Each keeps its own `model: "sonnet"` and `effort: "medium"`, so none inherits the session's model.
 
-After all refresh agents complete:
+| What is stale or open | Dispatch |
+|---|---|
+| a `derived` question (purpose, principles, architecture, or a derived external-systems) | **E2** for those questions only, with the DOCS lines of their sources. Description: `SM · Explore doc digests refresh` |
+| `commands`, `layout`, `testing`, `stack` or a value `external-systems` (a `value` row) | **E1**, asked for the blocks of the stale questions only. Description: `SM · Explore code facts refresh` |
+| an open `gap` or a greenfield row | the three-way question of `context/ignite/brownfield-exploration.md § Step 3: Show the init report, then ask about the gaps`, then E2 or E1 as the answer needs |
 
-1. **For each file with changes**:
-   - Apply the identified updates. Agent R3's QUALITY block is not applied to product.md:
-     hold it for `context/ignite/quality-topology.md`, which runs later in the flow.
-   - Add/update `## Last Refreshed: [date]` at the bottom of the file
+Dispatch the two in parallel when both are needed. Never touch an `owner` row or a `none` row that is
+not a greenfield row: the human decided those. A `dismissed:` line under a bullet in
+`.sparkle/roadmap/profile-gaps.md` turns that question into a `none` row, and the bullet goes.
 
-2. **Log refresh summary**:
+A `value` row's section is regenerated from E1's new block; it may have been edited by hand, so show
+the human the difference and keep their edit where it is not wrong. A `derived` section is replaced
+whole, because it is never edited by hand.
+
+#### Step 3: Apply
+
+1. Rewrite each changed section and its `## Sources` row (new blob ids, today's date).
+2. Update `.sparkle/roadmap/profile-gaps.md` to match the rows (a closed question loses its bullet;
+   no bullets left → `git rm` the file).
+3. Run `scripts/profile-check.sh` again; it must pass.
+4. Report what changed:
    ```
    SPARKLE REFRESH COMPLETE
-   - technology.md: [Updated/No changes]
-   - standards.md: [Updated/No changes]
-   - architecture.md: [Updated/No changes]
-   - product.md: [Updated/No changes]
+   - profile.md: <questions refreshed> / current
+   - gaps: <N open> / none
    ```
+   E1's SURFACES block and E2's QUALITY block, when either ran, are held for
+   `context/ignite/quality-topology.md`, which runs later in the flow. When neither ran, the
+   quality step works from what the profile and the probe say.
 
-3. **Proceed to** `context/ignite/ignite-flow.md § Git Environment Detection`.
+#### Step 4: Go on
+
+Proceed to `context/ignite/ignite-flow.md § Git Environment Detection`.
