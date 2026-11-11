@@ -12,7 +12,7 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
-PERMS="$REPO_ROOT/context/ignite/permissions-setup.md"
+LOGGING="$REPO_ROOT/context/ignite/session-logging.md"
 MANIFEST="$REPO_ROOT/context/sparkle-manifest.md"
 DOCTOR="$REPO_ROOT/commands/doctor.md"
 HOOKS="$REPO_ROOT/hooks/hooks.json"
@@ -40,16 +40,16 @@ t "ignite-flow.md's folder step makes only .sparkle/.local"
   expect_no_out '.sparkle/tasks'
   expect_no_out '.sparkle/agent-rules'
 
-t "permissions-setup.md copies no script and writes no SessionEnd hook"
-  OUTPUT=$(tr -d '\r' < "$PERMS")
+t "session-logging.md copies no script and writes no SessionEnd hook"
+  OUTPUT=$(tr -d '\r' < "$LOGGING")
   expect_no_out 'bash .agent-logs/claude_hook_session_end.sh'
   expect_no_out '"SessionEnd": ['
   expect_no_out 'mkdir -p .agent-logs'
   expect_no_out 'SCHEMA_VERSION'
   expect_out 'SPARKLE_SESSION_LOGS=1'
 
-t "permissions-setup.md records the SessionEnd budget with its source"
-  OUTPUT=$(tr -d '\r' < "$PERMS")
+t "session-logging.md records the SessionEnd budget with its source"
+  OUTPUT=$(tr -d '\r' < "$LOGGING")
   expect_out '1.5 second'
   expect_out "Timeouts set on plugin-provided hooks don't raise the budget."
   expect_out 'https://code.claude.com/docs/en/hooks#sessionend'
@@ -75,3 +75,30 @@ t "no shipped file tells an agent to create a .gitkeep"
   OUTPUT=$(grep -rn 'gitkeep' "$REPO_ROOT/commands" "$REPO_ROOT/context" "$REPO_ROOT/agents" "$REPO_ROOT/templates" "$REPO_ROOT/scripts" \
     | grep -v 'no `.gitkeep`\|creates no `.gitkeep`\|add no `.gitkeep`\|Sparkle creates no' | sed "s|^$REPO_ROOT/||")
   if [ -z "$OUTPUT" ]; then _ok; else _no "a .gitkeep is still asked for" "$OUTPUT"; fi
+
+# --- ignite feedback batch 2: no deny-list step, no CODEOWNERS setup, spec first -------------
+
+t "ignite writes no deny list and sets up no CODEOWNERS"
+  OUTPUT=$(tr -d '\r' < "$FLOW")
+  expect_no_out 'Deny List'
+  expect_no_out 'Deny list'
+  expect_no_out 'CODEOWNERS'
+  OUTPUT=$(tr -d '\r' < "$DOCTOR")
+  expect_no_out 'CODEOWNERS'
+  OUTPUT=$(tr -d '\r' < "$REPO_ROOT/templates/sparkle-probe.sh")
+  expect_no_out 'codeowners_present'
+
+t "ignite's summary does not hard-code the label count"
+  OUTPUT=$(tr -d '\r' < "$FLOW")
+  expect_no_out 'Provisioned (6)'
+
+t "ignite and go lead a new user to /sparkle:spec, with build as the second option"
+  OUTPUT=$(tr -d '\r' < "$FLOW")
+  expect_out 'the final display always ends with `Next likely: /sparkle:spec "<your idea>"`'
+  OUTPUT=$(printf '%s
+' "$OUTPUT" | grep -x 'Next likely: .*')
+  expect_out 'Next likely: /sparkle:spec "<your idea>"'
+  expect_no_out '/sparkle:build'
+  OUTPUT=$(tr -d '' < "$FLOW")
+  OUTPUT=$(tr -d '\r' < "$REPO_ROOT/commands/go.md")
+  expect_out 'with nothing ready either → `/sparkle:spec "<your idea>"`'

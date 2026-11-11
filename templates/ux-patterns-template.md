@@ -10,25 +10,24 @@
 
     | Topic                                          | Canonical source       |
     |------------------------------------------------|------------------------|
-    | Tech stack, component library version          | technology.md        |
-    | E2E framework                                  | standards.md         |
-    | Design tokens (color, spacing, typography)     | technology.md OR      |
-    |                                                | tokens.json /          |
-    |                                                | tailwind.config.*      |
-    | Architecture patterns, error conventions       | architecture.md   |
-    | Testing patterns, what's deliberately untested | standards.md      |
-    | Persona definitions, user roles                | product.md        |
+    | Tech stack, component library version          | .sparkle/profile.md (Stack) |
+    | E2E framework                                  | .sparkle/profile.md (Testing) |
+    | Design tokens (color, spacing, typography)     | the project's own token file: |
+    |                                                | tailwind.config.* / tokens.json |
+    | Architecture patterns, error conventions       | .sparkle/profile.md (Architecture) |
+    | Testing patterns, what's deliberately untested | .sparkle/profile.md (Testing) |
+    | Persona definitions, user roles                | .sparkle/profile.md (Personas) |
 
-  REFERENCE syntax — write `see technology.md → Design Tokens`, NOT inline copies.
+  REFERENCE syntax — write `see tailwind.config.ts → theme.spacing`, NOT inline copies.
   The /sparkle:verify synthesizer follows references when checking conformance; a
   missing reference target itself becomes a finding.
 
-  Why: duplicate facts drift. When ux-patterns.md, standards.md, and
-  technology.md disagree on the spacing scale, E2E findings become noise and
+  Why: duplicate facts drift. When ux-patterns.md and the project's token file
+  disagree on the spacing scale, E2E findings become noise and
   trust in the file collapses. Reference once; layer behavior on top.
 
-  ALLOWED: "Form field heights: 40px (≡ --space-10 from technology.md → Design
-  Tokens). Not 36px or 44px." — references the canonical source AND adds a
+  ALLOWED: "Form field heights: 40px (≡ --space-10 from tailwind.config.ts →
+  theme.spacing). Not 36px or 44px." — references the canonical source AND adds a
   UX-specific behavioral rule.
 
   FORBIDDEN: copy-pasting the spacing scale into this file.
@@ -45,7 +44,7 @@
 ### Rule: Confirmation dialogs use `AlertDialog` for destructive actions
 - When: deleting, archiving, or anything destructive/irreversible
 - Not: plain `Dialog` (no `role="alertdialog"`)
-- Reference: [add example screenshot path or `see technology.md → Component Library`]
+- Reference: [add example screenshot path or `see .sparkle/profile.md → Stack`]
 
 ### Rule: Modals close on ESC and outside-click
 - Exception: in-progress async operation (loading spinner visible)
@@ -71,7 +70,7 @@
 ### Layout
 - Single column on mobile; up to 2-column on desktop
 - Required indicator: `*` after label, color not-red-alone
-- Field heights: [reference design tokens — e.g., `see technology.md → Design Tokens`]
+- Field heights: [reference design tokens — e.g., `see tailwind.config.ts → theme.spacing`]
 
 ### Validation
 - Inline, below field
@@ -101,7 +100,7 @@
 
 ## Mobile Adaptation
 
-### Breakpoint: [reference token — e.g., `see technology.md → Breakpoints`]
+### Breakpoint: [reference token — e.g., `see tailwind.config.ts → theme.screens`]
 ### Rule: Tables → card list on mobile
 ### Rule: Multi-column forms → single column
 ### Rule: Right-side inspectors → bottom drawers
@@ -110,9 +109,9 @@
 
 > Tokens (color, spacing, typography) are NOT defined here. Reference the canonical source.
 >
-> - Color: `see technology.md → Design Tokens` (or `tailwind.config.ts`)
-> - Spacing: `see technology.md → Design Tokens`
-> - Typography: `see technology.md → Design Tokens`
+> - Color: `see tailwind.config.ts → theme.colors` (or `tokens.json`)
+> - Spacing: `see tailwind.config.ts → theme.spacing`
+> - Typography: `see tailwind.config.ts → theme.fontSize`
 
 ---
 

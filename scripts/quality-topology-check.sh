@@ -31,7 +31,7 @@
 #       human says yes before anything is written. A proposed standard that is still a blank
 #       to fill (licence-compliance's empty allow-list) fails QT9 until the human fills it.
 #       output-accuracy-evals and grounding (an `llm` surface) each carry a comment that they
-#       need the eval command technology.md § Evals declares (docs/quality-programme-design.md
+#       need the eval command profile.md § Commands § Evals declares (docs/quality-programme-design.md
 #       § 64): ignite leaves them out without one. latency (a `ui` or `api` surface) carries one
 #       that an API phase needs the latency command and a UI phase the browser walk (§ 69).
 #   quality-topology-check.sh [--propose <surface>[,...]] --covered <probe-output-file | id=path[,id=path...]>
@@ -114,6 +114,7 @@ TAXONOMY="$ROOT/context/canonical-taxonomy.md"
 PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
 
 FILE="" NAMED=0 PROPOSE="" PROPOSING=0 PROPOSED=0 EFFECTIVE=0 CIROWS=0 COVERED="" COVERING=0 STD_ID=""
+PMODE=advise HAVE="" ALLOW=""
 COVERED_USAGE="--covered takes the probe's output file or <id>=<path>[,<id>=<path>...]"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -126,6 +127,15 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] && [[ "$2" != -* ]] \
         || die "--propose takes a comma-separated list of surfaces, e.g. --propose ui,api, or \"\" for none"
       PROPOSE="$2"; PROPOSING=1; PROPOSED=1; shift 2 ;;
+    --mode)
+      [ $# -ge 2 ] && { [ "$2" = enforce ] || [ "$2" = advise ]; } || die "--mode takes enforce or advise"
+      PMODE="$2"; shift 2 ;;
+    --have)
+      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || die "--have takes a comma-separated list of dimension ids"
+      HAVE=",${2// /},"; shift 2 ;;
+    --allow-list)
+      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || die "--allow-list takes the accepted SPDX licence ids, e.g. \"MIT, Apache-2.0\""
+      ALLOW="$2"; shift 2 ;;
     --standard)
       [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || die "--standard takes a dimension id"
       STD_ID="$2"; shift 2 ;;
@@ -134,6 +144,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$PROPOSING" = 0 ] || [ -z "$FILE" ] || die "--propose and --covered read no quality.md (got '$FILE')"
+[ "$PROPOSED" = 1 ] || { [ "$PMODE" = advise ] && [ -z "$HAVE" ] && [ -z "$ALLOW" ]; } \
+  || die "--mode, --have and --allow-list belong to --propose"
 [ "$PROPOSING" = 0 ] || [ "$EFFECTIVE" = 0 ] || die "--propose (or --covered) and --effective (or --ci-rows) are two different questions; ask one"
 [ -z "$STD_ID" ] || { [ "$PROPOSING" = 0 ] && [ "$EFFECTIVE" = 0 ]; } \
   || die "--standard is a question of its own; ask it without --propose, --covered or --effective"
@@ -216,6 +228,12 @@ if [ "$PROPOSING" = 1 ]; then
   fi
   [ "${#SURF[@]}" -eq 0 ] || printf '  # Proposed for the detected surfaces: %s\n' "${SURF[*]}"
   LATER=()
+  NEEDS=()
+  # licence-compliance's allow-list is a fact the human gives: a good one counts as having it.
+  if [ -n "$ALLOW" ]; then
+    licence_allow_parse "allow-list: $ALLOW" || die "--allow-list: ${LA_ERRS[0]}"
+    HAVE="${HAVE:-,}licence-compliance,"
+  fi
   # Recommended: off by default, a checker, and it fits (§ 31). A dimension on by default
   # (enforce or advise) is never proposed: every project already gets it. With no --propose
   # (--covered alone) nothing is recommended, only the covered list below is printed.
@@ -241,22 +259,33 @@ if [ "$PROPOSING" = 1 ]; then
     # latency reads both of its surfaces at /sparkle:verify: an API's Apdex (§ 35) and a UI's Core
     # Web Vitals from the browser walk (§ 69), so it is proposed for either, like the rest.
     if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then
-      printf '  # %s: recommended, because %s\n' "$id" "$fits"
-      printf '  - id: %s\n    mode: enforce\n    standard: "%s"\n' "$id" "${REG_STANDARD[$id]}"
-      # A standard that is still a blank to fill: QT9 refuses it until the human does.
-      [[ "${REG_STANDARD[$id]}" != allow-list:* ]] \
-        || printf '  #   fill in the allow-list (the SPDX licence ids this project accepts) before saying yes; the check refuses an empty one\n'
-      # The eval readings need the project's own command, which this script cannot see (§ 64):
-      # the second half of § 31's rule is ignite's, as latency's command is.
-      case "$id" in output-accuracy-evals|grounding)
-        printf '  #   only with the eval command in technology.md § Development Commands § Evals; leave it out without one, or every LLM phase reads not covered\n' ;;
-      latency)
-        printf '  #   an API phase needs the command in technology.md § Development Commands § Latency; a UI phase is read from /sparkle:verify'"'"'s browser walk (set up on its first walk)\n' ;;
+      # Readable on this project, or not yet: a dimension whose reading needs something the project
+      # must supply (a command, an allow-list, a ruleset) is proposed only once it has it (--have,
+      # or --allow-list). Without it, an entry would read `not covered` every phase, so it is
+      # listed as "needs <X> first" instead.
+      need=""
+      case "$id" in
+        licence-compliance) need="an allow-list of the licences the project accepts" ;;
+        diff-coverage) need="a coverage command and its Report: path in profile.md § Commands § Coverage" ;;
+        output-accuracy-evals|grounding) need="the eval command in profile.md § Commands § Evals (a run calls the project's model)" ;;
+        interoperability) need="a Spectral ruleset (.spectral.yaml)" ;;
+        latency)
+          if [[ " ${SURF[*]} " == *" api "* ]]; then need="the latency command in profile.md § Commands § Latency"
+          else need="a /sparkle:verify browser walk (set up on its first walk)"; fi ;;
       esac
+      if [ -n "$need" ] && [[ "$HAVE" != *",$id,"* ]]; then NEEDS+=("$id|$need"); continue; fi
+      std="${REG_STANDARD[$id]}"
+      [ "$id" != licence-compliance ] || [ -z "$ALLOW" ] || std="allow-list: $ALLOW"
+      printf '  # %s: recommended, because %s\n' "$id" "$fits"
+      printf '  - id: %s\n    mode: %s\n    standard: "%s"\n' "$id" "$PMODE" "$std"
     else
       LATER+=("$id")
     fi
   done
+  if [ "${#NEEDS[@]}" -gt 0 ]; then
+    printf '  # Needs something first: these fit this project, but cannot be read until it has what is named, so they are not proposed:\n'
+    for n in "${NEEDS[@]}"; do printf '  #   %s — needs %s first\n' "${n%%|*}" "${n#*|}"; done
+  fi
   if [ "${#LATER[@]}" -gt 0 ]; then
     printf '  # Not yet checkable: these fit this project, but nothing measures them against a target yet, so they stay off:\n'
     for id in "${LATER[@]}"; do printf '  #   %s\n' "$id"; done

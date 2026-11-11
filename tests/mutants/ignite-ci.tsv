@@ -1,5 +1,5 @@
 # id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of /sparkle:ignite writing the CI workflow (18.16.0; Phase 87 Wave 3b item 1c; tests/context/ignite-ci.test.sh).
-preview-writes-live	context/ignite/quality-topology.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --out "$P" [--test	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh [--test	tests/context/ignite-ci
+preview-writes-live	context/ignite/quality-topology.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --out "$P"	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh	tests/context/ignite-ci
 no-yes-gate	context/ignite/quality-topology.md	Like § 3, it only proposes: **nothing is written until the human says yes.**	<EMPTY>	tests/context/ignite-ci
 no-check-first	context/ignite/quality-topology.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check	<EMPTY>	tests/context/ignite-ci
 no-compare-with-preview	context/ignite/quality-topology.md	for f in "$P"/*; do diff --strip-trailing-cr ".github/workflows/${f##*/}" "$f"; done	<EMPTY>	tests/context/ignite-ci
@@ -8,10 +8,10 @@ no-question	context/ignite/quality-topology.md	Write the CI workflow (.github/wo
 no-writes-anyway	context/ignite/quality-topology.md	- **N** → write nothing. Add to the final summary: `CI workflow not written	- **N** → write it anyway. Add to the final summary: `CI workflow not written	tests/context/ignite-ci
 no-says-nothing-on-later	context/ignite/quality-topology.md	/sparkle:ignite again to be asked again.	nothing more.	tests/context/ignite-ci
 yes-copies-preview	context/ignite/quality-topology.md	1. Run the same command without `--out`, so it writes into `.github/workflows/`	1. Copy the preview into `.github/workflows/`	tests/context/ignite-ci
-test-from-elsewhere	context/ignite/quality-topology.md	| `--test` | `.sparkle/standards.md` § Test Execution Strategy	| `--test` | the README	tests/context/ignite-ci
-build-from-elsewhere	context/ignite/quality-topology.md	| `--build` | `.sparkle/technology.md` § Development Commands § Building	| `--build` | the README	tests/context/ignite-ci
-lint-from-elsewhere	context/ignite/quality-topology.md	| `--lint` | `.sparkle/technology.md` § Development Commands § Linting	| `--lint` | the README	tests/context/ignite-ci
-step7-moves-test-source	context/build-steps/step7-integration-verification.md	Take the command from `.sparkle/standards.md` § Test Execution Strategy	Take the command from `.sparkle/testing.md`	tests/context/ignite-ci
+test-from-elsewhere	context/ignite/quality-topology.md	Full Suite is the tests	the README is the tests	tests/context/ignite-ci
+build-from-elsewhere	context/ignite/quality-topology.md	Build the build, and	the README the build, and	tests/context/ignite-ci
+lint-from-elsewhere	context/ignite/quality-topology.md	Lint then Type Check the lint	the README the lint	tests/context/ignite-ci
+step7-moves-test-source	context/build-steps/step7-integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Test	Take the command from `.sparkle/testing.md`	tests/context/ignite-ci
 no-commands-stops-setup	context/ignite/quality-topology.md	and go on with setup:	and stop ignite:	tests/context/ignite-ci
 nothing-to-propose-skips-ci	context/ignite/quality-topology.md	→ go straight to § 4,	→ skip this step	tests/context/ignite-ci
 topology-no-skips-ci	context/ignite/quality-topology.md	- **N** → write nothing, change nothing, and go on to § 3b.	- **N** → write nothing, change nothing.	tests/context/ignite-ci
@@ -20,3 +20,5 @@ flow-drops-generator	context/ignite/ignite-flow.md	it offers the CI workflow tha
 flow-no-summary-line	context/ignite/ignite-flow.md	    - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written	    - CI on every PR [written	tests/context/ignite-ci
 preview-not-the-file	scripts/quality-ci.sh	printf '# source: %s, over context/quality-registry.yaml\n' "$SOURCE"	printf '# source: %s, over context/quality-registry.yaml, into %s\n' "$SOURCE" "$OUT"	tests/context/ignite-ci
 ruleset-offer-skips-ci	context/ignite/quality-topology.md	Then go on to § 4.	Then stop.	tests/context/ignite-ci
+commands-not-from-profile	context/ignite/quality-topology.md	`scripts/quality-ci.sh` reads them itself, from `.sparkle/profile.md`	`scripts/quality-ci.sh` reads them itself, from the README	tests/context/ignite-ci
+install-not-in-profile	context/ignite/quality-topology.md	**The install is recorded in the profile too**	**The install is recorded nowhere**	tests/context/ignite-ci

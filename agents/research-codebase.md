@@ -28,9 +28,8 @@ none depends on another's contents:
    frame from the topic string the orchestrator gave you — there is no work file).
 2. The framing brief: `.sparkle/research/<work-slug>-framing.md` (research objectives,
    questions, and the Integration/codebase + Architecture dimensions that activated this lane).
-3. `.sparkle/standards.md` — Guiding Principles + code/testing conventions.
-3b. `.sparkle/architecture.md` — documented architecture and integration patterns.
-4. `.sparkle/technology.md` — current stack, components, versions, and conventions.
+3. `.sparkle/profile.md` — Principles, Architecture, Layout, Testing and Stack: the
+   documented rules, architecture and conventions, the current stack and its versions.
 
 If a referenced file is missing, proceed with what you have and record the gap as an Open
 Question — never hard-fail the lane on a missing Sparkle file.
@@ -54,7 +53,7 @@ Every Findings row cites `source_tool:` as the tool used plus a `file:line` loca
 
 | Grade | This lane means | Example |
 |-------|-----------------|---------|
-| **A** | Convention explicitly documented in `standards.md` / `technology.md` | "Guiding Principle: all repos use Result<T>" |
+| **A** | Convention explicitly documented in the profile (`profile.md`) | "Guiding Principle: all repos use Result<T>" |
 | **B** | Pattern observed directly in code, verifiable at `file:line` | repeated handler shape in `src/api/*.ts:NN` |
 | **C** | Inferred / loose pattern (partial, not codified, or only sampled) | "most modules seem to log via X" |
 | **D** | Unverified / stale claim with no current location | a TODO referencing a removed module |

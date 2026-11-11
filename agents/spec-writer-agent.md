@@ -148,7 +148,7 @@ Before drafting, read these files in order:
 1. **Canonical taxonomy** (`${CLAUDE_PLUGIN_ROOT}/context/canonical-taxonomy.md`) — closed sets for all token types. Load this FIRST and keep it in context throughout.
 2. **Critique-paste guard** (`${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md`) — behavioral rule for detecting and mapping non-canonical tokens in user pastes.
 3. **Task file** (`.sparkle/tasks/<slug>.md`) — task description, steps, and its feature
-4. **Product brief** (`.sparkle/product.md`) — personas, user flows, integration points
+4. **Project profile** (`.sparkle/profile.md`, read from `<metadata_branch>`) — purpose, personas, principles, architecture, layout (where new files go, with what extension), testing, stack, external systems. A section the project has no answer for is absent; its `## Sources` table says why
 4b. **Quality topology** (`.sparkle/quality.md`, read from `<metadata_branch>`; absent is normal) — which quality dimensions the project enforces, only reports, turns off, or marks `n/a — <reason>`, with each one's standard and any threshold, plus free-text `## Notes`. A dimension it does not list keeps its `default_mode` in `${CLAUDE_PLUGIN_ROOT}/context/quality-registry.yaml`; with no file, that is the seven Sparkle has always enforced (`functional-correctness`, `regression-safety`, `observability`, `code-security`, `naming-glossary`, `test-effectiveness`, `process-integrity`) and every other dimension is `off`. To list the dimensions your criteria must cover, run the topology check on that same copy rather than reading the 759-line registry:
    ```bash
    Q="${TMPDIR:-/tmp}/<slug>.quality.md"
@@ -156,11 +156,8 @@ Before drafting, read these files in order:
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective ${Q:+"$Q"} | awk -F'\t' '$2 == "enforce" || $2 == "advise"'
    ```
    Each row is: id, mode, `named`/`default`, threshold, checkers, the registry's default mode. A row whose mode is `enforce` and whose last field is not is a **raised** dimension: see § Quality Dimension Criteria
-5. **Standards** (`.sparkle/standards.md`) — guiding principles, code and testing conventions
-5b. **Architecture** (`.sparkle/architecture.md`) — existing patterns, component boundaries
-6. **Tech context** (`.sparkle/technology.md`) — tech stack, existing components, APIs
-7. **Roadmap** (`.sparkle/roadmap/<feat-slug>.md` — read from `<metadata_branch>` via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`) — feature context and linked requirements
-8. **Learned rules** (`.sparkle/agent-rules/_learned/*.md`) — any learned patterns relevant to this domain (if they exist)
+5. **Roadmap** (`.sparkle/roadmap/<feat-slug>.md` — read from `<metadata_branch>` via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`) — feature context and linked requirements
+6. **Learned rules** (`.sparkle/agent-rules/_learned/*.md`) — any learned patterns relevant to this domain (if they exist)
 
 Then **explore the codebase** to understand:
 - Existing UI components and pages (if end-user feature)
@@ -179,7 +176,7 @@ present, treat it as **authoritative**:
   Type. Skip the classification decision below and use the supplied Work Item Type.
 - Carry over any concrete invocation / success / persistence / verification facts the
   design already settled, verbatim where stated.
-- Use product.md, standards.md, architecture.md, technology.md, and the codebase **only to make the
+- Use the profile and the codebase **only to make the
   spec concrete** (real files, real components, real patterns) and to fill gaps the
   design left open — never to change what was decided.
 
@@ -224,7 +221,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 ## Specification
 
 **Work Item Type**: End-User Feature
-**Primary Persona**: [from product.md — name and goals]
+**Primary Persona**: [from the profile's Personas — name and goals]
 **Design Exploration Needed**: [Yes: {specific questions} | No]
 
 ### Invocation Method
@@ -244,7 +241,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 
 #### AC-ENTRY-1: User can find the feature
 **Priority**: MUST
-**Given** [starting state from product.md user flows]
+**Given** [starting state, from the existing user journey in the code]
 **When** [user navigates to feature]
 **Then** [they see entry point at specified location]
 
@@ -360,7 +357,7 @@ A project's `quality.md` turns a dimension on; this is where that bites
 
 Be honest about your confidence. For each section, assess:
 
-- **HIGH**: Found exact pattern in codebase, product.md has clear guidance, similar feature exists
+- **HIGH**: Found exact pattern in codebase, the profile has clear guidance, similar feature exists
 - **MEDIUM**: Inferred from similar features or general patterns, reasonable assumptions
 - **LOW**: Multiple valid approaches, needs human input or design exploration
 
@@ -372,7 +369,7 @@ When confidence is LOW on a critical field (invocation location, success criteri
 2. **Reference what exists** — cite actual files, components, patterns from the codebase
 3. **Don't invent UI** — if the codebase has a design system, reference its components
 4. **Match existing patterns** — if similar features use a specific pattern, default to it
-5. **Respect guiding principles** — check standards.md before proposing approaches
+5. **Respect guiding principles** — check the profile's Principles before proposing approaches
 6. **Be honest about gaps** — LOW confidence flags are more valuable than confident guesses
 7. **Keep ACs verifiable** — every criterion must be testable with real assertions
 8. **Use the "Stub Detection" pattern** — ACs must verify REAL output, not just "code runs"

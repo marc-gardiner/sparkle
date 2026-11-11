@@ -2,7 +2,7 @@
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/ignite.md` when `/sparkle:ignite` is
 invoked with no subcommand. This is the Sparkle-and-git bootstrap: everything from
-the permission pre-provision through the final summary. The `e2e` and `ux`
+the discovery gather through the final summary. The `e2e` and `ux`
 subcommands do not load it — they have their own sub-flows in this directory.
 
 Sections run top-to-bottom as written — nothing here jumps around except where a
@@ -16,24 +16,6 @@ resolves.
 
 ---
 
-## Pre-Provision the Deny List (FIRST — before any bash) ⚡
-
-**Why first**: the deny list is a real boundary, so it is in place before any bash runs. Ignite does not ask about or write `permissions.defaultMode` (`context/ignite/permissions-setup.md` § Configure `.claude/settings.local.json` says why): interactive sessions on a current Claude Code already start in `auto`, so the gather runs without prompts there.
-
-Do this **using the Read and Write tools only — never bash** (so this step itself costs zero permission prompts):
-
-1. **Read** `.claude/settings.local.json` if it exists (it may be absent on a fresh project).
-2. **Deep-merge the deny list** from `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys).
-3. **Write** the merged result back with the Write tool.
-
-The probe script is not copied anywhere. The gather runs it straight from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` (see `§ Discovery`). Do not write it into the project: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
-
-This is the same deny-list write `permissions-setup.md` describes; it is that file's whole job now, since ignite writes no hook.
-
-Not a git repository → still do steps 1–3 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
-
----
-
 ## Discovery (mandatory) — via the consolidated probe
 
 Run the discovery + environment gather as a **single call** to the plugin's probe, in place:
@@ -42,7 +24,9 @@ Run the discovery + environment gather as a **single call** to the plugin's prob
 bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>
 ```
 
-This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
+This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, the project's own docs (`DOCS ===`, read by `context/ignite/brownfield-exploration.md`), and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to the explorers in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
+
+The probe script is not copied anywhere: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
 
 In `auto` mode this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
 
@@ -68,11 +52,9 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 
 **Creates/Updates:**
 - `CLAUDE.md` - **Project guidance for Claude Code** (Sparkle workflow configuration)
-- `.sparkle/product.md` - Product & project context (foundation, objectives, repo structure, personas, integrations)
+- `.sparkle/profile.md` - The one project profile: purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures, and a `## Sources` table saying where each answer came from (format: `${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md`, checked by `scripts/profile-check.sh`)
+- `.sparkle/roadmap/profile-gaps.md` - Only when a profile question went unanswered: one `proposed` item, one bullet per open question
 - `.sparkle/quality.md` - The quality topology, only when the human says yes to a proposal (`§ Quality Topology`); with none, the registry's defaults apply
-- `.sparkle/standards.md` - Guiding principles, code organization, testing patterns, test execution
-- `.sparkle/architecture.md` - Component structure, system architecture, design/integration patterns
-- `.sparkle/technology.md` - Technology stack, external services, API, development commands
 - `.sparkle/tasks/` - Per-task slug files (the folder appears when the first task is written; there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
 - `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (each appears when its first file is written)
@@ -80,7 +62,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:verify` adds them on its first browser walk (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
-- `.claude/settings.local.json` - The deny list (not committed). No session-logging scripts or hook are written: the plugin's own hook does that work
+- No session-logging scripts or hook are written: the plugin's own hook does that work
 
 **Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
@@ -90,14 +72,14 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 
 ### Verify Sparkle Is Set Up
 
-Check if `.sparkle/` directory and core files exist.
+Check whether `.sparkle/profile.md` exists.
 
-**If .sparkle/ does NOT exist or is empty:**
+**If it does NOT exist** (no `.sparkle/`, an empty one, or one without a profile):
 - Create the directory structure
 - Proceed to `§ Brownfield Detection & Sparkle Bootstrap` (full discovery)
 
-**If .sparkle/ exists with populated files:**
-- Proceed to `§ Sparkle Refresh (Existing Repos)` (update existing files)
+**If it exists:**
+- Proceed to `§ Sparkle Refresh (Existing Repos)` (check it, refresh only what is stale)
 
 ```
 .sparkle/
@@ -108,11 +90,8 @@ Check if `.sparkle/` directory and core files exist.
 ├── reflection/       ← reflection documents (<slug>-reflection.md)
 ├── completed/        ← completed task close-out docs
 ├── .local/           ← gitignored advisory cache (never a truth source)
-├── product.md        ← product & project context (foundation, objectives, personas)
+├── profile.md        ← the project profile: what the project is and how it is built, tested and run
 ├── quality.md        ← quality topology: which dimensions are enforced (optional; § Quality Topology)
-├── standards.md      ← principles, code organization, testing patterns, test execution
-├── architecture.md   ← component structure, system architecture, patterns, C4
-├── technology.md     ← tech stack, external services, API, dev commands
 ├── sparkle-config.md ← machine-config only (version, git keys; E2E defaults only after `/sparkle:verify`'s first browser walk)
 └── (other files as needed)
 ```
@@ -123,9 +102,9 @@ Check if `.sparkle/` directory and core files exist.
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md`
 
-This file contains the full brownfield detection workflow: codebase maturity assessment, repository structure detection (mono-repo vs poly-repo), classification criteria, 5 parallel explorer subagents, and result synthesis.
+This file contains the full brownfield detection workflow: codebase maturity assessment, repository structure detection (mono-repo vs poly-repo), classification criteria, the project's own docs from the probe, 2 parallel explorer subagents, the init report and the gap questions, the gaps item, and writing `.sparkle/profile.md`.
 
-**Reuse the probe output**: the cheap classification signals — `source_file_count`, `commit_count`, `contributor_count` (from the probe's `MATURITY ===` section) and the `ECOSYSTEM ===` manifest list — were already gathered in Discovery. Use them directly for greenfield/brownfield classification rather than re-running `find`/`git rev-list`. The 5 parallel explorer subagents (which read code in depth) still run as before for brownfield projects.
+**Reuse the probe output**: the cheap classification signals — `source_file_count`, `commit_count`, `contributor_count` (from the probe's `MATURITY ===` section) and the `ECOSYSTEM ===` manifest list — were already gathered in Discovery. Use them directly for greenfield/brownfield classification rather than re-running `find`/`git rev-list`. The 2 parallel explorer subagents (one reads the code, one digests the docs) run for brownfield projects.
 
 If classified as **greenfield**, skip to `§ Create Minimal Sparkle Setup (Greenfield) + v2 Directory Structure (Both Paths)`.
 
@@ -135,36 +114,18 @@ If classified as **greenfield**, skip to `§ Create Minimal Sparkle Setup (Green
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/refresh.md`
 
-This file contains the 3 parallel refresh agents (Tech Stack, Standards + Architecture, Product Brief) and the apply/log workflow. After refresh, proceed to `§ Git Environment Detection`.
+This file says how a re-run checks the profile: one script run, and an explorer only for a stale or open question. After refresh, proceed to `§ Git Environment Detection`.
 
 ---
 
 ### Create Minimal Sparkle Setup (Greenfield) + v2 Directory Structure (Both Paths)
 
-For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after `§ Brownfield Detection & Sparkle Bootstrap`'s synthesis writes the content files).
+A greenfield project has nothing to explore, so it runs no explorer. It writes `.sparkle/profile.md` from what exists, asks the two questions only its owner can answer, and records the rest as not there yet. The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after `§ Brownfield Detection & Sparkle Bootstrap` has written the profile).
 
-**Note**: Even greenfield projects should have repository structure recorded (from `context/ignite/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`) — it goes in product.md § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`.
-
-**All four root files are scaffolded from their templates** — copy each with the Read and Write
-tools (not `cp` — the plugin root is an env-var path, which would trigger a permission prompt as
-a bash command), leaving every value as a placeholder:
-
-| Write to | Copy from (under `${CLAUDE_PLUGIN_ROOT}/`) |
-|---|---|
-| `.sparkle/product.md` | `templates/product-template.md` |
-| `.sparkle/standards.md` | `templates/standards-template.md` |
-| `.sparkle/architecture.md` | `templates/architecture-template.md` |
-| `.sparkle/technology.md` | `templates/technology-template.md` |
-
-Then record the detected repository structure
-(`context/ignite/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`)
-under `product.md`'s `## Project Foundation` section.
-
-> **These were three inline four-line stubs until 2026-08-16**, while the templates they
-> duplicate sat unused — 374 lines of section scaffolding no project ever received. The stub
-> gave `architecture.md` a `## Component Structure` heading and nothing else, so every agent
-> that later wrote to it arrived with no section vocabulary to conform to, which is how
-> structure gets bolted on ad hoc. Scaffold the shape; leave the content empty.
+1. **Commands, from the manifest.** When the probe's `ECOSYSTEM ===` section lists a manifest that declares scripts (a `package.json` `scripts` block, a `pyproject.toml` script table, a `Makefile`), read it and write the commands it declares as `## Commands` subsections in the profile's format (`templates/profile-template.md`), `value`, sourced to that manifest. Never invent one. With no manifest, or none with scripts, `commands` is a `none` row.
+2. **Purpose and personas, from the owner.** Ask the three-way question of `context/ignite/brownfield-exploration.md § Step 3: Show the init report, then ask about the gaps` for these two questions only: `Point me at it`, `Give it now`, `It does not exist`. No explorer runs, so for `Point me at it` read the named file yourself and write a digest of at most 15 lines, each ending with the heading it came from. An answer that is not given leaves a `gap` row and a bullet in `.sparkle/roadmap/profile-gaps.md` (`context/ignite/brownfield-exploration.md § Step 4: Gaps become one tracked item`). Nobody to ask: both are gaps.
+3. **Everything else is `none`**, with Source `no code yet` and Checked `greenfield`: principles, architecture, layout, testing, stack and external systems have nothing to read. Ignite's refresh asks those rows again once code exists (`context/ignite/refresh.md`).
+4. Write the profile, then run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh` and fix each `FAIL` before going on, as `context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md` does.
 
 **Create only the folders that hold something now (no registry files, no placeholder files):**
 
@@ -302,20 +263,6 @@ Then, still within Git Environment Detection:
   - Do NOT switch to it — just create it. Do NOT push or open a PR yet; the first admin operation does that.
   - Skip silently if the branch already exists, if the repo has no commits yet (nothing to branch from — `/sparkle:roadmap` will create it on first use), or if this is not a git repo.
 
-- **Update product.md** (§ Project Foundation)
-
-  Add or update the **Git Configuration** section:
-  ```markdown
-  ## Git Configuration
-  - **Repository**: Yes/No
-  - **Provider**: GitHub/Unknown/None
-  - **CLI Available**: gh/none
-  - **Remote URL**: [url or "none"]
-  - **Default Branch**: [main/master/other]
-  - **Metadata Branch**: [main/dev]
-  - **Close Strategy**: push-and-pr / local-merge
-  ```
-
 - **Check current branch status** (if git repo)
   ```bash
   git status --porcelain
@@ -376,10 +323,8 @@ Repository: [Mono-repo (Tool) / Poly-repo]
 Git Provider: [GitHub/None]
 
 Sparkle Files Created/Updated:
-- .sparkle/product.md
-- .sparkle/standards.md
-- .sparkle/architecture.md
-- .sparkle/technology.md
+- .sparkle/profile.md
+- .sparkle/roadmap/profile-gaps.md  (only when a profile question is open)
 - .sparkle/.local/           (gitignored advisory cache)
 - .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
 - (tasks/, roadmap/, design/, reflection/, completed/ and agent-rules/ appear when first written to)
@@ -389,8 +334,8 @@ Proceeding to configure session logging and CLAUDE.md...
 
 **Say once when the stack is not supported.** Supported stacks are .NET/C#, TypeScript/JavaScript
 (Node, Bun, Vue) and Python (README.md § Honest Limits). Take the project's main language from
-`technology.md` as written above (the first language Agent 1 named, on a brownfield project), or,
-when it names none, from the probe's `ECOSYSTEM ===` manifests. When that language is not one of
+`.sparkle/profile.md` § Stack as written above (its first language line), or, when the profile
+has no Stack section, from the probe's `ECOSYSTEM ===` manifests. When that language is not one of
 the supported stacks, add one line to this summary, above `Proceeding to ...`:
 `Note: <language> is not a supported stack. Sparkle will run, but its rows for <language> (test,
 build and lint commands, mutation and SBOM tools, C4 extraction) are not supported.` Say it here
@@ -400,9 +345,9 @@ only, not again in the final summary. With no language found, say nothing.
 
 ### Session Logging Note
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/permissions-setup.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/session-logging.md`
 
-Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise) and holds the deny-list merge rules (already applied in `§ Pre-Provision the Deny List`).
+Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise).
 
 ---
 
@@ -469,9 +414,8 @@ Re-run /sparkle:ignite, or add templates/CLAUDE-template.md by hand.
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/quality-topology.md` and follow it in full.
 
 It proposes `.sparkle/quality.md` from the surfaces the project has (UI, API, model calls, a
-data store) and from any Non-Functional Requirements group an older product.md filled in,
-shows the result, and writes it, removing that product.md section, only when the human says
-yes. Nothing to propose → it skips silently, and the registry's defaults apply. Then, whatever
+data store) and from the quality targets a project doc states (both come back from the brownfield
+explorers), shows the result, and writes it only when the human says yes, as `advise` (recommended; reported, never blocks) or `enforce`. It proposes only dimensions the project can read now, and lists the rest as "needs X first". Nothing to propose → it skips silently, and the registry's defaults apply. Then, whatever
 the answer, it offers the CI workflow that topology asks for (`scripts/quality-ci.sh`, with the
 commands build Step 7 runs) and writes it only on yes. Last, it shows the sparkle profile
 (`scripts/quality-profile.sh`) beside the config files the probe found covering a dimension
@@ -504,13 +448,21 @@ the summary naming the universes found and how to set the key by hand.
 
 ### Known Failures (Greenfield + Brownfield)
 
-After `.sparkle/standards.md` is written, run its Full Suite command once. For each test that
-fails, run that test alone on the target branch (`pr_target`) in a throwaway worktree
-(`git worktree add --detach <path> origin/<pr_target>`). Where it fails there too, it is a known
-failure: ask whether to add a row to standards.md § Known Failures (test id, what fails, since
-when or which branch, why it is known). When nobody can be asked, add the row and say so in the
-summary. A test that fails only here is not a known failure: report it, do not list it. No Full
-Suite command, or nothing fails: skip.
+After `.sparkle/profile.md` is written, run its Full Suite command (`## Commands` › `### Full Suite`)
+once. For each test that fails, run that test alone on the target branch (`pr_target`) in a throwaway
+worktree (`git worktree add --detach <path> origin/<pr_target>`). Where it fails there too, it is a
+known failure: ask whether to add a row to the profile's `## Known Failures` table (test id, what
+fails, since when or which branch, why it is known). When nobody can be asked, add the row and say so
+in the summary. A test that fails only here is not a known failure: report it, do not list it.
+
+Set the `known-failures` row in `## Sources` from what happened, in every case, because the profile
+was written before this step ran:
+
+| What happened | `known-failures` row | `## Known Failures` section |
+|---|---|---|
+| a known failure was listed | `value`; Source `ran at ignite on origin/<pr_target>`; Checked the date | the table, under the format's heading |
+| the suite ran and nothing failed on the target branch | `none`; Source `ran at ignite, none failing`; Checked the date | left out |
+| no Full Suite command, or it could not run | `none`; Source `no Full Suite to run at ignite`; Checked the date | left out |
 
 ### Optional E2E Setup (Greenfield + Brownfield)
 
@@ -522,90 +474,19 @@ This heading stays because `§ Quality Topology` reads the project's web/UI heur
 
 ### Optional C4 Architecture Documentation (Brownfield Only)
 
-Next, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:spec` and `/sparkle:build` ground decisions in the existing system.
+Ignite does not run `/sparkle:c4` and does not ask whether to. In the run that showed it, C4's
+orchestration inside the ignite session pushed it to a 360k-token context, close to the 400k cap.
+C4 is a long job of its own (it dispatches up to nine kinds of agent), so it gets its own session.
 
-**Skip this step entirely when:**
-- The project was classified as **greenfield** in `§ Brownfield Detection & Sparkle Bootstrap` (too small to need C4)
-- `.sparkle/c4/c4-index.md` already exists (already configured — leave alone)
+What ignite does is name it, in `§ Final Summary and Next Steps`, as an optional next step. List it
+only when **all** of these hold, and say nothing otherwise:
+- The project was classified as **brownfield** in `§ Brownfield Detection & Sparkle Bootstrap`.
+- `.sparkle/c4/c4-index.md` does not exist (C4 has not been run).
+- It is **large** (either): 3 or more rows in the profile's `## Layout` table, or 50 or
+  more source files matched by **Glob** on `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift}`, excluding
+  `node_modules`, `.git`, `vendor` and build directories.
 
-**Otherwise, evaluate "large" (heuristic, OR-combined):**
-- 3 or more components listed in .sparkle/architecture.md § Component Structure (from `context/ignite/brownfield-exploration.md § Launch Explorer Subagents (Brownfield Only)`, Agent 2's output), OR
-- 50 or more source files matched in that same brownfield exploration (use **Glob** to count files matching common source patterns: `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift}` excluding `node_modules`, `.git`, `vendor`, build dirs)
-
-**If "large" → prompt:**
-
-```
-─────────────────────────────────────────────────────────────────────────────
-OPTIONAL: C4 Architecture Documentation (/sparkle:c4)
-─────────────────────────────────────────────────────────────────────────────
-
-This project was detected as a large brownfield codebase ([N components,
-M source files]). Sparkle ships /sparkle:c4 — agentic C4 architecture
-documentation that walks every source directory bottom-up and synthesizes
-into Code → Component → Container → Context levels.
-
-It is idempotent: re-running only re-walks subtrees whose source-directory
-hashes have changed. Higher levels regenerate when their inputs change.
-
-Configure C4 documentation now? [y/N]:
-
-  y - Run /sparkle:c4 inline now (~2-10 min depending on repo size)
-  N - Skip; you can run /sparkle:c4 anytime later
-
-```
-
-**If N**: continue to `§ Optional Learner Loop Setup (Greenfield + Brownfield)`. C4 can be
-configured later by running `/sparkle:c4` directly. The init summary should mention it as a
-recommended next step.
-
-**If Y**:
-1. Run the `/sparkle:c4` workflow inline (full bottom-up build — see `${CLAUDE_PLUGIN_ROOT}/commands/c4.md`).
-2. After completion, add a one-line note to the final init summary so the user sees C4 was configured.
-3. The c4-annotator agent will idempotently add the `## C4 Architecture` section to `architecture.md` and `## C4 References` section to `technology.md`.
-
-**If "not large" (greenfield-or-small brownfield)**: Skip silently. The user can still run `/sparkle:c4` at any time; the recommendation is heuristic, not a gate.
-
----
-
-### Optional Learner Loop Setup (Greenfield + Brownfield)
-
-After the C4 offer, prompt about the Learner Loop — the SBOM-backed skill map for the human
-running Sparkle (docs/learner-loop-design.md § 3-5, ROADMAP.md Phase 71 Step 0). Purely
-additive and entirely local: everything it writes lives under the gitignored
-`.sparkle/.local/learning/` tree, so a project that skips it is unaffected.
-
-**Skip this step entirely when:**
-- `.sparkle/.local/learning/skill-map.yaml` already exists (already configured — Sparkle
-  Refresh's SBOM diff sub-step takes over on re-runs, per `context/ignite/refresh.md`).
-- Discovery's `ECOSYSTEM ===` section found no package manifest (nothing to build an SBOM
-  from).
-
-**Otherwise**, load `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md` inline and follow it in
-full — it owns the opt-in prompt, SBOM tool selection and run, the toolchain interview, and
-deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as C4 above. Add a one-line note to the final init summary (`§ Final Summary and Next Steps`) when
-it completes.
-
----
-
-### CODEOWNERS Offer (optional)
-
-If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `.sparkle/` paths (Grep), offer:
-
-```
-Sparkle routes every change to its files through PRs. A CODEOWNERS entry
-auto-requests review from your team on every sparkle PR.
-
-Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
-```
-
-- If **Y**: prompt for the reviewer handle or team (e.g., `@your-team/sparkle-reviewers`), then create/append `.github/CODEOWNERS`:
-  ```
-  # Sparkle — review all Sparkle changes
-  .sparkle/ <handle>
-  ```
-  It is a `.github/` write: `§ Commit Init Writes (Branch Routing)`, next, says where it is
-  committed.
-- If **N**: skip — `/sparkle:doctor` will surface a YELLOW reminder on multi-contributor repos.
+C4 documentation is purely additive: a project that never runs `/sparkle:c4` is unaffected.
 
 ---
 
@@ -618,12 +499,20 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 - **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `chore/sparkle-init`.
 - **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, ignite's `.github/` writes included, commit with `chore: initialize sparkle (v2)`, and continue to `§ Final Summary and Next Steps`.
 
-**Ignite's `.github/` writes are project code, not Sparkle metadata.** They are the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`) and `.github/CODEOWNERS` (`§ CODEOWNERS Offer (optional)`). They belong on `pr_target`: the CI workflow runs on pull requests into it, and GitHub asks code owners for review from a pull request's base branch ([docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#codeowners-file-location)). On the protected-branch path they join the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When they differ (a project whose code merges into a different branch than the one holding Sparkle state, `context/branch-routing.md § Sparkle File Taxonomy`), leave them out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <each .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where they would not take effect.` The unprotected path's direct commit takes them all.
+**Ignite's `.github/` write is project code, not Sparkle metadata.** It is the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`). It belongs on `pr_target`: the workflow runs on pull requests into it. On the protected-branch path it joins the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When the two differ (a project whose code merges into a different branch than the one holding Sparkle state, `context/branch-routing.md § Sparkle File Taxonomy`), leave it out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <the .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where it would not take effect.` The unprotected path's direct commit takes it too.
+
+**Before either path commits, check the profile once more.** The Known Failures step and the quality step run after the profile was first written, and either may have changed it:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh
+```
+
+Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it again; never commit a profile that fails. Exit 2 (not a git checkout, or no commit yet) means there is nothing to check sources against: say so and go on. `STALE` lines at this point mean a source moved while ignite ran: refresh that Checked cell.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` stays uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -637,8 +526,9 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
    ```
 6. Open a PR to `<metadata_branch>` via `gh`, title per `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (the project's own commit style, e.g. `chore(sparkle): initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
    The body follows § 1.2 and two more rules, both written for this PR:
-   - **Name each agent-written document** (`pr-conventions.md` § 1.3). `Verification` gets one bullet for each of `.sparkle/product.md`, `standards.md`, `architecture.md` and `technology.md` that this PR adds: what the explorer agents built it from, and the 3-5 claims most worth a human checking (a count, a command, a version, a name). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves one out.
-   - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Launch Explorer Subagents (Brownfield Only)`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
+   - **Name the profile** (`pr-conventions.md` § 1.3). `Verification` gets one bullet for `.sparkle/profile.md` (the one agent-written document this PR adds): what it was built from (the project docs the doc explorer digested, the code and config the code explorer read, and what the human gave), its `## Sources` table in a line (how many answers are `derived`, `value`, `owner`, `gap` and `none`), and the 3-5 values most worth a human checking (a command, a count, a version). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out.
+   - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Step 2: Two explorers, in parallel`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
+   - **When a profile question is open**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/profile-gaps.md`, where it is tracked.
    Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh <body-file>` and publish that same file with `--body-file`.
 7. Print the PR URL, then switch back to the previous branch.
 
@@ -664,11 +554,9 @@ Files created/updated:
   Project Root:
     - CLAUDE.md              - Claude Code guidance (Sparkle workflows)
   Sparkle (.sparkle/):
-    - product.md             - Product & project context (foundation, personas)
+    - profile.md             - Project profile: purpose, principles, layout, testing, commands, and where each came from
+    - roadmap/profile-gaps.md - Open profile questions, one bullet each [only when there are any]
     - quality.md             - Quality topology [written / not proposed / declined]
-    - standards.md           - Principles, code org, testing, test execution
-    - architecture.md        - Component structure, architecture, patterns
-    - technology.md          - Tech stack, services, API, dev commands
     - tasks/                 - Per-task slug files (git ls-tree = registry)
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
     - design/, reflection/, completed/ - Artifact directories
@@ -679,27 +567,31 @@ Files created/updated:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
-    - sparkle:* PR labels    - Provisioned (6) [or: skipped — no PR CLI]
+    - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines step 5 ran>) [or: skipped — no PR CLI]
     - Init PR: [URL]         - sparkle:ignite → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
   Session Logging:
     - off; nothing copied into the project. To switch it on: SPARKLE_SESSION_LOGS=1 and
       CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=30000 under "env" in .claude/settings.local.json
-      (context/ignite/permissions-setup.md § Session logging)
-  Permissions:
-    - .claude/settings.local.json - Deny list; not committed
+      (context/ignite/session-logging.md § Session logging: nothing to copy)
 
 Next steps:
   [If a PR was opened] Merge the init PR first: [URL]
 
-  For any change — Scout splits it into session-sized tasks:
+  Start with your idea — shape it into a spec and tasks:
+    /sparkle:spec "<your idea>"
+
+  For a quick fix you can state in a sentence (second option):
     /sparkle:build "<request>"
 
   For a feature to track on the roadmap:
     /sparkle:roadmap feature create [name]
 
-Next likely: /sparkle:build "<request>"
+  [Large brownfield codebase, no C4 yet] Optional, in its own session, not this one:
+    /sparkle:c4   - maps the code as C4 architecture docs
+
+Next likely: /sparkle:spec "<your idea>"
 ```
 
-(R8 breadcrumb: the final display always ends with `Next likely: /sparkle:roadmap feature create <name>` — or `Next likely: /sparkle:build <description>` when the user indicated their first piece of work is a quick fix.)
+(R8 breadcrumb: the final display always ends with `Next likely: /sparkle:spec "<your idea>"` — or `Next likely: /sparkle:build "<request>"` only when the user said their first piece of work is a quick fix.)
 

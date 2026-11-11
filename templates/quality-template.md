@@ -52,7 +52,6 @@ dimensions:
 ## Notes
 
 <!--
-  Free text, one `### <dimension-id>` heading each. Not machine-read. /sparkle:ignite copies any
-  Non-Functional Requirements group a project filled in under product.md here, word for word,
-  so nothing written there is lost. The Spec Writer reads it as background.
+  Free text, one `### <dimension-id>` heading each. Not machine-read. The Spec Writer reads it as
+  background.
 -->

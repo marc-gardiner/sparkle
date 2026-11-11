@@ -83,22 +83,20 @@ Otherwise dispatch via Task tool. This single dispatch produces TWO files (lean 
 
 - `subagent_type: "sparkle:c4-container-agent"`
 - `model: "sonnet"`
-- `description: "C4 container master synthesis"`
+- `description: "SH · C4 container master synthesis"`
 - prompt MUST include:
   1. **IaC adapter rules**: read `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md` (REQUIRED — defines recognition rules, resource taxonomy, image-cross-reference rules)
-  2. **External-integration discovery rules**: read `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (REQUIRED — discovery sources including product.md § Integration Points, architecture.md § Integration Patterns, technology.md § External Services, plus non-API patterns: message bus, webhooks, event sources, OAuth/OIDC, file transfer; Material-Change Taxonomy; USER-MANAGED markers spec)
+  2. **External-integration discovery rules**: read `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (REQUIRED — discovery sources including profile.md § External systems and § Architecture, plus non-API patterns: message bus, webhooks, event sources, OAuth/OIDC, file transfer; Material-Change Taxonomy; USER-MANAGED markers spec)
   3. Mode: `master`
   4. All per-component doc paths
   5. **IaC file inventory grouped by adapter type** (from Step 5a's grouped glob results — Terraform files, K8s manifests, Dockerfiles, CI workflows, Helm charts, etc.)
-  6. `.sparkle/technology.md` (full content) — § External Services + § API & Communication explicitly highlighted
-  7. `.sparkle/product.md` (full content) — § Key Personas + § Integration Points explicitly highlighted
-  8. `.sparkle/architecture.md` (full content) — § Integration Patterns explicitly highlighted
-  9. Approval flags: `accept_all = <bool>`, `reject_all = <bool>` (from `--accept-all` / `--reject-all` / default-interactive)
-  10. Output paths (TWO files):
+  6. The profile sections the agent reads, printed by `scripts/profile-check.sh --print architecture,layout,commands,personas,external-systems,stack` (§ External systems and § Personas highlighted as the canonical sources; a question with no section prints nothing)
+  7. Approval flags: `accept_all = <bool>`, `reject_all = <bool>` (from `--accept-all` / `--reject-all` / default-interactive)
+  8. Output paths (TWO files):
      - `.sparkle/c4/c4-container.md` (master index — one-line-per-container table with IaC Resource column)
      - `.sparkle/c4/c4-container-relationships.md` (system-wide diagram + cross-container matrix + external-system edges + boundary infrastructure)
-  11. Run metadata
-  12. Template paths:
+  9. Run metadata
+  10. Template paths:
      - `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-master-template.md`
      - `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-relationships-template.md`
 
@@ -132,7 +130,7 @@ Otherwise dispatch ONE c4-entity-aggregator agent via Task tool:
 
 - `subagent_type: "sparkle:c4-entity-aggregator-agent"`
 - `model: "haiku"`
-- `description: "C4 entity aggregation"`
+- `description: "HM · C4 entity aggregation"`
 - prompt MUST include:
   1. All `.sparkle/c4/code/c4-code-*.md` paths (orchestrator pre-globs)
   2. Component map (from Step 4's manifest `component-entries`)
@@ -176,18 +174,18 @@ Skip if:
 
 `--refresh-from glossary` forces dispatch even when the input hash is unchanged (useful after the user fills in ambiguity decisions).
 
-The orchestrator reads `.sparkle/product.md § Key Personas` (if the file exists) and extracts the slug/identifier of each persona. The orchestrator does this read so the dispatched agent stays locality-bound to `.sparkle/c4/`. Pass `[]` if product.md is missing or has no Key Personas section.
+The orchestrator reads `profile.md § Personas` (`scripts/profile-check.sh --print personas`; nothing prints when the profile has no Personas section) and extracts the slug/identifier of each persona. The orchestrator does this read so the dispatched agent stays locality-bound to `.sparkle/c4/`. Pass `[]` when nothing printed.
 
 Dispatch ONE c4-glossary-aggregator agent via Task tool:
 
 - `subagent_type: "sparkle:c4-glossary-aggregator-agent"`
 - `model: "haiku"`
-- `description: "C4 glossary aggregation"`
+- `description: "HM · C4 glossary aggregation"`
 - prompt MUST include:
   1. Run metadata: `run_id`, plugin version, ISO 8601 timestamp
   2. c4-code doc paths — pre-globbed by the orchestrator
   3. c4-component doc paths — pre-globbed
-  4. **Persona slugs** — extracted by the orchestrator from `.sparkle/product.md § Key Personas` (orchestrator does the read; passes only the slugs to preserve agent locality). Pass empty array if product.md missing.
+  4. **Persona slugs** — extracted by the orchestrator from `profile.md § Personas` (orchestrator does the read; passes only the slugs to preserve agent locality). Pass empty array if the profile has no Personas section.
   5. Prior glossary path: `.sparkle/c4/c4-glossary.md` (the agent reads if exists)
   6. Output path: `.sparkle/c4/c4-glossary.md`
   7. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/c4-glossary-template.md`
@@ -235,7 +233,7 @@ For `[D]Defer`: the file remains in `PENDING_AMBIGUITY_REVIEW` status; Step 9's 
 
 For **every** container in the inventory (including managed/external resources with no source code AND inferred containers), dispatch a per-container c4-container agent in `per-container` mode. There is no minimum-component threshold — even zero-component containers (managed databases, queues, caches) get their own detail file.
 
-Dispatch in parallel batches within a single assistant message (cap at 8 concurrent dispatches), each with `subagent_type: "sparkle:c4-container-agent"` and `model: "sonnet"`. Each dispatch's prompt MUST include:
+Dispatch in parallel batches within a single assistant message (cap at 8 concurrent dispatches), each with `subagent_type: "sparkle:c4-container-agent"`, `model: "sonnet"` and `description: "SH · C4 container detail: <name>"`. Each dispatch's prompt MUST include:
 1. **External-integration discovery rules**: `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (used by per-container Step 3.6 approval gate logic — Material-Change Taxonomy + USER-MANAGED markers spec)
 2. Mode: `per-container`
 3. Container name (humanized from inventory `resource_id`)

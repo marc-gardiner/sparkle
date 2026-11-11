@@ -29,8 +29,8 @@
 #
 #       Scope is deliberately narrow, not repo-wide: a much older, looser `` `file.md
 #       § Heading` `` habit already exists across dozens of files (agents/, context/,
-#       README.md), several citing a *target project's* runtime Sparkle files (`product.md`,
-#       `technology.md`) that has no path on disk in Sparkle's own repo — those are not
+#       README.md), several citing a *target project's* runtime Sparkle file (`profile.md`)
+#       that has no path on disk in Sparkle's own repo — those are not
 #       stale references, they're instructions about a file that only exists once a
 #       consumer project has run `/sparkle:ignite`, and R3 would wrongly fail every one
 #       of them. Auditing that older convention — is each hit a real Sparkle-repo path,

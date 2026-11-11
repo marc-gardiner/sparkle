@@ -1,6 +1,6 @@
 ### Step 10: Update Sparkle files (YOUR ACTION - CRITICAL)
 
-**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the worktree during Step 9, if needed.)
+**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated profile.md in the worktree during Step 9, if needed.)
 
 **Perform in order:**
 

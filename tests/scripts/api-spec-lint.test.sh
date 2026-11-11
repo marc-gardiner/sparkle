@@ -378,11 +378,14 @@ t "evidence: a tool missing is copied as not covered, never a pass"
 # The registry, the proposal, and the probe
 # ---------------------------------------------------------------------------
 
-t "propose: an API surface recommends interoperability and api-compatibility"
+t "propose: an API surface recommends api-compatibility, and interoperability once it has a ruleset"
   run_cmd bash "$TOPO" --propose api
   expect_exit 0
-  expect_out "  - id: interoperability"
+  expect_no_out "  - id: interoperability"
+  expect_out "  #   interoperability — needs a Spectral ruleset (.spectral.yaml) first"
   expect_out "  - id: api-compatibility"
+  run_cmd bash "$TOPO" --propose api --have interoperability
+  expect_out "  - id: interoperability"
 
 t "propose: control — a UI alone recommends neither"
   run_cmd bash "$TOPO" --propose ui
@@ -417,13 +420,14 @@ mk_ci() {
   printf -- '---\nmetadata_branch: sparkle-meta\n---\n' > "$R/.sparkle/sparkle-config.md"
   git -C "$R" add -A && git -C "$R" commit -qm cfg
 }
-run_ci() { OUTPUT=$(cd "$R" && bash "$CI" --quality "$Q" --out wf "$@" 2>&1); STATUS=$?; WF=$(cat "$R/wf/sparkle-quality-per-pr.yml" 2>/dev/null); }
+# shellcheck disable=SC2120  # no case passes an argument now; "$@" stays for one that needs a flag
+run_ci() { [ -f "$R/.sparkle/profile.md" ] || write_commands_profile "$R" "npm test"; OUTPUT=$(cd "$R" && bash "$CI" --quality "$Q" --out wf "$@" 2>&1); STATUS=$?; WF=$(cat "$R/wf/sparkle-quality-per-pr.yml" 2>/dev/null); }
 wf_has() { case "$WF" in *"$1"*) _ok ;; *) _no "the workflow has: $1" "$WF" ;; esac; }
 wf_lacks() { case "$WF" in *"$1"*) _no "the workflow lacks: $1" "$WF" ;; *) _ok ;; esac; }
 
 t "ci: both off writes no API step (the file is what it was before Phase 91)"
   mk_ci; mk_q off off
-  run_ci --test "npm test"
+  run_ci
   expect_exit 0
   wf_lacks "api-spec-lint"
   wf_lacks "api-breaking"
@@ -431,7 +435,7 @@ t "ci: both off writes no API step (the file is what it was before Phase 91)"
 
 t "ci: interoperability enforced runs Spectral, pinned, with the project's ruleset over each document"
   mk_ci; mk_q enforce off
-  run_ci --test "npm test"
+  run_ci
   expect_exit 0
   wf_has "      - name: api-spec-lint
         run: |
@@ -441,13 +445,13 @@ t "ci: interoperability enforced runs Spectral, pinned, with the project's rules
 
 t "ci: advise adds continue-on-error, so the step reports and the job passes"
   mk_ci; mk_q advise off
-  run_ci --test "npm test"
+  run_ci
   wf_has "      - name: api-spec-lint
         continue-on-error: true"
 
 t "ci: api-compatibility enforced runs oasdiff against the base branch, failing on ERR"
   mk_ci; mk_q off enforce
-  run_ci --test "npm test"
+  run_ci
   expect_exit 0
   wf_has "      - uses: actions/setup-go@v7"
   wf_has "          go install github.com/oasdiff/oasdiff@v1.34.1"
@@ -459,7 +463,7 @@ t "ci: api-compatibility enforced runs oasdiff against the base branch, failing 
 t "ci: no ruleset writes a not-covered comment, never a step that passes"
   mk_ci; mk_q enforce off
   git -C "$R" rm -q .spectral.yaml
-  run_ci --test "npm test"
+  run_ci
   expect_exit 0
   wf_has "      # api-spec-lint: not covered — no Spectral ruleset (.spectral.yaml) at the project root"
   wf_lacks "      - name: api-spec-lint"
@@ -467,13 +471,13 @@ t "ci: no ruleset writes a not-covered comment, never a step that passes"
 t "ci: no OpenAPI document writes a not-covered comment for both"
   mk_ci; mk_q enforce enforce
   git -C "$R" rm -q openapi.yaml
-  run_ci --test "npm test"
+  run_ci
   wf_has "      # api-spec-lint: not covered — no OpenAPI document in the repository"
   wf_has "      # api-breaking: not covered — no OpenAPI document in the repository"
 
 t "ci: QC10 — a document added after the file was written fails --check; control passes"
   mk_ci; mk_q enforce enforce
-  run_ci --test "npm test"
+  run_ci
   OUTPUT=$(cd "$R" && bash "$CI" --check --quality "$Q" --out wf 2>&1); STATUS=$?
   expect_exit 0
   expect_out "VERDICT: PASS"
@@ -484,7 +488,7 @@ t "ci: QC10 — a document added after the file was written fails --check; contr
 
 t "ci: QC10 — the ruleset removed after the file was written fails --check"
   mk_ci; mk_q enforce off
-  run_ci --test "npm test"
+  run_ci
   rm -f "$R/.spectral.yaml"
   OUTPUT=$(cd "$R" && bash "$CI" --check --quality "$Q" --out wf 2>&1); STATUS=$?
   expect_exit 1

@@ -318,7 +318,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
      Resolution options:
        - Use --scope <path> to point at a directory with code
-       - Update .sparkle/architecture.md § Component Structure with correct paths
+       - Update .sparkle/profile.md § Layout with correct paths
        - Pass --exclude / glob patterns to refine
      ```
      **STOP** — do not proceed.

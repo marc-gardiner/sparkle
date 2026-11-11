@@ -75,9 +75,7 @@ Every agent—whether planning, coding, testing, or reviewing—reads from and w
 ```
 .sparkle/
 ├── tasks/<slug>.md    # What we're building and why (one file per task)
-├── standards.md       # How we build and how we test
-├── architecture.md    # How the system is shaped
-├── technology.md      # What we build it with
+├── profile.md         # What the project is and how it is built, tested and run
 ├── design/            # Design decisions with full reasoning
 └── ...
 ```
@@ -88,25 +86,24 @@ Complex tasks spawn **specialized subagents**, each given only the context its j
 
 Read this table as **what goes in → what comes back**. That is the contract; the model column is how much thinking it takes.
 
-| Agent | Takes in | Hands back | Model |
+| Agent | Takes in | Hands back | Model, effort |
 |-------|----------|------------|-------|
-| Scout | A request + the code it touches | A proposed split into session-sized tasks (scripts measure and gate it) | Opus |
-| Spec Writer | Product context + codebase | A drafted specification, each field confidence-rated | Opus |
-| Architecture Design | A component and its constraints | 2-4 explored options and a justified decision | Opus |
-| TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet |
-| Verifier | A finished phase | Test, build and lint results as one verdict | Haiku |
-| Standards Agent | A phase's diff + the lenses pasted into its prompt | One result per lens (security, architecture, error handling, …), Blockers first | Sonnet |
-| Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault (plus fault-injection, contract or characterization tests when the diff calls for them) | Opus |
-| E2E Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet |
-| E2E Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet |
-| E2E Spec Writer | A passing run's confirmed selectors and steps | A framework-agnostic E2E test spec | Haiku |
-| UX Walker | A live app URL | A first draft of `ux-patterns.md` from what it saw | Sonnet |
-| C4 Code | One source directory | Its functions and classes, with `file:line` references | Haiku |
-| C4 Component | The code-level docs | Those files grouped into logical components | Sonnet |
-| C4 Container | The components + any IaC | What actually gets deployed, and its tech stack | Sonnet |
-| C4 Context | The containers + personas | The system boundary, its users, its external systems | Sonnet |
-| C4 Annotator | The finished C4 docs | `architecture.md` and `technology.md`, cross-referenced | Haiku |
-| C4 Verifier | The C4 docs + the real source tree | Where they disagree — missing docs, stale hashes | Haiku |
+| Scout | A request + the code it touches | A proposed split into session-sized tasks (scripts measure and gate it) | Opus, medium |
+| Spec Writer | The project profile + codebase | A drafted specification, each field confidence-rated | Opus, high |
+| Architecture Design | A component and its constraints | 2-4 explored options and a justified decision | Opus, high |
+| TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet, medium |
+| Verifier | A finished phase | Test, build and lint results as one verdict | Haiku, medium |
+| Standards Agent | A phase's diff + the lenses pasted into its prompt | One result per lens (security, architecture, error handling, …), Blockers first | Sonnet, low |
+| Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault (plus fault-injection, contract or characterization tests when the diff calls for them) | Opus, high |
+| E2E Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet, high |
+| E2E Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet, high |
+| E2E Spec Writer | A passing run's confirmed selectors and steps | A framework-agnostic E2E test spec | Haiku, medium |
+| UX Walker | A live app URL | A first draft of `ux-patterns.md` from what it saw | Sonnet, high |
+| C4 Code | One source directory | Its functions and classes, with `file:line` references | Haiku, medium |
+| C4 Component | The code-level docs | Those files grouped into logical components | Sonnet, high |
+| C4 Container | The components + any IaC | What actually gets deployed, and its tech stack | Sonnet, high |
+| C4 Context | The containers + personas | The system boundary, its users, its external systems | Sonnet, high |
+| C4 Verifier | The C4 docs + the real source tree | Where they disagree — missing docs, stale hashes | Haiku, medium |
 
 Each agent receives only the context it needs, maximizing the effective use of the context window while preventing cross-contamination of concerns.
 
@@ -148,7 +145,8 @@ handling, latency and so on, in nine families — listed in one registry
 says which ones it holds itself to in `.sparkle/quality.md`: `enforce`, `advise` (reported, never
 blocks), `off`, or `n/a` with a reason. `/sparkle:ignite` proposes the file from what the project is
 (a UI, an API, a model call, package dependencies), recommending every dimension it can check that
-fits, and writes it only if you say yes. With no file, you get the defaults:
+fits and can be read now, as `advise` (or `enforce` if you choose), and listing the rest as "needs X first"
+(an allow-list, a coverage or eval command, a browser walk). It writes the file only if you say yes. With no file, you get the defaults:
 14 dimensions enforced and 3 advised, the checks the build has always run.
 
 ```
@@ -195,7 +193,7 @@ The system includes safety validation that rejects non-development instructions 
 
 ### Agent-Drafted Specifications
 
-Planning a feature shouldn't mean answering a barrage of questions. Sparkle's **Spec Writer Agent** reads your product brief, system patterns, tech stack, and codebase, then drafts a concrete specification — invocation method, success criteria, acceptance criteria, scope boundaries — all in one pass. You review and approve instead of filling in a form.
+Planning a feature shouldn't mean answering a barrage of questions. Sparkle's **Spec Writer Agent** reads the project profile (what it is for, its principles, layout, testing and stack) and the codebase, then drafts a concrete specification — invocation method, success criteria, acceptance criteria, scope boundaries — all in one pass. You review and approve instead of filling in a form.
 
 The agent is **honest about uncertainty**. Each field gets a confidence rating (HIGH/MEDIUM/LOW). When confidence is low — "three possible locations for this button" — the agent flags exactly which questions need design exploration, making the options stage faster and more focused when it does run.
 
@@ -330,7 +328,8 @@ After installation, set up Sparkle in your project:
 The `/sparkle:ignite` command will:
 - Detect if your project is new or existing
 - Discover your tech stack and architecture (for existing projects)
-- Create the Sparkle files in `.sparkle/` (product, standards, architecture, technology) and the Sparkle block in your `CLAUDE.md`
+- Write one project profile, `.sparkle/profile.md` (purpose, principles, layout, testing, stack, commands), from what the code and your own docs say, and ask you about each gap instead of guessing
+- Add the Sparkle block to your `CLAUDE.md`
 - Propose a quality topology (`.sparkle/quality.md`) and a CI workflow, writing each only if you say yes
 - Commit them: directly on an unprotected branch, or through a `chore/sparkle-init` PR (labelled `sparkle:ignite`) on a protected one.
   **Merge that PR before your first task** — until then, other commands can't see the Sparkle files.
@@ -338,11 +337,11 @@ The `/sparkle:ignite` command will:
 ### First Task
 
 ```bash
-# Any change, small or large — Scout sizes it and splits it into tasks
-/sparkle:build "Fix the null pointer in user service"
-
-# Not sure what you want yet? Talk it through first
+# Start with your idea — talk it into a spec, and Scout splits it into tasks
 /sparkle:spec "a way for users to export their data"
+
+# A quick fix you can say in a sentence — Scout sizes it and builds it
+/sparkle:build "Fix the null pointer in user service"
 ```
 
 ---
@@ -410,7 +409,7 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
 | `/sparkle:spec` | Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases | keep spec |
 | `/sparkle:build` | Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first | All |
-| `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | Recommended after /sparkle:ignite on large brownfield codebases |
+| `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | Optional, in its own session, on large brownfield codebases |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
 | `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
@@ -428,7 +427,7 @@ The front door for shaping work. What you give it decides what it does:
 
 `--offline` skips the fetch at the start with a `cached refs only` warning.
 
-The feature spec loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/close-outs) to ground its questions and the final design.
+The feature spec loads saved knowledge up front (`profile.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/close-outs) to ground its questions and the final design.
 
 On approval — and only on approval — it writes two things through the rolling `chore/sparkle-admin` PR:
 - `.sparkle/design/<feat-slug>-design.md` — the agreed design, which the task spec later hands the **Spec Writer Agent** as its approved-design block, so each task's spec does not re-argue it
@@ -442,7 +441,7 @@ No task file is written yet; each task's file is written when that task starts. 
 - **UI/UX Agent** (Sonnet) - Interface design, user flows
 - **Algorithm Agent** (Opus) - Performance-critical logic design
 
-Then it writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, plans the tests and the order of the work, and lints the result against the canonical taxonomy. For each quality dimension `quality.md` raises, the spec needs an acceptance criterion naming what checks it, or `n/a` with a reason. It does not re-scope the task — Scout already sized it to one session. A task that drops `spec` is not specced: run `/sparkle:build <slug>`.
+Then it writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from the project profile and the codebase, plans the tests and the order of the work, and lints the result against the canonical taxonomy. For each quality dimension `quality.md` raises, the spec needs an acceptance criterion naming what checks it, or `n/a` with a reason. It does not re-scope the task — Scout already sized it to one session. A task that drops `spec` is not specced: run `/sparkle:build <slug>`.
 
 **Research** (a question, or `--topic`) runs a multi-source research run before planning or implementation (`context/spec/research.md`). It frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`. On a task slug it feeds that task's spec.
 
@@ -457,21 +456,20 @@ Then it writes the task file, spawns the **Spec Writer Agent** to draft the spec
 - `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option: a short summary of the analysis for the task spec, written by the command itself; `/sparkle:spec <work-slug>` hands it to the Spec Writer
 
 #### `/sparkle:ignite`
-Sets up Sparkle for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
+Sets up Sparkle for a new or existing project. For existing codebases it lists the project's own docs with a script, then sends two explorers: one reads the code (commands, layout, testing, stack), one digests the docs (purpose, principles, architecture). It shows what it found and what it did not, and asks you per gap: point it at a file, tell it, or say it does not exist. Open gaps become one roadmap item (`profile-gaps.md`).
 
-It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk. Its offers (the quality topology and CI workflow, the Story Complete gate, C4 docs on a large brownfield codebase, CODEOWNERS, the Learner Loop skill map) are each acted on only if you say yes.
+It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk. Its offers (the quality topology and CI workflow, the Story Complete gate) are each acted on only if you say yes. It does not run C4: on a large brownfield codebase its summary names `/sparkle:c4` as an optional next step, for its own session.
 
-**Creates** (it also adds a Sparkle block to `CLAUDE.md`, `.sparkle/.local/` and `.untracked/` to `.gitignore`, and a deny list in `.claude/settings.local.json`; a folder under `.sparkle/` appears when its first file is written):
+It runs at Sonnet, medium effort whatever model your session uses, and its explorers run there too. It ends by pointing you at `/sparkle:spec "<your idea>"`.
+
+**Creates** (it also adds a Sparkle block to `CLAUDE.md`, `.sparkle/.local/` and `.untracked/` to `.gitignore`; a folder under `.sparkle/` appears when its first file is written):
 ```
 .sparkle/
 ├── tasks/             # Per-task files (plan + live execution state; slug IS the ID)
 ├── roadmap/           # Per-feature roadmap files + versions/
 ├── sparkle-config.md  # Machine-config only: version stamp + v2 git keys
-├── product.md         # Product & project context (foundation, objectives, personas)
+├── profile.md         # The project profile: purpose, personas, principles, architecture, layout, testing, stack, commands, known failures, and where each answer came from
 ├── quality.md         # Optional: the quality dimensions you hold the project to
-├── standards.md       # Guiding principles, code organization, testing, test execution
-├── architecture.md    # Component structure, system architecture, patterns, C4
-├── technology.md      # Tech stack, external services, API, dev commands
 └── .local/            # Gitignored advisory cache
 ```
 
@@ -513,7 +511,7 @@ Each dimension's evidence is written by its cadence: per-phase, per-pr and per-p
 Human review required between phases for multi-phase tasks.
 
 #### `/sparkle:verify`
-The one verify job, and a required stage of every task. It takes a task slug or a journey id; the browser options are `--sections csv`, `--skip-ux-check`, `--max-tabs N` and `--persona-override role=email,...`. Lint, type, build and the tests a phase affects run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Verify owns the **full test suite**, run once before it starts the app. A project with no user-journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`) and the task's user-visible acceptance criteria checked against what comes back; the same report is written either way. A run that does not FAIL ends by writing a short capture of how the task went (`.sparkle/reflection/<slug>-capture.md`), which `/sparkle:close` needs. For a web app it drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, writes a framework-agnostic E2E test specification; no Sparkle command turns it into tests yet.
+The one verify job, and a required stage of every task. It takes a task slug or a journey id; the browser options are `--sections csv`, `--skip-ux-check`, `--max-tabs N` and `--persona-override role=email,...`. Lint, type, build and the tests a phase affects run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Verify owns the **full test suite**, run once before it starts the app. A project with no user-journey document gets its real entry point run instead (the command or request recorded under `### Run` in `profile.md`) and the task's user-visible acceptance criteria checked against what comes back; the same report is written either way. A run that does not FAIL ends by writing a short capture of how the task went (`.sparkle/reflection/<slug>-capture.md`), which `/sparkle:close` needs. For a web app it drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, writes a framework-agnostic E2E test specification; no Sparkle command turns it into tests yet.
 
 **Subagents:**
 - **E2E Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
@@ -539,13 +537,12 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - **c4-code** (Haiku) — per-directory function/class extraction with file:line refs (parallel batches of 5)
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units (Dockerfile / k8s / terraform / serverless), captures tech stacks and links to canonical API specs
-- **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `product.md`)
+- **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `profile.md`)
 - **c4-entity-aggregator**, **c4-glossary-aggregator** (Haiku) — merge the domain entities and terms the code-level docs extracted into `c4-entities.md` and `c4-glossary.md`
 - **c4-backlink** (Haiku) — writes the parent/child cross-references between the docs
-- **c4-annotator** (Haiku) — idempotently inserts `## C4 Architecture` and `## C4 References` into `architecture.md` and `technology.md` between AUTO-MANAGED markers
 - **c4-verifier** (Haiku) — independent sanity check with seven modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `entities`, `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run, and in `drift` mode by the `/sparkle:build` session after Step 9 for build-time drift detection
 
-**Flags**: `--refresh`, `--refresh-from <level>`, `--scope <path>`, `--levels csv`, `--exclude <pattern>`, `--max-parallel-walkers N`, `--no-annotate`, `--no-glossary`, `--no-backlink`, `--dry-run`, `--accept-all`, `--reject-all` (`commands/c4.md` § Step 0).
+**Flags**: `--refresh`, `--refresh-from <level>`, `--scope <path>`, `--levels csv`, `--exclude <pattern>`, `--max-parallel-walkers N`, `--no-glossary`, `--no-backlink`, `--dry-run`, `--accept-all`, `--reject-all` (`commands/c4.md` § Step 0).
 
 **Idempotent**: a content-hash manifest at `.sparkle/c4/c4-manifest.md` tracks per-directory hashes (preferring `git ls-tree` on clean trees). Reruns only re-walk subtrees with changed hashes. Higher levels regenerate when their inputs change.
 
@@ -553,13 +550,13 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 
 **Infrastructure-as-Code aware (Container level)**: the c4-container agent walks Terraform/OpenTofu, AWS CDK, Pulumi, Azure Bicep, AWS SAM, CloudFormation, raw K8s manifests, Helm charts, Kustomize overlays, docker-compose, Dockerfile, Serverless Framework, Vercel/Netlify/Fly/Render/Railway/Heroku/GAE/Amplify, plus CI workflows (for image-source cross-reference). Each compute/stateful/messaging IaC resource becomes exactly one C4 container — including managed databases, caches, and queues with no source code in the repo. Master index gains an IaC Resource column; per-container detail captures the full IaC declaration chain (Primary + Dockerfile + Helm + CI). Adapter rules live in `context/c4-iac-adapters.md` and are loaded by both the c4-container agent and the c4-verifier (the verifier does an independent IaC re-walk to cross-check).
 
-**Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (product.md's Integration Points section, architecture.md's Integration Patterns section, technology.md's External Services section as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
+**Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (the profile's External systems and Architecture sections as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
 
 **Hand-authored content preservation**: each generated C4 doc reserves USER-MANAGED marker blocks (e.g., `<!-- USER-MANAGED-START: additional-external-integrations -->`) where hand-curated entries are preserved verbatim across regenerations. For content outside marker blocks, an approval gate detects when regeneration would remove or materially alter existing entries (per the Material-Change Taxonomy: name, type, class, integration type, direction, critical-path are material; description and source attribution are minor). Agents write proposed content to `<file>.proposed.md` + a structured diff to `<file>.pending-approval.md` and return `APPROVAL_REQUIRED`; the orchestrator prompts the user with options (accept all / reject all / inspect / per-file / defer). `--accept-all` overwrites without asking; `--reject-all` never overwrites and leaves the `.proposed.md` and `.pending-approval.md` files for you to reconcile (both skip the prompt, for CI).
 
 **Build integration**: when C4 docs exist, `/sparkle:build`'s Documentation Agent finds the changed source directories and the build session runs the c4-verifier in `drift` mode (scoped to the changed directories) and surfaces a recommendation in the build's completion signal. The build never auto-runs `/sparkle:c4`; refresh stays a user-driven decision.
 
-**Auto-prompted** by `context/ignite/ignite-flow.md § Optional C4 Architecture Documentation (Brownfield Only)` for large brownfield projects (≥3 components OR ≥50 source files). Can be run anytime with `/sparkle:c4` (incremental refresh, default).
+**Run on its own.** `/sparkle:ignite` never runs it. For a large brownfield project (3 or more rows in the profile's `## Layout` table, or 50 or more source files) ignite's summary names it as an optional next step. Run it anytime with `/sparkle:c4` (incremental refresh, default); it runs at Sonnet, medium effort.
 
 **Outputs:**
 - `.sparkle/c4/c4-index.md` — entry point with refresh status and how-to-use guidance
@@ -708,11 +705,8 @@ your-project/
 │   ├── roadmap/            # Per-feature files
 │   │   └── versions/       # Per-version files
 │   ├── sparkle-config.md   # Machine-config only: version stamp + v2 git keys
-│   ├── product.md          # Product & project context (foundation, personas)
+│   ├── profile.md          # The project profile: what it is and how it is built, tested and run
 │   ├── quality.md          # Optional: the quality dimensions you hold the project to
-│   ├── standards.md        # Principles, code organization, testing, test execution
-│   ├── architecture.md     # Component structure, architecture, patterns, C4
-│   ├── technology.md       # Tech stack, external services, API, dev commands
 │   ├── agent-rules/        # User-supplied + auto-learned rules
 │   │   └── _learned/       # Auto-generated rules from captures and reflections (frontmatter carries effectiveness metadata)
 │   ├── design/             # Design decision documents (/sparkle:spec)
@@ -908,12 +902,9 @@ Templates in `templates/` are used by `/sparkle:ignite`:
 |----------|---------|
 | `CLAUDE-template.md` | The short block (25 lines or fewer) `/sparkle:ignite` adds to a project's `CLAUDE.md` |
 | `task-template.md` | Per-task file structure (plan + live execution state) |
-| `product-template.md` | Product & project context |
+| `profile-template.md` | The one project profile: purpose, personas, principles, layout, testing, commands, and where each came from |
 | `quality-template.md` | The shape of `.sparkle/quality.md`, the project's quality topology |
 | `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, Scout's context budgets, E2E defaults, glossary policy, Story Complete universe) |
-| `standards-template.md` | Guiding principles, code organization, testing, test execution |
-| `architecture-template.md` | Component structure, system architecture, patterns |
-| `technology-template.md` | Tech stack, external services, dev commands |
 
 When modifying:
 1. Keep placeholders in `[BRACKETS]`

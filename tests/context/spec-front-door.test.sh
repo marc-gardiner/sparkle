@@ -99,6 +99,21 @@ t "no stage file under context/spec/ runs the preflight again"
   else _no "stage files that run the preflight:${bad:- (no feature-spec.md found)}"; fi
 
 # ---------------------------------------------------------------------------
+# What the stages read: the one project profile (ROADMAP.md Phase 69)
+# ---------------------------------------------------------------------------
+
+t "research's init check looks for .sparkle/profile.md"
+  OUTPUT=$(section "$STAGE_DIR/research.md" '^## Step 0: Preconditions' '^2[.] ' | flat)
+  expect_out 'Use **Glob** for `.sparkle/profile.md`'
+  expect_no_out '.sparkle/product.md'
+
+t "the task spec's startup reads take the profile, not the four old files"
+  OUTPUT=$(section "$SPEC" '^## Startup Reads' '^Then explore' | flat)
+  expect_out 'git show <metadata_branch>:.sparkle/profile.md'
+  expect_no_out '.sparkle/standards.md'
+  expect_no_out '.sparkle/technology.md'
+
+# ---------------------------------------------------------------------------
 # The folded commands are gone
 # ---------------------------------------------------------------------------
 

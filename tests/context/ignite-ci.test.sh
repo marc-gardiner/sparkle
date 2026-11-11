@@ -62,28 +62,30 @@ t "§ 4 shows the secret the verdict job needs before it asks (§ 34)"
 t "§ 4 writes only on yes, then checks what it wrote"
   expect_out '1. Run the same command without `--out`, so it writes into `.github/workflows/`'
 
-t "§ 4 takes each command from where Step 7 takes it"
-  expect_out '`context/build-steps/step7-integration-verification.md`'
-  expect_out '| `--test` | `.sparkle/standards.md` § Test Execution Strategy'
-  expect_out '| `--build` | `.sparkle/technology.md` § Development Commands § Building'
-  expect_out '| `--lint` | `.sparkle/technology.md` § Development Commands § Linting'
-
-t "§ 4 records the install in standards.md's Install block, which both workflows read, not as a flag (§ 53)"
+t "§ 4 takes the commands from profile.md § Commands, with no flag for any of them"
   OUTPUT=$(section "$QT" '^## 4[.]' '^## 5[.]')
-  expect_out '**The install is not a flag**'
-  expect_out '`#### Install` block of `.sparkle/standards.md` § Test Execution Strategy'
-  expect_out 'write it into the block'
+  expect_out '`scripts/quality-ci.sh` reads them itself, from `.sparkle/profile.md`'
+  expect_out 'Full Suite is the tests, Build the build, and'
+  expect_out 'Lint then Type Check the lint'
+  expect_no_out '--test'
+  expect_no_out '--build'
+  expect_no_out '--lint'
+
+t "§ 4 records the install in profile.md's Install block, which both workflows read, not as a flag (§ 53)"
+  expect_out '**The install is recorded in the profile too**'
+  expect_out 'block of `.sparkle/profile.md` § Commands'
+  expect_out 'write it into the profile'
   expect_no_out '--setup'
 
 t "Step 7 still takes its commands from those same sections"
   OUTPUT=$(tr -d '\r' < "$STEP7")
-  expect_out 'Take the command from `.sparkle/standards.md` § Test Execution Strategy'
-  expect_out 'Take the command from `.sparkle/technology.md` § Development Commands § Building'
-  expect_out 'Take the command from `.sparkle/technology.md` § Development Commands § Linting'
+  expect_out 'Take the command from `.sparkle/profile.md` § Commands § Test'
+  expect_out 'Take the command from `.sparkle/profile.md` § Commands § Build'
+  expect_out 'Take the command from `.sparkle/profile.md` § Commands § Lint'
 
 t "§ 4 with no test, build or lint command says so and setup goes on"
   OUTPUT=$(section "$QT" '^[*][*]b[.] No test, build or lint command' '^[*][*]c[.]')
-  expect_out 'Do not run the script: it refuses'
+  expect_out 'do not run the script: it refuses'
   expect_out 'go on with setup'
   expect_out 'so no CI workflow was written'
 
@@ -118,10 +120,11 @@ prev=$(mktemp -d "$TEST_TMP/preview.XXXXXX")
 # The generator reads the metadata branch the verdict job runs on (§ 34).
 mkdir -p "$proj/.sparkle"
 printf 'metadata_branch: main\n' > "$proj/.sparkle/sparkle-config.md"
+write_commands_profile "$proj" "npm test"
 
 t "a preview in a temporary folder is the same file a yes writes"
-  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev" --test "npm test" 2>&1 \
-    && bash "$CI_SH" --test "npm test" 2>&1); STATUS=$?
+  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev" 2>&1 \
+    && bash "$CI_SH" 2>&1); STATUS=$?
   expect_exit 0
   if diff "$prev/$WF" "$proj/.github/workflows/$WF" >/dev/null 2>&1; then _ok
   else _no "the preview and the written file differ" "$(diff "$prev/$WF" "$proj/.github/workflows/$WF" 2>&1)"; fi
@@ -130,7 +133,8 @@ t "a preview in a temporary folder is the same file a yes writes"
 
 t "a changed command differs from the preview even though --check passes"
   prev2=$(mktemp -d "$TEST_TMP/preview.XXXXXX")
-  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev2" --test "npm run test:all" 2>&1); STATUS=$?
+  write_commands_profile "$proj" "npm run test:all"
+  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev2" 2>&1); STATUS=$?
   expect_exit 0
   OUTPUT=$(cd "$proj" && bash "$CI_SH" --check 2>&1); STATUS=$?
   expect_exit 0

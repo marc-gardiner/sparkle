@@ -62,7 +62,7 @@ workers do the work.
    `hooks/protected-branch-guard.sh` blocks a violation regardless.
 8. **Security by design.** All code is written to prevent the common vulnerabilities (XSS,
    SQL injection, command injection, …). The Standards Agent audits dependencies; a
-   significant upgrade is deferred to `product.md` (Step 8a).
+   significant upgrade is deferred to a `proposed` roadmap item (Step 8a).
 9. **Little narration.** Between tool calls, emit only a compact state delta
    (`Step 7.0 → PASS · 14 affected tests`), a blocker, or the result
    (`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`). This terseness is for
@@ -146,7 +146,7 @@ The order after Step 0.3:
 `scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): Scout's graph from
 `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the
 `chore/sparkle-admin` tip), the task file and design docs from `git show <branch>:…`, baseline
-docs (`standards.md`, `technology.md`, `product.md`, `c4/c4-glossary.md`, agent rules) from
+docs (`profile.md`, `c4/c4-glossary.md`, agent rules) from
 `git show <metadata_branch>:…`. The task file this command creates at Step 0.6 is the one
 exception: it is written in the worktree. The writes this command makes land in the build's
 worktree and are committed to `feature/<slug>` (Step 12's verdict in its own small commit).
@@ -509,27 +509,24 @@ Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md`. For this command:
 
 ### SYSTEM PATTERNS (P3)
 
-Read `git show <metadata_branch>:.sparkle/standards.md` once. If it does not exist, log
-`ℹ standards.md not found — agents will skip the SYSTEM PATTERNS block` and skip. Otherwise
-build a compact block (cap ~2KB): Guiding Principles, Testing Patterns (location/naming,
-mapping, grouping, framework, assertion style, mocking, what the project deliberately does
-NOT test), and Code Organization Patterns. Trim prose; keep the rules.
+Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>`
+once and paste its output as the block. It reads the profile from the metadata branch, like every
+other baseline doc (invariant 6), not from the working tree. The script copies the three sections
+verbatim, so you do not trim or reword them. A `STALE <question> <path>` line comes first when a
+digest's source doc has changed since ignite; keep it in the block (a warning, never a stop). If
+the profile does not exist (exit 2), or prints nothing, log
+`ℹ profile.md has no principles, testing or layout — agents will skip the SYSTEM PATTERNS block`
+and skip.
 
 ```
 SYSTEM PATTERNS — authoritative; overrides generic agent defaults. Do NOT re-read
-.sparkle/standards.md (this is its current content):
+.sparkle/profile.md (this is its current content):
 
-GUIDING PRINCIPLES:
-  - <principle> …
-TESTING PATTERNS:
-  - location/naming: <…>   mapping: <…>   framework: <…>   assertion: <…>
-  - mocking: <…>           deliberately NOT tested: <…>
-CODE ORGANIZATION (extension-by-directory/role):
-  - <dir/role> → <extension/convention>
+<the output of profile-check.sh --print principles,testing,layout>
 ```
 
-The block is a read-side copy. The Documentation agent still edits `standards.md` or
-`architecture.md` in the worktree when conventions or architecture changed.
+The block is a read-side copy. The Documentation agent still edits `profile.md` in the worktree
+when a command, the layout or a test pattern changed.
 
 ---
 
@@ -647,7 +644,7 @@ shown to the human, and the phase stops there.
 
 Step 7.1–7.3 (the phase's tests, build ∥ lint) is heavy mechanical I/O, so do not run it on this
 loop. Dispatch **`sparkle:build-verifier-agent`** with the project's verify commands (from
-`standards.md` / `technology.md`), the suite (`affected`, or `full` in the last phase of a task that
+`profile.md` § Commands), the suite (`affected`, or `full` in the last phase of a task that
 drops verify), the worktree path, the spec config path, the quality path (Steps 7.4b, 7.4d and
 7.4e), any `skip:` steps whose dimension runs at another cadence, and the task file's path, all as
 `step7-integration-verification.md` § Step 7 says, and act on
@@ -658,7 +655,7 @@ reports; the decision is yours.
 ```
 - subagent_type: "sparkle:build-verifier-agent"
 - run_in_background: false
-- description: "Integration verify <slug> phase [N]"
+- description: "HM · Integration verify <slug> phase [N]"
 - prompt: [verify commands + `suite:` + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + `skip:` (if any) + task file path + what Step 7 requires]
 ```
 

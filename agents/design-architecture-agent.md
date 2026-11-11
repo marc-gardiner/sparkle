@@ -26,22 +26,19 @@ You will be provided with:
 
 ## Required Reading (MANDATORY)
 
-Before starting architecture design, read the product brief and system patterns:
+Before starting architecture design, read the project profile and the quality targets:
 ```
-Read: .sparkle/product.md
-Read: .sparkle/standards.md
-Read: .sparkle/architecture.md
+Read: .sparkle/profile.md
+Read: .sparkle/quality.md   (absent is normal: every dimension keeps its registry default)
 ```
 
-**standards.md** provides the **Guiding Principles** and **architecture.md** the established architectural patterns that govern all decisions. Your architecture MUST respect these unless you explicitly document and justify a deviation with a trade-off analysis.
+The profile's **Principles** and **Architecture** sections are the rules and established patterns that govern all decisions. Your architecture MUST respect these unless you explicitly document and justify a deviation with a trade-off analysis. A section the project has no answer for is absent from the file.
 
-**product.md** provides critical context that MUST inform your architecture decisions:
-- **Key Personas** - Who uses this system? What are their needs?
-- **Non-Functional Requirements** - Performance, scalability, security, availability targets
-- **Markets Serviced** - Compliance, regulatory, industry-specific requirements
-- **Integration Points** - External systems that must be supported
-- **Scalability Targets** - User counts, data volumes, growth projections
-- **Success Metrics** - How architecture success will be measured
+These provide critical context that MUST inform your architecture decisions:
+- **Personas** (profile) - Who uses this system? What are their needs?
+- **quality.md** - Performance, scalability, security and availability targets, and the standard each is held to
+- **External systems** (profile) - External systems that must be supported
+- **Stack** and **Layout** (profile) - What the architecture is built on and where its parts go
 
 For service-level architecture, also read:
 ```
@@ -55,8 +52,8 @@ This provides the observability standards that MUST be incorporated:
 - **Context Propagation** - How trace context flows across boundaries
 
 **Your architecture MUST:**
-- **Comply with all Guiding Principles in standards.md** — deviations require explicit justification
-- **Respect established patterns** documented in architecture.md
+- **Comply with all of the profile's Principles** — deviations require explicit justification
+- **Respect established patterns** in the profile's Architecture section
 - Support all defined personas and their workflows
 - Meet or exceed specified NFRs
 - Address compliance requirements for target markets
@@ -171,7 +168,7 @@ Verify:
 - Does the decision meet all stated requirements?
 - Is it technically feasible with current constraints?
 - What are the primary risks and mitigations?
-- **Does the decision comply with all Guiding Principles in standards.md?** If a deviation is necessary, document the specific principle being overridden and the trade-off rationale in the decision document.
+- **Does the decision comply with all of the profile's Principles?** If a deviation is necessary, document the specific principle being overridden and the trade-off rationale in the decision document.
 
 ## Output Document Template
 
@@ -300,8 +297,8 @@ Write this exact structure to `.sparkle/design/<slug>-{feature_name}-architectur
 - [ ] Addresses non-functional requirements
 - [ ] Technically feasible
 - [ ] Risks identified and acceptable
-- [ ] Complies with Guiding Principles in standards.md (deviations documented)
-- [ ] Respects established patterns in architecture.md
+- [ ] Complies with the profile's Principles (deviations documented)
+- [ ] Respects established patterns in the profile's Architecture section
 - [ ] Observability architecture defined
 - [ ] Trace context propagation across all service boundaries
 - [ ] Logging strategy consistent with observability-checklist.md

@@ -97,12 +97,12 @@ load `e2e.md` or `entry-point.md` for a task slug. A journey id has no task and 
 test, and a dropped verify ran the full suite in build's last phase (`step7-integration-verification.md`
 § Step 7), so neither runs it here.
 
-1. Take the command from `.sparkle/standards.md` § Test Execution Strategy, the `#### Full Suite`
-   block (the one `scripts/flake-scan.sh` reads). When that section is absent or still at its
-   placeholder, discover the command as `step7-integration-verification.md` Step 7.1 does.
+1. Take the command from `.sparkle/profile.md` § Commands, the `### Full Suite` block (the one
+   `scripts/flake-scan.sh` reads, through `profile_command`). When the profile has no such block,
+   discover the command as `step7-integration-verification.md` Step 7.1 does.
    Run it from the task's checkout and tee its full output to a log; read back only the summary and
    the failing lines.
-2. A failing test listed in `.sparkle/standards.md` § Known Failures does not count, as in build
+2. A failing test listed in `.sparkle/profile.md` § Known Failures does not count, as in build
    Step 7.1: show the list. Any other failing test **stops verify**: show the failures, do not start
    the app, write no report and no capture, and tell the human the task goes back to `/sparkle:build`.
 3. Green: say `full suite: PASS (<passed>/<total>)` in one line and go on to the mode's own steps.
@@ -142,4 +142,4 @@ The browser options (`--sections` and the rest) and their examples are at the en
   the first walk asks for the config and drafts `.sparkle/ux-patterns.md`, and both land on the
   rolling `chore/sparkle-admin` PR (`context/verify/e2e-init.md`, `context/verify/ux-ingest.md`).
   An entry-point run needs a command a user would run, recorded in
-  `.sparkle/technology.md` § Running or discoverable from the project's own files.
+  `.sparkle/profile.md` § Commands § Run or discoverable from the project's own files.

@@ -134,7 +134,7 @@ the same for every task.
 - subagent_type: "sparkle:reflection-agent"  # methodology = system prompt (cached)
 - model: "sonnet"
 - run_in_background: false      # blocks; the reflection result returns as the tool result — consume it directly
-- description: "Reflect on task <slug>"
+- description: "SM · Reflect on task <slug>"
 - prompt: [See Reflection Agent Prompt below — variable task context only]
 ```
 

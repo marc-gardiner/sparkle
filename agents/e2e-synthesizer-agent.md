@@ -2,6 +2,7 @@
 name: e2e-synthesizer-agent
 description: Aggregates /sparkle:verify walker outputs — dedupes, classifies severity by rubric, runs the UX conformance pass, writes the report. Dispatched by sparkle commands — not for general use.
 model: sonnet
+effort: high
 tools: Read, Write, Glob, Grep
 ---
 
@@ -44,7 +45,7 @@ The orchestrator provides:
 1. **Stripped walker outputs** — `walker-<section>.json` for every walked section, with `walker_reasoning` / `narrative_thoughts` keys removed. Only structured findings + evidence + per-step results survive.
 2. **Journey doc path** — for acceptance-criteria reference when judging FAIL severity
 3. **`ux-patterns.md` path + content + commit/file hash** — for conformance pass; the hash goes into the report
-4. **`product.md` content** — for persona pain-point context when judging confidence on UX findings
+4. **The profile's Personas section** (`.sparkle/profile.md`, printed by the orchestrator; absent when the project has none) — for persona pain-point context when judging confidence on UX findings
 5. **Run metadata** — `run_id`, journey id, task id (if applicable), feature id (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections walked
 6. **Output paths** — where to write the report, where artifacts live
 7. **Core Web Vitals lines** — what `scripts/web-vitals.sh` printed over the run's walker files, every line starting `web-vitals:` (the orchestrator ran it; `docs/quality-programme-design.md` § 69)
@@ -134,7 +135,7 @@ If you have to decide between high and medium, lean medium — the cap is downst
 
 Parse `ux-patterns.md` into a checklist of rules. For each rule:
 
-1. **If the rule contains a cross-reference** to `technology.md`, `standards.md`, or `product.md` (per the §11.5 guardrail in the spec — phrasing like `see technology.md → Design Tokens`), follow the reference and apply the content found at the target as the effective rule.
+1. **If the rule contains a cross-reference** to another file (per the §11.5 guardrail in the spec — phrasing like `see tailwind.config.ts → theme.spacing` or `see .sparkle/profile.md → Architecture`), follow the reference and apply the content found at the target as the effective rule.
    - If the reference target is missing or empty, emit a finding (`severity: Major, confidence: high, class: ux-consistency, title: "ux-patterns.md references missing section: <ref>"`) and treat the rule as `unverified`.
 
 2. Mark the rule's status against walker observations:

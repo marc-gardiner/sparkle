@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Tests for latency's reading (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § 35): scripts/latency-apdex.sh runs the command a project declares in .sparkle/technology.md
+# § 35): scripts/latency-apdex.sh runs the command a project declares in .sparkle/profile.md
 # and scores what it prints by the Apdex Technical Specification 1.1; QT10 in
 # scripts/quality-topology-check.sh refuses a standard with no readable T; and
 # scripts/quality-evidence.sh turns the run's record into latency's evidence line.
 #
-# Each case is a fresh repo L with a committed baseline. Its technology.md declares
+# Each case is a fresh repo L with a committed baseline. Its profile.md declares
 # `bash stub.sh`, a stub that prints whatever times.txt holds (never a real service). The task is
 # a task that drops spec that flags `REST API: Yes`, so the phase is API work unless a case says not.
 # quality.md sits outside the repo and turns latency on, with T=100ms unless a case says not.
@@ -33,7 +33,7 @@ Q_ON='  - id: latency
     cadence: per-phase'
 
 # mk_l [<times>] -- a fresh L whose stub prints <times> (one per line). Sets L, TK.
-#   CMD=<line>    the command technology.md declares (default `bash stub.sh`; '' for the placeholder)
+#   CMD=<line>    the command profile.md declares (default `bash stub.sh`; '' for the placeholder)
 #   API=no        the task file does not flag a REST API
 mk_l() {
   L=$(mktemp -d "$TEST_TMP/l.XXXXXX")
@@ -43,9 +43,9 @@ mk_l() {
   printf 'cat times.txt\n' > "$L/stub.sh"
   printf '%s' "${1-}" > "$L/times.txt"
   {
-    printf '# Technology\n\n## Development Commands\n\n### Building\n```bash\n# Build all components\nmake\n```\n\n'
-    printf '### Latency\n```bash\n# Prints one response time in ms per line\n%s\n```\n\n## Notes\n' "${CMD-bash stub.sh}"
-  } > "$L/.sparkle/technology.md"
+    printf '# Project profile\n\n## Commands\n### Build\n```bash\n# Build all components\nmake\n```\n'
+    printf '### Latency\n```bash\n# Prints one response time in ms per line\n%s\n```\n\n## Known Failures\n' "${CMD-bash stub.sh}"
+  } > "$L/.sparkle/profile.md"
   gc "$L" add -A && gc "$L" commit -qm base
   TK="$L/.sparkle/tasks/lat.md"
   printf -- '---\nslug: lat\n---\n# Task: lat\n\n' > "$TK"
@@ -146,7 +146,7 @@ t "no command declared (the placeholder) is not covered"
   mk_q "$Q_ON"
   run_la
   expect_exit 1
-  expect_out "latency: not covered — no latency command in .sparkle/technology.md § Development Commands § Latency"
+  expect_out "latency: not covered — no latency command in .sparkle/profile.md § Commands § Latency"
 
 t "two command lines are refused: the command is one line"
   CMD=$'bash stub.sh\nbash stub.sh' mk_l "10"
@@ -276,13 +276,18 @@ t "--standard prints the file's standard, else the registry's"
   run_cmd bash "$TOPO" --standard latency
   expect_out "Apdex Technical Specification 1.1 (service, T=300ms)"
 
-t "propose: an API proposes latency, and so does a UI alone: the walk reads its Core Web Vitals (§ 69)"
+t "propose: latency needs its command (API) or a browser walk (UI alone, § 69) first; with that, it is proposed"
   run_cmd bash "$TOPO" --propose api
+  expect_no_out "  - id: latency"
+  expect_out "  #   latency — needs the latency command"
+  run_cmd bash "$TOPO" --propose api --have latency
   expect_out "  - id: latency"
   run_cmd bash "$TOPO" --propose ui
+  expect_out "  #   latency — needs a /sparkle:verify browser walk"
+  run_cmd bash "$TOPO" --propose ui --have latency
   expect_out "  - id: latency"
   run_cmd bash "$TOPO" --propose llm
-  expect_no_out "  - id: latency"
+  expect_no_out "latency"
 
 # ---------------------------------------------------------------------------
 # --read: the record the Step 7 run kept

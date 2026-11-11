@@ -13,12 +13,14 @@
 #   - One job, project-checks, on pull_request. It runs what /sparkle:build Step 7 runs: the
 #     project's own test, build and lint commands, given below. A category with no command
 #     reads `n/a`, as the verifier marks it. So a project with no quality.md gets one per-pr job
-#     running today's checks, and nothing else. Before them it runs the project's install, which
-#     Step 7 never needs (the developer's machine is set up): the Install block of
-#     .sparkle/standards.md § Test Execution Strategy in the working tree, read by
-#     lib/test-commands.sh (§ 53). The scheduled file's scripts/recorded-install.sh reads the same
-#     block when it runs, so the two install the same thing; QC12 fails the per-pr file once the
-#     block changes, and recorded-install.sh refuses to run while they differ.
+#     running today's checks, and nothing else. The commands are the ones .sparkle/profile.md
+#     § Commands records in the working tree, read by lib/profile.sh: Full Suite is the tests,
+#     Build the build, Lint then Type Check the lint (a category with none reads `n/a`). Before
+#     them it runs the project's install, which Step 7 never needs (the developer's machine is set
+#     up): the Install block of the same section (§ 53). The scheduled file's
+#     scripts/recorded-install.sh reads the same block when it runs, so the two install the same
+#     thing; QC12 fails the per-pr file once the block changes, and recorded-install.sh refuses to
+#     run while they differ.
 #   - When interoperability or api-compatibility is enforce or advise (ROADMAP.md Phase 91,
 #     § 45), project-checks also runs the API checks Step 7 runs, from tools the project does
 #     not need Sparkle for: Spectral over the OpenAPI documents with the project's .spectral.yaml
@@ -76,14 +78,12 @@
 # sparkle-readings. With a cadence override none is taken, as the sweep's.
 #
 # Usage:
-#   quality-ci.sh [--quality <quality.md>] [--out <dir>] [--test <cmd>] [--build <cmd>]
-#                 [--lint <cmd>]
+#   quality-ci.sh [--quality <quality.md>] [--out <dir>]
 #       From the project root (it reads .sparkle/sparkle-config.md's metadata_branch). Write <dir>/sparkle-quality-per-pr.yml (default .github/workflows, from the current
-#       directory). At least one of --test, --build, --lint is needed: a job with nothing to
-#       run would be an empty check. /sparkle:build Step 7 takes them from standards.md § Test
-#       Execution Strategy and technology.md § Development Commands. The install is not a flag:
-#       it is read from standards.md (above). A quality.md that fails its own check writes
-#       nothing.
+#       directory). At least one of Full Suite, Build, Lint and Type Check must be recorded in
+#       .sparkle/profile.md § Commands: a job with nothing to run would be an empty check. None
+#       of the commands is a flag: all are read from the profile (above). A quality.md that
+#       fails its own check writes nothing.
 #   quality-ci.sh --check [--quality <quality.md>] [--out <dir>]
 #       The Tier 0 validator, over the files in <dir>.
 #
@@ -114,7 +114,7 @@
 #                 step, issue step and pin (a different pin is reported as QC9). Nothing in it
 #                 comes from the project's commands, so the whole body can be compared, not
 #                 only its parts
-#   QC12 install  the project-checks job's install step is the Install block .sparkle/standards.md
+#   QC12 install  the project-checks job's install step is the Install block .sparkle/profile.md
 #                 records in the working tree today, or there is none and nothing is recorded:
 #                 the scheduled file reads that block when it runs, so a stale per-pr file would
 #                 install something else
@@ -142,8 +142,8 @@ PLUGIN_DIR=".sparkle-plugin"
 . "$SCRIPT_DIR/lib/api-spec.sh"
 # shellcheck source=lib/metadata-branch.sh
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
-# shellcheck source=lib/test-commands.sh
-. "$SCRIPT_DIR/lib/test-commands.sh"
+# shellcheck source=lib/profile.sh
+. "$SCRIPT_DIR/lib/profile.sh"
 
 # metadata_branch -- the project's metadata branch: `metadata_branch:` in the working tree's
 # .sparkle/sparkle-config.md, read by lib/metadata-branch.sh's mb_config_key, when it is a
@@ -170,8 +170,6 @@ else
 fi
 
 CHECK=0 QUALITY="" OUT=".github/workflows"
-declare -A CMD
-CMDS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) CHECK=1; shift ;;
@@ -179,19 +177,10 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] && [ -n "$2" ] || die "$1 takes a path"
       if [ "$1" = --quality ]; then QUALITY="$2"; else OUT="$2"; fi
       shift 2 ;;
-    --test|--build|--lint)
-      k="${1#--}"
-      [ $# -ge 2 ] && [ -n "$2" ] || die "$1 takes a command"
-      [ -z "${CMD[$k]+x}" ] || die "$1 given twice — give each command once (a multi-line command is one argument)"
-      CMD[$k]="$2"; CMDS=$((CMDS + 1)); shift 2 ;;
-    -*) die "unknown flag '$1' — this script takes --check, --quality, --out and the three commands, and has no override flags" ;;
+    -*) die "unknown flag '$1' — this script takes --check, --quality and --out, and has no override flags (the commands are read from .sparkle/profile.md)" ;;
     *) die "unexpected argument '$1'" ;;
   esac
 done
-[ "$CHECK" = 0 ] || [ "$CMDS" = 0 ] || die "--check reads the files; it takes no commands"
-if [ "$CHECK" = 0 ] && [ -z "${CMD[test]+x}${CMD[build]+x}${CMD[lint]+x}" ]; then
-  die "give at least one of --test, --build, --lint: the job runs the project's own checks, and with none it would check nothing"
-fi
 [ -z "$QUALITY" ] || [ -f "$QUALITY" ] || die "not found: $QUALITY"
 
 # The pin: v<this Sparkle's version>, from its own plugin.json.
@@ -202,8 +191,21 @@ VERSION=$(tr -d '\r' < "$SCRIPT_DIR/../.claude-plugin/plugin.json" 2>/dev/null \
 PIN="v$VERSION"
 MB=$(metadata_branch) \
   || die "no metadata_branch in .sparkle/sparkle-config.md (or not a plain branch name) — the verdict job reads that branch; run from the project root"
-# The project's install (§ 53), from the working tree, as quality.md and the metadata branch are.
-INSTALL_CMD=$(standards_block .sparkle/standards.md Install)
+# The project's commands (§ 53), from .sparkle/profile.md in the working tree, as quality.md and
+# the metadata branch are: the install, and the three categories the verifier names. A category
+# with no command stays unset and reads n/a.
+INSTALL_CMD=$(profile_command .sparkle/profile.md Install)
+declare -A CMD
+CMD_SUITE=$(profile_command .sparkle/profile.md "Full Suite")
+CMD_BUILD=$(profile_command .sparkle/profile.md Build)
+CMD_LINT=$(profile_command .sparkle/profile.md Lint; profile_command .sparkle/profile.md "Type Check")
+NCMD=0
+[ -z "$CMD_SUITE" ] || { CMD[test]="$CMD_SUITE"; NCMD=$((NCMD + 1)); }
+[ -z "$CMD_BUILD" ] || { CMD[build]="$CMD_BUILD"; NCMD=$((NCMD + 1)); }
+[ -z "$CMD_LINT" ] || { CMD[lint]="$CMD_LINT"; NCMD=$((NCMD + 1)); }
+if [ "$CHECK" = 0 ] && [ "$NCMD" = 0 ]; then
+  die "no Full Suite, Build, Lint or Type Check command in .sparkle/profile.md § Commands: the job runs the project's own checks, and with none it would check nothing"
+fi
 
 # --- the effective topology ------------------------------------------------------
 
@@ -235,7 +237,7 @@ SCHED_CADENCES=(nightly weekly)
 # scheduled_runner <id> -- the script that reads <id> on a schedule, or nothing. The one table
 # of what can run unattended: a script that needs no task and no phase. A dimension it does not
 # name stays "not covered" in the per-pr file. flake-scan.sh reads the Full Suite command from
-# the checkout's own .sparkle/standards.md when it runs, so nothing in the scheduled file comes
+# the checkout's own .sparkle/profile.md when it runs, so nothing in the scheduled file comes
 # from the project's commands and QC11 can still compare the whole body (§ 51).
 scheduled_runner() {
   case "$1" in
@@ -511,25 +513,25 @@ done <<< "$eff"
 
 # --- generate --------------------------------------------------------------------
 
-# step <flag> <name> -- a run step named <name> for the command given as --<flag>, or an n/a
-# comment when none was given. The names are the verifier's categories (tests, build, lint).
+# step <category> <name> -- a run step named <name> for the command read for <category>, or an
+# n/a comment when none was recorded. The names are the verifier's categories (tests, build, lint).
 step() {
   if [ -n "${CMD[$1]+x}" ]; then
     printf '      - name: %s\n        run: |\n' "$2"
     printf '%s\n' "${CMD[$1]}" | sed 's/\r$//; s/^/          /'
   else
-    printf '      # %s: n/a — no command given\n' "$2"
+    printf '      # %s: n/a — no command recorded in .sparkle/profile.md § Commands\n' "$2"
   fi
 }
 
-# install_step -- the install step (§ 53), from the Install block standards.md records, or a
-# comment saying none is. lib/test-commands.sh's perpr_install_lines reads it back.
+# install_step -- the install step (§ 53), from the Install block profile.md records, or a
+# comment saying none is. lib/profile.sh's perpr_install_lines reads it back.
 install_step() {
   if [ -n "$INSTALL_CMD" ]; then
     printf '      - name: install\n        run: |\n'
     printf '%s\n' "$INSTALL_CMD" | sed 's/^/          /'
   else
-    printf '      # install: none — .sparkle/standards.md § Test Execution Strategy records no Install command\n'
+    printf '      # install: none — .sparkle/profile.md § Commands records no Install command\n'
   fi
 }
 
@@ -554,7 +556,7 @@ body() {
 #
 # The first job runs what /sparkle:build Step 7 runs: the project's own test, build and lint
 # commands, so a pull request is held to the checks each phase already passed. It installs
-# first, with the Install command .sparkle/standards.md records (§ 53).
+# first, with the Install command .sparkle/profile.md records (§ 53).
 #
 # The second, sparkle-verdict, asks whether the project sparkles: every dimension it enforces at
 # target and fresh (Sparkle's docs/quality-programme-design.md §§ 25 and 34). It runs Sparkle's
@@ -761,9 +763,9 @@ else
     fail "QC7 job       $F's project-checks job runs no test, build or lint command"
   fi
 
-  # QC12: the install step is the Install block standards.md records today (§ 53).
+  # QC12: the install step is the Install block profile.md records today (§ 53).
   [ "$(printf '%s\n' "$text" | perpr_install_lines)" = "$INSTALL_CMD" ] \
-    || fail "QC12 install  $F does not install what .sparkle/standards.md § Test Execution Strategy's Install block records today, and the scheduled file installs that — run scripts/quality-ci.sh again"
+    || fail "QC12 install  $F does not install what .sparkle/profile.md § Commands' Install block records today, and the scheduled file installs that — run scripts/quality-ci.sh again"
 
   # QC10: the API steps, as they would be written today (§ 45).
   exp=$(api_steps)

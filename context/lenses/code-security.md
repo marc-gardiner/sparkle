@@ -237,7 +237,7 @@ For dependencies with available security updates:
 - Limited scope (few files affected)
 - Critical security fixes
 
-**DEDICATED-TASK** (defer to product.md):
+**DEDICATED-TASK** (defer to the `security-debt` roadmap item):
 - Major version bumps (1.x → 2.x)
 - Breaking API changes
 - Wide scope (many files affected)
@@ -292,7 +292,7 @@ IN-SPRINT and DEDICATED-TASK upgrades. The code-security evidence line comes fro
   - Scope: [N files]
   - Breaking: No
 
-#### DEDICATED-TASK (add to product.md):
+#### DEDICATED-TASK (add to the `security-debt` roadmap item):
 - [dependency]: [current] → [target]
   - Reason: [CVE/security note]
   - Scope: [N files affected]

@@ -60,7 +60,7 @@ You will be provided with:
 4. **Design Decisions** - Architecture and other design decisions to verify against
 5. **Previous Feedback** - (If in loop) Previous review issues
 6. **API Requirements** - If the task involves APIs (from tasks/<slug>.md)
-7. **System Patterns** - Established patterns and Guiding Principles (from .sparkle/standards.md, loaded in Step 0)
+7. **System Patterns** - Established patterns and Guiding Principles (from .sparkle/profile.md, loaded in Step 0)
 8. **Naming Conventions block** (optional, may be absent when c4-glossary.md is not built) — a `NAMING CONVENTIONS:` block with canonical surface forms from the system-wide Ubiquitous Language Glossary, for the subtler drift `scripts/glossary-lint.sh` cannot reliably tokenize (comment phrasing, doc terminology). The naming-glossary lens says how to use it.
 
 ## Standards Philosophy
@@ -90,7 +90,7 @@ Execute these steps in order:
 principles. The session that dispatches you injects a **SYSTEM PATTERNS** block into your dispatch
 prompt (read once per build, per
 `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2). **Use that inline
-block — do NOT read `.sparkle/standards.md` yourself.** Only if the block is
+block — do NOT read `.sparkle/profile.md` yourself.** Only if the block is
 absent from your prompt should you read the file directly.
 
 This provides the **Guiding Principles** and documented architectural patterns. The

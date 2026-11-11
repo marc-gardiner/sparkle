@@ -2,6 +2,7 @@
 name: c4-glossary-aggregator-agent
 description: Aggregates extracted terms across C4 code-level docs into c4-glossary.md for /sparkle:c4. Mechanical merge, no synthesis. Dispatched by sparkle commands — not for general use.
 model: haiku
+effort: medium
 tools: Read, Write, Glob, Grep
 ---
 
@@ -51,7 +52,7 @@ The orchestrator provides:
 1. **Run metadata** — `run_id`, plugin version, ISO 8601 timestamp
 2. **c4-code doc paths** — full list of `.sparkle/c4/code/c4-code-*.md` from the manifest
 3. **c4-component doc paths** — full list of `.sparkle/c4/components/c4-component-*.md`
-4. **Persona slugs** — array of slugs from `product.md § Key Personas` (may be empty)
+4. **Persona slugs** — array of slugs from `profile.md § Personas` (may be empty)
 5. **Prior glossary path** — `.sparkle/c4/c4-glossary.md` (may not exist on first run)
 6. **Output path** — `.sparkle/c4/c4-glossary.md`
 7. **Template path** — `${CLAUDE_PLUGIN_ROOT}/templates/c4-glossary-template.md`
@@ -113,7 +114,7 @@ Per category independently (entities, actions, qualifiers, roles, events):
 2. Apply the **Layer 4 frequency / co-occurrence floor** from `c4-term-extraction.md`. For each candidate term, compute:
    - `cross_component_freq` — sum of frequency across all components it appears in
    - `component_coverage` — number of distinct components
-   - `productbrief_anchored` — true if the term's `normalized` form matches a persona slug from `product.md § Key Personas` (orchestrator-provided list)
+   - `productbrief_anchored` — true if the term's `normalized` form matches a persona slug from `profile.md § Personas` (orchestrator-provided list)
    - `term_includes_override` — true if the USER-MANAGED `term-includes` block (if present in the prior glossary) explicitly admits this term
 
    A term passes the floor when any of the following holds:
@@ -147,7 +148,7 @@ Per category independently (entities, actions, qualifiers, roles, events):
 For each **high-confidence** cluster:
 
 1. Highest aggregated cross-component frequency
-2. Term appears in `product.md § Key Personas` slugs (for roles, this overrides frequency when there's a clear persona match)
+2. Term appears in `profile.md § Personas` slugs (for roles, this overrides frequency when there's a clear persona match)
 3. Alphabetical tie-break
 
 For each **medium-confidence** cluster:
@@ -259,7 +260,7 @@ Status mapping:
 
 ### Locality
 - Read ONLY: c4-code-*.md docs, c4-component-*.md docs, prior c4-glossary.md, the template.
-- Never read product.md directly (orchestrator passes persona slugs).
+- Never read profile.md directly (orchestrator passes persona slugs).
 - Never modify c4-code or c4-component docs — those USER-MANAGED blocks are read-only to you.
 
 ### USER-MANAGED Preservation

@@ -59,9 +59,9 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | # | Phase | Why here | Waits on |
 |---:|---|---|---|
 | | **First: prove it, price it, make it honest** | | |
-| 1 | 15 — Prove it works (+ 17) | Every claim in the repo is design confidence until this run finishes, and about 15 items in 12 phases wait on it. The run is on Story Complete, from a fresh ignite on 20.0.0. | — |
+| 1 | 15 — Prove it works (+ 17) | Every claim in the repo is design confidence until this run finishes, and about 15 items in 12 phases wait on it. The run is on Story Complete, from a fresh ignite on 21.0.0. | — |
 | 2 | 105 — The cost of a run (+ 43's harness cap) | $7.39 and 18 minutes for a ten-line flag is the first number a new team sees. The Sonnet baseline, a clean benchmark config, a cost beside each kept step and the harness's spend cap need no real run. | Re-measure on 15 |
-| 3 | 69 — Ignite writes a project profile | Ignite is a new team's first impression. One short profile replaces four templates of copied docs. | Best after 15 |
+| 3 | 69 — The project profile: prove it | Built in 21.0.0. Proven by Phase 15's ignite rerun on Story Complete, then two more repos. | 15 |
 | 4 | 70 — The Iron Law on bug fixes | A bug fix through `/sparkle:build` gets a checked root cause. A Scout field marks a bug, so it does not wait on Phase 60. | — |
 | 5 | 77 — Evidence at the human gate: the cheap half (+ 1b) | Four small swaps of a self-report for a fact: the runner's own summary line, one line per acceptance criterion, a "what is left for you to judge" line, and `Where it deviated` built from the task file. | — |
 | | **Adoption** | | |
@@ -200,122 +200,22 @@ re-measure on the Phase 15 run before acting on a number.
 
 ---
 
-## Phase 69 — `/sparkle:ignite` produces disposable documentation: the root Sparkle files are a project profile, not a doc set
+## Phase 69 — The project profile: prove it on real repos
 
-Added 2026-09-09 — from Marc's review of a `/sparkle:ignite` run against Sparkle itself
-(`chore/sparkle-init`, generated to be read once and thrown away). The run was disposable; the
-finding is not.
+Added 2026-09-09; the build landed in 21.0.0 (see `CHANGELOG.md`): `.sparkle/profile.md` replaces
+`product.md`, `standards.md`, `architecture.md` and `technology.md`, ignite asks about each gap
+instead of filling it, `scripts/profile-check.sh` checks the profile (P1-P9, `--provenance`), and
+`tests/context/profile-readers.test.sh` keeps the four old files from coming back. Design:
+the 2026-11-11 Phase 69 design note (approved by Marc that day). What is left is proof.
 
-**Already done** (see `CHANGELOG.md`): the `agent-rules/base-standards.md` scaffold was removed
-when this entry was added, and 19.30.0 did the `CLAUDE.md` half — ignite's block is 14 lines
-between markers, a re-run replaces only that block, and it adds no duplicate headings. Phase 15's
-fresh ignite on Story Complete is the evidence this phase's own sequencing note asks for.
-
-**`/sparkle:ignite` against a codebase that already has documentation re-writes that
-documentation into `.sparkle/`.** In the 2026-09-09 Sparkle run: `architecture.md` was a
-re-synthesis of `docs/technical-guide.md`; the block appended to `CLAUDE.md` restated three
-context files (fixed in 19.30.0, above); `standards.md`'s Guiding
-Principles table is a lossy fork of `docs/guiding-principles.md` and says so in its own
-sourcing line; `technology.md` re-lists the CI workflows, the install flow, and the directory
-inventory that `README.md`, `.github/workflows/`, and `CLAUDE.md` already own. Every one is a
-second copy a human now has to keep in sync — **a Lens 1 violation ("a behavioral fact has
-exactly one canonical source others reference") produced on every brownfield run**, and worst
-on the mature-codebase audience the C4 tooling and metadata-branch lane are built for.
-
-Two more of Sparkle's own standards break in the same output: **Lens 4** ("empty sections are
-omitted, never filled with 'N/A'") — `product.md` ships ~15 `[To be determined]` rows and a
-full `**Assessed**: no` NFR block it admits is template default; **Lens 5** (the no-op test) —
-`agent-rules/base-standards.md`, now removed (above).
-
-### The reframe: readers, not documents
-
-The four root prose files exist to serve named readers:
-
-| Reader | Reads | For |
-|---|---|---|
-| `/sparkle:build` Step 7 | `standards.md` § Test Execution, `technology.md` § Development Commands | the test / lint / build commands, before falling back to manifest discovery |
-| TDD / Standards / Adversarial / Documentation agents | `standards.md` guiding principles + code-org + testing, injected as **one block** (`context/batched-context-loading.md`) | conformance while working |
-| spec-writer / design agents | `product.md`, `architecture.md` as ambient context | planning |
-
-Reduce the layer to **(a)** `sparkle-config.md` (machine config, unchanged) and **(b)** a
-short **project profile** — the ~6 questions those readers actually ask, each answered by a
-**value** or a **pointer** to the project's own canonical doc. A question with neither a
-project-doc source nor a named reader does not get a section.
-
-This is not "impose Sparkle's four-document taxonomy on every project" — a data pipeline or an
-IaC monorepo does not decompose into product / standards / architecture / technology. The
-taxonomy becomes the **reader question-set**, derived from dispatch code and auditable against
-it.
-
-### Documentation discovery — new step in `context/ignite/brownfield-exploration.md`
-
-- [ ] Before any Sparkle file is written, scan for existing docs: `README*`, `docs/`,
-      `CONTRIBUTING*`, `ARCHITECTURE*`, `docs/adr/` / `ADR*`, `AGENTS.md`, a non-trivial
-      existing `CLAUDE.md`, `.editorconfig`, CI config. `templates/sparkle-probe.sh` already
-      reports ecosystem manifests — emit the doc inventory in the same pass.
-- [ ] Produce a **source map**: which project file is canonical for which reader-question.
-
-### The project profile — replaces the four prose files
-
-- [ ] Fix the reader question-set from dispatch code. Starting list: test command(s) +
-      runner/filter mechanics; lint / type-check / build command(s) or "none"; new-file
-      placement by directory/role, or a pointer; canonical architecture doc pointer or "none";
-      canonical coding-standards doc pointer or "none"; the guiding principles the project
-      holds, or a pointer.
-- [ ] Each answer is a value, or
-      `> Canonical: <path> — derived digest, regenerated by /sparkle:ignite refresh, never hand-edited`.
-      Where a canonical doc exists, the profile carries an **agent-sized distilled digest** of
-      it — not a copy (a 40-page architecture doc cannot be injected), not a bare pointer
-      (subagents get these files as one block and cannot read five scattered docs mid-task) —
-      marked derived, sources listed.
-- [ ] Retire `product.md` / `standards.md` / `architecture.md` / `technology.md` as authored
-      prose. What survives: the profile, plus content that lives nowhere else and the user has
-      confirmed (personas; the stage / "adoption is the blocker" framing) as clearly-marked
-      non-derived sections.
-- [ ] With them, cut the copies of their section layouts from
-      `context/build-steps/documentation-templates.md` (about 135 of its 369 lines repeat
-      `templates/architecture-template.md` and `technology-template.md`). Found in the
-      2026-11-03 surface prune and left for this phase, since the files it describes go here.
-- [ ] `context/sparkle-manifest.md` — rewrite the canonical structure around the profile;
-      `commands/doctor.md` C8 / `--normalize` and the drift-classification rule follow.
-      `templates/` — replace the four templates; `scripts/placeholder-scan.sh` retargets (§ Proof).
-
-### The initialization report + confirmation gate
-
-- [ ] Init ends with a report: what was found and where (the source map); what was looked for
-      and **not** found, per reader-question; and for each gap a three-way prompt — *point me
-      at it* / *give it now* / *confirm it does not exist and I omit the section*. A brownfield
-      scan not finding something is not evidence it does not exist — it may be in a wiki, a
-      deck, or unwritten.
-- [ ] The report also lists every "found X, will point at it rather than copy it" for
-      confirmation.
-
-### Gaps become tracked items, not silent fill
-
-- [ ] A gap the user neither fills nor dismisses is written to `.sparkle/roadmap/` at
-      `status: proposed` — reuses the promotion mechanism from **Phase 10 — structural feedback
-      in `/sparkle:reflect`** (`/sparkle:close`'s Promote Structural Observations step). Closed by filling it or by an
-      explicit dismissal recorded on the item. Init never finalizes a profile with a silent
-      hole.
-- [ ] No `[To be determined]` / `**Assessed**: no` written anywhere — omit the section.
-
-### Proof
-
-- [ ] Re-run against 3 differently-shaped real brownfield repos — e.g. a TS web app, an
-      IaC/Terraform repo, a data/ML pipeline — not just Sparkle. Per run, measure: lines of
-      generated prose, share of output derivable from an existing project doc, count of silent
-      fabrications. Target: near-zero prose, zero fabrication.
-- [ ] Extend `scripts/placeholder-scan.sh` into a **provenance scan** — for each Sparkle file,
-      the fraction that is (a) still template, (b) derivable from a discovered project doc with
-      no pointer, (c) net-new fact with a named reader. (b)-heavy with no pointer is a finding.
-
-### Sequencing
-
-- Same lesson as **Phase 52** and **Phase 67**: this rewrites `context/sparkle-manifest.md`
-  — read by `commands/doctor.md` and `context/ignite/ignite-flow.md` — and retires four templates
-  other phases edit. Land it before any phase that adds a Sparkle-file section.
-- Best run after **Phase 15 — prove it works**: a real end-to-end run shows which profile
-  fields the readers actually consume.
+- [ ] Re-run ignite against 3 differently-shaped real brownfield repos (e.g. a TS web app, an
+      IaC/Terraform repo, a data/ML pipeline), Story Complete first under Phase 15. Per run,
+      measure: lines of generated prose, `profile-check.sh --provenance`'s copied and template
+      shares, gaps asked versus answered, and silent fabrications. Target: near-zero prose, zero
+      fabrication.
+- [ ] **Open question:** does Sparkle check its own files for redundant, incomplete or misleading
+      content? Settle it by hand on a real project before building any checker. The 2026-11-11
+      low-value audit is a first pass over Sparkle itself.
 
 ---
 
@@ -1114,8 +1014,8 @@ never retires a rule has failed.
       `evidence_count` alone (Phase 22: it is self-reported, so it ranks recurrence, not
       importance — the proposal is human-confirmed for that reason).
 
-**Needs a spike before the proposal flow is built.** Phase 72's spike is blocked because no
-project has run Sparkle long enough to build up a real history, and the same holds here: there is no `_learned/`
+**Needs a spike before the proposal flow is built.** No project has run Sparkle long enough to
+build up a real history, so there is no `_learned/`
 corpus to classify. If that is still true when this phase is taken up, build only the `kind`
 field and the reflection-agent route (cheap, and they produce the corpus), and leave the
 proposal and retirement flow until a project has at least a few dozen rules to sort. Report the
@@ -1130,9 +1030,7 @@ The cheap half is built (19.22.0, see `CHANGELOG.md`): the `kind` field, the ref
 `scripts/learned-rules-ratio.sh`. Its "checks landed" and "rules retired" read
 `superseded_by: check:<path>`, which the items above will set; until then they are 0.
 
-**Relationship to open phases.** Shares `_learned/` and `/sparkle:close` § Rule extraction with
-Phase 72 (consolidation); sequence the two together or the same section of `commands/close.md` is
-edited twice. A landed check is a natural `checker` entry for Phase 87's registry. Phase 82's
+**Relationship to open phases.** A landed check is a natural `checker` entry for Phase 87's registry. Phase 82's
 grounding guard is the model for a guard that checks a claim about a target rather than the
 claim's wording.
 
@@ -1768,6 +1666,18 @@ The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Compl
       Sparkle should consume it that way first. **Must cover a task that drops spec**, not only
       build's phases: there the spec check is an instruction, and Continuity is what closes
       that hole (decision above).
+- [ ] **18c: link C4 components to Story Complete nodes** (Marc, 2026-11-11). The two are
+      complementary lenses on one system: Story Complete is the functional view (what the product
+      must do, authored on purpose and validated), C4 the technical view (what the code is,
+      derived from it). Today nothing joins them. A link from each C4 component to the universe
+      nodes it implements would let Scout see which components a functional change touches before
+      it traces the code, let `/sparkle:verify` check that a changed component's stories still
+      hold, and let `/sparkle:close` flag a component no story accounts for, or a story no
+      component implements. This is the C4 half of what 18b does for tests. It is also what would
+      make C4 earn its place in ignite: today only `c4-glossary.md` is read by a step that
+      decides anything (Phase 15's rerun, 2026-11-11, measures which C4 files later sessions
+      open). Design the link's home first (a field on the C4 component doc, or a manifest beside
+      Continuity's), after 18b's first real run.
 - [ ] **Raise with Story Complete: a crash reads as a spec failure.** Found by hand while
       building 18a: a node whose `"id"` is a number crashes Pass 1
       (`nsm/_pass1.py` `_p1_check_id_prefix`, `AttributeError`), and an uncaught Python exception
@@ -1782,9 +1692,9 @@ The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Compl
 Parked 2026-11-10 (the roadmap review Marc approved that day). Parking is not dropping: each phase
 keeps its reasoning and its items, and says on its first line why it waits. Most add surface — a
 command, an agent, a gate or a config key — which Sparkle does not take on while it has no users.
-They fall into four groups: new commands (53, 71, 78, 79, 80, 81); new gates, agents or fields
+They fall into four groups: new commands (53, 78, 79, 80, 81); new gates, agents or fields
 (30, 42, 50, 60, 83); integrations (19, 37, NFR INVEST); and work that needs a project's history
-first (29, 66, 72). A parked phase is restated in today's terms, and given a queue row, when it is
+first (29, 66). A parked phase is restated in today's terms, and given a queue row, when it is
 taken up.
 
 ---
@@ -1857,49 +1767,6 @@ succeeded, not failed.
       a code site at a finding, or from a finding at a code site, is a citation like any other: it
       names the file plus the function, heading or section, the rule `scripts/line-cite-check.sh`
       holds lasting docs to (Phase 82, 2026-11-09).
-
----
-
-## Phase 71 — The Learner Loop: a second learning track, for the human: parked
-
-**Parked because** it adds a command (`/sparkle:learn`), its open decisions are unresolved, and it needs a project that has run Sparkle for a while.
-
-Added 2026-09-11, design promoted from `chronium/.untracked/plans/learning/sparkle-learner-loop.md`
-(gitignored, local-only, written against Chronium as the validating target project) into
-`docs/learner-loop-design.md`. Sparkle's agent-rules loop already learns from every task and
-writes it back for the *next agent* (`_learned/` rules at `/sparkle:close`); nobody gets that
-feedback loop for the human running Sparkle. The design generalizes a bill-of-materials-backed
-skill map — SBOM → skill area → scored arm — so a target project's own dependency graph, not a
-hand-written list, defines what there is to learn, and threads a *watched / paired / drove* mode
-through the existing spec → build → verify → close pipeline with no new stage the human waits on.
-**Amended same day**: SBOM setup and refresh are decided to live in `/sparkle:ignite` rather than as
-a manual pre-step, closing the "who regenerates it" gap the first draft left open (§ 4.0). Full
-reasoning, the file layout, and the remaining open decisions are in `docs/learner-loop-design.md`.
-**Step 0 shipped 2026-09-11** — see `CHANGELOG.md` [7.5.2]. SBOMs are now one per folder,
-built with `scripts/licence-scan.sh --sources`. Steps 1-4 below read the
-`skill-map.yaml` Step 0 produces but are not started; each is gated on resolving § 8's open
-decisions first, per the note below.
-
-- [ ] **Step 1 — close-time log entry.** `/sparkle:close` writes one learner-log entry from
-      `/sparkle:verify`'s capture (`.sparkle/reflection/<slug>-capture.md`), since
-      `/sparkle:reflect` is optional, and redraws the skill-map chart (§ 4, § 7 step 1).
-- [ ] **Step 2 — spec-time preview + paired mode.** `/sparkle:spec` adds a learning preview from
-      the SBOM mapping; `build-tdd-agent` can pause after RED in *paired* mode for a human-written
-      GREEN (§ 4.1, § 7 step 2). The TDD agent is now one fused agent (RED then GREEN in one
-      context), so pausing after RED needs real design.
-- [ ] **Step 3 — `/sparkle:learn` (new command).** On-request briefings, quizzes, and a periodic
-      bundle for an external study tool, stealth/IP-checked the same way any other external upload
-      is (§ 6, § 7 step 3). Sparkle is shrinking its command list, so `/sparkle:learn` has to earn
-      its place.
-- [ ] **Step 4 — measurement.** Track how *Hands* scores move per period against tasks shipped;
-      north star is time-to-*Hands*-3 on a new arm (§ 7 step 4).
-- [ ] **Resolve the remaining open decisions before Step 1 starts**: default learner-file
-      location (Step 0 implemented the § 6 candidate default, `.sparkle/.local/learning/`, but
-      it's still unconfirmed against real multi-project usage), paired-mode defaults (automatic
-      vs. on-request), who confirms score changes, digest cadence, and how a Story
-      Complete–backed project's `rule.<id>` citations feed a log entry
-      (`docs/learner-loop-design.md` § 8, cross-references `docs/story-complete-integration-design.md`).
-      Where the SBOM lives in the pipeline is already decided (§ 4.0) — Step 0, shipped.
 
 ---
 
@@ -2757,52 +2624,6 @@ script that reads it. Independent of Phase 22 and Phase 55's own items.
 Product framing: Sparkle's own stated bet is that the human, not the pipeline, is the scarce
 resource. DORA measures the pipeline. This phase measures the thing Sparkle actually claims to
 be optimizing.
-
----
-
-## Phase 72 — The Dreaming Pass: consolidation beyond `_learned/`: parked
-
-**Parked because** its spike has no target project yet: no project has run Sparkle long enough.
-
-Added 2026-09-11, sketch only — design in `docs/learner-loop-design.md` § 9. Surfaced while
-reviewing Phase 71: asked whether Sparkle has any existing mechanism to refresh Memory or search
-it for redundant, incomplete, or misleading content, the answer turned out to be narrow and
-scattered — `/sparkle:ignite`'s Sparkle Refresh (`context/ignite/refresh.md`) catches the four canonical files drifting from the
-**codebase**, but nothing catches them drifting from **each other**. The one place this pattern
-already works well is `commands/close.md` § Rule extraction (merge/expire/prune/promote for
-`agent-rules/_learned/`, just hardened against treating low recurrence as low importance) — and it
-works there for structural reasons (one writer, a bounded corpus with computable overlap,
-retirement-not-deletion by default) that don't hold for free-prose Memory written by half a dozen
-different commands.
-
-**Needs a spike before it's more than a sketch** — unlike Phase 71's SBOM piece, "does two files'
-prose actually agree" isn't mechanically checkable the way a package manifest diff is, and an
-over-firing detector is worse than none (trains the human to ignore the report).
-
-- [ ] **Spike first.** Phase 88 is shrinking `_learned/`, which argues against a cross-file prose
-      reader, so the spike should also ask whether the idea is worth its surface. Run one
-      read-across pass, by hand, on a real, mature project, and check
-      whether it surfaces anything genuinely true and non-obvious before committing to a mechanism
-      (`docs/learner-loop-design.md` § 9.5; Phase 81's fog-of-war item takes the same
-      posture on its own open question).
-      **Attempted 2026-09-11, blocked — no target exists yet.** Checked every sibling project
-      under `~/projects` (Chronium named in the design as the likely candidate, plus every other
-      local project) for a `.sparkle/` directory — on any branch or worktree, and on Chronium's
-      remote where fetchable — that would hold a real, mature project to read across. None
-      exists: this repo isn't dogfooded on itself (`CLAUDE.md` says so), and no other local
-      project has run `/sparkle:ignite` and accumulated real Memory content yet. Sparkle itself has
-      no `.sparkle/` for the same reason. The spike stays blocked, not designed around — per the
-      instruction that prompted this check, a blocked spike is reported as such rather than
-      simulated. Re-attempt once a project has genuinely run Sparkle for a while.
-- [ ] **If the spike holds up, fold detection into `/sparkle:ignite`'s Sparkle Refresh** as a new R4
-      agent reading the four canonical files together rather than one at a time, on the same
-      re-run cadence as Phase 71's SBOM diff — one clock for Memory freshness, not two (§ 9.4).
-- [ ] **Report-only, human confirms, `high-stakes` exemption carries over** from the just-hardened
-      `commands/close.md` § Expire Stale Bullets — nothing here auto-edits, and nothing security-
-      or data-integrity-relevant gets silently proposed for removal (§ 9.4).
-- [ ] **Resolve before building**: reliability of a semantic prose read, refresh-cadence cost,
-      whether scope extends past the four canonical files to `tasks/`/`design/`/`research/`, and
-      where a declined-or-pending proposal lives between runs (§ 9.5).
 
 ---
 

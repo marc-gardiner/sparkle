@@ -7,6 +7,99 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [21.0.0] - 2026-11-11
+
+Ignite now writes one short project profile instead of four documents copied from the project's
+own docs, and asks about each gap instead of filling it in. It runs cheaper too: two Sonnet
+explorers instead of five that inherited Opus, no C4 run inside it, and every subagent dispatch
+names the model and effort it runs at. From Marc's review of the Phase 15 ignite rerun on Story
+Complete (ROADMAP.md Phase 69, Phase 15).
+
+### Breaking
+
+- **`.sparkle/profile.md` replaces `product.md`, `standards.md`, `architecture.md` and
+  `technology.md`.** Every reader (build, verify, spec, research, design, scout, E2E/UX, C4,
+  doctor, the scripts) reads the profile. A project set up by an earlier version re-runs
+  `/sparkle:ignite`; there is no migration.
+- **`quality-ci.sh` no longer takes `--test`, `--build` or `--lint`.** It reads Full Suite,
+  Build, Lint and Type Check from the profile's `## Commands`.
+- **`/sparkle:c4` has no `--no-annotate` flag** and no annotator agent (see Removed).
+
+### Added
+
+- **The project profile.** Each section is marked as read from the code, a digest of a named
+  project doc (path and blob id), given by the owner, a tracked gap, or confirmed none, in a
+  `## Sources` table. `scripts/profile-check.sh` checks it (P1-P9), prints sections for a
+  dispatch (`--print`, with a STALE warning when a source doc has changed) and reports copied or
+  template text (`--provenance`). `scripts/lib/profile.sh` is the one reader of its commands.
+  The probe lists the project's own docs (`=== DOCS ===`).
+- **Ignite's gap prompt.** Ignite shows what it found and what it did not, then asks per gap:
+  point it at a file, tell it now, or say it does not exist. Gaps left open become one
+  `.sparkle/roadmap/profile-gaps.md` item at `status: proposed`. It runs `profile-check.sh`
+  before its commit.
+- **Every subagent dispatch names its model and effort.** Each description starts with two
+  letters for what it runs at (model O/S/H, effort L/M/H, e.g. `SM · …`), checked by
+  `agent-registry-guard.sh` A4. `model-tier-lint.sh` fails an agent with no `effort` (L4), an
+  Explore dispatch with no model or effort (L5), and ignite or c4 without matching `model:` and
+  `effort:` frontmatter (L6).
+- **`tests/context/profile-readers.test.sh`**: no shipped file names the four old files again.
+
+### Changed
+
+- **Ignite's brownfield exploration** uses the probe's doc list and two Sonnet/medium explorers
+  (code facts, doc digests) instead of five that inherited the session's model. A re-run checks
+  the profile by script and re-dispatches an explorer only for a stale or open question.
+- **`/sparkle:ignite` and `/sparkle:c4` run at Sonnet, medium effort** whatever the session's
+  model, through `model:`/`effort:` frontmatter (proven by a headless run on a test command). It
+  holds for the rest of the turn; a typed reply mid-run returns to the session's model.
+- **All 15 agents that had no `effort` now state one**, set to what they ran at before (Haiku
+  `medium`, Sonnet `high`).
+- **Ignite's quality question offers `advise`** (recommended, never blocks) or `enforce`, and
+  proposes only dimensions the project can read now. The rest are listed as "needs X first" (an
+  allow-list, a coverage, eval or latency command, a browser walk, a Spectral ruleset).
+  `quality-topology-check.sh --propose` gains `--mode`, `--have` and `--allow-list`.
+- **Build and verify read the profile.** The build session's system-patterns block is a script
+  copy of the profile's Principles, Testing and Layout, read from the metadata branch; Step 7 and
+  the verifier read commands and known failures from it. Step 8a records deferred security
+  upgrades as a `proposed` roadmap item (`security-debt`) instead of appending to `product.md`.
+  The documentation agent edits only the profile's owner-given sections.
+- **Spec, research, design, scout and the E2E/UX walkers read the profile** and `quality.md`.
+  The design agents no longer read markets, competitors or success metrics, which the profile
+  does not hold. `ux-patterns.md` points design tokens at the project's own token file.
+- **`/sparkle:c4` hashes `profile.md`** for change detection, pastes each agent only the profile
+  sections it needs, and writes one pointer line under the profile's `## Architecture`.
+- **Ignite and the docs lead with `/sparkle:spec "<your idea>"`**; build is the quick-fix option.
+  Ignite's summary names `/sparkle:c4` as an optional next step for a large codebase, in its own
+  session.
+- **Doctor C12 runs `profile-check.sh`** (a failure is YELLOW; stale sources and gaps are INFO).
+  C13 no longer sizes the four files; C16 reads the profile's `Mutation config:` line.
+- **The licence-compliance SBOM table** moved to `context/licence-sbom-tools.md`.
+- **README, CLAUDE.md and the guides describe 21.0.0**: the profile, ignite's gap questions,
+  C4 as its own session, `/sparkle:spec` first, and a model and effort for every agent. The field
+  guide and the Sparkle and Story Complete guide are stamped 21.0.0.
+
+### Fixed
+
+- **The TDD agent no longer stops an ordinary build** because a task that keeps spec has no user
+  journey document. It stops only when the task file names one that is missing.
+- **The probe ignores gitignored files.** A scratch `.untracked/*.html` no longer makes a project
+  a web surface, and gitignored source files, OpenAPI documents and .NET manifests are not counted.
+- **`llm-surface.sh` no longer counts an MCP server import** (`from mcp.server.fastmcp import
+  FastMCP`) as an LLM surface. An MCP client import still counts.
+- **Ignite's summary counts what it provisioned** instead of printing a fixed "(6)".
+
+### Removed
+
+- **Ignite's deny-list step.** Claude Code's auto mode refused the settings write every time.
+  The session-logging guidance stays, in `context/ignite/session-logging.md`.
+- **CODEOWNERS setup** in ignite, doctor's C3 and its `--normalize` backfill, and the probe's
+  `codeowners_present`.
+- **The Learner Loop** (toolchain interview, skill map, SBOM setup, its templates and design
+  record). ROADMAP Phases 71 and 72 are gone.
+- **C4 inside ignite.** Ignite neither runs nor offers to run `/sparkle:c4`.
+- **The c4-annotator agent**, its eval, fixture, tests and mutant table.
+- **The four old templates and `scripts/placeholder-scan.sh`**, with their tests.
+
 ## [20.0.1] - 2026-11-10
 
 A documentation review after 20.0.0: every doc a person reads was checked against the code, and

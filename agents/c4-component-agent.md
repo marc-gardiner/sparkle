@@ -2,6 +2,7 @@
 name: c4-component-agent
 description: C4 Component-level synthesis for /sparkle:c4 — groups code-level docs into components, or writes the master index. Dispatched by sparkle commands — not for general use.
 model: sonnet
+effort: high
 tools: Read, Write, Edit, Glob, Grep
 ---
 
@@ -56,7 +57,7 @@ The orchestrator provides:
      - `.sparkle/c4/c4-component.md` (the master index)
      - `.sparkle/c4/c4-component-relationships.md` (the cross-component diagram file)
 4. **Run metadata** — `run_id`, plugin version, timestamp
-5. **Project hints** — light pass of `.sparkle/standards.md` § Guiding Principles (if present)
+5. **Project hints** — light pass of `profile.md` § Principles (if present)
 6. **Template paths**:
    - Per-component mode: `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-template.md`
    - Master-index mode: `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-master-template.md` AND `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-relationships-template.md`
@@ -212,7 +213,7 @@ Per category independently:
 
 Per cluster, the local canonical is the surface form with:
 1. Highest aggregated frequency across constituent docs, then
-2. Term appears in `product.md § Key Personas` (preferred when applicable for role category), then
+2. Term appears in `profile.md § Personas` (preferred when applicable for role category), then
 3. Alphabetical tie-break
 
 Record:

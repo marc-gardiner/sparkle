@@ -1,9 +1,9 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § 53 (19.25.0): one recorded install, the Install block of .sparkle/standards.md, read by scripts/lib/test-commands.sh; scripts/quality-ci.sh writes it into the per-pr install step and checks it (QC12); the nightly file runs scripts/recorded-install.sh before flake-scan.sh, which reads its result with --install. Each break switches off one rule; the named test must go red.
-install-heading-prefix	scripts/lib/test-commands.sh	inl = (h == want || index(h, want " ") == 1)	inl = (index(h, want) == 1)	tests/scripts/flake-scan
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § 53 (19.25.0): one recorded install, the Install block of .sparkle/profile.md, read by scripts/lib/profile.sh; scripts/quality-ci.sh writes it into the per-pr install step and checks it (QC12); the nightly file runs scripts/recorded-install.sh before flake-scan.sh, which reads its result with --install. Each break switches off one rule; the named test must go red.
+install-heading-prefix	scripts/lib/profile.sh	inl = (inc && !seen && h == want); if (inl) seen = 1; next }	inl = (inc && !seen && index(h, want) == 1); if (inl) seen = 1; next }	tests/scripts/flake-scan
 failed-install-goes-on	scripts/flake-scan.sh	"install: failed — "*) uncovered "the recorded	"install: failed — "*) INST=ok; : "the recorded	tests/scripts/flake-scan
 no-result-goes-on	scripts/flake-scan.sh	*) uncovered "no install result in	*) INST=ok; : "no install result in	tests/scripts/flake-scan
 none-note-dropped	scripts/flake-scan.sh	  none) NOTE="no Install command is recorded	  none) NOTE="x	tests/scripts/flake-scan
-hand-run-not-read	scripts/flake-scan.sh	elif [ -z "$(standards_block "$STD" Install)" ]; then INST=none	elif false; then INST=none	tests/scripts/flake-scan
+hand-run-not-read	scripts/flake-scan.sh	elif [ -z "$(profile_command "$STD" Install)" ]; then INST=none	elif false; then INST=none	tests/scripts/flake-scan
 install-output-unprefixed	scripts/recorded-install.sh	tr -d '\r' < "$out" | sed 's/^/  | /'	tr -d '\r' < "$out"	tests/scripts/flake-scan
 install-guard-off	scripts/recorded-install.sh	if [ -f "$ROOT/$PERPR" ] && [ "$(perpr_install_lines < "$ROOT/$PERPR")" != "$cmds" ]; then	if false; then	tests/scripts/flake-scan
 install-not-errexit	scripts/recorded-install.sh	exec bash -e -c "$cmds"	exec bash -c "$cmds"	tests/scripts/flake-scan
@@ -11,10 +11,10 @@ install-not-from-root	scripts/recorded-install.sh	(cd "$ROOT" && exec bash -e -c
 install-no-watchdog	scripts/recorded-install.sh	( sleep "$TIMEOUT"; : > "$flag";	( sleep 60; : > "$flag";	tests/scripts/flake-scan
 install-exit-ignored	scripts/recorded-install.sh	[ "$RC" -eq 0 ] || failed "exit $RC"	true || failed "exit $RC"	tests/scripts/flake-scan
 ci-no-install-step	scripts/quality-ci.sh	  install_step; step test tests; step build build; step lint lint	  step test tests; step build build; step lint lint	tests/scripts/quality-ci
-ci-install-from-elsewhere	scripts/quality-ci.sh	INSTALL_CMD=$(standards_block .sparkle/standards.md Install)	INSTALL_CMD=$(standards_block .sparkle/standards.md "Full Suite")	tests/scripts/quality-ci
+ci-install-from-elsewhere	scripts/quality-ci.sh	INSTALL_CMD=$(profile_command .sparkle/profile.md Install)	INSTALL_CMD=$(profile_command .sparkle/profile.md "Full Suite")	tests/scripts/quality-ci
 ci-qc12-off	scripts/quality-ci.sh	    || fail "QC12 install	    || true "QC12 install	tests/scripts/quality-ci
-ci-readback-indented	scripts/lib/test-commands.sh	s == 2 && /^          / { print substr($0, 11); next }	s == 2 && /^          / { print $0; next }	tests/scripts/quality-ci
+ci-readback-indented	scripts/lib/profile.sh	s == 2 && /^          / { print substr($0, 11); next }	s == 2 && /^          / { print $0; next }	tests/scripts/quality-ci
 ci-nightly-no-install	scripts/quality-ci.sh	if [ -z "$installed" ] && runner_installs "$r"; then	if false; then	tests/scripts/quality-ci
 ci-flake-no-install-arg	scripts/quality-ci.sh	    scripts/flake-scan.sh|scripts/eval-nightly.sh) printf ' --install ../recorded-install.out' ;;	<EMPTY>	tests/scripts/quality-ci
 ci-every-runner-installs	scripts/quality-ci.sh	runner_installs() { case "$1" in scripts/flake-scan.sh|scripts/mutation-sweep.sh|scripts/eval-nightly.sh) return 0	runner_installs() { case "$1" in *) return 0	tests/scripts/quality-ci
-ignite-setup-flag-back	context/ignite/quality-topology.md	**The install is not a flag** (design record § 53).	| `--setup` | the install |	tests/context/ignite-ci
+ignite-setup-flag-back	context/ignite/quality-topology.md	**The install is recorded in the profile too** (design record § 53).	| `--setup` | the install |	tests/context/ignite-ci

@@ -21,7 +21,7 @@ runs-when-both-off	scripts/eval-run.sh	on "$m1" || on "$m2" \	true \	tests/scrip
 read-off-not-skipped	scripts/eval-run.sh	on "$m" || answer 0 "skipped — $READ is	true || answer 0 "skipped — $READ is	tests/scripts/eval-run
 no-llm-still-runs	scripts/eval-run.sh	answer 0 "skipped — the phase touches no LLM surface (	: "(	tests/scripts/eval-run
 llm-read-from-cwd	scripts/eval-run.sh	surf=$(cd "$ROOT" && bash	surf=$(bash	tests/scripts/eval-run
-placeholder-is-a-command	scripts/eval-run.sh	$0 !~ /^[[:space:]]*(#|\[|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/eval-run
+placeholder-is-a-command	scripts/lib/profile.sh	$0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/eval-run
 many-commands-run	scripts/eval-run.sh	[ "$ncmd" -eq 1 ] || fail_kept	true || fail_kept	tests/scripts/eval-run
 stale-record-read	scripts/eval-run.sh	[ "$rec_head" = "$HEAD_ID" ] \	true \	tests/scripts/eval-run
 read-ignores-lines	scripts/eval-run.sh	sed -n '/^lines:$/,$p' "$REC" | sed 1d > "$lines"	: > "$lines"	tests/scripts/eval-run
@@ -32,6 +32,6 @@ grounding-all-cases	scripts/lib/eval-grounding.sh	if (g) { tot++;	if (1) { tot++
 evals-not-read	scripts/quality-evidence.sh	        *) evals_reading "$id" ;;	        *) M=1.0000 ;;	tests/scripts/eval-run
 evals-line-not-parsed	scripts/quality-evidence.sh	sed -n 's/^evals: \([01]\.[0-9][0-9][0-9][0-9]\) — .*$/\1/p'	sed -n 's/^NEVER\(x\)$/\1/p'	tests/scripts/eval-run
 grounding-wrong-checker	scripts/quality-evidence.sh	        grounding) C=scripts/lib/eval-grounding.sh ;;	        grounding) C=scripts/eval-run.sh ;;	tests/scripts/eval-run
-no-eval-command-note	scripts/quality-topology-check.sh	printf '  #   only with the eval command in	: '  #   only with the eval command in	tests/scripts/eval-run
+no-eval-command-note	scripts/quality-topology-check.sh	output-accuracy-evals|grounding) need="the eval command in profile.md § Commands § Evals (a run calls the project's model)" ;;	output-accuracy-evals|grounding) need="" ;;	tests/scripts/eval-run
 oae-no-checker	context/quality-registry.yaml	    checker: [scripts/eval-run.sh]	    checker: []	tests/scripts/eval-run
 grounding-no-checker	context/quality-registry.yaml	    checker: [scripts/lib/eval-grounding.sh]	    checker: []	tests/scripts/eval-run

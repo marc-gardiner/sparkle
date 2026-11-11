@@ -665,3 +665,151 @@ t "BUG-37 control: the identical LF-terminated file passes A1"
     > "$root/agents/crlf-agent.md"
   run_cmd bash "$GUARD_SH" "$root"
   expect_exit 0
+
+# ---------------------------------------------------------------------------
+# A4 — a dispatch's description starts with what it runs at (model letter, effort letter, " · ")
+# ---------------------------------------------------------------------------
+
+# a4_tree <dispatch lines> -- a fixture with alpha-agent (sonnet, medium) and one command holding them.
+a4_tree() {
+  local tree
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: alpha-agent
+description: A fixture agent.
+model: sonnet
+effort: medium
+tools: Read"
+  add_command "$tree" go "$1"
+  printf '%s' "$tree"
+}
+
+t "A4: a description that starts with the agent's letters passes"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+- description: "SM · Do the thing"')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A4: wrong letters fail and name the file and line"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+- description: "OH · Do the thing"')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A4 go.md:1: dispatch of alpha-agent has description \"OH · Do the thing\""
+  expect_out "must start \"SM · \""
+
+t "A4: a description with no letters fails"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+- description: "Do the thing"')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A4"
+
+t "A4: a dispatch with no description fails"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+- run_in_background: false')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "has no description"
+
+t "A4: the dispatch's own model overrides the frontmatter's letter"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+- model: "opus"
+- description: "OM · Do the thing"')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A4: the frontmatter's letter is wrong once the dispatch overrides the model"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+- model: "opus"
+- description: "SM · Do the thing"')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "must start \"OM · \""
+
+t "A4: the dispatch's own effort overrides the frontmatter's letter"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+- effort: "high"
+- description: "SH · Do the thing"')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A4: a dispatch written on one line is read"
+  tree=$(a4_tree 'Use the Task tool with `subagent_type: "sparkle:alpha-agent"`, `model: "haiku"`, `description: "HM · Do the thing"`.')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A4: the next dispatch's description is not read as this one's"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+- subagent_type: "sparkle:alpha-agent"
+- description: "SM · Do the thing"')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A4 go.md:1"
+
+t "A4: a description after a blank line belongs to no dispatch"
+  tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
+
+- description: "SM · Do the thing"')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "has no description"
+
+t "A4: the TDD agent's description starts with the placeholder <me>"
+  tree=$(a4_tree '- subagent_type: "sparkle:build-tdd-agent"
+- description: "<me> · TDD for the phase"')
+  add_agent "$tree" build-tdd-agent "name: build-tdd-agent
+description: A fixture agent.
+model: sonnet
+effort: medium
+tools: Read"
+  run_registry "$tree"
+  expect_exit 0
+
+t "A4: the TDD agent with literal letters fails, since its value is the task's"
+  tree=$(a4_tree '- subagent_type: "sparkle:build-tdd-agent"
+- description: "SM · TDD for the phase"')
+  add_agent "$tree" build-tdd-agent "name: build-tdd-agent
+description: A fixture agent.
+model: sonnet
+effort: medium
+tools: Read"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "must start \"<me> · \""
+
+t "A4: a built-in type takes its letters from the dispatch's own lines"
+  tree=$(a4_tree '- subagent_type: "Explore"
+- model: "sonnet"
+- effort: "medium"
+- description: "SM · Explore the repo"')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A4: a built-in type with the wrong letters fails"
+  tree=$(a4_tree '- subagent_type: "Explore"
+- model: "sonnet"
+- effort: "medium"
+- description: "OH · Explore the repo"')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "dispatch of Explore has description"
+
+t "A4: a built-in type that names no model or effort is model-tier-lint's to fail, not this guard's"
+  tree=$(a4_tree '- subagent_type: "Explore"
+- description: "Explore the repo"')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A4: a placeholder type is not a dispatch"
+  tree=$(a4_tree '- subagent_type: "sparkle:<agent-name>"
+- description: "[Agent type] for [component]"')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A4: an agent with no effort in its frontmatter is left to model-tier-lint L4"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_command "$tree" go '- subagent_type: "sparkle:alpha-agent"
+- description: "Do the thing"'
+  run_registry "$tree"
+  expect_exit 0

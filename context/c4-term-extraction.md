@@ -49,7 +49,7 @@ The patterns below catch framework scaffolding, IDE-generated code, and pure tec
 | P7 | Identifier is pure ALL-CAPS of length 2–4 AND not in the **Acronym Allowlist** AND frequency in directory < 3 | Short cryptic abbreviations (PERS, SEC, DLSETUP-style fragments) | `PERS`, `SEC`, `FDID` |
 | P8 | Whole identifier matches `^[A-Z]\d{1,3}$` or contains a numeric suffix indicating IDE auto-naming (`Button1`, `Edit3`, `Memo12`) | IDE auto-named UI controls | `Button1`, `Edit3`, `Panel12` |
 | P9 | Identifier consists of only segments in Layer 1 word stoplist (e.g., `ServiceManager`, `HandlerFactory`) | Stacked generic terms | `ServiceManager`, `HandlerFactory`, `ProviderHelper` |
-| P10 | Trailing segment in `{Form, Panel, Dialog}` AND no segment is in the Acronym Allowlist AND no segment matches a known domain term passed from `product.md` | UI shells whose prefix isn't anchored to anything | `DispAPIForm`, `TUpdateForm`, `TRepSetForm` |
+| P10 | Trailing segment in `{Form, Panel, Dialog}` AND no segment is in the Acronym Allowlist AND no segment matches a known domain term passed from `profile.md` | UI shells whose prefix isn't anchored to anything | `DispAPIForm`, `TUpdateForm`, `TRepSetForm` |
 
 **Acronym Allowlist** (treat as meaningful, NOT noise — extend per project via `term-exclusions`):
 
@@ -68,7 +68,7 @@ Some languages use a fixed prefix/suffix convention. Strip it, then re-run Layer
 A term qualifies for the system-wide glossary only when at least ONE of the following holds:
 
 1. Total cross-component frequency ≥ 2 (recurs somewhere in the system), OR
-2. Appears in `product.md § Key Personas` OR (when the orchestrator passes one) the project-level domain-vocabulary list, OR
+2. Appears in `profile.md § Personas` OR (when the orchestrator passes one) the project-level domain-vocabulary list, OR
 3. Cross-file co-occurrence within the directory ≥ 3 (a recurring concept inside one bounded context counts as recurrence), OR
 4. The term is explicitly listed in a USER-MANAGED `term-includes` block (per-glossary override — see the aggregator spec).
 
@@ -295,11 +295,11 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 - Anything matching `^(Button|Edit|Memo|Combo|List|Grid|Check|Radio|Tab|Page|Panel|Image|Label|Speed|Bit|Tool)\w*\d*(Click|Change|Enter|Exit|KeyDown|KeyUp|KeyPress|MouseDown|MouseUp|MouseMove|DblClick)$` — IDE-generated handler, drop.
 - ALL-CAPS identifiers per Layer 2 P6/P7.
 
-## Cross-reference: product.md § Key Personas
+## Cross-reference: profile.md § Personas
 
-When extracting `role` category terms, cross-check against `.sparkle/product.md § Key Personas` if the file is accessible. For each persona slug, mark matching role strings with `is_canonical_persona=true`. This privileges product vocabulary in canonical selection at the aggregator level.
+When extracting `role` category terms, cross-check against `.sparkle/profile.md § Personas` if the profile has that section. For each persona slug, mark matching role strings with `is_canonical_persona=true`. This privileges product vocabulary in canonical selection at the aggregator level.
 
-The orchestrator passes a list of persona slugs to the agent — the agent does NOT read product.md directly (locality rule).
+The orchestrator passes a list of persona slugs to the agent — the agent does NOT read profile.md directly (locality rule).
 
 ## Capture caps
 

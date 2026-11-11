@@ -10,14 +10,32 @@
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never
 # writes to the repo and never exits non-zero — every probe is best-effort and
 # failures degrade to an empty/`(none)` value so the caller can always parse it.
-# The last section, `=== QUALITY ===`, lists the quality configs the project already has
-# (`covered: <dimension-id> <path>`), for ignite's topology step.
+# `=== QUALITY ===` lists the quality configs the project already has
+# (`covered: <dimension-id> <path>`), for ignite's topology step; the last section, `=== DOCS ===`,
+# lists the project's own docs (`doc: <path> | <lines> | blob <id> | <first H1>`).
 #
 # Usage: bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" [metadata_branch]  (run in place; never copied into a project)
 #   metadata_branch defaults to the remote HEAD branch, else `main`.
 
 set +e  # never abort the probe on a failed sub-probe
 q() { "$@" 2>/dev/null; }   # quiet runner
+
+# unignored: reads paths on stdin (one per line, as `find .` prints them) and prints those git
+# does not ignore, so a signal that globs the tree never fires on a gitignored file (a scratch
+# `.untracked/report.html` is not a web surface). Outside a git repo nothing is ignored, so every
+# path passes. Paths are checked in one `git check-ignore --stdin` call.
+unignored() {
+  local all ign
+  all=$(cat)
+  if [ -n "$all" ] && q git rev-parse --is-inside-work-tree | grep -q true; then
+    ign=$(printf '%s\n' "$all" | q git check-ignore --stdin)
+    if [ -n "$ign" ]; then
+      printf '%s\n' "$all" | grep -vxFf <(printf '%s\n' "$ign")
+      return 0
+    fi
+  fi
+  [ -z "$all" ] || printf '%s\n' "$all"
+}
 
 echo "Sparkle-PROBE v1"
 echo "probe_time_epoch: $(q date +%s)"
@@ -73,12 +91,11 @@ echo "=== MB ==="
 [ -d .sparkle ] && echo "sparkle_exists: true" || echo "sparkle_exists: false"
 [ -f CLAUDE.md ] && echo "claude_md_exists: true" || echo "claude_md_exists: false"
 [ -f .sparkle/sparkle-config.md ] && echo "project_config_present: true" || echo "project_config_present: false"
-[ -f .github/CODEOWNERS ] && echo "codeowners_present: true" || echo "codeowners_present: false"
 [ -f .sparkle/c4/c4-glossary.md ] && echo "c4_glossary_present: true" || echo "c4_glossary_present: false"
 
 # ---- Codebase maturity (greenfield vs brownfield classification) ----
 echo "=== MATURITY ==="
-src_count=$(q find . -type f \( -name '*.py' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.go' -o -name '*.rs' -o -name '*.java' -o -name '*.rb' -o -name '*.php' -o -name '*.cs' -o -name '*.vue' \) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -not -path '*/bin/*' -not -path '*/obj/*' | wc -l | tr -d ' ')
+src_count=$(q find . -type f \( -name '*.py' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.go' -o -name '*.rs' -o -name '*.java' -o -name '*.rb' -o -name '*.php' -o -name '*.cs' -o -name '*.vue' \) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -not -path '*/bin/*' -not -path '*/obj/*' | unignored | wc -l | tr -d ' ')
 echo "source_file_count: ${src_count:-0}"
 echo "commit_count: $(q git rev-list --count HEAD || echo 0)"
 echo "contributor_count: $(q git log --format='%ae' | sort -u | wc -l | tr -d ' ')"
@@ -98,13 +115,13 @@ for m in package.json tsconfig.json pyproject.toml setup.py requirements.txt go.
 done
 # .NET keeps its project files in subfolders, so these are found up to four folders down, build
 # output and installed packages skipped: one line each, sorted, paths without a leading ./
-# (context/ignite/sbom-init.md's .NET row; docs/quality-programme-design.md § 40).
+# (context/licence-sbom-tools.md's .NET row; docs/quality-programme-design.md § 40).
 q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \
   \( -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \
      -o -name Directory.Packages.props -o -name Directory.Build.props -o -name Directory.Build.targets \
-     -o -name packages.config \) -print | sed 's#^\./##' | LC_ALL=C sort | sed 's/^/manifest: /'
+     -o -name packages.config \) -print | unignored | sed 's#^\./##' | LC_ALL=C sort | sed 's/^/manifest: /'
 # web/UI surface signal (for E2E offer)
-{ [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
+{ [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | unignored | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
 
 # ---- What the project already covers outside Sparkle (ROADMAP.md Phase 87 Wave 3c;
 # docs/quality-programme-design.md § 26). One `covered: <dimension-id> <path>` line per config
@@ -168,7 +185,7 @@ for f in setup.cfg tox.ini; do has "$f" '^\[(flake8\]|pylint\.)' && lint "$f"; d
 oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"
 oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"
 oas=$(q find . -maxdepth 4 \( -name .git -o -name node_modules -o -name .venv -o -name vendor \) -prune -o \
-        -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' \) -print | sed 's#^\./##' | LC_ALL=C sort |
+        -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' \) -print | unignored | sed 's#^\./##' | LC_ALL=C sort |
       while IFS= read -r f; do
         head -c 4096 "$f" 2>/dev/null | grep -qE "$oas_re" && printf '%s\n' "$f"
       done)
@@ -179,4 +196,32 @@ if [ -n "$oas" ]; then
 fi
 [ "$qfound" = 0 ] && echo "covered: (none)"
 
+# ---- The project's own docs (ROADMAP.md Phase 69). One `doc: <path> | <lines> | blob <12 hex> |
+# <first H1, or ->` line each, for ignite's doc digests and the profile's Sources table. The list
+# is scripts/lib/profile.sh's profile_docs: tracked files only (git ls-files), so a gitignored
+# path never counts. The blob is the file's id at HEAD (the index, before a first commit), the
+# one scripts/profile-check.sh compares.
+echo "=== DOCS ==="
+probe_dir=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)
+docs=""
+if [ -f "$probe_dir/../scripts/lib/profile.sh" ]; then
+  # shellcheck source=../scripts/lib/profile.sh
+  . "$probe_dir/../scripts/lib/profile.sh"
+  docs=$(profile_docs . 2>/dev/null)
+fi
+if [ -n "$docs" ]; then
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    lines=$(awk 'END { print NR }' "$f" 2>/dev/null)
+    blob=$(q git rev-parse "HEAD:$f" | cut -c1-12)
+    [ -n "$blob" ] || blob=$(q git ls-files -s -- "$f" | awk '{ print substr($2, 1, 12) }')
+    case "$f" in
+      *.yml|*.yaml|.editorconfig|*/.editorconfig) h1="-" ;;
+      *) h1=$(grep -m1 '^# ' "$f" 2>/dev/null | sed 's/^# *//' | tr -d ''); [ -n "$h1" ] || h1="-" ;;
+    esac
+    echo "doc: $f | ${lines:-0} | blob ${blob:--} | $h1"
+  done <<< "$docs"
+else
+  echo "doc: (none)"
+fi
 echo "=== END ==="

@@ -111,7 +111,7 @@ Task tool call:
 - subagent_type: "sparkle:design-user-journey-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc (subagent-dispatch.md)
-- description: "User journey design for [feature]"
+- description: "OH · User journey design for [feature]"
 - prompt: [See User Journey Agent Prompt Template below — variable task context only]
 ```
 
@@ -124,7 +124,7 @@ Task tool call:
 - subagent_type: "sparkle:design-architecture-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "Architecture design for [component]"
+- description: "OH · Architecture design for [component]"
 - prompt: [See Architecture Agent Prompt Template below — variable task context only]
 ```
 
@@ -135,7 +135,7 @@ Task tool call:
 - subagent_type: "sparkle:design-uiux-agent"  # methodology = system prompt (cached)
 - model: "sonnet"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "UI/UX design for [component]"
+- description: "SM · UI/UX design for [component]"
 - prompt: [See UI/UX Agent Prompt Template below — variable task context only]
 ```
 
@@ -146,7 +146,7 @@ Task tool call:
 - subagent_type: "sparkle:design-algorithm-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "Algorithm design for [component]"
+- description: "OH · Algorithm design for [component]"
 - prompt: [See Algorithm Agent Prompt Template below — variable task context only]
 ```
 
@@ -222,7 +222,7 @@ This file contains the complete journey design framework including:
 5. Design error handling and recovery paths
 6. Make a justified decision optimizing for low-friction, intuitive experience
 
-Begin by reading the methodology file, then read the personas from the metadata branch (`git show <metadata_branch>:.sparkle/product.md`), then read relevant codebase files to understand existing patterns, then proceed with the journey design process.
+Begin by reading the methodology file, then read the personas from the metadata branch (`git show <metadata_branch>:.sparkle/profile.md`, its Personas section), then read relevant codebase files to understand existing patterns, then proceed with the journey design process.
 ```
 
 ---
@@ -255,7 +255,7 @@ This file contains the full exploration template, evaluation criteria, and decis
 3. Explore 2-4 real options (not artificial alternatives)
 4. Make a justified decision
 
-Begin by reading the methodology file, then read existing patterns from the metadata branch (`git show <metadata_branch>:.sparkle/standards.md`) and relevant codebase files, then proceed with the design process.
+Begin by reading the methodology file, then read existing patterns from the metadata branch (`git show <metadata_branch>:.sparkle/profile.md`, its Principles, Architecture and Layout sections) and relevant codebase files, then proceed with the design process.
 ```
 
 ### UI/UX Agent Prompt

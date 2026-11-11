@@ -5,10 +5,7 @@ This project uses the Sparkle plugin for structured, TDD-enforced development.
 ## Memory
 
 Project context lives in `.sparkle/`:
-- `product.md` — what this is and why (a benchmark-harness fixture, not a real product)
-- `standards.md` — code organization, testing patterns, test commands
-- `architecture.md` — component structure
-- `technology.md` — stack, dev commands
+- `profile.md` — what this is and why (a benchmark-harness fixture, not a real product), its layout, testing and commands
 - `sparkle-config.md` — git/branching keys, team roster
 
 ### Git Rules (v2)

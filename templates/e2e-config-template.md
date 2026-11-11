@@ -34,7 +34,7 @@ This file is created by the setup interview `/sparkle:verify` runs on a project'
 
 ## Persona Map
 
-Each row maps a persona role discovered in `product.md` → a test account → an auth reference (token path or env var name for password).
+Each row maps a persona role discovered in the profile's Personas section → a test account → an auth reference (token path or env var name for password).
 
 | Role             | Test Account                  | Auth Reference                       |
 |------------------|-------------------------------|--------------------------------------|

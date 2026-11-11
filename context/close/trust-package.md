@@ -48,7 +48,7 @@ Generated from `tasks/<slug>.md` § Trust Ledger, `e2e/e2e-<slug>.md`, and the r
   Techniques run: <each phase's techniques_run, e.g. "mutation, edge-case; phase 2 also fault-injection">.
 - **Standards** — <sum of rule_violations_fixed> rule violation(s) fixed in-loop; security
   review <PASS | "Blocker — see phase N">; <deferred_upgrades> dependency upgrade(s)
-  deferred to `product.md`.
+  deferred to the `security-debt` roadmap item.
 <the QUALITY BULLET lines from `scripts/quality-evidence.sh --render`, verbatim>
 - **E2E** — <Result> (`e2e-<slug>.md`). <sections run>. <"M Major findings open" if any>.
   (omit this bullet entirely if no E2E report exists)

@@ -42,18 +42,18 @@ ELSE (journey-id, or nothing the preflight could resolve):
 
 ## Step 1: Find the command a user would run
 
-Read `.sparkle/technology.md` § Development Commands → `### Running`.
+Read `.sparkle/profile.md` § Commands → `### Run`.
 
 | What is there | Do this |
 |---|---|
-| A command (not the template placeholder) | Use it. This is the one that runs. |
-| The placeholder, or no such subsection | Discover one, in this order, and **say what you found before you run it**: `package.json` (`bin`, then `scripts.start`), `pyproject.toml` (`[project.scripts]`), a `Makefile` `run` or `start` target, the project's main file. Print: `Verify found "<command>" (not recorded in technology.md ### Running).` |
+| A command | Use it. This is the one that runs. |
+| No such subsection | Discover one, in this order, and **say what you found before you run it**: `package.json` (`bin`, then `scripts.start`), `pyproject.toml` (`[project.scripts]`), a `Makefile` `run` or `start` target, the project's main file. Print: `Verify found "<command>" (not recorded in profile.md ### Run).` |
 | Nothing found | **STOP** with the block below. Do not write a report. |
 
 ```
 VERIFY BLOCKED: no command found to run <project> the way a user would.
 
-Record one in .sparkle/technology.md under "## Development Commands" → "### Running":
+Record one in .sparkle/profile.md under "## Commands" → "### Run":
 the command a user types (or the request they send), and anything it needs running first.
 Then run /sparkle:verify <slug> again.
 ```
@@ -88,7 +88,7 @@ the exact command (or request), the exit code, and the output that bears on the 
 ## Step 3.5: Backend latency
 
 Latency's cadence is `verify`: build wrote its evidence line `pending`, and this run reads it. The
-project's own latency command (`.sparkle/technology.md` § Development Commands § Latency) starts
+project's own latency command (`.sparkle/profile.md` § Commands § Latency) starts
 its own service, sends its requests and stops it, so first stop any server Step 3 left running
 (by its PID), then run, from `working_directory`:
 

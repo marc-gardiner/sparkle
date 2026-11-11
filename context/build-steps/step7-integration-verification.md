@@ -69,15 +69,15 @@ The verifier runs the phase's tests once more, as the authoritative run. Choose 
   regressions outside the affected set and any false negatives affected-test selection missed.
   Otherwise the full suite runs at `/sparkle:verify`, which stops on a failing one.
 
-**Take the command from `.sparkle/standards.md` § Test Execution Strategy when it
-records one** — that section is the project's own answer and beats inference. Only when
-it is absent or still at its placeholder, discover the command from `package.json` /
+**Take the command from `.sparkle/profile.md` § Commands § Test (and its `One test:` line)
+when it records one** — that section is the project's own answer and beats inference. Only when
+it is absent, discover the command from `package.json` /
 `pyproject.toml` / `*.sln` / `*.csproj` / `Makefile` and the patterns below.
 
 Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python; rows for any other stack are kept but not supported (README.md § Honest Limits).
 
 ```bash
-# Fallback patterns when standards.md records no test command:
+# Fallback patterns when profile.md records no test command:
 npm run test           # Node.js
 bun test               # Bun
 dotnet test            # .NET: the solution or project in the current folder (xUnit, NUnit, MSTest)
@@ -91,9 +91,10 @@ Sources: [`bun test`](https://bun.com/docs/test),
 solution, then runs its tests).
 
 Integration tests and their prerequisites (services up, database seeded, env vars) are
-recorded in the same section; run them per what it says rather than assuming.
+recorded in `profile.md` § Testing when the project has them; run them per what it says rather
+than assuming.
 
-**Known failures.** `.sparkle/standards.md` § Known Failures lists tests that already fail on
+**Known failures.** `.sparkle/profile.md` § Known Failures lists tests that already fail on
 the target branch. The verifier reports a listed test that fails as `known_failures:`, and it
 does not count against `verdict`: do not send it to the fix loop and do not let a TDD agent
 touch it. Show the list at the phase gate. A failing test that is not listed is a failure, as
@@ -108,7 +109,7 @@ Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null |
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective ${Q:+"$Q"} | awk -F'\t' '$1 == "diff-coverage" { print $2 }'
 ```
 
-When it prints `enforce` or `advise` and `.sparkle/technology.md` § Development Commands §
+When it prints `enforce` or `advise` and `.sparkle/profile.md` § Commands §
 Coverage records a command and a `Report:` path, pass those two in place of the test command,
 on whichever suite this phase runs (narrowed to the affected tests the way the test command is, when
 the coverage tool takes the same selection; otherwise the coverage command runs whole and the suite is
@@ -184,9 +185,8 @@ fix** — escalate then, rather than spending the remaining attempts to reach th
 
 Code must compile/build successfully. This catches issues that tests may not.
 
-**Take the command from `.sparkle/technology.md` § Development Commands § Building
-when it records one.** Only when that subsection is absent or still at its placeholder,
-discover it by checking:
+**Take the command from `.sparkle/profile.md` § Commands § Build
+when it records one.** Only when that subsection is absent, discover it by checking:
 - `package.json` scripts (look for "build", "compile", "tsc")
 - a `.sln` / `.slnx` at the root, else a `.csproj` (`dotnet build` takes either)
 - `pyproject.toml` / `setup.py` (look for build commands)
@@ -223,9 +223,9 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 
 Code must pass linting. This catches style issues, potential bugs, and maintainability problems.
 
-**Take the command from `.sparkle/technology.md` § Development Commands § Linting
-(and § Type Checking) when it records one.** Only when those subsections are absent or
-still at their placeholders, discover them by checking:
+**Take the command from `.sparkle/profile.md` § Commands § Lint
+(and § Type Check) when it records one.** Only when those subsections are absent, discover
+them by checking:
 - `package.json` scripts (look for "lint", "eslint", "prettier")
 - `.editorconfig` beside a `.sln` or `.csproj` (`dotnet format` reads it)
 - `pyproject.toml` / `setup.cfg` (look for ruff, black, flake8, mypy)
@@ -305,14 +305,14 @@ Phase 18b. Known validator gaps are listed in the trust package's `### Not cover
 
 #### Step 7.4a: CI parity (report-only)
 
-Steps 7.1-7.3 take their commands from `standards.md`, `technology.md` and config files, and
+Steps 7.1-7.3 take their commands from `profile.md` and config files, and
 never read `.github/workflows/`, so a phase can pass here and fail on the pull request. The
 verifier runs `scripts/ci-parity.sh` over the worktree's workflows with the commands it ran,
 and returns its `ci:` line and a `ci_not_run:` list: each `run:` command in the workflows that
 this step did not run, with its file and line. **`ci:` is report-only.** It never changes the
 verdict, never starts a fix loop, and spends none of the loop's budget. Show the `ci_not_run:`
 lines to the human with the phase's evidence (`commands/build.md` Step 12), so a check CI runs and
-this step does not can be added to `standards.md` or `technology.md`. A failure on the pull
+this step does not can be added to `profile.md` § Commands. A failure on the pull
 request itself is ROADMAP.md Phase 93's.
 
 #### Step 7.4b: The SBOM (licence-compliance only, report-only)
@@ -327,7 +327,7 @@ builds, one per folder that holds an ecosystem's manifest (`docs/quality-program
 and the phase changed a manifest or lockfile) and lists each one and where it goes: one per
 folder of each ecosystem (`node.cdx.json` for the repo root, `node/e2e.cdx.json` for `e2e/`), one
 per project for .NET, every one rebuilt and not only the one that changed;
-only then does it build them, with the tools `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s
+only then does it build them, with the tools `${CLAUDE_PLUGIN_ROOT}/context/licence-sbom-tools.md`'s
 table names. It returns an `sbom:` line. **It is report-only**: it never changes the verdict
 and starts no fix loop. When it reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass, naming
 each ecosystem and folder not read; show the human the why at Step 12.
@@ -367,8 +367,8 @@ A project that turns `output-accuracy-evals` or `grounding` on (enforce or advis
 `quality.md`) has its eval suite read here (`docs/quality-programme-design.md` §§ 62 and 64).
 The verifier gets the same materialized `quality.md` and task file as Step 7.4b, and after build
 and lint runs `scripts/eval-run.sh --tag phase`, which decides everything: whether either dimension is on,
-whether the phase is LLM work (`scripts/llm-surface.sh`), the command (`technology.md` §
-Development Commands § Evals), and the run itself, from the checkout root with stdin closed and
+whether the phase is LLM work (`scripts/llm-surface.sh`), the command (`profile.md` §
+Commands § Evals), and the run itself, from the checkout root with stdin closed and
 a 600-second timeout. The command prints one `pass|fail <case-id> [<tag>...] [<key>=<value>...]`
 line per case. `--tag phase` counts only the cases tagged `phase`: those are the cases a phase runs, and
 the untagged ones run nightly (the nightly job runs the full set, with no `--tag`). A project with no

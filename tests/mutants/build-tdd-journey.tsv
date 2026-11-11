@@ -1,0 +1,4 @@
+# id	file	old	new	filter  -  see tests/mutants.sh. ROADMAP.md Phase 69, Track C fix: the TDD agent stops for a missing user journey document only when the task file names one. Each row puts the old unconditional STOP back or takes out the go-on line that tests/context/build-tdd-journey.test.sh reads.
+unconditional-stop	agents/build-tdd-agent.md	Only when the task file names a user journey document and that file is not on disk, STOP and report:	If no user journey document exists for a spec task, STOP and report:	tests/context/build-tdd-journey
+no-go-on	agents/build-tdd-agent.md	and go on. This is not an error.	and stop.	tests/context/build-tdd-journey
+dispatch-input-unconditional	agents/build-tdd-agent.md	**User Journey Document** path (only when the task file names one)	**User Journey Document** path (spec tasks)	tests/context/build-tdd-journey

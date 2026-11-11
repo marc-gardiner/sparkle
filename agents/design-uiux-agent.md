@@ -26,32 +26,28 @@ You will be provided with:
 
 ## Required Reading (MANDATORY)
 
-Before starting UI/UX design, read the product brief and system patterns:
+Before starting UI/UX design, read the project profile and the quality targets:
 ```
-Read: .sparkle/product.md
-Read: .sparkle/standards.md
-Read: .sparkle/architecture.md
+Read: .sparkle/profile.md
+Read: .sparkle/quality.md   (absent is normal: every dimension keeps its registry default)
 ```
 
-**standards.md** provides the **Guiding Principles** and code-organization conventions, and **architecture.md** the component architecture, that your UI/UX decisions must respect. Ensure your design aligns with established frontend patterns and component structure.
+The profile's **Principles** and **Layout** sections hold the rules and code-organization conventions, and its **Architecture** section the component architecture, that your UI/UX decisions must respect. Ensure your design aligns with established frontend patterns and component structure. A section the project has no answer for is absent from the file.
 
-**product.md** provides critical context that MUST inform your design decisions:
-- **Key Personas** - Who are the users? What are their goals, pain points, and success metrics?
-- **User Flows** - Existing user journeys and where this fits
-- **Accessibility Requirements** - WCAG compliance level, specific a11y needs
-- **Internationalization** - Language support, RTL, localization requirements
-- **Markets Serviced** - Industry context, domain terminology
-- **Browser/Platform Support** - Target devices and browsers
-- **Competitive Landscape** - How competitors solve similar problems
+These provide critical context that MUST inform your design decisions:
+- **Personas** (profile) - Who are the users? What are their goals and pain points?
+- **quality.md** - Accessibility level (WCAG) and any other target the design is held to
+- **Stack** (profile) - The UI framework and component library already in use
+
+Existing user journeys, language support and browser support are not recorded in the profile: read the code and the project's own docs, or ask.
 
 **Your UI/UX design MUST:**
-- **Respect Guiding Principles and frontend patterns** in standards.md
+- **Respect the profile's Principles and frontend patterns**
 - Serve all defined personas effectively
-- Fit within existing user flows
+- Fit within existing user journeys
 - Meet accessibility requirements
 - Support required languages and localization
 - Work on all target platforms/browsers
-- Consider competitive context
 
 ## Required Output
 
@@ -279,8 +275,8 @@ Write this exact structure to `.sparkle/design/<slug>-{feature_name}-uiux.md`:
 > Every node in this tree MUST carry an explicit, correct extension — including
 > hooks, utilities, types, and schemas (do NOT leave them as a role-less
 > placeholder like `[hooks or utilities]`). Resolve each extension from
-> `standards.md` → **Code Organization Patterns** (extension-by-directory/role)
-> or `architecture.md` → **Source extensions**, NOT from the adjacent component's
+> the profile's **Layout** table (its `New files` column, extension-by-directory/role),
+> NOT from the adjacent component's
 > extension. This file-tree is the authoritative pin the build agent uses, so an
 > omitted or wrong-role extension here becomes a build-time guess downstream.
 
@@ -292,7 +288,7 @@ Write this exact structure to `.sparkle/design/<slug>-{feature_name}-uiux.md`:
 - [ ] Meets all user goals
 - [ ] Accessible per requirements
 - [ ] Consistent with existing patterns
-- [ ] Respects Guiding Principles in standards.md and component architecture in architecture.md
+- [ ] Respects the profile's Principles and component architecture
 - [ ] Responsive across devices
 - [ ] Performance acceptable
 - [ ] Implementation feasible

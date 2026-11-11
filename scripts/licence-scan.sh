@@ -9,7 +9,7 @@
 #   standard: "allow-list: MIT, Apache-2.0, BSD-3-Clause; except left-pad@1.3.0 — vendored, MIT text in repo"
 #
 # The licences come from CycloneDX JSON SBOMs under <repo>/.sparkle/.local/licence/, which
-# build-verifier-agent writes at Step 7 with the tool context/ignite/sbom-init.md's table names
+# build-verifier-agent writes at Step 7 with the tool context/licence-sbom-tools.md's table names
 # for each ecosystem. An ecosystem is a row of that table, named by the id in its Ecosystem
 # column; it is in the repo when any file its first two columns name is on disk, tracked or
 # untracked and not ignored. Each folder that holds a manifest of it gets its own SBOM, built in
@@ -36,7 +36,7 @@
 #     name@version or group/name@version.
 #
 # It runs only when the phase changed a dependency file: a manifest or lockfile named in the
-# first two columns of sbom-init.md's table, anywhere in the repo, changed since HEAD (tracked or
+# first two columns of licence-sbom-tools.md's table, anywhere in the repo, changed since HEAD (tracked or
 # untracked, as scripts/quality-evidence.sh's phase files are). A name there with a `*` is a
 # pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 40).
 #
@@ -61,7 +61,7 @@
 #         licence: not covered — <why>                       exit 2 (an ecosystem not read, no jq,
 #                                                            no usable allow-list, no components)
 #       where <ecosystems> (a full read, § 50) is every ecosystem read, each its table id, in
-#       the order of context/ignite/sbom-init.md's table, `, ` between them; and
+#       the order of context/licence-sbom-tools.md's table, `, ` between them; and
 #       <why>, when ecosystems were not read, is `<ecosystem>: <why>` for each, `; `
 #       between them, then `; read <ecosystem>: <N> violation(s) among <M> component(s)` for
 #       each one read. Above it, one `violation: <component> — <why>` or
@@ -77,7 +77,7 @@
 #       One `build: <ecosystem> <folder or file> — <name>` line per SBOM the repo needs (the
 #       folder to run the tool in, `.` for the repo root, or for .NET the file to give it), and one
 #       `cannot build: <ecosystem>: <why>` line per ecosystem no SBOM can be built for. Read by
-#       ignite's Learner Loop (context/ignite/sbom-init.md). Exit 0.
+#       build-verifier-agent (context/licence-sbom-tools.md). Exit 0.
 #   --quality is the project's quality.md, as scripts/quality-evidence.sh takes it (left out:
 #   the topology check's own default, .sparkle/quality.md in the current directory).
 #
@@ -90,7 +90,7 @@ die() { printf 'licence-scan: %s\n' "$1" >&2; exit 2; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
-TABLE="$SCRIPT_DIR/../context/ignite/sbom-init.md"
+TABLE="$SCRIPT_DIR/../context/licence-sbom-tools.md"
 SBOM_DIR=.sparkle/.local/licence
 # shellcheck source=lib/licence.sh
 . "$SCRIPT_DIR/lib/licence.sh"

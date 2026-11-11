@@ -76,7 +76,6 @@ build-documentation-agent         mutate
 build-standards-agent             verify
 build-tdd-agent                   mutate
 build-verifier-agent              verify
-c4-annotator-agent                mutate
 c4-backlink-agent                 mutate
 c4-code-agent                     extract
 c4-component-agent                aggregate
@@ -123,9 +122,9 @@ rounded off. Five, as classified above:
   decision (which lanes activate), not a document about the problem. It is the only agent
   whose output changes which other agents run without itself dispatching them. (It was
   "half `orchestrate`" until that shape was dropped in v16.4.0.)
-- **`c4-annotator-agent` and `c4-backlink-agent` — filed `mutate`, but the narrowest kind.**
-  They edit only between declared markers, only in `.sparkle/` docs, and never touch source —
-  the one pair in `mutate` that the shape's own distinguishing clause ("writes outside
+- **`c4-backlink-agent` — filed `mutate`, but the narrowest kind.**
+  It edits only between declared markers, only in `.sparkle/` docs, and never touches source —
+  the one agent in `mutate` that the shape's own distinguishing clause ("writes outside
   `.sparkle/`") does not describe.
 - **`build-adversarial-verifier-agent` — filed `mutate`, half `verify`.** Its *output* is an
   evidence bundle a gate consumes (adversarial verification's check, build Step 8b), which is `verify`'s job. But it

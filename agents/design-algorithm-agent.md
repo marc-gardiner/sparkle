@@ -26,24 +26,23 @@ You will be provided with:
 
 ## Required Reading (MANDATORY)
 
-Before starting algorithm design, read the product brief and system patterns:
+Before starting algorithm design, read the project profile and the quality targets:
 ```
-Read: .sparkle/product.md
-Read: .sparkle/standards.md
-Read: .sparkle/architecture.md
+Read: .sparkle/profile.md
+Read: .sparkle/quality.md   (absent is normal: every dimension keeps its registry default)
 ```
 
-**standards.md** provides the **Guiding Principles**, and **architecture.md** the established architectural and data flow patterns, that your algorithm decisions must respect. Ensure your chosen approach aligns with established integration and data flow patterns.
+The profile's **Principles** and **Architecture** sections are the rules and established patterns your algorithm decisions must respect. Ensure your chosen approach aligns with them. A section the project has no answer for is absent from the file.
 
-**product.md** provides critical context that MUST inform your algorithm decisions:
-- **Non-Functional Requirements** - Performance targets (latency, throughput), scalability requirements
-- **Scalability Targets** - Expected data volumes, user counts, growth projections
-- **Key Personas** - Who uses this? What are their performance expectations?
-- **Markets Serviced** - Domain-specific constraints, compliance requirements
-- **Success Metrics** - How algorithm performance will be measured
+These provide critical context that MUST inform your algorithm decisions:
+- **quality.md** - Performance targets (latency, throughput) and the standard each is held to
+- **Personas** (profile) - Who uses this? What are their performance expectations?
+- **External systems** (profile) - What the algorithm's inputs and outputs connect to
+
+Expected data volumes and growth are not recorded in the profile: take them from the task's input context, or ask.
 
 **Your algorithm MUST:**
-- **Respect Guiding Principles** in standards.md and **data flow patterns** in architecture.md
+- **Respect the profile's Principles** and the **patterns** in its Architecture section
 - Meet defined latency/throughput targets
 - Scale to projected data volumes
 - Handle expected concurrent load
@@ -271,7 +270,7 @@ At expected scale ([data size]):
 - [ ] Handles all edge cases
 - [ ] Scales to expected data size
 - [ ] Implementation feasible
-- [ ] Respects Guiding Principles in standards.md and data flow patterns in architecture.md
+- [ ] Respects the profile's Principles and Architecture patterns
 
 ## Testing Strategy
 

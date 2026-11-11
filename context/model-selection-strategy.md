@@ -49,7 +49,7 @@ set by asking "has the judgment been made already?" rather than by copying a sib
   in `c4-component`.
 - **`c4-entity-aggregator`, `c4-glossary-aggregator`** — merge fields the `c4-code` agents
   already emitted against an inventory the orchestrator already computed.
-- **`c4-annotator`, `c4-backlink`, `c4-verifier`** — block replacement between markers,
+- **`c4-backlink`, `c4-verifier`** — block replacement between markers,
   lookups, hash arithmetic.
 - **`build-documentation-agent`** — inline comments + Sparkle doc updates from a finished,
   reviewed phase.
@@ -59,24 +59,35 @@ a spec from raw requirements is Sonnet; rendering a spec from a vetted walk is H
 
 ## Command-Level Model Selection
 
-The following names the model tier of the **primary subagent each command dispatches
-to**, not the session model the command itself runs under — no command carries its own
-`model:` field; see § Build Phase Subagents for why this distinction matters for
-thin-dispatcher commands like `/sparkle:build` and `/sparkle:close`.
+The following names the model tier each command's own session runs at, or for a command
+that carries no `model:` field, the tier of the **primary subagent it dispatches to**; see
+§ Build Phase Subagents for why this distinction matters for thin-dispatcher commands like
+`/sparkle:build` and `/sparkle:close`.
+
+Two commands set their own session model, in their frontmatter: `/sparkle:ignite` and
+`/sparkle:c4` carry `model: sonnet` and `effort: medium`. Claude Code applies a command's
+`model` and `effort` frontmatter to the turn it starts and puts the session's own model back
+at the next prompt ([Skills, Frontmatter reference](https://code.claude.com/docs/en/skills)).
+Plugin `commands/` files take the same fields: a headless run on 2026-11-11 of a plugin command
+carrying `model: haiku` ran on Haiku under an Opus session. A question asked with the
+`AskUserQuestion` dialog stays inside the turn; a command that stops and waits for a typed reply
+goes back to the session model for the work after it. Before this, ignite ran 97 turns on the
+user's Opus and was 57% of a run's cost. `scripts/model-tier-lint.sh` (L6) fails when either
+command drops the fields, or when a command's `model:` differs from its row below.
 
 Rows are **invocations, not files.** One command file can dispatch to different work, so
 the rows carry different tiers.
 
 | Command | Model | Rationale |
 |---------|-------|-----------|
-| `/sparkle:ignite` | **Haiku** | Simple file reading, task analysis, routing logic |
+| `/sparkle:ignite` | **Sonnet** | Reads the repository, asks the setup questions and orchestrates the explorer subagents, which run at `sonnet` / `medium` too. Not Haiku: it writes the project profile files and judges what it found |
 | `/sparkle:spec` | **Opus** | The feature spec, then each task's acceptance criteria and phase breakdown, needing deep strategic thinking. Its stages dispatch the research agents (`context/spec/research.md`) and the design agents (`context/spec/design-options.md`), which keep the tiers in their own rows below |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents); a new request runs Scout first |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:close` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
-| `/sparkle:c4` | **Sonnet** | Orchestration (delegates to c4-code, c4-component, c4-entity-aggregator, c4-glossary-aggregator, c4-container, c4-context, c4-annotator, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
+| `/sparkle:c4` | **Sonnet** | Run in its own session, never inside ignite. Orchestration (delegates to c4-code, c4-component, c4-entity-aggregator, c4-glossary-aggregator, c4-container, c4-context, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
 
 ## Subagent Model Selection
 
@@ -113,7 +124,7 @@ for the assignment, which is what goes stale slowly.
 | **Adversarial Guard** (Step 8b kept-test check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh` checks that every test the verifier keeps carries its clean-pass / variant-fail proof. Tier 2, same placement and no-override doctrine as the Commit Guard and Investigation Guard: the dispatching session runs it, not the agent being checked. |
 | **Investigation Guard** (fix-loop record check) | **No model at all — a deterministic script**, same reason as the Commit Guard. `${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh` checks that each iteration that edited source recorded a reproduction, a root cause, and the observation that would have falsified it. It covers the one fix loop, the TDD agent re-entered from Steps 7/8a/8b (Step 7 includes the affected-test run). Tier 2: the agent generates the diagnosis, the script verifies one exists — it cannot check that a root cause is *right*, only that a skipped investigation is visible rather than silent. The dispatching session runs it, not the agent it checks. |
 
-> **`/sparkle:build` runs its phase in the session** (`commands/build.md`): it runs the preflight and Steps 0.5–12 itself, dispatches the workers above, and asks the human at the phase gate. No command pins its model, so the build's orchestration runs on the session's model. Until v16.4.0 a Sonnet `build-orchestrator-agent` ran the phase instead; the first measured `--full` run put it at 14.9% of the run, too little to justify a second orchestration contract beside the direct path's, and it was folded (`CHANGELOG.md` 16.4.0). On a multi-phase task the session carries each phase's worker returns unless a fresh session runs each phase.
+> **`/sparkle:build` runs its phase in the session** (`commands/build.md`): it runs the preflight and Steps 0.5–12 itself, dispatches the workers above, and asks the human at the phase gate. Only ignite and c4 pin their model, so the build's orchestration runs on the session's model. Until v16.4.0 a Sonnet `build-orchestrator-agent` ran the phase instead; the first measured `--full` run put it at 14.9% of the run, too little to justify a second orchestration contract beside the direct path's, and it was folded (`CHANGELOG.md` 16.4.0). On a multi-phase task the session carries each phase's worker returns unless a fresh session runs each phase.
 
 ### E2E Phase Subagents
 
@@ -138,8 +149,7 @@ for the assignment, which is what goes stale slowly.
 | **c4-entity-aggregator** | **Haiku** | Mechanical merge of the `## Entities` sections the `c4-code` agents already emitted into `.sparkle/c4/c4-entities.md`: apply string-match USER-MANAGED overrides, canonicalize each `container_hint` against the container inventory the orchestrator passes in, look up `compliance_scope` in a fixed tag table, render a Mermaid ERD from a template. It reads `aggregate_root` as an emitted field — it does not identify one — and groups by the given inventory, not by a domain-boundary call of its own. Its own frontmatter and `commands/c4.md` both say `haiku`; instance of the judgment-upstream rule above. Dispatched once per `/sparkle:c4` run (Step 5b.5). (Added in 1.8.3.) |
 | **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
 | **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
-| **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references product.md and surfaces existing journey docs. |
-| **c4-annotator** | **Haiku** | Idempotently adds AUTO-MANAGED sections to architecture.md and technology.md. Pure templating with timestamp + version substitution. |
+| **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references profile.md and surfaces existing journey docs. |
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
 | **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at end of every `/sparkle:c4` run and from the `/sparkle:build` session's Step 9 (drift detection after source changes; the build session dispatches it, not the Documentation Agent). |
 
@@ -155,10 +165,6 @@ for the assignment, which is what goes stale slowly.
 - The c4-code agent is dispatched once per source directory. On a 200-directory codebase, that's 200 dispatches per refresh — the cost dimension that dominates.
 - The work is extraction, not synthesis: read files, write signatures with file:line refs, list dependencies. Higher-level judgment happens in c4-component.
 - Identical economic pattern to the Documentation Agent and E2E Spec Writer.
-
-**Why Haiku for c4-annotator:**
-- The annotator's entire job is to insert/replace a fixed block between AUTO-MANAGED markers.
-- No content generation — it's mechanical templating.
 
 **Why Haiku for c4-backlink:**
 - Reads `c4-manifest.md` (which the orchestrator just rewrote), looks up parent/child relationships, and edits a small templated block between AUTO-MANAGED markers in each lower-level doc.
@@ -192,13 +198,30 @@ the Task tool):
 Agent tool call:
 - subagent_type: "sparkle:<agent-name>"   # the agent file IS its system prompt
 - model: "haiku" | "sonnet" | "opus"   # overrides the agent's frontmatter model for this dispatch
-- effort: "low" | "medium" | "high" | "xhigh" | "max"   # optional; overrides the agent's frontmatter effort for this dispatch
-- description: "[Agent type] for [component]"
+- effort: "low" | "medium" | "high"   # overrides the agent's frontmatter effort for this dispatch (Sparkle never uses xhigh or max)
+- description: "<model letter><effort letter> · [Agent type] for [component]"
 - prompt: [variable task context ONLY — never the methodology]
 ```
 
-Pass `effort` only where a command or context file says to — see § Reasoning Effort per
-Agent below for why the instruction has to be written down.
+**No dispatch inherits the session's model.** A registered agent (`sparkle:<name>`) runs at its
+frontmatter `model` and `effort`, so it needs neither line unless a dispatch means to override them
+(`scripts/model-tier-lint.sh` L4 fails an agent with no `effort`). A built-in type such as `Explore`
+has no frontmatter of ours, so its dispatch names both: Sparkle's explorers (`context/ignite/`)
+run at `model: "sonnet"`, `effort: "medium"`, and L5 fails a dispatch of a built-in type that
+leaves either out. The Agent tool takes `model` and `effort` per call
+([Sub-agents, Choose a model](https://code.claude.com/docs/en/sub-agents#choose-a-model) and
+[Choose an effort level](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)). The
+Agent tool's own text says to pass `effort` only when instructions ask for it; the dispatch sites
+are those instructions (see § Reasoning Effort per Agent below).
+
+**Every description starts with what the dispatch runs at**: two capital letters and a middle
+dot, the model (`O` opus, `S` sonnet, `H` haiku) then the effort (`L` low, `M` medium, `H` high), as
+in `SM · Integration verify <slug> phase 1`. The person watching a run sees what each subagent costs
+in the dispatch line itself. The letters are the dispatch's own `model` / `effort` if it names them,
+else the agent's frontmatter. The TDD agent's value is the task's (`context/model-map.md`), known
+only at run time, so its description starts with the placeholder `<me>` and the build session
+writes the real two letters. `scripts/agent-registry-guard.sh` (A4) checks the prefix at every
+dispatch site, so changing an agent's tier or effort means changing its dispatch descriptions too.
 
 ### Cacheable Prompt Layout (MANDATORY)
 
@@ -213,7 +236,7 @@ without this ordering can *regress* TTFT (P0-3).
 Wall-clock is dominated by the COUNT of sequential model turns, not tokens. Every
 dispatch and every agent follows `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`:
 subagents batch independent reads into one parallel turn (Rule 1), and the
-orchestrator reads shared stable docs (`standards.md`, the glossary excerpt)
+orchestrator reads shared stable docs (the profile sections, the glossary excerpt)
 **once per command** and injects them into the cacheable prefix of the agents that
 need them rather than having each agent cold-read the same file (Rule 2). Orchestrators
 also avoid spawning a subagent merely to read state already in hand — e.g. the build
@@ -275,17 +298,18 @@ reduction, fine for mechanical work, risky for hard reasoning):
 takes no `effort`. That was true of Haiku 4.5, which rejects the parameter. Haiku 5.5
 accepts all five levels and defaults to `medium`
 ([Effort](https://platform.claude.com/docs/en/build-with-claude/effort), section
-"Recommended effort levels for Claude Haiku 5.5"). None of the ten Haiku agents in
-`agents/` carries an `effort` line, so they run at that `medium` default. The same goes
-for the Sonnet agents with no `effort` line (the C4, E2E and UX walker agents): they run
-at Sonnet 5.5's `high` default, which is higher than the `medium` set on most Sonnet
-agents that do declare one. Whether to set these — `low` for the mechanical C4 and
-templating agents is the obvious candidate — is a separate decision, not part of this
-correction.
+"Recommended effort levels for Claude Haiku 5.5").
+
+**Every agent states its `effort` (21.0.0).** The nine Haiku agents and the six Sonnet agents
+(the C4 component, container and context agents, the E2E synthesizer and walker, the UX walker) had
+none, so they ran at the model's default. Each now carries that default as an explicit value:
+`medium` for Haiku, `high` for Sonnet, so nothing runs differently. Lowering any of them (`low` for
+the mechanical C4 and templating agents is the obvious candidate) is a separate decision that needs
+the eval gate above. `scripts/model-tier-lint.sh` L4 fails an agent with no `effort` line.
 
 **The C4 and E2E agents are registered agents like every other** (ROADMAP Phase 3, shipped
 2026-08-15). They previously had no frontmatter and dispatched as
-`subagent_type: "general-purpose"` with their methodology read from disk, so `effort` had
+the `general-purpose` agent type with their methodology read from disk, so `effort` had
 nowhere to live. They now carry `name`/`description`/`model`/`tools` and dispatch as
 `sparkle:<name>`, which makes them routable on the same terms as the rest — subject to the
 Haiku rule above, which is what actually governs most of them.

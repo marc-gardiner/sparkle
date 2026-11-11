@@ -127,15 +127,14 @@ See [`c4-entities.md`](../c4-entities.md) for the full attribute schema, ERD, an
 ## Local Development
 
 <!--
-  Pull from .sparkle/technology.md § Development Commands when relevant to this container.
-  Don't duplicate technology.md — link to it. Only restate the container-specific commands.
+  Pull from .sparkle/profile.md § Commands when relevant to this container.
+  Do not duplicate profile.md — link to it. Only restate the container-specific commands.
 -->
 
 - **Run locally**: [command, e.g., `npm run dev --workspace api`]
 - **Test locally**: [command]
 - **Build image**: [command]
-- See `.sparkle/technology.md` § Development Commands (and `.sparkle/standards.md`
-  § Test Execution Strategy for test commands) for the canonical command list.
+- See `.sparkle/profile.md` § Commands for the canonical command list.
 
 ## Container-Scope Diagram
 
@@ -180,7 +179,7 @@ C4Component
 - **Master index**: [`../c4-container.md`](../c4-container.md)
 - **System-wide container relationships diagram**: [`../c4-container-relationships.md`](../c4-container-relationships.md)
 - **Component details**: linked from each row in the Components Deployed Here section
-- **Tech versions**: [`../../technology.md`](../../technology.md) (canonical source)
+- **Tech versions**: [`../../profile.md`](../../profile.md) § Stack (canonical source)
 
 ## Parent Context
 

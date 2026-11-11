@@ -438,12 +438,73 @@ t "every problem is reported in one run, not the first only"
 # --propose: what /sparkle:ignite offers for the surfaces it detected
 # ---------------------------------------------------------------------------
 
-t "propose: a package manifest proposes licence-compliance, enforced, with its default standard"
+t "propose: a package manifest does not propose licence-compliance until it has an allow-list: it is listed as needing one"
   run_check --propose dependencies
   expect_exit 0
+  expect_no_out "  - id: licence-compliance"
+  expect_out "#   licence-compliance — needs an allow-list of the licences the project accepts first"
+
+t "propose: with an allow-list, licence-compliance is proposed as advise, carrying that list, and passes the check"
+  run_check --propose dependencies --allow-list "MIT, Apache-2.0"
+  expect_exit 0
   expect_out "  - id: licence-compliance"
+  expect_out "    mode: advise"
+  expect_out 'standard: "allow-list: MIT, Apache-2.0"'
+  expect_no_out "needs an allow-list"
+  mk_topology "$OUTPUT"
+  run_check "$Q"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "propose: --mode enforce writes enforce, and that passes the check too"
+  run_check --propose dependencies,api --mode enforce --allow-list MIT
+  expect_exit 0
   expect_out "    mode: enforce"
-  expect_out 'standard: "allow-list:"'
+  expect_no_out "    mode: advise"
+  mk_topology "$OUTPUT"
+  run_check "$Q"
+  expect_exit 0
+
+t "propose: the default mode is advise, so nothing proposed blocks a pull request"
+  run_check --propose ui,api,llm,data-store,dependencies
+  expect_out "    mode: advise"
+  expect_no_out "    mode: enforce"
+
+t "propose: a dimension that needs a command, a ruleset or an eval run is listed as needing it first, not proposed"
+  run_check --propose ui,api,llm
+  expect_no_out "  - id: diff-coverage"
+  expect_no_out "  - id: latency"
+  expect_no_out "  - id: interoperability"
+  expect_no_out "  - id: output-accuracy-evals"
+  expect_no_out "  - id: grounding"
+  expect_out "#   diff-coverage — needs a coverage command"
+  expect_out "#   latency — needs the latency command in profile.md"
+  expect_out "#   interoperability — needs a Spectral ruleset (.spectral.yaml) first"
+  expect_out "#   output-accuracy-evals — needs the eval command"
+  expect_out "#   grounding — needs the eval command"
+
+t "propose: a UI alone needs a browser walk for latency, not a command"
+  run_check --propose ui
+  expect_out "#   latency — needs a /sparkle:verify browser walk"
+
+t "propose: --have turns a needs-first dimension into an entry"
+  run_check --propose api,llm --have diff-coverage,latency,grounding
+  expect_out "  - id: diff-coverage"
+  expect_out "  - id: latency"
+  expect_out "  - id: grounding"
+  expect_no_out "#   diff-coverage — needs"
+  expect_out "#   output-accuracy-evals — needs the eval command"
+  mk_topology "$OUTPUT"
+  run_check "$Q"
+  expect_exit 0
+
+t "usage: --mode takes enforce or advise, and --mode, --have, --allow-list belong to --propose"
+  run_check --propose ui --mode loud
+  expect_exit 2
+  run_check --effective --mode enforce
+  expect_exit 2
+  run_check --propose dependencies --allow-list "not a licence!"
+  expect_exit 2
 
 t "propose: a UI does not propose accessibility: it is read only in CI, so nothing records it per phase"
   run_check --propose ui
@@ -636,7 +697,7 @@ t "BUG-160: --propose with no --covered prints only the proposal and ignores the
   d=$(mktemp -d "$TEST_TMP/prop.XXXXXX")
   mkdir -p "$d/.sparkle"
   printf 'dimensions:\n  - id: nope\n    mode: enforce\n' > "$d/.sparkle/quality.md"
-  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose dependencies 2>&1); STATUS=$?
+  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose dependencies --allow-list MIT 2>&1); STATUS=$?
   expect_exit 0
   expect_out "  - id: licence-compliance"
   expect_no_out "VERDICT"
@@ -646,7 +707,7 @@ t "BUG-160 control: with --covered the same call prints only the proposal"
   d=$(mktemp -d "$TEST_TMP/prop.XXXXXX")
   mkdir -p "$d/.sparkle"
   printf 'dimensions:\n  - id: nope\n    mode: enforce\n' > "$d/.sparkle/quality.md"
-  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose dependencies --covered diff-coverage=.coveragerc 2>&1); STATUS=$?
+  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --propose dependencies --allow-list MIT --covered diff-coverage=.coveragerc 2>&1); STATUS=$?
   expect_exit 0
   expect_out "  - id: licence-compliance"
   expect_no_out "VERDICT"

@@ -37,8 +37,8 @@
 #                      line starting "REVIEW: mutating change". Read from the
 #                      branch's diff, never from what the body or the model says
 #                      happened. A new rule, or new evidence on one, needs no line
-#   B6 reference-docs  each .sparkle/{product,standards,architecture,technology}.md the
-#                      branch ADDS is named in the Verification section (read from the
+#   B6 reference-docs  .sparkle/profile.md, when the branch ADDS it, is named in the
+#                      Verification section (read from the
 #                      diff; what it was built from and the claims to check are prose)
 #
 # WARNING checks (W*):
@@ -333,14 +333,14 @@ if [ -n "$lr_list" ]; then
 fi
 
 # --- B6 an added agent-written reference document is named in Verification -----
-# context/pr-conventions.md § 1.3: ignite's explorer agents write product.md,
-# standards.md, architecture.md and technology.md, and every later command treats them
-# as fact. A PR that adds one must point the reviewer at it: Verification names the
-# file (what it was built from, and the claims to check, are prose this cannot read).
+# context/pr-conventions.md § 1.3: ignite's explorer agents write profile.md, and every
+# later command treats it as fact. A PR that adds it must point the reviewer at it:
+# Verification names the file (what it was built from, and the claims to check, are prose
+# this cannot read).
 # Read from the diff, not from the body. Only an ADDED file counts: a PR that edits one
 # already on the base is not new agent output the reviewer has never seen.
 b6_list=$(git -c core.quotepath=off diff --no-color --no-ext-diff --no-renames --name-only --diff-filter=A \
-  "$lr_base" HEAD -- .sparkle/product.md .sparkle/standards.md .sparkle/architecture.md .sparkle/technology.md 2>/dev/null) \
+  "$lr_base" HEAD -- .sparkle/profile.md 2>/dev/null) \
   || die "B6 cannot read the branch's diff of the .sparkle reference documents against $BASE"
 if [ -n "$b6_list" ]; then
   b6_ver=$(section_of Verification)

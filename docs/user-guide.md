@@ -58,7 +58,7 @@ Two kinds of PR will show up. A task's PR carries its code and its task file. Sp
 
 ### The `.sparkle/` folder
 
-When you set Sparkle up in a project, it creates a `.sparkle/` folder. This isn't code — it's the project's shared brain: what the product is, what's being built, what decisions were made and why, what's finished, and what's next. Every command and every AI helper reads this folder before doing anything, and updates it as it works.
+When you set Sparkle up in a project, it creates a `.sparkle/` folder. This isn't code — it's the project's shared brain: what the project is and how it is built, what's being built, what decisions were made and why, what's finished, and what's next. Every command and every AI helper reads this folder before doing anything, and updates it as it works.
 
 ### Scout and its task list
 
@@ -122,12 +122,11 @@ Once installed, open Claude Code inside your project folder and run:
 
 This is a one-time setup step per project. It will:
 
-- Work out whether your project is brand new or already has code in it. If it has code, AI helpers read through it first to learn the tech stack, structure and patterns, and list any place where your existing docs disagree with the code
-- Write a deny list into `.claude/settings.local.json` (no `rm -rf`, `sudo`, `curl`, `wget`, `.env` edits, SSH-key edits). It leaves your permission mode alone, and never overwrites what is already in the file
-- Create `.sparkle/` with four files filled from what it found: `product.md`, `standards.md`, `architecture.md` and `technology.md`, plus `sparkle-config.md` (the version stamp and your git settings: which branches are protected, where task PRs go, where worktrees live). Other folders (`tasks/`, `roadmap/`, `design/`, `completed/`, ...) appear when Sparkle first writes into them
+- Work out whether your project is brand new or already has code in it. If it has code, two AI helpers go through it: one reads the code (commands, layout, how tests are written, the tech stack), the other reads your existing docs (what the project is, its principles, its architecture). It lists any place where those docs disagree with the code
+- Create `.sparkle/profile.md`, one file holding what it found: the project's purpose, personas, principles, architecture, layout, testing, stack, commands and known failures. Where your own docs already say something, the profile holds a short digest that points at the doc, and notes which version of it was read, so Sparkle can tell later when it has changed. It shows you what it found and what it did not, and for each thing it did not find you choose: point it at a file, tell it now, or say it does not exist. Anything left open becomes one roadmap item, `profile-gaps.md`. It also writes `sparkle-config.md` (the version stamp and your git settings: which branches are protected, where task PRs go, where worktrees live). Other folders (`tasks/`, `roadmap/`, `design/`, `completed/`, ...) appear when Sparkle first writes into them
 - Add a short block (14 lines, between `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`) to your project's `CLAUDE.md`. It points every Claude Code session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block
 - Suggest which kinds of quality the project should be held to, and offer a GitHub workflow that runs your tests on every Pull Request. It writes each one only if you say yes (see below)
-- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), a "Known Failures" list for tests that already fail on your main branch, a `.github/CODEOWNERS` entry for `.sparkle/`, a C4 map for a large codebase, and a skill map built from your dependencies
+- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), and a "Known Failures" list for tests that already fail on your main branch
 - Commit all of it. On a project with protected branches that means a `chore/sparkle-init` branch and a pull request
 
 **Merge that setup PR before you start your first task.** Until it is merged, other commands cannot see the `.sparkle/` files, because Sparkle reads them from your main branch.
@@ -138,9 +137,11 @@ Ignite copies no scripts or hooks into your project. Session logging is off; see
 
 If your project already has tools of its own (a test-coverage setting, Dependabot, a code linter), ignite notices them and does not suggest those again. Its last step shows your first **sparkle profile** (see [§5](#5-the-only-command-you-need-to-memorize)), with that list of tools beside it. On a new setup every row says no reading yet, because no task has been checked. That is expected.
 
-For a large existing codebase, `/sparkle:ignite` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system. This makes later planning much more accurate, at the cost of some upfront time.
+For a large existing codebase, `/sparkle:ignite` ends by suggesting you run `/sparkle:c4` (see [§8](#8-complete-command-reference)), in a session of its own and not inside ignite, to build a detailed map of the system. This makes later planning much more accurate, at the cost of some upfront time.
 
-After the setup PR is merged, you're ready to give Sparkle its first task.
+Ignite runs on Claude's Sonnet model at medium effort, whatever model your session uses, because setup is reading and asking, not deep design.
+
+After the setup PR is merged, you're ready to give Sparkle its first task. Ignite's last message points you at `/sparkle:spec "<your idea>"`, which talks an idea into a plan. For a fix you can say in one sentence, `/sparkle:build "<request>"` is the quicker way, and the walk-through below uses one.
 
 ---
 
@@ -353,7 +354,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 ### The typical path
 
 ```
-Any request:  /sparkle:build "<request>"  (or /sparkle:spec <idea>, or /sparkle:roadmap feature create)
+Any new idea:  /sparkle:spec "<your idea>"  (or /sparkle:roadmap feature create; /sparkle:build "<request>" for a quick fix you can state in a sentence)
                 → Scout's task list → you approve it
 
 Then, one task at a time (/sparkle:go names the next one):
@@ -422,7 +423,7 @@ If something feels off — commands behaving strangely, a task stuck, Pull Reque
 /sparkle:doctor
 ```
 
-It checks your project's Git and GitHub setup end-to-end, plus your Sparkle files (including `.sparkle/quality.md` and the GitHub workflow made from it, if you have them), and reports each check as green (fine), yellow (a minor problem, with a one-line fix), red (something that will actively cause problems — fix before continuing), or info (not applicable to your project, or advice only; never a failure). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
+It checks your project's Git and GitHub setup end-to-end, plus your Sparkle files (including `.sparkle/profile.md`, where it flags a profile that breaks its own format as yellow and notes sources that changed since it was written or questions still open as info, and `.sparkle/quality.md` and the GitHub workflow made from it, if you have them), and reports each check as green (fine), yellow (a minor problem, with a one-line fix), red (something that will actively cause problems — fix before continuing), or info (not applicable to your project, or advice only; never a failure). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
 
 If it finds structural drift (files in the wrong place, duplicate/misnamed Sparkle files), you can have it fix that automatically:
 
@@ -461,7 +462,7 @@ At the end of every phase, `/sparkle:build` shows that phase's evidence before a
 Yes, if you turn it on. `/sparkle:ignite` offers to: it looks for your universes folder, asks which universe to check against, and writes the choice for you. To do it by hand, put the folder that holds your universe in `.sparkle/sparkle-config.md`, under `## Story Complete`, as `universe_path` (for example `universe/my-product`). From then on `/sparkle:build` won't start until that folder exists and Story Complete's `nsm-validate` tool is installed, and every build phase runs `nsm-validate` before it commits. a task that drops spec (built in one pass) is asked to run it too, but that isn't enforced yet. If the universe itself has a problem, Sparkle stops and says so. If the check couldn't run at all (the tool isn't installed, or the folder is empty or wrong), it stops with a different message that tells you what to fix or install. What it does not check yet is whether your tests actually cover the universe's scenes; that comes later.
 
 **A test already fails on my main branch. Will it block every task?**
-Not if you list it. `.sparkle/standards.md` has a `Known Failures` section: one row per test (its id, what fails, since when, why it is known). `/sparkle:ignite` offers to add rows for tests that fail on your target branch too. The build verifier reports a listed failure as known instead of failing the phase, and tells you when a listed test starts passing, so its row can go. A failure that is not listed still fails the phase.
+Not if you list it. `.sparkle/profile.md` has a `Known Failures` section: one row per test (its id, what fails, since when, why it is known). `/sparkle:ignite` offers to add rows for tests that fail on your target branch too. The build verifier reports a listed failure as known instead of failing the phase, and tells you when a listed test starts passing, so its row can go. A failure that is not listed still fails the phase.
 
 **How do I switch on session logs?**
 They are off, and Sparkle copies nothing into your project for them. `/sparkle:reflect` reads them if they exist. To turn them on, add this under `env` in `.claude/settings.local.json` (or `settings.json`) before the work you want logged:

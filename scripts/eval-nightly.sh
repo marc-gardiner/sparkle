@@ -13,7 +13,7 @@
 # build. A scheduled run has no task and no phase, and the record step needs evidence lines
 # (docs/quality-programme-design.md § 14), as scripts/flake-scan.sh prints. The eval command and
 # its line format are the same: the first fenced block under `### Evals` in
-# .sparkle/technology.md § Development Commands, one command, run from the repo root with no
+# .sparkle/profile.md § Commands (lib/profile.sh), one command, run from the repo root with no
 # input, printing one `pass|fail <case-id> [<tag>...] [<key>=<value>...]` line per case (the
 # format scripts/eval-run.sh documents). Its stderr is not read. Every case it prints counts: no
 # --tag filter.
@@ -30,7 +30,7 @@
 # run. The project's own command may need keys or services (a model API key, say): the generated
 # workflow gives it none, so a command that needs one reads not covered here until it is given one.
 #
-# Not covered, never a pass: no .sparkle/technology.md or no eval command in it, more than one
+# Not covered, never a pass: no .sparkle/profile.md or no eval command in it, more than one
 # command line, a run that exceeds the timeout (stopped with what it started), a command that
 # exits non-zero with no lines (a non-zero exit WITH lines is read: a failed case makes a runner
 # fail), a line in another shape, a case id twice, no lines, and, for grounding only, no case
@@ -62,6 +62,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 # shellcheck source=lib/eval-grounding.sh
 . "$SCRIPT_DIR/lib/eval-grounding.sh"
+# shellcheck source=lib/profile.sh
+. "$SCRIPT_DIR/lib/profile.sh"
 
 USAGE="usage: eval-nightly.sh [--quality <quality.md>] [--timeout <seconds>] [--install <file>] <repo>"
 QUALITY="" ROOT="" TIMEOUT="$EVAL_NIGHTLY_TIMEOUT" INSTALL=""
@@ -135,18 +137,14 @@ if [ -n "$INSTALL" ]; then
 fi
 
 # --- the command ----------------------------------------------------------------------------
-TECH="$ROOT/.sparkle/technology.md"
-[ -f "$TECH" ] || stop 2 "no .sparkle/technology.md, so no eval command is declared (§ Development Commands § Evals)"
-# The first fenced block under `### Evals`: its lines that are not blank, a # comment, or a
-# [placeholder]. Exactly one is the command (read as scripts/eval-run.sh reads it).
-cmds=$(awk '
-  { sub(/\r$/, "") }
-  /^```/ { fence = !fence; if (ine && !fence) done = 1; next }
-  fence { if (ine && !done && $0 !~ /^[[:space:]]*(#|\[|$)/) print; next }
-  /^(#|##|###) / { ine = ($0 ~ /^### +Evals[[:space:]]*$/) }' "$TECH")
+PROFILE="$ROOT/.sparkle/profile.md"
+[ -f "$PROFILE" ] || stop 2 "no .sparkle/profile.md, so no eval command is declared (§ Commands § Evals)"
+# The first fenced block under `### Evals` in `## Commands`: its lines that are not blank, a #
+# comment, or a [placeholder]. Exactly one is the command (read as scripts/eval-run.sh reads it).
+cmds=$(profile_command "$PROFILE" Evals)
 ncmd=$(printf '%s' "$cmds" | grep -c .)
-[ "$ncmd" -gt 0 ] || stop 2 "no eval command in .sparkle/technology.md § Development Commands § Evals (absent, or still its placeholder)"
-[ "$ncmd" -eq 1 ] || stop 2 ".sparkle/technology.md § Evals declares $ncmd command lines: declare one command that prints one \`pass|fail <case-id> [<tag>...]\` line per case"
+[ "$ncmd" -gt 0 ] || stop 2 "no eval command in .sparkle/profile.md § Commands § Evals (absent, None, or still its placeholder)"
+[ "$ncmd" -eq 1 ] || stop 2 ".sparkle/profile.md § Evals declares $ncmd command lines: declare one command that prints one \`pass|fail <case-id> [<tag>...]\` line per case"
 
 TMPS=()
 trap 'rm -f "${TMPS[@]+"${TMPS[@]}"}"' EXIT

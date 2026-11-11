@@ -2,6 +2,7 @@
 name: e2e-spec-writer-agent
 description: Turns vetted /sparkle:verify walker telemetry into a framework-agnostic E2E spec, on PASS runs only. Structured templating, no test code. Dispatched by sparkle commands — not for general use.
 model: haiku
+effort: medium
 tools: Read, Write, Glob, Grep
 ---
 
@@ -22,7 +23,7 @@ The orchestrator provides:
 
 1. **Journey doc path + parsed sections** — happy + parallel sections, with each section's steps, Verify checklist, and Cleanup directives
 2. **All walker outputs** (`walker-<section>.json`) — from which you pull `confirmed_selectors`, `observed_waits`, and confirmed network patterns
-3. **`standards.md` content** — to detect the target E2E framework (Playwright, Cypress, etc.) and the project's E2E directory convention
+3. **The profile's Testing section** (`.sparkle/profile.md`, printed by the orchestrator) — to detect the target E2E framework (Playwright, Cypress, etc.) and the project's E2E directory convention
 4. **Run metadata** — `run_id`, journey id, task slug (if applicable)
 5. **Output path** — `.sparkle/e2e/spec-<slug>-e2e.md` or `.sparkle/e2e/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`
 
@@ -32,7 +33,7 @@ The synthesizer has already run; you are only spawned when Blocker count == 0.
 
 ### Step 1: Detect the Target Framework
 
-Search `standards.md` for E2E framework indicators (in this priority order):
+Search the Testing section for E2E framework indicators (in this priority order):
 
 - Explicit declaration: "E2E framework: Playwright" / "E2E framework: Cypress"
 - Dependency mention: `@playwright/test`, `cypress`, `webdriverio`, etc.
@@ -40,7 +41,7 @@ Search `standards.md` for E2E framework indicators (in this priority order):
 
 If unambiguous, record the framework name (e.g., `Playwright`) and the conventional E2E location (e.g., `e2e/admin/<feature>.spec.ts`).
 
-If standards.md is silent or ambiguous, set framework to `Unspecified` and target location to a sensible default (`e2e/<feature>.spec.<ts|js>`). The "Implementation Notes" section then carries hints for several frameworks; `/sparkle:build` resolves the actual choice.
+If the Testing section is silent or ambiguous, or absent, set framework to `Unspecified` and target location to a sensible default (`e2e/<feature>.spec.<ts|js>`). The "Implementation Notes" section then carries hints for several frameworks; `/sparkle:build` resolves the actual choice.
 
 ### Step 2: Build Scenario List
 
@@ -141,7 +142,7 @@ You do NOT touch:
 - `.sparkle/e2e/e2e-*.md` (synthesizer's domain)
 - `.sparkle/e2e/artifacts/*` (walker domain; you read these only)
 - `.sparkle/tasks/` (orchestrator only)
-- `standards.md` (read-only for framework detection)
+- `.sparkle/profile.md` (read-only for framework detection)
 
 ## Observability
 

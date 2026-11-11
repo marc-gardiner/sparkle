@@ -357,3 +357,106 @@ t "MATURITY counts C# and Vue files, not bin/ or obj/ output"
     *) _no "expected source_file_count: 3 (two .cs, one .vue; bin/ and obj/ skipped)"
        printf '%s\n' "$OUTPUT" | grep 'source_file_count' | sed 's/^/        /' ;;
   esac
+
+# A signal that globs the tree must not fire on a gitignored file. A scratch report in the
+# project's gitignored `.untracked/` folder made web_surface read "likely" for a project with no UI.
+t "web_surface: a gitignored .html file is not a web surface"
+  repo=$(mk_repo)
+  printf '.untracked/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/.untracked"
+  printf '<html></html>\n' > "$repo/.untracked/report.html"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
+t "web_surface: control, an .html file git does not ignore is a web surface"
+  repo=$(mk_repo)
+  printf '.untracked/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/.untracked" "$repo/public"
+  printf '<html></html>\n' > "$repo/.untracked/report.html"
+  printf '<html></html>\n' > "$repo/public/index.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+t "web_surface: outside a git repository nothing is ignored, so an .html file counts"
+  d=$(mktemp -d "$TEST_TMP/nogit.XXXXXX")
+  printf '<html></html>\n' > "$d/index.html"
+  probe_run "$d"
+  expect_out "web_surface: likely"
+
+t "MATURITY: gitignored source files are not counted"
+  repo=$(mk_repo)
+  printf 'generated/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/generated" "$repo/src"
+  printf 'x = 1\n' > "$repo/src/a.py"
+  printf 'x = 1\n' > "$repo/generated/b.py"
+  printf 'x = 1\n' > "$repo/generated/c.py"
+  probe_run "$repo"
+  expect_out "source_file_count: 1"
+
+t "surface: api is not reported from a gitignored OpenAPI document"
+  repo=$(mk_repo)
+  printf 'scratch/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/scratch"
+  printf 'openapi: 3.0.0\n' > "$repo/scratch/api.yaml"
+  printf 'openapi: 3.0.0\n' > "$repo/api.yaml"
+  probe_run "$repo"
+  expect_out "surface: api api.yaml"
+  expect_no_out "surface: api scratch/api.yaml"
+
+# ---------------------------------------------------------------------------
+# === DOCS ===: the project's own docs, for ignite's digests (ROADMAP.md Phase 69). The list is
+# scripts/lib/profile.sh's profile_docs (tests/scripts/profile-lib.test.sh covers the globs); these
+# cases cover the section: its line format, that it is read from git and not from the disk, and
+# that it sits last.
+# ---------------------------------------------------------------------------
+
+# docs_in <repo> -- runs the probe there; sets OUTPUT to the DOCS section only.
+docs_in() {
+  OUTPUT=$(cd "$1" && bash "$PROBE" 2>&1 | tr -d '\r' | awk '/^=== DOCS ===$/ { on = 1; next } /^=== / { on = 0 } on')
+}
+
+t "docs: a repo with no doc prints doc: (none)"
+  repo=$(mk_repo)
+  docs_in "$repo"
+  expect_out "doc: (none)"
+
+t "docs: one line each: path, line count, blob id at HEAD, first H1"
+  repo=$(mk_repo)
+  printf '# Story Complete\n\nline two\nline three\n' > "$repo/README.md"
+  mkdir -p "$repo/docs"; printf 'no heading here\n' > "$repo/docs/notes.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm docs
+  b1=$(git -C "$repo" rev-parse HEAD:README.md | cut -c1-12)
+  b2=$(git -C "$repo" rev-parse HEAD:docs/notes.md | cut -c1-12)
+  docs_in "$repo"
+  expect_out "doc: README.md | 4 | blob $b1 | Story Complete"
+  expect_out "doc: docs/notes.md | 1 | blob $b2 | -"
+  expect_no_out "doc: (none)"
+
+t "docs: a CI workflow is listed with no H1"
+  repo=$(mk_repo)
+  mkdir -p "$repo/.github/workflows"; printf '# a comment\nname: ci\n' > "$repo/.github/workflows/ci.yml"
+  git -C "$repo" add -A; git -C "$repo" commit -qm ci
+  docs_in "$repo"
+  expect_out "doc: .github/workflows/ci.yml | 2 | blob "
+  expect_out "| -"
+
+t "docs: a gitignored or untracked doc is never listed"
+  repo=$(mk_repo)
+  printf '# Real\n' > "$repo/README.md"; printf '.untracked/\n' > "$repo/.gitignore"
+  git -C "$repo" add -A; git -C "$repo" commit -qm base
+  mkdir -p "$repo/.untracked" "$repo/docs"
+  printf '# Ignored\n' > "$repo/.untracked/README.md"
+  printf '# Generated\n' > "$repo/.untracked/report.md"
+  printf '# Untracked\n' > "$repo/docs/new.md"
+  docs_in "$repo"
+  expect_out "doc: README.md"
+  expect_no_out ".untracked"
+  expect_no_out "docs/new.md"
+
+t "docs: the section is the last one, after QUALITY, and END follows it"
+  repo=$(mk_repo)
+  FULL=$(cd "$repo" && bash "$PROBE" 2>&1 | tr -d '\r')
+  case "$FULL" in
+    *"=== QUALITY ==="*"=== DOCS ==="*"=== END ==="*) _ok ;;
+    *) _no "expected QUALITY, then DOCS, then END" "$FULL" ;;
+  esac

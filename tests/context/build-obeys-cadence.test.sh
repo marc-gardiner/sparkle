@@ -93,6 +93,6 @@ t "/sparkle:verify runs the full suite before the walk or the run, and a failing
   expect_out 'do not start the app, write no report and no capture'
   expect_out 'For a task slug in either run mode, run the full suite first (§ Step 0.3).'
 
-t "/sparkle:verify takes the full suite's command from standards.md, as flake-scan.sh does"
+t "/sparkle:verify takes the full suite's command from profile.md, as flake-scan.sh does"
   OUTPUT=$(flat "$VERIFY")
-  expect_out '`.sparkle/standards.md` § Test Execution Strategy, the `#### Full Suite` block'
+  expect_out '`.sparkle/profile.md` § Commands, the `### Full Suite` block'
