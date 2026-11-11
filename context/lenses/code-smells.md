@@ -27,7 +27,7 @@ Common reinventions:
 
 - **Static typing by default**: does NEW code use the language's static typing, or did it
   silently drop to an untyped form? Flag these, with the typed fix, UNLESS the project
-  documents an untyped opt-out in `standards.md` (Code Organization Patterns):
+  documents an untyped opt-out in `profile.md` (Layout or Testing):
     - a new untyped file where a typed variant is the convention (`.js` in a TS codebase),
       which overlaps the structure-drift lens's extension check;
     - new public signatures (params, returns, exported members) missing type

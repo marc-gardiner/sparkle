@@ -3,7 +3,7 @@
 **Purpose**: Update inline documentation and technical context files.
 
 **IMPORTANT - Responsibility Split:**
-- **Documentation Agent (Step 9)**: Inline comments, technology.md, standards.md, diagrams, READMEs (all edited in the feature-branch checkout; committed to the feature branch at Step 11)
+- **Documentation Agent (Step 9)**: Inline comments, profile.md, diagrams, READMEs (all edited in the feature-branch checkout; committed to the feature branch at Step 11)
 - **You, the build session (Step 10)**: tasks/<slug>.md phase completion and the Trust Ledger
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
@@ -37,17 +37,16 @@ Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`, `terraform -ch
 Your methodology is your **system prompt** (dispatched as `sparkle:build-documentation-agent`) —
 already loaded; do NOT read it from disk. Batch any independent reads (the changed
 source/test files) into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
-`standards.md` to consult current patterns; use the SYSTEM PATTERNS block below
-(Rule 2). You may still EDIT `standards.md` or `architecture.md` in the worktree if
-conventions or architecture changed
-(that is a write, not a read).
+`profile.md` to consult current patterns; use the SYSTEM PATTERNS block below
+(Rule 2). You may still EDIT `profile.md` in the worktree if a command, the layout or a
+test pattern changed (that is a write, not a read).
 
-[SYSTEM PATTERNS block here — you inject the standards.md excerpt (P3)]
+[SYSTEM PATTERNS block here — you inject the profile.md excerpt (P3)]
 
 ## Documentation Requirements (YOUR SCOPE)
 1. **Inline Comments** - Add comments where logic is non-obvious
-2. **technology.md** - Update if new technologies/libraries/infrastructure added
-3. **architecture.md** - Update if architecture or design patterns changed
+2. **profile.md** - Update a `value` section (§ Commands, § Layout, § Testing, § Stack) if this phase changed it. A derived section is never edited: change the project's own doc it points at
+3. **The project's own docs** - Update them if architecture or design patterns changed
 4. **Diagrams** - Update any architecture diagrams if structure changed
 5. **README Updates** - If new commands or setup steps added
 
@@ -57,8 +56,8 @@ conventions or architecture changed
 
 ## Output Requirements
 1. Add appropriate inline documentation
-2. Update technology.md if technology changes occurred
-3. Update architecture.md if architecture changes occurred
+2. Update profile.md if a command, the layout, a test pattern or the stack changed
+3. Update the project's own architecture doc if architecture changes occurred
 4. Note any diagrams that need updating
 
 Document the implementation now.

@@ -28,10 +28,10 @@ Your dispatch prompt provides:
 - **slug**, **phase name**, **phase number of total**
 - **WORKTREE** (write ALL files here, absolute paths only)
 - **base ref for the phase diff** — the commit the phase started from (`git diff <base>...HEAD`)
-- **test command** and how to run a **single test** (from `standards.md` § Test Execution Strategy)
+- **test command** and how to run a **single test** (from `profile.md` § Commands § Test)
 - **acceptance criteria** for the phase (a task that keeps spec), and the TDD agent's
   **`Deliberately NOT Tested`** block
-- **SYSTEM PATTERNS** block (do not re-read `standards.md`)
+- **SYSTEM PATTERNS** block (do not re-read `profile.md`)
 - **TECHNIQUES** — the passes in scope this run, resolved from the diff and task file before
   you were dispatched. You read it; you never add to it or drop from it.
 
@@ -82,7 +82,7 @@ Write candidate tests for the gaps the TDD budget skipped — boundary values, e
 failure paths, malformed or hostile input, concurrency and ordering, and anything on the
 `Deliberately NOT Tested` list that looks load-bearing rather than genuinely out of scope.
 If the stack already has a property-based framework (Hypothesis, fast-check, proptest, …;
-check `technology.md`, never add one), let it generate these candidates instead of picking
+check `profile.md` § Stack, never add one), let it generate these candidates instead of picking
 them by hand. A generated candidate needs the same step 3 proof as any other.
 
 ### 2a. Fault injection — only if `TECHNIQUES` names `fault-injection`

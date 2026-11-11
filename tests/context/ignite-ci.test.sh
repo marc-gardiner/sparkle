@@ -77,9 +77,9 @@ t "§ 4 records the install in standards.md's Install block, which both workflow
 
 t "Step 7 still takes its commands from those same sections"
   OUTPUT=$(tr -d '\r' < "$STEP7")
-  expect_out 'Take the command from `.sparkle/standards.md` § Test Execution Strategy'
-  expect_out 'Take the command from `.sparkle/technology.md` § Development Commands § Building'
-  expect_out 'Take the command from `.sparkle/technology.md` § Development Commands § Linting'
+  expect_out 'Take the command from `.sparkle/profile.md` § Commands § Test'
+  expect_out 'Take the command from `.sparkle/profile.md` § Commands § Build'
+  expect_out 'Take the command from `.sparkle/profile.md` § Commands § Lint'
 
 t "§ 4 with no test, build or lint command says so and setup goes on"
   OUTPUT=$(section "$QT" '^[*][*]b[.] No test, build or lint command' '^[*][*]c[.]')

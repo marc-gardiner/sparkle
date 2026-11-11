@@ -11,7 +11,7 @@ yes-copies-preview	context/ignite/quality-topology.md	1. Run the same command wi
 test-from-elsewhere	context/ignite/quality-topology.md	| `--test` | `.sparkle/standards.md` § Test Execution Strategy	| `--test` | the README	tests/context/ignite-ci
 build-from-elsewhere	context/ignite/quality-topology.md	| `--build` | `.sparkle/technology.md` § Development Commands § Building	| `--build` | the README	tests/context/ignite-ci
 lint-from-elsewhere	context/ignite/quality-topology.md	| `--lint` | `.sparkle/technology.md` § Development Commands § Linting	| `--lint` | the README	tests/context/ignite-ci
-step7-moves-test-source	context/build-steps/step7-integration-verification.md	Take the command from `.sparkle/standards.md` § Test Execution Strategy	Take the command from `.sparkle/testing.md`	tests/context/ignite-ci
+step7-moves-test-source	context/build-steps/step7-integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Test	Take the command from `.sparkle/testing.md`	tests/context/ignite-ci
 no-commands-stops-setup	context/ignite/quality-topology.md	and go on with setup:	and stop ignite:	tests/context/ignite-ci
 nothing-to-propose-skips-ci	context/ignite/quality-topology.md	→ go straight to § 4,	→ skip this step	tests/context/ignite-ci
 topology-no-skips-ci	context/ignite/quality-topology.md	- **N** → write nothing, change nothing, and go on to § 3b.	- **N** → write nothing, change nothing.	tests/context/ignite-ci

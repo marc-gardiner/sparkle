@@ -45,9 +45,9 @@ Step 0.5); do NOT read lens files from disk. Your agent rules are in the Agent R
 below; do NOT open `.sparkle/agent-rules/` or its index. Batch the changed files, and the
 `api-*-requirements.md` checklists a pasted lens names (api-security and documentation-accuracy
 do), into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
-`standards.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
+`profile.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
 
-[SYSTEM PATTERNS block here — you inject the standards.md excerpt (P3); do NOT re-read the file]
+[SYSTEM PATTERNS block here — you inject the profile.md excerpt (P3, from `profile-check.sh --print`); do NOT re-read the file]
 
 ## Lenses
 [the whole output of quality-lenses.sh --inject, pasted unedited — see The Lenses block below]
@@ -134,9 +134,19 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Re-run the Standards Agent to verify fixes
 
 2. **DEDICATED-TASK Upgrades:**
-   - For each DEDICATED-TASK recommendation, append to `.sparkle/product.md` — **Core State** (branch-routing.md § Sparkle File Taxonomy). When collapsed (`pr_target == metadata_branch`), write it in the feature-branch checkout; it rides the feature branch to `metadata_branch` via the close-out PR. When split, route this append to `metadata_branch` (via `chore/sparkle-admin`) so it does not land on `pr_target`/dev where product truth is not read:
+   - For each DEDICATED-TASK recommendation, add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`) — **Core State** (branch-routing.md § Sparkle File Taxonomy), routed as any `roadmap/**` write is. When collapsed (`pr_target == metadata_branch`), write it in the feature-branch checkout; it rides the feature branch to `metadata_branch` via the close-out PR. When split, route this write to `metadata_branch` (via `chore/sparkle-admin`) so it does not land on `pr_target`/dev where roadmap truth is not read. If the file exists (read it with `git show <metadata_branch>:.sparkle/roadmap/security-debt.md`), append one `###` block under `## Why it matters` and do not restate a dependency already listed; otherwise create it (slug per `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`) and write no `tasks:` graph, because Scout splits the item when a human schedules it (`/sparkle:roadmap feature scout`):
      ```markdown
-     ## Security Debt (Auto-Generated)
+     ---
+     version: next
+     status: proposed
+     priority: medium
+     created: <today>
+     ---
+
+     # Security debt: dependency upgrades
+
+     ## Why it matters
+     Upgrades the Standards Agent recommended that a phase could not take in its own scope.
 
      ### Dependency Upgrade: [dependency name]
      - **Current Version**: [version]
@@ -147,7 +157,7 @@ After the Standards Agent completes, parse the Security Section from its output:
      - **Recommended Priority**: [HIGH/MEDIUM/LOW based on risk level]
      - **Generated From**: Task <slug>, Phase [N], Date [timestamp]
      ```
-   - Log to user: "⚠️ Security upgrade deferred: [dependency] - added to product.md for future task"
+   - Log to user: "⚠️ Security upgrade deferred: [dependency] - added to the security-debt roadmap item for a future task"
 
 3. **No Security Issues:**
    - Log: "✅ Security review passed - no upgrades required"

@@ -46,7 +46,7 @@ so in the review; that is how the list gets corrected.
 ### LLM Integration Notes (MANDATORY)
 
 Each LLM integration the phase adds or changes is described in one place the project already
-uses for design notes (the task file, `architecture.md`, or a README beside the code):
+uses for design notes (the task file, the project's architecture doc, or a README beside the code):
 
 ```
 - Model and provider: <provider> <model id>, pinned (not "latest")
