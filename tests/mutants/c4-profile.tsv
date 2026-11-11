@@ -1,0 +1,9 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of /sparkle:c4's wiring to the one project profile (ROADMAP.md Phase 69, Track D2; tests/context/c4-profile-wiring.test.sh): the pointer line, the manifest hash, the pasted profile sections.
+pointer-line-not-written	commands/c4.md	make sure that section holds exactly one line, `Generated C4 docs: .sparkle/c4/c4-index.md`.	make sure that section holds exactly one line, `C4 docs`.	tests/context/c4-profile-wiring
+pointer-ignores-missing-section	commands/c4.md	When the profile has no `## Architecture` section, write nothing	When the profile has no `## Architecture` section, add one	tests/context/c4-profile-wiring
+annotator-agent-back	commands/c4.md	No agent. The orchestrator itself, with	Dispatch the agent. The orchestrator itself, with	tests/context/c4-profile-wiring
+manifest-hashes-old-files	commands/c4.md	- Tracked Inputs: hashes of `profile.md` and each IaC file	- Tracked Inputs: hashes of `product.md` and each IaC file	tests/context/c4-profile-wiring
+context-skip-reads-product	commands/c4.md	- `profile.md` content hash unchanged from manifest tracked-inputs	- `product.md` content hash unchanged from manifest tracked-inputs	tests/context/c4-profile-wiring
+context-dispatch-pastes-nothing	commands/c4.md	printed by `scripts/profile-check.sh --print purpose,personas,external-systems,architecture,stack,layout`	read from `.sparkle/product.md`	tests/context/c4-profile-wiring
+container-dispatch-pastes-nothing	context/c4-steps/step5-container.md	printed by `scripts/profile-check.sh --print architecture,layout,commands,personas,external-systems,stack`	read from `.sparkle/technology.md`	tests/context/c4-profile-wiring
+integrations-start-from-product	context/c4-external-integrations.md	### 1. `.sparkle/profile.md` § External systems	### 1. `.sparkle/product.md` § Integration Points	tests/context/c4-profile-wiring

@@ -502,7 +502,7 @@ OR
 |----------------|--------|--------|
 | Component (master + per-component) | <N drifted code entries map to <list-of-components>> | Run `/sparkle:c4` (incremental); component synthesis runs automatically when its constituent code entries refresh |
 | Container | <K external-system or deployment-def changes detected> | Run `/sparkle:c4` for full container resync |
-| Context | <product.md changed> | Run `/sparkle:c4 --refresh-from context` |
+| Context | <profile.md changed> | Run `/sparkle:c4 --refresh-from context` |
 
 (Empty when no higher-level staleness is implied.)
 
@@ -671,7 +671,7 @@ You do NOT touch:
 - Any C4 master/relationships/index doc
 - Any per-component, per-container, per-code doc
 - Any source file
-- `standards.md`, `technology.md`, or any other Sparkle file outside `.sparkle/c4/`
+- `profile.md`, or any other Sparkle file outside `.sparkle/c4/`
 
 ## Output Quality Checklist
 

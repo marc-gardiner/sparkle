@@ -66,9 +66,7 @@ The orchestrator provides:
 2. **For master mode**:
    - **All per-component doc paths**
    - **IaC file inventory** — paths to every IaC file the orchestrator discovered, grouped by adapter type (Terraform, CDK, Pulumi, Bicep, SAM, CloudFormation, K8s manifests, Helm charts, Kustomize, docker-compose, Dockerfiles, Serverless Framework, PaaS shorthand, CI workflows). The orchestrator pre-globs using the patterns in `c4-iac-adapters.md`.
-   - **`.sparkle/architecture.md`** — for the Component Structure section
-   - **`.sparkle/technology.md`** — for Development Commands
-   - **`.sparkle/product.md`** § Key Personas — for relationships-diagram persons
+    - **`.sparkle/profile.md` sections** the orchestrator pastes (`scripts/profile-check.sh --print architecture,layout,commands,personas,external-systems,stack`): § Layout for the component structure, § Commands for development commands, § Personas for relationships-diagram persons, § Stack for runtimes and versions
    - **Output paths** (TWO files):
      - `.sparkle/c4/c4-container.md` (the master index)
      - `.sparkle/c4/c4-container-relationships.md` (system-wide diagram + cross-container matrix + boundary infra)
@@ -105,11 +103,11 @@ Build an in-memory map: component → source directory → tech stack → depend
 
 **Also read for explicit external-integration evidence** (sources in priority order per `c4-external-integrations.md` § Discovery Sources):
 
-1. `.sparkle/product.md` § Integration Points — canonical user-curated list. Pull every entry verbatim.
-2. `.sparkle/architecture.md` § Integration Patterns — architectural-pattern descriptions. Cross-reference against product.
-3. `.sparkle/technology.md` § External Services AND § API & Communication — concrete service integrations + the system's exposed APIs (which are inbound integration boundaries for programmatic personas).
+1. `.sparkle/profile.md` § External systems — canonical user-curated list. Pull every entry verbatim.
+2. `.sparkle/profile.md` § Architecture — architectural-pattern descriptions, where it holds any. Cross-reference against § External systems.
+3. The system's exposed APIs (inbound integration boundaries for programmatic personas) — from the project doc `profile.md § Architecture` or `§ Stack` points at, when it names one.
 
-These are AUTHORITATIVE. Anything in product.md that the agents don't otherwise detect must still appear in the C4 output, attributed to `Source: product.md`. Do not silently drop user-curated entries.
+These are AUTHORITATIVE. Anything in profile.md § External systems that the agents don't otherwise detect must still appear in the C4 output, attributed to `Source: profile.md`. Do not silently drop user-curated entries.
 
 ### Step 3: Build the Dockerfile → Image-Name Map
 
@@ -222,9 +220,8 @@ External integrations include outbound API calls (Stripe, SendGrid), inbound web
 
 #### 9.5a: Pull Sparkle Integrations (Authoritative)
 
-- product.md § Integration Points — every entry; record `Source: product.md`
-- architecture.md § Integration Patterns — every entry implying external counterparty; record `Source: architecture.md`
-- technology.md § External Services + § API & Communication — every entry; record `Source: technology.md`
+- profile.md § External systems — every entry; record `Source: profile.md`
+- profile.md § Architecture — every entry implying external counterparty; record `Source: profile.md § Architecture`
 
 #### 9.5b: Detect Non-API Patterns from IaC
 
@@ -249,9 +246,9 @@ Merge entries by canonical name across all sources. For each external integratio
 - Direction (inbound | outbound | bidirectional)
 - Protocol (REST | GraphQL | gRPC | Webhook | Events / Pub-Sub | File transfer | OIDC | SAML)
 - Critical Path (Yes / No)
-- Sources list (record every source: product.md / architecture.md / technology.md / iac / code / per-component)
+- Sources list (record every source: profile.md / iac / code / per-component)
 
-Surface entries with `Sources: [inferred only]` (no product.md / architecture.md / technology.md backing) as a Recommended note: "Detected from <evidence>; not yet in product.md § Integration Points — consider canonicalizing."
+Surface entries with `Sources: [inferred only]` (no profile.md backing) as a Recommended note: "Detected from <evidence>; not yet in profile.md § External systems — consider canonicalizing."
 
 The full external-integration set feeds:
 - The Cross-Container Communication Matrix (only edges that cross system boundary)
@@ -283,7 +280,7 @@ Use **Write** to emit `.sparkle/c4/c4-container.md`.
 Use `C4Container` Mermaid syntax. Show:
 - All user-facing containers as `Container(...)`, `ContainerDb(...)`, or `Container_Queue(...)` nodes
 - All external systems as `System_Ext` / `SystemDb` nodes
-- Persons as `Person(...)` nodes (read from `.sparkle/product.md` § Key Personas if present)
+- Persons as `Person(...)` nodes (read from `profile.md` § Personas if present)
 - Edges with explicit protocols (`Rel(api, db, "Reads/writes", "SQL")`)
 
 #### 12b: Supporting Containers Diagram (conditional — only when >10 containers)
@@ -376,7 +373,7 @@ For each removed item:
 - **Currently in**: <file>:<approx-line>
 - **Field values**: <key1: value1, key2: value2, ...>
 - **Reason for removal**: <why the new generation does not include this — e.g., "not detected in IaC, code, or Sparkle context files">
-- **Was this hand-added by a user?** Likely if not present in product.md / architecture.md / technology.md or any code/IaC source. The orchestrator will surface this question to the user.
+- **Was this hand-added by a user?** Likely if not present in profile.md or any code/IaC source. The orchestrator will surface this question to the user.
 
 ## Material Alterations
 
@@ -453,7 +450,7 @@ Fill each section of the per-container template:
 - Interfaces (per-API/topic/port: protocol, description, spec path, endpoints)
 - Dependencies (other containers + external systems)
 - **Infrastructure Resources** (NEW — multi-row table; see Step 3 below)
-- Local Development (commands; reference `.sparkle/technology.md` for the canonical list)
+- Local Development (commands; reference `.sparkle/profile.md` § Commands for the canonical list)
 
 ### Step 3: Fill the Infrastructure Resources Section
 
@@ -573,7 +570,7 @@ Output: .sparkle/c4/containers/c4-container-<name>.md (or .proposed.md when APPR
 
 ### Tech Stack Goes Here
 
-Per the C4 model, **technology details belong at the Container level**, not at the Context level. Be explicit about runtimes, frameworks, datastores, and versions. Pull from `.sparkle/technology.md` first; fall back to per-component docs.
+Per the C4 model, **technology details belong at the Container level**, not at the Context level. Be explicit about runtimes, frameworks, datastores, and versions. Pull from `profile.md` § Stack first; fall back to per-component docs.
 
 ### Inventory-First Synthesis (master mode)
 
@@ -605,7 +602,7 @@ You do NOT touch:
 - Any source code, code-level docs, or component docs
 - `c4-component.md`, `c4-component-relationships.md`, `c4-context.md`
 - `c4-manifest.md`
-- `architecture.md` or `technology.md` (the c4-annotator agent owns those updates)
+- `profile.md`
 
 ## Output Quality Checklist
 
@@ -622,7 +619,7 @@ Your return status line stays terse, structured, mechanical — per
 - [ ] Master index has the IaC Resource column populated for every row, with the file location rendered as a markdown link (`../../<path>` or `../../<path>#L<line>`)
 - [ ] Detail-doc path in the index is a markdown link, not plain text
 - [ ] Cross-container matrix is filled with explicit protocols
-- [ ] Personas in the diagram come from product.md when present
+- [ ] Personas in the diagram come from profile.md when present
 - [ ] APIs link to canonical schemas; inline pasting is rare
 
 ### Per-container mode

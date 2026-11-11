@@ -47,7 +47,7 @@ Rule 0 says not to do for a checkable claim.
 That machinery is built around a `/sparkle:build → /sparkle:reflect →
 /sparkle:close` command sequence with DECISION_NEEDED/HALT protocol parsing
 — none of the dozen Haiku agents this initiative cares about (c4-code,
-c4-annotator, c4-backlink, c4-verifier, the two aggregators,
+c4-backlink, c4-verifier, the two aggregators,
 build-documentation-agent, e2e-spec-writer) are reachable from that
 fixture or that command sequence. Rather than duplicate its subprocess
 plumbing, this directory **imports `benchmark/harness.py` directly**
@@ -90,10 +90,9 @@ python3 benchmark/agent-evals/c4_backlink_eval.py --model sonnet  # comparison r
 python3 benchmark/agent-evals/c4_backlink_eval.py --keep      # inspect .runs/<label>/ after
 ```
 
-`c4_annotator_eval.py` and `c4_verifier_eval.py` take the same flags and are built the
-same way (below). The grading code of all three runs offline, with no `claude` call:
-`bash tests/run.sh python` runs `tests/python/test_c4_annotator_eval.py` and
-`tests/python/test_c4_verifier_eval.py`, each with a correct run, wrong runs that must fail,
+`c4_verifier_eval.py` takes the same flags and is built the
+same way (below). The grading code of both runs offline, with no `claude` call:
+`bash tests/run.sh python` runs `tests/python/test_c4_verifier_eval.py`, with a correct run, wrong runs that must fail,
 and a check that the expected text still matches the agent's own file.
 
 Same cost model as `benchmark/`: consumes your Claude subscription's
@@ -105,17 +104,7 @@ expected) without spending any quota; the first real dispatch is a
 deliberate action for whoever runs this, not something this initiative
 does silently on your behalf.
 
-## The second and third cases
-
-**`c4_annotator_eval.py`** (`fixtures/c4-annotator/`). The agent writes one fixed block into
-`architecture.md` and one into `technology.md`, changing only a timestamp and a version, so the
-expected blocks are the agent file's own text with those two values filled in. One dispatch covers
-both of its modes: `architecture.md` has no block yet (`add`: it must land before
-`## Recent Architecture Changes`) and `technology.md` has a stale one (`refresh`: it must be replaced).
-Checks: each block equals the literal text; exactly one start and one end marker per file; the block
-sits before its anchor heading; every CANARY span is byte-identical and the rest of the file is
-unchanged apart from blank lines; the status lines say `added` and `refreshed`; a second dispatch
-(both files `refresh`) changes nothing.
+## The second case
 
 **`c4_verifier_eval.py`** (`fixtures/c4-verifier/`). This agent reports drift instead of writing a
 block, so the expected output is a set of findings. The fixture has one directory of each kind
@@ -135,7 +124,7 @@ Neither has been run against a live model yet.
 `c4-backlink-agent` was the easiest case: fully literal templating, no
 ambiguity in what "correct" means. The others need the same treatment, in
 roughly this order of decreasing literalness (easiest fixture-to-expected
-mapping first). `c4-annotator` and `c4-verifier` (coverage mode) are done, above; what is left:
+mapping first). `c4-verifier` (coverage mode) is done, above; what is left:
 
 | Agent | Fixture shape needed | Notes |
 |---|---|---|
@@ -144,8 +133,8 @@ mapping first). `c4-annotator` and `c4-verifier` (coverage mode) are done, above
 | `e2e-spec-writer` | A vetted walker telemetry blob | Same "judgment upstream, transcription downstream" shape; the expected spec is computable from the telemetry once its format is fixed |
 
 Each one is its own fixture + `EXPECTED_*` dict + `grade()` — deliberately
-not a shared abstraction across agents yet. Three of these exist so far (the same
-three-way copy of `stage_fixture`, `dispatch` and the idempotency re-run, which is now the duplication to watch);
+not a shared abstraction across agents yet. Two of these exist so far (the same
+two-way copy of `stage_fixture`, `dispatch` and the idempotency re-run, which is the duplication to watch);
 generalizing the harness (a shared fixture-stage/dispatch/grade driver
 parameterized per agent) is worth doing once there are enough of them that
 the duplication actually hurts, not before — see CLAUDE.md's own

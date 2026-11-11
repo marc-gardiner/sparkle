@@ -107,8 +107,8 @@ C4Container
   event sources, file-transfer integrations, etc.). Content between USER-MANAGED
   markers is preserved verbatim.
 
-  Tip: consider adding the integration to .sparkle/product.md § Integration
-  Points instead — that section is canonical and the agents auto-include those
+  Tip: consider adding the integration to .sparkle/profile.md § External
+  systems instead — that section is canonical and the agents auto-include those
   entries on every run.
 
   | Container | External System | Direction | Protocol | Critical Path? | Notes |

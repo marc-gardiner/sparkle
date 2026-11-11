@@ -78,7 +78,6 @@ sparkle/
 │   ├── build-standards-agent.md            # Step 8a: the diff against agent-rules/ and the lenses pasted into its prompt (one per quality dimension)
 │   ├── build-adversarial-verifier-agent.md # Step 8b: attacks the code — mutation and edge-case tests, plus fault-injection, contract and characterization tests when the diff calls for them; evidence, not opinion
 │   ├── build-documentation-agent.md
-│   ├── c4-annotator-agent.md
 │   ├── c4-backlink-agent.md
 │   ├── c4-code-agent.md
 │   ├── c4-component-agent.md
@@ -393,7 +392,7 @@ On option A, `/sparkle:spec`'s research stage (Step 7c of `context/spec/research
 Dispatched by `/sparkle:c4`, bottom-up: code → component → container → context.
 - **C4 Code / Component / Container / Context** - One level each; the code agent walks a single source directory, the rest synthesize upward
 - **Entity + Glossary Aggregators** - Mechanical merge of entities and extracted terms across code-level docs
-- **Annotator / Backlink** - Write the AUTO-MANAGED reference blocks into `architecture.md`/`technology.md`, and the parent/child cross-references between docs
+- **Backlink** - Writes the parent/child cross-references between docs, inside AUTO-MANAGED blocks
 - **C4 Verifier** - Independent re-walk: coverage, manifest-vs-disk drift, IaC re-discovery
 
 ### E2E Agents

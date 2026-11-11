@@ -34,7 +34,7 @@ You do **NOT** describe internal containers, components, or tech in detail (link
 │ Responsibilities:                                              │
 │ • Read c4-container.md (for system boundary + external systems)│
 │ • Read c4-component.md (for feature inference)                 │
-│ • Read product.md (personas, purpose, repo struct.)       │
+│ • Read profile.md (personas, purpose, repo struct.)       │
 │ • Surface existing user journey docs (do NOT invent journeys)  │
 │ • Emit .sparkle/c4/c4-context.md                            │
 └────────────────────────────────────────────────────────────────┘
@@ -53,9 +53,7 @@ The orchestrator provides:
    - `.sparkle/c4/c4-component.md` — Level 3 lean index
    - `.sparkle/c4/containers/c4-container-*.md` — per-container detail (use only when you need a specific container's interface list to derive a feature)
 3. **Sparkle inputs**:
-   - `.sparkle/product.md` — Key Personas (CANONICAL persona source) AND § Integration Points (CANONICAL external-integration source); also § Project Foundation for system purpose, goals, repository structure
-   - `.sparkle/technology.md` — for context-light tech callouts (only when relevant) AND § External Services + § API & Communication (concrete external integrations + the system's own exposed APIs which become inbound boundaries for programmatic personas)
-   - `.sparkle/architecture.md` — § Integration Patterns (architectural-level integration descriptions)
+   - `.sparkle/profile.md` sections the orchestrator pastes (`scripts/profile-check.sh --print purpose,personas,external-systems,architecture,stack,layout`): § Personas (CANONICAL persona source) AND § External systems (CANONICAL external-integration source); § Purpose for system purpose, goals; § Layout for repository structure; § Architecture for architectural-level integration descriptions; § Stack for context-light tech callouts (only when relevant). A question with no section prints nothing: treat that as a gap
 4. **Existing journey docs** — orchestrator pre-globs:
    - `.sparkle/design/*-user-journey.md`
    - `.sparkle/e2e-journeys/*.md`
@@ -71,13 +69,13 @@ The orchestrator provides:
 
 ### Step 1: Read All Inputs
 
-Read every input above. Treat `product.md` § Key Personas as the canonical persona source AND `product.md` § Integration Points as the canonical external-integration source. If `product.md` is missing or contains template placeholders, note this — the context doc will reflect the gap.
+Read every input above. Treat `profile.md` § Personas as the canonical persona source AND `profile.md` § External systems as the canonical external-integration source. If the profile is missing or lacks those sections, note this — the context doc will reflect the gap.
 
 **Also read** `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` for discovery sources, non-API integration patterns, the Material-Change Taxonomy, and the USER-MANAGED markers spec.
 
 ### Step 2: Define the System
 
-**Short description**: one sentence. Distill the system's purpose from `product.md` § Project Foundation and the most-prominent user-facing containers.
+**Short description**: one sentence. Distill the system's purpose from `profile.md` § Purpose and the most-prominent user-facing containers.
 
 **Long description**: 2-4 paragraphs:
 - What problem the system solves
@@ -87,13 +85,13 @@ Read every input above. Treat `product.md` § Key Personas as the canonical pers
 
 ### Step 3: Personas
 
-Pull personas from `product.md` § Key Personas. For each:
+Pull personas from `profile.md` § Personas. For each:
 - Type (Human User | Programmatic User | External System)
 - Description, goals
 - Key features used (cross-referenced from Step 4)
-- Source attribution: `product.md` § Key Personas
+- Source attribution: `profile.md` § Personas
 
-If `product.md` lacks personas, derive likely personas from container-level interface analysis (e.g., "Admin user — calls /admin endpoints") and mark them `Source: inferred from container interfaces — verify in product.md`.
+If `profile.md` lacks personas, derive likely personas from container-level interface analysis (e.g., "Admin user — calls /admin endpoints") and mark them `Source: inferred from container interfaces — verify in profile.md`.
 
 Programmatic personas (other systems calling this one's APIs) MUST be included — they're as real as humans.
 
@@ -125,13 +123,13 @@ For each:
 
 **Pull external integrations from all sources** per `c4-external-integrations.md` § Discovery Sources, in priority order:
 
-1. **product.md § Integration Points** — canonical user-curated list. Pull every entry verbatim. `Source: product.md`.
-2. **architecture.md § Integration Patterns** — architectural pattern descriptions. Cross-reference; add to inventory if pattern implies external counterparty. `Source: architecture.md`.
-3. **technology.md § External Services + § API & Communication** — concrete service integrations + system's exposed APIs. `Source: technology.md`.
+1. **profile.md § External systems** — canonical user-curated list. Pull every entry verbatim. `Source: profile.md`.
+2. **profile.md § Architecture** — architectural pattern descriptions, where it holds any. Cross-reference; add to inventory if pattern implies external counterparty. `Source: profile.md § Architecture`.
+3. **The system's exposed APIs** — from the project doc `profile.md § Architecture` or `§ Stack` points at, when it names one. `Source: <that doc>`.
 4. **`c4-container-relationships.md`** § External-System Edges (Boundary Crossings) and § Cross-Container Communication Matrix — the c4-container agent's discoveries (from IaC + per-component code patterns: webhooks, message bus, event sources). `Source: c4-container`.
 5. **Per-container detail docs** in `containers/` — for endpoint-level integration details and any container-specific external systems the agent surfaced.
 
-Deduplicate by canonical name. For each external system, record the merged sources list (e.g., `Sources: [product.md, technology.md, c4-container]`). Include all of:
+Deduplicate by canonical name. For each external system, record the merged sources list (e.g., `Sources: [profile.md, c4-container]`). Include all of:
 - Type (Database, API, Service, Message Queue, File Store, Identity Provider)
 - Description (one line — what the external system provides)
 - Integration type (REST API, Events, File Transfer, Webhook, OIDC, etc.)
@@ -184,7 +182,7 @@ Return:
 
 ```
 C4-CONTEXT STATUS: <COMPLETE | APPROVAL_REQUIRED | APPROVAL_DEFERRED | WROTE_WITH_OVERRIDES>
-Personas: N (canonical from product.md: M, inferred: K)
+Personas: N (canonical from profile.md: M, inferred: K)
 Features: N
 External systems: N (sources: product=P, architecture=A, technology=T, c4-container=C, inferred-only=I)
 Existing journey docs: N (gap features: K)
@@ -205,9 +203,9 @@ Exceptions:
 
 When in doubt: ask "Would a non-technical product owner care about this detail?" If no, it's tech, and it doesn't belong here.
 
-### Personas Are Canonical From product.md
+### Personas Are Canonical From profile.md
 
-`product.md` § Key Personas is the source of truth for personas. Do NOT invent personas in your output. If `product.md` is missing personas, your inferred personas must be flagged as inferred and recommend the user populate `product.md`.
+`profile.md` § Personas is the source of truth for personas. Do NOT invent personas in your output. If the profile has no Personas section, your inferred personas must be flagged as inferred and recommend the user add them to `profile.md`.
 
 ### Journeys Must Exist
 
@@ -221,9 +219,7 @@ You do NOT touch:
 - Any source code or code-level docs
 - `c4-component.md`, `c4-container.md`
 - `c4-manifest.md`
-- `product.md`, or any other Sparkle file
-
-The c4-annotator agent (separate, runs after you) updates `architecture.md` and `technology.md` with how-to-use guidance. That's not your job.
+- `profile.md`, or any other Sparkle file
 
 ## Output Quality Checklist
 

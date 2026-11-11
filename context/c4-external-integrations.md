@@ -31,9 +31,9 @@ An external integration is **any data or control flow that crosses the system's 
 
 When building or refreshing the external-integration list, look in these places. Earlier sources take precedence on conflicts.
 
-### 1. `.sparkle/product.md` § Integration Points
+### 1. `.sparkle/profile.md` § External systems
 
-This is **the canonical user-curated list**. It should already contain external integrations the team intentionally documents. Pull every entry verbatim — name, type, integration type, criticality, owner.
+This is **the canonical user-curated list** (`scripts/profile-check.sh --print external-systems`; nothing prints when the profile has no such section). It should already contain external integrations the team intentionally documents. Pull every entry verbatim — name, type, integration type, criticality, owner, and the credential location when it names one.
 
 Schema (template-driven):
 - **External system name**
@@ -41,26 +41,21 @@ Schema (template-driven):
 - **Protocol** (REST, GraphQL, gRPC, Webhook, Events, File transfer, etc.)
 - **Owner** (team / vendor)
 
-Treat any product.md entry NOT detected elsewhere as authoritative — the user knows about it; the agents may not have evidence yet. Surface as `Source: product.md` in the C4 docs.
+Treat any entry NOT detected elsewhere as authoritative — the user knows about it; the agents may not have evidence yet. Surface as `Source: profile.md` in the C4 docs.
 
-### 2. `.sparkle/architecture.md` § Integration Patterns
+### 2. `.sparkle/profile.md` § Architecture
 
-Architectural-pattern descriptions of integrations:
+Architectural-pattern descriptions of integrations, where the section holds any:
 - **Type** (API, Event-driven, Batch)
 - **Protocol** (HTTP, gRPC, Message Queue)
 - **Direction** (Inbound, Outbound, Bidirectional)
 - **Contract** (schema location)
 
-Cross-reference each entry against product.md. Add to the inventory if the pattern implies an external counterparty.
+Cross-reference each entry against § External systems. Add to the inventory if the pattern implies an external counterparty.
 
-### 3. `.sparkle/technology.md` § External Services + § API & Communication
+### 3. `.sparkle/profile.md` § Stack, and the project docs its `## Sources` table points at
 
-`§ External Services` enumerates concrete service integrations with credential locations:
-- Service name
-- Integration details
-- Credentials location
-
-`§ API & Communication` documents the system's exposed APIs (which become INBOUND integration boundaries for external callers — programmatic personas).
+The project's exposed APIs (which become INBOUND integration boundaries for external callers — programmatic personas) are described in the project's own docs. When `## Sources` names one for `architecture` or `stack`, read that doc for them.
 
 ### 4. Per-component docs (`.sparkle/c4/components/c4-component-<name>.md`) § Dependencies → External Systems
 
@@ -166,16 +161,16 @@ These imply an external IdP integration.
 
 For each source above, the agents do the following on every run:
 
-1. **Pull explicit lists from Sparkle context files first** (product.md, architecture.md, technology.md). These are user-curated and authoritative.
+1. **Pull explicit lists from Sparkle context files first** (profile.md § External systems and § Architecture). These are user-curated and authoritative.
 2. **Augment with per-component dependencies** (Dependencies → External Systems sections in each `c4-component-<name>.md`).
 3. **Augment with IaC detections** (cross-account policies, webhook routes, event source mappings, external CNAMEs, federated IdPs).
 4. **Augment with code-pattern detections** (package deps, env-var patterns, webhook handler routes, OAuth callbacks, outbound delivery code) — sourced from per-component docs.
-5. **Deduplicate by canonical name**. When the same external service appears in multiple sources, merge fields and record `sources: [product, technology, iac, code]`.
+5. **Deduplicate by canonical name**. When the same external service appears in multiple sources, merge fields and record `sources: [profile, iac, code]`.
 6. **Classify each integration** by:
    - Direction (inbound | outbound | bidirectional)
    - Protocol (REST | GraphQL | gRPC | Webhook | Events / Pub-Sub | File transfer | OIDC | SAML)
    - Critical path (Yes — system fails without it | No — degraded mode possible)
-7. **Surface inferred entries** (those without a product.md backstop) with `Source: inferred` and a note inviting the user to add them to product.md § Integration Points for canonical curation.
+7. **Surface inferred entries** (those without a profile.md backstop) with `Source: inferred` and a note inviting the user to add them to profile.md § External systems for canonical curation.
 
 ## Hand-Authored Content Preservation
 
@@ -264,7 +259,7 @@ Use this taxonomy to decide whether a field change is "material" (gates approval
 |-------|-----------|
 | Name | Material |
 | Type (Human / Programmatic / External System) | Material |
-| Source (canonical product / inferred) | Minor (informational) |
+| Source (canonical profile / inferred) | Minor (informational) |
 | Goals / Description | **Minor** |
 
 ### Edge (relationship)
@@ -283,6 +278,6 @@ When in doubt, treat as **material** and let the user disambiguate.
 
 Both agents include a one-line provenance entry per external integration in their output:
 
-`Source: product.md § Integration Points; reinforced by technology.md § External Services and IaC (terraform/integrations.tf:42)`
+`Source: profile.md § External systems; reinforced by IaC (terraform/integrations.tf:42)`
 
-When an integration appears in only one source, the entry surfaces a Recommended-tier note inviting the user to canonicalize it in product.md.
+When an integration appears in only one source, the entry surfaces a Recommended-tier note inviting the user to canonicalize it in profile.md § External systems.
