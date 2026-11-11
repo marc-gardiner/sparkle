@@ -103,4 +103,4 @@
 - **System Context**: [`c4-context.md`](./c4-context.md) — non-technical view, personas, externals
 - **Container Relationships Diagram**: [`c4-container-relationships.md`](./c4-container-relationships.md) — system-wide topology + cross-container communication
 - **Components Index**: [`c4-component.md`](./c4-component.md) — what's deployed inside each container
-- **Tech Stack**: `.sparkle/technology.md` (canonical source for tech versions)
+- **Tech Stack**: `.sparkle/profile.md` § Stack (canonical source for tech versions)
