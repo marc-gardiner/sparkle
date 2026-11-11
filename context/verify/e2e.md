@@ -234,7 +234,7 @@ is the agent's own system prompt, never a pointer to re-read), variable per-disp
 data (section, role, run metadata) LAST, per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`.
 
-For each walker job, use the **Task tool** with `subagent_type: "sparkle:e2e-walker-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), `description: "E2E walker for <section> as <role>"`. The prompt MUST include:
+For each walker job, use the **Task tool** with `subagent_type: "sparkle:e2e-walker-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), `description: "SH · E2E walker for <section> as <role>"`. The prompt MUST include:
 
 1. The section subset of the journey doc (parsed step list, Verify checklist, Cleanup)
 2. Resolved persona role + test account email + auth reference
@@ -303,7 +303,7 @@ is on: with latency off it says so and stops.
 
 ### Step 4: Spawn Synthesizer Agent
 
-Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "E2E synthesis for run <run-id>"`. The prompt MUST include:
+Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "SH · E2E synthesis for run <run-id>"`. The prompt MUST include:
 
 1. Paths to all `walker-<section>.stripped.json` files (NOT the originals — the stripped variants)
 2. The journey doc path
@@ -347,7 +347,7 @@ IF Blocker count == 0:
 
 ### Step 6: Spawn E2E Spec Writer Agent (PASS only)
 
-Use **Task tool** with `subagent_type: "sparkle:e2e-spec-writer-agent"`, `model: "haiku"`, `run_in_background: false` (synchronous), `description: "E2E spec writer for run <run-id>"`. The prompt MUST include:
+Use **Task tool** with `subagent_type: "sparkle:e2e-spec-writer-agent"`, `model: "haiku"`, `run_in_background: false` (synchronous), `description: "HM · E2E spec writer for run <run-id>"`. The prompt MUST include:
 
 1. The journey doc path
 2. Paths to all walker output JSONs (you may pass the unstripped originals here — spec writer needs `confirmed_selectors` and `observed_waits`, not findings)

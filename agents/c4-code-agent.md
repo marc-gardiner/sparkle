@@ -2,6 +2,7 @@
 name: c4-code-agent
 description: C4 Code-level walk of ONE source directory for /sparkle:c4 — emits c4-code-<dir>.md for higher-level synthesis. Dispatched by sparkle commands — not for general use.
 model: haiku
+effort: medium
 tools: Read, Write, Edit, Glob, Grep
 ---
 

@@ -111,7 +111,7 @@ Task tool call:
 - subagent_type: "sparkle:design-user-journey-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc (subagent-dispatch.md)
-- description: "User journey design for [feature]"
+- description: "OH · User journey design for [feature]"
 - prompt: [See User Journey Agent Prompt Template below — variable task context only]
 ```
 
@@ -124,7 +124,7 @@ Task tool call:
 - subagent_type: "sparkle:design-architecture-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "Architecture design for [component]"
+- description: "OH · Architecture design for [component]"
 - prompt: [See Architecture Agent Prompt Template below — variable task context only]
 ```
 
@@ -135,7 +135,7 @@ Task tool call:
 - subagent_type: "sparkle:design-uiux-agent"  # methodology = system prompt (cached)
 - model: "sonnet"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "UI/UX design for [component]"
+- description: "SM · UI/UX design for [component]"
 - prompt: [See UI/UX Agent Prompt Template below — variable task context only]
 ```
 
@@ -146,7 +146,7 @@ Task tool call:
 - subagent_type: "sparkle:design-algorithm-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "Algorithm design for [component]"
+- description: "OH · Algorithm design for [component]"
 - prompt: [See Algorithm Agent Prompt Template below — variable task context only]
 ```
 

@@ -2,6 +2,7 @@
 name: c4-component-agent
 description: C4 Component-level synthesis for /sparkle:c4 — groups code-level docs into components, or writes the master index. Dispatched by sparkle commands — not for general use.
 model: sonnet
+effort: high
 tools: Read, Write, Edit, Glob, Grep
 ---
 

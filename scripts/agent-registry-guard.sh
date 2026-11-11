@@ -21,6 +21,15 @@
 #       is planned, and recursing would guess at how such a name should be spelled.
 #       Only .md files count: Claude Code reads agents from Markdown files, so a
 #       non-.md file in a subfolder (an image, a JSON fixture) registers nothing.
+#   A4  A dispatch site's `description:` does not start with the two letters of what the
+#       dispatch runs at, then " · " (middle dot): model O opus, S sonnet, H haiku, then
+#       effort L low, M medium, H high, as in "SM · Integration verify <slug> phase 1". The
+#       letters are read from the dispatch's own `model:` / `effort:` lines, else the agent's
+#       frontmatter; the TDD agent's value is the task's, known only at run time, so its
+#       description starts with the placeholder `<me>`. A dispatch of a built-in type
+#       (Explore, ...) has no frontmatter of ours and takes both from its own lines (the
+#       lint, model-tier-lint.sh L5, fails one that names neither). The letters let the person
+#       watching a run see, in the dispatch line, what each subagent costs.
 #
 # This was written ad hoc during the agent rename and caught nothing that time. It is kept
 # as a script precisely because nothing else checks the pairing — the failure mode is an
@@ -65,6 +74,7 @@ if [ -z "$ROOT" ]; then
 fi
 [ -d "$ROOT/agents" ] || { echo "agent-registry-guard: no agents/ directory under $ROOT" >&2; exit 2; }
 
+DOT=$'\xc2\xb7'
 fail=0
 report() { fail=1; printf '  - %s\n' "$1"; }
 
@@ -72,7 +82,7 @@ report() { fail=1; printf '  - %s\n' "$1"; }
 # second pass over agents/ precisely so the map is built from the SAME resolution
 # the gate runs on: a map derived independently is a second source of truth, which
 # is the drift this whole mode exists to avoid.
-declare -A AGENT_MODEL AGENT_TOOLS AGENT_CMD
+declare -A AGENT_MODEL AGENT_EFFORT AGENT_TOOLS AGENT_CMD
 
 # key_list <frontmatter> <key> — every value of a (possibly block-style) YAML
 # key, one per line. Mirrors scripts/rules-index.sh's fm_list: standard
@@ -151,6 +161,8 @@ for f in "$ROOT"/agents/*.md; do
   # every agent already states it, so it is derived, not declared twice.
   AGENT_MODEL[$base]=$(printf '%s\n' "$fm" | sed -n 's/^model:[[:space:]]*//p' | head -n 1 \
     | sed -E 's/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/')
+  AGENT_EFFORT[$base]=$(printf '%s\n' "$fm" | sed -n 's/^effort:[[:space:]]*//p' | head -n 1 \
+    | sed -E 's/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/')
   AGENT_TOOLS[$base]=$(key_list "$fm" tools | paste -sd, -)
   AGENT_CMD[$base]=$(printf '%s\n' "$fm" | sed -n 's/^description:[[:space:]]*//p' | head -n 1 \
     | grep -oE '/sparkle:[a-z0-9-]+' | sort -u | tr '\n' ',' | sed 's/,$//')
@@ -196,6 +208,47 @@ for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/
     esac
     report "A2 $cmd: dispatch prompt points at an agent file (the methodology is already that agent's system prompt): ${line#*:}"
   done < <(grep -nE 'read (from )?`\$\{CLAUDE_PLUGIN_ROOT\}/agents/' "$f")
+
+  # A4: every dispatch's description starts with what it runs at. A dispatch is a
+  # `subagent_type:` line plus the lines under it up to a blank line, a code fence, the next
+  # dispatch or six lines; the first model:, effort: and description: in that window are its.
+  # A placeholder type (`sparkle:<agent-name>`) or a name no agent declares is skipped (A2
+  # reports the latter).
+  while IFS=$'\t' read -r at agent mo ef desc; do
+    [ -n "$at" ] || continue
+    if [ "$agent" = build-tdd-agent ]; then
+      want="<me>"
+    else
+      if [ -n "${AGENT_MODEL[$agent]+x}" ]; then
+        [ "$mo" != "-" ] || mo="${AGENT_MODEL[$agent]}"
+        [ "$ef" != "-" ] || ef="${AGENT_EFFORT[$agent]}"
+      fi
+      # Without both values there is nothing to compare (L4 or L5 reports it).
+      case "$mo" in opus) ml=O ;; sonnet) ml=S ;; haiku) ml=H ;; *) continue ;; esac
+      case "$ef" in low) el=L ;; medium) el=M ;; high) el=H ;; *) continue ;; esac
+      want="$ml$el"
+    fi
+    if [ "$desc" = "-" ]; then
+      report "A4 $cmd:$at: dispatch of $agent has no description: it must start \"$want $DOT \""
+    elif [[ "$desc" != "$want $DOT "* ]]; then
+      report "A4 $cmd:$at: dispatch of $agent has description \"$desc\": it must start \"$want $DOT \" (what the dispatch runs at)"
+    fi
+  done < <(tr -d '\r' < "$f" | awk '
+    function flush() { if (cur != "") printf "%d\t%s\t%s\t%s\t%s\n", at, cur, (mo == "" ? "-" : mo), (ef == "" ? "-" : ef), (de == "" ? "-" : de); cur = "" }
+    {
+      if (match($0, /subagent_type:[[:space:]]*"?(sparkle:[a-z0-9-]+|[A-Za-z][A-Za-z0-9_-]*)/)) {
+        s = substr($0, RSTART, RLENGTH); sub(/^subagent_type:[[:space:]]*"?/, "", s); sub(/^sparkle:/, "", s)
+        flush()
+        if (s != "sparkle") { cur = s; at = NR; left = 6; mo = ""; ef = ""; de = "" }
+      } else if (cur != "" && ($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]*```/)) { flush(); next }
+      if (cur != "") {
+        if (mo == "" && match($0, /model:[[:space:]]*"?(haiku|sonnet|opus)/)) { mo = substr($0, RSTART, RLENGTH); sub(/^model:[[:space:]]*"?/, "", mo) }
+        if (ef == "" && match($0, /effort:[[:space:]]*"?(low|medium|high)/)) { ef = substr($0, RSTART, RLENGTH); sub(/^effort:[[:space:]]*"?/, "", ef) }
+        if (de == "" && match($0, /description:[[:space:]]*"[^"]*"/)) { de = substr($0, RSTART, RLENGTH); sub(/^description:[[:space:]]*"/, "", de); sub(/"$/, "", de) }
+        if (left-- <= 0) flush()
+      }
+    }
+    END { flush() }')
 done
 
 if [ "$fail" -eq 1 ]; then

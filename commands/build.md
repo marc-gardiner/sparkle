@@ -658,7 +658,7 @@ reports; the decision is yours.
 ```
 - subagent_type: "sparkle:build-verifier-agent"
 - run_in_background: false
-- description: "Integration verify <slug> phase [N]"
+- description: "HM · Integration verify <slug> phase [N]"
 - prompt: [verify commands + `suite:` + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + `skip:` (if any) + task file path + what Step 7 requires]
 ```
 

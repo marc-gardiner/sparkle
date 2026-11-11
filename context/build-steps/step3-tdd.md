@@ -10,9 +10,15 @@ replaces the former separate Test Writer (Step 3) and Coding Agent (Step 4) (P1-
 - model: <the task's model>     # from scripts/task-model.sh (commands/build.md Step 2)
 - effort: <the task's effort>   # write both into the call; with no graph entry leave both out and the agent runs at its frontmatter
 - run_in_background: false      # blocks; the agent's RED/GREEN return is the tool result — do NOT poll its output file for a marker
-- description: "TDD (tests + implementation) for [phase name]"
+- description: "<me> · TDD (tests + implementation) for [phase name]"
 - prompt: [See TDD Agent Prompt below — variable task context only]
 ```
+
+`<me>` in the description is the two letters the call really runs at, so the description always matches
+the call: the task's model (`O` opus, `S` sonnet, `H` haiku) then its effort (`L` low, `M` medium, `H` high),
+for example `SM`. With no graph entry the call names neither, the agent runs at its frontmatter, and the
+letters are that agent's (`SM`). `scripts/agent-registry-guard.sh` (A4) accepts `<me>` for this one agent,
+because the value is only known at run time; every other dispatch types its letters.
 
 **TDD Agent Prompt Template** — ordered stable-prefix-first, variable-data-last
 per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`:

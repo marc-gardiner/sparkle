@@ -506,48 +506,19 @@ This heading stays because `§ Quality Topology` reads the project's web/UI heur
 
 ### Optional C4 Architecture Documentation (Brownfield Only)
 
-Next, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:spec` and `/sparkle:build` ground decisions in the existing system.
+Ignite does not run `/sparkle:c4` and does not ask whether to. In the run that showed it, C4's
+orchestration inside the ignite session pushed it to a 360k-token context, close to the 400k cap.
+C4 is a long job of its own (it dispatches up to nine kinds of agent), so it gets its own session.
 
-**Skip this step entirely when:**
-- The project was classified as **greenfield** in `§ Brownfield Detection & Sparkle Bootstrap` (too small to need C4)
-- `.sparkle/c4/c4-index.md` already exists (already configured — leave alone)
+What ignite does is name it, in `§ Final Summary and Next Steps`, as an optional next step. List it
+only when **all** of these hold, and say nothing otherwise:
+- The project was classified as **brownfield** in `§ Brownfield Detection & Sparkle Bootstrap`.
+- `.sparkle/c4/c4-index.md` does not exist (C4 has not been run).
+- It is **large** (either): 3 or more components in .sparkle/architecture.md (its Component Structure section), or 50 or
+  more source files matched by **Glob** on `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift}`, excluding
+  `node_modules`, `.git`, `vendor` and build directories.
 
-**Otherwise, evaluate "large" (heuristic, OR-combined):**
-- 3 or more components listed in .sparkle/architecture.md § Component Structure (from `context/ignite/brownfield-exploration.md § Launch Explorer Subagents (Brownfield Only)`, Agent 2's output), OR
-- 50 or more source files matched in that same brownfield exploration (use **Glob** to count files matching common source patterns: `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift}` excluding `node_modules`, `.git`, `vendor`, build dirs)
-
-**If "large" → prompt:**
-
-```
-─────────────────────────────────────────────────────────────────────────────
-OPTIONAL: C4 Architecture Documentation (/sparkle:c4)
-─────────────────────────────────────────────────────────────────────────────
-
-This project was detected as a large brownfield codebase ([N components,
-M source files]). Sparkle ships /sparkle:c4 — agentic C4 architecture
-documentation that walks every source directory bottom-up and synthesizes
-into Code → Component → Container → Context levels.
-
-It is idempotent: re-running only re-walks subtrees whose source-directory
-hashes have changed. Higher levels regenerate when their inputs change.
-
-Configure C4 documentation now? [y/N]:
-
-  y - Run /sparkle:c4 inline now (~2-10 min depending on repo size)
-  N - Skip; you can run /sparkle:c4 anytime later
-
-```
-
-**If N**: continue. C4 can be
-configured later by running `/sparkle:c4` directly. The init summary should mention it as a
-recommended next step.
-
-**If Y**:
-1. Run the `/sparkle:c4` workflow inline (full bottom-up build — see `${CLAUDE_PLUGIN_ROOT}/commands/c4.md`).
-2. After completion, add a one-line note to the final init summary so the user sees C4 was configured.
-3. The c4-annotator agent will idempotently add the `## C4 Architecture` section to `architecture.md` and `## C4 References` section to `technology.md`.
-
-**If "not large" (greenfield-or-small brownfield)**: Skip silently. The user can still run `/sparkle:c4` at any time; the recommendation is heuristic, not a gate.
+C4 documentation is purely additive: a project that never runs `/sparkle:c4` is unaffected.
 
 ---
 
@@ -640,6 +611,9 @@ Next steps:
 
   For a feature to track on the roadmap:
     /sparkle:roadmap feature create [name]
+
+  [Large brownfield codebase, no C4 yet] Optional, in its own session, not this one:
+    /sparkle:c4   - maps the code as C4 architecture docs
 
 Next likely: /sparkle:spec "<your idea>"
 ```

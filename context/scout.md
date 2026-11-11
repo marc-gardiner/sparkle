@@ -45,7 +45,7 @@ Dispatch the Scout agent (synchronous — `context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:scout-agent"
 - run_in_background: false
-- description: "Scout <feat-slug>"
+- description: "OM · Scout <feat-slug>"
 - prompt: the request (or approved feature spec / feature description), the feat-slug, the
           discovery projection and, last and unchanged, whatever the script printed. Add
           nothing else: the agent reads the code itself.

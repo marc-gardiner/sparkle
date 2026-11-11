@@ -9,9 +9,10 @@
 
 #### Launch Refresh Agents in Parallel
 
-Use the Task tool with `subagent_type: "Explore"` for each agent.
+Use the Task tool with the `Explore` agent type for each agent. Each names its own `model` and `effort`, so none inherits the session's model.
 
 **Agent R1: Tech Stack Refresh**
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore tech stack refresh"`
 ```
 Prompt: "Review and update the technology stack information. Compare current codebase against
 .sparkle/technology.md and identify:
@@ -26,6 +27,7 @@ Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
 ```
 
 **Agent R2: Standards + Architecture Refresh**
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore standards and architecture refresh"`
 ```
 Prompt: "Review and update conventions and architecture patterns. Compare the current
 codebase against .sparkle/standards.md and .sparkle/architecture.md and identify:
@@ -55,6 +57,7 @@ or 'NO CHANGES' if current."
 ```
 
 **Agent R3: Product Brief Refresh**
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore product brief refresh"`
 ```
 Prompt: "Review and update the product brief. Compare current codebase against
 .sparkle/product.md and identify:

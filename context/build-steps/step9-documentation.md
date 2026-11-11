@@ -11,7 +11,7 @@
 - subagent_type: "sparkle:build-documentation-agent"  # methodology = system prompt (cached)
 - model: "haiku"
 - run_in_background: false      # blocks; consume the agent's return directly (no polling, no notification wait)
-- description: "Update documentation"
+- description: "HM · Update documentation"
 - prompt: [See Documentation Agent Prompt below — variable task context only]
 ```
 
@@ -77,7 +77,7 @@ present and lists at least one affected directory. Otherwise skip it and say not
 - subagent_type: "sparkle:c4-verifier-agent"  # methodology = system prompt (cached)
 - model: "haiku"
 - run_in_background: false      # blocks; consume the verifier's return directly
-- description: "C4 drift check for phase <phase_name>"
+- description: "HM · C4 drift check for phase <phase_name>"
 ```
 
 The prompt carries, in this order:

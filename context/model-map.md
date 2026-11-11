@@ -5,7 +5,9 @@ measured and the agent's estimate. The fields name what the agents that implemen
 at: the TDD agent, in `/sparkle:build`, which
 read them with `scripts/task-model.sh`. A task with no graph entry runs at that agent's frontmatter,
 which is this page's starting row (`scripts/model-tier-lint.sh` L3b). Every other
-agent runs at its own frontmatter, whatever the task. This rule is a written design, reasoned and
+agent runs at its own frontmatter, whatever the task. The TDD dispatch's description starts with the two
+letters of the model and effort it ends up at (`<me>` in `context/build-steps/step3-tdd.md`, the letters in
+`context/model-selection-strategy.md` § Implementation Guidelines). This rule is a written design, reasoned and
 not measured (ROADMAP.md § Dropped, "Phase 89's model sweep"). The human can edit either field at
 the approval gate (S5).
 
