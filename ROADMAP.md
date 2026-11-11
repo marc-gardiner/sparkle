@@ -1768,6 +1768,18 @@ The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Compl
       Sparkle should consume it that way first. **Must cover a task that drops spec**, not only
       build's phases: there the spec check is an instruction, and Continuity is what closes
       that hole (decision above).
+- [ ] **18c: link C4 components to Story Complete nodes** (Marc, 2026-11-11). The two are
+      complementary lenses on one system: Story Complete is the functional view (what the product
+      must do, authored on purpose and validated), C4 the technical view (what the code is,
+      derived from it). Today nothing joins them. A link from each C4 component to the universe
+      nodes it implements would let Scout see which components a functional change touches before
+      it traces the code, let `/sparkle:verify` check that a changed component's stories still
+      hold, and let `/sparkle:close` flag a component no story accounts for, or a story no
+      component implements. This is the C4 half of what 18b does for tests. It is also what would
+      make C4 earn its place in ignite: today only `c4-glossary.md` is read by a step that
+      decides anything (Phase 15's rerun, 2026-11-11, measures which C4 files later sessions
+      open). Design the link's home first (a field on the C4 component doc, or a manifest beside
+      Continuity's), after 18b's first real run.
 - [ ] **Raise with Story Complete: a crash reads as a spec failure.** Found by hand while
       building 18a: a node whose `"id"` is a number crashes Pass 1
       (`nsm/_pass1.py` `_p1_check_id_prefix`, `AttributeError`), and an uncaught Python exception
