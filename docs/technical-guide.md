@@ -232,6 +232,10 @@ specialists:
 | `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, aggregators, annotator, backlink, verifier) / Sonnet (component, container, context) |
 | `/sparkle:verify` (first walk) | UX Walker, to draft `ux-patterns.md` from a live app | Sonnet |
 
+The table names the subagents. `/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their
+frontmatter; every other command runs its session on your model. Each dispatch's description starts with two letters for the model
+and effort it runs at (`SM · …`).
+
 Full rationale for every tier assignment lives in one place —
 [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) — and
 every agent's `model:` frontmatter should trace back to a row in that table, not to a

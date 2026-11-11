@@ -801,7 +801,7 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | Research synthesis, adversarial, first-principles | The evidence | Verdicts, challenges, assumption audit | Opus (high) |
 | Reflection Agent | A finished task | Retrospective and extractable lessons | Sonnet (medium) |
 
-The commands themselves run on your session's model; no command pins one. Tier choices for the agents, and their reasons, are in `context/model-selection-strategy.md`.
+The commands themselves run on your session's model, except `/sparkle:ignite` and `/sparkle:c4`, which set their own (Sonnet, medium effort). Tier choices for the agents, and their reasons, are in `context/model-selection-strategy.md`.
 
 **Least privilege.** Each agent gets only the tools its job needs. The Standards Agent, for example, has no Write or Edit tool: it can read and report, not change code. The deterministic gates (commit guard, investigation guard, adversarial guard) use **no model at all**.
 

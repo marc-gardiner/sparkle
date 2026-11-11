@@ -16,7 +16,7 @@ requirements, glossary, and change-scope discipline.
 ```
 - subagent_type: "sparkle:build-standards-agent"  # methodology = system prompt (cached)
 - run_in_background: false      # blocks; the standards verdict returns as the tool result — consume it directly
-- description: "Standards check"
+- description: "SL · Standards check"
 - prompt: [See Standards Agent Prompt below — variable task context only]
 ```
 

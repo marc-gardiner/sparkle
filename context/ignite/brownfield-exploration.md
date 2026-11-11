@@ -117,13 +117,14 @@ ls -d apps packages services libs modules projects 2>/dev/null
 
 #### Launch Explorer Subagents (Brownfield Only)
 
-If brownfield detected, launch **parallel explorer subagents** to discover the codebase. Use the Task tool with `subagent_type: "Explore"`.
+If brownfield detected, launch **parallel explorer subagents** to discover the codebase. Use the Task tool with the `Explore` agent type. Each agent below names its own `model` and `effort`: an `Explore` dispatch that names none runs on the session's model (Opus, in the run that showed it). The first two letters of its description say what it runs at (`SM` is sonnet, medium). The Agent tool takes both per call ([Sub-agents](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)).
 
 **Every agent below also reports mismatches.** If a document already in the project (README, the project's `CLAUDE.md`, `docs/`, a CONTRIBUTING file) says something the code disagrees with, such as a wrong count ("all 94 fixtures must pass" when there are 133) or a command that no longer exists, the agent adds a `DOC MISMATCH:` line to its output: the file, what it says, and what the code shows. Do not fix it and do not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`ignite-flow.md`, the PR step).
 
 **Launch these agents IN PARALLEL:**
 
 **Agent 1: Tech Stack Discovery**
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore tech stack"`
 ```
 Prompt: "Analyze this codebase to identify the complete technology stack. Find:
 1. Primary programming language(s) and versions
@@ -142,6 +143,7 @@ Output a structured summary suitable for .sparkle/technology.md"
 ```
 
 **Agent 2: Project Structure & Architecture**
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore structure and architecture"`
 ```
 Prompt: "Analyze the project structure and architecture patterns. Discover:
 1. Directory structure and organization pattern (feature-based, layer-based, etc.)
@@ -190,6 +192,7 @@ and design/integration patterns)"
 ```
 
 **Agent 3: Development Workflow Discovery** (if sufficient config files exist)
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore dev workflow"`
 ```
 Prompt: "Discover the development workflow and conventions. Find:
 1. Available npm/bun/dotnet/make/cargo scripts and commands
@@ -203,6 +206,7 @@ Output development commands and setup suitable for .sparkle/technology.md"
 ```
 
 **Agent 4: Mono-repo Workspace Discovery** (ONLY if mono-repo detected in `§ Repository Structure Detection (Mono-repo vs Poly-repo)`)
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore workspace"`
 ```
 Prompt: "This is a mono-repo. Analyze the workspace structure in detail:
 1. List all apps/services with their purposes (check apps/, services/, projects/)
@@ -225,6 +229,7 @@ and workspace-specific commands in technology.md"
 ```
 
 **Agent 5: Product Brief Discovery**
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore product brief"`
 ```
 Prompt: "Analyze this codebase to understand the product from a business perspective.
 

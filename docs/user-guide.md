@@ -138,7 +138,7 @@ Ignite copies no scripts or hooks into your project. Session logging is off; see
 
 If your project already has tools of its own (a test-coverage setting, Dependabot, a code linter), ignite notices them and does not suggest those again. Its last step shows your first **sparkle profile** (see [§5](#5-the-only-command-you-need-to-memorize)), with that list of tools beside it. On a new setup every row says no reading yet, because no task has been checked. That is expected.
 
-For a large existing codebase, `/sparkle:ignite` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system. This makes later planning much more accurate, at the cost of some upfront time.
+For a large existing codebase, `/sparkle:ignite` ends by suggesting you run `/sparkle:c4` (see [§8](#8-complete-command-reference)), in a session of its own and not inside ignite, to build a detailed map of the system. This makes later planning much more accurate, at the cost of some upfront time.
 
 After the setup PR is merged, you're ready to give Sparkle its first task.
 

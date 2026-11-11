@@ -228,8 +228,8 @@ sparkle/
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
 │   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch; the TDD and standards dispatches paste it, and commit-guard C9 runs it again
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
-│   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, and no agent .md in a subfolder; --map prints the capability map
-│   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
+│   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, no agent .md in a subfolder, and A4: each dispatch description starts with its model + effort letters (`SM · …`); --map prints the capability map
+│   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start; every agent has an `effort`, a built-in dispatch (Explore) names model + effort, ignite and c4 carry `model:`/`effort:` frontmatter
 │   ├── command-table-check.sh   # the command tables in CLAUDE.md and README.md vs. commands/*.md: a row per command, Purpose equal to its description:
 │   ├── version-stamp-check.sh   # a doc's "Covers ... Sparkle x.y.z" stamp vs. plugin.json's version (Phase 94)
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
@@ -631,7 +631,7 @@ drives the Hello World fixture through `/sparkle:build` → `/sparkle:verify` �
 1. Create methodology file in `agents/`
 2. Dispatch it from the command that uses it (e.g., `/sparkle:build`)
 3. Add its row to `context/capability-shapes.md` — `scripts/agent-registry-guard.sh` fails (M1) on an agent with no shape
-4. Add its row to the tier table in `context/model-selection-strategy.md` — `scripts/model-tier-lint.sh` checks the agent's `model:` frontmatter against it
+4. Add its row to the tier table in `context/model-selection-strategy.md` — `scripts/model-tier-lint.sh` checks the agent's `model:` frontmatter against it and fails an agent with no `effort:`; start each dispatch description with its model and effort letters (`SM · …`, `agent-registry-guard.sh` A4)
 5. Add it to the Plugin Structure tree above
 
 ### Citing External Documentation

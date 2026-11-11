@@ -177,7 +177,7 @@ stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.m
 ```
 - subagent_type: "sparkle:research-framing-agent"
 - model: sonnet      # tiered routing default; overridable via sparkle-config § Research
-- description: "Frame research: <work_slug>"
+- description: "SM · Frame research: <work_slug>"
 - prompt: |
     ## Your Task
     Frame the research problem for: <work_slug>  (source: work | topic)
@@ -265,13 +265,13 @@ and the approved `depth`/`lanes` (stable-prefix-first per
 brief, runs its tool→fallback chain, writes its evidence brief (stamping the identity fields), and returns
 a distilled summary (the orchestrator does not inline card bodies).
 
-| Lane (dispatch only if ACTIVATE) | Agent | Card file |
-|----------------------------------|-------|-----------|
-| Academic / SOTA        | `sparkle:research-academic-research`       | `…-academic-card.md` |
-| OSS / Production       | `sparkle:research-oss-production`          | `…-oss-production-card.md` |
-| Practitioner Discourse | `sparkle:research-practitioner-discourse` | `…-practitioner-discourse-card.md` |
-| Official Docs          | `sparkle:research-docs`                   | `…-docs-card.md` |
-| Internal / Codebase    | `sparkle:research-codebase`               | `…-codebase-card.md` |
+| Lane (dispatch only if ACTIVATE) | Dispatch | Card file |
+|----------------------------------|----------|-----------|
+| Academic / SOTA | `subagent_type: "sparkle:research-academic-research"`, `description: "SM · Research academic <work_slug>"` | `…-academic-card.md` |
+| OSS / Production | `subagent_type: "sparkle:research-oss-production"`, `description: "SM · Research oss <work_slug>"` | `…-oss-production-card.md` |
+| Practitioner Discourse | `subagent_type: "sparkle:research-practitioner-discourse"`, `description: "SM · Research practitioner <work_slug>"` | `…-practitioner-discourse-card.md` |
+| Official Docs | `subagent_type: "sparkle:research-docs"`, `description: "SM · Research docs <work_slug>"` | `…-docs-card.md` |
+| Internal / Codebase | `subagent_type: "sparkle:research-codebase"`, `description: "SM · Research codebase <work_slug>"` | `…-codebase-card.md` |
 
 - **Evidence grading (AC-VERIFY-7)**: every card carries A/B/C/D grades per source via the shared
   contract `${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md`.
@@ -313,7 +313,7 @@ For each probe with `gate_disposition: approve` and `run_mode: human-assist`:
 
 For each probe with `gate_disposition: approve` and `run_mode: agent-run` (build Phase 2b — IMPLEMENTED):
 
-5. **Dispatch** one `sparkle:research-deep-research-agent` per agent-run probe (in the lane fan-out message when
+5. **Dispatch** one agent per agent-run probe (`subagent_type: "sparkle:research-deep-research-agent"`, `description: "SH · Deep research <probe_id> <work_slug>"`) (in the lane fan-out message when
    safe, or just after it), passing `work_slug`, `artifact_slug`, the probe
    (`probe_id`/`research_question`/`ambiguity_dimension`/`expected_output_shape`), `run_id`, `framing_sha`,
    `approved_depth`, `approved_lanes`, and the framing-brief path. The agent runs the academic→practitioner
@@ -334,7 +334,7 @@ After Step 4 + Step 4b complete, CONTINUE to Step 5.
 
 ## Step 5: Phase 2 — Synthesis  (build Phase 3 — IMPLEMENTED)
 
-Dispatch `sparkle:research-synthesis-agent`. If its model is unavailable, **STOP and tell the
+Dispatch it (`subagent_type: "sparkle:research-synthesis-agent"`, `description: "OH · Research synthesis <work_slug>"`). If its model is unavailable, **STOP and tell the
 user** — do not dispatch it on a weaker one. Synthesis assigns the verdicts the whole
 research run is for, and a downgraded run returns verdicts that look identical and are not.
 Waiting is cheap; a silently weaker decision surface is not. It reads
@@ -352,13 +352,13 @@ Run the passes that apply; all are evidence-anchored and **procedurally independ
 staging file / draft surface, not the synthesis agent's reasoning):
 
 1. **Adversarial (Phase 3)** — for each high-stakes ADOPT in `decisions-pending.md`, dispatch one
-   `sparkle:research-adversarial-agent` (≤3; batch if more, noting it), each on its entry index, in one message.
+   agent (`subagent_type: "sparkle:research-adversarial-agent"`, `description: "OH · Challenge ADOPT <n> <work_slug>"`) (≤3; batch if more, noting it), each on its entry index, in one message.
    Each returns **Upheld** / **Revised** and appends a `### Challenge:` block to `## Adversarial Challenges`
    — a refutation exists for **every** high-stakes ADOPT (AC-VERIFY-4); fresh instance + file handoff +
    evidence anchor (AC-VERIFY-4A). **AC-RISK-1**: a `Revised`/hard-reject disposition means that ADOPT
    **cannot** be written unchanged — it becomes BORROW/TRAP/DEFER, or is surfaced at the Phase 4 gate as an
    explicit human override. Skip entirely if 0 high-stakes ADOPTs ("Adversarial: 0 challenges").
-2. **First-principles (Phase 3b)** — dispatch `sparkle:research-first-principles-review` over the recommendation
+2. **First-principles (Phase 3b)** — dispatch it (`subagent_type: "sparkle:research-first-principles-review"`, `description: "OH · First-principles review <work_slug>"`) over the recommendation
    surface; it writes `## First-Principles Review` (Earned/Revised/Unsupported). Any **Unsupported**
    assumption under an ADOPT is surfaced at the Phase 4 gate.
 3. **Peer-review** — for any **academic ADOPT** (resting on Academic-lane A-grade evidence), apply the

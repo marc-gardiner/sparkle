@@ -1,5 +1,7 @@
 ---
 description: Set up Sparkle in this project — its files, git config, optional CI
+model: sonnet
+effort: medium
 ---
 
 # IGNITE Command - Initialization & Sparkle Setup

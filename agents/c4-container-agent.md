@@ -2,6 +2,7 @@
 name: c4-container-agent
 description: C4 Container-level synthesis for /sparkle:c4 — maps components onto deployable containers, master or per-container mode. Dispatched by sparkle commands — not for general use.
 model: sonnet
+effort: high
 tools: Read, Write, Edit, Glob, Grep
 ---
 

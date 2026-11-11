@@ -65,7 +65,7 @@ Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subage
 - `subagent_type: "sparkle:ux-walker-agent"`
 - `model: "sonnet"`
 - `run_in_background: false`   # blocks; consume the agent's return directly (no polling, no notification wait)
-- `description: "UX walker drafting ux-patterns.md from <base-url>"`
+- `description: "SH · UX walker drafting ux-patterns.md from <base-url>"`
 - the prompt MUST include:
   1. The base URL the walk used
   2. Resolved persona role + test account email + auth reference

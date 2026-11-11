@@ -2,6 +2,7 @@
 name: e2e-spec-writer-agent
 description: Turns vetted /sparkle:verify walker telemetry into a framework-agnostic E2E spec, on PASS runs only. Structured templating, no test code. Dispatched by sparkle commands — not for general use.
 model: haiku
+effort: medium
 tools: Read, Write, Glob, Grep
 ---
 

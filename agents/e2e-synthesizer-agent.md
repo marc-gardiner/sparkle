@@ -2,6 +2,7 @@
 name: e2e-synthesizer-agent
 description: Aggregates /sparkle:verify walker outputs — dedupes, classifies severity by rubric, runs the UX conformance pass, writes the report. Dispatched by sparkle commands — not for general use.
 model: sonnet
+effort: high
 tools: Read, Write, Glob, Grep
 ---
 

@@ -2,6 +2,7 @@
 name: c4-context-agent
 description: C4 Context-level synthesis for /sparkle:c4 — the system boundary, its users, and its external systems. Dispatched by sparkle commands — not for general use.
 model: sonnet
+effort: high
 tools: Read, Write, Edit, Glob, Grep
 ---
 

@@ -2,6 +2,7 @@
 name: c4-entity-aggregator-agent
 description: Aggregates domain entities across C4 code-level docs into c4-entities.md for /sparkle:c4. Mechanical merge, no synthesis. Dispatched by sparkle commands — not for general use.
 model: haiku
+effort: medium
 tools: Read, Write, Glob, Grep
 ---
 

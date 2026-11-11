@@ -283,7 +283,7 @@ for the agents that implement it (`context/model-map.md`).
 ```
 - subagent_type: "sparkle:spec-writer-agent"  # methodology = system prompt (cached)
 - run_in_background: false      # blocks; the written spec + return come back as the tool result — consume it directly
-- description: "Write spec for <slug>"
+- description: "OH · Write spec for <slug>"
 - prompt: [See Spec Writer Agent Prompt below — variable task context only]
 ```
 

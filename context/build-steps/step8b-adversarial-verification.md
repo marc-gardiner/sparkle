@@ -31,7 +31,7 @@ is a usage error; fix the invocation.
 ```
 - subagent_type: "sparkle:build-adversarial-verifier-agent"  # methodology = system prompt (cached)
 - run_in_background: false      # blocks; the structured verdict returns as the tool result
-- description: "Adversarial verify <slug> phase [N]"
+- description: "OH · Adversarial verify <slug> phase [N]"
 - prompt: [variable task context only — see template below]
 ```
 

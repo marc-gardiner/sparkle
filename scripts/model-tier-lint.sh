@@ -15,6 +15,15 @@
 #       its dispatch sites would silently beat the map (L3a), and with no graph entry it runs at
 #       frontmatter, which must be the map's starting row (L3b). (The Batch Test agent was the
 #       second agent here until it was folded into the TDD agent in v16.3.4.)
+#   L4  every agent's frontmatter names an `effort` (low, medium or high), so no agent runs at
+#       whatever default the model happens to have, and the dispatch description's effort letter
+#       (agent-registry-guard.sh A4) has a value to match.
+#   L5  every dispatch of a built-in agent type (Explore, general-purpose, ...) names a `model` and an
+#       `effort` within six lines of its `subagent_type:`. Such a type has no frontmatter of ours, so
+#       without them it inherits the session's model (an unset Explore dispatch ran on Opus).
+#   L6  /sparkle:ignite and /sparkle:c4 carry `model:` and `effort:` in their frontmatter, and any
+#       command's `model:` equals its row in the strategy's command table
+#       (https://code.claude.com/docs/en/skills, Frontmatter reference).
 #
 # It does not compare frontmatter with the map in general: the map sets per-task values, and
 # only this agent reads them (context/model-map.md).
@@ -125,6 +134,65 @@ start_effort=${start#*$'\t'}
 for agent in build-tdd-agent; do
   if [ "${MODEL[$agent]:-}" != "$start_model" ] || [ "${EFFORT[$agent]:-}" != "$start_effort" ]; then
     report "L3b $agent's frontmatter is '${MODEL[$agent]:-}' at '${EFFORT[$agent]:-}', the map starts at $start_model at $start_effort"
+  fi
+done
+
+# L4
+for f in "$ROOT"/agents/*.md; do
+  [ -f "$f" ] || continue
+  a=$(basename "$f" .md)
+  case "${EFFORT[$a]:-}" in
+    low|medium|high) ;;
+    "") report "L4 agents/$a.md: no 'effort:' in frontmatter -- it would run at the model's default" ;;
+    *) report "L4 agents/$a.md: effort '${EFFORT[$a]}' is not low, medium or high" ;;
+  esac
+done
+
+# L5
+while IFS=$'\t' read -r loc agent; do
+  [ -n "$loc" ] || continue
+  report "L5 ${loc#"$ROOT"/}: dispatches built-in type $agent without both model and effort -- it would inherit the session's model"
+done < <(for f in "${files[@]}"; do
+    [ -f "$f" ] || continue
+    tr -d '\r' < "$f" | awk -v f="$f" '
+      function flush() { if (cur != "" && !(hasm && hase)) printf "%s:%d\t%s\n", f, at, cur; cur = "" }
+      {
+        if (match($0, /subagent_type:[[:space:]]*"?[A-Za-z][A-Za-z0-9_-]*/)) {
+          s = substr($0, RSTART, RLENGTH); sub(/^subagent_type:[[:space:]]*"?/, "", s)
+          flush()
+          if (s != "sparkle") { cur = s; at = NR; left = 6; hasm = 0; hase = 0 }
+        }
+        if (cur != "") {
+          if ($0 ~ /model:[[:space:]]*"?(haiku|sonnet|opus|fable)/) hasm = 1
+          if ($0 ~ /effort:[[:space:]]*"?(low|medium|high)/) hase = 1
+          if (left-- <= 0) flush()
+        }
+      }
+      END { flush() }'
+  done)
+
+# L6
+cmd_rows=0
+for cmd in ignite c4; do
+  cf="$ROOT/commands/$cmd.md"
+  [ -f "$cf" ] || continue
+  fm=$(tr -d '\r' < "$cf" | awk 'NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit } { print }')
+  for key in model effort; do
+    printf '%s\n' "$fm" | grep -q "^$key:[[:space:]]*[a-z]" \
+      || report "L6 commands/$cmd.md: no '$key:' in frontmatter -- its session would run at the user's $key"
+  done
+done
+for cf in "$ROOT"/commands/*.md; do
+  [ -f "$cf" ] || continue
+  cmd=$(basename "$cf" .md)
+  have=$(tr -d '\r' < "$cf" | awk 'NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit } /^model:/ { print $2 }')
+  [ -n "$have" ] || continue
+  cmd_rows=$((cmd_rows + 1))
+  want=$(tr -d '\r' < "$STRATEGY" | sed -nE "s/^\| \`\/sparkle:$cmd\` \| \*\*(Haiku|Sonnet|Opus|Fable)\*\* \|.*$/\1/p" | head -n 1 | tr 'A-Z' 'a-z')
+  if [ -z "$want" ]; then
+    report "L6 commands/$cmd.md: model '$have' but model-selection-strategy.md's command table has no row for /sparkle:$cmd"
+  elif [ "$want" != "$have" ]; then
+    report "L6 commands/$cmd.md: model '$have', the command table says $want"
   fi
 done
 

@@ -2,6 +2,7 @@
 name: c4-backlink-agent
 description: Back-link pass over written C4 docs for /sparkle:c4 — inserts parent/child cross-references between marker pairs. Dispatched by sparkle commands — not for general use.
 model: haiku
+effort: medium
 tools: Read, Edit, Glob, Grep
 ---
 

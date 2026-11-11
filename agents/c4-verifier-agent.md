@@ -2,6 +2,7 @@
 name: c4-verifier-agent
 description: Independent sanity check of a /sparkle:c4 run — coverage, manifest-vs-disk drift, and an independent IaC re-walk. Read-only on source and C4 docs; writes only its own verification report. Dispatched by sparkle commands — not for general use.
 model: haiku
+effort: medium
 tools: Read, Glob, Grep, Bash, Write
 ---
 

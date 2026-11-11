@@ -2,6 +2,7 @@
 name: c4-annotator-agent
 description: Writes the AUTO-MANAGED C4 reference blocks into architecture.md and technology.md for /sparkle:c4. Marker-scoped edits only. Dispatched by sparkle commands — not for general use.
 model: haiku
+effort: medium
 tools: Read, Edit, Glob, Grep
 ---
 
