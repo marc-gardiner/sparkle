@@ -478,7 +478,7 @@ t "propose: a dimension that needs a command, a ruleset or an eval run is listed
   expect_no_out "  - id: output-accuracy-evals"
   expect_no_out "  - id: grounding"
   expect_out "#   diff-coverage — needs a coverage command"
-  expect_out "#   latency — needs the latency command in technology.md"
+  expect_out "#   latency — needs the latency command in profile.md"
   expect_out "#   interoperability — needs a Spectral ruleset (.spectral.yaml) first"
   expect_out "#   output-accuracy-evals — needs the eval command"
   expect_out "#   grounding — needs the eval command"
