@@ -100,8 +100,9 @@ off      (36)  everything else
 any other change they read `skipped`, which is not a miss.
 
 `/sparkle:ignite` proposes a `quality.md` from what the project is: every dimension that is off
-by default, has a checker, and fits (a UI, an API, a model call, a data store, package
-dependencies). It writes the file only when you say yes. It leaves out what a config file already
+by default, has a checker, fits (a UI, an API, a model call, a data store, package
+dependencies) and can be read now, as `advise` unless you pick `enforce`. What cannot be read yet
+is listed as "needs X first" (an allow-list, a coverage or eval command). It writes the file only when you say yes. It leaves out what a config file already
 covers, such as a coverage config or Dependabot, because a config file is never a reading.
 
 One more rule: **a change is judged by the rules on the base branch.** A pull request cannot
@@ -210,7 +211,7 @@ from the scheduled run, not from the phase.
 **At verify.** `latency` has the cadence `verify`, for both an API and a web UI. A phase writes
 its `latency` line as `pending`, because the app is not running yet. `/sparkle:verify` then
 measures it: Apdex for an API (`scripts/latency-apdex.sh --verify`, which for now starts its own
-copy of the service with the command `technology.md` declares, not the app verify started), and
+copy of the service with the command `profile.md` § Commands declares, not the app verify started), and
 Core Web Vitals (LCP, INP and CLS) on each page for a UI, judged by `scripts/web-vitals.sh`.
 The verify capture fills the pending line in with `quality-evidence.sh --verify`
 (design record § 69). A line still pending when the task closes reads `not covered`.
