@@ -81,7 +81,7 @@ short hand-kept toolchain file, and the first skill map to
 Set up the Learner Loop now? [y/N]:
 ```
 
-If **N**: continue to `context/ignite/ignite-flow.md § CODEOWNERS Offer (optional)` (this file
+If **N**: continue to `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` (this file
 contributes nothing further). Print no further output — same "skipped silently if declined"
 discipline as C4
 (`context/ignite/ignite-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`).

@@ -73,7 +73,6 @@ echo "=== MB ==="
 [ -d .sparkle ] && echo "sparkle_exists: true" || echo "sparkle_exists: false"
 [ -f CLAUDE.md ] && echo "claude_md_exists: true" || echo "claude_md_exists: false"
 [ -f .sparkle/sparkle-config.md ] && echo "project_config_present: true" || echo "project_config_present: false"
-[ -f .github/CODEOWNERS ] && echo "codeowners_present: true" || echo "codeowners_present: false"
 [ -f .sparkle/c4/c4-glossary.md ] && echo "c4_glossary_present: true" || echo "c4_glossary_present: false"
 
 # ---- Codebase maturity (greenfield vs brownfield classification) ----
