@@ -41,3 +41,5 @@ pr-body-b6-old-file	scripts/pr-body-guard.sh	-- .sparkle/profile.md 2>/dev/null)
 line-cite-skips-profile	scripts/line-cite-check.sh	docs .sparkle/profile.md .sparkle/quality.md .sparkle/roadmap)	docs .sparkle/quality.md .sparkle/roadmap)	tests/scripts/line-cite-check
 print-drops-stale	scripts/profile-check.sh	[ "${#STALE_OUT[@]}" -eq 0 ] || printf '%s\n' "${STALE_OUT[@]}"	:	tests/scripts/profile-check
 provenance-derived-counted	scripts/profile-check.sh	derived { next }	<EMPTY>	tests/scripts/profile-check
+readers-mention-back	context/model-selection-strategy.md	shared stable docs (the profile sections, the glossary excerpt)	shared stable docs (`.sparkle/standards.md`, the glossary excerpt)	tests/context/profile-readers
+readers-pattern-skips-sparkle-dir	tests/context/profile-readers.test.sh	PATTERN='(^|[^-A-Za-z_/]|[.]sparkle/)	PATTERN='(^|[^-A-Za-z_/])	tests/context/profile-readers
