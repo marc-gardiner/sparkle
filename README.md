@@ -908,12 +908,9 @@ Templates in `templates/` are used by `/sparkle:ignite`:
 |----------|---------|
 | `CLAUDE-template.md` | The short block (25 lines or fewer) `/sparkle:ignite` adds to a project's `CLAUDE.md` |
 | `task-template.md` | Per-task file structure (plan + live execution state) |
-| `product-template.md` | Product & project context |
+| `profile-template.md` | The one project profile: purpose, personas, principles, layout, testing, commands, and where each came from |
 | `quality-template.md` | The shape of `.sparkle/quality.md`, the project's quality topology |
 | `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, Scout's context budgets, E2E defaults, glossary policy, Story Complete universe) |
-| `standards-template.md` | Guiding principles, code organization, testing, test execution |
-| `architecture-template.md` | Component structure, system architecture, patterns |
-| `technology-template.md` | Tech stack, external services, dev commands |
 
 When modifying:
 1. Keep placeholders in `[BRACKETS]`

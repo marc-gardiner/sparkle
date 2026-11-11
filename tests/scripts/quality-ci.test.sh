@@ -40,10 +40,26 @@ fi
 VERSION=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$REPO_ROOT/.claude-plugin/plugin.json" | head -1)
 
 # new_proj -- a fresh project directory whose sparkle-config.md names main as the metadata
-# branch; sets P.
+# branch; sets P. PI is the Install command its profile records (none).
 new_proj() {
   P=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
+  PI=""
   mk_config main
+}
+
+# mk_profile <full suite> <build> <lint> -- $P/.sparkle/profile.md with the commands the generator
+# reads (ROADMAP.md Phase 69): an Install block holding $PI when there is one, then Full Suite,
+# Build and Lint blocks for each argument that is not empty. The legacy --test, --build and --lint
+# in a case below are written here by in_proj, so a case still says what the job should run.
+mk_profile() {
+  mkdir -p "$P/.sparkle"
+  {
+    printf '# Project profile\n\n## Commands\n'
+    [ -z "$PI" ] || printf '### Install\n```bash\n# Both generated CI workflows run this first\n%s\n```\n' "$PI"
+    [ -z "$1" ] || printf '### Full Suite\n```bash\n%s\n```\n' "$1"
+    [ -z "$2" ] || printf '### Build\n```bash\n%s\n```\n' "$2"
+    [ -z "$3" ] || printf '### Lint\n```bash\n%s\n```\n' "$3"
+  } > "$P/.sparkle/profile.md"
 }
 
 # mk_config <metadata_branch> -- writes $P/.sparkle/sparkle-config.md as the template lays it out.
@@ -56,8 +72,23 @@ mk_config() {
 # job_text <job> -- the generated file's lines for job <job>, up to the next job.
 job_text() { awk -v j="  $1:" '$0 == j { on = 1; print; next } on && /^  [^ ]/ { exit } on' "$P/$WF"; }
 
-# in_proj <args>... -- run the script from inside $P, the way a project runs it.
-in_proj() { OUTPUT=$(cd "$P" && bash "$CI_SH" "$@" 2>&1); STATUS=$?; }
+# raw_proj <args>... -- run the script from inside $P, the way a project runs it.
+raw_proj() { OUTPUT=$(cd "$P" && bash "$CI_SH" "$@" 2>&1); STATUS=$?; }
+# in_proj <args>... -- raw_proj, after writing the profile from any --test, --build or --lint given
+# (and taking them off the command line: the script reads the profile, not flags).
+in_proj() {
+  local args=() t="" b="" l="" any=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --test) t="$2"; any=1; shift 2 ;;
+      --build) b="$2"; any=1; shift 2 ;;
+      --lint) l="$2"; any=1; shift 2 ;;
+      *) args+=("$1"); shift ;;
+    esac
+  done
+  [ "$any" = 0 ] || mk_profile "$t" "$b" "$l"
+  raw_proj "${args[@]+"${args[@]}"}"
+}
 
 # mk_quality <entries> -- writes $P/.sparkle/quality.md with <entries> under dimensions:.
 mk_quality() {
@@ -80,12 +111,11 @@ rehash() {
 
 file_text() { cat "$P/$WF" 2>/dev/null; }
 
-# mk_install <command> -- $P/.sparkle/standards.md with an Install block holding <command>, and a
-# Full Suite block, as the template lays them out (§ 53).
+# mk_install <command> -- $P/.sparkle/profile.md with an Install block holding <command>, and a
+# Full Suite block, as the template lays them out (§ 53). Later in_proj calls keep the install.
 mk_install() {
-  mkdir -p "$P/.sparkle"
-  printf '# Standards\n\n## Test Execution Strategy\n\n### Test Commands\n\n#### Install (what a fresh checkout needs before any test runs)\n```bash\n# Both generated CI workflows run this first\n%s\n```\n\n#### Full Suite (run once at each phase boundary)\n```bash\nnpm test\n```\n' "$1" \
-    > "$P/.sparkle/standards.md"
+  PI="$1"
+  mk_profile "npm test" "" ""
 }
 
 # ---------------------------------------------------------------------------
@@ -97,34 +127,29 @@ t "usage: an override flag is refused"
   expect_exit 2
   expect_out "no override flags"
 
-t "usage: generating with no command is refused, so the job is never an empty check"
-  new_proj; in_proj
+t "usage: generating with no command in the profile is refused, so the job is never an empty check"
+  new_proj; raw_proj
   expect_exit 2
-  expect_out "at least one of --test, --build, --lint"
+  expect_out "no Full Suite, Build, Lint or Type Check command in .sparkle/profile.md § Commands"
   [ ! -e "$P/$WF" ] && _ok || _no "no file may be written"
 
-t "usage: a command flag given twice is refused"
-  new_proj; in_proj --test "a" --test "b"
+t "usage: a profile whose only commands are None: lines is the same as none"
+  new_proj; mkdir -p "$P/.sparkle"
+  printf '# Project profile\n\n## Commands\n### Lint\nNone: no linter.\n### Full Suite\nNone: no tests yet.\n' > "$P/.sparkle/profile.md"
+  raw_proj
   expect_exit 2
-  expect_out "--test given twice"
+  expect_out "no Full Suite, Build, Lint or Type Check command"
 
-t "usage: --setup is gone: the install is read from standards.md, not given (§ 53)"
-  new_proj; in_proj --setup "npm ci" --test "npm test"
-  expect_exit 2
-  expect_out "unknown flag '--setup'"
-
-t "usage: an empty command is refused"
-  new_proj; in_proj --test ""
-  expect_exit 2
-  expect_out "--test takes a command"
-
-t "usage: --check takes no commands"
-  new_proj; in_proj --check --test "npm test"
-  expect_exit 2
-  expect_out "--check reads the files"
+t "usage: the command flags are gone: the commands are read from profile.md"
+  new_proj; mk_profile "npm test" "" ""
+  for f in --test --build --lint --setup; do
+    raw_proj "$f" "npm test"
+    expect_exit 2
+    expect_out "unknown flag '$f'"
+  done
 
 t "usage: a quality.md named but missing exits 2"
-  new_proj; in_proj --quality "$P/nope.md" --test "npm test"
+  new_proj; mk_profile "npm test" "" ""; in_proj --quality "$P/nope.md"
   expect_exit 2
   expect_out "not found"
 
@@ -191,8 +216,8 @@ t "generate: with no quality.md no dimension is listed as not covered, and the f
 t "generate: a category with no command is marked n/a, not run"
   new_proj; in_proj --test "npm test"
   OUTPUT=$(file_text)
-  expect_out "# build: n/a — no command given"
-  expect_out "# lint: n/a — no command given"
+  expect_out "# build: n/a — no command recorded in .sparkle/profile.md § Commands"
+  expect_out "# lint: n/a — no command recorded in .sparkle/profile.md § Commands"
   expect_no_out "name: lint"
 
 t "generate: a command full of YAML characters is kept as a literal block"
@@ -226,10 +251,10 @@ t "generate: body-sha256 is the sha256 of everything after its own line"
   [ -n "$want" ] && [ "$want" = "$got" ] && _ok || _no "body hash $got, expected $want"
 
 # ---------------------------------------------------------------------------
-# The install, from standards.md's Install block (§ 53)
+# The install, from profile.md's Install block (§ 53)
 # ---------------------------------------------------------------------------
 
-t "install: the per-pr step is standards.md's Install block, every line, comments and placeholders left out"
+t "install: the per-pr step is profile.md's Install block, every line, comments and placeholders left out"
   new_proj; mk_install $'cd app\n[ -f package-lock.json ] && npm ci\n[placeholder]'
   in_proj --test "npm test"
   OUTPUT=$(file_text)
@@ -241,10 +266,10 @@ t "install: the per-pr step is standards.md's Install block, every line, comment
   expect_no_out "placeholder"
   expect_no_out "Both generated CI workflows"
 
-t "install: none recorded (no standards.md, or its placeholder) writes a comment, never an install step"
+t "install: none recorded (no profile.md install, or its placeholder) writes a comment, never an install step"
   new_proj; in_proj --test "npm test"
   OUTPUT=$(file_text)
-  expect_out "      # install: none — .sparkle/standards.md § Test Execution Strategy records no Install command"
+  expect_out "      # install: none — .sparkle/profile.md § Commands records no Install command"
   expect_no_out "name: install"
   new_proj; mk_install '[Your command, e.g., npm ci]'; in_proj --test "npm test"
   OUTPUT=$(file_text)
@@ -267,7 +292,7 @@ t "install: QC12 fails when a block is recorded after a file written with none, 
   expect_exit 1
   expect_out "QC12 install"
   in_proj --test "npm test"
-  rm "$P/.sparkle/standards.md"
+  rm "$P/.sparkle/profile.md"
   in_proj --check
   expect_exit 1
   expect_out "QC12 install"

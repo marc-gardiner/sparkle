@@ -2,9 +2,15 @@
 
 **Status** (2026-11-10, checked against Sparkle 19.30.0): decided, and built apart from the items
 under "Still open". Waves 0 to 3 are built, and so is everything in Wave 4 except those items.
-Every decision in the At a glance table below, §§ 1 to 69, was either built or is recorded as
+Every decision in the At a glance table below, §§ 1 to 70, was either built or is recorded as
 parked in its own section. This is the Wave 0 record for ROADMAP.md Phase 87, and the later
 sections are its dated additions.
+
+**Since § 70 (ROADMAP.md Phase 69)** the four files `.sparkle/product.md`, `standards.md`,
+`architecture.md` and `technology.md` are one file, `.sparkle/profile.md`. The dated sections before
+§ 70 name them as they were when each decision was made; the commands they describe (Install, Full
+Suite, Evals, Latency, Coverage) now live in `profile.md` § Commands, read by `scripts/lib/profile.sh`
+(§ 70), and the table rows below say so.
 
 **Still open** (the live list is `ROADMAP.md` Phase 87, Wave 4):
 
@@ -65,7 +71,7 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | 32 | The standards report check (Wave 3a, decided 2026-11-06) | `scripts/standards-report-check.sh` holds § 28's rules over the kept report; Step 8a runs it when the agent returns (one re-dispatch, then the human), and commit-guard C8 on the phase's last standards report. It also runs `glossary-lint.sh`, closing § 27's gap (§ 32) |
 | 33 | Structure readings per phase (Wave 3a, decided 2026-11-06) | `quality-evidence.sh` runs `structure-scan.sh --per-file` itself and records how many changed source files the phase took over the line or import limit, or grew while over; the agent's readability count is no longer a reading (§ 33) |
 | 34 | Sparkle on the CI runner, and the verdict step (Wave 3c, decided 2026-11-06) | The generated workflow's `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` secret, and runs `--verdict` with the pull request's task file; every release is tagged on its merge to main, and `--check` gains QC8 (the job) and QC9 (a stale pin) (§ 34) |
-| 35 | Latency, read from a declared command (Wave 3a, decided 2026-11-06) | The verifier runs `scripts/latency-apdex.sh` at Step 7 on an API phase: the command `technology.md` declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and Step 10 recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ 35) |
+| 35 | Latency, read from a declared command (Wave 3a, decided 2026-11-06) | The verifier runs `scripts/latency-apdex.sh` at Step 7 on an API phase: the command `profile.md` § Commands § Latency declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and Step 10 recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ 35) |
 | 36 | Diff coverage per phase (Wave 3a, decided 2026-11-06) | With `diff-coverage` on, Step 7's test command is the project's coverage command, run through `scripts/diff-coverage.sh`, which reads its LCOV or Cobertura report against the phase's changed lines and keeps the reading; the evidence line reads it from there. A ratio, default 0.8, off by default (§ 36) |
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 | 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refused `enforce` on a scheduled dimension until § 46 gave its readings a home (§ 38) |
@@ -81,9 +87,9 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | 48 | The git outcome questions (Phase 22, 2026-11-08, 19.24.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. The plan view shows the line (`scout-ready.sh --outcomes`, from `/sparkle:go`); no rule is ranked on it yet (§ 48) |
 | 49 | Scout's G16 reads `quality.md` from origin/HEAD (Wave 3a, 2026-11-08) | G16 checks the `.sparkle/quality.md` on `origin/HEAD`, through the same reader as commit-guard C7, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as C7 does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ 49) |
 | 50 | A full licence read names its ecosystems (Wave 3a, 2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ 50) |
-| 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `standards.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
+| 51 | Flake detection, nightly (Wave 3a, decided 2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `profile.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ 51) |
 | 52 | The tech-debt trend, nightly (Wave 3a, 2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ 52) |
-| 53 | One recorded install, for the per-pr and the nightly workflow (Marc chose 2026-11-08, 19.25.0) | The install is an `#### Install` block in `standards.md` § Test Execution Strategy, read by `scripts/lib/test-commands.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; QC12 checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ 53) |
+| 53 | One recorded install, for the per-pr and the nightly workflow (Marc chose 2026-11-08, 19.25.0) | The install is the `### Install` block of `profile.md` § Commands, read by `scripts/lib/profile.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; QC12 checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ 53) |
 | 54 | A failed scheduled run opens an issue (Wave 3b item 1d, 2026-11-08, 19.25.0) | The scheduled workflow gains `issues: write` and a last step, `scripts/scheduled-issues.sh`, run with `if: ${{ !cancelled() }}`: an enforced reading that fails or is not covered, or a dimension with no readable line, opens an issue titled `sparkle quality: <id> failing on its scheduled run`, a repeat comments on it, and a pass closes it. No label; advise never opens one; a `gh` failure fails the step (§ 54) |
 | 55 | The rules index proves itself current by hash (Phase 56 item 56b, 2026-11-08, 19.25.0) | `scripts/rules-index.sh` writes a `Freshness:` line under `Generated:`: the hashes of every rule file it read, of its own scripts and of the index's text. `scripts/agent-rules-select.sh` and `rules-index.sh --check` recompute them instead of rebuilding the index; no line, a malformed one or any difference is stale (exit 1). The preflight's freshness check uses `--check` instead of file times (§ 55) |
 | 56 | Agent rules pasted into the dispatch (Phase 56 item 56b, 2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ 56) |
@@ -94,11 +100,12 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | 61 | A "covers X.Y.Z" stamp in a project's docs must equal the released version (Wave 4, 2026-11-08, 19.26.0) | `scripts/doc-accuracy.sh` reads `Covers ... X.Y.Z` stamps against the nearest manifest's version (package.json, pyproject.toml, `<Version>` in a .csproj or Directory.Build.props), else the newest `v` tag; older or newer is a finding, and a stamp it cannot judge makes the reading `not covered` (§ 61) |
 | 62 | The AI-specific family, design pass (Wave 4, 2026-11-08; Marc accepted all nine decisions) | The standards were checked against their own pages: the OWASP AI Testing Guide is a set of tests run against a live model, not a diff lens; the NIST AI RMF fits `human-attested`; an AI-BOM is CycloneDX, and nothing reads one yet. The proposal: one eval runner, from a command the project declares, reads output-accuracy-evals and grounding; fairness-transparency is pinned and stays parked; model-cost-drift waits on the runner. Nine decisions for Marc (§ 62) |
 | 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
-| 64 | The eval runner (Wave 4, 2026-11-08, 19.27.0) | `scripts/eval-run.sh` runs the one eval command `technology.md` § Evals declares, at Step 7 on an LLM phase, and reads its `pass|fail <case-id> [<tag>...] [<key>=<value>...]` lines; output-accuracy-evals reads the pass ratio and grounding (now `tier0`, `scripts/lib/eval-grounding.sh`) the ratio of the cases tagged `grounding`, both target 0.9, per-phase, off by default; a malformed line, no lines, no command, the timeout or a non-zero exit with no lines is `not covered` (§ 64) |
+| 64 | The eval runner (Wave 4, 2026-11-08, 19.27.0) | `scripts/eval-run.sh` runs the one eval command `profile.md` § Commands § Evals declares, at Step 7 on an LLM phase, and reads its `pass|fail <case-id> [<tag>...] [<key>=<value>...]` lines; output-accuracy-evals reads the pass ratio and grounding (now `tier0`, `scripts/lib/eval-grounding.sh`) the ratio of the cases tagged `grounding`, both target 0.9, per-phase, off by default; a malformed line, no lines, no command, the timeout or a non-zero exit with no lines is `not covered` (§ 64) |
 | 65 | The fixture agent app (Wave 4, 2026-11-08, 19.27.0) | `benchmark/fixtures/agent-app/`: a two-node LangGraph agent with one `interrupt()` before its side-effecting tool, a fake model and no network; an eval command over ten recorded cases that reads 0.9 (and a variant that prints a malformed line); two one-defect variants for the `llm-security` lens (LLM06, LLM10). Sparkle's tests and CI never install langgraph (§ 65) |
 | 66 | Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0) | A spike on a Bun project found cdxgen 12.9.1 (`-t bun`, `FETCH_LICENSE=true`) lists every package in `bun.lock`, nested ones too, with purls and licences, valid CycloneDX 1.6, read from the lockfile alone. `licence-sbom-tools.md`'s Bun row has the pinned command; `bun.lockb` stays not covered; a folder at or below a `bun.lock` gets no Node SBOM (§ 66) |
 | 67 | The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0) | The ten risks, read from the PDF, mapped to the LLM rows: one missing, nine partly covered. Seven new rows (ASI03, ASI05 to ASI10) and four sharpened LLM rows; no new script, report key or dimension |
 | 68 | The OWASP Top 10:2025 in `code-security` (Wave 4, 2026-11-08, 19.27.0) | The lens pins ASVS 5.0.0 and now names the Top 10:2025 (the edition the official site serves as current) as a second standard: 36 new checklist rows tagged with both ids, and a table giving each of the ten categories a verdict (six covered, three partly covered, A06 Insecure Design not checked, with its reason) and naming what other lenses own. The registry names it too (§ 68) |
+| 70 | One project profile replaces product, standards, architecture and technology (ROADMAP.md Phase 69, decided 2026-11-11) | `.sparkle/profile.md`: sections fixed by the questions their readers ask, each marked `value`, `derived` (a digest of a project doc, with its path and git blob id), `owner`, `gap` or `none` in a `## Sources` table. `scripts/lib/profile.sh` is the one reader of `## Commands`; `scripts/profile-check.sh` is the one check (P1 to P9, `--print`, `--provenance`) and replaces `placeholder-scan.sh`. `quality-ci.sh` reads Full Suite, Build, Lint and Type Check from it and drops `--test`, `--build` and `--lint` (§ 70) |
 | 69 | Core Web Vitals, read from the browser walk (Wave 4, 2026-11-08, 19.28.0) | latency's UI half: the E2E walker runs `context/verify/web-vitals.js` on each page and keeps its sealed lines; `scripts/web-vitals.sh` judges LCP, INP and CLS at the nearest-rank p75 against web.dev's good thresholds (worst page under four loads, marked) and reads the share of the three that are good; a UI phase's latency line is `pending` at Step 10 and the verify capture fills it (`quality-evidence.sh --web-vitals`); a bad seal, an unsupported metric, no line or no sample is `not covered`; no live walk was run (§ 69) |
 
 ---
@@ -111,7 +118,7 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 |---|---|---|---|---|
 | Acceptance criteria | The task file, `### Acceptance Criteria` under `## Specification` | Spec Writer, to `context/acceptance-criteria-requirements.md`, with prefixes from `taxonomy://AC_PREFIX` | TDD agent (one test per criterion), Trust Package | `scripts/taxonomy-lint.sh` |
 | Story Complete universe nodes | `universe/<slug>/`, opt-in through `universe_path` | The project's own process | `scripts/spec-gate.sh` | `nsm-validate`, through `spec-gate.sh` |
-| Dimension targets | Nowhere yet. The nearest thing is `product.md`'s `Assessed` NFR groups | A human, by hand | Only the Spec Writer, as background ("not assessed" when `no`) | Nothing |
+| Dimension targets | Nowhere yet. The nearest thing was `product.md`'s `Assessed` NFR groups (deleted in 18.9.0) | A human, by hand | Only the Spec Writer, as background ("not assessed" when `no`) | Nothing |
 
 **The overlap:** a quality criterion (an `AC-VERIFY` threshold, or a future `AC-PERF` budget) and a
 dimension target can state the same number in two places, and the two drift apart.
@@ -5767,3 +5774,44 @@ written `pending` at Step 10 and filled from the walk. `tests/mutants/web-vitals
 rules. `latency-apdex.test.sh` and `quality-topology-check.test.sh` cases moved with the new UI
 line, the two checkers and the UI proposal, and rows in `latency-budget.tsv`, `licence-scan.tsv`
 and `quality-topology.tsv` whose text moved now break the same rule on its new line.
+
+---
+
+## 70. One project profile (ROADMAP.md Phase 69, decided 2026-11-11)
+
+**Decided by Marc, all eight decisions as recommended.** The four prose files ignite wrote
+(`product.md`, `standards.md`, `architecture.md`, `technology.md`, about 830 lines) re-told what the
+project's own docs already said, and a reader could not tell a placeholder from a decision. They are
+one file, `.sparkle/profile.md`, of at most 250 lines.
+
+- **The format is `templates/profile-template.md`.** A section exists only for a question that has an
+  answer. `## Sources` has one row per question with one of five states: `value` (read from the code),
+  `derived` (a digest of named project docs, regenerated, never hand-edited), `owner` (given by the
+  human), `gap` (not found, tracked in `.sparkle/roadmap/profile-gaps.md`) or `none` (confirmed not
+  there). A derived row names each doc and its git blob id, so a doc that moved shows as `STALE`: a
+  warning, never a failure.
+- **One reader.** `scripts/lib/profile.sh`'s `profile_command` reads a `### <Name>` block only inside
+  `## Commands` (Install, Test, Full Suite, Build, Lint, Type Check, Coverage, Evals, Latency, Run).
+  `flake-scan.sh`, `recorded-install.sh`, `quality-ci.sh`, `eval-run.sh`, `eval-nightly.sh` and
+  `latency-apdex.sh` use it; three copies of the same awk are gone. `profile_docs` is the one list of
+  the project's docs (tracked files only, so a gitignored folder never counts) that the probe's
+  `DOCS ===` section and the provenance scan share.
+- **One check.** `scripts/profile-check.sh` holds nine rules: P1 shape, P2 every question has one row,
+  P3 states, P4 a section exists if and only if its state gives it one (with the right marker line),
+  P5 sources exist and stale ones are named, P6 every gap is tracked, P7 commands shape, P8 no
+  template filler, P9 size. `--print <id>...` prints sections for a dispatch to carry, and
+  `--provenance` reports how much of a profile is still template text and how much copies a doc with
+  no pointer (8-word runs; a section over 30% is a finding). Both numbers are judgment, and the tests
+  pin them.
+- **`quality-ci.sh` reads its commands from the profile** (Full Suite is the tests, Build the build,
+  Lint then Type Check the lint) and drops its three flags, so the "which section feeds which flag"
+  prose is gone.
+- **Cut, not moved:** markets, competitors, success metrics, constraints, risks, open questions,
+  user flows, change histories, Git Configuration (`sparkle-config.md` has it), the pre-18.9.0 NFR
+  groups and the Observability block. A later reader can add a question with a named reader.
+- **The Hello World fixture** carries a `profile.md` in place of its four files.
+
+**Tests.** `tests/scripts/profile-check.test.sh` (each of P1 to P9, `--print`, `--provenance`, stale
+against failed), `tests/scripts/profile-lib.test.sh` (the `## Commands` scope, the doc list), the
+probe's DOCS cases, and the six readers' own tests moved to the new file.
+`tests/mutants/profile.tsv` breaks each rule.

@@ -31,7 +31,7 @@
 #       human says yes before anything is written. A proposed standard that is still a blank
 #       to fill (licence-compliance's empty allow-list) fails QT9 until the human fills it.
 #       output-accuracy-evals and grounding (an `llm` surface) each carry a comment that they
-#       need the eval command technology.md § Evals declares (docs/quality-programme-design.md
+#       need the eval command profile.md § Commands § Evals declares (docs/quality-programme-design.md
 #       § 64): ignite leaves them out without one. latency (a `ui` or `api` surface) carries one
 #       that an API phase needs the latency command and a UI phase the browser walk (§ 69).
 #   quality-topology-check.sh [--propose <surface>[,...]] --covered <probe-output-file | id=path[,id=path...]>
@@ -266,11 +266,11 @@ if [ "$PROPOSING" = 1 ]; then
       need=""
       case "$id" in
         licence-compliance) need="an allow-list of the licences the project accepts" ;;
-        diff-coverage) need="a coverage command and its Report: path in technology.md § Development Commands § Coverage" ;;
-        output-accuracy-evals|grounding) need="the eval command in technology.md § Development Commands § Evals (a run calls the project's model)" ;;
+        diff-coverage) need="a coverage command and its Report: path in profile.md § Commands § Coverage" ;;
+        output-accuracy-evals|grounding) need="the eval command in profile.md § Commands § Evals (a run calls the project's model)" ;;
         interoperability) need="a Spectral ruleset (.spectral.yaml)" ;;
         latency)
-          if [[ " ${SURF[*]} " == *" api "* ]]; then need="the latency command in technology.md § Development Commands § Latency"
+          if [[ " ${SURF[*]} " == *" api "* ]]; then need="the latency command in profile.md § Commands § Latency"
           else need="a /sparkle:verify browser walk (set up on its first walk)"; fi ;;
       esac
       if [ -n "$need" ] && [[ "$HAVE" != *",$id,"* ]]; then NEEDS+=("$id|$need"); continue; fi

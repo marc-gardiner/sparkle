@@ -164,6 +164,14 @@ commit_files() {
   git -C "$repo" commit -qm "phase commit"
 }
 
+# write_commands_profile <dir> [<full suite command>] -- <dir>/.sparkle/profile.md holding just a
+# `## Commands` section with that Full Suite block (default `npm test`): the file
+# scripts/quality-ci.sh reads its commands from. Overwrites; commits nothing.
+write_commands_profile() {
+  mkdir -p "$1/.sparkle"
+  printf '# Project profile\n\n## Commands\n### Full Suite\n```bash\n%s\n```\n' "${2:-npm test}" > "$1/.sparkle/profile.md"
+}
+
 # write_file <repo> <path> [content] — writes without committing (for C1).
 write_file() {
   local repo="$1" p="$2" content="${3:-changed}"

@@ -11,7 +11,7 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 CHECK="$REPO_ROOT/scripts/line-cite-check.sh"
 run_check() { run_cmd bash "$CHECK" "$@"; }
 
-# mk_docs -- src/a.py, plus a README, docs/guide.md, .sparkle/architecture.md and
+# mk_docs -- src/a.py, plus a README, docs/guide.md, .sparkle/profile.md and
 # .sparkle/roadmap/f.md, each citing one line of it. All committed.
 mk_docs() {
   local d
@@ -20,7 +20,7 @@ mk_docs() {
   printf 'def a():\n    pass\n' > "$d/src/a.py"
   printf '# App\n\nStart at `src/a.py:1`.\n' > "$d/README.md"
   printf '# Guide\n\nIt ends in src/a.py:1-2, which see.\n' > "$d/docs/guide.md"
-  printf '# Architecture\n\nsrc/a.py:2 holds the loop.\n' > "$d/.sparkle/architecture.md"
+  printf '# Architecture\n\nsrc/a.py:2 holds the loop.\n' > "$d/.sparkle/profile.md"
   printf 'See src/a.py:1.\n' > "$d/.sparkle/roadmap/f.md"
   git -C "$d" add -A && git -C "$d" commit -qm "docs"
   printf '%s' "$d"
@@ -47,7 +47,7 @@ t "found: every line citation in a lasting doc is listed, where it was written"
   expect_out "line-cite-check: 4 line citation(s) in lasting docs"
   expect_out "  README.md:3  cites src/a.py:1 -- name the function, heading or section instead"
   expect_out "  docs/guide.md:3  cites src/a.py:1-2 --"
-  expect_out "  .sparkle/architecture.md:3  cites src/a.py:2 --"
+  expect_out "  .sparkle/profile.md:3  cites src/a.py:2 --"
   expect_out "  .sparkle/roadmap/f.md:1  cites src/a.py:1 --"
   expect_out "VERDICT: 4 line citation(s) to replace"
 

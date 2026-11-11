@@ -10,8 +10,9 @@
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never
 # writes to the repo and never exits non-zero — every probe is best-effort and
 # failures degrade to an empty/`(none)` value so the caller can always parse it.
-# The last section, `=== QUALITY ===`, lists the quality configs the project already has
-# (`covered: <dimension-id> <path>`), for ignite's topology step.
+# `=== QUALITY ===` lists the quality configs the project already has
+# (`covered: <dimension-id> <path>`), for ignite's topology step; the last section, `=== DOCS ===`,
+# lists the project's own docs (`doc: <path> | <lines> | blob <id> | <first H1>`).
 #
 # Usage: bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" [metadata_branch]  (run in place; never copied into a project)
 #   metadata_branch defaults to the remote HEAD branch, else `main`.
@@ -195,4 +196,32 @@ if [ -n "$oas" ]; then
 fi
 [ "$qfound" = 0 ] && echo "covered: (none)"
 
+# ---- The project's own docs (ROADMAP.md Phase 69). One `doc: <path> | <lines> | blob <12 hex> |
+# <first H1, or ->` line each, for ignite's doc digests and the profile's Sources table. The list
+# is scripts/lib/profile.sh's profile_docs: tracked files only (git ls-files), so a gitignored
+# path never counts. The blob is the file's id at HEAD (the index, before a first commit), the
+# one scripts/profile-check.sh compares.
+echo "=== DOCS ==="
+probe_dir=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)
+docs=""
+if [ -f "$probe_dir/../scripts/lib/profile.sh" ]; then
+  # shellcheck source=../scripts/lib/profile.sh
+  . "$probe_dir/../scripts/lib/profile.sh"
+  docs=$(profile_docs . 2>/dev/null)
+fi
+if [ -n "$docs" ]; then
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    lines=$(awk 'END { print NR }' "$f" 2>/dev/null)
+    blob=$(q git rev-parse "HEAD:$f" | cut -c1-12)
+    [ -n "$blob" ] || blob=$(q git ls-files -s -- "$f" | awk '{ print substr($2, 1, 12) }')
+    case "$f" in
+      *.yml|*.yaml|.editorconfig|*/.editorconfig) h1="-" ;;
+      *) h1=$(grep -m1 '^# ' "$f" 2>/dev/null | sed 's/^# *//' | tr -d ''); [ -n "$h1" ] || h1="-" ;;
+    esac
+    echo "doc: $f | ${lines:-0} | blob ${blob:--} | $h1"
+  done <<< "$docs"
+else
+  echo "doc: (none)"
+fi
 echo "=== END ==="

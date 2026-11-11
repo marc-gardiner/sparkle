@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for flake detection (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 51):
-# scripts/flake-scan.sh runs the project's Full Suite command (.sparkle/standards.md § Test
-# Execution Strategy, the command /sparkle:build Step 7 runs) 5 times and reads how many runs'
+# scripts/flake-scan.sh runs the project's Full Suite command (.sparkle/profile.md § Commands, the command
+# /sparkle:build Step 7 runs) 5 times and reads how many runs'
 # exit codes disagreed with the rest: 5/0 and 0/5 are 0, 4/1 and 1/4 are 1, 3/2 and 2/3 are 2.
 # A hung run, or a command that cannot be found or run, is not covered, never a pass or a flake.
 # Also the registry entry, QT11 and --propose for flake-detection, and the install that runs
@@ -20,7 +20,7 @@ TOPO="$REPO_ROOT/scripts/quality-topology-check.sh"
 TAB=$'\t'
 CHK="scripts/flake-scan.sh"
 
-# mk_proj [full suite command] -- R, a project with fake-suite.sh and a standards.md whose Full
+# mk_proj [full suite command] -- R, a project with fake-suite.sh and a profile.md whose Full
 # Suite block runs the command (default `bash fake-suite.sh`), as the template lays it out; CNT,
 # a fresh counter file outside the repo.
 mk_proj() {
@@ -36,12 +36,12 @@ exit "$c"
 EOF
   mkdir -p "$R/.sparkle"
   {
-    printf '# Standards\n\n## Test Execution Strategy\n\n### Test Commands\n\n#### Unit Tests\n'
-    printf '```bash\n# Run all unit tests\nnot-the-full-suite\n```\n\n'
-    printf '#### Full Suite (run once at each phase boundary)\n```bash\n# The single authoritative full run\n'
+    printf '# Project profile\n\n## Commands\n### Test\n'
+    printf '```bash\n# Run the tests of some files\nnot-the-full-suite\n```\n'
+    printf '### Full Suite\n```bash\n# The single authoritative full run\n'
     printf '%s\n' "${1:-bash fake-suite.sh}"
-    printf '```\n\n### Test Running Strategy\n'
-  } > "$R/.sparkle/standards.md"
+    printf '```\n'
+  } > "$R/.sparkle/profile.md"
   git -C "$R" add -A && git -C "$R" commit -qm suite
   CNT=$(mktemp -u "$TEST_TMP/count.XXXXXX"); export FAKE_CNT="$CNT"
 }
@@ -149,7 +149,7 @@ t "enforce reads the same, and its mode is on the line"
   mk_proj; mk_q enforce; export FAKE_CODES="0 0 0 0 1"
   # QT11 wants the nightly workflow for enforce; generate it as ignite would.
   printf '# Sparkle config\n\n```yaml\nmetadata_branch: main\n```\n' > "$R/.sparkle/sparkle-config.md"
-  (cd "$R" && bash "$REPO_ROOT/scripts/quality-ci.sh" --quality "$Q" --test "bash fake-suite.sh" > /dev/null 2>&1)
+  (cd "$R" && bash "$REPO_ROOT/scripts/quality-ci.sh" --quality "$Q" > /dev/null 2>&1)
   scan --quality "$Q" .
   expect_exit 1
   expect_out "flake-detection | enforce | $CHK | 1 | 0 | fail"
@@ -209,18 +209,18 @@ t "a command that is not executable (exit 126) is not covered"
     *) _no "expected not covered (126) or a reading" "$OUTPUT" ;;
   esac
 
-t "no standards.md is not covered, naming where the command goes"
-  mk_proj; rm -f "$R/.sparkle/standards.md"; mk_q advise
+t "no profile.md is not covered, naming where the command goes"
+  mk_proj; rm -f "$R/.sparkle/profile.md"; mk_q advise
   scan --quality "$Q" .
   expect_exit 2
-  expect_out "not covered — no .sparkle/standards.md, so no Full Suite command is recorded"
+  expect_out "not covered — no .sparkle/profile.md, so no Full Suite command is recorded"
   [ "$(runs)" = 0 ] && _ok || _no "something ran"
 
 t "a Full Suite block still at its placeholder is not covered; the Unit Tests block is not taken instead"
   mk_proj '[Your command, e.g., npm run test, bun test, dotnet test, pytest]'; mk_q advise
   scan --quality "$Q" .
   expect_exit 2
-  expect_out "not covered — no Full Suite command in .sparkle/standards.md § Test Execution Strategy"
+  expect_out "not covered — no Full Suite command in .sparkle/profile.md § Commands"
   expect_no_out "not-the-full-suite"
 
 t "a two-line command runs as one script that stops at its first failing line"
@@ -236,15 +236,15 @@ t "the command runs in the repo root, with no input"
 
 # ---------------------------------------------------------------------------
 # The install (docs/quality-programme-design.md § 53): scripts/recorded-install.sh runs the
-# Install block of standards.md once, and flake-scan.sh --install reads its last line
+# Install block of profile.md once, and flake-scan.sh --install reads its last line
 # ---------------------------------------------------------------------------
 
 INST="$REPO_ROOT/scripts/recorded-install.sh"
 CI_SH="$REPO_ROOT/scripts/quality-ci.sh"
 
-# add_install <command> -- an Install block in R's standards.md, as the template lays it out.
+# add_install <command> -- an Install block in R's profile.md, as the template lays it out.
 add_install() {
-  printf '\n#### Install (what a fresh checkout needs before any test runs)\n```bash\n# Both generated CI workflows run this first\n%s\n```\n' "$1" >> "$R/.sparkle/standards.md"
+  printf '### Install\n```bash\n# Both generated CI workflows run this first\n%s\n```\n' "$1" >> "$R/.sparkle/profile.md"
 }
 # inst <args>... -- recorded-install.sh from inside R, as the nightly step runs it.
 inst() { OUTPUT=$(cd "$R" && bash "$INST" "$@" 2>&1); STATUS=$?; }
@@ -277,16 +277,16 @@ t "install: a result file that is missing, or whose last line is the command's o
   [ "$(runs)" = 0 ] && _ok || _no "the suite ran"
 
 t "install: none recorded goes on, and a red suite's line says nothing was installed first"
-  mk_proj; mk_q advise; export FAKE_CODES="1 1 1 1 1"; ilog 'install: none — no Install command in .sparkle/standards.md'
+  mk_proj; mk_q advise; export FAKE_CODES="1 1 1 1 1"; ilog 'install: none — no Install command in .sparkle/profile.md'
   scan --quality "$Q" --install "$IL" .
   expect_exit 0
-  expect_out "no Install command is recorded in .sparkle/standards.md § Test Execution Strategy, so nothing was installed first"
+  expect_out "no Install command is recorded in .sparkle/profile.md § Commands, so nothing was installed first"
   [ "$(runs)" = 5 ] && _ok || _no "expected 5 runs, got $(runs)"
 
 t "install: a hand run with no --install and no Install block says none is recorded; with one, that it did not run"
   mk_proj; mk_q advise; export FAKE_CODES="1 1 1 1 1"
   scan --quality "$Q" .
-  expect_out "no Install command is recorded in .sparkle/standards.md § Test Execution Strategy"
+  expect_out "no Install command is recorded in .sparkle/profile.md § Commands"
   mk_proj; mk_q advise; add_install "npm ci"; export FAKE_CODES="1 1 1 1 1"
   scan --quality "$Q" .
   expect_out "run without --install, so the recorded Install command was not run first"
@@ -296,7 +296,7 @@ t "recorded-install: no Install block, or its placeholder, reads none, exit 0, a
   mk_proj
   inst .
   expect_exit 0
-  expect_out "install: none — no Install command in .sparkle/standards.md § Test Execution Strategy"
+  expect_out "install: none — no Install command in .sparkle/profile.md § Commands"
   mk_proj; add_install '[Your command, e.g., npm ci, bun install --frozen-lockfile]'
   inst .
   expect_exit 0
@@ -304,7 +304,7 @@ t "recorded-install: no Install block, or its placeholder, reads none, exit 0, a
 
 t "recorded-install: an Installation heading is not the Install block"
   mk_proj
-  printf '\n#### Installation notes\n```bash\ntouch wrong-block\n```\n' >> "$R/.sparkle/standards.md"
+  printf '### Installation notes\n```bash\ntouch wrong-block\n```\n' >> "$R/.sparkle/profile.md"
   inst .
   expect_out "install: none — "
   [ ! -e "$R/wrong-block" ] && _ok || _no "the Installation block ran"
@@ -336,15 +336,15 @@ t "recorded-install: a hung install is stopped at the timeout and reads failed"
 t "recorded-install: a per-pr file that installs something else refuses, and nothing runs"
   mk_proj; add_install 'touch installed-old'
   printf '# Sparkle config\n\n```yaml\nmetadata_branch: main\n```\n' > "$R/.sparkle/sparkle-config.md"
-  (cd "$R" && bash "$CI_SH" --test "bash fake-suite.sh" > /dev/null 2>&1)
-  sed -i 's/^touch installed-old$/touch installed-new/' "$R/.sparkle/standards.md"
+  (cd "$R" && bash "$CI_SH" > /dev/null 2>&1)
+  sed -i 's/^touch installed-old$/touch installed-new/' "$R/.sparkle/profile.md"
   inst .
   expect_exit 1
   expect_out "install: failed — .github/workflows/sparkle-quality-per-pr.yml installs something other than the Install block"
   [ ! -e "$R/installed-new" ] && [ ! -e "$R/installed-old" ] && _ok || _no "an install ran while the two disagreed"
 
 t "recorded-install control: a per-pr file generated from the same block runs it"
-  (cd "$R" && bash "$CI_SH" --test "bash fake-suite.sh" > /dev/null 2>&1)
+  (cd "$R" && bash "$CI_SH" > /dev/null 2>&1)
   inst .
   expect_exit 0
   [ -e "$R/installed-new" ] && _ok || _no "the install did not run" "$OUTPUT"

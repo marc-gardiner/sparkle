@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Tests for the nightly eval run (ROADMAP.md Phase 111; docs/quality-programme-design.md §§ 46 and
 # 62): scripts/eval-nightly.sh runs the one eval command a project declares in
-# .sparkle/technology.md § Evals, over the FULL set of cases (build Step 7 runs only the cases
+# .sparkle/profile.md § Commands § Evals, over the FULL set of cases (build Step 7 runs only the cases
 # tagged `phase`), and prints one evidence line for output-accuracy-evals and one for grounding, in
 # the shape scripts/readings-record.sh stores.
 #
-# Each case is a fresh repo L. Its technology.md declares `bash stub.sh`, a stub that prints
+# Each case is a fresh repo L. Its profile.md declares `bash stub.sh`, a stub that prints
 # whatever cases.txt holds: never a model, never the network. quality.md sits outside the repo and
 # turns both dimensions on unless a case says not.
 
@@ -28,7 +28,7 @@ Q_ON='  - id: output-accuracy-evals
     mode: enforce'
 
 # mk_l [<case lines>] -- a fresh L whose stub prints <case lines>. Sets L.
-#   CMD=<line>   the command technology.md declares (default `bash stub.sh`; a [placeholder] for none)
+#   CMD=<line>   the command profile.md declares (default `bash stub.sh`; a [placeholder] for none)
 mk_l() {
   L=$(mktemp -d "$TEST_TMP/l.XXXXXX")
   git -C "$L" init -q
@@ -36,9 +36,9 @@ mk_l() {
   printf 'cat cases.txt\n' > "$L/stub.sh"
   printf '%s' "${1-}" > "$L/cases.txt"
   {
-    printf '# Technology\n\n## Development Commands\n\n### Building\n```bash\nmake\n```\n\n'
-    printf '### Evals\n```bash\n# One command; prints one pass|fail <case-id> [<tag>...] line per case\n%s\n```\n\n## Notes\n' "${CMD-bash stub.sh}"
-  } > "$L/.sparkle/technology.md"
+    printf '# Project profile\n\n## Commands\n### Build\n```bash\nmake\n```\n'
+    printf '### Evals\n```bash\n# One command; prints one pass|fail <case-id> [<tag>...] line per case\n%s\n```\n\n## Known Failures\n' "${CMD-bash stub.sh}"
+  } > "$L/.sparkle/profile.md"
 }
 
 # Run from the test's temp folder, never from L: the script must find L's files itself.
@@ -156,16 +156,16 @@ t "no command declared (a placeholder) is not covered, on both lines"
   mk_q "$Q_ON"; CMD='[the command that runs the evals]' mk_l "$(lines "pass a")"
   run_en
   expect_exit 2
-  expect_out "no eval command in .sparkle/technology.md"
+  expect_out "no eval command in .sparkle/profile.md"
   expect_out "output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — no eval command"
   expect_out "grounding | enforce | scripts/lib/eval-grounding.sh | - | 0.9 | not covered — no eval command"
 
-t "no technology.md is not covered"
+t "no profile.md is not covered"
   mk_q "$Q_ON"; mk_l "$(lines "pass a")"
-  rm -f "$L/.sparkle/technology.md"
+  rm -f "$L/.sparkle/profile.md"
   run_en
   expect_exit 2
-  expect_out "no .sparkle/technology.md"
+  expect_out "no .sparkle/profile.md"
 
 t "two command lines are not covered"
   mk_q "$Q_ON"; CMD=$'bash stub.sh\nbash stub.sh' mk_l "$(lines "pass a")"

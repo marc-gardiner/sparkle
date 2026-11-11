@@ -174,20 +174,17 @@ sparkle/
 │   ├── c4-entities-template.md
 │   ├── c4-glossary-template.md
 │   ├── c4-index-template.md
-│   ├── architecture-template.md
 │   ├── c4-manifest-template.md
 │   ├── e2e-spec-template.md
 │   ├── journey-template.md
-│   ├── product-template.md
+│   ├── profile-template.md           # .sparkle/profile.md: the one project profile, its format (Phase 69)
 │   ├── quality-template.md           # .sparkle/quality.md: the project's quality topology (Phase 87)
 │   ├── spectral-template.yaml        # .spectral.yaml: spectral:oas plus the API design rules; /sparkle:ignite writes it, the project owns it (Phase 91)
 │   ├── sparkle-config-template.md
-│   ├── standards-template.md
 │   ├── options-analysis-template.md
 │   ├── deep-research-pasteback-template.md
 │   ├── deep-research-probe-prompt-template.md
 │   ├── task-template.md
-│   ├── technology-template.md
 │   ├── e2e-config-template.md
 │   ├── e2e-report-template.md
 │   ├── ux-patterns-template.md
@@ -199,7 +196,7 @@ sparkle/
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md; quality-evidence.sh runs it for naming-glossary's reading
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
-│   ├── placeholder-scan.sh      # how much of a Sparkle file is still its template (advisory)
+│   ├── profile-check.sh         # the one check of .sparkle/profile.md: P1…P9, `--print <id>` for the sections a dispatch carries, `--provenance` for copies and template text (Phase 69)
 │   ├── line-cite-check.sh       # every `path:N` line citation in lasting docs (READMEs, docs/, the lasting .sparkle/ files, or the paths named): name the function, heading or section instead; advisory, doctor C19 (Phase 82)
 │   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 7, 8a, 8b
 │   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect
@@ -237,16 +234,16 @@ sparkle/
 │   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: a nightly, weekly or release dimension is enforced only when a generated scheduled workflow runs it and records its reading; release has none, so never); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
 │   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default plus the debt added since the reading 30 days before --as-of (tech-debt-freshness's two halves, one line); prints evidence lines and a counts line, stores nothing
 │   ├── mutation-sweep.sh        # test-effectiveness's weekly second checker (run by the generated weekly workflow when .sparkle/mutation.md exists): one suspect module, the most fix: commits in 28 days, mutation-tested by StrykerJS, Stryker.NET or mutmut; prints survivors, a score per file and an always-advise evidence line; --report writes the CI artifact
-│   ├── flake-scan.sh            # flake-detection (nightly, run by the generated nightly workflow): the Full Suite command from standards.md run 5 times; the reading is how many runs' exit codes disagreed with the rest; a hung run or a command that cannot run is not covered; prints an evidence line, stores nothing
-│   ├── recorded-install.sh      # the scheduled workflow's install: runs the Install block of standards.md once (timeout 1800s) before flake-scan.sh, refusing while the per-pr file installs something else; its last line is install: ok / none / failed, which flake-scan.sh --install reads (§ 53)
-│   ├── latency-apdex.sh         # latency's reading: runs the command technology.md § Latency declares (300s timeout) and scores its response times by Apdex 1.1; latency's cadence is `verify`, so `--verify` runs it once for the whole task at /sparkle:verify (build runs no latency check) and quality-evidence.sh reads its record with `--verify --read`
+│   ├── flake-scan.sh            # flake-detection (nightly, run by the generated nightly workflow): the Full Suite command from profile.md run 5 times; the reading is how many runs' exit codes disagreed with the rest; a hung run or a command that cannot run is not covered; prints an evidence line, stores nothing
+│   ├── recorded-install.sh      # the scheduled workflow's install: runs the Install block of profile.md once (timeout 1800s) before flake-scan.sh, refusing while the per-pr file installs something else; its last line is install: ok / none / failed, which flake-scan.sh --install reads (§ 53)
+│   ├── latency-apdex.sh         # latency's reading: runs the command profile.md § Latency declares (300s timeout) and scores its response times by Apdex 1.1; latency's cadence is `verify`, so `--verify` runs it once for the whole task at /sparkle:verify (build runs no latency check) and quality-evidence.sh reads its record with `--verify --read`
 │   ├── web-vitals.sh            # latency's UI half: Core Web Vitals (LCP, INP, CLS) at p75 against web.dev's good thresholds, from the sealed lines the E2E walker kept from context/verify/web-vitals.js; a bad seal, an unsupported metric or no sample is not covered; quality-evidence.sh --verify fills the task's pending latency lines from it at the verify capture
-│   ├── eval-run.sh              # output-accuracy-evals' reading: runs the eval command technology.md § Evals declares (600s timeout) on an LLM phase and reads its `pass|fail <case-id> [tags] [key=value]` lines, the pass ratio; the verifier runs it at Step 7 with `--tag phase` (only the cases tagged `phase`; the full set when none is), quality-evidence.sh reads its record with --read <dimension>
+│   ├── eval-run.sh              # output-accuracy-evals' reading: runs the eval command profile.md § Evals declares (600s timeout) on an LLM phase and reads its `pass|fail <case-id> [tags] [key=value]` lines, the pass ratio; the verifier runs it at Step 7 with `--tag phase` (only the cases tagged `phase`; the full set when none is), quality-evidence.sh reads its record with --read <dimension>
 │   ├── eval-nightly.sh          # the nightly full eval run for output-accuracy-evals and grounding (every case, not just `phase`-tagged ones): the generated nightly workflow runs it when either is enforced or advised, then readings-record.sh stores its lines; it needs no task file and keeps a copy of eval-run.sh's case parser, so the two change together
 │   ├── doc-accuracy.sh          # documentation-accuracy's reading: paths, links, anchors and package scripts a project's README, CONTRIBUTING and docs/ name that the change leaves unresolved; quality-evidence.sh runs it; URLs are not fetched
 │   ├── api-spec-lint.sh         # interoperability's reading: Spectral's error count over the project's OpenAPI documents, against its own .spectral.yaml, on an API phase; the verifier runs it at Step 7, quality-evidence.sh again at Step 10 (Phase 91)
 │   ├── api-breaking.sh          # api-compatibility's reading: oasdiff's breaking changes (ERR) between HEAD's OpenAPI documents and the phase's; run like api-spec-lint.sh
-│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (Step 7's commands, after the Install block standards.md records; CI dimensions it cannot run listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag), and sparkle-quality-nightly.yml / -weekly.yml for each scheduled dimension a script can run (that script, then readings-record.sh, then scheduled-issues.sh); --check is QC1…QC12, run by doctor C18
+│   ├── quality-ci.sh            # writes .github/workflows/sparkle-quality-per-pr.yml from the topology (profile.md's Full Suite, Build, Lint and Type Check, after the Install block it records; CI dimensions it cannot run listed not covered; the sparkle-verdict job, Sparkle pinned at its release tag), and sparkle-quality-nightly.yml / -weekly.yml for each scheduled dimension a script can run (that script, then readings-record.sh, then scheduled-issues.sh); --check is QC1…QC12, run by doctor C18
 │   ├── quality-ci-verdict.sh    # the generated CI's verdict step, run from the pinned Sparkle checkout: the PR's task file, then quality-profile.sh --verdict --as-of <the run's UTC date>
 │   ├── readings-record.sh       # a scheduled run's record step: appends each dimension's evidence line, with the date, run id and commit, to readings/<id>.tsv on the orphan sparkle-readings branch and pushes, retrying a refused push (Wave 3b item 1b)
 │   ├── scheduled-issues.sh      # a scheduled run's issue step: one GitHub issue per enforced dimension that failed or was not read, found again by its exact title, commented on while it fails, closed on the next pass; gh, no labels (Wave 3b item 1d)
@@ -271,7 +268,7 @@ sparkle/
 │   ├── lib/readings.sh          # the sparkle-readings line format (and its optional counts field), a date's day number, and the registry's stale_after block; readings-record.sh, quality-profile.sh and quality-registry-check.sh (Q10) share it
 │   ├── lib/deps-dev.sh          # tech-debt-freshness's checker: deps.dev v3 GetPackage's default version, and the major-version comparison; dependency-audit.sh sources it
 │   ├── lib/debt-trend.sh        # tech-debt-freshness's second checker: structure-scan.sh's TODO markers plus files over the line limit, against the sparkle-readings reading from 30 or more days before --as-of (fetched from origin); dependency-audit.sh sources it
-│   ├── lib/test-commands.sh     # the one reader of standards.md § Test Execution Strategy's blocks (Full Suite, Install), and of the per-pr file's install step; flake-scan.sh, recorded-install.sh and quality-ci.sh share it
+│   ├── lib/profile.sh           # the one reader of profile.md § Commands (profile_command), the doc list the probe and the provenance scan share (profile_docs), and the per-pr file's install step; flake-scan.sh, recorded-install.sh, quality-ci.sh, eval-run.sh, eval-nightly.sh and latency-apdex.sh share it
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
 │   ├── lib/rules-block.sh       # the rules block format and record, on lens-block.sh's hash; agent-rules-select.sh and dispatch-record.sh share it
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it

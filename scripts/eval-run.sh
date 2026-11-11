@@ -2,10 +2,10 @@
 # The eval runner: output-accuracy-evals' and grounding's readings, from one eval command the
 # project declares (ROADMAP.md Phase 87 Wave 4, the AI-specific family; decided in
 # docs/quality-programme-design.md § 62, built in § 64). The same shape as latency's reading,
-# scripts/latency-apdex.sh (§ 35): a command declared in technology.md, run by the verifier at
+# scripts/latency-apdex.sh (§ 35): a command declared in profile.md, run by the verifier at
 # build Step 7, its record read back at Step 10.
 #
-# The project declares one command in .sparkle/technology.md § Development Commands § Evals. It
+# The project declares one command in .sparkle/profile.md § Commands § Evals. It
 # runs the project's own eval suite (any framework, or its own test runner: Sparkle names none
 # and installs nothing) against whatever model the project chooses, and prints one line per case
 # on stdout (its logs go to stderr):
@@ -79,6 +79,8 @@ EVAL_TIMEOUT=600
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/eval-grounding.sh
 . "$SCRIPT_DIR/lib/eval-grounding.sh"
+# shellcheck source=lib/profile.sh
+. "$SCRIPT_DIR/lib/profile.sh"
 
 die() { printf 'eval-run: %s\n' "$1" >&2; exit 2; }
 answer() { printf 'evals: %s\n' "$2"; exit "$1"; }
@@ -252,19 +254,15 @@ keep() {
 }
 fail_kept() { keep "not covered — $1"; uncovered "$1"; }
 
-TECH="$ROOT/.sparkle/technology.md"
-[ -f "$TECH" ] || fail_kept "no .sparkle/technology.md, so no eval command is declared (§ Development Commands § Evals)"
-# The first fenced block under `### Evals`: its lines that are not blank, a # comment, or a
-# [placeholder]. Exactly one is the command. Fences are tracked everywhere, so a `# comment` in
-# another section's block is never taken for a heading (as scripts/latency-apdex.sh reads § Latency).
-cmds=$(awk '
-  { sub(/\r$/, "") }
-  /^```/ { fence = !fence; if (ine && !fence) done = 1; next }
-  fence { if (ine && !done && $0 !~ /^[[:space:]]*(#|\[|$)/) print; next }
-  /^(#|##|###) / { ine = ($0 ~ /^### +Evals[[:space:]]*$/) }' "$TECH")
+PROFILE="$ROOT/.sparkle/profile.md"
+[ -f "$PROFILE" ] || fail_kept "no .sparkle/profile.md, so no eval command is declared (§ Commands § Evals)"
+# The first fenced block under `### Evals` in `## Commands`: its lines that are not blank, a #
+# comment, or a [placeholder]. Exactly one is the command (read by lib/profile.sh's
+# profile_command, as scripts/latency-apdex.sh reads § Latency).
+cmds=$(profile_command "$PROFILE" Evals)
 ncmd=$(printf '%s' "$cmds" | grep -c .)
-[ "$ncmd" -gt 0 ] || fail_kept "no eval command in .sparkle/technology.md § Development Commands § Evals (absent, or still its placeholder)"
-[ "$ncmd" -eq 1 ] || fail_kept ".sparkle/technology.md § Evals declares $ncmd command lines: declare one command that prints one \`pass|fail <case-id> [<tag>...]\` line per case"
+[ "$ncmd" -gt 0 ] || fail_kept "no eval command in .sparkle/profile.md § Commands § Evals (absent, None, or still its placeholder)"
+[ "$ncmd" -eq 1 ] || fail_kept ".sparkle/profile.md § Evals declares $ncmd command lines: declare one command that prints one \`pass|fail <case-id> [<tag>...]\` line per case"
 
 out=$(tmp) err=$(tmp)
 flag=$(mktemp -u "${TMPDIR:-/tmp}/evals-timedout.XXXXXX")

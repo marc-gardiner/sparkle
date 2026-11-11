@@ -363,7 +363,7 @@ t "kept: nothing kept is not covered"
   mk_crepo; change_a
   run_dc --kept
   expect_exit 1
-  expect_last "coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/technology.md § Coverage)"
+  expect_last "coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
 
 t "kept: a run kept before the last commit is not this phase's"
   mk_crepo; change_a
@@ -372,7 +372,7 @@ t "kept: a run kept before the last commit is not this phase's"
   gc "$R" add -A && gc "$R" commit -qm phase
   run_dc --kept
   expect_exit 1
-  expect_last "coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/technology.md § Coverage)"
+  expect_last "coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
 
 # ---------------------------------------------------------------------------
 # The evidence line (scripts/quality-evidence.sh)
@@ -440,7 +440,7 @@ t "evidence: no coverage run kept is not covered, never a pass"
   mk_crepo; change_a; mk_qtask; mk_q enforce
   run_qe --quality "$Q" "$T" -
   expect_exit 0
-  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/technology.md § Coverage)"
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
 
 t "evidence: a skipped reading is skipped"
   mk_crepo; mk_qtask; mk_q enforce

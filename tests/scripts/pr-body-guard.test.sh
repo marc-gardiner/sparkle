@@ -850,7 +850,7 @@ t "B5 control: the same branch against its own base reads the diff and fails on 
   expect_exit 1
   expect_out "FAIL  B5"
 
-# --- B6: an added agent-written reference document is named in Verification ----
+# --- B6: an added profile.md is named in Verification ----
 
 # b6_run <repo> <body-text> -- runs the guard (against branch 'base') with the given body.
 b6_run() {
@@ -880,33 +880,32 @@ Set up Sparkle.
 
 ## Verification
 
-- ✅ product.md — built from README and package.json; check the persona list
-- ✅ standards.md — built from the lint config; check the test command"
+- ✅ profile.md — built from README and the lint config; check the persona list and the test command"
 
-t "B6: an added reference document the Verification section does not name fails"
-  R=$(b6_repo product.md standards.md)
+t "B6: an added profile the Verification section does not name fails"
+  R=$(b6_repo profile.md)
   b6_run "$R" "$(good_body)"
   expect_exit 1
   expect_out "FAIL  B6"
-  expect_out "product.md standards.md"
+  expect_out "profile.md"
 
-t "B6 control: the same branch passes once Verification names both"
-  R=$(b6_repo product.md standards.md)
+t "B6 control: the same branch passes once Verification names it"
+  R=$(b6_repo profile.md)
   b6_run "$R" "$B6_ALL"
   expect_exit 0
   expect_out "ok    B6"
 
-t "B6: naming only one of two added documents still fails, naming the other"
-  R=$(b6_repo product.md architecture.md)
-  b6_run "$R" "$B6_ALL"
-  expect_exit 1
-  expect_out "architecture.md"
+t "B6: the four files the profile replaced are not reference documents any more"
+  R=$(b6_repo product.md standards.md architecture.md technology.md)
+  b6_run "$R" "$(good_body)"
+  expect_exit 0
+  expect_no_out "B6"
 
 t "B6: a name that appears only in Intent does not count"
-  R=$(b6_repo technology.md)
+  R=$(b6_repo profile.md)
   b6_run "$R" "## Intent
 
-Adds technology.md.
+Adds profile.md.
 
 ## Story
 
@@ -927,9 +926,9 @@ t "B6 control: a branch that adds no reference document prints no B6 line"
 
 t "B6 control: editing a reference document the base already has needs no naming"
   R=$(lr_repo)
-  mkdir -p "$R/.sparkle"; printf 'one\n' > "$R/.sparkle/product.md"; lr_commit "$R"
+  mkdir -p "$R/.sparkle"; printf 'one\n' > "$R/.sparkle/profile.md"; lr_commit "$R"
   git -C "$R" branch -f base HEAD
-  printf 'two\n' > "$R/.sparkle/product.md"; lr_commit "$R"
+  printf 'two\n' > "$R/.sparkle/profile.md"; lr_commit "$R"
   b6_run "$R" "$(good_body)"
   expect_exit 0
   expect_no_out "B6"

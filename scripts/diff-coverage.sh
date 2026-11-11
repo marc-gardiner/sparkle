@@ -75,7 +75,7 @@ if [ "$KEPT" = 1 ]; then
   first=""
   [ -f "$KEEP" ] && first=$(head -n 1 "$KEEP" | tr -d '\r')
   if [ "$first" != "head: $HEAD_ID" ]; then
-    printf 'coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/technology.md § Coverage)\n'
+    printf 'coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)\n'
     exit 1
   fi
   body=$(sed -n '2,$p' "$KEEP" | tr -d '\r')

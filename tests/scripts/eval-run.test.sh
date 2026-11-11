@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Tests for the eval runner (ROADMAP.md Phase 87 Wave 4, the AI-specific family;
 # docs/quality-programme-design.md §§ 62 and 64): scripts/eval-run.sh runs the one eval command
-# a project declares in .sparkle/technology.md § Evals and reads its `pass|fail <case-id> [tags]`
+# a project declares in .sparkle/profile.md § Commands § Evals and reads its `pass|fail <case-id> [tags]`
 # lines; scripts/lib/eval-grounding.sh counts the cases tagged grounding; and
 # scripts/quality-evidence.sh turns the run's record into output-accuracy-evals' and grounding's
 # evidence lines.
 #
-# Each case is a fresh repo L with a committed baseline. Its technology.md declares
+# Each case is a fresh repo L with a committed baseline. Its profile.md declares
 # `bash stub.sh`, a stub that prints whatever cases.txt holds: never a model, never the network.
 # The task is a task that drops spec that flags `LLM Integration: Yes`, so the phase is LLM work unless a
 # case says not. quality.md sits outside the repo and turns both dimensions on unless a case says
@@ -33,7 +33,7 @@ Q_ON='  - id: output-accuracy-evals
     mode: enforce'
 
 # mk_l [<case lines>] -- a fresh L whose stub prints <case lines>. Sets L, TK.
-#   CMD=<line>    the command technology.md declares (default `bash stub.sh`; a [placeholder] for none)
+#   CMD=<line>    the command profile.md declares (default `bash stub.sh`; a [placeholder] for none)
 #   LLM=no        the task file does not flag an LLM integration
 mk_l() {
   L=$(mktemp -d "$TEST_TMP/l.XXXXXX")
@@ -43,9 +43,9 @@ mk_l() {
   printf 'cat cases.txt\n' > "$L/stub.sh"
   printf '%s' "${1-}" > "$L/cases.txt"
   {
-    printf '# Technology\n\n## Development Commands\n\n### Building\n```bash\n# Build all components\nmake\n```\n\n'
-    printf '### Evals\n```bash\n# One command; prints one pass|fail <case-id> [<tag>...] line per case\n%s\n```\n\n## Notes\n' "${CMD-bash stub.sh}"
-  } > "$L/.sparkle/technology.md"
+    printf '# Project profile\n\n## Commands\n### Build\n```bash\n# Build all components\nmake\n```\n'
+    printf '### Evals\n```bash\n# One command; prints one pass|fail <case-id> [<tag>...] line per case\n%s\n```\n\n## Known Failures\n' "${CMD-bash stub.sh}"
+  } > "$L/.sparkle/profile.md"
   gc "$L" add -A && gc "$L" commit -qm base
   TK="$L/.sparkle/tasks/ev.md"
   printf -- '---\nslug: ev\n---\n# Task: ev\n\n' > "$TK"
@@ -233,7 +233,7 @@ t "no command declared (the placeholder) is not covered"
   mk_q "$Q_ON"
   run_er
   expect_exit 1
-  expect_out "evals: not covered — no eval command in .sparkle/technology.md § Development Commands § Evals"
+  expect_out "evals: not covered — no eval command in .sparkle/profile.md § Commands § Evals"
 
 t "two command lines are refused: the command is one line"
   CMD=$'bash stub.sh\nbash stub.sh' mk_l "pass a"
@@ -455,7 +455,7 @@ t "propose: an LLM surface lists both as needing the eval command first; with it
   expect_exit 0
   expect_no_out "  - id: output-accuracy-evals"
   expect_no_out "  - id: grounding"
-  n=$(printf '%s\n' "$OUTPUT" | grep -c 'needs the eval command in technology.md § Development Commands § Evals')
+  n=$(printf '%s\n' "$OUTPUT" | grep -c 'needs the eval command in profile.md § Commands § Evals')
   [ "$n" = 2 ] && _ok || _no "the eval-command note appears $n time(s), not 2" "$OUTPUT"
   run_cmd bash "$TOPO" --propose llm --have output-accuracy-evals,grounding
   expect_out "  - id: output-accuracy-evals"

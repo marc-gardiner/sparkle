@@ -402,3 +402,61 @@ t "surface: api is not reported from a gitignored OpenAPI document"
   probe_run "$repo"
   expect_out "surface: api api.yaml"
   expect_no_out "surface: api scratch/api.yaml"
+
+# ---------------------------------------------------------------------------
+# === DOCS ===: the project's own docs, for ignite's digests (ROADMAP.md Phase 69). The list is
+# scripts/lib/profile.sh's profile_docs (tests/scripts/profile-lib.test.sh covers the globs); these
+# cases cover the section: its line format, that it is read from git and not from the disk, and
+# that it sits last.
+# ---------------------------------------------------------------------------
+
+# docs_in <repo> -- runs the probe there; sets OUTPUT to the DOCS section only.
+docs_in() {
+  OUTPUT=$(cd "$1" && bash "$PROBE" 2>&1 | tr -d '\r' | awk '/^=== DOCS ===$/ { on = 1; next } /^=== / { on = 0 } on')
+}
+
+t "docs: a repo with no doc prints doc: (none)"
+  repo=$(mk_repo)
+  docs_in "$repo"
+  expect_out "doc: (none)"
+
+t "docs: one line each: path, line count, blob id at HEAD, first H1"
+  repo=$(mk_repo)
+  printf '# Story Complete\n\nline two\nline three\n' > "$repo/README.md"
+  mkdir -p "$repo/docs"; printf 'no heading here\n' > "$repo/docs/notes.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm docs
+  b1=$(git -C "$repo" rev-parse HEAD:README.md | cut -c1-12)
+  b2=$(git -C "$repo" rev-parse HEAD:docs/notes.md | cut -c1-12)
+  docs_in "$repo"
+  expect_out "doc: README.md | 4 | blob $b1 | Story Complete"
+  expect_out "doc: docs/notes.md | 1 | blob $b2 | -"
+  expect_no_out "doc: (none)"
+
+t "docs: a CI workflow is listed with no H1"
+  repo=$(mk_repo)
+  mkdir -p "$repo/.github/workflows"; printf '# a comment\nname: ci\n' > "$repo/.github/workflows/ci.yml"
+  git -C "$repo" add -A; git -C "$repo" commit -qm ci
+  docs_in "$repo"
+  expect_out "doc: .github/workflows/ci.yml | 2 | blob "
+  expect_out "| -"
+
+t "docs: a gitignored or untracked doc is never listed"
+  repo=$(mk_repo)
+  printf '# Real\n' > "$repo/README.md"; printf '.untracked/\n' > "$repo/.gitignore"
+  git -C "$repo" add -A; git -C "$repo" commit -qm base
+  mkdir -p "$repo/.untracked" "$repo/docs"
+  printf '# Ignored\n' > "$repo/.untracked/README.md"
+  printf '# Generated\n' > "$repo/.untracked/report.md"
+  printf '# Untracked\n' > "$repo/docs/new.md"
+  docs_in "$repo"
+  expect_out "doc: README.md"
+  expect_no_out ".untracked"
+  expect_no_out "docs/new.md"
+
+t "docs: the section is the last one, after QUALITY, and END follows it"
+  repo=$(mk_repo)
+  FULL=$(cd "$repo" && bash "$PROBE" 2>&1 | tr -d '\r')
+  case "$FULL" in
+    *"=== QUALITY ==="*"=== DOCS ==="*"=== END ==="*) _ok ;;
+    *) _no "expected QUALITY, then DOCS, then END" "$FULL" ;;
+  esac
