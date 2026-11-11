@@ -64,7 +64,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
      `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` is also fine; it is simply found.
 
 3.1. **`ux-patterns.md` cross-file duplication soft-warning** (non-blocking)
-   - When `ux-patterns.md` is present, scan it for content that appears duplicated from `technology.md` or `standards.md`. Heuristic: identical depth-2 headings, OR bulleted lists whose first 3+ items match items in the other file.
+   - When `ux-patterns.md` is present, scan it for content that appears duplicated from the project's own token and style files (`tailwind.config.*`, `tokens.json`) or from `.sparkle/profile.md`. Heuristic: identical depth-2 headings, OR bulleted lists whose first 3+ items match items in the other file.
    - If duplication detected:
      - Do NOT STOP — soft-warning subcheck.
      - Inject a finding into the synthesizer queue with `severity: Major, confidence: medium, class: ux-consistency, title: "ux-patterns.md duplicates content from <other-file> — replace with reference per cross-file consistency guardrail"`.

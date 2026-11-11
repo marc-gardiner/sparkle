@@ -39,26 +39,26 @@ Your output is a draft `ux-patterns.md` that the user reviews and edits by hand.
 
 This is non-negotiable. Read it before walking.
 
-**Rule**: `ux-patterns.md` MUST NOT duplicate content already documented in other Sparkle files. When a topic is covered elsewhere, your draft must **reference** the canonical source rather than restate it.
+**Rule**: `ux-patterns.md` MUST NOT duplicate content already documented in the project's own files or in `.sparkle/profile.md`. When a topic is covered elsewhere, your draft must **reference** the canonical source rather than restate it.
 
 **Canonical-source map** — when you observe a pattern that fits one of these topics, emit a *reference line*, not a copy:
 
 | Topic                                                   | Canonical source                  | Your output                                     |
 |---------------------------------------------------------|-----------------------------------|-------------------------------------------------|
-| Tech stack, component library version                   | `technology.md`                 | `Component library: see technology.md → UI Framework` |
-| E2E framework                                           | `standards.md`                  | `E2E framework: see standards.md → Testing Patterns` |
-| Design tokens (color, spacing, typography, breakpoints) | `technology.md` OR `tailwind.config.*` / `tokens.json` | `Spacing: see technology.md → Design Tokens` |
-| Architecture patterns, error conventions                | `architecture.md`               | `Error handling: see architecture.md → Error Conventions` |
-| Testing patterns, what's deliberately untested          | `standards.md`               | (skip — UX-conformance does not testify here)   |
-| Persona definitions, user roles                         | `product.md`                 | `Persona context: see product.md → Key Personas` |
+| Tech stack, component library version                   | `.sparkle/profile.md` § Stack   | `Component library: see .sparkle/profile.md → Stack` |
+| E2E framework                                           | `.sparkle/profile.md` § Testing | `E2E framework: see .sparkle/profile.md → Testing` |
+| Design tokens (color, spacing, typography, breakpoints) | the project's own token file: `tailwind.config.*`, `tokens.json` or its CSS-variables file | `Spacing: see tailwind.config.ts → theme.spacing` |
+| Architecture patterns, error conventions                | `.sparkle/profile.md` § Architecture (it points at the project's architecture doc) | `Error handling: see .sparkle/profile.md → Architecture` |
+| Testing patterns, what's deliberately untested          | `.sparkle/profile.md` § Testing | (skip — UX-conformance does not testify here)   |
+| Persona definitions, user roles                         | `.sparkle/profile.md` § Personas | `Persona context: see .sparkle/profile.md → Personas` |
 
 **Authoritative for ux-patterns.md** (you may state directly):
 - Component-usage rules (AlertDialog for destructive, Drawer vs Modal, Tabs vs Sections, when to use Toasts)
 - Behavioral UI rules (form validation timing, empty-state requirements, loading-state choices, mobile breakpoint adaptations)
 
-**Allowed layering example**: "Form field heights: 40px (≡ `--space-10` from technology.md → Design Tokens). Not 36px or 44px." — references the canonical source AND adds a UX-specific behavioral rule. **Forbidden**: copy-pasting the spacing scale into ux-patterns.md.
+**Allowed layering example**: "Form field heights: 40px (≡ `--space-10` from tailwind.config.ts → theme.spacing). Not 36px or 44px." — references the canonical source AND adds a UX-specific behavioral rule. **Forbidden**: copy-pasting the spacing scale into ux-patterns.md.
 
-If you observe a token-shaped fact (color, spacing, breakpoint) and you can't tell whether the canonical source already documents it, emit a **reference placeholder**: `Spacing: see technology.md → Design Tokens (verify this section exists)`. The user resolves on hand-review.
+If you observe a token-shaped fact (color, spacing, breakpoint) and you can't tell whether the canonical source already documents it, emit a **reference placeholder**: `Spacing: see tailwind.config.ts → theme.spacing (verify this key exists)`. The user resolves on hand-review.
 
 ## Input Context
 
@@ -67,7 +67,7 @@ The orchestrator provides:
 1. **Base URL** — of the deployed app, the one the walk just used
 2. **Persona role + resolved test account** — from `e2e-config.md` persona map
 3. **`e2e-config.md` snapshot** — base URL, viewport (desktop default), auth strategy
-4. **`technology.md`, `standards.md`, `product.md` content** — for guardrail enforcement (you cite these by reference, not copy)
+4. **The profile's Stack, Testing, Architecture and Personas sections, and the path of the project's token file** (`tailwind.config.*`, `tokens.json`) — for guardrail enforcement (you cite these by reference, not copy)
 5. **Output path** — a scratch file under `.sparkle/.local/` (verify copies it onto the admin PR; write nowhere else)
 6. **Template path** — `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
 
@@ -155,7 +155,7 @@ If you didn't observe a pattern in the live walk, do not write it as observed. U
 
 ### Don't Copy Tokens
 
-You will be tempted to write things like "Color: primary #4F46E5, destructive #DC2626" — DON'T. Tokens go through the canonical-source map: `Color: see technology.md → Design Tokens` (or the project's `tailwind.config.*` / `tokens.json`). If you see RGB values in the live DOM, that's an implementation detail, not a UX pattern.
+You will be tempted to write things like "Color: primary #4F46E5, destructive #DC2626" — DON'T. Tokens go through the canonical-source map: `Color: see tailwind.config.ts → theme.colors` (or the project's `tokens.json`). If you see RGB values in the live DOM, that's an implementation detail, not a UX pattern.
 
 ### Don't Block on Auth Failures
 
@@ -168,7 +168,7 @@ You write to:
 - `.claude-logs/ux-ingest-<run-id>-walker.log` (your structured log)
 
 You do NOT touch:
-- `technology.md`, `standards.md`, `product.md` (read-only — these ARE the canonical sources)
+- `.sparkle/profile.md` and the project's token files (read-only — these ARE the canonical sources)
 - `.sparkle/e2e/` (E2E walker's domain)
 - Any project source files
 

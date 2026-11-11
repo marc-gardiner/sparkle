@@ -41,13 +41,13 @@ UX Pattern Conformance section.
 **Reads:**
 - `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` — base scaffold
 - `.sparkle/e2e-config.md` — base URL and the persona to walk as (looked up as `e2e-gate.md` says)
-- `.sparkle/technology.md`, `standards.md`, `product.md` — for the cross-file consistency guardrail (the agent emits *reference* lines, not copies)
+- `.sparkle/profile.md` and the project's own token file (`tailwind.config.*`, `tokens.json`) — for the cross-file consistency guardrail (the agent emits *reference* lines, not copies)
 
 **Creates:**
 - `.sparkle/ux-patterns.md`, committed on the rolling `chore/sparkle-admin` PR (§ Commit the Draft)
 
 **Does not touch:**
-- `technology.md`, `standards.md`, `product.md` — these ARE the canonical sources for content this file references
+- `.sparkle/profile.md` and the project's token files — these ARE the canonical sources for content this file references
 - `.sparkle/e2e/` — the walk's own reports
 
 ## Workflow
@@ -70,7 +70,7 @@ Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subage
   1. The base URL the walk used
   2. Resolved persona role + test account email + auth reference
   3. `e2e-config.md` content (auth strategy, login selectors, default timeout)
-  4. **Full content of** `technology.md`, `standards.md`, `product.md` — for guardrail enforcement (the agent reads these and emits reference lines instead of copying)
+  4. **The profile's Stack, Testing, Architecture and Personas sections** (`profile-check.sh --print stack,testing,architecture,personas --ref <metadata_branch>`) **and the path of the project's token file** — for guardrail enforcement (the agent reads these and emits reference lines instead of copying)
   5. Output path: `.sparkle/.local/ux-patterns-draft.md` (the gitignored scratch folder: the draft must not dirty the task's tree)
   6. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
 
@@ -105,7 +105,7 @@ Next:
   - Open .sparkle/ux-patterns.md on that PR and review every section
   - Convert any remaining TODO placeholders to real rules
   - Check that cross-file references resolve to actual sections in
-    technology.md / standards.md / product.md
+    the profile / the project's token file
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
 unbuilt — see ROADMAP.md Phase 55.

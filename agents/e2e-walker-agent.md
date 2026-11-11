@@ -160,7 +160,7 @@ Cross-reference observed UI affordances against `ux-patterns.md`:
 - Empty-state presence
 - Loading-state choice (skeleton vs spinner vs raw content)
 
-When `ux-patterns.md` references another file (e.g., `see technology.md → Design Tokens`), follow the reference and apply the resolved content as the rule. If a referenced section is missing, emit a `severity: Major, confidence: high, class: ux-consistency` finding (`title: "ux-patterns.md references missing section: <ref>"`).
+When `ux-patterns.md` references another file (e.g., `see tailwind.config.ts → theme.spacing`), follow the reference and apply the resolved content as the rule. If a referenced section is missing, emit a `severity: Major, confidence: high, class: ux-consistency` finding (`title: "ux-patterns.md references missing section: <ref>"`).
 
 UX deviations get `class: "ux-consistency"` and severity per §8.1 of the spec. A deviation observed only at a non-desktop viewport gets `class: "responsive"` instead — same severity rubric, distinct class.
 

@@ -64,9 +64,7 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
 The three setup files (`e2e-config.md`, the `## E2E` section, `ux-patterns.md`) are read from the
 first place that has them: the working tree, the `chore/sparkle-admin` tip, then `<metadata_branch>`
 (`context/phase-gates/e2e-gate.md`), because setup commits them on the admin PR, not on the task's branch.
-- `.sparkle/product.md` — personas, NFRs
-- `.sparkle/architecture.md` — architectural context (cross-check only)
-- `.sparkle/standards.md` — detected E2E framework for spec writer
+- `.sparkle/profile.md` — its Personas section, and its Testing section for the E2E framework the spec writer uses (printed by `profile-check.sh --print`, Step 1)
 - `.sparkle/e2e/artifacts/<prior-run-id>/walker-<section>.json` — prior-run selector cache
 - `.auth/<persona>.json` — pre-captured auth tokens (token mode)
 
@@ -176,9 +174,7 @@ Read into orchestrator context:
 - The resolved journey doc — parse sections (happy / mobile / negatives / errors) and per-section: steps, Verify checklist, Cleanup, Actor (persona role per step)
 - `e2e-config.md` — base URL for the resolved environment (default from `sparkle-config.md` `default_environment`, fallback to first env marked `Default: yes`)
 - `ux-patterns.md` (skip if `--skip-ux-check` or `ux_first_walk`)
-- `product.md` Key Personas section
-- `architecture.md` (light pass for cross-references)
-- `standards.md` — extract E2E framework for spec writer use
+- The profile's Personas and Testing sections, from the metadata branch: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print personas,testing --ref <metadata_branch>`. A section the project has no answer for prints nothing, and a `STALE` line first means a project doc it digests has changed since ignite (a warning; carry on). The E2E framework is the Testing section's E2E line, for the spec writer
 - All of `.sparkle/e2e/artifacts/<prior-run-id>/walker-*.json` for selector cache (when re-running)
 
 ---
@@ -283,7 +279,7 @@ the same files, by the capture (Step 9).
 
 Latency's cadence is `verify`: build wrote its evidence line `pending`, and both halves are read
 now. Step 3.5 was the UI half. The other half is the Apdex score of the project's own latency
-command (`.sparkle/technology.md` § Development Commands § Latency), which starts its own service,
+command (`.sparkle/profile.md` § Commands § Latency), which starts its own service,
 sends its requests and stops it. Run it once for the task, after the walkers have finished, from
 the task's worktree (or checkout):
 
@@ -308,7 +304,7 @@ Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model:
 1. Paths to all `walker-<section>.stripped.json` files (NOT the originals — the stripped variants)
 2. The journey doc path
 3. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header). With `--skip-ux-check` or `ux_first_walk`, leave it out and tell the synthesizer to skip its conformance pass; with `ux_first_walk` also tell it to write `Skipped: no ux-patterns.md yet. A draft is on the chore/sparkle-admin PR for review.` in the report's UX Pattern Conformance section
-4. `product.md` content
+4. The profile's Personas section (from Step 1)
 5. Run metadata: run_id, journey id, task slug (if applicable), feature slug (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections walked
 6. Output paths:
    - Report: `.sparkle/e2e/e2e-<slug>.md` or `.sparkle/e2e/e2e-<journey-id>-<YYYYMMDD-HHMM>.md`
@@ -351,7 +347,7 @@ Use **Task tool** with `subagent_type: "sparkle:e2e-spec-writer-agent"`, `model:
 
 1. The journey doc path
 2. Paths to all walker output JSONs (you may pass the unstripped originals here — spec writer needs `confirmed_selectors` and `observed_waits`, not findings)
-3. `standards.md` content (for framework detection)
+3. The profile's Testing section (from Step 1, for framework detection)
 4. Run metadata
 5. Output path:
    - `.sparkle/e2e/spec-<slug>-e2e.md` or `.sparkle/e2e/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`

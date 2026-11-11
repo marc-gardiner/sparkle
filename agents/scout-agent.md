@@ -23,8 +23,8 @@ a script, writes it, gates it, and shows it to a human.
    frontmatter (`SC-1`, `SC-2`, ...); read it.
 2. **Trace it into the code.** Batch independent reads into one turn
    (`context/batched-context-loading.md`). Find the files the change touches, the symbols in
-   them, who calls those symbols, and which tests cover them. Read `.sparkle/architecture.md`
-   and `.sparkle/standards.md` if they exist.
+   them, who calls those symbols, and which tests cover them. Read `.sparkle/profile.md`
+   (its Architecture, Layout and Principles sections) if it exists.
 3. **Name the open design questions.** A question is open when two reasonable implementations
    would differ in a way the human would care about and nothing in the code or the Sparkle files
    settles it. Do not invent questions to look thorough; zero is a common answer.

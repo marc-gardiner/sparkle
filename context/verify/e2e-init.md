@@ -36,15 +36,15 @@ cannot. Everything else can.
 ### When nobody can be asked
 
 Write nothing: no `e2e-config.md`, no `## E2E` section, no `.gitignore` edit. Read
-`product.md` and `technology.md` as in § Discover Project Context, then print this block, listing
+the profile and the project's own docs as in § Discover Project Context, then print this block, listing
 only the answers that have no default and could not be found, and **STOP** (the walk does not run):
 
 ```
 SETUP NEEDED: .sparkle/e2e-config.md is missing and nobody can be asked.
 
 Nothing was written. The browser walk needs these answers:
-  - Q1  the dev URL to walk (technology.md names none)
-  - Q6  a test account email and auth reference for each persona: <roles from product.md, or admin and user>
+  - Q1  the dev URL to walk (none was found in the project's docs or its Run command)
+  - Q6  a test account email and auth reference for each persona: <roles from the profile's Personas, or admin and user>
 
 Every other question has a default (auth token+fallback, vault .auth/, 4 tabs, and so on).
 
@@ -52,14 +52,14 @@ To fix it, run /sparkle:verify <slug> once in an interactive session, where you 
 or write .sparkle/e2e-config.md by hand from templates/e2e-config-template.md.
 ```
 
-If Q1's URL was found in `technology.md`, leave Q1 out of the list. The block is printed even
+If Q1's URL was found in the project's docs or its Run command, leave Q1 out of the list. The block is printed even
 then: persona accounts are never guessed, and the file is what the walk reads.
 
 ## Sparkle Integration
 
 **Reads:**
-- `.sparkle/product.md` — Key Personas section (used to suggest persona roles)
-- `.sparkle/technology.md` — Detected base URLs, dev environment hints
+- `.sparkle/profile.md` — its Personas section (used to suggest persona roles) and its `### Run` command under `## Commands` (a port or URL it names is a base-URL hint)
+- The project's own README and CONTRIBUTING (found by the probe's `DOCS ===` list) — a dev URL they name
 
 **Creates / updates:**
 - `.sparkle/e2e-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/e2e-config-template.md`, committed on the `chore/sparkle-admin` PR (§ Write the Setup Files)
@@ -75,10 +75,10 @@ then: persona accounts are never guessed, and the file is what the walk reads.
 ### Discover Project Context
 
 Read (silently — for question prefill, not output):
-- `.sparkle/product.md` — extract Key Personas (`Personas:` or `## Key Personas` section). Each role becomes a row in the persona-map question.
-- `.sparkle/technology.md` — look for any URL fields under "Development Environment" or "Deployment" that could be the dev base URL.
+- `.sparkle/profile.md` — extract the role slugs from its `## Personas` section. Each role becomes a row in the persona-map question.
+- `.sparkle/profile.md` `### Run`, then the README and CONTRIBUTING — look for a URL or port that could be the dev base URL. The profile holds no URL of its own: the answer is stored in `e2e-config.md`.
 
-If `product.md` is missing or empty, default to `["admin", "user"]` for the persona prompt.
+If the profile has no `## Personas` section, default to `["admin", "user"]` for the persona prompt.
 
 ### Conduct the Interview (One Question at a Time)
 
@@ -94,7 +94,7 @@ Q1/12: What's the primary dev URL for E2E runs?
 (This is the URL E2E will navigate to at the start of every run. Examples:
  https://dev.example.com, http://localhost:3000, https://d2u2ygnmvhdf5h.cloudfront.net)
 
-Detected from technology.md: <if found, prefill suggestion>
+Detected from the project's docs: <if found, prefill suggestion>
 
 Primary dev URL:
 ```
@@ -175,7 +175,7 @@ Choose [1/2/3/4]:
 
 **Q6. Persona-role → test-account map**
 
-For each persona role discovered in product.md (or `["admin", "user"]` if none found):
+For each persona role discovered in the profile (or `["admin", "user"]` if none found):
 
 ```
 Q6.<n>/12: Persona role: <role>
@@ -371,7 +371,7 @@ A walk that cannot authenticate says so in its own findings.
 | User cancels mid-interview                         | Write nothing; do not write a half-built `e2e-config.md`. The walk does not run. The next run starts at Q1 |
 | Nobody can be asked                                | Write nothing, print the SETUP NEEDED block, stop (§ When nobody can be asked)       |
 | Vault path is not in `.gitignore`                  | Prompt to add; user can decline (warned but not blocked)              |
-| `product.md` is missing                       | Default persona prompt to `admin` + `user`; user can add more         |
+| The profile has no Personas section           | Default persona prompt to `admin` + `user`; user can add more         |
 | User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:verify` phase gate will fail; record |
 |                                                    | (forward-compatible — works once Claude-in-Chrome adds support)       |
 | The admin PR cannot be opened                      | Leave the branch pushed, print its URL, carry on                      |
@@ -381,4 +381,4 @@ A walk that cannot authenticate says so in its own findings.
 ## Notes
 
 - A run that completes the interview with the same answers produces the same `e2e-config.md`.
-- Persona roles are case-sensitive throughout Sparkle. Match what `product.md` declares.
+- Persona roles are case-sensitive throughout Sparkle. Match what the profile's Personas section declares.

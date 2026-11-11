@@ -6,8 +6,8 @@ verify-no-longer-names-the-interview	commands/verify.md	setup interview itself (
 gate-headless-prints-nothing	context/phase-gates/e2e-gate.md	write nothing and print the block in `e2e-init.md`	carry on without the file; see `e2e-init.md`	tests/context/verify-setup
 gate-headless-does-not-stop	context/phase-gates/e2e-gate.md	names each answer still missing. **STOP**	names each answer still missing.	tests/context/verify-setup
 headless-writes-files	context/verify/e2e-init.md	Write nothing: no `e2e-config.md`, no `## E2E` section, no `.gitignore` edit.	Write what was answered so far.	tests/context/verify-setup
-headless-does-not-name-persona-answers	context/verify/e2e-init.md	  - Q6  a test account email and auth reference for each persona: <roles from product.md, or admin and user>	  - the rest	tests/context/verify-setup
-headless-does-not-name-the-url	context/verify/e2e-init.md	  - Q1  the dev URL to walk (technology.md names none)	  - the URL	tests/context/verify-setup
+headless-does-not-name-persona-answers	context/verify/e2e-init.md	  - Q6  a test account email and auth reference for each persona: <roles from the profile's Personas, or admin and user>	  - the rest	tests/context/verify-setup
+headless-does-not-name-the-url	context/verify/e2e-init.md	  - Q1  the dev URL to walk (none was found in the project's docs or its Run command)	  - the URL	tests/context/verify-setup
 headless-does-not-stop	context/verify/e2e-init.md	and **STOP** (the walk does not run)	and carry on with the walk	tests/context/verify-setup
 headless-test-is-a-new-one	context/verify/e2e-init.md	Story Complete Spec Gate Offer uses	own check uses	tests/context/verify-setup
 setup-files-on-the-task-branch	context/verify/e2e-init.md	land on the rolling `chore/sparkle-admin` PR, not on the	land on the task's branch, not on the	tests/context/verify-setup
@@ -26,3 +26,6 @@ ux-draft-ignores-skip-flag	context/verify/ux-ingest.md	- `--skip-ux-check` was n
 phase-gates-ignite-section-back	context/phase-gates.md	## Phase Gate: /sparkle:c4	## Phase Gate: /sparkle:ignite ux	tests/context/verify-setup
 branch-routing-names-ignite-ux-again	context/branch-routing.md	`/sparkle:rules-index`, E2E artifacts	`/sparkle:rules-index`, `/sparkle:ignite ux`, E2E artifacts	tests/context/verify-setup
 verify-names-ignite-e2e-again	context/verify/e2e.md	written by the setup interview (`e2e-init.md`)	written by `/sparkle:ignite e2e`	tests/context/verify-setup
+ux-map-tokens-back-in-technology-md	agents/ux-walker-agent.md	the project's own token file: `tailwind.config.*`, `tokens.json` or its CSS-variables file	`technology.md`	tests/context/verify-setup
+ux-template-tokens-back-in-technology-md	templates/ux-patterns-template.md	    | Design tokens (color, spacing, typography)     | the project's own token file: |	    | Design tokens (color, spacing, typography)     | see technology.md |	tests/context/verify-setup
+persona-map-reads-product-md	context/verify/e2e-init.md	extract the role slugs from its `## Personas` section	extract Key Personas from `product.md`	tests/context/verify-setup

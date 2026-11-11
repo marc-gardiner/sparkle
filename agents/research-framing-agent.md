@@ -30,10 +30,7 @@ none depends on another's contents:
 1. The work file, if a `<work-slug>` was supplied: `.sparkle/tasks/<work-slug>.md`
    (requirements, scope, complexity, any decision inheritance). If a bare topic slug was
    passed instead, there is no work file — frame from the topic string the orchestrator gave you.
-2. `.sparkle/product.md` — product context, personas; and `.sparkle/quality.md` when present — the quality targets (what "fit" means here).
-3. `.sparkle/standards.md` — Guiding Principles + conventions the research must respect.
-3b. `.sparkle/architecture.md` — architecture patterns the research must respect.
-4. `.sparkle/technology.md` — current stack/components (what "fits our system" means for the Integration/codebase dimension).
+2. `.sparkle/profile.md` — purpose and personas; the Principles and Architecture the research must respect; the Stack (what "fits our system" means for the Integration/codebase dimension). And `.sparkle/quality.md` when present — the quality targets (what "fit" means here).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Unknown
 input — never hard-fail framing on a missing Sparkle file.
