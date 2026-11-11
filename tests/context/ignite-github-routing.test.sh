@@ -16,7 +16,6 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
 QT="$REPO_ROOT/context/ignite/quality-topology.md"
-SBOM="$REPO_ROOT/context/ignite/sbom-init.md"
 
 # section <file> <start-pattern> <stop-pattern> -- the lines from the first match of start up
 # to, not including, the next line matching stop. Carriage returns are taken off, so a CRLF
@@ -85,10 +84,6 @@ t "the CODEOWNERS offer runs before the commit, so the rule covers it"
   ci=$(tr -d '\r' < "$FLOW" | grep -n '^### Commit Init Writes (Branch Routing)$' | cut -d: -f1)
   if [ -n "$co" ] && [ -n "$ci" ] && [ "$co" -lt "$ci" ]; then _ok
   else _no "expected § CODEOWNERS Offer (line ${co:-none}) before § Commit Init Writes (line ${ci:-none})"; fi
-
-t "the Learner Loop's no goes on to the CODEOWNERS offer, not past it"
-  OUTPUT=$(tr -d '\r' < "$SBOM")
-  expect_out 'If **N**: continue to `context/ignite/ignite-flow.md § CODEOWNERS Offer (optional)`'
 
 t "the CI offer points at the rule"
   OUTPUT=$(section "$QT" '^## 4[.]' '^## 5[.]')

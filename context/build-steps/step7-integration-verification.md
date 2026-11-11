@@ -327,7 +327,7 @@ builds, one per folder that holds an ecosystem's manifest (`docs/quality-program
 and the phase changed a manifest or lockfile) and lists each one and where it goes: one per
 folder of each ecosystem (`node.cdx.json` for the repo root, `node/e2e.cdx.json` for `e2e/`), one
 per project for .NET, every one rebuilt and not only the one that changed;
-only then does it build them, with the tools `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s
+only then does it build them, with the tools `${CLAUDE_PLUGIN_ROOT}/context/licence-sbom-tools.md`'s
 table names. It returns an `sbom:` line. **It is report-only**: it never changes the verdict
 and starts no fix loop. When it reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass, naming
 each ecosystem and folder not read; show the human the why at Step 12.

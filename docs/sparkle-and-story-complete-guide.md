@@ -271,7 +271,7 @@ Run once per project, from inside Claude Code in the project folder.
       ├─ if it finds a Story Complete universe: offer the spec gate (section 14)
       ├─ run your test suite once and offer to list tests that already fail on the
       │  target branch as Known Failures in standards.md
-      └─ offers (opt-in):  C4 map (big brownfield) · Learner Loop · CODEOWNERS
+      └─ offers (opt-in):  C4 map (big brownfield) · CODEOWNERS
 ```
 
 **What gets created in `.sparkle/`:**
@@ -295,7 +295,7 @@ Run once per project, from inside Claude Code in the project folder.
 
 A folder appears when something is first written into it, so a new project does not show all of these. There is **no registry file to keep in sync.** Git is the registry: the task list is `git ls-tree` on the metadata branch, progress is `git log`, and in-flight work is read from branch tips.
 
-**Re-running `/sparkle:ignite`** refreshes the Sparkle files after Sparkle itself updates. It also handles the permissions setup, the brownfield exploration, and (opt-in) the Learner Loop: a generated software bill of materials, a hand-kept toolchain list, and a first skill map. The Learner Loop setup has no command of its own. It runs inside the default flow when you opt in.
+**Re-running `/sparkle:ignite`** refreshes the Sparkle files after Sparkle itself updates. It also handles the permissions setup and the brownfield exploration.
 
 **`/sparkle:ignite` takes no arguments.** The browser-test setup is not part of it: the first time `/sparkle:verify` walks a project, it runs a short interview that fills `.sparkle/e2e-config.md` (base URLs, login strategy, test accounts per role, viewport presets, parallelism cap, screenshot retention), then drafts `.sparkle/ux-patterns.md` from the live app for the UX-conformance check. Hand-writing either file first is equally supported. With nobody to answer (a headless run), verify prints SETUP NEEDED and stops. Both files ride the `chore/sparkle-admin` PR.
 

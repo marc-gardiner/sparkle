@@ -308,6 +308,8 @@ it.
 - [ ] Extend `scripts/placeholder-scan.sh` into a **provenance scan** — for each Sparkle file,
       the fraction that is (a) still template, (b) derivable from a discovered project doc with
       no pointer, (c) net-new fact with a named reader. (b)-heavy with no pointer is a finding.
+- [ ] **Open question:** does Sparkle check its own files for redundant, incomplete or misleading
+      content? Settle it by hand on a real project before building any checker.
 
 ### Sequencing
 
@@ -1114,8 +1116,8 @@ never retires a rule has failed.
       `evidence_count` alone (Phase 22: it is self-reported, so it ranks recurrence, not
       importance — the proposal is human-confirmed for that reason).
 
-**Needs a spike before the proposal flow is built.** Phase 72's spike is blocked because no
-project has run Sparkle long enough to build up a real history, and the same holds here: there is no `_learned/`
+**Needs a spike before the proposal flow is built.** No project has run Sparkle long enough to
+build up a real history, so there is no `_learned/`
 corpus to classify. If that is still true when this phase is taken up, build only the `kind`
 field and the reflection-agent route (cheap, and they produce the corpus), and leave the
 proposal and retirement flow until a project has at least a few dozen rules to sort. Report the
@@ -1130,9 +1132,7 @@ The cheap half is built (19.22.0, see `CHANGELOG.md`): the `kind` field, the ref
 `scripts/learned-rules-ratio.sh`. Its "checks landed" and "rules retired" read
 `superseded_by: check:<path>`, which the items above will set; until then they are 0.
 
-**Relationship to open phases.** Shares `_learned/` and `/sparkle:close` § Rule extraction with
-Phase 72 (consolidation); sequence the two together or the same section of `commands/close.md` is
-edited twice. A landed check is a natural `checker` entry for Phase 87's registry. Phase 82's
+**Relationship to open phases.** A landed check is a natural `checker` entry for Phase 87's registry. Phase 82's
 grounding guard is the model for a guard that checks a claim about a target rather than the
 claim's wording.
 
@@ -1794,9 +1794,9 @@ The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Compl
 Parked 2026-11-10 (the roadmap review Marc approved that day). Parking is not dropping: each phase
 keeps its reasoning and its items, and says on its first line why it waits. Most add surface — a
 command, an agent, a gate or a config key — which Sparkle does not take on while it has no users.
-They fall into four groups: new commands (53, 71, 78, 79, 80, 81); new gates, agents or fields
+They fall into four groups: new commands (53, 78, 79, 80, 81); new gates, agents or fields
 (30, 42, 50, 60, 83); integrations (19, 37, NFR INVEST); and work that needs a project's history
-first (29, 66, 72). A parked phase is restated in today's terms, and given a queue row, when it is
+first (29, 66). A parked phase is restated in today's terms, and given a queue row, when it is
 taken up.
 
 ---
@@ -1869,49 +1869,6 @@ succeeded, not failed.
       a code site at a finding, or from a finding at a code site, is a citation like any other: it
       names the file plus the function, heading or section, the rule `scripts/line-cite-check.sh`
       holds lasting docs to (Phase 82, 2026-11-09).
-
----
-
-## Phase 71 — The Learner Loop: a second learning track, for the human: parked
-
-**Parked because** it adds a command (`/sparkle:learn`), its open decisions are unresolved, and it needs a project that has run Sparkle for a while.
-
-Added 2026-09-11, design promoted from `chronium/.untracked/plans/learning/sparkle-learner-loop.md`
-(gitignored, local-only, written against Chronium as the validating target project) into
-`docs/learner-loop-design.md`. Sparkle's agent-rules loop already learns from every task and
-writes it back for the *next agent* (`_learned/` rules at `/sparkle:close`); nobody gets that
-feedback loop for the human running Sparkle. The design generalizes a bill-of-materials-backed
-skill map — SBOM → skill area → scored arm — so a target project's own dependency graph, not a
-hand-written list, defines what there is to learn, and threads a *watched / paired / drove* mode
-through the existing spec → build → verify → close pipeline with no new stage the human waits on.
-**Amended same day**: SBOM setup and refresh are decided to live in `/sparkle:ignite` rather than as
-a manual pre-step, closing the "who regenerates it" gap the first draft left open (§ 4.0). Full
-reasoning, the file layout, and the remaining open decisions are in `docs/learner-loop-design.md`.
-**Step 0 shipped 2026-09-11** — see `CHANGELOG.md` [7.5.2]. SBOMs are now one per folder,
-built with `scripts/licence-scan.sh --sources`. Steps 1-4 below read the
-`skill-map.yaml` Step 0 produces but are not started; each is gated on resolving § 8's open
-decisions first, per the note below.
-
-- [ ] **Step 1 — close-time log entry.** `/sparkle:close` writes one learner-log entry from
-      `/sparkle:verify`'s capture (`.sparkle/reflection/<slug>-capture.md`), since
-      `/sparkle:reflect` is optional, and redraws the skill-map chart (§ 4, § 7 step 1).
-- [ ] **Step 2 — spec-time preview + paired mode.** `/sparkle:spec` adds a learning preview from
-      the SBOM mapping; `build-tdd-agent` can pause after RED in *paired* mode for a human-written
-      GREEN (§ 4.1, § 7 step 2). The TDD agent is now one fused agent (RED then GREEN in one
-      context), so pausing after RED needs real design.
-- [ ] **Step 3 — `/sparkle:learn` (new command).** On-request briefings, quizzes, and a periodic
-      bundle for an external study tool, stealth/IP-checked the same way any other external upload
-      is (§ 6, § 7 step 3). Sparkle is shrinking its command list, so `/sparkle:learn` has to earn
-      its place.
-- [ ] **Step 4 — measurement.** Track how *Hands* scores move per period against tasks shipped;
-      north star is time-to-*Hands*-3 on a new arm (§ 7 step 4).
-- [ ] **Resolve the remaining open decisions before Step 1 starts**: default learner-file
-      location (Step 0 implemented the § 6 candidate default, `.sparkle/.local/learning/`, but
-      it's still unconfirmed against real multi-project usage), paired-mode defaults (automatic
-      vs. on-request), who confirms score changes, digest cadence, and how a Story
-      Complete–backed project's `rule.<id>` citations feed a log entry
-      (`docs/learner-loop-design.md` § 8, cross-references `docs/story-complete-integration-design.md`).
-      Where the SBOM lives in the pipeline is already decided (§ 4.0) — Step 0, shipped.
 
 ---
 
@@ -2769,52 +2726,6 @@ script that reads it. Independent of Phase 22 and Phase 55's own items.
 Product framing: Sparkle's own stated bet is that the human, not the pipeline, is the scarce
 resource. DORA measures the pipeline. This phase measures the thing Sparkle actually claims to
 be optimizing.
-
----
-
-## Phase 72 — The Dreaming Pass: consolidation beyond `_learned/`: parked
-
-**Parked because** its spike has no target project yet: no project has run Sparkle long enough.
-
-Added 2026-09-11, sketch only — design in `docs/learner-loop-design.md` § 9. Surfaced while
-reviewing Phase 71: asked whether Sparkle has any existing mechanism to refresh Memory or search
-it for redundant, incomplete, or misleading content, the answer turned out to be narrow and
-scattered — `/sparkle:ignite`'s Sparkle Refresh (`context/ignite/refresh.md`) catches the four canonical files drifting from the
-**codebase**, but nothing catches them drifting from **each other**. The one place this pattern
-already works well is `commands/close.md` § Rule extraction (merge/expire/prune/promote for
-`agent-rules/_learned/`, just hardened against treating low recurrence as low importance) — and it
-works there for structural reasons (one writer, a bounded corpus with computable overlap,
-retirement-not-deletion by default) that don't hold for free-prose Memory written by half a dozen
-different commands.
-
-**Needs a spike before it's more than a sketch** — unlike Phase 71's SBOM piece, "does two files'
-prose actually agree" isn't mechanically checkable the way a package manifest diff is, and an
-over-firing detector is worse than none (trains the human to ignore the report).
-
-- [ ] **Spike first.** Phase 88 is shrinking `_learned/`, which argues against a cross-file prose
-      reader, so the spike should also ask whether the idea is worth its surface. Run one
-      read-across pass, by hand, on a real, mature project, and check
-      whether it surfaces anything genuinely true and non-obvious before committing to a mechanism
-      (`docs/learner-loop-design.md` § 9.5; Phase 81's fog-of-war item takes the same
-      posture on its own open question).
-      **Attempted 2026-09-11, blocked — no target exists yet.** Checked every sibling project
-      under `~/projects` (Chronium named in the design as the likely candidate, plus every other
-      local project) for a `.sparkle/` directory — on any branch or worktree, and on Chronium's
-      remote where fetchable — that would hold a real, mature project to read across. None
-      exists: this repo isn't dogfooded on itself (`CLAUDE.md` says so), and no other local
-      project has run `/sparkle:ignite` and accumulated real Memory content yet. Sparkle itself has
-      no `.sparkle/` for the same reason. The spike stays blocked, not designed around — per the
-      instruction that prompted this check, a blocked spike is reported as such rather than
-      simulated. Re-attempt once a project has genuinely run Sparkle for a while.
-- [ ] **If the spike holds up, fold detection into `/sparkle:ignite`'s Sparkle Refresh** as a new R4
-      agent reading the four canonical files together rather than one at a time, on the same
-      re-run cadence as Phase 71's SBOM diff — one clock for Memory freshness, not two (§ 9.4).
-- [ ] **Report-only, human confirms, `high-stakes` exemption carries over** from the just-hardened
-      `commands/close.md` § Expire Stale Bullets — nothing here auto-edits, and nothing security-
-      or data-integrity-relevant gets silently proposed for removal (§ 9.4).
-- [ ] **Resolve before building**: reliability of a semantic prose read, refresh-cadence cost,
-      whether scope extends past the four canonical files to `tasks/`/`design/`/`research/`, and
-      where a declined-or-pending proposal lives between runs (§ 9.5).
 
 ---
 

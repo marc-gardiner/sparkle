@@ -139,7 +139,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 | Documentation accuracy | ◐ | enforce | Script plus lens. `doc-accuracy.sh` counts paths, links, anchors and package scripts that the README, CONTRIBUTING and `docs/` name and the change leaves unresolved. It does not fetch URLs. The lens checks API docs on API work. Whether prose still matches the code is not checked otherwise | Phase 87 Wave 4 (line-citation check, API spec against code); Phase 82 |
 | Tech debt and dependency freshness | ◐ | off | Script, nightly. `dependency-audit.sh` counts npm and NuGet packages a major version behind, and debt (TODO markers, oversize files) added since a reading 30 or more days old. Python and other ecosystems are not counted | No roadmap home |
 | Naming and glossary consistency | ● | advise | Script. `glossary-lint.sh` counts known-wrong names against the glossary `/sparkle:c4` builds. No glossary reads `skipped` | no gap |
-| Team comprehension | ✕ | off | The Learner Loop is a design record, not code | Phase 71 |
+| Team comprehension | ✕ | off | Nothing measures it | No roadmap home |
 
 ### 8. Quality of the evidence itself
 

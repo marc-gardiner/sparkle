@@ -10,5 +10,4 @@ restated	context/ignite/quality-topology.md	It is a `.github/` write:	It joins t
 codeowners-commits-itself	context/ignite/ignite-flow.md	It is a `.github/` write: `§ Commit Init Writes (Branch Routing)`, next, says where it is	Include the file in the init commit. `§ Commit Init Writes (Branch Routing)`, next, says where it is	tests/context/ignite-github-routing
 codeowners-after-commit	context/ignite/ignite-flow.md	### CODEOWNERS Offer (optional)	#### Where the CODEOWNERS offer used to be	tests/context/ignite-github-routing
 codeowners-after-commit	context/ignite/ignite-flow.md	### Final Summary and Next Steps	### CODEOWNERS Offer (optional), then the final summary	tests/context/ignite-github-routing
-learner-no-skips-codeowners	context/ignite/sbom-init.md	continue to `context/ignite/ignite-flow.md § CODEOWNERS Offer (optional)` (this file	continue to `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` (this file	tests/context/ignite-github-routing
 ci-offer-no-pointer	context/ignite/quality-topology.md	§ Commit Init Writes (Branch Routing)` says where it is	§ Final Summary and Next Steps` says where it is	tests/context/ignite-github-routing

@@ -28,7 +28,7 @@ below; do not otherwise re-scan the code.
 | `api` | the project serves an API: route or endpoint definitions, or an OpenAPI or GraphQL schema |
 | `llm` | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh <files>` exits 0 over the project's source files (Glob them by the extensions in `.sparkle/architecture.md`'s Component Structure) |
 | `data-store` | a database client or ORM in the `ECOSYSTEM ===` manifests, or a migrations directory |
-| `dependencies` | an `ECOSYSTEM ===` `manifest:` line names a file in the Manifest column of `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md`'s table (every manifest the probe lists except `tsconfig.json`), so an SBOM can be built |
+| `dependencies` | an `ECOSYSTEM ===` `manifest:` line names a file in the Manifest column of `${CLAUDE_PLUGIN_ROOT}/context/licence-sbom-tools.md`'s table (every manifest the probe lists except `tsconfig.json`), so an SBOM can be built |
 
 **b. product.md's old NFR groups.** A product.md written before 18.9.0 may hold
 `## Non-Functional Requirements`, with groups marked `**Assessed**: yes` or `no`. Each group

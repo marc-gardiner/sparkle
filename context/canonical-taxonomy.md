@@ -501,7 +501,7 @@ SURFACE VALUES (exact strings, case-sensitive):
   api          the project serves an API
   llm          the project calls a model or runs an agent loop
   data-store   the project stores data it owns
-  dependencies the project declares third-party dependencies in a manifest context/ignite/sbom-init.md's table names
+  dependencies the project declares third-party dependencies in a manifest context/licence-sbom-tools.md's table names
   always       every project
 ```
 
