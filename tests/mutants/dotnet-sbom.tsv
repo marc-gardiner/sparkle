@@ -1,13 +1,13 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § 40: each break switches off one part of the .NET row in context/ignite/sbom-init.md's table (a dependency-file name), the name patterns scripts/lib/licence.sh matches, the lockfiles scripts/licence-scan.sh passes on, or the .NET files templates/sparkle-probe.sh lists for ignite's dependencies surface; the named test must go red.
-dotnet-csproj-gone	context/ignite/sbom-init.md	`*.sln` / `*.slnx` / `*.csproj` / 	`*.sln` / `*.slnx` / 	tests/scripts/licence-scan
-dotnet-sln-gone	context/ignite/sbom-init.md	| `*.sln` / `*.slnx` / 	| `*.slnx` / 	tests/scripts/licence-scan
-dotnet-fsproj-vbproj-gone	context/ignite/sbom-init.md	 / `*.fsproj` / `*.vbproj` / 	 / 	tests/scripts/licence-scan
-dotnet-central-props-gone	context/ignite/sbom-init.md	 / `Directory.Packages.props` / `Directory.Build.props` / 	 / `Directory.Build.props` / 	tests/scripts/licence-scan
-dotnet-build-props-gone	context/ignite/sbom-init.md	 / `Directory.Build.props` / `Directory.Build.targets` / 	 / `Directory.Build.targets` / 	tests/scripts/licence-scan
-dotnet-build-targets-gone	context/ignite/sbom-init.md	 / `Directory.Build.targets` / `packages.config` |	 / `packages.config` |	tests/scripts/licence-scan
-dotnet-packages-config-gone	context/ignite/sbom-init.md	 / `packages.config` | `packages.lock.json`	 | `packages.lock.json`	tests/scripts/licence-scan
-dotnet-lockfile-gone	context/ignite/sbom-init.md	| `packages.lock.json` / `packages.*.lock.json` |	| `packages.*.lock.json` |	tests/scripts/licence-scan
-dotnet-per-project-lockfile-gone	context/ignite/sbom-init.md	| `packages.lock.json` / `packages.*.lock.json` |	| `packages.lock.json` |	tests/scripts/licence-scan
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § 40: each break switches off one part of the .NET row in context/licence-sbom-tools.md's table (a dependency-file name), the name patterns scripts/lib/licence.sh matches, the lockfiles scripts/licence-scan.sh passes on, or the .NET files templates/sparkle-probe.sh lists for ignite's dependencies surface; the named test must go red.
+dotnet-csproj-gone	context/licence-sbom-tools.md	`*.sln` / `*.slnx` / `*.csproj` / 	`*.sln` / `*.slnx` / 	tests/scripts/licence-scan
+dotnet-sln-gone	context/licence-sbom-tools.md	| `*.sln` / `*.slnx` / 	| `*.slnx` / 	tests/scripts/licence-scan
+dotnet-fsproj-vbproj-gone	context/licence-sbom-tools.md	 / `*.fsproj` / `*.vbproj` / 	 / 	tests/scripts/licence-scan
+dotnet-central-props-gone	context/licence-sbom-tools.md	 / `Directory.Packages.props` / `Directory.Build.props` / 	 / `Directory.Build.props` / 	tests/scripts/licence-scan
+dotnet-build-props-gone	context/licence-sbom-tools.md	 / `Directory.Build.props` / `Directory.Build.targets` / 	 / `Directory.Build.targets` / 	tests/scripts/licence-scan
+dotnet-build-targets-gone	context/licence-sbom-tools.md	 / `Directory.Build.targets` / `packages.config` |	 / `packages.config` |	tests/scripts/licence-scan
+dotnet-packages-config-gone	context/licence-sbom-tools.md	 / `packages.config` | `packages.lock.json`	 | `packages.lock.json`	tests/scripts/licence-scan
+dotnet-lockfile-gone	context/licence-sbom-tools.md	| `packages.lock.json` / `packages.*.lock.json` |	| `packages.*.lock.json` |	tests/scripts/licence-scan
+dotnet-per-project-lockfile-gone	context/licence-sbom-tools.md	| `packages.lock.json` / `packages.*.lock.json` |	| `packages.lock.json` |	tests/scripts/licence-scan
 patterns-read-literally	scripts/lib/licence.sh	[[ "$base" == $n ]] && return 0	[[ "$base" == "$n" ]] && return 0	tests/scripts/licence-scan
 pattern-unanchored-at-end	scripts/lib/licence.sh	[[ "$base" == $n ]] && return 0	[[ "$base" == $n* ]] && return 0	tests/scripts/licence-scan
 whole-path-matched	scripts/lib/licence.sh	local base="${1##*/}" n	local base="$1" n	tests/scripts/licence-scan

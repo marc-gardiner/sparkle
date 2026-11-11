@@ -3,9 +3,9 @@
 # both read about licence-compliance (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
 # § 31). Sourced, never run. Needs bash 4 (${x,,}).
 #
-#   licence_table_load <sbom-init.md>
+#   licence_table_load <licence-sbom-tools.md>
 #       LIC_MANIFESTS and LIC_LOCKFILES: the backticked names in the first two columns of the
-#       table under `### Pick the Ecosystem and SBOM Tool` in context/ignite/sbom-init.md, the
+#       table under `### Pick the Ecosystem and SBOM Tool` in context/licence-sbom-tools.md, the
 #       one table that says which manifests an SBOM is built from and with what tool. A change
 #       to one of those files is a dependency change. Per row, the ecosystem id is the first
 #       backticked word of the Ecosystem column (`node`, `dotnet`): LIC_ECOS lists them in table

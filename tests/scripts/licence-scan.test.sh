@@ -333,7 +333,7 @@ t ".NET: the probe lists the solution and project files, each named by the table
   expect_no_out "Pkg.csproj"
   # shellcheck source=../../scripts/lib/licence.sh
   . "$REPO_ROOT/scripts/lib/licence.sh"
-  licence_table_load "$REPO_ROOT/context/ignite/sbom-init.md"
+  licence_table_load "$REPO_ROOT/context/licence-sbom-tools.md"
   m_lines=$(printf '%s\n' "$OUTPUT" | tr -d '\r' | sed -n 's/^manifest: //p')
   unmatched=""
   while IFS= read -r m; do
@@ -660,11 +660,11 @@ build: dotnet src/Api/Api.csproj — dotnet/src/Api/Api.csproj.cdx.json
 cannot build: bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb)"
 
 t "the table: a row with no ecosystem id is refused, and the binary lockfile's reason is read from its Tool column"
-  T2="$TEST_TMP/sbom-init-$RANDOM.md"
-  sed 's/| Node (`node`) |/| Node |/' "$REPO_ROOT/context/ignite/sbom-init.md" > "$T2"
+  T2="$TEST_TMP/licence-tools-$RANDOM.md"
+  sed 's/| Node (`node`) |/| Node |/' "$REPO_ROOT/context/licence-sbom-tools.md" > "$T2"
   OUTPUT=$(bash -c '. "$1"; licence_table_load "$2" && echo loaded || echo "refused: $LIC_ERR"' _ "$REPO_ROOT/scripts/lib/licence.sh" "$T2" 2>&1)
   expect_out "refused: $T2: a row of the '| Manifest | Lockfiles |' table names no ecosystem id"
-  OUTPUT=$(bash -c '. "$1"; licence_table_load "$2" || exit 1; for i in "${!LIC_ECOS[@]}"; do printf "%s=%s\n" "${LIC_ECOS[i]}" "${LIC_ECO_NC[i]}"; done' _ "$REPO_ROOT/scripts/lib/licence.sh" "$REPO_ROOT/context/ignite/sbom-init.md" 2>&1)
+  OUTPUT=$(bash -c '. "$1"; licence_table_load "$2" || exit 1; for i in "${!LIC_ECOS[@]}"; do printf "%s=%s\n" "${LIC_ECOS[i]}" "${LIC_ECO_NC[i]}"; done' _ "$REPO_ROOT/scripts/lib/licence.sh" "$REPO_ROOT/context/licence-sbom-tools.md" 2>&1)
   expect_out "node=
 python="
   expect_out "dotnet=
@@ -691,7 +691,7 @@ mk_bun() {
 }
 
 t "Bun: the table's Bun row runs a pinned cdxgen (an exact version) with licences fetched and the bun type named"
-  OUTPUT=$(grep -a '^| `bun.lock` |' "$REPO_ROOT/context/ignite/sbom-init.md" | tr -d '\r')
+  OUTPUT=$(grep -a '^| `bun.lock` |' "$REPO_ROOT/context/licence-sbom-tools.md" | tr -d '\r')
   expect_out "FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@"
   expect_out " -t bun "
   printf '%s\n' "$OUTPUT" | grep -qE 'cdxgen@[0-9]+\.[0-9]+\.[0-9]+ ' && _ok || _no "an exact cdxgen version" "$OUTPUT"

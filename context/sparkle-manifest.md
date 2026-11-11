@@ -45,7 +45,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `agent-rules/` | user-authored rule files (`<topic>.md`) |
 | `agent-rules/_learned/` | auto-learned rule files |
 | `c4/` | C4 docs + `c4-manifest.md` (optional: C4 projects) |
-| `.local/` | advisory cache, incl. `.local/learning/` — Learner Loop SBOM/toolchain/skill-map (`docs/learner-loop-design.md` § 6, `context/ignite/sbom-init.md`) — **gitignored**, never tracked |
+| `.local/` | advisory cache — **gitignored**, never tracked |
 
 **`design/` was `creative/` until 18.0.0, and it moved with its whole cluster.**
 The command that writes it was renamed in v6.0.0, leaving the directory

@@ -15,7 +15,6 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
 QT="$REPO_ROOT/context/ignite/quality-topology.md"
-SBOM="$REPO_ROOT/context/ignite/sbom-init.md"
 
 # section <file> <start-pattern> <stop-pattern> -- the lines from the first match of start up
 # to, not including, the next line matching stop. Carriage returns are taken off, so a CRLF
@@ -73,9 +72,6 @@ t "the rule is stated once: no other command, agent or context file restates it"
 # The writer points at it
 # ---------------------------------------------------------------------------
 
-t "the Learner Loop's no goes on to the commit step, not past it"
-  OUTPUT=$(tr -d '\r' < "$SBOM")
-  expect_out 'If **N**: continue to `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`'
 
 t "the CI offer points at the rule"
   OUTPUT=$(section "$QT" '^## 4[.]' '^## 5[.]')

@@ -70,7 +70,7 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | 37 | One setting for naming (Wave 3a, 2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ 37) |
 | 38 | The dependency audit, nightly (Wave 3a, decided 2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refused `enforce` on a scheduled dimension until § 46 gave its readings a home (§ 38) |
 | 39 | Scout's context budget comes from origin/HEAD (Wave 3a, 2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ 39) |
-| 40 | .NET in the SBOM table (decided 2026-11-06) | `context/ignite/sbom-init.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40; reversed by § 66: cdxgen does) |
+| 40 | .NET in the SBOM table (decided 2026-11-06) | `context/licence-sbom-tools.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ 40; reversed by § 66: cdxgen does) |
 | 41 | Lens values are read from the kept report (Wave 3a, 2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as C8 finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ 41) |
 | 42 | A change is judged by the base's quality rules (bug hunt 2026-11-07, 19.23.0) | The CI verdict reads the base branch's `quality.md` and commit-guard C7 and the standards report check read `origin/HEAD`'s, never the change's own copy; a project with no `origin` remote reads its working tree's, as before (§ 42) |
 | 43 | Every ecosystem in the repo is read (decided 2026-11-07, Wave 3a) | `scripts/licence-scan.sh` reads one CycloneDX SBOM per folder of each ecosystem it finds, not one from a "primary" manifest; a missing, stale or unreadable SBOM makes the whole reading `not covered`, and a package in two SBOMs counts once (§ 43) |
@@ -96,7 +96,7 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | 63 | Gaps ordered by cost to close (Wave 4, 2026-11-08, 19.26.0) | The profile ends with its gaps, each chosen dimension below or hollow, ordered by the kind of work closing it takes: `rerun` (hollow, a checker exists) < `fix` (below on a count or yes/no; fewest findings first) < `raise` (below on a ratio) < `build` (no checker, or hollow by design); then nearest target, then id. `--rows` prints them as `gap` rows; `--verdict` is unchanged (§ 63) |
 | 64 | The eval runner (Wave 4, 2026-11-08, 19.27.0) | `scripts/eval-run.sh` runs the one eval command `technology.md` § Evals declares, at Step 7 on an LLM phase, and reads its `pass|fail <case-id> [<tag>...] [<key>=<value>...]` lines; output-accuracy-evals reads the pass ratio and grounding (now `tier0`, `scripts/lib/eval-grounding.sh`) the ratio of the cases tagged `grounding`, both target 0.9, per-phase, off by default; a malformed line, no lines, no command, the timeout or a non-zero exit with no lines is `not covered` (§ 64) |
 | 65 | The fixture agent app (Wave 4, 2026-11-08, 19.27.0) | `benchmark/fixtures/agent-app/`: a two-node LangGraph agent with one `interrupt()` before its side-effecting tool, a fake model and no network; an eval command over ten recorded cases that reads 0.9 (and a variant that prints a malformed line); two one-defect variants for the `llm-security` lens (LLM06, LLM10). Sparkle's tests and CI never install langgraph (§ 65) |
-| 66 | Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0) | A spike on a Bun project found cdxgen 12.9.1 (`-t bun`, `FETCH_LICENSE=true`) lists every package in `bun.lock`, nested ones too, with purls and licences, valid CycloneDX 1.6, read from the lockfile alone. `sbom-init.md`'s Bun row has the pinned command; `bun.lockb` stays not covered; a folder at or below a `bun.lock` gets no Node SBOM (§ 66) |
+| 66 | Bun is read: cdxgen builds the SBOM from `bun.lock` (Wave 4 spike, 2026-11-08, 19.27.0) | A spike on a Bun project found cdxgen 12.9.1 (`-t bun`, `FETCH_LICENSE=true`) lists every package in `bun.lock`, nested ones too, with purls and licences, valid CycloneDX 1.6, read from the lockfile alone. `licence-sbom-tools.md`'s Bun row has the pinned command; `bun.lockb` stays not covered; a folder at or below a `bun.lock` gets no Node SBOM (§ 66) |
 | 67 | The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (Wave 4, 2026-11-08, 19.27.0) | The ten risks, read from the PDF, mapped to the LLM rows: one missing, nine partly covered. Seven new rows (ASI03, ASI05 to ASI10) and four sharpened LLM rows; no new script, report key or dimension |
 | 68 | The OWASP Top 10:2025 in `code-security` (Wave 4, 2026-11-08, 19.27.0) | The lens pins ASVS 5.0.0 and now names the Top 10:2025 (the edition the official site serves as current) as a second standard: 36 new checklist rows tagged with both ids, and a table giving each of the ten categories a verdict (six covered, three partly covered, A06 Insecure Design not checked, with its reason) and naming what other lenses own. The registry names it too (§ 68) |
 | 69 | Core Web Vitals, read from the browser walk (Wave 4, 2026-11-08, 19.28.0) | latency's UI half: the E2E walker runs `context/verify/web-vitals.js` on each page and keeps its sealed lines; `scripts/web-vitals.sh` judges LCP, INP and CLS at the nearest-rank p75 against web.dev's good thresholds (worst page under four loads, marked) and reads the share of the three that are good; a UI phase's latency line is `pending` at Step 10 and the verify capture fills it (`quality-evidence.sh --web-vitals`); a bad seal, an unsupported metric, no line or no sample is `not covered`; no live walk was run (§ 69) |
@@ -1632,7 +1632,7 @@ Decided 2026-11-06 (Marc):
   ([CycloneDX 1.6 JSON](https://cyclonedx.org/docs/1.6/json/), `components[].licenses`), and
   nested components are those "included in the parent component" (the same page). The SBOM is
   built by `build-verifier-agent` at build Step 7 (new Step 7.4b) with the tool
-  `context/ignite/sbom-init.md`'s table already names per ecosystem, and written to
+  `context/licence-sbom-tools.md`'s table already names per ecosystem, and written to
   `.sparkle/.local/licence/sbom.cdx.json`, gitignored. The table is not copied: the verifier is
   pointed at it, and the script reads its first two columns. *Why:* one canonical source
   (`docs/guiding-principles.md` Lens 1), and the reading is a number no model wrote.
@@ -1645,7 +1645,7 @@ Decided 2026-11-06 (Marc):
   value and the registry's default are merged in one place, as `--effective` merges modes.
 - **D3. Per phase, only when a dependency file changed.** The registry's cadence becomes
   `per-phase`. The scan runs when the phase changed (since HEAD, tracked or untracked) a
-  manifest or lockfile named in sbom-init.md's table; otherwise the line reads
+  manifest or lockfile named in licence-sbom-tools.md's table; otherwise the line reads
   `skipped — no dependency change`.
 - **D4. No licence data is a violation.** Family 4 fails closed (§ 7). A per-package exception
   clears it.
@@ -1718,7 +1718,7 @@ checker. Decided 2026-11-06 (Marc), in the same PR:
 Further calls:
 
 - **My call; flagged.** The precondition is a new surface value, `dependencies` ("the project
-  declares third-party dependencies in a manifest sbom-init.md's table names"), and
+  declares third-party dependencies in a manifest licence-sbom-tools.md's table names"), and
   licence-compliance's `applies_when` becomes `[dependencies]`. Ignite detects it from the
   probe's `manifest:` lines, as it detects the other surfaces. Of the three shapes, a registry
   field would have needed a new field and its own vocabulary, a per-id rule in the script would
@@ -2431,7 +2431,7 @@ Further calls, not on the list above:
 - **My call; flagged.** supply-chain's `min-severity=` is checked by the script, not by a new QT
   rule: a standard that names none, or names it twice, reads `not covered`. QT11 already stops
   `enforce`, so a bad standard only ever reports.
-- **Not done.** `context/ignite/sbom-init.md` has no .NET or Bun row; that is a separate PR, and
+- **Not done.** `context/licence-sbom-tools.md` has no .NET or Bun row; that is a separate PR, and
   nothing here reads an SBOM. supply-chain's `applies_when` stays `[always]`; § 31 suggested the
   `dependencies` surface, which can wait for 1b, when the dimension is first proposed.
 - **Tests and mutants.** `tests/scripts/dependency-audit.test.sh` (stubbed OSV-Scanner output in
@@ -2518,7 +2518,7 @@ Not fixed here:
 ## 40. .NET in the SBOM table (decided 2026-11-06)
 
 Sparkle's first real target is a .NET and TypeScript/Bun stack (C#, .NET 8 and .NET 10, NuGet).
-`context/ignite/sbom-init.md`'s table had no .NET row, and that table is the one list of
+`context/licence-sbom-tools.md`'s table had no .NET row, and that table is the one list of
 dependency files (§ 31): `scripts/licence-scan.sh` never saw a .NET dependency change, the
 verifier never built a .NET SBOM, and licence-compliance could never get a reading on .NET.
 
@@ -2531,7 +2531,7 @@ Decided 2026-11-06 (Marc):
   given a solution, "the tool will aggregate all the projects"
   ([README](https://github.com/CycloneDX/cyclonedx-dotnet)).
 - **D2. Bun stays uncovered.** No tool builds a CycloneDX SBOM from `bun.lock`, so there is no Bun
-  row, and sbom-init.md says so under the table. A change to `bun.lock` alone reads
+  row, and licence-sbom-tools.md says so under the table. A change to `bun.lock` alone reads
   `skipped — no dependency change`. (§ 43 changes this: Bun is now a row with no tool, and a
   change to its lockfile reads `not covered`. § 66 reverses the first sentence for `bun.lock`:
   cdxgen builds an SBOM from it.)
@@ -2568,7 +2568,7 @@ Further calls:
   the human picks as primary) with `-rs`, which
   "will recursively scan project references of the supplied project file" (README). With several
   solution files at the root the verifier reports `sbom: not generated — several solution files`,
-  and the reading is `not covered`. Ignite's Learner Loop asks the human which is primary, but
+  and the reading is `not covered`. Ignite does not ask the human which is primary, and
   nothing records that answer where the verifier can read it; guessing one would read a partial
   SBOM as a pass. Output: `-o . -F Json -fn sbom.cdx.json`, then moved, as the other rows' are.
 - **My call; flagged.** GitHub licence resolution (`-egl`) is not turned on. It calls GitHub's
@@ -2746,7 +2746,7 @@ fewer at C7.
 
 ## 43. Every ecosystem in the repo is read (decided 2026-11-07, Wave 3a)
 
-Before this, the verifier built one SBOM from one "primary" manifest, and `sbom-init.md` called
+Before this, the verifier built one SBOM from one "primary" manifest, and `licence-sbom-tools.md` called
 multi-manifest aggregation "a known gap, not built". A repo with .NET and TypeScript, the common
 case for the stacks Sparkle targets, had one of the two unread, so `scripts/licence-scan.sh`
 passed dependencies it never looked at. With several `.sln` files at the root the verifier built
@@ -2775,7 +2775,7 @@ Decided 2026-11-07 (Marc):
 Further calls, not settled by the decision:
 
 - **My call; flagged. The ecosystem id lives in the table.** The Ecosystem column of
-  `context/ignite/sbom-init.md`'s table now carries a backticked id per row (`node`, `python`,
+  `context/licence-sbom-tools.md`'s table now carries a backticked id per row (`node`, `python`,
   `go`, `rust`, `maven`, `gradle`, `ruby`, `php`, `dotnet`, `bun`), and `scripts/lib/licence.sh`
   reads it with each row's names (`LIC_ECOS`, `licence_eco_of`). The table stays the one list
   (Lens 1): the scan holds no list of ecosystems. The header the reader requires grows to
@@ -2883,11 +2883,7 @@ Further calls, not settled by the decision:
   `sbom: generated`, or `not generated — <ecosystem> <folder or file>: <why>` for each it could
   not. The same list without paths is `licence-scan.sh --sources`, which needs no `quality.md`
   and no change.
-- **My call; flagged. Ignite asks no primary.** The Learner Loop runs `--sources`, builds every
-  SBOM into `.sparkle/.local/learning/sbom/`, and pools their direct components into one skill
-  map. A declined tool or a failed command leaves that ecosystem out and the summary names it;
-  only when none is left does the step write nothing. `context/ignite/refresh.md`'s SBOM refresh
-  regenerates them all the same way.
+- **My call; flagged. Ignite asks no primary.** The verifier runs `licence-scan.sh --sources` and builds every SBOM it lists. A declined tool or a failed command leaves that ecosystem out and the report names it; only when none is left is no SBOM built.
 - **Not confirmed, so not relied on.** That `dotnet-CycloneDX` on a legacy `.csproj` reads its
   `packages.config` (both are built, so it does not matter). What a Bun project's `package.json`
   gives `npm sbom` (§ 40; Bun's row names it `not covered` whatever Node reads). Whether `npm sbom`
@@ -3602,7 +3598,7 @@ What changed:
 
 Calls made while building:
 
-- **My call; flagged. Order and separator.** The ids from `context/ignite/sbom-init.md`'s table,
+- **My call; flagged. Order and separator.** The ids from `context/licence-sbom-tools.md`'s table,
   in the table's row order, `, ` between them (`node, dotnet`). That is the order the scan already
   reads SBOMs in and prints its `read:` lines in (`plan_sources` walks the table's rows), so it
   needs no sort of its own and does not depend on which SBOM was written first. `, ` is what the
@@ -4914,7 +4910,7 @@ kind.
   `environmentalConsiderations`, and `fairnessAssessments`: "How does the model affect groups at
   risk of being systematically disadvantaged?").
 - **Finding: it is not an extension of Phase 71's SBOM.** Phase 71's SBOM (Step 0,
-  `context/ignite/sbom-init.md`, which § 31, § 40 and § 43 reuse for licence compliance) is
+  `context/licence-sbom-tools.md`, which § 31, § 40 and § 43 reuse for licence compliance) is
   built by each ecosystem's dependency tool (`npm sbom`, `cyclonedx-py`, CycloneDX's .NET tool).
   None of those writes a model or a dataset component. An AI-BOM needs a different generator.
 - **Finding: for the target stack, the model card is mostly someone else's.** A .NET, TS/JS or
@@ -4950,7 +4946,7 @@ kind.
   content.
 - **cdxgen says it reads Bun's text lockfile.** Its README: "Bun projects using a text lockfile
   (`bun.lock`) are supported as an SBOM target" ([cdxgen](https://github.com/cdxgen/cdxgen)).
-  § 40 and `context/ignite/sbom-init.md` say no tool builds a CycloneDX SBOM from `bun.lock`.
+  § 40 and `context/licence-sbom-tools.md` say no tool builds a CycloneDX SBOM from `bun.lock`.
   Not checked by running it; a decision below.
 
 ### Proposed, for Marc: each dimension
@@ -5394,7 +5390,7 @@ Machine: Windows 11, Git Bash, Bun 1.3.8, Node 24.13.0, npm 11.6.2. 2026-11-08.
 
 ### What changed
 
-- **`context/ignite/sbom-init.md`.** The Bun row is a row with a tool: Manifest `bun.lock`,
+- **`context/licence-sbom-tools.md`.** The Bun row is a row with a tool: Manifest `bun.lock`,
   Tool `@cyclonedx/cdxgen` pinned at 12.9.1 through `npx`, Run
   `FETCH_LICENSE=true npx --yes @cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6 -o sbom.cdx.json .`.
   A second row, ecosystem id `bun-lockb`, holds `bun.lockb` and keeps the old not-covered reason, so the

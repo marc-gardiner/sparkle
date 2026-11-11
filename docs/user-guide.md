@@ -126,7 +126,7 @@ This is a one-time setup step per project. It will:
 - Create `.sparkle/` with four files filled from what it found: `product.md`, `standards.md`, `architecture.md` and `technology.md`, plus `sparkle-config.md` (the version stamp and your git settings: which branches are protected, where task PRs go, where worktrees live). Other folders (`tasks/`, `roadmap/`, `design/`, `completed/`, ...) appear when Sparkle first writes into them
 - Add a short block (14 lines, between `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`) to your project's `CLAUDE.md`. It points every Claude Code session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block
 - Suggest which kinds of quality the project should be held to, and offer a GitHub workflow that runs your tests on every Pull Request. It writes each one only if you say yes (see below)
-- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), a "Known Failures" list for tests that already fail on your main branch, a C4 map for a large codebase, and a skill map built from your dependencies
+- Offer, when it applies: the Story Complete spec gate (see [§12](#12-troubleshooting-and-faq)), a "Known Failures" list for tests that already fail on your main branch, and a C4 map for a large codebase
 - Commit all of it. On a project with protected branches that means a `chore/sparkle-init` branch and a pull request
 
 **Merge that setup PR before you start your first task.** Until it is merged, other commands cannot see the `.sparkle/` files, because Sparkle reads them from your main branch.

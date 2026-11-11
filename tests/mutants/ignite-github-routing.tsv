@@ -5,5 +5,4 @@ no-pr-hint	context/ignite/ignite-flow.md	Commit <the .github/ file ignite wrote>
 stages-always	context/ignite/ignite-flow.md	and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above)	and ignite's `.github/` writes	tests/context/ignite-github-routing
 unprotected-drops	context/ignite/ignite-flow.md	Stage the init writes, ignite's `.github/` writes included,	Stage the init writes,	tests/context/ignite-github-routing
 restated	context/ignite/quality-topology.md	It is a `.github/` write:	It joins the init commit only when `pr_target` is `metadata_branch`. It is a `.github/` write:	tests/context/ignite-github-routing
-learner-no-skips-commit	context/ignite/sbom-init.md	continue to `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` (this file	continue to `context/ignite/ignite-flow.md § Final Summary and Next Steps` (this file	tests/context/ignite-github-routing
 ci-offer-no-pointer	context/ignite/quality-topology.md	§ Commit Init Writes (Branch Routing)` says where it is	§ Final Summary and Next Steps` says where it is	tests/context/ignite-github-routing

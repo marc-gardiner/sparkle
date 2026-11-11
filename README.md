@@ -459,7 +459,7 @@ Then it writes the task file, spawns the **Spec Writer Agent** to draft the spec
 #### `/sparkle:ignite`
 Sets up Sparkle for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
 
-It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk. Its offers (the quality topology and CI workflow, the Story Complete gate, C4 docs on a large brownfield codebase, the Learner Loop skill map) are each acted on only if you say yes.
+It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk. Its offers (the quality topology and CI workflow, the Story Complete gate, C4 docs on a large brownfield codebase) are each acted on only if you say yes.
 
 **Creates** (it also adds a Sparkle block to `CLAUDE.md`, `.sparkle/.local/` and `.untracked/` to `.gitignore`; a folder under `.sparkle/` appears when its first file is written):
 ```

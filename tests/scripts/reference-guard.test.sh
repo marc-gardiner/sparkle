@@ -154,7 +154,7 @@ t "R3: a same-file section citation to a heading that does not exist fails"
 
 t "R3: a cross-file section citation that resolves passes"
   root=$(mk_root); mkdir -p "$root/context/ignite"
-  md "$root" context/ignite/sbom-init.md 'Skip to `context/ignite/ignite-flow.md § Final Summary`.'
+  md "$root" context/ignite/refresh.md 'Skip to `context/ignite/ignite-flow.md § Final Summary`.'
   md "$root" context/ignite/ignite-flow.md '### Final Summary
 
 Body.'
@@ -163,7 +163,7 @@ Body.'
 
 t "R3: a cross-file citation whose target file does not exist fails"
   root=$(mk_root); mkdir -p "$root/context/ignite"
-  md "$root" context/ignite/sbom-init.md 'Skip to `context/ignite/ghost-flow.md § Anything`.'
+  md "$root" context/ignite/refresh.md 'Skip to `context/ignite/ghost-flow.md § Anything`.'
   run_ref "$root"
   expect_exit 1
   expect_out "target file context/ignite/ghost-flow.md does not exist"

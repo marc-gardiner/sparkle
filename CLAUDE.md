@@ -111,7 +111,7 @@ sparkle/
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, spec-dropped (the quality steps of a task that drops spec, and the commit check after them), step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
-│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, session-logging, Sparkle refresh, sbom-init, quality-topology)
+│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, session-logging, Sparkle refresh, quality-topology)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run), the first-walk setup it runs itself (e2e-init: the E2E config interview; ux-ingest: drafting ux-patterns.md), and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
@@ -132,6 +132,7 @@ sparkle/
 │   ├── scout.md                 # Scout: trace, measure, assign, gate, approve, commit the task graph
 │   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces, and the 53 quality dimension ids
 │   ├── quality-registry.yaml    # One entry per quality dimension: what it asks, its checkers, its default mode (Phase 87)
+│   ├── licence-sbom-tools.md    # The one table of dependency files, ecosystems and SBOM tools licence-compliance reads (scripts/lib/licence.sh)
 │   ├── capability-shapes.md     # The six capability shapes + every agent's; read by agent-registry-guard --map
 │   ├── taxonomy-linter.md       # Contract for scripts/taxonomy-lint.sh (rules T-001…T-010)
 │   ├── acceptance-criteria-requirements.md  # What a testable AC must contain
@@ -187,8 +188,6 @@ sparkle/
 │   ├── deep-research-probe-prompt-template.md
 │   ├── task-template.md
 │   ├── technology-template.md
-│   ├── toolchain-template.yaml           # Learner Loop hand-kept toolchain manifest (docs/learner-loop-design.md § 3.2)
-│   ├── skill-map-template.yaml           # Learner Loop skill map, derived from an SBOM (§ 3.3)
 │   ├── e2e-config-template.md
 │   ├── e2e-report-template.md
 │   ├── ux-patterns-template.md
@@ -266,7 +265,7 @@ sparkle/
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
 │   ├── lib/api-spec.sh          # finds OpenAPI documents by their root field (the probe's pattern), the ruleset, and the pinned Spectral and oasdiff versions; the two API scripts and quality-ci.sh share it
-│   ├── lib/licence.sh           # sbom-init.md's table of dependency files and their ecosystems, and the allow-list parser; licence-scan.sh and quality-topology-check.sh (QT9) share it
+│   ├── lib/licence.sh           # context/licence-sbom-tools.md's table of dependency files and their ecosystems, and the allow-list parser; licence-scan.sh and quality-topology-check.sh (QT9) share it
 │   ├── lib/apdex.sh             # reads Apdex's T (`T=<n>ms`) from latency's standard; latency-apdex.sh and quality-topology-check.sh (QT10) share it
 │   ├── lib/eval-grounding.sh    # grounding's checker: the eval run's cases tagged grounding, passed over total; eval-run.sh sources it
 │   ├── lib/readings.sh          # the sparkle-readings line format (and its optional counts field), a date's day number, and the registry's stale_after block; readings-record.sh, quality-profile.sh and quality-registry-check.sh (Q10) share it
@@ -439,7 +438,7 @@ When initialized, the plugin creates:
 ├── research/             # `/sparkle:spec` research options analyses (<work-slug>-*)
 ├── reflection/           # Captures (<slug>-capture.md, from verify) and reflections (<slug>-reflection.md)
 ├── completed/            # Completed task close-out docs (<slug>-*.md), and each task's <slug>-sparkle-findings.md
-└── .local/               # Gitignored advisory cache (never a truth source): worktree_root override, profile pictures, Learner Loop files
+└── .local/               # Gitignored advisory cache (never a truth source): worktree_root override, profile pictures
 ```
 
 There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `feature/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All Sparkle writes reach protected branches via PR only (see `context/branch-routing.md`).

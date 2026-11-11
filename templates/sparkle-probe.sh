@@ -97,7 +97,7 @@ for m in package.json tsconfig.json pyproject.toml setup.py requirements.txt go.
 done
 # .NET keeps its project files in subfolders, so these are found up to four folders down, build
 # output and installed packages skipped: one line each, sorted, paths without a leading ./
-# (context/ignite/sbom-init.md's .NET row; docs/quality-programme-design.md § 40).
+# (context/licence-sbom-tools.md's .NET row; docs/quality-programme-design.md § 40).
 q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \
   \( -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \
      -o -name Directory.Packages.props -o -name Directory.Build.props -o -name Directory.Build.targets \

@@ -538,7 +538,7 @@ Configure C4 documentation now? [y/N]:
 
 ```
 
-**If N**: continue to `§ Optional Learner Loop Setup (Greenfield + Brownfield)`. C4 can be
+**If N**: continue. C4 can be
 configured later by running `/sparkle:c4` directly. The init summary should mention it as a
 recommended next step.
 
@@ -548,26 +548,6 @@ recommended next step.
 3. The c4-annotator agent will idempotently add the `## C4 Architecture` section to `architecture.md` and `## C4 References` section to `technology.md`.
 
 **If "not large" (greenfield-or-small brownfield)**: Skip silently. The user can still run `/sparkle:c4` at any time; the recommendation is heuristic, not a gate.
-
----
-
-### Optional Learner Loop Setup (Greenfield + Brownfield)
-
-After the C4 offer, prompt about the Learner Loop — the SBOM-backed skill map for the human
-running Sparkle (docs/learner-loop-design.md § 3-5, ROADMAP.md Phase 71 Step 0). Purely
-additive and entirely local: everything it writes lives under the gitignored
-`.sparkle/.local/learning/` tree, so a project that skips it is unaffected.
-
-**Skip this step entirely when:**
-- `.sparkle/.local/learning/skill-map.yaml` already exists (already configured — Sparkle
-  Refresh's SBOM diff sub-step takes over on re-runs, per `context/ignite/refresh.md`).
-- Discovery's `ECOSYSTEM ===` section found no package manifest (nothing to build an SBOM
-  from).
-
-**Otherwise**, load `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md` inline and follow it in
-full — it owns the opt-in prompt, SBOM tool selection and run, the toolchain interview, and
-deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as C4 above. Add a one-line note to the final init summary (`§ Final Summary and Next Steps`) when
-it completes.
 
 ---
 
