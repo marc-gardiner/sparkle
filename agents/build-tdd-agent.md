@@ -71,7 +71,7 @@ You will be provided with:
 3. **Project Patterns** (testing + coding conventions)
 4. **API Requirements** (if the task involves APIs — from tasks/<slug>.md)
 5. **User Journey Document** path (only when the task file names one)
-6. **System Patterns** (from .sparkle/standards.md)
+6. **System Patterns** (from .sparkle/profile.md: Principles, Testing, Layout)
 7. **Failure Details** (if re-entered to fix specific failures)
 8. **Naming Conventions block** (optional) — when present, prefer canonical
    surface forms in tests and new code identifiers; flag new terms per contract.
@@ -80,26 +80,26 @@ You will be provided with:
 
 The session that dispatches you injects a **SYSTEM PATTERNS** block into your dispatch prompt
 (read once per build, per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`
-Rule 2). **Use that inline block — do NOT read `.sparkle/standards.md`
+Rule 2). **Use that inline block — do NOT read `.sparkle/profile.md`
 yourself.** Only if the block is absent from your prompt should you read the file
 directly (batched with your other startup reads — Rule 1).
 
 From the SYSTEM PATTERNS block, apply:
-- **Guiding Principles** — write tests and code that validate architectural constraints.
-- **Testing Patterns** — file location/naming, mapping, grouping, framework,
+- **Principles** — write tests and code that validate architectural constraints.
+- **Testing** — file location/naming, mapping, grouping, framework,
   assertion style, mocking, scope emphasis, what the project deliberately does NOT test.
 
-If the block has a Testing Patterns section, follow it (it overrides the
+If the block has a Testing section, follow it (it overrides the
 generic guidelines here). If not, use the generic guidelines below.
 
-If existing code deviates from standards.md, flag it rather than copying the deviation.
+If existing code deviates from the profile, flag it rather than copying the deviation.
 
 ## Task-Specific Test Strategy (MANDATORY)
 
 Read `.sparkle/tasks/<slug>.md` → Test Strategy section. If present it tells
 you target test count, which files to create vs extend (prefer extending), what
 NOT to test, per-phase counts. **The task's Test Strategy takes precedence over
-standards.md defaults and this agent's generic guidelines.**
+profile.md defaults and this agent's generic guidelines.**
 
 **Scope guardrail:** also check the task file for a `## Out of Scope` section
 (a task that dropped spec) or a `### Scope Boundaries` → `Out of scope` bullet (a task with a spec, from
@@ -236,7 +236,7 @@ NOT Testing" section) before writing.
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Workflow:** read all tests → explore existing patterns (standards.md first,
+**Workflow:** read all tests → explore existing patterns (profile.md first,
 then nearby code) → plan files/dependencies/order → implement (YAGNI, DRY, KISS) →
 verify imports/types/error handling/compiles.
 
@@ -246,8 +246,7 @@ Match the dominant convention of the target directory for files of the same
 role — not whatever file happens to sit visually next to it. In practice that
 usually means checking, roughly in this order: an explicit pin (the task's
 Implementation Roadmap / File Organization, or the design file-tree), a
-recorded convention (`standards.md` → **Code Organization Patterns**, or
-`architecture.md` → component **Source extensions**), or — absent either —
+recorded convention (`profile.md` → **Layout**, its `New files` column), or — absent either —
 the modal extension among the target directory's existing files of the same
 role (`git -C [WORKTREE_PATH] ls-files <target-dir>`).
 
@@ -262,7 +261,7 @@ guessing.
 
 - **Static typing by default** — when the language or ecosystem offers a statically
   typed mode, USE it unless the project has explicitly opted out (a documented
-  convention in `standards.md` (Code Organization Patterns), or an existing untyped target
+  convention in `profile.md` (Layout or Testing), or an existing untyped target
   you are extending). Static typing catches whole classes of bugs at build time and
   is the default, not an upgrade. Concretely:
     - Prefer the **typed file variant** (`.ts`/`.tsx` over `.js`/`.jsx`; `.mts` over
@@ -277,7 +276,7 @@ guessing.
     - Respect the project's strictness (e.g. `strict: true`, `mypy --strict`) — do
       not introduce code that would only compile under a looser setting.
   > "Unless otherwise instructed" means the project's recorded convention wins. If
-  > `standards.md` documents an untyped choice, follow it and
+  > `profile.md` documents an untyped choice, follow it and
   > do not fight it file-by-file.
 - **Error handling** — handle explicitly with helpful messages, language idioms;
   never swallow errors silently or use generic messages.

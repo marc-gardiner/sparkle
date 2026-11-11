@@ -6,15 +6,15 @@
 > below. Under `advise`, report them at Major at most: advise never blocks.
 
 Check against the **SYSTEM PATTERNS** block (the agent's Step 0: the Guiding Principles and
-the documented architectural patterns from `standards.md`) and `architecture.md`.
+the documented architectural patterns from `profile.md`: Principles and Architecture).
 
 ## Architecture compliance
 
-- **Does the code follow the Guiding Principles documented in standards.md?**
+- **Does the code follow the Principles documented in profile.md?**
 - Does it respect the established architectural patterns (data flow, integration, component
   boundaries)?
 - Are new patterns consistent with the documented design patterns?
-- If the code departs from standards.md, is there an explicit justification?
+- If the code departs from profile.md, is there an explicit justification?
 
 **Blocker:** a Guiding Principle violation with no documented justification, or a major
 violation of an architectural pattern.
@@ -23,8 +23,8 @@ violation of an architectural pattern.
 
 - Are files in the right place per the project's conventions?
 - **Do NEW files use the extension bound by the recorded convention?** Check each new file's
-  extension against `standards.md` → **Code Organization Patterns** (directory→extension
-  table) / `architecture.md` → **Source extensions**, falling back to the dominant extension
+  extension against `profile.md` → **Layout** (directory→`New files` extension
+  table), falling back to the dominant extension
   of the target directory (`git ls-files <dir>`). A new file whose extension deviates from its
   categorical siblings (e.g. a `.js` hook in a directory of `.ts` hooks) is a **convention
   regression**: flag it, with the correct extension as the fix. Judge by the dominant

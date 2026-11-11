@@ -29,7 +29,7 @@ MUST use that inline copy and MUST NOT re-read the source file.
 
 The orchestrator reads each stable, widely-needed document **once per command** and
 injects it into the dispatch prefix of every agent that needs it — so N agents in a
-phase do not each pay a cold read of the same `standards.md`. Injected blocks
+phase do not each pay a cold read of the same `profile.md`. Injected blocks
 belong in the **cacheable stable prefix** (`${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`):
 byte-stable, first, cacheable across dispatches; the variable task data stays last.
 
@@ -37,7 +37,7 @@ byte-stable, first, cacheable across dispatches; the variable task data stays la
 
 | Document | Injected into | Source read once from |
 |---|---|---|
-| `standards.md` (Guiding Principles + Testing/Code-Org patterns) | TDD, Standards, Adversarial Verifier, Documentation | `git show <metadata_branch>:.sparkle/standards.md` |
+| `profile.md` (Principles, Testing, Layout) | TDD, Standards, Adversarial Verifier, Documentation | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>` |
 | `NAMING CONVENTIONS` glossary excerpt | TDD, Standards, Adversarial Verifier, Documentation | glossary loader (already once-per-command) |
 
 Conditional, task-specific docs (user-journey, `api-*-requirements.md`,

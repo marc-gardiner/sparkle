@@ -53,7 +53,7 @@ Base ref: [the commit this phase started from — diff with `git diff <base>...H
 [the output of scripts/adversarial-techniques.sh, as it is]
 
 ## Test commands
-Full: [test command from standards.md § Test Execution Strategy]
+Full: [test command from profile.md § Commands § Test]
 Single test: [how to run one test in this project]
 
 ## Acceptance criteria (a task that keeps spec)
@@ -62,7 +62,7 @@ Single test: [how to run one test in this project]
 ## Deliberately NOT Tested (from the TDD Agent)
 [paste the TDD Agent's block, or "none reported"]
 
-[SYSTEM PATTERNS block here — do NOT re-read standards.md]
+[SYSTEM PATTERNS block here — do NOT re-read profile.md]
 ```
 
 **GATE LOGIC (you own the decision, the agent only reports):**

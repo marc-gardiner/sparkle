@@ -25,7 +25,7 @@ Security Summary:
 - [x] Code-level security: Verified (XSS, SQL injection, etc.)
 - [x] Dependency audit: [N] dependencies reviewed
 - [x] IN-SPRINT upgrades: [N] applied (or "None needed")
-- [x] DEDICATED-TASK upgrades: [N] deferred to product (or "None")
+- [x] DEDICATED-TASK upgrades: [N] deferred to the security-debt roadmap item (or "None")
 
 Git Operations:
 - [x] Phase committed to feature/<slug>
@@ -33,9 +33,8 @@ Git Operations:
 
 Sparkle files:
 - [x] tasks/<slug>.md phase marked complete; this phase's Trust Ledger block written (`phase_gate: pending`)
-- [x] technology.md updated (if technology changes)
-- [x] architecture.md updated (if architecture changes)
-- [x] product.md updated with security debt (if any deferred)
+- [x] profile.md updated (if a command, the layout, a test pattern or the stack changed)
+- [x] security-debt roadmap item updated (if any upgrade deferred)
 - [x] All Sparkle file updates committed on feature/<slug>
 
 Status: PHASE_COMPLETE
@@ -70,7 +69,7 @@ Security Summary (All Phases):
 - [x] Code-level vulnerabilities: None (verified each phase)
 - [x] Total dependencies audited: [count]
 - [x] IN-SPRINT upgrades applied: [count]
-- [x] DEDICATED-TASK upgrades deferred: [count] (see product.md)
+- [x] DEDICATED-TASK upgrades deferred: [count] (see the security-debt roadmap item)
 
 Git Operations:
 - [x] All phase commits on feature/<slug>
@@ -78,7 +77,7 @@ Git Operations:
 
 Sparkle files:
 - [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE
-- [x] product.md: Security debt documented (if any)
+- [x] security-debt roadmap item: deferred upgrades documented (if any)
 - [x] All Sparkle file updates committed on feature/<slug>
 
 Status: BUILD_COMPLETE
