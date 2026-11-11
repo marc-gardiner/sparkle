@@ -1,6 +1,6 @@
 # Brownfield Detection & Sparkle Bootstrap
 
-**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer subagents to properly populate Sparkle's files.
+**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, list the project's own docs, send two explorers, show what was found, ask about the gaps, and write `.sparkle/profile.md`.
 
 #### Assess Codebase Maturity
 
@@ -92,16 +92,7 @@ ls -d apps packages services libs modules projects 2>/dev/null
 | `[workspace]` in Cargo.toml | Cargo workspaces | Rust multi-crate projects |
 | Directory convention only | Custom | Manual workspace management |
 
-**Record in `.sparkle/product.md`:**
-
-```markdown
-## Repository Structure
-- **Type**: Mono-repo / Poly-repo
-- **Workspace Tool**: [Nx/Turborepo/Lerna/pnpm/Rush/Cargo/Go/Custom/None]
-- **Workspace Root**: [path or N/A]
-- **Apps/Services**: [list of app directories if mono-repo]
-- **Shared Packages**: [list of shared package directories if mono-repo]
-```
+**Hold the result, do not write it down.** The type, workspace tool, apps and shared packages go into E1's prompt (Step 2) and the summary's `Repository:` line. No file records them: E1 turns them into Layout rows and workspace commands in `.sparkle/profile.md`.
 
 #### Classification Criteria
 
@@ -110,190 +101,229 @@ ls -d apps packages services libs modules projects 2>/dev/null
 - Less than 5 git commits, OR
 - Only contains boilerplate/scaffold files (README, single config, etc.)
 
-**BROWNFIELD** (meaningful existing codebase) - proceed to `§ Launch Explorer Subagents (Brownfield Only)`:
+**BROWNFIELD** (meaningful existing codebase) - proceed to `§ Step 1: Find the project's own docs (the probe, no model)`:
 - 10+ source files, AND
 - Multiple directories with source code, AND
 - Evidence of established patterns (tests, configs, multiple modules)
 
-#### Launch Explorer Subagents (Brownfield Only)
+#### Step 1: Find the project's own docs (the probe, no model)
 
-If brownfield detected, launch **parallel explorer subagents** to discover the codebase. Use the Task tool with the `Explore` agent type. Each agent below names its own `model` and `effort`: an `Explore` dispatch that names none runs on the session's model (Opus, in the run that showed it). The first two letters of its description say what it runs at (`SM` is sonnet, medium). The Agent tool takes both per call ([Sub-agents](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)).
+The probe's `DOCS ===` section, read at Discovery, already lists them. Do not run it again and do
+not search for docs by hand. Each line is `doc: <path> | <line count> | blob <12 hex> | <first H1, or ->`,
+or `doc: (none)`. Only tracked files are listed, so a gitignored folder of scratch files is never a
+doc. What the list holds is one list shared with `scripts/profile-check.sh --provenance`
+(`scripts/lib/profile.sh`, `profile_docs`): README, CONTRIBUTING and ARCHITECTURE files, `AGENTS.md`,
+`CLAUDE.md`, `.editorconfig`, `docs/` (two levels, the first 40), ADR folders, and CI workflow files.
 
-**Every agent below also reports mismatches.** If a document already in the project (README, the project's `CLAUDE.md`, `docs/`, a CONTRIBUTING file) says something the code disagrees with, such as a wrong count ("all 94 fixtures must pass" when there are 133) or a command that no longer exists, the agent adds a `DOC MISMATCH:` line to its output: the file, what it says, and what the code shows. Do not fix it and do not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`ignite-flow.md`, the PR step).
+#### Step 2: Two explorers, in parallel
 
-**Launch these agents IN PARALLEL:**
+Use the Task tool with the `Explore` agent type. Each dispatch below names its own `model` and `effort`:
+an `Explore` dispatch that names none runs on the session's model (Opus, in the run that showed it).
+The first two letters of its description say what it runs at (`SM` is sonnet, medium). The Agent tool
+takes both per call ([Sub-agents](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)).
+Paste the probe's whole output into each prompt.
 
-**Agent 1: Tech Stack Discovery**
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore tech stack"`
+**Both explorers also report mismatches.** If a document already in the project (README, the project's
+`CLAUDE.md`, `docs/`, a CONTRIBUTING file) says something the code disagrees with, such as a wrong count
+("all 94 fixtures must pass" when there are 133) or a command that no longer exists, the explorer adds a
+`DOC MISMATCH:` line to its output: the file, what it says, and what the code shows. Do not fix it and do
+not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`, the PR body step).
+
+**E1: Code facts**
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore code facts"`
+~~~
+Prompt: "Read this codebase and report the facts it holds. Use only the code, the manifests and
+the CI files; leave prose docs to someone else. Return one labelled block per item below, each
+ready to paste into a file as it stands, and for each block a SOURCES line naming the tracked
+files it came from (comma-separated paths, no line numbers).
+
+1. COMMANDS. The project's commands as Markdown, in exactly this shape, one subsection
+   per command you found, in this order: Install, Test, Full Suite, Build, Lint, Type Check,
+   Coverage, Evals, Latency, Run.
+     ### <Name>
+     ```bash
+     <one command per line>
+     ```
+   Test takes the file list as a placeholder, then a line `One test: <command for one test>`.
+   Coverage takes a `Report: <path of the report>` line under its block. Evals and Latency take
+   exactly one command line and only when the project already declares one. When you checked
+   and the project has none (no linter configured, no build step), write `None: <reason, naming
+   what you checked>` instead of a block. Leave out a command you did not look for. Never invent
+   a command: take each from package.json scripts, a Makefile, pyproject.toml, *.sln, CI
+   workflow files or a test config, and say which. In a mono-repo, also the workspace-aware
+   commands (nx run, turbo run, pnpm -r, dotnet build of the solution).
+2. LAYOUT. A Markdown table `| Path | Role | New files | Tests |` with one row per meaningful
+   source directory. 'New files' is the DOMINANT extension there: run `git ls-files <dir>` and
+   take the most common extension; a legacy exception goes in 'Role'. 'Tests' is where its
+   tests go (co-located, or tests/, __tests__/ and the naming pattern). In a mono-repo, one row
+   per app, service or shared package. Say whether .js/.jsx are permitted for new files when
+   the source language is typed, and whether type-checking runs in CI.
+3. TESTING. One line each, only for what you found: framework and assertion style, file naming,
+   grouping (by behavior or by function), how mocks and fixtures are shared, scope (unit,
+   integration, end-to-end first), the E2E framework if any, what the project deliberately
+   does not test, and a `Mutation config: <path>` line when a mutation tool's config file exists.
+4. STACK. One line each: language and version, framework and version, database or storage,
+   build tool, infrastructure tool.
+5. EXTERNAL. One line each: an outside system the code calls or serves (an API, a queue, a
+   database server, an auth provider), with the file that shows it. Nothing else.
+6. SURFACES. One line each, with the file that shows it, for: a rendered UI, an API it serves,
+   a model or agent call, a data store it owns. This block is not pasted anywhere; it goes to
+   the quality step.
+
+Mono-repo context, when the main session found one: <type, workspace tool, apps, shared packages>.
+Say nothing about purpose, principles, personas or architecture."
+~~~
+
+**E2: Doc digests**
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore doc digests"`
+~~~
+Prompt: "Digest this project's own docs for six questions: purpose, personas, principles,
+architecture, testing and external-systems. The list of docs is below; read only those and
+what they link to inside the repository. Never digest code.
+
+For each question, return one block:
+  QUESTION: <id>
+  DOCS: <the one to three docs you chose, comma-separated paths, and one line saying why>
+  <at most 15 lines, each a short statement taken only from those docs, each ending with the
+   heading it came from in parentheses, for example (Principles > Layers). No line numbers.>
+or, when no doc answers it:
+  QUESTION: <id>
+  NOT FOUND — looked in <the paths you read>
+
+Rules. Keep the doc's own meaning: do not add, merge or soften. A question answered by a
+source other than a doc (a code comment, a commit) is NOT FOUND. For personas, a doc must
+name the roles; do not infer them from code.
+
+Then a block QUALITY: any quality target a doc states (a response-time budget, an uptime
+target, a WCAG level, a privacy rule), one line each with the doc it came from. This block is
+not pasted anywhere; it goes to the quality step.
+
+Docs found by the probe:
+<paste the DOCS === lines>"
+~~~
+
+If the human named a document at the init report (Step 3, "Change one" or "Point me at it"), dispatch
+E2 again for that question alone, with that path as the only doc.
+
+**The main session pastes what the explorers returned, without rewording it.** The only edits it makes
+are the ones the profile's format needs: a section heading, the marker line (E2's `DOCS:` paths fill it
+and the `## Sources` row), and E1's blocks placed under the profile's headings. E2's `QUESTION:` and
+`DOCS:` lines and E1's `SOURCES` lines are not pasted. Where E1 and E2 both answer `testing` or `external-systems`, E1's
+(read from the code) is used and E2's is dropped; E2's is used only when E1 returned nothing for it. A
+disagreement between them is a `DOC MISMATCH:`.
+
+#### Step 3: Show the init report, then ask about the gaps
+
+Sort the six doc questions and E1's answers into what was found and what was not, and show this before
+asking anything:
+
 ```
-Prompt: "Analyze this codebase to identify the complete technology stack. Find:
-1. Primary programming language(s) and versions
-2. Frameworks (web, API, testing, etc.)
-3. Key dependencies/libraries and their purposes
-4. Build tools and package managers
-5. Database/storage technologies
-6. Infrastructure tools (Docker, K8s, etc.)
-7. CI/CD configuration
-
-Look at: package.json, bun.lock, *.sln / *.slnx, *.csproj, Directory.Packages.props, global.json,
-pyproject.toml, requirements.txt, Cargo.toml, go.mod, config files,
-Dockerfiles, CI configs (.github/workflows, .gitlab-ci.yml, etc.)
-
-Output a structured summary suitable for .sparkle/technology.md"
-```
-
-**Agent 2: Project Structure & Architecture**
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore structure and architecture"`
-```
-Prompt: "Analyze the project structure and architecture patterns. Discover:
-1. Directory structure and organization pattern (feature-based, layer-based, etc.)
-2. Entry points (main files, index files, app bootstrap)
-3. Core modules/components and their responsibilities
-4. API structure (routes, controllers, handlers)
-5. Data layer (models, repositories, schemas)
-6. Shared utilities and helpers
-6b. Code Organization Patterns - Document SOURCE-file conventions so new files
-   never need a build-time guess:
-   a. Primary source language and its default extensions (e.g., TypeScript → `.ts`
-      for logic, `.tsx` for React components)
-   b. Whether `.js`/`.jsx` are permitted for new files, and whether type-checking
-      is enforced in CI (untyped files fail the gate)
-   c. **Extension by directory/role** — for each meaningful source directory, the
-      DOMINANT extension (compute it: `git ls-files <dir>` then take the modal
-      extension; note any legacy deviations but record the dominant as binding).
-      Pay special attention to non-component dirs (hooks, lib, utils, schemas).
-   d. New-feature module shape (flat file vs module dir with service.ts/types.ts)
-   Output these as a 'Code Organization Patterns' section with a directory→extension table.
-7. Testing Patterns - Analyze existing tests to document:
-   a. Test location: co-located with source vs separate directory (tests/, __tests__/)
-   b. File mapping: one test file per module/component vs per source file vs feature-based
-   c. Naming convention: *.test.ts, *.spec.ts, *Tests.cs, test_*.py, *_test.go, etc.
-   d. Within-file grouping: by behavior/scenario vs by method/function
-   e. Describe/context nesting depth: shallow (1 level) vs deep
-   f. Setup sharing: shared fixtures, per-test setup, factory functions
-   g. Framework and assertion style
-   h. Mocking approach: jest.mock, dependency injection, test doubles, etc.
-   i. Test scope emphasis: unit-heavy vs integration-heavy vs E2E-first
-   j. Typical test-to-source ratio (count test files vs source files in a representative module)
-   k. What is NOT tested: identify patterns the project deliberately skips
-   Output these as a 'Testing Patterns' section with the subsections above filled in.
-8. Guiding Principles - Identify foundational architectural constraints from:
-   - README, CLAUDE.md, or other project docs mentioning compliance, standards, patterns
-   - Existing code patterns that reveal architectural decisions (e.g., all traffic through a gateway,
-     all data encrypted, specific naming conventions enforced by linters)
-   - Common industry principles relevant to the project type
-   Output these as a 'Guiding Principles' table with Principle name and Description.
-
-Map the high-level architecture. Output two labelled blocks: one suitable for
-.sparkle/standards.md (a Guiding Principles section, a Code Organization Patterns
-section with the directory→extension table, and a Testing Patterns section) and one
-suitable for .sparkle/architecture.md (component structure, system architecture,
-and design/integration patterns)"
-```
-
-**Agent 3: Development Workflow Discovery** (if sufficient config files exist)
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore dev workflow"`
-```
-Prompt: "Discover the development workflow and conventions. Find:
-1. Available npm/bun/dotnet/make/cargo scripts and commands
-2. Testing commands and frameworks
-3. Linting and formatting setup
-4. Environment configuration approach
-5. Local development setup requirements
-6. Coding conventions (from config files)
-
-Output development commands and setup suitable for .sparkle/technology.md"
-```
-
-**Agent 4: Mono-repo Workspace Discovery** (ONLY if mono-repo detected in `§ Repository Structure Detection (Mono-repo vs Poly-repo)`)
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore workspace"`
-```
-Prompt: "This is a mono-repo. Analyze the workspace structure in detail:
-1. List all apps/services with their purposes (check apps/, services/, projects/)
-2. List all shared packages/libraries (check packages/, libs/, modules/)
-3. Map dependencies between packages (which apps use which shared packages)
-4. Identify the workspace tool and its configuration (nx.json, turbo.json, etc.)
-5. Document workspace-specific commands (nx run, turbo run, pnpm -r, etc.)
-6. Find any workspace-level scripts or orchestration
-7. Identify build order or dependency graph if defined
-8. Check for shared configurations (tsconfig.base.json, shared eslint, etc.)
-
-Output:
-- Complete list of workspace members with descriptions
-- Dependency graph between packages
-- Workspace-aware commands for building, testing, and running
-- Any shared configuration patterns
-
-This output will be used to populate the Repository Structure section of product.md
-and workspace-specific commands in technology.md"
-```
-
-**Agent 5: Product Brief Discovery**
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore product brief"`
-```
-Prompt: "Analyze this codebase to understand the product from a business perspective.
-
-First, read the template at ${CLAUDE_PLUGIN_ROOT}/templates/product-template.md to understand
-the structure expected for the output.
-
-Then discover:
-1. Product Overview - Name, value proposition, product type, stage
-2. Key Functionality - Core capabilities and features
-3. Markets Serviced - Industries, verticals, geographic focus
-4. Competitive Landscape - Competitors, differentiators (if discoverable)
-5. Key Personas - Primary users, secondary users, administrators
-   - Look at: user roles in code, permission systems, UI flows, documentation
-6. User Flows - Primary flows, onboarding, key workflows
-7. Success Metrics - Any KPIs or metrics tracked in code
-8. Quality targets and surfaces (these go to .sparkle/quality.md, not product.md — report
-   them in a separate QUALITY block at the end, one line each, with the file that shows it):
-   - Surfaces: a rendered UI, an API it serves, a model or agent call, a data store it owns
-   - Performance (response times, throughput, concurrency)
-   - Scalability (user counts, data volumes, growth expectations)
-   - Security (authentication, authorization, compliance requirements)
-   - Availability (uptime targets, DR, RTO/RPO)
-   - Data & Privacy (residency, retention, PII handling)
-   - Accessibility (WCAG compliance, a11y patterns)
-   - Internationalization (languages, localization)
-9. Integration Points - External systems, APIs consumed/provided
-10. Constraints & Assumptions - Technical/business constraints
-11. Risks - Any documented risks
-
-Look at: README files, documentation, marketing copy, user-facing strings,
-configuration options, test scenarios, API documentation, error messages,
-permission/role systems, compliance-related code, performance tests,
-monitoring/alerting configs, i18n files, accessibility tests.
-
-Output a structured summary following the product-template.md format."
+Sparkle profile - found
+  purpose        README.md, docs/VISION.md          point + digest
+  principles     docs/PRINCIPLES.md, CLAUDE.md      point + digest
+  architecture   docs/ARCHITECTURE.md               point + digest
+  layout, testing, stack, commands                  read from the code (pyproject.toml, tests/, validate.yml)
+Not found - looked in README*, docs/ (2 levels), CONTRIBUTING*, ARCHITECTURE*, ADR folders, AGENTS.md, CLAUDE.md
+  personas, external systems
+Doc mismatches: 15 (they go in the PR as Found beats)
 ```
 
-#### Synthesize Explorer Results
+Then ask once, as one batched block: use `AskUserQuestion` with several questions in one call, and
+when the questions do not fit one call, send the next call straight after. A question asked with that
+dialog stays inside this turn (`context/model-selection-strategy.md`).
 
-After all explorer agents complete:
+1. **Use these sources?** `Yes`, or `Change one` (the human names the question and a path in the
+   repository; run E2 for that question only).
+2. **For each gap** (a question E2 or E1 returned nothing for), three options:
+   - `Point me at it`: a path inside the repository. Run E2 for that question on that path; the row
+     becomes `derived`.
+   - `Give it now`: the human types it. The row becomes `owner`, and the section holds what they
+     typed, at most 15 lines, with the marker line `> Owner-given <YYYY-MM-DD> — ...`. Material
+     outside the repository (a wiki, a slide deck) goes in this way: an agent cannot read it later,
+     so a pointer to it would be dead.
+   - `It does not exist`: the row becomes `none` and the section is left out.
 
-1. **Create `.sparkle/product.md`**: copy the template from
-   `${CLAUDE_PLUGIN_ROOT}/templates/product-template.md`, then populate it with Agent 5's
-   discovery — project name and description, core purpose and goals, key stakeholders (if
-   discoverable), high-level scope — plus the **Repository Structure section** (from
-   `§ Repository Structure Detection (Mono-repo vs Poly-repo)`). Mark any section Agent 5
-   could not determine as `[To be determined]`. Agent 5's QUALITY block does not go here:
-   hold it for `context/ignite/quality-topology.md`, which proposes `.sparkle/quality.md` from it.
+   `Point me at it` and `Give it now` each need a path or some text: ask for those in one plain
+   message after the batch. A skipped question, or any other answer, leaves the gap open.
 
-2. **Create `.sparkle/technology.md`** with:
-   - Technology stack summary
-   - External services and API/communication details
-   - Development commands (lint, type-check, build)
-   - Environment setup
-   - **Workspace Commands section** (if mono-repo)
+**Nobody to ask** (a non-interactive run): accept the sources as found, leave every not-found question
+a gap, and say in the summary that the gap prompt was skipped and where the gaps are tracked
+(Step 4).
 
-3. **Create `.sparkle/standards.md`** with:
-   - **Guiding Principles** section at the top (from Agent 2 discovery)
-   - **Code Organization Patterns** section (from Agent 2 discovery — source language, default extensions, the directory→extension table, and new-module shape)
-   - **Testing Patterns** section (from Agent 2 discovery — test organization, grouping, framework, scope preferences)
-   - **Test Execution Strategy** section — the test commands, running strategy, discovery, isolation, and test env vars
+#### Step 4: Gaps become one tracked item
 
-3b. **Create `.sparkle/architecture.md`** with:
-   - **Component Structure** — per-component path, language, source extensions, test directory and framework
-   - Architecture overview and directory structure explanation
-   - Key design and integration patterns, component relationships
-   - **Mono-repo Architecture section** (if applicable)
+Every question still open is a `gap` row in the profile's `## Sources`, with
+`.sparkle/roadmap/profile-gaps.md` as its Source. Write that file, in the shape
+`context/close/structural-observations.md` uses for a promoted item: no `tasks:` graph, because
+Scout splits an item only when a human schedules it.
+
+```markdown
+---
+version: next
+status: proposed
+priority: low
+created: <today>
+---
+
+# Fill in the project profile
+
+## Why it matters
+- `<question id>` — <what goes without it, named by who reads it>
+```
+
+One bullet per open question, naming the readers that go without. `/sparkle:roadmap view` already
+shows a `proposed` item as unassessed.
+
+| Question | Read by |
+|---|---|
+| `purpose` | the spec writer and the design and research agents |
+| `personas` | the spec writer, journey design and `/sparkle:verify`'s browser setup |
+| `principles` | the build agents' rules block and the standards check |
+| `architecture` | the spec writer, design, research and Scout |
+| `layout` | the TDD agent (where a new file goes) and the spec's test plan |
+| `testing` | the build agents' rules block and the adversarial verifier |
+| `stack` | research and the C4 agents |
+| `external-systems` | the spec writer and the C4 agents |
+| `commands` | build Step 7, `/sparkle:verify` and the generated CI |
+
+The item closes when a re-run of ignite answers its last bullet (it then removes the file with
+`git rm`), or when a human writes a line `dismissed: <reason>` under a bullet: the next ignite turns
+a dismissed bullet into a `none` row and drops the bullet. `scripts/profile-check.sh` (P6) keeps the
+file and the `gap` rows in step.
+
+#### Step 5: Write `.sparkle/profile.md`
+
+Copy `${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md` as the shape (Read and Write tools, not
+`cp`: the plugin root is an env-var path, which would trigger a permission prompt as a bash command),
+and write only the sections whose question ended `value`, `derived` or `owner`. A `gap` or `none`
+question has a row in `## Sources` and no section. Never write a placeholder, `To be determined` or
+`N/A`.
+
+| Question | Section text | State and Sources row |
+|---|---|---|
+| purpose, principles, architecture | E2's block, under the template's `> Derived from <paths> — ...` line | `derived`; Source the doc paths; Checked one `blob <12 hex>` per path, in the same order |
+| personas | the human's text | `owner`; Checked the date |
+| layout | E1's table | `value`; Source `git ls-files`; Checked the date |
+| testing, stack | E1's lines | `value`; Source E1's SOURCES paths; Checked their blobs |
+| external-systems | E1's lines, else E2's | `value` (E1) or `derived` (E2), sourced the same way |
+| commands | E1's COMMANDS block | `value`; Source E1's SOURCES paths; Checked their blobs |
+| known-failures | none yet | `none`; `context/ignite/ignite-flow.md § Known Failures (Greenfield + Brownfield)` sets the row and the section |
+
+Blob ids for a path the probe listed come from its `DOCS ===` line. For any other path, take the
+first 12 hex digits of `git rev-parse HEAD:<path>`. A source must be a tracked file.
+
+Then:
+
+1. Write the gaps file (Step 4) before the profile, because P6 reads it.
+2. Run the check on the draft before showing anything:
+   ```bash
+   bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh
+   ```
+   Exit 1: fix each `FAIL` line, from the explorer's block or the format, and run it again. A
+   `STALE` line on a fresh draft means a source moved while ignite ran: refresh that Checked cell.
+   Never go on with a profile that fails.
+3. Both files join the init commit (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`), and the
+   PR body says what to check (that step).
+
+Hold E1's SURFACES block and E2's QUALITY block for `context/ignite/quality-topology.md`, which
+proposes `.sparkle/quality.md` from them. They go in no file but that one.

@@ -1,4 +1,4 @@
-# Quality Topology — propose `.sparkle/quality.md`, move product.md's NFR groups into it, offer the CI it asks for, and show the first picture
+# Quality Topology — propose `.sparkle/quality.md`, offer the CI it asks for, and show the first picture
 
 Loaded by `context/ignite/ignite-flow.md § Quality Topology`, on every path (greenfield,
 brownfield, refresh). ROADMAP.md Phase 87, Wave 2 item 3; decided in
@@ -12,43 +12,45 @@ off, or marks `n/a — <reason>`. A dimension it does not list keeps the registr
 gets exactly what it always got**: fourteen enforced dimensions (api-security and llm-security
 only on API and LLM work), three advised (readability-complexity, code-smells, naming-glossary), every other one
 off. This step
-only ever proposes. **Nothing is written, and product.md is not touched, until the human says
-yes.**
+only ever proposes. **Nothing is written until the human says yes.**
 
 ## 1. What there is to propose
 
-Gather three things, from what the flow already has. The one new run is `llm-surface.sh`
+Gather four things, from what the flow already has. The one new run is `llm-surface.sh`
 below; do not otherwise re-scan the code.
 
 **a. The surfaces.** Each is a fact with a file behind it, never a guess:
 
 | Surface | Detected when |
 |---|---|
-| `ui` | a rendered UI: the E2E heuristic in `context/ignite/ignite-flow.md § Optional E2E Setup` (a `package.json`, `tsconfig.json` or `.html` file) **and** a UI component, page or template the explorers or the QUALITY block name |
+| `ui` | a rendered UI: the E2E heuristic in `context/ignite/ignite-flow.md § Optional E2E Setup` (a `package.json`, `tsconfig.json` or `.html` file) **and** a UI component, page or template E1's SURFACES block names |
 | `api` | the project serves an API: route or endpoint definitions, or an OpenAPI or GraphQL schema |
-| `llm` | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh <files>` exits 0 over the project's source files (Glob them by the extensions in `.sparkle/architecture.md`'s Component Structure) |
+| `llm` | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh <files>` exits 0 over the project's source files (Glob them by the extensions in `.sparkle/profile.md` § Layout's `New files` column) |
 | `data-store` | a database client or ORM in the `ECOSYSTEM ===` manifests, or a migrations directory |
 | `dependencies` | an `ECOSYSTEM ===` `manifest:` line names a file in the Manifest column of `${CLAUDE_PLUGIN_ROOT}/context/licence-sbom-tools.md`'s table (every manifest the probe lists except `tsconfig.json`), so an SBOM can be built |
 
-**b. product.md's old NFR groups.** A product.md written before 18.9.0 may hold
-`## Non-Functional Requirements`, with groups marked `**Assessed**: yes` or `no`. Each group
-that is filled in (`yes`, with at least one uncommented field) becomes an entry:
+**b. Quality targets the project's docs state.** The brownfield doc explorer (E2,
+`context/ignite/brownfield-exploration.md § Step 2: Two explorers, in parallel`) returns a QUALITY
+block: a response-time budget, an uptime target, a WCAG level, a privacy rule, one line each with the
+doc it came from. E1's SURFACES block (a UI, an API it serves, a model call, a data store it owns)
+joins (a). On a re-run where neither explorer ran, take the surfaces from the probe and the
+profile's Layout alone, and there are no stated targets. Read a target against this table; a target
+with no row here is not proposed:
 
-| product.md group | Dimension id |
+| Target is about | Dimension id |
 |---|---|
-| Performance | `latency` |
-| Scalability | `capacity-scalability` |
-| Security | `code-security` |
-| Availability & Reliability | `availability-slo` (RTO, RPO and backup lines go in the `recoverability` note) |
-| Data & Privacy | `privacy` |
-| Accessibility | `accessibility` |
-| Internationalization (i18n) | `internationalization` |
-| Browser/Platform Support | `platform-support` |
+| response time, latency | `latency` |
+| users, data volume, growth | `capacity-scalability` |
+| security, compliance | `code-security` |
+| uptime, availability (RTO, RPO and backup lines go in the `recoverability` note) | `availability-slo` |
+| privacy, data retention | `privacy` |
+| accessibility | `accessibility` |
+| languages, localisation | `internationalization` |
+| browsers, platforms | `platform-support` |
 
-A group marked `**Assessed**: no` carries nothing to move. It goes with the section.
-
-**c. The QUALITY block** the brownfield Agent 5 or refresh Agent R3 returned. Its targets are
-read the same way as a filled-in group, and its surfaces join (a).
+**c. Commands the profile already records.** `.sparkle/profile.md` § Commands may already hold
+Coverage (with its `Report:` line), Evals or Latency. A dimension that needs one of them is
+proposed without asking when it is there (§ 2 step 1).
 
 **d. What the project already covers**, from the probe's `QUALITY ===` section
 (`templates/sparkle-probe.sh`, run once at discovery; do not run it again). Each
@@ -98,9 +100,9 @@ shown beside the profile in § 5.
    empty one).
 
    **latency has two halves**, and needs something first for an `api` or a `ui` surface. An API's reading
-   runs the one command `technology.md` § Development Commands § Latency declares, which prints
+   runs the one command `.sparkle/profile.md` § Commands › `### Latency` declares, which prints
    one response time in ms per line. When an `api` surface was detected, ask the human for that
-   command and write it there with the rest of the yes, then pass `--have latency`. No command: leave
+   command (when the profile has none) and write it there with the rest of the yes, then pass `--have latency`. No command: leave
    latency out of `quality.md`, because without one every API phase reads `not covered`. A UI's reading is its Core Web Vitals, measured by `/sparkle:verify`'s
    browser walk (`docs/quality-programme-design.md` § 69), and needs no command: for a `ui`
    surface alone, keep latency when the project has a browser walk (`/sparkle:verify` sets it up on its first one), or
@@ -108,9 +110,9 @@ shown beside the profile in § 5.
 
    **output-accuracy-evals and grounding need the eval command**, and are listed for an `llm`
    surface only, each as needing it (`docs/quality-programme-design.md` § 64). Their
-   readings run the one command `technology.md` § Development Commands § Evals declares, which
+   readings run the one command `.sparkle/profile.md` § Commands › `### Evals` declares, which
    prints one `pass|fail <case-id> [<tag>...]` line per case; a case tagged `grounding` counts for
-   grounding too. Keep them in the proposal only when that section already names a command, or
+   grounding too. Keep them in the proposal only when the profile already names a command, or
    the human gives one now (write it there with the rest of the yes), then pass `--have
    output-accuracy-evals,grounding`. No command: leave both out
    of `quality.md`, because without one every LLM phase reads `not covered`. Say that a
@@ -119,39 +121,38 @@ shown beside the profile in § 5.
 
    **diff-coverage needs a coverage command too.** It applies to every project, so it is
    recommended unless the probe found a coverage config. Its reading comes from the command and
-   `Report:` path in `technology.md` § Development Commands § Coverage, which runs the whole
-   suite with coverage at Step 7. Ask the human for both and write them there with the yes, then
+   `Report:` path in `.sparkle/profile.md` § Commands › `### Coverage`, which runs the whole
+   suite with coverage at Step 7. When the profile has none, ask the human for both and write them there with the yes, then
    pass `--have diff-coverage`. No command: leave diff-coverage out of `quality.md`, for the same reason as latency.
 
    **interoperability needs a Spectral ruleset.** Pass `--have interoperability` when the project
    root already has one, or the human says yes to § 3b's offer to write it.
-2. **Entries for the groups and the QUALITY block.** One per dimension id, and where the
+2. **Entries for the stated targets** (§ 1 b). One per dimension id, and where the
    surface step already proposed that id, add to its entry rather than writing a second one:
    - `mode`: the mode the human chose in § 3 when the surface step proposed it, otherwise `off`
      (it has a target, and nothing checks it yet; the check refuses `enforce` with no checker).
-   - `standard`: only when the group names one with its version (`WCAG 2.2 AA`,
+   - `standard`: only when the doc names one with its version (`WCAG 2.2 AA`,
      `OWASP ASVS 5.0.0 L1`); otherwise leave it out, and the registry's stands. `latency`'s
      standard names its Apdex target as `T=<whole number>ms` (`"Apdex T=500ms"`), or the check
-     refuses it (QT10); a target response time the group states in seconds is written in ms.
-   - `threshold`: only when the group states a number in the registry's unit for that id
+     refuses it (QT10); a target response time the doc states in seconds is written in ms.
+   - `threshold`: only when the doc states a number in the registry's unit for that id
      (`availability-slo` is a ratio: 99.9% is `"0.999"`). Anything else stays in the note.
-   - The group's fields, word for word, under `## Notes` as `### <dimension-id>`, with a line
-     `Moved from product.md (Non-Functional Requirements) on <YYYY-MM-DD>.`
+   - The doc's line, word for word, under `## Notes` as `### <dimension-id>`, with a line
+     `Stated in <doc path>, found by /sparkle:ignite on <YYYY-MM-DD>.`
 3. **When `.sparkle/quality.md` already exists**, keep every entry it has. Propose only ids it
    does not list. Run the check on it first and show its result.
 
-Nothing to propose (no recommendation, no filled-in group, no QUALITY targets) → go straight to § 4,
+Nothing to propose (no recommendation and no stated quality target) → go straight to § 4,
 silently, and § 5 after it. No file is the right state: the defaults apply. A covered list alone is not a
 proposal: it adds no entry, so it waits for § 5.
 
 ## 3. Ask, then write
 
 Show the whole `quality.md` that would be written (the `advise` entries from § 2, with the
-"needs X first" list under it), and, when product.md has one, the
-`## Non-Functional Requirements` section that would be removed. Then ask once:
+"needs X first" list under it). Then ask once:
 
 ```
-Write .sparkle/quality.md[ and remove product.md's Non-Functional Requirements section]?
+Write .sparkle/quality.md?
   advise  — report each dimension on every task, never block a pull request (recommended)
   enforce — the same dimensions, and a pull request fails when one is below target
   [advise/enforce/N/edit]
@@ -161,9 +162,7 @@ Write .sparkle/quality.md[ and remove product.md's Non-Functional Requirements s
 the project's numbers show it can meet the target. Re-run the proposal with `--mode enforce` for
 the `enforce` answer, and show it again before writing.
 
-- **N** → write nothing, change nothing, and go on to § 3b. When product.md still has NFR
-  groups, add to the final summary: `product.md still holds NFR groups, and no agent reads them now — re-run
-  /sparkle:ignite to move them into quality.md`.
+- **N** → write nothing, change nothing, and go on to § 3b.
 - **edit** → take the human's changes, show the result again, ask again.
 - **advise** or **enforce** →
   1. Write `.sparkle/quality.md` from `${CLAUDE_PLUGIN_ROOT}/templates/quality-template.md`
@@ -175,10 +174,13 @@ the `enforce` answer, and show it again before writing.
      ```
      Exit 1 → show each `FAIL` line, correct those entries with the human, and run it again.
      Never go on with a file that fails.
-  3. Remove product.md's `## Non-Functional Requirements` section: from that heading through
-     its `<!-- END NFR GROUPS -->` line, or to the next `## ` heading when the marker is gone.
-  4. Add `.sparkle/quality.md` to the init summary. Both writes join the init commit
-     (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`).
+  3. Add `.sparkle/quality.md` to the init summary. It joins the init commit
+     (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`), and so does any command
+     the human gave for the profile's `## Commands` (Latency, Evals or Coverage).
+  4. When a command was written into `.sparkle/profile.md` (a Latency, Evals or Coverage the human
+     gave), run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh`; its P7 holds each to its
+     shape (Evals and Latency one command line, Coverage a `Report:` line). Never go on with a
+     profile that fails.
   5. Go on to § 3b, then § 4: the topology just changed, so the ruleset and the CI it asks for
      may have too.
 
@@ -220,51 +222,44 @@ branch named in `.sparkle/sparkle-config.md`. Like § 3, it only proposes: **not
 Run § 3b first if this run has not been through it: the API steps the workflow writes need the
 ruleset it offers.
 
-**a. The commands.** Take each one from where Step 7 takes it
-(`context/build-steps/step7-integration-verification.md`): the recorded command when there is
-one, and only when the section is missing or still at its template placeholder, the command
-Step 7's fallback would find (`package.json` scripts, `pyproject.toml`, a `Makefile`).
+**a. The commands.** `scripts/quality-ci.sh` reads them itself, from `.sparkle/profile.md`
+§ Commands in the working tree (`scripts/lib/profile.sh`, `profile_command`), so it takes no flag for
+them. They are the commands `/sparkle:build` Step 7 runs: Full Suite is the tests, Build the build, and
+Lint then Type Check the lint, one per line. A category with no command reads `n/a`; a `None: <reason>`
+line is the project saying it has none. Ignite's brownfield explorer recorded them at setup; this step
+does not find them again.
 
-| Flag | From |
-|---|---|
-| `--test` | `.sparkle/standards.md` § Test Execution Strategy: the Full Suite command |
-| `--build` | `.sparkle/technology.md` § Development Commands § Building |
-| `--lint` | `.sparkle/technology.md` § Development Commands § Linting, the check command (not the auto-fix one), and § Type Checking's command when it has one, one per line |
-
-**The install is not a flag** (design record § 53). What a fresh runner needs before those, which
-Step 7 never runs because the developer's machine already has it, is recorded once, in the
-`#### Install` block of `.sparkle/standards.md` § Test Execution Strategy
-(`templates/standards-template.md` lays it out). The script writes that block into the per-pr
-file's install step, and the nightly file's `scripts/recorded-install.sh` reads the same block
-when it runs, so both install the same thing. When the block is missing or still at its
-placeholder and the lockfile implies an install (`npm ci` for a `package-lock.json`,
+**The install is recorded in the profile too** (design record § 53). What a fresh runner needs before
+those, which Step 7 never runs because the developer's machine already has it, is the `### Install`
+block of `.sparkle/profile.md` § Commands (`templates/profile-template.md` lays it out). The script
+writes that block into the per-pr file's install step, and the nightly file's
+`scripts/recorded-install.sh` reads the same block when it runs, so both install the same thing. When
+the profile has no `### Install` and the lockfile implies one (`npm ci` for a `package-lock.json`,
 `bun install --frozen-lockfile` for a `bun.lock` or `bun.lockb`, `pip install -e .` for a
-`pyproject.toml`; nothing for .NET, whose `dotnet test` restores its own packages), propose
-that command: write it into the block (adding the heading and block from the template when the
-section has none) before the preview in c, say in e that you did, and on a no in e put the block
-back as it was. Nothing needs installing: leave the block alone, and the per-pr file says
-`install: none`.
+`pyproject.toml`; nothing for .NET, whose `dotnet test` restores its own packages), propose that
+command: write it into the profile (the heading and block, in the format's place in `## Commands`)
+before the preview in c, say in e that you did, and on a no in e put the profile back as it was.
+Nothing needs installing: leave the profile alone, and the per-pr file says `install: none`.
 
-**b. No test, build or lint command.** Do not run the script: it refuses, because a job with
-nothing to run would check nothing. Tell the human, put the same line in the final summary,
-and go on with setup:
+**b. No test, build or lint command.** When `## Commands` has no Full Suite, Build, Lint or Type
+Check command, do not run the script: it refuses, because a job with nothing to run would check
+nothing. Tell the human, put the same line in the final summary, and go on with setup:
 
 ```
 No test, build or lint command is recorded, so no CI workflow was written. Record them in
-standards.md (Test Execution Strategy) and technology.md (Development Commands), then run
-/sparkle:ignite again.
+.sparkle/profile.md (Commands), then run /sparkle:ignite again.
 ```
 
 **c. Preview.** Generate into a temporary folder, so nothing lands in `.github/workflows/` yet:
 
 ```bash
 P=$(mktemp -d)
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --out "$P" [--test <cmd>] [--build <cmd>] [--lint <cmd>]
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --out "$P"
 ```
 
-Pass each command as one argument, a multi-line one too. Exit 1 means the topology fails its
-own check, and exit 2 that the script could not run: show its lines, write nothing, say so in
-the final summary, and go on with setup.
+Exit 1 means the topology fails its own check, and exit 2 that the script could not run (or that it
+found no command to run): show its lines, write nothing, say so in the final summary, and go on with
+setup.
 
 **d. When the workflow already exists**, check it before asking anything:
 
@@ -306,7 +301,7 @@ Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
 
 - **N** → write nothing. Add to the final summary: `CI workflow not written — run
   /sparkle:ignite again to be asked again.`
-- **edit** → take the human's changes to the commands (the install's go into `standards.md`'s Install block; the file itself is generated, and
+- **edit** → take the human's changes to the commands (they go into `.sparkle/profile.md` § Commands; the workflow file itself is generated, and
   `--check` fails a hand edit), run c again, show the result, and ask again.
 - **y** →
   1. Run the same command without `--out`, so it writes into `.github/workflows/`, then

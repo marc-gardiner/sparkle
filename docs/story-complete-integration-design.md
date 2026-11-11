@@ -27,7 +27,7 @@ that makes each one worth having.
 | `/sparkle:task`'s no-spec path runs the same check (the verifier, or the command itself when Scout dropped the verifier) | `commands/task.md` |
 | The PR's trust package has a **Spec** line and, under **Not covered**, says a spec PASS proves the universe is valid, not that tests cover it | `context/close/trust-package.md` |
 | `/sparkle:ignite` finds a universes folder (`nsm-context root`, `.story-complete.toml` or `universes/`), asks which universe to gate on, writes `universe_path` and confirms it with `spec-gate.sh --presence` (19.30.0) | `context/ignite/ignite-flow.md` § Story Complete Spec Gate Offer |
-| A **Known Failures** list in `standards.md`: tests that already fail on the target branch are reported by the verifier without failing a phase. It came out of the first ignite on Story Complete (19.30.0) and is a Sparkle feature, not a Story Complete one | `context/ignite/ignite-flow.md`, `agents/build-verifier-agent.md` |
+| A **Known Failures** list in `profile.md`: tests that already fail on the target branch are reported by the verifier without failing a phase. It came out of the first ignite on Story Complete (19.30.0) and is a Sparkle feature, not a Story Complete one | `context/ignite/ignite-flow.md`, `agents/build-verifier-agent.md` |
 
 The script checks two things itself rather than trusting the validator: that the folder
 exists, and that it holds at least one node file. A Story Complete engine built before its
@@ -210,8 +210,8 @@ status Claude Code has. No exemption, no registration project.
 | task (`.sparkle/tasks/<slug>.md`) | none | no clean counterpart |
 | phase | none: a phase is workflow, not world-state | none |
 | acceptance criterion | a scene's expected outcomes (the scene is the fixture) | close, different shape |
-| `standards.md` | `rule.` | good fit |
-| `technology.md` | **forbidden in nodes** | direct conflict |
+| `profile.md` § Principles | `rule.` | good fit |
+| `profile.md` § Stack and § Commands | **forbidden in nodes** | direct conflict |
 | design document (`.sparkle/design/`) | none; a story's `decision_log` holds design reasoning in a different shape | no clean counterpart |
 
 Keep both without a boundary and there are two names for one thing, the second-source-of-truth
@@ -223,7 +223,7 @@ file points at the nodes it implements. Two vocabularies, one direction of refer
 
 Story Complete forbids concrete technology in any node. Sparkle's build layer is technology all
 the way down: test runners, lint commands, framework patterns. **Universe = what, project
-config = how.** Test commands live in `.sparkle/standards.md` and never in a rule node.
+config = how.** Test commands live in `.sparkle/profile.md` § Commands and never in a rule node.
 
 ### 4.4 The small-change path: a decided gap, closed only by 18b
 

@@ -261,15 +261,16 @@ Run once per project, from inside Claude Code in the project folder.
  /sparkle:ignite
       │
       ├─ new project, or existing code?
-      │     ├─ existing → explorer agents read the tech stack, structure, patterns
-      │     └─ new      → minimal Sparkle files
+      │     ├─ existing → a script lists your docs; two explorers read the code and digest the docs
+      │     │             → what was found / not found, and a question per gap
+      │     └─ new      → asks for purpose and personas; the rest is recorded as not there yet
       ├─ create the .sparkle/ files, and add a short block (14 lines) to your CLAUDE.md
       ├─ propose .sparkle/quality.md (skipping what your own config files already cover),
       │  then offer the CI workflow (each only on yes)
       ├─ show the first sparkle profile, with those config files listed beside it
       ├─ if it finds a Story Complete universe: offer the spec gate (section 14)
       ├─ run your test suite once and offer to list tests that already fail on the
-      │  target branch as Known Failures in standards.md
+      │  target branch as Known Failures in profile.md
       └─ offers (opt-in):  C4 map (big brownfield)
 ```
 
@@ -280,11 +281,8 @@ Run once per project, from inside Claude Code in the project folder.
 | `tasks/<slug>.md` | One file per task: plan, trust evidence, guard and recovery log |
 | `roadmap/` | One file per feature, plus `versions/` (one file per release) |
 | `sparkle-config.md` | Machine config only (section 13) |
-| `product.md` | What the product is, personas, requirements |
+| `profile.md` | The project profile: purpose, personas, principles, architecture, layout, testing, stack, commands, known failures, and where each answer came from |
 | `quality.md` | Optional: the quality dimensions the project holds itself to (`enforce`, `advise`, `off`, `n/a`). Absent means the defaults |
-| `standards.md` | Guiding principles, code layout, testing patterns, test commands |
-| `architecture.md` | Component structure, design patterns, C4 references |
-| `technology.md` | Tech stack, external services, dev commands |
 | `agent-rules/` | Your custom rules plus `_learned/`. Each appears when the first rule is written |
 | `design/` | Design decision documents |
 | `research/` | Research analyses |
@@ -452,7 +450,7 @@ One phase at a time is the only mode for a task with phases. Each phase runs the
         [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]
 ```
 
-One job: does the finished work hold up for a real user? It is a required stage of every task. A web app gets a browser walk through its documented journey. A project with no journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`, or one verify finds in `package.json`, `pyproject.toml`, a `Makefile` or the main file), with the task's user-visible acceptance criteria checked against what comes back. It first runs the full test suite once. Either way it writes a report, `.sparkle/e2e/e2e-<slug>.md`, and then a short **capture** of how the task went (below). The lint, type, build and test checks run inside `/sparkle:build`, and the taxonomy lint runs at the end of `/sparkle:spec` (or by hand with `bash scripts/taxonomy-lint.sh <task-file>`). A leading `e2e` word (`/sparkle:verify e2e <slug>`) is ignored, with a one-line notice.
+One job: does the finished work hold up for a real user? It is a required stage of every task. A web app gets a browser walk through its documented journey. A project with no journey document gets its real entry point run instead (the command or request recorded under `### Run` in `profile.md`, or one verify finds in `package.json`, `pyproject.toml`, a `Makefile` or the main file), with the task's user-visible acceptance criteria checked against what comes back. It first runs the full test suite once. Either way it writes a report, `.sparkle/e2e/e2e-<slug>.md`, and then a short **capture** of how the task went (below). The lint, type, build and test checks run inside `/sparkle:build`, and the taxonomy lint runs at the end of `/sparkle:spec` (or by hand with `bash scripts/taxonomy-lint.sh <task-file>`). A leading `e2e` word (`/sparkle:verify e2e <slug>`) is ignored, with a one-line notice.
 
 Scout can drop verify for a task (a docs-only change, say) by listing `verify: <reason>` in the task's `dropped` in the graph. Dropping it is something only a human approves: the gate prints `approval  required` and the reason is shown in its own marked row. Close accepts that approved drop in place of a passing report; a `**Verify dropped**` line in the task file no longer counts.
 
@@ -658,7 +656,7 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 
 | File | Role |
 |---|---|
-| `product.md`, `standards.md`, `architecture.md`, `technology.md` | Project context. Each fact has **one** home (for example, test commands live only in `standards.md`) |
+| `profile.md` | Project context. A fact about the project lives in the project's own docs and the profile points at it; commands and known failures live only in the profile |
 | `quality.md` | Optional. The quality dimensions the project holds itself to, each with its mode and standard. Quality targets live only here |
 | `tasks/<slug>.md` | Per-task: Specification, Test Strategy, Implementation Roadmap, Trust Ledger, Guard & Recovery Log |
 | `roadmap/` | Feature files (frontmatter: version, status, and Scout's `tasks:` graph) and one file per version |
@@ -950,7 +948,7 @@ A spec PASS means the universe is present and internally valid. It does **not** 
 | Is the spec coherent? | `nsm-validate` (Passes 1–4) | Calls it at build entry and at Step 7.4 |
 | Are the tests good? | — (Continuity can check coverage) | TDD, mutation testing, adversarial tests |
 | How work is sequenced | — | Phases, gates, human approval |
-| Test commands, frameworks | **Never** in a node | `standards.md` |
+| Test commands, frameworks | **Never** in a node | `profile.md` |
 | Evidence for a reviewer | `eval_result` nodes (when Continuity runs) | Trust package in the PR |
 
 ---
@@ -1144,7 +1142,7 @@ The reasoning for how the two relate, and what is built against what is open, is
 | **Commit** | A saved checkpoint of changes with a description |
 | **Condition** | Story Complete: a named, reusable true/false world state |
 | **Continuity** | Story Complete: checking tests against the spec (it has other arms; see its docs). Not wired into Sparkle yet |
-| **Known Failures** | A list in `standards.md` of tests that already fail on the target branch. The verifier reports them without failing the phase |
+| **Known Failures** | A list in `profile.md` of tests that already fail on the target branch. The verifier reports them without failing the phase |
 | **Contradicts** | A connection saying two nodes' outcomes cannot both be true. Blocks both until resolved |
 | **Design** | Sparkle: the step that explores an open question and records which option was chosen, and why (the design options stage of `/sparkle:spec`, written to `.sparkle/design/`) |
 | **eval_result** | Story Complete: an immutable record of one scene evaluation run |

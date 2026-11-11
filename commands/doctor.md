@@ -96,7 +96,7 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 ### C8: Sparkle structure / naming drift
 
-Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`) — case/name collisions like `product.md` vs `Product.md`, mis-cased or misplaced files, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
+Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`) — case/name collisions like `profile.md` vs `Profile.md`, mis-cased or misplaced files, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
 
 - Enumerate tracked Sparkle paths with **git, not a working-tree glob** (git is case-sensitive; a case-insensitive filesystem can hide one side of a collision):
   ```bash
@@ -105,7 +105,7 @@ Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT
   Also list working-tree entries (`git status --porcelain -- .sparkle/` + a plain listing) so untracked drift is caught too.
 - Classify every basename against the manifest using its **Drift Classification Rule** (case-fold based, general — never hard-code individual filenames). Severities:
   - **COLLISION** (two paths case-fold to the same canonical name, both content-bearing) → **RED**, fix: `/sparkle:doctor --normalize` (keeps canonical, archives the variant for manual merge).
-  - **VARIANT** (single mis-cased file, e.g. `Product.md` → `product.md`) or **MISPLACED** → **YELLOW**, fix: `/sparkle:doctor --normalize`.
+  - **VARIANT** (single mis-cased file, e.g. `Profile.md` → `profile.md`) or **MISPLACED** → **YELLOW**, fix: `/sparkle:doctor --normalize`.
   - **MISSING** required canonical file → **YELLOW**, fix: `Run /sparkle:ignite (or restore <file>)`. A canonical folder that is absent (or empty) is **not** MISSING: Sparkle creates each one when it first writes into it.
   - **STRAY** (unknown file) → **ℹ INFO**, advisory only — never flagged for deletion.
 - No drift → GREEN.
@@ -125,34 +125,36 @@ Sparkle attaches a `sparkle:*` category label to every PR it opens; `gh` silentl
 
 ---
 
-### C12: Sparkle files still carrying their template
+### C12: project profile
 
-**Script-backed** — run it and report its output; do not re-derive the answer by reading the
-files:
+**Script-backed** — from the project root, run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh` and
+report its output; do not re-derive the answer by reading the file. The profile is
+`.sparkle/profile.md` (format: `templates/profile-template.md`).
 
-```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/placeholder-scan.sh .sparkle/<file>.md
-```
+No `.sparkle/profile.md` → **ℹ INFO** skip: that is C8's MISSING, not this. Otherwise:
 
-for each of `product.md`, `standards.md`, `architecture.md`, `technology.md` (skip any absent —
-that is C8's MISSING, not this). Exit 0 = filled in, 1 = unfilled lines found, 2 = usage.
+- Exit 1 → **YELLOW**. The profile no longer holds its own format: a reader that takes a section by
+  name, or a script that reads `## Commands`, may get nothing or the wrong thing. Name each `FAIL`
+  line's code (P1-P9); fix: `edit .sparkle/profile.md as the FAIL line says, or re-run
+  /sparkle:ignite`.
+- Exit 2 → **YELLOW**, `could not run the profile check — <its message>`.
+- Each `STALE <question> <path>` line → **ℹ INFO**: `<question> was read from <path>, which has
+  changed since — re-run /sparkle:ignite to refresh it`. A stale digest warns and never blocks: what
+  it says may still be right.
+- Open questions → **ℹ INFO**: every `gap` row in `## Sources`, as `<N> open profile questions
+  (<ids>) — tracked in .sparkle/roadmap/profile-gaps.md`. A gap is a question nobody has answered
+  yet, not a defect.
+- Then run it again with `--provenance` (report only, always exit 0). Each `FINDING` line → **ℹ INFO**, `<the line>`: a section repeats a project doc with no
+  pointer, which goes stale without anyone noticing.
+- Exit 0, no `STALE` line, no gap and no finding → **GREEN**.
 
-Why it exists: agents read these files as *ambient context*, so an unfilled
-`**Uptime Target**: [SLA, e.g., 99.9%]` is indistinguishable from a decision — a reader cannot
-tell "nobody assessed this" from "this has no requirement". `agents/c4-context-agent.md:73`
-already works around it by hand for one file; this is that workaround as a check, for all of
-them.
+Why it exists: agents read the profile as *ambient context*, so a filler value is
+indistinguishable from a decision — a reader cannot tell "nobody assessed this" from "this has no
+requirement". The profile's rules (P8: no `[placeholder]`, `To be determined`, `TBD` or `N/A`; an
+unanswered question is a row in `## Sources`, never a section) make that difference visible, and
+this check holds the file to them.
 
-- Any unfilled lines → **ℹ INFO**, advisory. A project legitimately leaves sections unfilled
-  for a long time, and this reports distance from a *starting point*, not a defect — so it
-  never blocks and there is nothing to override. Report the count per file and name the
-  sections, not every line.
-- All four filled (or absent) → GREEN.
-
-`quality.md` is not scanned here: it carries no placeholders, and C17 checks it. A product.md
-from before 18.9.0 may still hold `**Assessed**:` NFR groups; they are neither counted nor
-reported, and `/sparkle:ignite`'s refresh moves them into `quality.md`
-(`context/ignite/quality-topology.md`).
+`quality.md` is not scanned here: it carries no placeholders, and C17 checks it.
 
 ### C13: Context weight
 
@@ -168,23 +170,13 @@ coincidence: the check below is real, not a placeholder that leaves the name amb
   (the same cost the shipped `templates/CLAUDE-template.md` is held to 25 lines or fewer
   to limit) — a project CLAUDE.md that has grown past that is the same drift recurring locally.
   - `> 280` lines → YELLOW, fix: `CLAUDE.md is <N> lines
-    (the Sparkle block alone is 25 lines or fewer) — move project detail into .sparkle/standards.md or
-    .sparkle/architecture.md and keep CLAUDE.md to codebase-specific gotchas a competent
+    (the Sparkle block alone is 25 lines or fewer) — move project detail into the project's own docs
+    (.sparkle/profile.md points at them) and keep CLAUDE.md to codebase-specific gotchas a competent
     reader would not already infer`.
   - `<= 280` lines → GREEN.
-- **Ambient Sparkle-file weight.** `product.md`, `standards.md`, `architecture.md`,
-  `technology.md` are read as ambient context by agents on every command that touches them
-  (C12's framing). Unlike CLAUDE.md these are expected to grow with a real project, so
-  there is no universal "too big" line — report exposure, don't gate on it:
-  ```bash
-  wc -c .sparkle/product.md .sparkle/standards.md .sparkle/architecture.md .sparkle/technology.md 2>/dev/null
-  ```
-  Any file `> 20000` bytes (the size Phase 11's own audit used as its "worth auditing"
-  cutoff for Sparkle's own context files) → ℹ INFO, `<file> is <N> KB — no fix implied;
-  worth a conditional-loading pass if commands that don't need all of it still read it
-  whole`. Never YELLOW/RED — size alone isn't a defect in a file meant to hold real
-  content, only a fact worth surfacing (Lens 1, `docs/guiding-principles.md`).
-- No CLAUDE.md drift and no file over the byte cutoff → GREEN.
+- **Profile weight** is not measured here: `.sparkle/profile.md` is held to 250 lines, and to 15
+  body lines per derived or owner section, by C12's check (P9).
+- No CLAUDE.md drift → GREEN.
 
 ### C14: Glossary staleness
 
@@ -230,18 +222,16 @@ case, never YELLOW or RED, and never GREEN either**: a sweep is an occasional di
 a suspect module, not a gate, and the adversarial verifier mutation-tests every phase's own diff
 without one. A missing config is not a defect, so this check has nothing to fail.
 
-- Read `**Config path**:` and `**Baseline set**:` under `### Mutation Testing` in
-  `.sparkle/standards.md` (Grep). A bracketed template placeholder counts as not recorded.
+- Read the `Mutation config: <path>` line under `## Testing` in `.sparkle/profile.md` (Grep). No
+  profile, no `## Testing` section or no such line counts as not recorded.
 - Recorded → check the path exists (Glob):
-  - present → ℹ INFO, `mutation config at <path>, baseline set <date>` (or `no baseline date
-    recorded`).
-  - absent → ℹ INFO, `standards.md names <path> for mutation config, but it is not there`.
+  - present → ℹ INFO, `mutation config at <path>`.
+  - absent → ℹ INFO, `profile.md names <path> for mutation config, but it is not there`.
 - Not recorded → look for the files in the **Config file** column of the Step 1 tool table in
   `${CLAUDE_PLUGIN_ROOT}/agents/build-adversarial-verifier-agent.md` (Glob for a file; Grep the
   build file for a section or plugin name, such as `[tool.mutmut]` or `pitest-maven`):
-  - found → ℹ INFO, `found <path> — record it under ### Mutation Testing in standards.md`.
-  - none → ℹ INFO, `no mutation baseline established — a one-off sweep on a suspect module sets
-    one`.
+  - found → ℹ INFO, `found <path> — add a "Mutation config: <path>" line under ## Testing in profile.md`.
+  - none → ℹ INFO, `no mutation config found — a one-off sweep on a suspect module sets one up`.
 
 ### C17: quality topology
 
@@ -276,10 +266,8 @@ one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
   - Exit 0 → **GREEN**.
   - Exit 1 → **YELLOW**: the pull request's CI no longer matches the topology, but no Sparkle
     command reads the file. Name each `FAIL` line's code (QC1-QC12); fix: `regenerate it —
-    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh` with `--test`, `--build`, `--lint` set
-    to the commands Step 7 uses, from the Test Execution Strategy section of `standards.md` and
-    the Development Commands section of `technology.md` (the install it reads from that
-    section's Install block itself). For a QC12 (the Install block changed), that is all.
+    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh` (it reads the commands from `.sparkle/profile.md`
+    § Commands: Full Suite, Build, Lint, Type Check, and the Install block). For a QC12 (the Install block changed), that is all.
     For a QC3 (hand edit), add: `the regenerated file drops the hand edit; move it into the
     topology or those commands first`. For a QC9 (the file pins an older Sparkle, as after an
     upgrade), add: `the regenerated file pins this Sparkle's release tag`. For a QC11 (a
@@ -318,13 +306,13 @@ SPARKLE DOCTOR
   C5 orphan branches/worktrees ....... GREEN
   C6 metadata branch current ......... ℹ INFO  (no PR CLI)
   C7 no uncommitted Sparkle edits  GREEN
-  C8 structure/naming drift .......... RED     product.md + Product.md collide — run /sparkle:doctor --normalize
+  C8 structure/naming drift .......... RED     profile.md + Profile.md collide — run /sparkle:doctor --normalize
   C9 sparkle PR labels defined ........ YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
-  C12 Sparkle still templated ........ ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
+  C12 project profile ................ ℹ INFO  2 open questions (personas, external-systems); 1 stale (principles)
   C13 context weight ................. GREEN
   C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
   C15 pre-rename E2E paths ........... GREEN
-  C16 mutation config ................ ℹ INFO  (no mutation baseline established)
+  C16 mutation config ................ ℹ INFO  (no mutation config found)
   C17 quality topology ............... ℹ INFO  (no quality.md — the registry's defaults apply: 14 enforced, 3 advised)
   C18 generated CI ................... ℹ INFO  (no generated CI yet — /sparkle:ignite offers it)
   C19 line numbers in docs ........... ℹ INFO  3 line citations (docs/setup.md:12 cites src/app.py:40 …) — name the function, heading or section instead
@@ -347,7 +335,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
 
 1. Run C8 detection to build the drift list (using `git ls-files` for case-accuracy).
 2. **Preview** every planned change and require confirmation before writing (treat as a dry-run when `--dry-run` is passed — print and stop):
-   - **VARIANT / MISPLACED** → `git mv <actual> <canonical>` (rename to canonical casing / correct directory). On a case-insensitive filesystem, rename via a temp name (`git mv Product.md _tmp && git mv _tmp product.md`) so the case-only change takes.
+   - **VARIANT / MISPLACED** → `git mv <actual> <canonical>` (rename to canonical casing / correct directory). On a case-insensitive filesystem, rename via a temp name (`git mv Profile.md _tmp && git mv _tmp profile.md`) so the case-only change takes.
    - **COLLISION, only one side content-bearing** → keep the content-bearing file under the canonical name; delete the empty one.
    - **COLLISION, both content-bearing** → keep the canonical-cased file; move the variant to `.sparkle/.archive-drift/<name>.<n>` (committed, not deleted) and flag it **RED** in the summary as needing a manual merge. Never auto-merge prose.
    - **MISSING** → report only (normalize never fabricates content); point to `/sparkle:ignite`.

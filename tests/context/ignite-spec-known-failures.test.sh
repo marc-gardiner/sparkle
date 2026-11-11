@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the prose wiring of two ignite offers: the Story Complete spec gate (universe_path)
-# and standards.md's Known Failures list, read by the build verifier. The flow is prose, so
+# and the profile's Known Failures list, read by the build verifier. The flow is prose, so
 # these cases read the files for the lines each behaviour rests on.
 
 # shellcheck source=../lib/assert.sh
@@ -10,7 +10,7 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
 VERIFIER="$REPO_ROOT/agents/build-verifier-agent.md"
 STEP7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
-TEMPLATE="$REPO_ROOT/templates/standards-template.md"
+TEMPLATE="$REPO_ROOT/templates/profile-template.md"
 
 STATUS=0
 
@@ -22,14 +22,18 @@ t "ignite offers the spec gate: finds the folder, lists universes, confirms with
   expect_out 'scripts/spec-gate.sh --presence'
   expect_out 'write nothing and add one line to'
 
+t "ignite sets the known-failures row from what happened, in every case"
+  expect_out 'Set the `known-failures` row in `## Sources` from what happened, in every case'
+  expect_out '`none`; Source `no Full Suite to run at ignite`'
+
 t "ignite offers a known-failure row for a test that fails on the target branch too"
   expect_out 'run that test alone on the target branch'
-  expect_out 'ask whether to add a row to standards.md'
+  expect_out 'ask whether to add a row to the profile'\''s `## Known Failures` table'
 
-t "the standards template has the Known Failures section"
+t "the profile template has the Known Failures section"
   OUTPUT=$(tr -d '\r' < "$TEMPLATE")
   expect_out '## Known Failures'
-  expect_out '| Test id | What fails | Since / branch | Why it is known |'
+  expect_out '| Test | What fails | Since | Why known |'
 
 t "the verifier reads the list and reports known and now-passing tests separately"
   OUTPUT=$(tr -d '\r' < "$VERIFIER")
