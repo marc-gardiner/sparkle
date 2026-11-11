@@ -74,6 +74,9 @@ Complete (ROADMAP.md Phase 69, Phase 15).
 - **Doctor C12 runs `profile-check.sh`** (a failure is YELLOW; stale sources and gaps are INFO).
   C13 no longer sizes the four files; C16 reads the profile's `Mutation config:` line.
 - **The licence-compliance SBOM table** moved to `context/licence-sbom-tools.md`.
+- **README, CLAUDE.md and the guides describe 21.0.0**: the profile, ignite's gap questions,
+  C4 as its own session, `/sparkle:spec` first, and a model and effort for every agent. The field
+  guide and the Sparkle and Story Complete guide are stamped 21.0.0.
 
 ### Fixed
 
