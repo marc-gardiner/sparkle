@@ -35,6 +35,7 @@ new_proj() {
   mkdir -p "$P/.sparkle"
   printf '# Sparkle config\n\n```yaml\nmetadata_branch: main\n```\n' > "$P/.sparkle/sparkle-config.md"
   printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$P/.sparkle/quality.md"
+  write_commands_profile "$P" true
   git -C "$P" add -A && git -C "$P" commit -qm "quality.md"
   O=$(mktemp -d "$TEST_TMP/origin.XXXXXX")
   git init -q --bare "$O"
@@ -212,7 +213,7 @@ t "QT11: a per-phase override gets no scheduled job, so it is still refused"
   expect_out "only at nightly and weekly"
 
 t "QC: the generator writes the nightly file even while QT11 refuses (it is what QT11 waits for)"
-  in_proj bash "$CI_SH" --test "true"
+  in_proj bash "$CI_SH"
   expect_exit 0
   expect_out "wrote .github/workflows/sparkle-quality-nightly.yml"
 
@@ -231,12 +232,12 @@ t "QT11: a hand-edited scheduled workflow is refused, naming the --check failure
 
 t "QT11: a weekly override is run by the weekly file"
   printf '# Q\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: enforce\n    cadence: weekly\n```\n' > "$TEST_TMP/wk.md"
-  in_proj bash "$CI_SH" --quality "$TEST_TMP/wk.md" --test "true"
+  in_proj bash "$CI_SH" --quality "$TEST_TMP/wk.md"
   expect_out "wrote .github/workflows/sparkle-quality-weekly.yml"
   expect_out "removed .github/workflows/sparkle-quality-nightly.yml"
   in_proj bash "$TOPO" "$TEST_TMP/wk.md"
   expect_exit 0
-  in_proj bash "$CI_SH" --test "true"
+  in_proj bash "$CI_SH"
 
 # ---------------------------------------------------------------------------
 # The scheduled workflow, and --check
@@ -303,14 +304,14 @@ t "QC8: a verdict step without --as-of"
   in_proj bash "$CI_SH" --check
   expect_exit 1
   expect_out "does not pass --as-of"
-  in_proj bash "$CI_SH" --test "true"
+  in_proj bash "$CI_SH"
 
 t "QC: turning the dimension off removes the nightly file"
   printf '# Q\n\n```yaml\ndimensions: []\n```\n' > "$TEST_TMP/none.md"
-  in_proj bash "$CI_SH" --quality "$TEST_TMP/none.md" --test "true"
+  in_proj bash "$CI_SH" --quality "$TEST_TMP/none.md"
   expect_out "removed .github/workflows/sparkle-quality-nightly.yml"
   [ ! -e "$P/$NIGHTLY" ] && _ok || _no "the nightly file is still there"
-  in_proj bash "$CI_SH" --test "true"
+  in_proj bash "$CI_SH"
 
 # ---------------------------------------------------------------------------
 # The verdict: an enforced scheduled dimension, fresh or stale

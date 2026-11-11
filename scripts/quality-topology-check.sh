@@ -31,7 +31,7 @@
 #       human says yes before anything is written. A proposed standard that is still a blank
 #       to fill (licence-compliance's empty allow-list) fails QT9 until the human fills it.
 #       output-accuracy-evals and grounding (an `llm` surface) each carry a comment that they
-#       need the eval command technology.md § Evals declares (docs/quality-programme-design.md
+#       need the eval command profile.md § Commands § Evals declares (docs/quality-programme-design.md
 #       § 64): ignite leaves them out without one. latency (a `ui` or `api` surface) carries one
 #       that an API phase needs the latency command and a UI phase the browser walk (§ 69).
 #   quality-topology-check.sh [--propose <surface>[,...]] --covered <probe-output-file | id=path[,id=path...]>
@@ -249,9 +249,9 @@ if [ "$PROPOSING" = 1 ]; then
       # The eval readings need the project's own command, which this script cannot see (§ 64):
       # the second half of § 31's rule is ignite's, as latency's command is.
       case "$id" in output-accuracy-evals|grounding)
-        printf '  #   only with the eval command in technology.md § Development Commands § Evals; leave it out without one, or every LLM phase reads not covered\n' ;;
+        printf '  #   only with the eval command in profile.md § Commands § Evals; leave it out without one, or every LLM phase reads not covered\n' ;;
       latency)
-        printf '  #   an API phase needs the command in technology.md § Development Commands § Latency; a UI phase is read from /sparkle:verify'"'"'s browser walk (set up on its first walk)\n' ;;
+        printf '  #   an API phase needs the command in profile.md § Commands § Latency; a UI phase is read from /sparkle:verify'"'"'s browser walk (set up on its first walk)\n' ;;
       esac
     else
       LATER+=("$id")

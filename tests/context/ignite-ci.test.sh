@@ -118,10 +118,11 @@ prev=$(mktemp -d "$TEST_TMP/preview.XXXXXX")
 # The generator reads the metadata branch the verdict job runs on (§ 34).
 mkdir -p "$proj/.sparkle"
 printf 'metadata_branch: main\n' > "$proj/.sparkle/sparkle-config.md"
+write_commands_profile "$proj" "npm test"
 
 t "a preview in a temporary folder is the same file a yes writes"
-  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev" --test "npm test" 2>&1 \
-    && bash "$CI_SH" --test "npm test" 2>&1); STATUS=$?
+  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev" 2>&1 \
+    && bash "$CI_SH" 2>&1); STATUS=$?
   expect_exit 0
   if diff "$prev/$WF" "$proj/.github/workflows/$WF" >/dev/null 2>&1; then _ok
   else _no "the preview and the written file differ" "$(diff "$prev/$WF" "$proj/.github/workflows/$WF" 2>&1)"; fi
@@ -130,7 +131,8 @@ t "a preview in a temporary folder is the same file a yes writes"
 
 t "a changed command differs from the preview even though --check passes"
   prev2=$(mktemp -d "$TEST_TMP/preview.XXXXXX")
-  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev2" --test "npm run test:all" 2>&1); STATUS=$?
+  write_commands_profile "$proj" "npm run test:all"
+  OUTPUT=$(cd "$proj" && bash "$CI_SH" --out "$prev2" 2>&1); STATUS=$?
   expect_exit 0
   OUTPUT=$(cd "$proj" && bash "$CI_SH" --check 2>&1); STATUS=$?
   expect_exit 0

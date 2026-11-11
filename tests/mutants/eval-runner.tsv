@@ -21,7 +21,7 @@ runs-when-both-off	scripts/eval-run.sh	on "$m1" || on "$m2" \	true \	tests/scrip
 read-off-not-skipped	scripts/eval-run.sh	on "$m" || answer 0 "skipped — $READ is	true || answer 0 "skipped — $READ is	tests/scripts/eval-run
 no-llm-still-runs	scripts/eval-run.sh	answer 0 "skipped — the phase touches no LLM surface (	: "(	tests/scripts/eval-run
 llm-read-from-cwd	scripts/eval-run.sh	surf=$(cd "$ROOT" && bash	surf=$(bash	tests/scripts/eval-run
-placeholder-is-a-command	scripts/eval-run.sh	$0 !~ /^[[:space:]]*(#|\[|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/eval-run
+placeholder-is-a-command	scripts/lib/profile.sh	$0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/eval-run
 many-commands-run	scripts/eval-run.sh	[ "$ncmd" -eq 1 ] || fail_kept	true || fail_kept	tests/scripts/eval-run
 stale-record-read	scripts/eval-run.sh	[ "$rec_head" = "$HEAD_ID" ] \	true \	tests/scripts/eval-run
 read-ignores-lines	scripts/eval-run.sh	sed -n '/^lines:$/,$p' "$REC" | sed 1d > "$lines"	: > "$lines"	tests/scripts/eval-run

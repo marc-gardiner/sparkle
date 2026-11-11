@@ -60,7 +60,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 | Functional correctness | ● | enforce | Script. TDD red then green, then Step 7 runs the affected tests each phase, and `/sparkle:verify` runs the full suite once. The reading is whether any test fails. `commit-guard.sh` refuses a commit when a kept step has no agent dispatch on record | no gap |
 | Functional completeness | ◐ | enforce | Lens. Checks a user-facing feature can be used from its entry point to its success state, but only when the task has a journey design. The whole-spec check (Story Complete, `spec-gate.sh`) is opt-in | Phase 18b (blocked) |
 | Solves the real problem | ○ | off | `/sparkle:spec`'s feature spec, research and design options ask it before build. Nothing reads a result after ship. A person judges it, and there is no checker | Parked: attestation record |
-| Regression safety | ● | enforce | Script. Step 7 runs the affected tests each phase and the full suite runs once at verify. The reading is the count of new failures, against 0. Failures listed in `standards.md` as known are not counted | no gap |
+| Regression safety | ● | enforce | Script. Step 7 runs the affected tests each phase and the full suite runs once at verify. The reading is the count of new failures, against 0. Failures listed in `profile.md` under Known Failures are not counted | no gap |
 | Data integrity | ✕ | off | Nothing. No checker, no lens | No roadmap home |
 | Migration safety | ✕ | off | Nothing. The technology template has a "Migration Notes" line, and nothing reads it | No roadmap home |
 
@@ -70,7 +70,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Latency | ● | off | Script. An API's check runs a command the project declares in `technology.md`, and `latency-apdex.sh` scores the response times by [Apdex 1.1](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf) (target 0.85 at T=300ms). Both halves run at `/sparkle:verify`, against the running app (cadence `verify`; build writes the line `pending` and the verify capture fills it): an API by `latency-apdex.sh --verify`; a UI from the browser walk's Core Web Vitals (LCP, INP, CLS) at the 75th percentile, against [web.dev's "good" thresholds](https://web.dev/articles/vitals). No command, or no walk, reads `not covered` | no gap |
+| Latency | ● | off | Script. An API's check runs a command the project declares in `profile.md`, and `latency-apdex.sh` scores the response times by [Apdex 1.1](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf) (target 0.85 at T=300ms). Both halves run at `/sparkle:verify`, against the running app (cadence `verify`; build writes the line `pending` and the verify capture fills it): an API by `latency-apdex.sh --verify`; a UI from the browser walk's Core Web Vitals (LCP, INP, CLS) at the 75th percentile, against [web.dev's "good" thresholds](https://web.dev/articles/vitals). No command, or no walk, reads `not covered` | no gap |
 | Resource use (CPU, memory, size, energy) | ◐ | enforce | Lens. Looks for obvious performance faults by reading the change. Nothing measures memory, size or CPU | No roadmap home |
 | Capacity and scalability | ○ | off | The design agents score scalability when `/sparkle:spec`'s options stage runs. Nothing measures it | No roadmap home |
 | Cost efficiency of the built product | ✕ | off | Sparkle tracks its own token cost, not the project's running cost | No roadmap home |
@@ -133,7 +133,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
 | Readability and complexity | ◐ | advise | Script. `structure-scan.sh --per-file` counts changed files the phase pushed over 500 lines or 15 imports. That is size only, not complexity. The lens adds findings, but its count is not the reading | No roadmap home |
-| Structure and drift | ● | enforce | Lens. Checks the change against the guiding principles in `standards.md` and against `architecture.md` | no gap |
+| Structure and drift | ● | enforce | Lens. Checks the change against the principles and architecture in `profile.md` | no gap |
 | Code smells | ◐ | advise | Lens. A short list: library reinvention, type-safety escapes, dead code, magic numbers. Findings are Major, never Blocker. Open-ended structural critique is left to the human at the gate | None: Phase 45 (nine missing smells) was dropped 2026-11-10 |
 | Testability | ○ | off | TDD forces testable code. Nothing measures it | No roadmap home |
 | Documentation accuracy | ◐ | enforce | Script plus lens. `doc-accuracy.sh` counts paths, links, anchors and package scripts that the README, CONTRIBUTING and `docs/` name and the change leaves unresolved. It does not fetch URLs. The lens checks API docs on API work. Whether prose still matches the code is not checked otherwise | Phase 87 Wave 4 (line-citation check, API spec against code); Phase 82 |
@@ -162,7 +162,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Output accuracy and evals | ● | off | Script. `eval-run.sh` runs the eval command the project declares in `technology.md` and reads its `pass` and `fail` lines. The reading is the pass ratio (target 0.9). A phase runs only the cases tagged `phase` (every case when none is tagged); a nightly job (`eval-nightly.sh`) runs the full set. Output in the wrong shape reads `not covered` | no gap |
+| Output accuracy and evals | ● | off | Script. `eval-run.sh` runs the eval command the project declares in `profile.md` and reads its `pass` and `fail` lines. The reading is the pass ratio (target 0.9). A phase runs only the cases tagged `phase` (every case when none is tagged); a nightly job (`eval-nightly.sh`) runs the full set. Output in the wrong shape reads `not covered` | no gap |
 | Grounding and hallucination | ● | off | Script. The same eval run, over the cases tagged `grounding` | no gap |
 | Fairness and transparency | ✕ | off | Nothing. No standard is chosen yet | Phase 87 Wave 4 (pin the standard text; parked) |
 | Model cost and drift | ○ | off | `eval-run.sh` accepts a `tokens=` field per case so a reading can be built later. Nothing reads it | Phase 87 Wave 4 (needs a real project with model calls) |

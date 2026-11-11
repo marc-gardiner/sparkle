@@ -265,7 +265,7 @@ new_proj() {
 mk_quality() {
   printf '# Quality\n\n## Topology\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$P/.sparkle/quality.md"
 }
-ci() { in_dir "$P" "$CI_SH" "$@"; }
+ci() { [ -f "$P/.sparkle/profile.md" ] || write_commands_profile "$P" "npm test"; in_dir "$P" "$CI_SH" "$@"; }
 rehash() {
   local f="$P/$1" n body
   n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
@@ -282,7 +282,7 @@ EVAL_BOTH='  - id: output-accuracy-evals
 t "ci: latency enforced at verify writes the per-pr file only, and the file does not list it"
   new_proj; mk_quality '  - id: latency
     mode: enforce'
-  ci --test "npm test"
+  ci
   expect_exit 0
   [ -f "$P/$WF" ] && [ ! -f "$P/$NIGHTLY" ] && [ ! -f "$P/$WEEKLY" ] && _ok || _no "workflow files" "$(ls "$P/.github/workflows")"
   OUTPUT=$(cat "$P/$WF")
@@ -294,7 +294,7 @@ t "ci: latency enforced at verify writes the per-pr file only, and the file does
 t "ci control: a per-pr dimension (accessibility) is still listed as not covered"
   new_proj; mk_quality '  - id: accessibility
     mode: advise'
-  ci --test "npm test"
+  ci
   OUTPUT=$(cat "$P/$WF")
   expect_out "not covered: accessibility (advise, per-pr)"
 
@@ -302,7 +302,7 @@ t "ci: a dimension moved to verify by quality.md is not listed in CI either"
   new_proj; mk_quality '  - id: accessibility
     mode: advise
     cadence: verify'
-  ci --test "npm test"
+  ci
   OUTPUT=$(cat "$P/$WF")
   expect_no_out "accessibility"
   ci --check
@@ -311,14 +311,14 @@ t "ci: a dimension moved to verify by quality.md is not listed in CI either"
 t "ci: a verify dimension does not stop --check passing a per-pr file written before it was added"
   new_proj; mk_quality '  - id: latency
     mode: advise'
-  ci --test "npm test"
+  ci
   ci --check
   expect_exit 0
   expect_out "VERDICT: PASS"
 
 t "nightly evals: output-accuracy-evals on writes the nightly file, which runs eval-nightly.sh then records it"
   new_proj; mk_quality "$EVAL_ADV"
-  ci --test "npm test"
+  ci
   expect_exit 0
   expect_out "wrote $NIGHTLY (1 reading(s) a run"
   OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
@@ -343,7 +343,7 @@ t "nightly evals: --check passes over the nightly file"
 
 t "nightly evals: both dimensions share one run and are recorded together, in registry order"
   new_proj; mk_quality "$EVAL_BOTH"
-  ci --test "npm test"
+  ci
   expect_out "wrote $NIGHTLY (2 reading(s) a run"
   OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
   expect_out "#   runs: output-accuracy-evals (enforce, per-phase; the full set run nightly) with scripts/eval-nightly.sh"
@@ -357,7 +357,7 @@ t "nightly evals: shares the nightly file with flake-detection, one recorded ins
   new_proj; mk_quality "$EVAL_ADV
   - id: flake-detection
     mode: advise"
-  ci --test "npm test"
+  ci
   OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
   expect_out "--from ../flake-scan.out --from ../eval-nightly.out flake-detection output-accuracy-evals"
   [ "$(grep -c 'name: scripts/recorded-install.sh' "$P/$NIGHTLY")" = 1 ] && _ok || _no "the install runs once"
@@ -366,7 +366,7 @@ t "nightly evals: shares the nightly file with flake-detection, one recorded ins
 
 t "nightly evals: QC11 fails a nightly file whose eval step was taken out, hash recomputed"
   new_proj; mk_quality "$EVAL_ADV"
-  ci --test "npm test"
+  ci
   f="$P/$NIGHTLY"
   n=$(grep -n -- '      - name: scripts/eval-nightly.sh' "$f" | cut -d: -f1)
   sed -i "${n},$((n + 4))d" "$f"
@@ -378,7 +378,7 @@ t "nightly evals: QC11 fails a nightly file whose eval step was taken out, hash 
 
 t "nightly evals: the nightly file deleted fails QC1 (missing)"
   new_proj; mk_quality "$EVAL_ADV"
-  ci --test "npm test"
+  ci
   rm -f "$P/$NIGHTLY"
   ci --check
   expect_exit 1
@@ -386,29 +386,29 @@ t "nightly evals: the nightly file deleted fails QC1 (missing)"
 
 t "nightly evals: the dimension turned off, the file left in place, fails QC1, and the generator removes it"
   new_proj; mk_quality "$EVAL_ADV"
-  ci --test "npm test"
+  ci
   mk_quality '  - id: output-accuracy-evals
     mode: off'
   ci --check
   expect_exit 1
   expect_out "no enforce or advise dimension runs nightly"
-  ci --test "npm test"
+  ci
   [ ! -f "$P/$NIGHTLY" ] && _ok || _no "the nightly file is still there"
 
 t "nightly evals control: with the dimensions off (the default), no nightly file"
   new_proj
-  ci --test "npm test"
+  ci
   [ ! -f "$P/$NIGHTLY" ] && _ok || _no "a nightly file was written with the eval dimensions off"
 
 t "nightly evals control: n/a writes no nightly file either"
   new_proj; mk_quality '  - id: output-accuracy-evals
     mode: "n/a — no model calls"'
-  ci --test "npm test"
+  ci
   [ ! -f "$P/$NIGHTLY" ] && _ok || _no "a nightly file was written for an n/a dimension"
 
 t "nightly evals control: a cadence override means none is taken (its reading would gate)"
   new_proj; mk_quality '  - id: output-accuracy-evals
     mode: advise
     cadence: nightly'
-  ci --test "npm test"
+  ci
   [ ! -f "$P/$NIGHTLY" ] && _ok || _no "the eval run was scheduled for a nightly-cadence output-accuracy-evals"

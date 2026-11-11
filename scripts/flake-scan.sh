@@ -7,8 +7,8 @@
 #
 # The command is the Full Suite command /sparkle:verify runs (build Step 7 runs it only in the last
 # phase of a task that drops verify): the first fenced block under
-# the `#### Full Suite` heading of .sparkle/standards.md § Test Execution Strategy, in the repo
-# being read, by lib/test-commands.sh's standards_block. Its lines that are blank, a # comment or
+# the `### Full Suite` heading of .sparkle/profile.md § Commands, in the repo
+# being read, by lib/profile.sh's profile_command. Its lines that are blank, a # comment or
 # a [placeholder] (a `[` with no space after it, so a `[ -f x ]` test is kept) are left out; the
 # rest run as one script, `bash -e -c`, from the repo root with no input, so a failing line fails the run
 # as it does in the generated per-pr job's run step (GitHub's default shell on Linux is
@@ -38,7 +38,7 @@
 #     started (its process group); no further run is made
 #   - a run that exits 126 or 127, the shell's "cannot execute" and "command not found": the
 #     command could not be run, which is the runner's problem, not the suite's
-#   - no .sparkle/standards.md, or no Full Suite command in it (absent, or still the placeholder)
+#   - no .sparkle/profile.md, or no Full Suite command in it (absent, None, or still the placeholder)
 #   - --install given, and its file does not end in `install: ok` or `install: none — ...`
 #   - an effective threshold that is not a whole number
 # Off reads `not covered — off ...` and n/a `skipped — <reason>`, and nothing runs.
@@ -79,8 +79,8 @@ die() { printf 'flake-scan: %s\n' "$1" >&2; exit 2; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
-# shellcheck source=lib/test-commands.sh
-. "$SCRIPT_DIR/lib/test-commands.sh"
+# shellcheck source=lib/profile.sh
+. "$SCRIPT_DIR/lib/profile.sh"
 
 USAGE="usage: flake-scan.sh [--quality <quality.md>] [--timeout <seconds>] [--install <file>] <repo>"
 QUALITY="" ROOT="" TIMEOUT="$FLAKE_TIMEOUT" INSTALL=""
@@ -121,10 +121,10 @@ esac
 [[ "$THR" =~ ^[0-9]+$ ]] || uncovered "the effective threshold '$THR' is not a whole number of runs"
 
 # --- the command --------------------------------------------------------------------------
-STD="$ROOT/.sparkle/standards.md"
-[ -f "$STD" ] || uncovered "no .sparkle/standards.md, so no Full Suite command is recorded (§ Test Execution Strategy)"
-cmds=$(standards_block "$STD" "Full Suite")
-[ -n "$cmds" ] || uncovered "no Full Suite command in .sparkle/standards.md § Test Execution Strategy (absent, or still its placeholder)"
+STD="$ROOT/.sparkle/profile.md"
+[ -f "$STD" ] || uncovered "no .sparkle/profile.md, so no Full Suite command is recorded (§ Commands)"
+cmds=$(profile_command "$STD" "Full Suite")
+[ -n "$cmds" ] || uncovered "no Full Suite command in .sparkle/profile.md § Commands (absent, None, or still its placeholder)"
 
 # --- the install (§ 53) ---------------------------------------------------------------------
 # INST: ok (the recorded Install command ran first), none (none is recorded), or unrun (no
@@ -137,12 +137,12 @@ if [ -n "$INSTALL" ]; then
     "install: failed — "*) uncovered "the recorded Install command did not succeed (${il#install: failed — }), so the suite was not run" ;;
     *) uncovered "no install result in $INSTALL (scripts/recorded-install.sh's last line), so the suite was not run" ;;
   esac
-elif [ -z "$(standards_block "$STD" Install)" ]; then INST=none
+elif [ -z "$(profile_command "$STD" Install)" ]; then INST=none
 else INST=unrun
 fi
 case "$INST" in
   ok) NOTE="the recorded Install command ran first" ;;
-  none) NOTE="no Install command is recorded in .sparkle/standards.md § Test Execution Strategy, so nothing was installed first, and on a fresh runner a suite that needs its dependencies fails every run" ;;
+  none) NOTE="no Install command is recorded in .sparkle/profile.md § Commands, so nothing was installed first, and on a fresh runner a suite that needs its dependencies fails every run" ;;
   *) NOTE="run without --install, so the recorded Install command was not run first" ;;
 esac
 

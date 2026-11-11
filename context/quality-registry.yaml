@@ -707,7 +707,7 @@ dimensions:
     applies_when: [always]
     evidence: tier0
     checker: [scripts/flake-scan.sh]
-    default_standard: "none — Sparkle's own rule: the Full Suite command (standards.md § Test Execution Strategy) run 5 times; the count of runs whose exit code (0 pass, any other fail) disagrees with the rest. It does not name the test that flaked, and 5 failures are a red suite, not a flake"
+    default_standard: "none — Sparkle's own rule: the Full Suite command (profile.md § Commands) run 5 times; the count of runs whose exit code (0 pass, any other fail) disagrees with the rest. It does not name the test that flaked, and 5 failures are a red suite, not a flake"
     default_mode: off
     cadence: nightly
     unit: count
@@ -783,7 +783,7 @@ dimensions:
 
   # --- 9. ai-specific ---------------------------------------------------------------------
 
-  # Both read from one run of the eval command technology.md § Evals declares, at build Step 7
+  # Both read from one run of the eval command profile.md § Commands § Evals declares, at build Step 7
   # on an LLM phase (docs/quality-programme-design.md §§ 62 and 64): all cases, and the cases
   # tagged grounding. Off by default: a run costs model calls and needs the project's API key.
   # grounding's code-side check stays in llm-security's LLM09 row.
@@ -795,7 +795,7 @@ dimensions:
     applies_when: [llm]
     evidence: tier0
     checker: [scripts/eval-run.sh]
-    default_standard: "the project's eval suite, from the command technology.md § Evals declares; its unsafe-output cases follow OWASP AI Testing Guide v1 (2025-11-26) AITG-APP-05 and APP-12"
+    default_standard: "the project's eval suite, from the command profile.md § Commands § Evals declares; its unsafe-output cases follow OWASP AI Testing Guide v1 (2025-11-26) AITG-APP-05 and APP-12"
     default_mode: off
     cadence: per-phase
     unit: ratio

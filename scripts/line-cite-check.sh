@@ -18,8 +18,8 @@
 #     --repo <dir>   the repo to read (default: the one the current directory is in)
 #     <path>         files or folders to read, from the repo root (this repo runs it over
 #                    ROADMAP.md and docs). Default, the lasting docs of a project:
-#                      every README* file, docs/, and .sparkle/product.md, standards.md,
-#                      architecture.md, technology.md, quality.md and roadmap/
+#                      every README* file, docs/, and .sparkle/profile.md, quality.md and
+#                      roadmap/
 #
 # NEVER READ, even when named: any CHANGELOG.md; .sparkle/completed/, .sparkle/reflection/,
 # .sparkle/tasks/ and .sparkle/research/ (records of a past state, or short-lived output, where a
@@ -61,8 +61,7 @@ if [ ${#PATHS[@]} -gt 0 ]; then
   done
   SPECS=("${PATHS[@]}")
 else
-  SPECS=(':(glob)**/README*' docs .sparkle/product.md .sparkle/standards.md
-         .sparkle/architecture.md .sparkle/technology.md .sparkle/quality.md .sparkle/roadmap)
+  SPECS=(':(glob)**/README*' docs .sparkle/profile.md .sparkle/quality.md .sparkle/roadmap)
 fi
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/linecite.XXXXXX") || die "cannot make a scratch folder"

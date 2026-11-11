@@ -36,8 +36,6 @@ BUG-76-noglob	scripts/reference-guard.sh	m=( "$prefix"* )	m=( "$prefix" )	tests/
 BUG-77-revert	scripts/agent-registry-guard.sh	-	<REVERT>	tests/scripts/agent-registry-guard
 # BUG-77-dquote: the same sed line parses model: too, further down. One line of text cannot tell the two apart, so this row relies on <old> being replaced at its first occurrence: the name: parse, which is what BUG-77 is about.
 BUG-77-dquote	scripts/agent-registry-guard.sh	s/[[:space:]]+$//; s/^"(.*)"$/\1/; 	s/[[:space:]]+$//; 	tests/scripts/agent-registry-guard
-BUG-78-revert	scripts/placeholder-scan.sh	-	<REVERT>	tests/scripts/placeholder-scan
-BUG-78-rawline	scripts/placeholder-scan.sh	has_placeholder "$visible" || continue	has_placeholder "$line" || continue	tests/scripts/placeholder-scan
 BUG-79-revert-telemetry	templates/claude_telemetry.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug79 and telemetry
 BUG-79-revert-metrics	benchmark/metrics.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug79 and metrics
 BUG-79-nodedupe	templates/claude_telemetry.py	                if key in seen_responses:	                if False:	py:tests/python/test_bughunt_phase86.py bug79 and telemetry

@@ -5,7 +5,7 @@
 # Phase 111); a project that sets latency's cadence back to per-phase gets the per-phase
 # run and --read as before.
 #
-# The project declares one command in .sparkle/technology.md § Development Commands § Latency.
+# The project declares one command in .sparkle/profile.md § Commands § Latency.
 # It starts its own service, sends its own requests, stops the service, and prints one response
 # time in milliseconds per line on stdout (its logs go to stderr). Sparkle only runs it, with a
 # timeout, and scores what it printed by the Apdex Technical Specification 1.1
@@ -75,6 +75,8 @@ LATENCY_TIMEOUT=300
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/apdex.sh
 . "$SCRIPT_DIR/lib/apdex.sh"
+# shellcheck source=lib/profile.sh
+. "$SCRIPT_DIR/lib/profile.sh"
 
 die() { printf 'latency-apdex: %s\n' "$1" >&2; exit 2; }
 answer() { printf 'latency: %s\n' "$2"; exit "$1"; }
@@ -232,19 +234,14 @@ keep() {
 }
 fail_kept() { keep "not covered — $1"; uncovered "$1"; }
 
-TECH="$ROOT/.sparkle/technology.md"
-[ -f "$TECH" ] || fail_kept "no .sparkle/technology.md, so no latency command is declared (§ Development Commands § Latency)"
-# The first fenced block under `### Latency`: its lines that are not blank, a # comment, or a
-# [placeholder]. Exactly one is the command. Fences are tracked everywhere, so a `# comment` in
-# another section's block is never taken for a heading.
-cmds=$(awk '
-  { sub(/\r$/, "") }
-  /^```/ { fence = !fence; if (inl && !fence) done = 1; next }
-  fence { if (inl && !done && $0 !~ /^[[:space:]]*(#|\[|$)/) print; next }
-  /^(#|##|###) / { inl = ($0 ~ /^### +Latency[[:space:]]*$/) }' "$TECH")
+PROFILE="$ROOT/.sparkle/profile.md"
+[ -f "$PROFILE" ] || fail_kept "no .sparkle/profile.md, so no latency command is declared (§ Commands § Latency)"
+# The first fenced block under `### Latency` in `## Commands`: its lines that are not blank, a #
+# comment, or a [placeholder]. Exactly one is the command (read by lib/profile.sh's profile_command).
+cmds=$(profile_command "$PROFILE" Latency)
 ncmd=$(printf '%s' "$cmds" | grep -c .)
-[ "$ncmd" -gt 0 ] || fail_kept "no latency command in .sparkle/technology.md § Development Commands § Latency (absent, or still its placeholder)"
-[ "$ncmd" -eq 1 ] || fail_kept ".sparkle/technology.md § Latency declares $ncmd command lines: declare one command that prints one response time in milliseconds per line"
+[ "$ncmd" -gt 0 ] || fail_kept "no latency command in .sparkle/profile.md § Commands § Latency (absent, None, or still its placeholder)"
+[ "$ncmd" -eq 1 ] || fail_kept ".sparkle/profile.md § Latency declares $ncmd command lines: declare one command that prints one response time in milliseconds per line"
 
 out=$(mktemp "${TMPDIR:-/tmp}/latency-out.XXXXXX") || die "cannot make a temp file"
 err=$(mktemp "${TMPDIR:-/tmp}/latency-err.XXXXXX") || die "cannot make a temp file"

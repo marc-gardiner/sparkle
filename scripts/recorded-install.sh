@@ -4,14 +4,14 @@
 #
 # A scheduled run starts on a fresh runner with nothing installed, so a test suite that needs its
 # dependencies (npm test, bun test, pytest; dotnet test restores its own) fails every run there.
-# This runs the Install command the project records in .sparkle/standards.md § Test Execution
-# Strategy: the first fenced block under its `#### Install` heading, read by
-# lib/test-commands.sh's standards_block, the reader flake-scan.sh uses for the Full Suite block.
+# This runs the Install command the project records in .sparkle/profile.md § Commands: the first
+# fenced block under its `### Install` heading, read by lib/profile.sh's profile_command, the
+# reader flake-scan.sh uses for the Full Suite block.
 # scripts/quality-ci.sh writes the same block, read the same way, into the per-pr workflow's
 # install step. It prints; it writes nothing but what the command itself writes.
 #
 # The two workflows must not install different things. When the checkout has the generated
-# .github/workflows/sparkle-quality-per-pr.yml and its install step (lib/test-commands.sh's
+# .github/workflows/sparkle-quality-per-pr.yml and its install step (lib/profile.sh's
 # perpr_install_lines) is not the recorded block, the per-pr file is stale: this refuses to run
 # either and reads failed, so the scheduled readings that need the install read not covered
 # until scripts/quality-ci.sh is run again. No per-pr file: the recorded block alone decides.
@@ -28,7 +28,7 @@
 #       Prints the command's own output, each line prefixed `  | ` so that no line of it can pass
 #       for the result line, then exactly one result line, the last:
 #         install: ok
-#         install: none — <why>      no Install command is recorded (no standards.md, no block,
+#         install: none — <why>      no Install command is recorded (no profile.md, no block,
 #                                    or still its placeholder); nothing runs
 #         install: failed — <why>    the command exited non-zero, did not finish within the
 #                                    timeout, or the per-pr file installs something else
@@ -46,8 +46,8 @@ PERPR=".github/workflows/sparkle-quality-per-pr.yml"
 die() { printf 'recorded-install: %s\n' "$1" >&2; exit 2; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib/test-commands.sh
-. "$SCRIPT_DIR/lib/test-commands.sh"
+# shellcheck source=lib/profile.sh
+. "$SCRIPT_DIR/lib/profile.sh"
 
 USAGE="usage: recorded-install.sh [--timeout <seconds>] <repo>"
 ROOT="" TIMEOUT="$INSTALL_TIMEOUT"
@@ -66,12 +66,12 @@ ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || die "not a git r
 
 failed() { printf 'install: failed — %s\n' "$1"; exit 1; }
 
-cmds=$(standards_block "$ROOT/.sparkle/standards.md" Install)
+cmds=$(profile_command "$ROOT/.sparkle/profile.md" Install)
 if [ -f "$ROOT/$PERPR" ] && [ "$(perpr_install_lines < "$ROOT/$PERPR")" != "$cmds" ]; then
-  failed "$PERPR installs something other than the Install block .sparkle/standards.md records, so the two workflows would install different things; run scripts/quality-ci.sh again"
+  failed "$PERPR installs something other than the Install block .sparkle/profile.md records, so the two workflows would install different things; run scripts/quality-ci.sh again"
 fi
 if [ -z "$cmds" ]; then
-  printf 'install: none — no Install command in .sparkle/standards.md § Test Execution Strategy (absent, or still its placeholder)\n'
+  printf 'install: none — no Install command in .sparkle/profile.md § Commands (absent, None, or still its placeholder)\n'
   exit 0
 fi
 

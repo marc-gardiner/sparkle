@@ -15,7 +15,7 @@ runs-when-off	scripts/latency-apdex.sh	  enforce|advise) ;;	  enforce|advise|off
 tsx-not-ui	scripts/latency-apdex.sh	*.jsx|*.tsx|*.vue	*.jsx|*.vue	tests/scripts/latency-apdex
 html-not-ui	scripts/latency-apdex.sh	*.html|*.htm|*.css	*.htm|*.css	tests/scripts/latency-apdex
 no-api-still-runs	scripts/latency-apdex.sh	answer 0 "skipped — the $unit touches no API surface and no UI file (	: "(	tests/scripts/latency-apdex
-placeholder-is-a-command	scripts/latency-apdex.sh	$0 !~ /^[[:space:]]*(#|\[|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/latency-apdex
+placeholder-is-a-command	scripts/lib/profile.sh	$0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/latency-apdex
 many-commands-run	scripts/latency-apdex.sh	[ "$ncmd" -eq 1 ] || fail_kept	true || fail_kept	tests/scripts/latency-apdex
 stale-record-read	scripts/latency-apdex.sh	if [ "$rec_head" != "$HEAD_ID" ]; then	if false; then	tests/scripts/latency-apdex
 read-ignores-samples	scripts/latency-apdex.sh	sed -n '/^samples:$/,$p' "$REC" | sed 1d > "$samples"	: > "$samples"	tests/scripts/latency-apdex

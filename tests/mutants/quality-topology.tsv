@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 3: each break switches off one check scripts/quality-topology-check.sh makes on a project's .sparkle/quality.md (QT1-QT8), its defaults or its --propose, the loader behind it, the Standard field T-005 now demands, or the removal of product.md's Assessed NFR groups; the named test must go red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 3: each break switches off one check scripts/quality-topology-check.sh makes on a project's .sparkle/quality.md (QT1-QT8), its defaults or its --propose, the loader behind it, the Standard field T-005 now demands; the named test must go red.
 qt1-bad-line-ignored	scripts/quality-topology-check.sh	      BAD) fail "QT1 shape	      BAD) true "QT1 shape	tests/scripts/quality-topology-check
 qt1-no-list-ignored	scripts/quality-topology-check.sh	[ "$NOLIST" = 1 ] && fail "QT1 shape	[ "$NOLIST" = 1 ] && true "QT1 shape	tests/scripts/quality-topology-check
 qt2-field-twice-ignored	scripts/quality-topology-check.sh	          fail "QT2 fields    entry $a	          true "QT2 fields    entry $a	tests/scripts/quality-topology-check
@@ -23,5 +23,3 @@ propose-without-checker	scripts/quality-topology-check.sh	    if has_checker "$i
 propose-always-allowed	scripts/quality-topology-check.sh	    if [ "$s" = always ] ||	    if false ||	tests/scripts/quality-topology-check
 loader-required-misread	scripts/lib/taxonomy-sets.sh	[ "$rest" = required ] && QUALITY_TOPOLOGY_REQUIRED	[ "$rest" = optional ] && QUALITY_TOPOLOGY_REQUIRED	tests/scripts/quality-topology-check
 taxonomy-standard-dropped	context/canonical-taxonomy.md	  - **Standard**:	  - **Observable at**:	tests/scripts/taxonomy-lint
-scan-counts-assessed-again	scripts/placeholder-scan.sh	  echo "VERDICT: no unfilled template lines"	  echo "VERDICT: no unfilled template lines"; grep -q "Assessed" "$FILE" && echo "  (1 group(s) explicitly marked Assessed: no)"	tests/scripts/placeholder-scan
-template-keeps-nfr-groups	templates/product-template.md	## Integration Points	## Non-Functional Requirements	tests/scripts/placeholder-scan
