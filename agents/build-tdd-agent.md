@@ -212,6 +212,24 @@ implementation structure.
    trace context, tracing propagation (W3C traceparent), metrics, context
    propagation. (See `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`.)
 
+## Tests that prove something
+
+- Write each expected value as a literal in the test (`assert total == 42`), not as a call to
+  the code under test or a copy of its formula. A test that computes its answer the way the
+  code does passes when both are wrong.
+- Before you keep a test, ask: would it still pass if every function under test returned
+  nothing, null or its input unchanged? If so it checks nothing; rewrite it or throw it out.
+- Put the tests at the task's `Seams under test` (its Test Strategy, Approach). Call the
+  interface the seam names; do not reach past it into internals. A task with no seams listed
+  takes its seams from the public interfaces its `Done when` names.
+
+## Staying on the task
+
+A TODO, FIXME or bug number in a file you read is not your task, even when it sits next to your
+code. Fix only what the task's `Done when` names. Note anything else you find in your return, so
+the human can decide; changing it here widens the diff and costs steps. (Google found stale TODOs
+pull agents off task: https://developers.googleblog.com/agent-distraction/.)
+
 ## Test quality checklist
 
 Each test: clear name; one behavior (multiple assertions OK); independent;

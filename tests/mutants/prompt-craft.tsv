@@ -1,0 +1,12 @@
+# id	file	old	new	filter  -  see tests/mutants.sh. Each row takes out one prompt-craft rule that tests/context/prompt-craft.test.sh reads.
+rounds-gone	context/spec/feature-spec.md	settled in one numbered round,	settled one at a time,	tests/context/prompt-craft
+facts-gone	context/spec/feature-spec.md	Look up facts, ask only decisions.	Ask about everything.	tests/context/prompt-craft
+seams-template-gone	templates/task-template.md	**Seams under test**	**Test seams**	tests/context/prompt-craft
+seams-writer-gone	agents/spec-writer-agent.md	**Name the seams**	**Pick seams**	tests/context/prompt-craft
+literal-gone	agents/build-tdd-agent.md	Write each expected value as a literal in the test	Write expected values any way you like	tests/context/prompt-craft
+noop-gone	agents/build-tdd-agent.md	nothing, null or its input unchanged?	a test were slow?	tests/context/prompt-craft
+tdd-todo-gone	agents/build-tdd-agent.md	Fix only what the task's `Done when` names.	Fix what you find.	tests/context/prompt-craft
+scout-todo-gone	agents/scout-agent.md	is not a task.** Do not turn one	is a task.** Turn one	tests/context/prompt-craft
+vertical-gone	agents/scout-agent.md	Cut vertical slices	Cut horizontal layers	tests/context/prompt-craft
+expand-gone	agents/scout-agent.md	expand (add the new form beside the old), migrate	replace everything at once, migrate	tests/context/prompt-craft
+visual-gone	context/pr-conventions.md	Summarise with the smallest visual that makes the point.	Summarise in prose.	tests/context/prompt-craft
