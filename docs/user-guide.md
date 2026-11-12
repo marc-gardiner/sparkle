@@ -473,6 +473,9 @@ They are off, and Sparkle copies nothing into your project for them. `/sparkle:r
 
 The second setting is needed because Claude Code gives a session-end hook only 1.5 seconds, and a timeout set on a plugin's hook does not raise that ([Claude Code docs](https://code.claude.com/docs/en/hooks#sessionend)). Logs go to `.untracked/agent-logs/claude/`, which is gitignored.
 
+**A Sparkle command shows no description in Claude Code's skill list.**
+Nothing is wrong with the command. Claude Code gives the list of skill descriptions a budget of 1% of the model's context window, and when your skills overflow it, it drops the descriptions of the ones you use least ([Claude Code docs](https://code.claude.com/docs/en/skills), "Skill descriptions are cut short"). The command still works when you type it. To keep more descriptions, raise the budget with the `skillListingBudgetFraction` setting or the `SLASH_COMMAND_TOOL_CHAR_BUDGET` environment variable, or turn skills you do not use down to name-only in `skillOverrides`.
+
 **Where do a task's files live on my disk?**
 A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-slug>/`, so it does not touch the files you have open. `/sparkle:go cd <slug>` prints the path. To keep worktrees somewhere else, put one path in `.sparkle/.local/worktree_root`; that file is gitignored, so it is yours alone. Every task, small ones too, is built on its own `feature/<slug>` branch in a worktree. After a PR is merged, `/sparkle:go cleanup` removes the worktree and branch.
 

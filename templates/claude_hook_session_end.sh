@@ -12,8 +12,13 @@ set -uo pipefail
 # Opt-in: session logs and telemetry are written only when SPARKLE_SESSION_LOGS=1
 # (e.g. via "env" in settings.json). /sparkle:reflect reads these logs; nothing
 # else does, so the default is to write nothing.
+#
+# Off means off at once, before stdin is read. Claude Code gives every SessionEnd hook one shared
+# 1.5 second budget and cancels a hook still running at its end, discarding its output
+# (https://code.claude.com/docs/en/hooks#sessionend), so a hook that does nothing must not wait for
+# anything. It used to `cat` stdin first, which blocks until the writer closes the pipe, so a hook
+# doing no work could still be cancelled while it waited.
 if [ "${SPARKLE_SESSION_LOGS:-}" != "1" ]; then
-    cat >/dev/null
     exit 0
 fi
 

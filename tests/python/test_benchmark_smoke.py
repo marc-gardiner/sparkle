@@ -31,11 +31,26 @@ def _write(repo, rel, text):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-TASK_FILE = "# task\n"
+SPECIFICATION = (
+    "# task\n\n## Specification\n\n### Invocation Method\npython hello.py --shout\n\n"
+    "### Acceptance Criteria\n- AC-HAPPY-1: --shout prints the greeting in upper case\n"
+)
+def _gates(*verdicts):
+    """A Trust Ledger with one block per verdict, in phase order."""
+    blocks = "".join(
+        f"- phase: {n}\n  phase_gate: {{verdict: {v}, by: human, at: 2026-11-12T00:00:00Z}}\n"
+        for n, v in enumerate(verdicts, start=1))
+    return f"\n## Trust Ledger\n\n```yaml\n{blocks}```\n"
 
 
-def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
-             capture=True, closeout="task"):
+# The fixture's task has two phases (benchmark/smoke.py PHASES), so a finished run has two
+# approved gates.
+APPROVED_GATE = _gates("approved", "approved")
+PENDING_GATE = _gates("approved", "pending")
+
+
+def make_sut(tmp_path, *, branch=True, task_file=True, specification=True,
+             approved=True, implementation=True, capture=True, closeout="task"):
     """A fixture repository in the state a run leaves it, minus whatever is
     switched off."""
     repo = tmp_path / "sut"
@@ -54,7 +69,10 @@ def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
     _git(repo, "worktree", "add", "-q", "-b", f"feature/{SLUG}", str(wt), "main")
     main_repo, repo = repo, wt
     if task_file:
-        _write(repo, f".sparkle/tasks/{SLUG}.md", TASK_FILE)
+        # The task file as spec leaves it, then build's phase gate fills in the verdict.
+        _write(repo, f".sparkle/tasks/{SLUG}.md",
+               (SPECIFICATION if specification else "# task\n")
+               + (APPROVED_GATE if approved else PENDING_GATE))
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "task file")
     if implementation:
@@ -90,6 +108,52 @@ def test_no_task_branch_fails_E1(tmp_path):
 def test_no_task_file_fails_E2(tmp_path):
     failures = smoke.check_end_state(make_sut(tmp_path, task_file=False), SLUG)
     assert "E2" in [f[:2] for f in failures]
+
+
+def test_a_task_file_with_no_specification_fails_E6(tmp_path):
+    """spec stopped before it wrote its section (or was never run): the task file only
+    says the task started. Only E6 fails; the phase gate is still recorded."""
+    failures = smoke.check_end_state(make_sut(tmp_path, specification=False), SLUG)
+    assert [f[:2] for f in failures] == ["E6"]
+
+
+def test_a_specification_with_no_acceptance_criteria_fails_E6(tmp_path):
+    sut = make_sut(tmp_path, specification=False)
+    wt = tmp_path / "wt"
+    _write(wt, f".sparkle/tasks/{SLUG}.md",
+           "# task\n\n## Specification\n\n### Invocation Method\nx\n" + APPROVED_GATE)
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-qm", "spec without criteria")
+    assert [f[:2] for f in smoke.check_end_state(sut, SLUG)] == ["E6"]
+
+
+def test_a_phase_gate_still_pending_fails_E7(tmp_path):
+    """The second build run stopped at its phase gate and nobody approved it: verify would
+    have run on a phase the human never approved."""
+    failures = smoke.check_end_state(make_sut(tmp_path, approved=False), SLUG)
+    assert [f[:2] for f in failures] == ["E7"]
+
+
+def test_one_approved_phase_of_two_fails_E7(tmp_path):
+    """Only the first build run happened: the task has two phases, so one approval is short."""
+    sut = make_sut(tmp_path)
+    wt = tmp_path / "wt"
+    _write(wt, f".sparkle/tasks/{SLUG}.md", SPECIFICATION + _gates("approved"))
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-qm", "one phase")
+    failures = smoke.check_end_state(sut, SLUG)
+    assert [f[:2] for f in failures] == ["E7"]
+    assert "1 approved" in failures[0]
+
+
+def test_a_changes_requested_gate_is_not_approval(tmp_path):
+    sut = make_sut(tmp_path, approved=False)
+    wt = tmp_path / "wt"
+    _write(wt, f".sparkle/tasks/{SLUG}.md",
+           SPECIFICATION + _gates("approved", "changes-requested"))
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-qm", "changes requested")
+    assert [f[:2] for f in smoke.check_end_state(sut, SLUG)] == ["E7"]
 
 
 def test_no_implementation_commit_fails_E3(tmp_path):

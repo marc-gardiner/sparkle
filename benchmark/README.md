@@ -31,11 +31,18 @@ config for that fixture's sequence.
 ## Two consumers, one harness core
 
 - **`smoke.py`** (+ `scripts/hello-world-check.sh`) — fast, no cost
-  analysis. Drives `/sparkle:build` → `/sparkle:verify` →
+  analysis. Drives `/sparkle:spec` → `/sparkle:build` → `/sparkle:verify` →
   `/sparkle:close`, then checks the fixture's git history for what each step
-  must leave behind: the task branch and task file, a committed code
-  change, the capture, and a commit adding the task's close-out
-  (`check_end_state()`, E0–E5). A step that stops politely and explains
+  must leave behind: the task branch and task file, the specification in it,
+  a committed code change, the approved phase gate, the capture, and a commit
+  adding the task's close-out (`check_end_state()`, E0–E7). The fixture ships
+  Scout's approved graph (`.sparkle/roadmap/hello-world-greeting.md`): one task
+  that keeps every step, `spec` included, and whose description asks for two
+  phases, so `/sparkle:build` runs twice (one phase per run) and E7 wants two
+  approved phase gates. `spec` and `build` each end by asking
+  the human (the specification's review, each phase's approval); a headless run
+  prints `DECISION_NEEDED: ...` and the harness answers from `resolutions`.
+  A step that stops politely and explains
   why raises no error, so "every step returned" alone once printed SMOKE
   PASS over a run that verified and shipped nothing.
   Meant to run before a PR against this repo that touches `commands/`,
@@ -162,7 +169,7 @@ run: an `enforce` dimension with no checker is refused at plan time, and an `off
   prompts over 100K tokens is not applied, so long Haiku prompts are
   under-costed. A model with no row is priced as Sonnet 5.5.
 - **Baselines recorded before 20.0.0 ran an earlier command that `/sparkle:build` has replaced; they are not
-  comparable with a run of the current sequence (`build` → `verify` → `close`).** Smoke is the
+  comparable with a run of the current sequence (`spec` → `build` → `verify` → `close`).** Smoke is the
   only check re-pointed for now; re-recording the baselines waits until the roadmap is clear.
 - **Re-baselined 2026-11-09.** `benchmark/baselines/hello-world-19.28.0.json` is run b
   of two on the Hello World fixture, driven `task` → `verify` → `close` (`task` is gone since 20.0.0; `build` replaced it) with Scout in front

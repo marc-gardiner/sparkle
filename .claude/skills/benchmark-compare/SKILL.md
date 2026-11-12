@@ -21,14 +21,15 @@ section before trusting a cost number).
   ```
   bash scripts/hello-world-check.sh
   ```
-  Drives `/sparkle:build` → `/sparkle:verify` → `/sparkle:close`
+  Drives `/sparkle:spec` → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close`
   against the Hello World fixture, then checks what the run left in git
-  (`benchmark/smoke.py`'s `check_end_state()`, E0–E5): the task branch,
-  the task file on it, a commit that changes code outside `.sparkle/`, the
-  verify capture, and the close-out. `close` halting at the PR step is
+  (`benchmark/smoke.py`'s `check_end_state()`, E0–E7): the task branch,
+  the task file on it with its specification, a commit that changes code
+  outside `.sparkle/`, the approved phase gate, the verify capture, and the
+  close-out. `close` halting at the PR step is
   expected (the fixture's `origin` is a local bare repository, not GitHub, so
   there is no PR to open; `docs/automation-notes.md` §3), but
-  the halt is not the pass: a run passes only when all of E0–E5 hold.
+  the halt is not the pass: a run passes only when all of E0–E7 hold.
 
 - **Cost comparison against a baseline** — see below.
 
@@ -38,12 +39,12 @@ section before trusting a cost number).
    plugin build under test (`plugin_dir`), a settings file
    (`benchmark/settings.template.json`), the SUT fixture (defaults to
    `benchmark/fixtures/hello-world`), and the command sequence to drive
-   (defaults to `build` → `verify` → `close`).
+   (defaults to `spec` → `build` → `verify` → `close`).
 2. **A baseline** to compare against, from `benchmark/baselines/`. For an
    apples-to-apples result the candidate must run against the **same
    fixture** the baseline did. `hello-world-19.28.0.json` is the current
    anchor, but it was recorded with `task` → `verify` → `close`, and `task`
-   is gone in 20.0.0, so a run of today's `build` → `verify` → `close` is not
+   is gone in 20.0.0, so a run of today's `spec` → `build` → `verify` → `close` is not
    comparable with it until it is re-baselined. `hello-world-9.3.1.json`
    is history only (`benchmark/README.md`, `benchmark/baselines/README.md`).
 

@@ -47,6 +47,18 @@ t "without SPARKLE_SESSION_LOGS=1, writes nothing and exits 0"
   expect_exit 0
   if [ -d "$repo/.untracked/agent-logs" ]; then _no "expected no .untracked/agent-logs when opt-in flag is unset"; else _ok; fi
 
+t "without SPARKLE_SESSION_LOGS=1 it exits at once, without waiting for stdin to close"
+  # Claude Code's SessionEnd hooks share a 1.5 second budget and are cancelled at its end
+  # (https://code.claude.com/docs/en/hooks#sessionend). Here the writer holds the pipe open for 4
+  # seconds; a hook that reads stdin before checking the opt-in flag waits all of them.
+  repo=$(mk_repo)
+  start=$SECONDS
+  OUTPUT=$(cd "$repo" && env -u SPARKLE_SESSION_LOGS bash "$SESSION_END_HOOK" < <(sleep 4 2>/dev/null) 2>&1)
+  STATUS=$?
+  elapsed=$((SECONDS - start))
+  expect_exit 0
+  if [ "$elapsed" -lt 3 ]; then _ok; else _no "the opted-out hook waited ${elapsed}s for stdin"; fi
+
 # === Bug-hunt regression cases (bug hunt 2026-11-06, area D) ==============
 # Each case asserted the correct behaviour of a defect that was still there,
 # so it was red until its fix landed; each keeps its BUG id and a control.
