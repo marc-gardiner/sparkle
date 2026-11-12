@@ -5,7 +5,7 @@
 # A phase's Trust Ledger block holds what the verifier and the adversarial guard returned (its
 # test count, the guard's result). The standards agent's lens results are read from its report,
 # kept on disk by hooks/dispatch-record.sh (below, § 41), and documentation-accuracy, naming-glossary,
-# readability-complexity, licence-compliance, latency, diff-coverage, output-accuracy-evals and
+# readability-complexity, testability, licence-compliance, latency, diff-coverage, output-accuracy-evals and
 # grounding are scripts this one runs or reads. It turns them into one line per dimension the
 # project chose, so the trust package and
 # the sparkle profile (Wave 3c) can read each dimension's reading without a model restating it:
@@ -63,6 +63,11 @@
 #   COUNTED_FILES: the changed source files the phase took over the line or import limit, or
 #   grew while already over. No changed source file is `skipped — <why>`; a scan that could not
 #   run or whose exit code disagrees with its count is `not covered — <why>`. Never a refusal.
+#   testability is read the same way: this script runs scripts/testability-scan.sh over the same
+#   files. The reading is its UNTESTED_FILES: the changed source files no test file names (the
+#   whole-word stem match scripts/scout-measure.sh uses for its tests column). No changed source
+#   file is `skipped — <why>`; a scan that could not run or whose exit code disagrees with its
+#   count is `not covered — <why>`. Never a refusal.
 #   latency is read the same way (§ 35): this script runs `scripts/latency-apdex.sh --read`,
 #   which recomputes the Apdex score from the samples its own Step 7 run kept for HEAD (the
 #   verifier ran it; no model copied the number). Its `skipped — <why>` and `not covered — <why>`
@@ -310,6 +315,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
+    testability) C=scripts/testability-scan.sh; testability_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     documentation-accuracy) C=scripts/doc-accuracy.sh; docs_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     interoperability) C=scripts/api-spec-lint.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     api-compatibility) C=scripts/api-breaking.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
@@ -567,6 +573,31 @@ structure_reading() {
     R="skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)"; return 0
   fi
   M="$cnt"
+}
+
+# testability_reading -- testability's reading, from scripts/testability-scan.sh run here over the
+# same files structure_reading measures. Sets M to its UNTESTED_FILES: the phase's changed source
+# files that no test names. Leaves R empty, or sets R to `skipped — …` / `not covered — …`. Like
+# the structure reading, Scout dropping the standards step does not skip it: no model is read.
+testability_reading() {
+  local out rc untested measured last
+  phase_kept
+  if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
+  out=$(bash "$SCRIPT_DIR/testability-scan.sh" "$PHASE_ROOT" -- "${PHASE_KEPT[@]+"${PHASE_KEPT[@]}"}" 2>&1 < /dev/null); rc=$?
+  out=$(printf '%s\n' "$out" | tr -d '\r')
+  untested=$(printf '%s\n' "$out" | sed -n 's/^UNTESTED_FILES=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  measured=$(printf '%s\n' "$out" | sed -n 's/^FILES_MEASURED=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  if [ "$rc" -gt 1 ] || [ -z "$untested" ] || [ -z "$measured" ]; then
+    last=$(printf '%s\n' "$out" | grep . | tail -n 1)
+    R="not covered — scripts/testability-scan.sh could not run (exit $rc): ${last:-no output}"; return 0
+  fi
+  if { [ "$rc" -eq 0 ] && [ "$untested" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$untested" -eq 0 ]; }; then
+    R="not covered — scripts/testability-scan.sh exit $rc disagrees with its count $untested"; return 0
+  fi
+  if [ "$measured" -eq 0 ]; then
+    R="skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)"; return 0
+  fi
+  M="$untested"
 }
 
 # docs_reading -- documentation-accuracy's reading, from scripts/doc-accuracy.sh run here over the

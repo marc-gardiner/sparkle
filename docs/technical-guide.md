@@ -495,8 +495,8 @@ writes its pictures to
 
 On an existing codebase the probe's
 `=== QUALITY ===` section lists config files that already cover a dimension (a coverage config,
-Dependabot or Renovate, a linter); `--propose --covered` leaves those out of
-what ignite proposes. Ignite's last step shows the first profile with that list beside it. A
+Dependabot or Renovate, a linter); `--propose --covered` shows them as a hint beside
+the dimension and never drops one from what ignite proposes. Ignite's last step shows the first profile with that list beside it. A
 config file is never a reading, so it marks nothing as met. `quality-profile.sh --verdict` is the one
 yes-or-no answer: exit 0 when every counted `enforce` dimension meets its target with a fresh
 reading, exit 1 naming each one that does not. A project with no evidence line yet gets exit 0,

@@ -36,12 +36,19 @@ t "§ 1 d: a config file never counts as a reading, makes no spoke met, writes n
   expect_out '**A config file never counts as a reading.**'
   expect_out 'it never makes a spoke met, never writes an evidence line, and never changes a mode on'
 
-t "§ 2 passes the covered lines to the proposal, which never proposes a covered dimension"
+t "§ 2 passes the covered lines to the proposal, which keeps a covered dimension in its bucket"
   OUTPUT=$(section "$QT" '^## 2[.]' '^## 3[.]')
   expect_out 'quality-topology-check.sh --propose <surface>[,<surface>...] --covered "<id>=<path>[,<id>=<path>...]"'
-  expect_out 'A covered dimension is'
-  expect_out 'never proposed'
+  expect_out 'A covered'
+  expect_out 'dimension stays in its bucket'
+  expect_out 'names the config file beside it as a hint'
+  expect_no_out 'A covered dimension is never proposed'
   expect_out '`covered outside Sparkle by <path>`'
+
+t "§ 1 d: a config file removes nothing from the proposal"
+  OUTPUT=$(section "$QT" '^[*][*]d[.] What the project already covers' '^## 2[.]')
+  expect_out 'It also removes nothing from the proposal'
+  expect_no_out 'only stops the proposal offering a dimension'
 
 t "§ 5 runs last, every time, and shows the profile as it prints it"
   OUTPUT=$(section "$QT" '^## 5[.]' '^## 6[.]')

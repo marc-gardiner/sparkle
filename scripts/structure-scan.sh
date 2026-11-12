@@ -107,34 +107,10 @@ git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || { echo "structure-scan: no
 
 # --- what counts as source, and what counts as a test ------------------------------
 #
-# Both rules are stated here rather than inferred, because a measurement whose
-# definition drifts is not comparable across entries — and comparability is the
-# entire point of a ledger.
-#
-# NOTE on test classification: scripts/commit-guard.sh deliberately does NOT classify
-# files by type, because that classification was being used as a GATE (the removed C2
-# check) and a gate that misfires on a naming convention is worse than no gate. Here
-# the same classification is advisory measurement, never a pass/fail, so the trade is
-# different: a misclassified file skews a ratio by a little, and blocks nothing.
-# .vue (a single-file component), .mts and .cts (ES-module and CommonJS TypeScript) were missing,
-# so a Vue component grown past the line limit was never measured and readability-complexity
-# read it as met (bug hunt 2026-11-07, BUG-272). TypeScript and Vue are Sparkle's target stack.
-is_source() {
-  case "$1" in
-    *.vue|*.mts|*.cts) return 0 ;;
-    *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.py|*.go|*.rs|*.java|*.kt|*.rb|*.php|*.cs\
-    |*.swift|*.scala|*.clj|*.ex|*.exs|*.erl|*.c|*.cc|*.cpp|*.h|*.hpp|*.m|*.sh|*.bash) return 0 ;;
-  esac
-  return 1
-}
-
-is_test() {
-  case "$1" in
-    */test/*|*/tests/*|*/spec/*|*/specs/*|*/__tests__/*|test/*|tests/*|spec/*) return 0 ;;
-    *_test.*|*_spec.*|*.test.*|*.spec.*|test_*.py|*Test.java|*Tests.cs|*Spec.scala) return 0 ;;
-  esac
-  return 1
-}
+# The two rules (is_source, is_test) live in scripts/lib/source-files.sh, shared with
+# scripts/testability-scan.sh, so a measurement's definition cannot drift between readings.
+# shellcheck source=lib/source-files.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/source-files.sh"
 
 # An import line, across the ecosystems Sparkle's own c4 walker already covers. This
 # is an approximation on purpose: an exact per-language parser is not worth its weight

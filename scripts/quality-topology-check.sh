@@ -20,27 +20,32 @@
 #       argument and no file, the project has no topology of its own: it passes, and the
 #       defaults are printed. A file named on the command line must exist.
 #   quality-topology-check.sh --propose <surface>[,<surface>...]
-#       Print the entries /sparkle:ignite recommends (docs/quality-programme-design.md § 31):
-#       every dimension that is off by default, has a checker, and fits the project, as
-#       `enforce` with its registry standard, under a comment saying why it fits. It fits
-#       when its applies_when is `always`, or names a surface ignite detected (ui, api, llm,
-#       data-store, dependencies). The list may be empty (`--propose ""`): the `always`
-#       dimensions are still recommended. One that fits and has no checker is listed as a
-#       comment, not yet checkable, staying off. A dimension on by default (enforce or advise)
-#       is never proposed. The output is ready to paste under `dimensions:`. It proposes; a
-#       human says yes before anything is written. A proposed standard that is still a blank
-#       to fill (licence-compliance's empty allow-list) fails QT9 until the human fills it.
-#       output-accuracy-evals and grounding (an `llm` surface) each carry a comment that they
-#       need the eval command profile.md § Commands § Evals declares (docs/quality-programme-design.md
-#       § 64): ignite leaves them out without one. latency (a `ui` or `api` surface) carries one
-#       that an API phase needs the latency command and a UI phase the browser walk (§ 69).
+#       Sort what ignite can recommend (docs/quality-programme-design.md § 31). Every dimension
+#       that is off by default and fits the project goes in one of three buckets. It fits when
+#       its applies_when is `always`, or names a surface ignite detected (ui, api, llm,
+#       data-store, dependencies); the list may be empty (`--propose ""`), and the `always`
+#       dimensions still fit. A dimension on by default (enforce or advise) is never proposed.
+#         ready         has a checker and a target, and needs nothing from the project: an entry,
+#                       `advise` unless --mode enforce, with its registry standard, under a
+#                       comment saying why it fits. The output is ready to paste under
+#                       `dimensions:`. It proposes; a human says yes before anything is written.
+#                       A proposed standard that is still a blank to fill (licence-compliance's
+#                       empty allow-list) fails QT9 until the human fills it.
+#         needs setup   has a checker and a target, but its reading needs something first: a
+#                       comment line `<id> — needs <X> first — would catch: <the registry's asks>`.
+#                       <X> is an allow-list, a coverage, eval or latency command, a Spectral
+#                       ruleset, a /sparkle:verify browser walk, or the scheduled CI workflow a
+#                       nightly or weekly dimension is read by. --have <id> moves it to ready.
+#                       ignite tracks each one it gets no answer for in
+#                       .sparkle/roadmap/quality-gaps.md.
+#         cannot yet    no checker, or no target to measure against: one comment line, the count.
 #   quality-topology-check.sh [--propose <surface>[,...]] --covered <probe-output-file | id=path[,id=path...]>
 #       What the project already covers outside Sparkle: templates/sparkle-probe.sh's
 #       `covered: <id> <path>` lines, read from a file that may hold the whole probe output, or
-#       given as id=path pairs. A covered dimension is never proposed, as an entry or as
-#       not yet checkable; it is listed, in registry order, as `covered outside Sparkle by <path>`.
-#       A config file is not a reading: it adds no entry and changes no mode
-#       (docs/quality-programme-design.md § 26). With no --propose, only that list is printed.
+#       given as id=path pairs. A config file is not a reading: it adds no entry, changes no mode,
+#       and moves no dimension out of its bucket above, where it is shown as a hint beside the
+#       dimension. The files are also listed, in registry order, as `covered outside Sparkle by
+#       <path>` (docs/quality-programme-design.md § 26). With no --propose, only that list is printed.
 #   quality-topology-check.sh --effective [quality.md]
 #       The same check; on a pass, instead of the summary, one tab-separated row per registry
 #       dimension, in registry order: id, effective mode (n/a with its reason), `named` when the
@@ -163,7 +168,7 @@ taxonomy_load_quality "$TAXONOMY" "quality-topology-check" || exit 2
 
 # --- the registry: each id's defaults, in file order ---------------------------
 
-declare -A RV REG_MODE REG_CHECKER REG_UNIT REG_STANDARD REG_APPLIES REG_THR REG_CAD
+declare -A RV REG_MODE REG_CHECKER REG_UNIT REG_STANDARD REG_APPLIES REG_THR REG_CAD REG_ASKS
 REG_ORDER=()
 rn=0
 while IFS=$'\t' read -r kind a _ c d; do
@@ -182,6 +187,7 @@ for ((i = 1; i <= rn; i++)); do
   REG_APPLIES[$id]="${RV[$i:applies_when]:-}"
   REG_THR[$id]="${RV[$i:threshold]:-}"
   REG_CAD[$id]="${RV[$i:cadence]:-}"
+  REG_ASKS[$id]="${RV[$i:asks]:-}"
 done
 [ "${#REG_ORDER[@]}" -gt 0 ] || die "no entries read from $REGISTRY — run scripts/quality-registry-check.sh"
 
@@ -227,21 +233,28 @@ if [ "$PROPOSING" = 1 ]; then
     fi
   fi
   [ "${#SURF[@]}" -eq 0 ] || printf '  # Proposed for the detected surfaces: %s\n' "${SURF[*]}"
-  LATER=()
   NEEDS=()
   # licence-compliance's allow-list is a fact the human gives: a good one counts as having it.
   if [ -n "$ALLOW" ]; then
     licence_allow_parse "allow-list: $ALLOW" || die "--allow-list: ${LA_ERRS[0]}"
     HAVE="${HAVE:-,}licence-compliance,"
   fi
-  # Recommended: off by default, a checker, and it fits (§ 31). A dimension on by default
-  # (enforce or advise) is never proposed: every project already gets it. With no --propose
-  # (--covered alone) nothing is recommended, only the covered list below is printed.
+  # Three buckets for what fits this project and is off by default (a dimension on by default,
+  # enforce or advise, is never proposed: every project already gets it). With no --propose
+  # (--covered alone) nothing is sorted, only the covered list below is printed.
+  #   ready        a checker, a target (a unit), and nothing the project must supply: an entry
+  #   needs setup  a checker and a target, but the reading needs something first (a command, an
+  #                allow-list, a ruleset, a browser walk, a scheduled workflow): listed with the
+  #                one thing it needs, and what it would catch. ignite keeps each one it cannot
+  #                get an answer for in .sparkle/roadmap/quality-gaps.md
+  #   cannot yet   no checker, or no target to measure against: counted, not listed. That list is
+  #                Sparkle's backlog, not something the project can act on.
+  # A config file the probe found (--covered) never moves a dimension out of its bucket: it is
+  # not a reading, so it is shown beside the dimension as a hint.
+  CANNOT=0
   for id in "${REG_ORDER[@]}"; do
     [ "$PROPOSED" = 1 ] || break
     [ "${REG_MODE[$id]}" = off ] || continue
-    # Covered outside Sparkle: never proposed; listed at the end instead (§ 26).
-    [ -n "${COV_BY[$id]+x}" ] && continue
     fits="" applies="${REG_APPLIES[$id]}"
     applies="${applies//[[:space:]]/}"; applies="${applies#[}"; applies="${applies%]}"
     if [ "$applies" = always ]; then fits="it applies to every project"
@@ -251,47 +264,61 @@ if [ "$PROPOSING" = 1 ]; then
       done
     fi
     [ -n "$fits" ] || continue
-    # Checkable means a checker, a target to meet (a unit) and a per-phase or verify cadence, the
-    # only cadences whose reading is recorded in the task file (a verify one is filled at
-    # /sparkle:verify's capture). technique-breadth has a checker but no unit;
-    # accessibility is per-pr, and CI readings wait for Wave 3b item 1b. Either one, enforced,
-    # would stay hollow and fail the verdict for every project that said yes.
-    # latency reads both of its surfaces at /sparkle:verify: an API's Apdex (§ 35) and a UI's Core
-    # Web Vitals from the browser walk (§ 69), so it is proposed for either, like the rest.
-    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then
-      # Readable on this project, or not yet: a dimension whose reading needs something the project
-      # must supply (a command, an allow-list, a ruleset) is proposed only once it has it (--have,
-      # or --allow-list). Without it, an entry would read `not covered` every phase, so it is
-      # listed as "needs <X> first" instead.
+    hint="" cad="${REG_CAD[$id]}"
+    [ -z "${COV_BY[$id]+x}" ] || hint=" (found outside Sparkle: ${COV_BY[$id]}; a config file is not a reading)"
+    # Checkable means a checker and a target to meet (a unit). technique-breadth has a checker but
+    # no unit, so nothing can say it is met.
+    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ]; then
+      # What the reading needs the project to have first. A dimension whose reading needs something
+      # the project must supply (a command, an allow-list, a ruleset) is proposed only once it has
+      # it (--have, or --allow-list). Without it, an entry would read `not covered` every phase.
+      # latency reads both of its surfaces at /sparkle:verify: an API's Apdex and a UI's Core Web
+      # Vitals from the browser walk, so it is proposed for either, like the rest.
       need=""
       case "$id" in
         licence-compliance) need="an allow-list of the licences the project accepts" ;;
         diff-coverage) need="a coverage command and its Report: path in profile.md § Commands § Coverage" ;;
         output-accuracy-evals|grounding) need="the eval command in profile.md § Commands § Evals (a run calls the project's model)" ;;
         interoperability) need="a Spectral ruleset (.spectral.yaml)" ;;
+        accessibility) need="a /sparkle:verify browser walk (set up on its first walk; its report lists the findings, but no per-phase line reads them yet)" ;;
         latency)
           if [[ " ${SURF[*]} " == *" api "* ]]; then need="the latency command in profile.md § Commands § Latency"
           else need="a /sparkle:verify browser walk (set up on its first walk)"; fi ;;
       esac
-      if [ -n "$need" ] && [[ "$HAVE" != *",$id,"* ]]; then NEEDS+=("$id|$need"); continue; fi
+      # A scheduled dimension is read by the generated CI workflow that runs its checker on a
+      # schedule and records the reading, which ignite offers at its CI step.
+      if [ -z "$need" ]; then
+        case "$cad" in
+          per-phase|verify) ;;
+          nightly|weekly) need="the $cad CI workflow that runs it and records its reading (generated at ignite's CI step)" ;;
+          *) CANNOT=$((CANNOT + 1)); continue ;;   # a cadence nothing here records a reading for
+        esac
+      fi
+      if [ -n "$need" ] && [[ "$HAVE" != *",$id,"* ]]; then NEEDS+=("$id|$need|${REG_ASKS[$id]}$hint"); continue; fi
       std="${REG_STANDARD[$id]}"
       [ "$id" != licence-compliance ] || [ -z "$ALLOW" ] || std="allow-list: $ALLOW"
-      printf '  # %s: recommended, because %s\n' "$id" "$fits"
-      printf '  - id: %s\n    mode: %s\n    standard: "%s"\n' "$id" "$PMODE" "$std"
+      # A scheduled dimension is advise whatever --mode says: QT11 refuses enforce for it until its
+      # workflow exists and has recorded a reading, and the workflow is written after this proposal.
+      emode="$PMODE"
+      case "$cad" in nightly|weekly) emode=advise ;; esac
+      printf '  # %s: recommended, because %s%s\n' "$id" "$fits" "$hint"
+      printf '  - id: %s\n    mode: %s\n    standard: "%s"\n' "$id" "$emode" "$std"
     else
-      LATER+=("$id")
+      CANNOT=$((CANNOT + 1))
     fi
   done
   if [ "${#NEEDS[@]}" -gt 0 ]; then
-    printf '  # Needs something first: these fit this project, but cannot be read until it has what is named, so they are not proposed:\n'
-    for n in "${NEEDS[@]}"; do printf '  #   %s — needs %s first\n' "${n%%|*}" "${n#*|}"; done
+    printf '  # Needs setup first: these fit this project and Sparkle can check each, but not until the project has what is named, so they are not proposed. Each is tracked in .sparkle/roadmap/quality-gaps.md until it has it:\n'
+    for n in "${NEEDS[@]}"; do
+      id="${n%%|*}"; rest="${n#*|}"; need="${rest%%|*}"; rest="${rest#*|}"
+      printf '  #   %s — needs %s first — would catch: %s\n' "$id" "$need" "$rest"
+    done
   fi
-  if [ "${#LATER[@]}" -gt 0 ]; then
-    printf '  # Not yet checkable: these fit this project, but nothing measures them against a target yet, so they stay off:\n'
-    for id in "${LATER[@]}"; do printf '  #   %s\n' "$id"; done
+  if [ "$CANNOT" -gt 0 ]; then
+    printf '  # Sparkle cannot check %s more that fit this project yet; they stay off.\n' "$CANNOT"
   fi
   if [ "${#COV_BY[@]}" -gt 0 ]; then
-    printf '  # Covered outside Sparkle, so not proposed. A config file is not a reading: it meets no target and changes no mode:\n'
+    printf '  # Config files found outside Sparkle. A config file is not a reading: it meets no target and changes no mode, and nothing above was left out because of one:\n'
     for id in "${REG_ORDER[@]}"; do
       [ -n "${COV_BY[$id]+x}" ] && printf '  #   %s — covered outside Sparkle by %s\n' "$id" "${COV_BY[$id]}"
     done

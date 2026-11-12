@@ -150,7 +150,7 @@ that now carries each:
 
 | Criterion | Lens |
 |-----------|------|
-| Code complexity | readability-complexity |
+| File size (context cost) | readability-complexity |
 | Library usage, type safety, language idioms, consistency, maintainability smells | code-smells |
 | File organization, architecture compliance (the Guiding Principles) | structure-drift |
 | Error handling | fault-tolerance |
@@ -273,7 +273,7 @@ VERDICT: Return to TDD Agent for fixes                                ← on CHA
 ✅ **Good (file-specific):**
 ```
 ### Major · fault-tolerance · src/api/users.ts:67 — JSON.parse() has no try/catch for malformed input
-### Major · readability-complexity · src/services/auth.ts:45-89 — 45 lines in one function; move the token check into its own
+### Major · readability-complexity · src/services/auth.ts:45-89 — the token refresh is a separate job; move it to its own file
 ### Minor · naming-glossary · src/utils/format.ts:23 — rename `x` to `formattedDate`
 ```
 

@@ -26,9 +26,9 @@ oas-swagger-yaml-missed	templates/sparkle-probe.sh	|swagger:[[:space:]]*['\"]?2\
 oas-unanchored	templates/sparkle-probe.sh	oas_re="^(openapi:	oas_re="(openapi:	tests/templates/sparkle-probe
 oas-json-unanchored	templates/sparkle-probe.sh	oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"	oas_re="$oas_re|(\{[[:space:]]*|[[:space:]]*)\"	tests/templates/sparkle-probe
 oas-searches-node-modules	templates/sparkle-probe.sh	-name .git -o -name node_modules -o	-name .git -o	tests/templates/sparkle-probe
-covered-still-proposed	scripts/quality-topology-check.sh	[ -n "${COV_BY[$id]+x}" ] && continue	<EMPTY>	tests/scripts/quality-topology-check
+covered-still-proposed	scripts/quality-topology-check.sh	    hint="" cad="${REG_CAD[$id]}"	    hint="" cad="${REG_CAD[$id]}"; [ -z "${COV_BY[$id]+x}" ] || continue	tests/scripts/quality-topology-check
 covered-says-nothing-checks	scripts/quality-topology-check.sh	covered outside Sparkle by %s	nothing checks it yet %s	tests/scripts/quality-topology-check
-no-not-a-reading-line	scripts/quality-topology-check.sh	A config file is not a reading: it meets no target and changes no mode:	Covered:	tests/scripts/quality-topology-check
+no-not-a-reading-line	scripts/quality-topology-check.sh	A config file is not a reading: it meets no target and changes no mode, and nothing above was left out because of one:	Covered:	tests/scripts/quality-topology-check
 unknown-id-accepted	scripts/quality-topology-check.sh	taxonomy_in_list "$1" QUALITY_IDS \	true \	tests/scripts/quality-topology-check
 file-reads-every-line	scripts/quality-topology-check.sh	[[ "$line" == "covered: "* ]] || continue	<EMPTY>	tests/scripts/quality-topology-check
 none-read-as-id	scripts/quality-topology-check.sh	[ "$line" = "(none)" ] && continue	<EMPTY>	tests/scripts/quality-topology-check

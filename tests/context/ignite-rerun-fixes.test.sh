@@ -70,7 +70,7 @@ t "a stated target whose dimension needs something first gets a question, before
   expect_out '`<id> — needs <X> first` lines'
   expect_out '- `Give it now`: the human types it'
   expect_out '- `Point me at it`: a path in the repository that holds it'
-  expect_out '- `Skip`: the entry stays `off`'
+  expect_out '- `Skip`: the dimension stays off, and step 4 tracks it'
   expect_out '`--have <id>`'
   ask=$(line_of "$OUTPUT" 'First, ask for what each one needs')
   mode=$(line_of "$OUTPUT" '- `mode`: the mode the human chose in § 3')

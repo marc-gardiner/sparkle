@@ -19,9 +19,10 @@
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
 # Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; ten (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
+# `off`; eleven (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
 # and tech-debt-freshness since § 38, interoperability and api-compatibility since § 45,
-# flake-detection since § 51, and output-accuracy-evals and grounding since § 64) name a
+# flake-detection since § 51, output-accuracy-evals and grounding since § 64, and testability,
+# read by scripts/testability-scan.sh) name a
 # checker, the rest have none yet.
 # latency, one of Phase 64's five, names two (scripts/latency-apdex.sh, an API's Apdex; and
 # scripts/web-vitals.sh, a UI's Core Web Vitals from /sparkle:verify's walk, § 69) and stays `off`.
@@ -549,7 +550,7 @@ dimensions:
   # still reviews, and its count is no longer the reading.
   - id: readability-complexity
     family: easy-to-change
-    asks: "Is the code simple enough to read and change?"
+    asks: "Does this change keep each file small enough to read in one go?"
     applies_when: [always]
     evidence: tier0
     checker: [context/lenses/readability-complexity.md, scripts/structure-scan.sh]
@@ -586,18 +587,23 @@ dimensions:
     threshold: "0"
     direction: lower
 
+  # The reading is scripts/testability-scan.sh's count, run by scripts/quality-evidence.sh: the
+  # changed source files that no test names (the whole-word stem match scripts/scout-measure.sh
+  # uses for its tests column, scripts/lib/stem-match.sh). Whether a test is any good is
+  # test-effectiveness's and diff-coverage's question; this one asks only whether there is a test
+  # to run.
   - id: testability
     family: easy-to-change
-    asks: "Can each part of the code be tested on its own?"
+    asks: "Does each source file this change touches have a test that names it?"
     applies_when: [always]
-    evidence: agent-lens
-    checker: []
-    default_standard: "none — not chosen yet"
+    evidence: tier0
+    checker: [scripts/testability-scan.sh]
+    default_standard: "none — Sparkle's own rule: a changed source file counts when no test file names it (a whole-word match on the file's name, as scripts/scout-measure.sh counts tests). It does not say a test is good or that the file can run alone"
     default_mode: off
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   # Two halves (§ 44). The reading is scripts/doc-accuracy.sh's count, run by
   # scripts/quality-evidence.sh: the paths, anchors and package scripts the project's README,
