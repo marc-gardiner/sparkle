@@ -17,6 +17,7 @@
   "commands": [
     ["spec", "{slug}"],
     ["build", "{slug}"],
+    ["build", "{slug}"],
     ["verify", "{slug}"],
     ["close", "{slug}"]
   ],

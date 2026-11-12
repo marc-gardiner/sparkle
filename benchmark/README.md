@@ -32,8 +32,10 @@ config for that fixture's sequence.
   a committed code change, the approved phase gate, the capture, and a commit
   adding the task's close-out (`check_end_state()`, E0–E7). The fixture ships
   Scout's approved graph (`.sparkle/roadmap/hello-world-greeting.md`): one task
-  that keeps every step, `spec` included. `spec` and `build` each end by asking
-  the human (the specification's review, the phase's approval); a headless run
+  that keeps every step, `spec` included, and whose description asks for two
+  phases, so `/sparkle:build` runs twice (one phase per run) and E7 wants two
+  approved phase gates. `spec` and `build` each end by asking
+  the human (the specification's review, each phase's approval); a headless run
   prints `DECISION_NEEDED: ...` and the harness answers from `resolutions`.
   A step that stops politely and explains
   why raises no error, so "every step returned" alone once printed SMOKE

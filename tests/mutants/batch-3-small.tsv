@@ -8,3 +8,5 @@ fixture-task-drops-spec	benchmark/fixtures/hello-world/.sparkle/roadmap/hello-wo
 fixture-measurement-stale	benchmark/fixtures/hello-world/.sparkle/roadmap/hello-world-greeting.md	measured_tokens: 153	measured_tokens: 154	tests/scripts/hello-world-check
 spec-headless-line-dropped	commands/spec.md	DECISION_NEEDED: approve specification	approve specification	tests/scripts/hello-world-check
 build-headless-line-dropped	commands/build.md	DECISION_NEEDED: approve phase <N>	approve phase <N>	tests/scripts/hello-world-check
+smoke-phases-wrong	benchmark/smoke.py	PHASES = 2	PHASES = 1	py:tests/python/test_benchmark_harness.py smoke_check_expects
+fixture-asks-for-no-phases	benchmark/fixtures/hello-world/.sparkle/roadmap/hello-world-greeting.md	**Plan it in exactly two phases**	**Plan it in phases**	py:tests/python/test_benchmark_harness.py smoke_check_expects

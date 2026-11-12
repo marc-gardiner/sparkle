@@ -238,10 +238,11 @@ class RunConfig:
     # `{brief}` are substituted.
     #
     # The fixture ships Scout's approved graph (`.sparkle/roadmap/hello-world-greeting.md`):
-    # one task that keeps every step, `spec` included. So the run starts at
-    # `/sparkle:spec <slug>`, which writes the task's specification and its one-phase plan
-    # on `feature/<slug>`; `/sparkle:build <slug>` then builds that phase in a worktree and
-    # stops at its phase gate, and the declared resolution approves it. (A request typed to
+    # one task that keeps every step, `spec` included, and whose description asks for two
+    # phases. So the run starts at `/sparkle:spec <slug>`, which writes the task's
+    # specification and its two-phase plan on `feature/<slug>`; `/sparkle:build <slug>` builds
+    # one phase per run in a worktree and stops at its phase gate, so it runs twice, and the
+    # declared resolution approves each phase. (A request typed to
     # `/sparkle:build "<request>"` is Scout's own path, and a task Scout sizes to drop `spec`
     # skips both of those; this default no longer drives it.)
     #
@@ -257,6 +258,7 @@ class RunConfig:
     commands: list = field(
         default_factory=lambda: [
             ("spec", "{slug}"),
+            ("build", "{slug}"),
             ("build", "{slug}"),
             ("verify", "{slug}"),
             ("close", "{slug}"),

@@ -35,8 +35,18 @@ SPECIFICATION = (
     "# task\n\n## Specification\n\n### Invocation Method\npython hello.py --shout\n\n"
     "### Acceptance Criteria\n- AC-HAPPY-1: --shout prints the greeting in upper case\n"
 )
-APPROVED_GATE = "\n## Trust Ledger\n\n```yaml\n- phase: 1\n  phase_gate: {verdict: approved, by: human, at: 2026-11-12T00:00:00Z}\n```\n"
-PENDING_GATE = APPROVED_GATE.replace("verdict: approved", "verdict: pending")
+def _gates(*verdicts):
+    """A Trust Ledger with one block per verdict, in phase order."""
+    blocks = "".join(
+        f"- phase: {n}\n  phase_gate: {{verdict: {v}, by: human, at: 2026-11-12T00:00:00Z}}\n"
+        for n, v in enumerate(verdicts, start=1))
+    return f"\n## Trust Ledger\n\n```yaml\n{blocks}```\n"
+
+
+# The fixture's task has two phases (benchmark/smoke.py PHASES), so a finished run has two
+# approved gates.
+APPROVED_GATE = _gates("approved", "approved")
+PENDING_GATE = _gates("approved", "pending")
 
 
 def make_sut(tmp_path, *, branch=True, task_file=True, specification=True,
@@ -118,17 +128,29 @@ def test_a_specification_with_no_acceptance_criteria_fails_E6(tmp_path):
 
 
 def test_a_phase_gate_still_pending_fails_E7(tmp_path):
-    """build stopped at its phase gate and nobody approved it: verify would have run on
-    a phase the human never approved."""
+    """The second build run stopped at its phase gate and nobody approved it: verify would
+    have run on a phase the human never approved."""
     failures = smoke.check_end_state(make_sut(tmp_path, approved=False), SLUG)
     assert [f[:2] for f in failures] == ["E7"]
+
+
+def test_one_approved_phase_of_two_fails_E7(tmp_path):
+    """Only the first build run happened: the task has two phases, so one approval is short."""
+    sut = make_sut(tmp_path)
+    wt = tmp_path / "wt"
+    _write(wt, f".sparkle/tasks/{SLUG}.md", SPECIFICATION + _gates("approved"))
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-qm", "one phase")
+    failures = smoke.check_end_state(sut, SLUG)
+    assert [f[:2] for f in failures] == ["E7"]
+    assert "1 approved" in failures[0]
 
 
 def test_a_changes_requested_gate_is_not_approval(tmp_path):
     sut = make_sut(tmp_path, approved=False)
     wt = tmp_path / "wt"
     _write(wt, f".sparkle/tasks/{SLUG}.md",
-           SPECIFICATION + APPROVED_GATE.replace("verdict: approved", "verdict: changes-requested"))
+           SPECIFICATION + _gates("approved", "changes-requested"))
     _git(wt, "add", "-A")
     _git(wt, "commit", "-qm", "changes requested")
     assert [f[:2] for f in smoke.check_end_state(sut, SLUG)] == ["E7"]

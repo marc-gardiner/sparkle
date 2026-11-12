@@ -38,6 +38,11 @@ from pathlib import Path
 
 from harness import RunConfig, HarnessHalt, run_lifecycle, teardown
 
+# The phases the fixture's task asks for (its feature file's description) and that
+# harness.RunConfig's default sequence builds, one `/sparkle:build` run each.
+PHASES = 2
+
+
 def _git(sut_dir: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", *args], cwd=sut_dir, capture_output=True,
@@ -73,7 +78,8 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
                                                                    (spec did its job)
       E3  a commit on it, not on main, changes something outside .sparkle/
           (build implemented the change, not just its bookkeeping)
-      E7  the task file records an approved phase gate             (build's phase was approved)
+      E7  the task file records an approved phase gate for each of the PHASES phases
+                                                                   (each build run's phase was approved)
       E4  the capture is on it                         (verify did its job)
       E5  a commit on some branch adds the task's close-out
           (close reached its close-out; it writes it on the task branch, or on
@@ -100,15 +106,17 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
 
     # What /sparkle:spec leaves in the task file (commands/spec.md Step 3.4: the
     # `## Specification` section and its `### Acceptance Criteria`), and what
-    # /sparkle:build's phase gate adds (Step 12.3: the Trust Ledger's
+    # /sparkle:build's phase gate adds, once per phase (Step 12.3: the Trust Ledger's
     # `phase_gate: {verdict: approved`). A task file that only says "started" has neither.
     if task.returncode == 0:
         if "## Specification" not in task.stdout or "### Acceptance Criteria" not in task.stdout:
             failures.append(f"E6 {task_path} on {branch} has no ## Specification with its "
                             "### Acceptance Criteria — /sparkle:spec wrote no specification")
-        if not re.search(r"phase_gate:\s*\{\s*verdict:\s*approved", task.stdout):
-            failures.append(f"E7 {task_path} on {branch} records no approved phase gate "
-                            "— /sparkle:build never reached, or never recorded, its phase approval")
+        approved = len(re.findall(r"phase_gate:\s*\{\s*verdict:\s*approved", task.stdout))
+        if approved < PHASES:
+            failures.append(f"E7 {task_path} on {branch} records {approved} approved phase gate(s), "
+                            f"not {PHASES} — /sparkle:build never reached, or never recorded, "
+                            "a phase's approval")
 
     capture = f".sparkle/reflection/{slug}-capture.md"
     if _git(sut_dir, "cat-file", "-e", f"{branch}:{capture}").returncode != 0:

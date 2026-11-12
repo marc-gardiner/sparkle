@@ -609,7 +609,7 @@ verdicts and the OS caveat are in [`tests/README.md`](tests/README.md). It is no
 
 Touching `commands/`, `agents/`, or `context/`? Those are the surfaces most likely to
 break a handoff silently and the shell suite cannot see them. `bash scripts/hello-world-check.sh`
-drives the Hello World fixture through `/sparkle:spec` → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` in a real, non-interactive `claude` session and checks that each handoff reaches its expected end state (the fixture ships Scout's approved graph, one task that keeps `spec`). It needs the `claude` CLI logged in, and runs on the plan, never the metered API.
+drives the Hello World fixture through `/sparkle:spec` → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` in a real, non-interactive `claude` session and checks that each handoff reaches its expected end state (the fixture ships Scout's approved graph, one task that keeps `spec` and asks for two phases, so `/sparkle:build` runs twice). It needs the `claude` CLI logged in, and runs on the plan, never the metered API.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line

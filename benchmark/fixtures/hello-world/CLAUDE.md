@@ -17,9 +17,10 @@ code changes reach it via PR. See `.sparkle/sparkle-config.md`.
 
 This fixture has one feature, `hello-world-greeting`, with Scout's graph already approved in
 `.sparkle/roadmap/hello-world-greeting.md`. Its one task, `hello-world-greeting-arg`, keeps every
-step, `spec` included, so the harness drives `/sparkle:spec hello-world-greeting-arg`, then
-`/sparkle:build`, `/sparkle:verify` and `/sparkle:close`. It stays small on purpose: anything
-bigger (several tasks, several phases, a UI) belongs in a different, heavier fixture, not here.
+step, `spec` included, and asks for two phases, so the harness drives `/sparkle:spec
+hello-world-greeting-arg`, then `/sparkle:build` once per phase, `/sparkle:verify` and
+`/sparkle:close`. It stays small on purpose: anything bigger (several tasks, a UI) belongs in a
+different, heavier fixture, not here.
 
 ### Commands
 

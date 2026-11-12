@@ -159,9 +159,17 @@ class TestStageTeardown:
         head = bh._run(["git", "symbolic-ref", "refs/remotes/origin/HEAD"], cwd=sut_dir).stdout.strip()
         assert head == "refs/remotes/origin/main"
 
-    def test_default_sequence_is_spec_build_verify_close(self):
+    def test_default_sequence_is_spec_then_one_build_per_phase_then_verify_close(self):
+        """/sparkle:build builds one phase per run, and the fixture's task asks for two."""
         config = bh.RunConfig(label="x")
-        assert [c for c, _ in config.commands] == ["spec", "build", "verify", "close"]
+        assert [c for c, _ in config.commands] == ["spec", "build", "build", "verify", "close"]
+
+    def test_the_smoke_check_expects_as_many_approvals_as_the_sequence_builds_phases(self):
+        import smoke
+        builds = [c for c, _ in bh.RunConfig(label="x").commands if c == "build"]
+        assert smoke.PHASES == len(builds)
+        feature = (bh.DEFAULT_FIXTURE / ".sparkle" / "roadmap" / "hello-world-greeting.md").read_text(encoding="utf-8")
+        assert "exactly two phases" in feature
 
     def test_the_fixture_task_keeps_spec_so_spec_has_a_task_to_specify(self, tmp_path):
         """The default sequence starts at `/sparkle:spec <slug>`, which resolves the slug from a
