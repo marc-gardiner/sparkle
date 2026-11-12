@@ -61,9 +61,7 @@ THREE_BLOCKS = [
 
 def _run_telemetry(tmp_path, events):
     transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text("
-".join(json.dumps(e) for e in events) + "
-", encoding="utf-8")
+    transcript.write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
     a = ct.aggregate(ct.read_events(transcript))
     return {
         "main_loop": ct.with_total_input(a["main_loop"]),

@@ -36,9 +36,7 @@ def _assistant(msg_id, inp, cache_read, cache_write, sidechain=False, agent=None
 
 def _run(tmp_path, lines):
     transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text("
-".join(lines) + "
-")
+    transcript.write_text("\n".join(lines) + "\n")
     a = ct.aggregate(ct.read_events(transcript))
     return {
         "main_loop": ct.with_total_input(a["main_loop"]),
