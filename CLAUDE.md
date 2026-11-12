@@ -415,7 +415,7 @@ When initialized, the plugin creates:
 ├── tasks/                # Per-task files (plan + live execution state)
 │   └── <slug>.md         # Slug IS the task ID; full plan, roadmap, and build state
 ├── roadmap/              # Per-feature roadmap files
-│   ├── <feat-slug>.md    # Frontmatter: version, status, and Scout's tasks: graph (profile-gaps.md: ignite's one item for unanswered profile questions)
+│   ├── <feat-slug>.md    # Frontmatter: version, status, and Scout's tasks: graph (profile-gaps.md: ignite's one item for unanswered profile questions; doc-drift.md: its one item for docs that disagree with the code)
 │   └── versions/         # One file per version, listing feature slugs
 ├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, close_strategy, worktree_root), plus the optional E2E defaults, `universe_path` and Scout's per-model context budgets
 ├── profile.md            # The one project profile: purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures, and a Sources table (where each answer came from; a derived one carries its doc's blob id). Written by /sparkle:ignite from the project's own docs (two explorers) and its code; checked by scripts/profile-check.sh

@@ -456,7 +456,7 @@ Then it writes the task file, spawns the **Spec Writer Agent** to draft the spec
 - `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option: a short summary of the analysis for the task spec, written by the command itself; `/sparkle:spec <work-slug>` hands it to the Spec Writer
 
 #### `/sparkle:ignite`
-Sets up Sparkle for a new or existing project. For existing codebases it lists the project's own docs with a script, then sends two explorers: one reads the code (commands, layout, testing, stack), one digests the docs (purpose, principles, architecture). It shows what it found and what it did not, and asks you per gap: point it at a file, tell it, or say it does not exist. Open gaps become one roadmap item (`profile-gaps.md`).
+Sets up Sparkle for a new or existing project. For existing codebases it lists the project's own docs with a script, then sends two explorers: one reads the code (commands, layout, testing, stack), one digests the docs (purpose, principles, architecture). It shows what it found and what it did not, and asks you per gap: point it at a file, tell it, or say it does not exist. Open gaps become one roadmap item (`profile-gaps.md`), and so do the places where your docs disagree with the code (`doc-drift.md`).
 
 It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk. Its offers (the quality topology and CI workflow, the Story Complete gate) are each acted on only if you say yes. It does not run C4: on a large brownfield codebase its summary names `/sparkle:c4` as an optional next step, for its own session.
 
