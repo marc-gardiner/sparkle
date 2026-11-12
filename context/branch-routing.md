@@ -27,7 +27,7 @@ The base ref a branch is cut from — and therefore the baseline for every "what
 | `chore/sparkle-admin`, `chore/sparkle-init`, by exact name | `origin/<metadata_branch>` | Pure Core State. These two names are the admin bucket; every other `chore/<slug>` is a task branch (a `chore` task), and its slug can never be `sparkle-admin` or `sparkle-init` (`context/slug-rules.md`) |
 | `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md` § 46) |
 
-Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard C6-C9 run on every task branch, whatever its type), and a model never keeps a second list. `feature/<slug>`, the old single prefix, is not a task branch.
+Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard C6-C9 run on every task branch, whatever its type), and a model never keeps a second list.
 
 Any range/diff/merged check **must** use the branch's own base ref. Using `metadata_branch` as the baseline for a `<type>/*` branch based on `pr_target` would wrongly count all of `pr_target`'s lead over `metadata_branch` as branch-unique (skewing scope diffs and owner attribution). When collapsed, both refs are identical, so this is invisible.
 
