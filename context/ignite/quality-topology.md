@@ -139,9 +139,9 @@ the file as a hint beside the dimension, and § 5 shows it beside the profile.
 
    **interoperability needs a Spectral ruleset.** Pass `--have interoperability` when the project
    root already has one, or the human says yes to § 3b's offer to write it.
-2. **Ask about what needs setup, then enter the stated targets** (§ 1 b). **First, ask for what each
-   one needs.** A dimension is read only once it has what its reading runs on, and step 1's output
-   already says which lack it: its `<id> — needs <X> first` lines (the latency command, a coverage
+2. **Ask about what needs setup, then enter the stated targets** (§ 1 b).
+   **First, ask for what each one needs.** A dimension is read only once it has what its reading
+   runs on, and step 1's output already says which lack it: its `<id> — needs <X> first` lines (the latency command, a coverage
    command and its `Report:` path, an allow-list, a ruleset, a browser walk, a scheduled workflow).
    Ask about every one of those lines, not only the ones a stated target names, at most four to an
    `AskUserQuestion`. Skip a line whose bullet in `.sparkle/roadmap/quality-gaps.md` carries a
