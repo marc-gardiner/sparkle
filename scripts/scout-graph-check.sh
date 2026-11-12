@@ -156,8 +156,9 @@ fi
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
 taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_STEPS SCOUT_QUALITY_STEPS \
   SCOUT_MODELS SCOUT_EFFORTS || exit 2
-# shellcheck source=lib/task-branch.sh
+# shellcheck disable=SC2034  # read by lib/task-branch.sh, sourced next
 TB_TAXONOMY="$TAXONOMY"
+# shellcheck source=lib/task-branch.sh
 . "$SCRIPT_DIR/lib/task-branch.sh"
 tb_load || die "$TB_WHY"
 
