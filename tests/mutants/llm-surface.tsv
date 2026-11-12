@@ -51,7 +51,7 @@ mcp-go-server-fires	scripts/llm-surface.sh	github\.com/mark3labs/mcp-go/client|	
 mcp-java-server-fires	scripts/llm-surface.sh	io\.modelcontextprotocol\.client)\.'	io\.modelcontextprotocol)\.'	tests/scripts/llm-surface
 mcp-csharp-server-fires	scripts/llm-surface.sh	ModelContextProtocol\.Client|Amazon\.BedrockRuntime|	ModelContextProtocol|Amazon\.BedrockRuntime|	tests/scripts/llm-surface
 # The probe skips gitignored paths in every signal that globs the tree.
-probe-web-ignored-counted	templates/sparkle-probe.sh	'*.html' -not -path '*/.git/*' | unignored | grep -q .	'*.html' -not -path '*/.git/*' | grep -q .	tests/templates/sparkle-probe
+probe-web-ignored-counted	templates/sparkle-probe.sh	-name '*.html' -not -path '*/.git/*' | unignored | head -1	-name '*.html' -not -path '*/.git/*' | head -1	tests/templates/sparkle-probe
 probe-maturity-ignored-counted	templates/sparkle-probe.sh	-not -path '*/obj/*' | unignored | wc -l	-not -path '*/obj/*' | wc -l	tests/templates/sparkle-probe
 probe-oas-ignored-listed	templates/sparkle-probe.sh	-o -name '*.yml' \) -print | unignored | sed	-o -name '*.yml' \) -print | sed	tests/templates/sparkle-probe
 probe-unignored-ignores-nothing	templates/sparkle-probe.sh	ign=$(printf '%s\n' "$all" | q git check-ignore --stdin)	ign=""	tests/templates/sparkle-probe
