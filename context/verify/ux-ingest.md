@@ -12,7 +12,7 @@ pass has something to check against. There is no separate command for it.
 >
 > The full multi-source ingest — Figma + Storybook + design-doc parsing,
 > ambiguity-resolution interview, conflict blocks, drift detection — is **unbuilt**.
-> It is listed, unscheduled, in `ROADMAP.md` Phase 55 ("E2E and `ux-patterns.md` ideas").
+> It is not scheduled.
 > Treat every mention of it below as "if it is ever built", not "in the next release".
 
 A hand-written `ux-patterns.md` is a **first-class supported input** to `/sparkle:verify`. A
@@ -109,7 +109,7 @@ Next:
     the profile / the project's token file
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
-unbuilt — see ROADMAP.md Phase 55.
+unbuilt.
 ```
 
 `ux-patterns.md` is a maintained document, not a one-shot artifact. Edit it by hand when you
@@ -121,8 +121,8 @@ needs an update. To have it drafted again, delete it and run the next run.
 
 ## Out of Scope
 
-The following belong to the full ingest, which is unbuilt
-(see `ROADMAP.md` Phase 55). None of it is scheduled:
+The following belong to the full ingest, which is unbuilt.
+None of it is scheduled:
 
 - **Multi-source ingestion** — Figma REST, Storybook crawl, design-doc parsing, token-file parsing
 - **Merge precedence** — design-doc > Figma > Storybook > live run

@@ -66,7 +66,7 @@ Do **NOT** use any of these to detect or await a child's completion:
 ## Parallelism — foreground-concurrent only
 
 Some steps genuinely want concurrency — `/sparkle:c4`'s walkers and `/sparkle:spec`'s research
-lane fan-out today; `/sparkle:build` has none since its test batches went in v16.3.4. Get
+lane fan-out today; `/sparkle:build` has none. Get
 it **without** backgrounding:
 
 - Issue **multiple `run_in_background: false` dispatches in ONE assistant message.**

@@ -1,7 +1,7 @@
 # Lens: naming-glossary
 
 > *Does the code use the project's glossary terms consistently?*
-> One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6). It is loaded
+> One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it. Its mode, on that `load` line, is the one naming
 > setting (`advise` by default; a project sets it in `.sparkle/quality.md`). Under `enforce`,
 > findings take the severity below. Under `advise`, report them as Minor and never Blocker:
@@ -21,7 +21,7 @@ before writing any `naming-glossary` finding by hand:
    Note the path `mktemp` printed: a variable does not last between Bash calls, so step 2 uses
    that path if it runs in a later call.
    A non-zero exit (glossary not yet built on the metadata branch) means skip the rest of
-   this step — "Soft — Skippable when missing" (ROADMAP.md Phase 16 item 4), the same as every
+   this step — "Soft — Skippable when missing", the same as every
    other glossary consumer.
 2. Run it against the Files Changed list:
    ```bash

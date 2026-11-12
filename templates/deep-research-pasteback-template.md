@@ -27,7 +27,7 @@
 
 <!--
   Orchestrator (human-assist) or research-lane-agent (deep-probe mode) fills this block.
-  It MUST conform to the shared evidence-brief contract (${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md),
+  It conforms to the shared evidence-brief contract (${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md),
   including the identity header. Synthesis reads ONLY this section, and only when Status=COMPLETE.
 -->
 

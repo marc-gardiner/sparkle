@@ -8,15 +8,15 @@
   Linking conventions (MAINTAIN ON EVERY REWRITE):
   - This doc lives at .sparkle/c4/code/c4-code-<sanitized>.md (3 dirs below
     repo root). Use `../../../` to reach repo root for source-file links.
-  - File:line references MUST be rendered as clickable markdown links of the
+  - File:line references are rendered as clickable markdown links of the
     form: [`<file>:<line>`](../../../<dir>/<file>#L<line>).
-  - Directory paths under Overview → Location MUST be rendered as a markdown
+  - Directory paths under Overview → Location are rendered as a markdown
     link to the directory itself: [`path/to/dir/`](../../../path/to/dir).
   - Internal-dependency directory names SHOULD be linked to their c4-code
     sibling doc when one exists in `.sparkle/c4/code/`, otherwise to the
     directory in the source tree.
   - The "Parent Component" up-link section near the bottom is filled by the
-    c4-backlink agent; the AUTO-MANAGED markers below MUST be preserved
+    c4-backlink agent; keep the AUTO-MANAGED markers below
     verbatim so the back-link pass can find and populate them.
 -->
 
@@ -121,7 +121,7 @@
   Format: <EntityName>.<attribute> → [<tag>, <tag>, ...]
   An empty array [] suppresses auto-classification for that attribute.
 
-  Markers MUST be preserved verbatim across rewrites.
+  Keep these markers verbatim across rewrites: later passes find them by their text.
 -->
 
 <!-- USER-MANAGED: data-classification-overrides -->
@@ -143,7 +143,7 @@
   be merged with similar terms elsewhere (e.g., a local utility class with
   the same name as a domain entity).
 
-  Markers MUST be preserved verbatim across rewrites.
+  Keep these markers verbatim across rewrites: later passes find them by their text.
 -->
 
 ### Entities
@@ -187,7 +187,7 @@
   technical (e.g., a local Cache helper) and should NOT be merged into
   the domain glossary.
 
-  Markers MUST be preserved verbatim across rewrites.
+  Keep these markers verbatim across rewrites: later passes find them by their text.
 -->
 
 <!-- USER-MANAGED: term-exclusions -->

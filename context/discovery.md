@@ -101,7 +101,7 @@ synchronous fetch every invocation.
 - `--fresh` forces a fetch regardless of TTL.
 - **HARD GUARD (non-negotiable):** before ANY write (branch checkout, commit,
   push, PR), re-validate the LIVE branch tip with a targeted
-  `git ls-remote origin <branch>` / `git rev-parse`. A stale cache must NEVER
+  `git ls-remote origin <branch>` / `git rev-parse`. A stale cache must not
   route a write to the wrong branch. The TTL governs only the read-side index;
   it never authorizes a write against unverified state.
 
@@ -111,20 +111,20 @@ This is advisory cache only (`.local/` is gitignored, never a truth source).
 
 ## Sync-Before-Resume
 
-For commands that continue work on an existing feature branch (`spec`, `build`, `reflect`, `close`), run immediately after discovery:
+For commands that continue work on an existing task branch (`spec`, `build`, `reflect`, `close`), run immediately after discovery:
 
 ```
-1. Compare HEAD of the current feature branch to origin/<pr_target>
-   (the feature branch's base ref — see branch-routing.md § Base Ref by Bucket;
+1. Compare HEAD of the current task branch to origin/<pr_target>
+   (the task branch's base ref — see branch-routing.md § Base Ref by Bucket;
     keeps the feature current with the code line it will merge into.
     When collapsed, pr_target == metadata_branch.)
 2. If behind:
      - If .sparkle/ has no conflicts: auto-rebase, log it, continue
      - If .sparkle/ has conflicts: HALT with rebase instructions
-3. Re-read task state from the feature branch tip (post-rebase)
+3. Re-read task state from the task branch tip (post-rebase)
 ```
 
-Auto-rebase is local to the feature branch — it never writes to a protected branch. (Distinct from auto-merge, which is forbidden under all conditions.)
+Auto-rebase is local to the task branch — it never writes to a protected branch. (Distinct from auto-merge, which is forbidden under all conditions.)
 
 ---
 

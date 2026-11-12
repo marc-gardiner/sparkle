@@ -1,7 +1,7 @@
 # Lens: api-security
 
 > *Does the API resist the OWASP API Security Top 10 risks?*
-> One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6b). It is loaded
+> One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it, which it does only when `scripts/api-surface.sh`
 > says the change is API work (or cannot tell). Under `enforce`, findings take the severity
 > below. Under `advise`, report them at Major at most: advise never blocks.

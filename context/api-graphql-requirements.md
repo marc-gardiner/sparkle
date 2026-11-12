@@ -13,9 +13,9 @@ Load this file when ANY of these conditions apply:
 
 ## Documentation Requirements
 
-### Schema Documentation (MANDATORY)
+### Schema Documentation
 
-All GraphQL schemas MUST be published and accessible. The schema IS the documentation in GraphQL.
+Publish every GraphQL schema and keep it accessible. The schema is the documentation in GraphQL, so an unpublished schema leaves clients with none.
 
 #### Schema Location
 
@@ -29,7 +29,7 @@ Standard locations (check project for existing pattern):
 
 #### Required Schema Elements
 
-Every type, field, query, mutation, and subscription MUST include a description. Each description
+Every type, field, query, mutation, and subscription has a description. Each description
 says what the value is for, and where it applies, what access it needs:
 
 ```graphql
@@ -64,7 +64,7 @@ Validation errors name the `field` that failed, a human `message` and a machine 
 
 ### Schema Publishing
 
-The schema MUST be accessible for client development:
+Keep the schema accessible for client development:
 
 1. **Introspection enabled** (at least in development)
 2. **SDL file exported** and version controlled
@@ -84,9 +84,9 @@ Each resolver carries a doc comment naming its input, what it returns, and the e
 
 ## Testing Requirements
 
-### Functional/Integration Tests (MANDATORY)
+### Functional/Integration Tests
 
-GraphQL APIs MUST have tests that execute actual GraphQL operations against the server. Unit tests of resolvers are NOT sufficient.
+GraphQL APIs have tests that execute actual GraphQL operations against the server. Unit tests of resolvers are not enough: they pass even when the schema, the server wiring or the auth layer is broken.
 
 #### Test Categories Required
 

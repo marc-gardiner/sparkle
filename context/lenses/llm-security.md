@@ -1,7 +1,7 @@
 # Lens: llm-security
 
 > *Does the model or agent integration resist the OWASP Top 10 for LLM Applications and the OWASP Top 10 for Agentic Applications?*
-> One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6b). It is loaded
+> One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it, which it does only when `scripts/llm-surface.sh`
 > says the change touches an LLM or agent surface (or cannot tell). Under `enforce`, findings
 > take the severity below. Under `advise`, report them at Major at most: advise never blocks.

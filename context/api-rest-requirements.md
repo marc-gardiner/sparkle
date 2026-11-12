@@ -13,9 +13,9 @@ Load this file when ANY of these conditions apply:
 
 ## Documentation Requirements
 
-### OpenAPI Specification (MANDATORY)
+### OpenAPI Specification
 
-All REST APIs MUST have an OpenAPI (formerly Swagger) specification file.
+Every REST API has an OpenAPI (formerly Swagger) specification file, so clients and linters have one description to read.
 
 #### Specification Location
 
@@ -42,8 +42,8 @@ in the same change as the code it describes:
 | TypeScript / Node (NestJS) | `@nestjs/swagger`'s `SwaggerModule.createDocument()` builds it; the docs say it can be saved "as a JSON or YAML file" ([NestJS docs](https://docs.nestjs.com/openapi/introduction)) | Save the created document to a file from a script |
 | Any stack, spec-first | The document is written by hand and is the source of truth | The document itself |
 
-How each is kept in step with the code is the open half of ROADMAP.md Phase 91 (spec-versus-code
-drift as a test); until then the Standards Agent's checklist line below reads it.
+Nothing yet tests the spec against the code (spec-versus-code drift); until then the Standards Agent's
+checklist line below reads it.
 
 #### Required Specification Elements
 
@@ -85,9 +85,9 @@ returns, and each error status it throws (for example `@throws {ConflictError} 4
 
 ## Testing Requirements
 
-### Functional/Integration Tests (MANDATORY)
+### Functional/Integration Tests
 
-REST APIs MUST have tests that actually exercise the endpoints over HTTP. Unit tests of handlers are NOT sufficient.
+REST APIs have tests that actually exercise the endpoints over HTTP. Unit tests of handlers are not enough: they pass even when routing, serialization or auth is broken.
 
 #### Test Categories Required
 
@@ -140,7 +140,7 @@ prism proxy openapi.yaml http://localhost:3000  # Validate against spec
 
 ## API Design Rules
 
-Ten rules (ROADMAP.md Phase 91). Eight can be read from the OpenAPI document, at least in part, so a linter reads
+Ten rules. Eight can be read from the OpenAPI document, at least in part, so a linter reads
 them: `templates/spectral-template.yaml`, which `/sparkle:ignite` writes to the project's
 `.spectral.yaml`, and `scripts/api-spec-lint.sh` runs at build Step 7 and Step 10 when
 `interoperability` is on. This section holds what no linter can read.
@@ -213,7 +213,7 @@ Before completing API implementation:
 - [ ] Tests can run in CI/CD pipeline
 
 ### Standards Check Checklist (for the Standards Agent, build Step 8a)
-- [ ] OpenAPI spec matches implementation (an agent's reading until ROADMAP.md Phase 91's drift test is built)
+- [ ] OpenAPI spec matches implementation (an agent's reading until a drift test exists)
 - [ ] No undocumented endpoints
 - [ ] No undocumented parameters or response fields
 - [ ] Tests exercise actual HTTP layer

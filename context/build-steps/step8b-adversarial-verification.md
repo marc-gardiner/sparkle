@@ -3,7 +3,7 @@
 Adversarial verification. Runs after Step 8a's standards check is clean, on the final
 phase code.
 
-> ROADMAP.md Phase 61 — the *"are the tests any good?"* half of the old code reviewer,
+> The *"are the tests any good?"* step,
 > and the home of the per-phase mutation check (an independent grader, not the agent that
 > wrote the code). Its output is **evidence**, not an opinion.
 
@@ -23,7 +23,7 @@ and `edge-case` always run; `fault-injection` runs when a changed production lin
 test, not prose) carries an error-handling keyword; `contract` runs when the task crosses a
 service boundary (a changed client, adapter, gateway or interface schema file, or a task
 file that flags `REST API: Yes` or names one); `characterization` runs when the task file's
-Work Item Type is `Technology`, a value Phase 60 adds, so until then it never fires. It reads
+Work Item Type is `Technology`, a value no task file carries yet, so it never fires today. It reads
 committed, uncommitted and untracked changes since `<base>`. Paste its output into the prompt below as it is. Exit 2
 is a usage error; fix the invocation.
 
@@ -57,7 +57,7 @@ Full: [test command from profile.md § Commands § Test]
 Single test: [how to run one test in this project]
 
 ## Acceptance criteria (a task that keeps spec)
-[paste the phase's MUST criteria]
+[paste the phase's `MUST` criteria]
 
 ## Deliberately NOT Tested (from the TDD Agent)
 [paste the TDD Agent's block, or "none reported"]
@@ -78,7 +78,7 @@ Single test: [how to run one test in this project]
    gate unshippable, and the first false block is the day the mechanism is switched off
    (same reasoning as `commands/close.md` § Futures Ledger). Proceed to Step 9.
 
-**BOUND CHECK (the agent's kept tests must earn their place — ROADMAP.md Phase 61):**
+**BOUND CHECK (the agent's kept tests must earn their place):**
 
 After the agent returns, run the guard over its log:
 

@@ -2,7 +2,7 @@
 
 > *Did every required step actually run, in order, and leave its record?* This lens checks
 > the part a script cannot: that the change stays inside its phase.
-> One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6). It is loaded
+> One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it. Its findings are Major, never Blocker, in either
 > mode. The rest of this dimension is checked by scripts and hooks
 > (`context/quality-registry.yaml`).

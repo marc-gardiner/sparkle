@@ -1,10 +1,10 @@
 # Quality Topology — propose `.sparkle/quality.md`, offer the CI it asks for, and show the first picture
 
 Loaded by `context/ignite/ignite-flow.md § Quality Topology`, on every path (greenfield,
-brownfield, refresh). ROADMAP.md Phase 87, Wave 2 item 3; decided in
+brownfield, refresh). Decided in
 `docs/quality-programme-design.md` § 4. § 4 below then offers the CI workflow the topology asks
-for (Wave 3b item 1c, design record § 18), and § 5 shows the sparkle profile beside what the
-project already covers outside Sparkle (Wave 3c, design record § 26).
+for (design record § 18), and § 5 shows the sparkle profile beside what the
+project already covers outside Sparkle (design record § 26).
 
 `.sparkle/quality.md` says which quality dimensions the project enforces, only reports, turns
 off, or marks `n/a — <reason>`. A dimension it does not list keeps the registry's default
@@ -411,8 +411,7 @@ Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
 
 ## 5. Show the first picture, beside what the project already covers
 
-This runs last, every time this file runs, whatever the answers above were (ROADMAP.md Phase
-87 Wave 3c, the baseline; design record § 26). It draws the project's first sparkle profile, so
+This runs last, every time this file runs, whatever the answers above were (the baseline; design record § 26). It draws the project's first sparkle profile, so
 a brownfield project sees where it stands before its first task, and puts § 1 d's covered list
 next to it.
 

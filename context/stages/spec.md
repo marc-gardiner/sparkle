@@ -29,7 +29,7 @@ Quality targets (performance, security, a11y) are in `.sparkle/quality.md`, read
 2. **Spec Writer Agent** drafts the task specification: invocation, done-when conditions and acceptance criteria
 3. Human reviews and approves spec
 4. Break down into subtasks — starting from the files Scout listed for the task
-5. Update `.sparkle/tasks/<slug>.md` with subtasks (on the feature branch)
+5. Update `.sparkle/tasks/<slug>.md` with subtasks (on the task branch)
 6. Document dependencies
 
 ## Steps

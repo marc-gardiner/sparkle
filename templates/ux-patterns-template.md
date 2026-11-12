@@ -5,8 +5,8 @@
 
   This file is the canonical source for COMPONENT-USAGE and BEHAVIORAL-UI rules
   (AlertDialog vs Dialog, Drawer vs Modal, Tabs vs Sections, Toast placement,
-  empty-state requirements, mobile adaptation). Anything else MUST live where it
-  belongs and be REFERENCED here, not restated:
+  empty-state requirements, mobile adaptation). Anything else lives where it
+  belongs and is REFERENCED here, not restated:
 
     | Topic                                          | Canonical source       |
     |------------------------------------------------|------------------------|

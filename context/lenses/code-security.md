@@ -1,7 +1,7 @@
 # Lens: code-security
 
 > *Is the code free of the known classes of security flaw?*
-> One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6). It is loaded
+> One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it. Under `enforce`, findings take the severity
 > below. Under `advise`, report them at Major at most: advise never blocks.
 >
@@ -205,7 +205,7 @@ A10 Mishandling of Exceptional Conditions (general error handling: the `fault-to
 
 ## Dependency Security Audit
 
-**For ALL dependencies (existing and new), you MUST:** `[A03:2025; 15.2.1 L1]`
+**For every dependency, existing and new:** `[A03:2025; 15.2.1 L1]`
 
 ### Step 1: Identify Dependencies Used
 - List all dependencies imported/used in changed files

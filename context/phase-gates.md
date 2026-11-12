@@ -4,7 +4,7 @@
 
 Phase gates are **hard blocks** that prevent a command from proceeding without prerequisites. Reference integrity checks are **fail-fast** validations that stop when a broken reference is encountered during normal operation.
 
-**Two sections live in their own files** (ROADMAP.md Phase 11 — they were the largest, and each is reached by only one part of the command surface):
+**Two sections live in their own files** (they were the largest, and each is reached by only one part of the command surface):
 
 - **`/sparkle:verify` gate** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`
 - **Reference Integrity Checks (Fail-Fast)** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`
@@ -27,7 +27,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks:**
 
-1. **Task file exists on the feature branch tip**
+1. **Task file exists on the task branch tip**
    - Run `git show <branch>:.sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
    - If the file does NOT exist on the branch tip:
      ```
@@ -63,7 +63,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks:**
 
-0. **Taxonomy is clean** *(HARD — a script since ROADMAP.md Phase 8)*
+0. **Taxonomy is clean** *(HARD — a script)*
    - The task file is read from the branch tip, so materialize it before linting —
      `scripts/taxonomy-lint.sh` takes a path, not a git ref. The quality topology comes from
      `<metadata_branch>`, the copy `/sparkle:spec` linted against (T-005: a criterion for
@@ -131,7 +131,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
        ```
        **STOP** — do not proceed.
 
-3. **A universe exists, for a project that opted in** *(HARD — a script, ROADMAP.md Phase 18a)*
+3. **A universe exists, for a project that opted in** *(HARD — a script)*
    - Only a project that set `universe_path` in `sparkle-config.md` is affected; for
      every other project the script prints `spec: n/a`, exits 0, and this check is a
      no-op. Materialize the config from the metadata branch tip, then run the script in
@@ -159,7 +159,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
-4. **Every phase already built has its evidence and a human's approval** *(HARD — a script, ROADMAP.md Phase 97)*
+4. **Every phase already built has its evidence and a human's approval** *(HARD — a script)*
    - Use the task file materialized for check 0:
      ```bash
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "$LINT"   # the path check 0's mktemp printed
@@ -191,7 +191,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks:**
 
-1. **Task has been through build phase** *(HARD — a script, ROADMAP.md Phase 97)*
+1. **Task has been through build phase** *(HARD — a script)*
    - Every phase built, each with its Trust Ledger evidence and an approved gate:
      ```bash
      TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-reflect.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
@@ -225,7 +225,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks (Task Close-Out / Mode B only):**
 
-1. **The capture exists** *(ROADMAP.md Phase 101 — it replaces the reflection document)*
+1. **The capture exists** *(it replaces the reflection document)*
    - Check the branch tip: `git show <branch>:.sparkle/reflection/<slug>-capture.md`
    - `/sparkle:verify` writes it as its last step, once verify passed or was dropped with a
      reason (`context/verify/capture.md`), so its presence also means the build was finished
@@ -245,7 +245,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
-2. **Verify ran, or Scout's approved graph dropped it with a reason** *(ROADMAP.md Phase 101)*
+2. **Verify ran, or Scout's approved graph dropped it with a reason**
    - Read the report: `git show <branch>:.sparkle/e2e/e2e-<slug>.md`, and its `**Result**` field.
      It is the same path for a browser run and an entry-point run.
    - `Result` is `PASS` or `PASS_WITH_MAJOR_FINDINGS` → the check passes.
@@ -300,8 +300,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      **STOP** — do not proceed.
 
 2. **Argument validity**
-   - If `--refresh-from <level>` was passed: value MUST be one of `code`, `component`, `container`, `context`. Otherwise STOP with usage error.
-   - If `--max-parallel-walkers N` was passed: N MUST be an integer in `[1, 10]`. Otherwise STOP with usage error.
+   - If `--refresh-from <level>` was passed: value is one of `code`, `component`, `container`, `context`. Otherwise STOP with usage error.
+   - If `--max-parallel-walkers N` was passed: N is an integer in `[1, 10]`. Otherwise STOP with usage error.
    - If both `--levels` and `--refresh-from` were passed: STOP with: "Use --levels OR --refresh-from, not both."
 
 3. **Scope path exists** (only when `--scope <path>` is passed)
@@ -331,7 +331,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      **STOP** — do not proceed.
 
 5. **Manifest integrity** (only when `.sparkle/c4/c4-manifest.md` exists)
-   - **Read** the manifest header. It MUST contain `## Run Metadata` and `## Counters` sections.
+   - **Read** the manifest header. It contains `## Run Metadata` and `## Counters` sections; the later steps read them.
    - If the manifest is malformed (missing required sections, unparseable):
      ```
      PHASE GATE FAILED: .sparkle/c4/c4-manifest.md is corrupt or malformed.

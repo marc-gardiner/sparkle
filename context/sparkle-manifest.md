@@ -42,16 +42,14 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `c4/` | C4 docs + `c4-manifest.md` (optional: C4 projects) |
 | `.local/` | advisory cache — **gitignored**, never tracked |
 
-**`design/` was `creative/` until 18.0.0, and it moved with its whole cluster.**
-The command that writes it was renamed in v6.0.0, leaving the directory
-named after a command that no longer existed. The directory is one member of a
+**`design/` moves with its whole cluster.**
+The directory is one member of a
 task-file *schema* cluster: `## Design Decisions` and `**Design Required**` are
 entries in `taxonomy://TASK_SECTIONS` and `taxonomy://DESIGN_TYPE`, read by
 `scripts/taxonomy-lint.sh`, `scripts/lib/task-phases.awk` and `scripts/scout-ready.sh`.
-Renaming the directory alone would have split one vocabulary across two names, so
+Renaming the directory alone would split one vocabulary across two names, so
 the directory, the section, the field, the spec sub-header and the taxonomy anchor
-moved together (ROADMAP.md Phase 102, from the Phase 65 vocabulary audit). Nothing
-reads the old names.
+change together.
 
 ---
 

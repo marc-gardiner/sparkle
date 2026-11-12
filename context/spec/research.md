@@ -557,7 +557,7 @@ staging file / draft surface, not the synthesis agent's reasoning):
 Before Step 7, reconcile every pass-1–3 disposition into the **draft verdict surface** — this is the
 single point that guarantees no review is lost:
 
-- An adversarial **Revised** (or peer-review **FATAL**/overclaiming) disposition MUST either **(a)** rewrite
+- An adversarial **Revised** (or peer-review **FATAL**/overclaiming) disposition has to either **(a)** rewrite
   the verdict cell to its `required_revision` (BORROW/TRAP/DEFER) — the cell stays a **bare canonical
   token**, with the override/status note (e.g. "held as Override OV-2") in the Rationale or the Overrides
   block, never inside the cell — updating the rationale to cite the disqualifier, **or (b)** create a

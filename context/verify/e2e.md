@@ -72,7 +72,7 @@ first place that has them: the working tree, the `chore/sparkle-admin` tip, then
 - `.sparkle/e2e/artifacts/<run-id>/` — each runner's JSON and DOM snapshots. Screenshots and GIFs are saved by the Chrome tools at paths they choose, and the runner JSON records those paths (`agents/e2e-runner-agent.md` Step 4c)
 
 **Updates:**
-- `.sparkle/tasks/<slug>.md` — the report link, committed to the task's feature branch (no separate registry in v2)
+- `.sparkle/tasks/<slug>.md` — the report link, committed to the task's task branch (no separate registry in v2)
 
 **Never touches:**
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
@@ -225,7 +225,7 @@ is the agent's own system prompt, never a pointer to re-read), variable per-disp
 data (section, role, run metadata) LAST, per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`.
 
-For each runner job, use the **Task tool** with `subagent_type: "sparkle:e2e-runner-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), `description: "SH · E2E runner for <section> as <role>"`. The prompt MUST include:
+For each runner job, use the **Task tool** with `subagent_type: "sparkle:e2e-runner-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), `description: "SH · E2E runner for <section> as <role>"`. The prompt includes the following, since the runner has no other source for them:
 
 1. The section subset of the journey doc (parsed step list, Verify checklist, Cleanup)
 2. Resolved persona role + test account email + auth reference
@@ -294,7 +294,7 @@ is on: with latency off it says so and stops.
 
 ### Step 4: Spawn Synthesizer Agent
 
-Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "SH · E2E synthesis for run <run-id>"`. The prompt MUST include:
+Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "SH · E2E synthesis for run <run-id>"`. The prompt includes the following, since the synthesizer has no other source for them:
 
 1. Paths to all `runner-<section>.stripped.json` files (NOT the originals — the stripped variants)
 2. The journey doc path
@@ -348,7 +348,7 @@ There is no Step 6.
 **Commit composition**:
 - Always include: `.sparkle/e2e/e2e-*.md` (the report)
 - When `e2e-init.md` added the vault path to `.gitignore`: include `.gitignore`
-- When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) report-link update, committed to the task's feature branch
+- When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) report-link update, committed to the task's task branch
 - When `artifact_git_policy: commit`: also include `.sparkle/e2e/artifacts/<run-id>/` (the screenshots are not in it: the Chrome tool saved them elsewhere, and only the paths in the runner JSON travel)
 - When `artifact_git_policy: ignore` (default): exclude artifacts; user keeps them locally
 
@@ -440,11 +440,11 @@ directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills every `pending` 
 
 ## Security Considerations
 
-- **Credentials**: E2E reads `.auth/*.json` and environment variables. The credential vault MUST be in `.gitignore` (verified at Step 7). Nothing the run writes may carry token contents — only paths.
+- **Credentials**: E2E reads `.auth/*.json` and environment variables. The credential vault is in `.gitignore` (verified at Step 7), so tokens are never committed. Nothing the run writes may carry token contents — only paths.
 - **Screenshots**: May contain test-account PII. Artifacts are gitignored by default (`artifact_git_policy: ignore`); teams that want them committed opt in explicitly.
 - **Persona override**: When the supplied address doesn't match the project's documented test-account pattern, warn the user before proceeding.
 - **No prod E2E**: refuse environments where `name: prod` is set. There is no override flag.
-- **Console log scraping**: runner `read_console_messages` calls MUST be pattern-filtered. Unfiltered console output can leak unrelated logs into the report.
+- **Console log scraping**: runner `read_console_messages` calls are pattern-filtered. Unfiltered console output can leak unrelated logs into the report.
 
 ---
 

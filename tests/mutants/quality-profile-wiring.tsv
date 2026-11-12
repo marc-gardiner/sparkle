@@ -6,7 +6,7 @@ tp-task-file-any-name	context/close/trust-package.md	TASK_FILE="$TASKDIR/<slug>.
 tp-no-task-overlay	context/close/trust-package.md	--ref <metadata_branch> --task "$TASK_FILE" --as-of	--ref <metadata_branch> --as-of	tests/context/quality-profile-wiring
 tp-no-twice-reason	context/close/trust-package.md	any other name would count the task twice.	the name does not matter.	tests/context/quality-profile-wiring
 tp-exit0-summarised	context/close/trust-package.md	- **Exit 0** → paste everything it printed inside the `<details>` block, word for word.	- **Exit 0** → summarise what it printed inside the `<details>` block.	tests/context/quality-profile-wiring
-tp-exit0-scores	context/close/trust-package.md	there is no overall score (ROADMAP.md Phase 87),	add an overall score line,	tests/context/quality-profile-wiring
+tp-exit0-scores	context/close/trust-package.md	there is no overall score,	add an overall score line,	tests/context/quality-profile-wiring
 tp-exit1-no-fail-lines	context/close/trust-package.md	Paste the lines it printed under `### Sparkle profile` in place of the table (no	Leave out `### Sparkle profile` (no	tests/context/quality-profile-wiring
 tp-exit1-not-in-not-covered	context/close/trust-package.md	"The sparkle profile — not shown: `scripts/quality-profile.sh` failed (below)."	<EMPTY>	tests/context/quality-profile-wiring
 tp-exit2-silent	context/close/trust-package.md	paste its one line in place of the table, and add the same `### Not covered` bullet.	leave the subsection out.	tests/context/quality-profile-wiring

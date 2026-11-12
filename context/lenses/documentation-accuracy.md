@@ -3,7 +3,7 @@
 > *Do the project's docs still match what the code does?* This lens checks the part the
 > standards agent always checked: that an API the phase adds or changes is documented, and
 > tested through its real interface.
-> One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6c). It is loaded
+> One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it. Under `enforce`, findings take the severity
 > below. Under `advise`, report them at Major at most: advise never blocks.
 

@@ -13,7 +13,7 @@ Read the **close strategy** determined in Step 5.1.
 The PR is open and review may require follow-up commits, so **nothing is removed now**:
 
 ```
-ℹ️  Worktree and feature branch preserved for the open PR.
+ℹ️  Worktree and task branch preserved for the open PR.
 
    Worktree: ${WORKTREE}
    Branch:   ${BRANCH}
@@ -26,7 +26,7 @@ The PR is open and review may require follow-up commits, so **nothing is removed
          git branch -d ${BRANCH} && git push origin --delete ${BRANCH}
 ```
 
-Update the `tasks/<slug>.md` header fields (feature-branch checkout):
+Update the `tasks/<slug>.md` header fields (task-branch checkout):
 ```markdown
 **Worktree Cleaned**: NO (preserved for PR; auto-removed at next discovery after merge)
 **Branch Deleted**: NO (preserved for PR)
@@ -36,7 +36,7 @@ Skip the rest of this step.
 
 ---
 
-#### 7.0: FINAL SAFETY CHECK (`local-merge` only — MANDATORY)
+#### 7.0: Final safety check (`local-merge` only)
 
 **Before removing the worktree, perform one final check to ensure nothing is lost.**
 
@@ -68,8 +68,8 @@ OPTIONS:
 How would you like to proceed? [1/2]:
 ```
 
-**CRITICAL**: Do NOT proceed with worktree removal until this check passes.
-Never use `--force` to bypass uncommitted changes.
+Do not remove the worktree until this check passes: removal deletes any uncommitted work for good.
+Do not use `--force` to bypass uncommitted changes.
 
 **If worktree is clean:**
 ```
@@ -105,9 +105,9 @@ Then run /sparkle:close again.
 ```
 **STOP** - Do not proceed. Never use `--force` as it could destroy uncommitted work.
 
-#### 7.2: Delete Feature Branch (`local-merge` only)
+#### 7.2: Delete Task Branch (`local-merge` only)
 
-The feature branch has been merged locally (into a non-protected target) and is no longer needed.
+The task branch has been merged locally (into a non-protected target) and is no longer needed.
 
 ```bash
 BRANCH="[branch from tasks/<slug>.md header]"  # e.g., fix/fix-auth-null-pointer

@@ -3,7 +3,7 @@
 **Loaded by** `/sparkle:close` at the close-out, before it composes the PR body.
 **Purpose**: turn the evidence a build already produced into one screen a human reads to
 decide *"is this safe to merge?"* — the artifact `docs/guiding-principles.md` Lens 4
-(Reviewer Load: Route, Prove, Bound) states and, until ROADMAP.md Phase 62, never shipped.
+(Reviewer Load: Route, Prove, Bound) states.
 
 **The rule: transcribe and cite, compute nothing.** Every line is a fact already settled by
 a process that ran, with a pointer to where it was settled. A confident claim with nothing
@@ -69,7 +69,7 @@ suspect — re-check the sources below before shipping a green-only package>
 - <each technique a phase's techniques_resolved fired but its techniques_run leaves out> —
   resolved for phase N, not run.
 - <each phase whose techniques_run has characterization> — parity at integration level is not
-  covered until per-pr CI runs it (ROADMAP.md Phase 87, Wave 3b); <its `n/a — <reason>` if the
+  covered until per-pr CI runs it; <its `n/a — <reason>` if the
   base ref would not build>.
 - <each `deliberately_not_tested` entry across all phases> — <the phase's reason if given>.
 - <each `### Technical Debt & Future Work` item from the reflection> — tracked in the reflection.
@@ -77,7 +77,7 @@ suspect — re-check the sources below before shipping a green-only package>
 - <the NOT COVERED lines from `scripts/quality-evidence.sh --render`, verbatim>
 - <only when the Spec bullet is present — these two lines, verbatim:>
   Spec coverage — `nsm-validate` checks that the universe is present and internally
-  valid, not that the tests exercise it. Test Continuity is ROADMAP.md Phase 18b.
+  valid, not that the tests exercise it. Linking tests to the spec (Test Continuity) is not built.
   Known `nsm-validate` gaps, open in Story Complete — BUG-A04: an empty or null
   `resolution_note` clears a Rule #4 merge block; BUG-A06: a scene with a null
   `primary_character`/`location`/`object` passes clean. A spec PASS does not rule these out.
@@ -128,7 +128,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --
 ```
 
 - **Exit 0** → paste everything it printed inside the `<details>` block, word for word. Nothing
-  is summarised, rounded, reordered or added: there is no overall score (ROADMAP.md Phase 87),
+  is summarised, rounded, reordered or added: there is no overall score,
   and a hollow or below dimension stays in the table.
 - **Exit 1** → a task file's evidence lines, or the quality topology, fail their check.
   Paste the lines it printed under `### Sparkle profile` in place of the table (no
@@ -142,8 +142,8 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --
 
 Never hand-write the table, and never drop the subsection.
 
-**The known-gaps line is maintained here, by hand.** It names Story Complete bugs that were
-open when Phase 18a shipped (2026-09-27, that repo's `docs/ROADMAP.md` Priority 6). Drop a
+**The known-gaps line is maintained here, by hand.** It names Story Complete bugs that are
+still open in Story Complete itself. Drop a
 bug from it in the Sparkle PR that raises the minimum Story Complete version past its fix —
 not before, because a project may still run an older `nsm-validate`.
 

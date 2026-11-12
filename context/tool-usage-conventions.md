@@ -5,9 +5,9 @@ flowing without human interruption.
 
 ## File creation
 
-- **NEVER** use `cat << EOF`, `cat << 'EOF'`, or `echo >` heredocs in Bash to create or write
-  files. Use the **Write** tool instead.
-- **NEVER** use `sed`, `awk`, or stream editors to modify files. Use the **Edit** tool instead.
+- Do not use `cat << EOF`, `cat << 'EOF'`, or `echo >` heredocs in Bash to create or write
+  files. Use the **Write** tool instead; a heredoc is a Bash command, and Bash commands can trigger a permission prompt.
+- Do not use `sed`, `awk`, or stream editors to modify files. Use the **Edit** tool instead.
 - Do not pipe file contents through Bash when a dedicated tool exists (Read instead of `cat`,
   Grep instead of `grep`).
 - When you need to create a file and then run a command on it, use **two separate tool calls**:
@@ -15,10 +15,10 @@ flowing without human interruption.
 
 ## Bash commands — ONE command per Bash call
 
-- **NEVER chain independent commands with `&&`, `;`, or `||`** in a single Bash call. Each
-  command MUST be a separate Bash tool call. Independent commands in separate calls can also
+- **Do not chain independent commands with `&&`, `;`, or `||`** in a single Bash call. Each
+  goes in its own Bash tool call. Independent commands in separate calls can also
   run in **parallel**, which is faster than chaining.
-- **NEVER prefix a command with `cd dir &&`**. Use absolute paths, `-chdir` flags, or a `-C`
+- **Do not prefix a command with `cd dir &&`**. Use absolute paths, `-chdir` flags, or a `-C`
   flag instead (e.g., `git -C /path/to/repo status`).
 
 ```

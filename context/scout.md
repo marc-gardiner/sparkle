@@ -1,6 +1,6 @@
 # Scout — split a request into a graph of session-sized tasks
 
-Scout is the first step for every request (ROADMAP.md Phase 89). It reads the real code, splits
+Scout is the first step for every request. It reads the real code, splits
 the request into tasks that each fit in one session, measures each one, and writes the result
 as a graph in the roadmap feature file. A human reviews, edits and approves the graph; every
 later session reads its own task from it. There are no complexity levels: what a task needs is
@@ -10,8 +10,8 @@ Three commands run this step, and only these three:
 
 | Command | When | What it hands Scout |
 |---|---|---|
-| `/sparkle:spec` | after the feature spec is approved (HARD GATE) | the approved feature spec, with its `success_criteria:` list |
-| `/sparkle:build "<request>"` | a new request (Phase 110) | the request text |
+| `/sparkle:spec` | after the feature spec is approved | the approved feature spec, with its `success_criteria:` list |
+| `/sparkle:build "<request>"` | a new request | the request text |
 | `/sparkle:roadmap feature create` | a feature added to the roadmap | the feature description (no success criteria) |
 
 A one-file fix is not exempt: it becomes a graph of one task. That is the point — the same
@@ -77,7 +77,7 @@ does not match.
 | `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title, `<type>(<slug>): …` (`context/pr-conventions.md` § 2.3) |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 
-There is no `route` field (removed in v15.0.0, ROADMAP.md Phase 100). Which command starts a task
+There is no `route` field. Which command starts a task
 is read from `steps`: a task that keeps `spec` starts at `/sparkle:spec`, and one that drops it
 starts at `/sparkle:build`. A graph that still carries a `route` line fails the gate (G3, unknown
 field).
@@ -163,8 +163,7 @@ It then prints one `approval` line, `approval  silent` or `approval  required`, 
 When S1's script printed a report, show it above the graph, unchanged: the human is approving
 estimates that were weighed against it.
 
-The gate's last line before the verdict says whether there is anything for a human to approve
-(Phase 100, D4). It is the script's answer, not a judgment:
+The gate's last line before the verdict says whether there is anything for a human to approve. It is the script's answer, not a judgment:
 
 - **`approval  silent`** — the graph is one task, drops no quality step (dropping `build` drops them
   with it, so that does not count as silent) and keeps `verify`. Save it without asking. The human is still shown what
@@ -190,12 +189,12 @@ QUALITY STEPS DROPPED — approving this graph approves each of these
 ```
 
 With none, print `Quality steps dropped: none.` so the human can see there are none. The same
-approval covers both: one gate, not a second one for quality steps (Phase 100, D3). The marked
+approval covers both: one gate, not a second one for quality steps. The marked
 block is what keeps a dropped quality step from being approved by accident.
 
 A dropped `verify` gets its own marked line under it, copied from the gate's
 `note  DROPPED VERIFY` line, because `/sparkle:close` accepts this reason in place of a verify
-report (`scripts/step-dropped.sh`; Phase 101). With none, print nothing:
+report (`scripts/step-dropped.sh`). With none, print nothing:
 
 ```
 VERIFY DROPPED — approving this graph means /sparkle:close will not ask for a verify report

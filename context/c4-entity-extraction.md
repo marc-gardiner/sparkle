@@ -80,11 +80,11 @@ Run the matcher on each attribute's lowercased name. Apply matching rules to der
 
 **False-positive guards**:
 
-- Bare `name` (as a column name) is NEVER auto-classified — too many false positives (`tenant_name`, `feature_name`, `column_name`).
-- `account_number` is NEVER classified `sensitive:financial` UNLESS it co-occurs with `routing_number`, `iban`, `bank`, or `swift` in the same entity.
-- `state` is NEVER classified `pii:address` UNLESS it co-occurs with `city`, `zip`, or `street` in the same entity.
-- `expiry` is NEVER classified `sensitive:pci` UNLESS it co-occurs with `card_number`, `pan`, or `cvv` in the same entity.
-- Heuristics NEVER inspect actual data values — only attribute names, types, and entity-level co-occurrence.
+- Bare `name` (as a column name) is not auto-classified, because it gives too many false positives (`tenant_name`, `feature_name`, `column_name`).
+- `account_number` is classified `sensitive:financial` only when it co-occurs with `routing_number`, `iban`, `bank`, or `swift` in the same entity.
+- `state` is classified `pii:address` only when it co-occurs with `city`, `zip`, or `street` in the same entity.
+- `expiry` is classified `sensitive:pci` only when it co-occurs with `card_number`, `pan`, or `cvv` in the same entity.
+- Heuristics do not inspect actual data values, only attribute names, types, and entity-level co-occurrence, so no real customer data is read.
 
 ## State-machine framework markers (§3.8.3)
 

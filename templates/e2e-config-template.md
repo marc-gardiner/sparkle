@@ -65,5 +65,5 @@ Each row maps a persona role discovered in the profile's Personas section → a 
 
 ## Notes
 
-- The credential vault directory MUST be added to `.gitignore`. E2E artifacts may include screenshots that contain test-account PII; configure `artifact_git_policy` in `sparkle-config.md` accordingly.
+- Add the credential vault directory to `.gitignore`. E2E artifacts may include screenshots that contain test-account PII; configure `artifact_git_policy` in `sparkle-config.md` accordingly.
 - `--persona-override` flags warn when the supplied address does not match the project's documented test-account pattern. Update the Persona Map rather than relying on overrides for repeated runs.

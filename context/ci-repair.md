@@ -4,7 +4,7 @@
 an in-progress task's row and offers this; `/sparkle:build <slug> --ci-repair` runs it
 (`commands/build.md` Step 0.1). There is no repair command, no repair agent, no watcher and no
 polling (`context/subagent-dispatch.md`): the human runs `go`, says yes, and later runs `go`
-again to see what CI said about the push (ROADMAP.md Phase 93; design record § 58).
+again to see what CI said about the push (design record § 58).
 
 **It is Step 7's fix loop, entered with a different failure.** Same discipline
 (`context/iron-law.md`), same worker (the TDD Agent), same gate
@@ -127,5 +127,5 @@ human has to do about them, ahead of what was fixed.
 - **No new quality pass on the repair.** It gets Step 7's fix loop and the local proof in
   step 4; the standards and adversarial steps are not re-run, and the pull request's own CI and
   its review are what check the repair. Say so in the report.
-- **No spend accounting.** Repair attempts are not counted against a budget: Phase 43 (the spend
-  circuit breaker) is not built. When it is, they go in the same ledger.
+- **No spend accounting.** Repair attempts are not counted against a budget: there is no spend
+  circuit breaker yet. When there is, they go in the same ledger.

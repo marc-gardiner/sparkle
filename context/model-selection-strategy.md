@@ -107,8 +107,8 @@ for the assignment, which is what goes stale slowly.
 | **Integration Verifier** (Step 7 run-and-report) | `sparkle:build-verifier-agent` runs full suite + build + lint off the build session's loop, returns a structured verdict (the session owns the gate decision). Mechanical I/O, so the cheapest tier. |
 | **Commit Guard** (Step 11 integrity check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh` runs the git filename checks (clean-tree, reported-present) and **exits 0/1**. The build session runs it and obeys the exit code — there is no LLM in the pass/fail decision (a dedicated guard agent was once observed to rubber-stamp a hard invariant it was supposed to enforce). Hard gates are code, not judgments; test coverage itself is a trust decision, not something this script checks — see the note in `commit-guard.sh` and `docs/quality-engineering-strategy.md`. |
 | **TDD Agent** (tests + code) | Runs at the task's `model` and `effort` (`context/model-map.md`), or at its frontmatter when the task has no graph entry. When re-entered in the fix loop (Steps 7/8a/8b) it is debugging, so it runs under `context/iron-law.md` and its records are gated by the Investigation Guard below. |
-| **Standards Agent** (Step 8a conformance) | `sparkle:build-standards-agent` — the list-driven half of the old code reviewer (ROADMAP.md Phase 61): `agent-rules/`, guiding principles + architecture, the security checklist, 12-factor/observability, API-doc requirements, glossary, change-scope. Bounded by criteria, so it sits a tier below the old reviewer's `medium` — `sonnet` / `low`. Open-ended design taste is not its job; that is the human's at the phase gate. |
-| **Adversarial Verifier** (Step 8b test-quality) | `sparkle:build-adversarial-verifier-agent` — the *"are the tests any good?"* half (Phase 61), and the home for Phase 25's mutation check. It reasons about what the TDD agent did not think of, drives a mutation tool over the phase diff, and writes edge-case tests it must prove discriminate — hard reasoning, procedurally independent, `opus` / `high`, matching `research-challenge-agent`. Its per-phase cost is the trade to measure with the Phase 14 harness (Phase 25's own thesis is cost-boundedness). **Do not read the mutation loop's high iteration count as a reason to drop this to Haiku** — the mutation tool is mechanical and cheap; the Opus cost is entirely the reasoning about what the tests fail to catch and the proof that a new test discriminates a variant. An external matrix that files "mutation testing → Haiku" is sizing the tool, not the model's work. |
+| **Standards Agent** (Step 8a conformance) | `sparkle:build-standards-agent` — the list-driven half of the old code reviewer: `agent-rules/`, guiding principles + architecture, the security checklist, 12-factor/observability, API-doc requirements, glossary, change-scope. Bounded by criteria, so it sits a tier below the old reviewer's `medium` — `sonnet` / `low`. Open-ended design taste is not its job; that is the human's at the phase gate. |
+| **Adversarial Verifier** (Step 8b test-quality) | `sparkle:build-adversarial-verifier-agent` — the *"are the tests any good?"* half, and the home of the per-phase mutation check. It reasons about what the TDD agent did not think of, drives a mutation tool over the phase diff, and writes edge-case tests it must prove discriminate — hard reasoning, procedurally independent, `opus` / `high`, matching `research-challenge-agent`. Its per-phase cost is the trade to measure with the benchmark harness (`benchmark/`). **Do not read the mutation loop's high iteration count as a reason to drop this to Haiku** — the mutation tool is mechanical and cheap; the Opus cost is entirely the reasoning about what the tests fail to catch and the proof that a new test discriminates a variant. An external matrix that files "mutation testing → Haiku" is sizing the tool, not the model's work. |
 | **Adversarial Guard** (Step 8b kept-test check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh` checks that every test the verifier keeps carries its clean-pass / variant-fail proof. Tier 2, same placement and no-override doctrine as the Commit Guard and Investigation Guard: the dispatching session runs it, not the agent being checked. |
 | **Investigation Guard** (fix-loop record check) | **No model at all — a deterministic script**, same reason as the Commit Guard. `${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh` checks that each iteration that edited source recorded a reproduction, a root cause, and the observation that would have falsified it. It covers the one fix loop, the TDD agent re-entered from Steps 7/8a/8b (Step 7 includes the affected-test run). Tier 2: the agent generates the diagnosis, the script verifies one exists — it cannot check that a root cause is *right*, only that a skipped investigation is visible rather than silent. The dispatching session runs it, not the agent it checks. |
 
@@ -139,9 +139,9 @@ Framing is not an agent: the `/sparkle:spec` session frames the question itself,
 | Subagent | Model | Rationale |
 |-----------|-------|-----------|
 | **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. About 20× cheaper per token than Sonnet on prompts under 100K tokens (prices checked 2026-10-23; was "~5x") on the highest-volume agent in the workflow (one dispatch per source directory). Same economic pattern as the other mechanical agents below. |
-| **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
-| **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
-| **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
+| **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections. |
+| **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. |
+| **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section. |
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
 | **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at the end of every `/sparkle:c4` run. |
 
@@ -197,7 +197,7 @@ only at run time, so its description starts with the placeholder `<me>` and the 
 writes the real two letters. `scripts/agent-registry-guard.sh` (A4) checks the prefix at every
 dispatch site, so changing an agent's tier or effort means changing its dispatch descriptions too.
 
-### Cacheable Prompt Layout (MANDATORY)
+### Cacheable Prompt Layout
 
 Structure every dispatch prompt stable-prefix-first, variable-data-last, per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`. The methodology
@@ -205,7 +205,7 @@ tool/output definitions form the byte-stable cacheable prefix; the
 task specifics and the minimal discovery projection go LAST. Naive caching
 without this ordering can *regress* TTFT (P0-3).
 
-### Turn / round-trip reduction (MANDATORY)
+### Turn / round-trip reduction
 
 Wall-clock is dominated by the COUNT of sequential model turns, not tokens. Every
 dispatch and every agent follows `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`:
@@ -247,7 +247,7 @@ the agent's frontmatter, never off this page.**
 > The catch: the Agent tool's own description (seen in a session on 2026-10-22 and again
 > 2026-10-23, Claude Code 2.1.309) tells Claude to set `effort` **only when instructions
 > explicitly ask**. So the per-call value only happens if a command or context file
-> spells it out at the dispatch site. For Phase 89 that means: an agent's frontmatter
+> spells it out at the dispatch site. For Scout's model map that means: an agent's frontmatter
 > `effort` stays its default, and the model map (`context/model-map.md`) overrides it per task by being
 > written into the dispatch instruction. A user who sets `CLAUDE_CODE_EFFORT_LEVEL`
 > overrides the map, and the plugin cannot stop that; `scripts/task-model.sh` warns. What belongs here is the character of each agent's work, which is what
@@ -268,17 +268,15 @@ accepts all five levels and defaults to `medium`
 ([Effort](https://platform.claude.com/docs/en/build-with-claude/effort), section
 "Recommended effort levels for Claude Haiku 5.5").
 
-**Every agent states its `effort` (21.0.0).** The nine Haiku agents and the six Sonnet agents
+**Every agent states its `effort`.** The nine Haiku agents and the six Sonnet agents
 (the C4 component, container and context agents, the E2E synthesizer and runner) had
 none, so they ran at the model's default. Each now carries that default as an explicit value:
 `medium` for Haiku, `high` for Sonnet, so nothing runs differently. Lowering any of them (`low` for
 the mechanical C4 and templating agents is the obvious candidate) is a separate decision that needs
 the eval gate above. `scripts/model-tier-lint.sh` L4 fails an agent with no `effort` line.
 
-**The C4 and E2E agents are registered agents like every other** (ROADMAP Phase 3, shipped
-2026-08-15). They previously had no frontmatter and dispatched as
-the `general-purpose` agent type with their methodology read from disk, so `effort` had
-nowhere to live. They now carry `name`/`description`/`model`/`tools` and dispatch as
+**The C4 and E2E agents are registered agents like every other.** They carry
+`name`/`description`/`model`/`tools`, so `effort` has somewhere to live, and dispatch as
 `sparkle:<name>`, which makes them routable on the same terms as the rest — subject to the
 Haiku rule above, which is what actually governs most of them.
 

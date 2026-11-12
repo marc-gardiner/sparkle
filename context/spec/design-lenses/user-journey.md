@@ -258,7 +258,7 @@ for journey state is.
 
 ## Acceptance Criteria
 
-These criteria become test cases, and the feature is not complete until every MUST criterion
+These criteria become test cases, and the feature is not complete until every `MUST` criterion
 passes. Full requirements: `${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-requirements.md`.
 
 ### AC-ENTRY-1: User can find the feature

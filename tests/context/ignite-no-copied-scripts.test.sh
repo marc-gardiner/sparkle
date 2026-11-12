@@ -46,7 +46,7 @@ t "ignite loads no session-logging file and the plugin ships no SessionEnd hook"
   expect_no_out '"SessionEnd"'
 
 t "the manifest names no .gitkeep and treats an absent canonical folder as not missing"
-  OUTPUT=$(tr -d '\r' < "$MANIFEST" | awk '/^## Canonical Directories/ { on = 1 } on && /^\*\*`design\/` was/ { exit } on')
+  OUTPUT=$(tr -d '\r' < "$MANIFEST" | awk '/^## Canonical Directories/ { on = 1 } on && /^\*\*`design\/` moves/ { exit } on')
   expect_no_out '.gitkeep'
   OUTPUT=$(tr -d '\r' < "$MANIFEST")
   expect_out 'A canonical directory is never MISSING'
