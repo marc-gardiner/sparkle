@@ -377,6 +377,67 @@ t "web_surface: control, an .html file git does not ignore is a web surface"
   probe_run "$repo"
   expect_out "web_surface: likely"
 
+# Story Complete (a Python CLI/library) tracks two HTML templates a visualizer fills in. Any tracked
+# .html used to make web_surface "likely"; now an .html needs an index.html at a site root or a web
+# framework dependency beside it.
+t "web_surface: HTML templates under tools/ in a Python project with no web framework are not a web surface"
+  repo=$(mk_repo)
+  mkdir -p "$repo/tools"
+  printf '[project]
+name = "sc"
+dependencies = ["click", "pyyaml"]
+' > "$repo/pyproject.toml"
+  printf '<html></html>
+' > "$repo/tools/visualize_template.html"
+  printf '<html></html>
+' > "$repo/tools/visualize_radial_template.html"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
+t "web_surface: control, an index.html at the repo root is a web surface"
+  repo=$(mk_repo)
+  printf '<html></html>
+' > "$repo/index.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+t "web_surface: control, an index.html under src/ is a web surface"
+  repo=$(mk_repo)
+  mkdir -p "$repo/src"
+  printf '<html></html>
+' > "$repo/src/index.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+t "web_surface: control, an .html template with a web framework dependency is a web surface"
+  repo=$(mk_repo)
+  mkdir -p "$repo/templates"
+  printf '[project]
+name = "app"
+dependencies = ["flask>=3"]
+' > "$repo/pyproject.toml"
+  printf '<html></html>
+' > "$repo/templates/page.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+t "web_surface: a framework-named package is not a framework (flask-cors alone is not flask)"
+  repo=$(mk_repo)
+  mkdir -p "$repo/tools"
+  printf 'flask-cors
+' > "$repo/requirements.txt"
+  printf '<html></html>
+' > "$repo/tools/t.html"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
+t "web_surface: control, a package.json is a web surface"
+  repo=$(mk_repo)
+  printf '{}
+' > "$repo/package.json"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
 t "web_surface: outside a git repository nothing is ignored, so an .html file counts"
   d=$(mktemp -d "$TEST_TMP/nogit.XXXXXX")
   printf '<html></html>\n' > "$d/index.html"

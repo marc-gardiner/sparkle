@@ -1,0 +1,7 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of templates/sparkle-probe.sh's web_surface rule (batch 3 item 3): an .html counts only with an index.html at a site root or a web framework dependency.
+web-fw-matches-anything	templates/sparkle-probe.sh	web_fw='django|	web_fw='.|	tests/templates/sparkle-probe
+web-fw-boundary-allows-hyphen	templates/sparkle-probe.sh	(^|[^a-z0-9_./-])($web_fw)	(^|[^a-z0-9_./])($web_fw)	tests/templates/sparkle-probe
+web-src-index-dropped	templates/sparkle-probe.sh	 -o -path './src/*' \)	 \)	tests/templates/sparkle-probe
+web-root-index-dropped	templates/sparkle-probe.sh	\( -path './index.html' -o -path './public/*'	\( -path './public/*'	tests/templates/sparkle-probe
+web-package-json-dropped	templates/sparkle-probe.sh	if [ -f package.json ]; then web_surface=likely	if false; then web_surface=likely	tests/templates/sparkle-probe
+web-any-html-counts	templates/sparkle-probe.sh	  if [ -n "$(q find . -maxdepth 2 -name index.html	  if true || [ -n "$(q find . -maxdepth 2 -name index.html	tests/templates/sparkle-probe

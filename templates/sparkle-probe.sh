@@ -120,8 +120,28 @@ q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modul
   \( -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \
      -o -name Directory.Packages.props -o -name Directory.Build.props -o -name Directory.Build.targets \
      -o -name packages.config \) -print | unignored | sed 's#^\./##' | LC_ALL=C sort | sed 's/^/manifest: /'
-# web/UI surface signal (for E2E offer)
-{ [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | unignored | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
+# web/UI surface signal (for E2E offer). A package.json counts (Node projects are web by default).
+# A tracked .html counts only with a web signal beside it: an index.html at a site root (the repo
+# root, public/ or src/), or a web framework named in a Python, Ruby, PHP or .NET manifest. A stray
+# .html under tools/, docs/ or templates/ (a file a script fills in) is not a web app.
+web_surface=unlikely
+if [ -f package.json ]; then web_surface=likely
+elif [ -n "$(q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | unignored | head -1)" ]; then
+  if [ -n "$(q find . -maxdepth 2 -name index.html \( -path './index.html' -o -path './public/*' -o -path './src/*' \) | unignored | head -1)" ]; then
+    web_surface=likely
+  else
+    web_fw='django|flask|fastapi|starlette|streamlit|gradio|tornado|aiohttp|pyramid|bottle|sanic|nicegui|rails|sinatra|laravel/framework|symfony/framework-bundle|Microsoft\.AspNetCore|Microsoft\.NET\.Sdk\.Web|Blazor'
+    for m in pyproject.toml requirements.txt setup.py setup.cfg Pipfile Gemfile composer.json; do
+      [ -f "$m" ] && q grep -qiE "(^|[^a-z0-9_./-])($web_fw)([^a-z0-9_-]|$)" "$m" && { web_surface=likely; break; }
+    done
+    if [ "$web_surface" = unlikely ] && [ -n "$(q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f -name '*.csproj' -print | unignored | head -1)" ]; then
+      q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f -name '*.csproj' -print | unignored | while IFS= read -r c; do
+        grep -qE "$web_fw" "$c" && echo "$c"
+      done | grep -q . && web_surface=likely
+    fi
+  fi
+fi
+echo "web_surface: $web_surface"
 
 # ---- What the project already covers outside Sparkle (ROADMAP.md Phase 87 Wave 3c;
 # docs/quality-programme-design.md § 26). One `covered: <dimension-id> <path>` line per config
@@ -217,7 +237,8 @@ if [ -n "$docs" ]; then
     [ -n "$blob" ] || blob=$(q git ls-files -s -- "$f" | awk '{ print substr($2, 1, 12) }')
     case "$f" in
       *.yml|*.yaml|.editorconfig|*/.editorconfig) h1="-" ;;
-      *) h1=$(grep -m1 '^# ' "$f" 2>/dev/null | sed 's/^# *//' | tr -d ''); [ -n "$h1" ] || h1="-" ;;
+      *) h1=$(grep -m1 '^# ' "$f" 2>/dev/null | sed 's/^# *//' | tr -d '
+'); [ -n "$h1" ] || h1="-" ;;
     esac
     echo "doc: $f | ${lines:-0} | blob ${blob:--} | $h1"
   done <<< "$docs"
