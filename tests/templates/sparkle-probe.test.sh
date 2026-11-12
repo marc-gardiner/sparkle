@@ -368,6 +368,26 @@ t "web_surface: a gitignored .html file is not a web surface"
   probe_run "$repo"
   expect_out "web_surface: unlikely"
 
+# Since an .html needs a web signal beside it, the case above passes on that rule alone. These two
+# keep the gitignore rule tested: the web signal is there, and the only .html is ignored.
+t "web_surface: a gitignored .html beside a web framework dependency is not a web surface"
+  repo=$(mk_repo)
+  printf '.untracked/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/.untracked"
+  printf '<html></html>\n' > "$repo/.untracked/report.html"
+  printf '[project]\nname = "x"\ndependencies = ["flask>=3"]\n' > "$repo/pyproject.toml"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
+t "web_surface: a gitignored index.html at the repo root (build output) is not a web surface"
+  repo=$(mk_repo)
+  printf 'index.html\n' > "$repo/.gitignore"
+  printf '<html></html>\n' > "$repo/index.html"
+  mkdir -p "$repo/tools"
+  printf '<html></html>\n' > "$repo/tools/view_template.html"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
 t "web_surface: control, an .html file git does not ignore is a web surface"
   repo=$(mk_repo)
   printf '.untracked/\n' > "$repo/.gitignore"
