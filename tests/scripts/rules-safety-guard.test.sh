@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/rules-safety-guard.sh — the Tier 0 gate over a
 # user-supplied agent-rule file's content, replacing the model-judgment scan
-# in commands/rules-index.md Step 3.
+# in the old rules-index command.
 #
 # Same claim as commit-guard/pr-body-guard: trustworthy BECAUSE it is a
 # script and not a model self-report, worth nothing unless something checks

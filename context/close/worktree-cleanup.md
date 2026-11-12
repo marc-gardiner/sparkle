@@ -22,8 +22,7 @@ The PR is open and review may require follow-up commits, so **nothing is removed
    at the next discovery (the next /sparkle:* command run).
 
    Manual cleanup (if needed sooner):
-     /sparkle:go cleanup                         (shipping in Phase 4)
-     or: git worktree remove ${WORKTREE} && git worktree prune
+     git worktree remove ${WORKTREE} && git worktree prune
          git branch -d ${BRANCH} && git push origin --delete ${BRANCH}
 ```
 

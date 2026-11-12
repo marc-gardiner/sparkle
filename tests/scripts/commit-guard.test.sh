@@ -1637,7 +1637,7 @@ t "C9: a stale index fails C9 with the selector's refusal and the fix, never pas
   run_guard "$RR"
   expect_exit 1
   expect_out "C9 rules-delivered: scripts/agent-rules-select.sh could not select this phase's rules (exit 1:"
-  expect_out "run /sparkle:rules-index (scripts/rules-index.sh), amend the phase commit with the new index"
+  expect_out "run scripts/rules-index.sh .sparkle, amend the phase commit with the new index"
   n=$(printf '%s\n' "$OUTPUT" | grep -c "could not select this phase's rules")
   if [ "$n" = 1 ]; then _ok; else _no "the selector's refusal should be reported once, not once per agent (got $n)"; fi
 

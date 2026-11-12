@@ -16,7 +16,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `e2e-config.md` | `/sparkle:verify` configuration | optional (E2E projects) |
 | `ux-patterns.md` | Component-usage / behavioral-UI rules | optional (UI projects) |
 | `futures-ledger.md` | Append-only structural reading per closed task, written by `/sparkle:close`'s close-out (`commands/close.md` § Futures Ledger). Never edit or delete a row — the series is the signal. | optional (generated; present once a task has been closed) |
-| `agent-rules-index.md` | Generated index of `agent-rules/` — written by `/sparkle:rules-index`, read by `scripts/agent-rules-select.sh`, whose output is pasted into each TDD and standards dispatch (`context/agent-rules-loading.md`). Regenerate rather than hand-edit. | optional (generated; present once `/sparkle:rules-index` has run) |
+| `agent-rules-index.md` | Generated index of `agent-rules/` — written by `scripts/rules-index.sh`, read by `scripts/agent-rules-select.sh`, whose output is pasted into each TDD and standards dispatch (`context/agent-rules-loading.md`). Regenerate rather than hand-edit. | optional (generated; present once `scripts/rules-index.sh` has run) |
 
 > **Single-home rules — one subject, one file (no duplication):**
 > - **A fact about the project lives in the project's own docs.** The profile holds a short digest of such a doc, marked derived, with the doc's path and its git blob id, and never a second copy to keep in step. A fact no doc holds (who uses it, a rule the owner states) is written into the profile as owner-given.

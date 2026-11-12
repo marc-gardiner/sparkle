@@ -349,10 +349,7 @@ Works out where your work stands and what to run next. If unsure, type this.
 
 ```
 /sparkle:go                 # read project state, run the next logical step
-/sparkle:go continue        # pick up your own most recent in-progress work
 /sparkle:go status          # what everyone on the team is working on, and the sparkle profile
-/sparkle:go cd <slug>       # print the folder path for a task's worktree
-/sparkle:go cleanup         # remove leftover worktrees and branches from finished work
 ```
 
 `go` is a query. It reports where work is without moving it, and records nothing. When it dispatches to a mutating command, that command runs its own full opening checks. Guidance comes from the plan view (`scripts/scout-ready.sh`), not a hand-kept routing table.
@@ -523,10 +520,6 @@ Builds [C4-model](https://c4model.com/) architecture docs into `.sparkle/c4/`, b
 ```
 
 It is **safe to re-run**: a content-hash manifest means only changed folders are re-walked. Hand-written content inside `USER-MANAGED` marker blocks is kept, and if a regeneration would remove or materially change other hand-curated entries, it writes a proposal and asks you. `--accept-all` and `--reject-all` skip prompts in CI. It also produces a **glossary** of project terms (`c4-glossary.md`) that planning and the naming check use. Build never auto-runs C4. It only recommends a refresh when drift is detected.
-
-### `/sparkle:rules-index` — refresh the rules index
-
-Rebuilds `.sparkle/agent-rules-index.md` from `.sparkle/agent-rules/`. It is a thin wrapper over a script (`scripts/rules-index.sh`). Every command's opening steps also rebuild the index when it is stale.
 
 ### `/sparkle:doctor` — health check
 
@@ -717,7 +710,7 @@ Always use strict null checks. Never use `any` — use `unknown` and narrow it.
 | `topics` | Keywords (`["security"]`) |
 | `priority` | Who wins when two rules disagree (higher wins) |
 
-Then run `/sparkle:rules-index`. A script (`agent-rules-select.sh`) picks the rules that match the work, and the build session pastes them into the prompts of the TDD agent and the standards agent; no other agent is handed rules, and neither agent opens a rule file itself. The directory **starts empty**. Add a rule only for a convention the model keeps getting wrong. The index warns when too many rules match the same files (context overload), lists rules that match the same token, and **rejects unsafe rules** (instructions that are not about development, and prompt-injection attempts).
+Every command's opening steps rebuild the index when it is stale (`scripts/rules-index.sh`). A script (`agent-rules-select.sh`) picks the rules that match the work, and the build session pastes them into the prompts of the TDD agent and the standards agent; no other agent is handed rules, and neither agent opens a rule file itself. The directory **starts empty**. Add a rule only for a convention the model keeps getting wrong. The index warns when too many rules match the same files (context overload), lists rules that match the same token, and **rejects unsafe rules** (instructions that are not about development, and prompt-injection attempts).
 
 ### Learned rules
 
@@ -863,7 +856,7 @@ Project-wide defaults for the browser walk in `/sparkle:verify`. All optional. T
 |---|---|
 | `SPARKLE_SESSION_LOGS=1` | Turns on session logs and telemetry (off by default since 9.3.0). Set it before the work you want `/sparkle:reflect` to read |
 | `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` | Plugin install clones over HTTPS, not SSH |
-| `bcd <slug>` (shell helper) | `cd` to a task's worktree. Same job as `/sparkle:go cd` |
+| `bcd <slug>` (shell helper) | `cd` to a task's worktree. Finds a task's worktree from `git worktree list` |
 
 ---
 
@@ -1080,7 +1073,7 @@ For anything else in the validator's output, see the checks in [docs/BUSINESS-RU
 | Claude crashed or I closed the terminal | Run the command again, or `/sparkle:go` to see where each task stands. `/sparkle:build` picks up at the first unchecked phase |
 | `/sparkle:reflect` has no session data | Session logs are off by default. Set `SPARKLE_SESSION_LOGS=1` before the work you want reflected on |
 | Something feels off with branches or PRs | `/sparkle:doctor`. Add `--normalize` to fix structural drift via a PR |
-| Leftover folders and branches | `/sparkle:go cleanup` |
+| Leftover folders and branches | `git worktree prune`, then `git branch -d <branch>` |
 | E2E run fails to start | Run `/sparkle:verify` and answer its setup questions once to record URLs, logins, and test accounts (headless runs print SETUP NEEDED) |
 | A test run is very slow on Windows | The full suite is slow there (verify runs it once per task). Use the filter argument: `bash tests/run.sh <name>` |
 
@@ -1225,10 +1218,9 @@ nsm-context export --universe NAME      # what's already true; what's unfinished
 | Look back more deeply (optional) | `/sparkle:reflect <slug>` |
 | Close out and open the PR | `/sparkle:close <slug>` |
 | Map a big codebase | `/sparkle:c4` |
-| Refresh the rules index | `/sparkle:rules-index` |
 | Check health | `/sparkle:doctor [--normalize]` |
 | Set up browser testing and UX patterns | `/sparkle:verify` (it asks the first time) |
-| See team status / clean up | `/sparkle:go status` / `/sparkle:go cleanup` |
+| See team status | `/sparkle:go status` |
 
 ### Both together
 

@@ -84,8 +84,8 @@ output into the prompt's `## Agent Rules` section, unedited: a summary, an excer
 `rules=` (`docs/quality-programme-design.md` §§ 47, 56).
 
 **A refusal is not skipped.** Exit 1: the index is missing or stale. Rebuild it,
-`bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle` (the whole of `/sparkle:rules-index`;
-the index it writes rides the work branch, as the preflight's rebuild does), then run the
+`bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle` (the index
+it writes rides the work branch, as the preflight's rebuild does), then run the
 selector once more. Exit 1 again: **do not dispatch**; stop the step and show the human what the
 selector printed. Exit 2: the selection could not be made (a rule file name the record cannot
 carry, a task file with no title and no `## Task Description`); stop and show its line. Never

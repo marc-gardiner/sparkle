@@ -79,7 +79,7 @@ t "the one-screen bound leaves the folded profile out"
 # ---------------------------------------------------------------------------
 
 t "status runs the profile over the whole project, with no --task"
-  OUTPUT=$(section "$GO" '^## `status`' '^## `continue`')
+  OUTPUT=$(section "$GO" '^## `status`' '^## Usage')
   expect_out 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh" --ref <metadata_branch> --as-of "$(date -u +%Y-%m-%d)" 2>&1'
   expect_no_out 'quality-profile.sh" --ref <metadata_branch> --task'
   expect_out 'paste what it prints, word for word'
@@ -99,9 +99,9 @@ t "status shows exit 1's FAIL lines and exit 2's line, never a hand-written or m
   expect_out 'Exit 2 (it could not run, e.g. `<metadata_branch>` not found) → paste its one line.'
   expect_out 'Never hand-write the table, and never drop it silently.'
 
-t "only the explicit status subcommand runs it; bare go and continue do not"
+t "only the explicit status subcommand runs it; bare go does not"
   expect_out '**Sparkle profile** (`/sparkle:go status` only)'
-  expect_out 'Bare `/sparkle:go` and `continue` show the status display without this section'
+  expect_out 'Bare `/sparkle:go` shows the status display without this section'
 
 t "the usage line says status shows the profile"
   OUTPUT=$(section "$GO" '^## Usage' '^## ')

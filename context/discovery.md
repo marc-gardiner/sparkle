@@ -24,7 +24,7 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
        into pr_target, not metadata_branch, so checking metadata_branch would miss
        merged-but-undeleted feature branches. When collapsed the two refs are equal.)
    Exclude STALE branches from the in-flight set; record them under `stale[]`
-   for `/sparkle:go cleanup` to prune. (`git fetch --prune` clears remote-tracking
+   for a later cleanup to prune. (`git fetch --prune` clears remote-tracking
    refs but never deletes local branches, so a merged+deleted branch lingers.)
 6. For each remaining (non-stale) in-flight branch, its step and owner come from
    the plan view, not from reading the task file by hand:
