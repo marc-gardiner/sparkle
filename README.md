@@ -248,12 +248,13 @@ per task (columns abridged here):
 ```
 add-auth-login     done          model and tokens from its close-out
 add-auth-session   in-progress   feat/add-auth-session · its owner · build phase 2/3
+add-auth-badge     closed        PR open, waiting on the merge
 add-auth-reset     ready
 add-auth-lockout   blocked       blocked_by add-auth-session
 ```
 
 A task is done when its close-out is on the metadata branch, in progress while its branch
-exists, ready when every task it is blocked by is done. Sparkle keeps no record of where a
+exists, closed once `/sparkle:close` has opened its PR (not done until it merges), ready when every task it is blocked by is done. Sparkle keeps no record of where a
 half-finished run stopped: terminal crash, session timeout, network hiccup — run the
 command again. `/sparkle:build` builds the first phase not yet ticked, and a phase only
 starts once the one before it is approved. Claude Code's own `/resume` also picks a
@@ -423,8 +424,6 @@ The front door for shaping work. What you give it decides what it does:
 - **A question to settle** (`/sparkle:spec "<question>"`, or `<topic-slug> --topic`) — research. `--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep` picks a depth and lane preset (the framing step still runs). See below.
 - **A task slug** (`/sparkle:spec <slug>`) — the task spec for a task that keeps `spec`. See below. A feature slug asks whether you want its next ready task or a rework of the feature spec.
 
-`--offline` skips the fetch at the start with a `cached refs only` warning.
-
 The feature spec loads saved knowledge up front (`profile.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/close-outs) to ground its questions and the final design.
 
 On approval — and only on approval — it writes two things through the rolling `chore/sparkle-admin` PR:
@@ -498,7 +497,7 @@ TDD implementation. It takes a task slug, or a quoted request (`/sparkle:build "
 6. **Documentation** - Update Sparkle files
 7. **Git Commit** - Commit phase changes
 
-Other flags: `--ci-repair` repairs a failing pull-request check (up to 3 attempts; `/sparkle:go` offers it when a task's checks fail), `--offline` skips the fetch, `--fresh` forces one.
+Other flags: `--ci-repair` repairs a failing pull-request check (up to 3 attempts; `/sparkle:go` offers it when a task's checks fail), `--fresh` forces a fetch.
 
 Each phase's evidence (tests, mutation score, survivors, gate verdicts, and one line per quality dimension) is written to the task file's Trust Ledger, and `/sparkle:close` renders it into a one-screen **trust package** in the PR body.
 

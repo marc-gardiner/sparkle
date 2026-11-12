@@ -1,6 +1,6 @@
 ---
 description: Shape work before it is built: an idea into a feature spec, a question into graded evidence, or one task into its spec
-argument-hint: <idea | question | task-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep] [--offline]
+argument-hint: <idea | question | task-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
 ---
 
 # SPARKLE-SPEC Command — Shaping Work
@@ -31,7 +31,7 @@ command's slug resolution; which later preflight steps run depends on the stage 
 | Research on a topic | Research runs before a plan exists: the branch sync, the checkout and the phase gate do not run. |
 | Task spec (research on a task slug included) | Every step. The phase gate runs the **Phase Gate: /sparkle:spec** section of `phase-gates.md`, after Step 1.1 has written the task file. The rules-index check is `context/agent-rules-loading.md` § Index Freshness, run in the task's checkout once Step 1.1 has made it: the index's hashes against the rule files, never commit or file times, which give different answers on different machines for the same commit (`docs/quality-programme-design.md` § 55). |
 
-`--offline` skips discovery's fetch with a `WARNING: cached refs only` banner. Hold the discovery
+Hold the discovery
 index in memory and pass it to every subagent dispatched below.
 
 ---

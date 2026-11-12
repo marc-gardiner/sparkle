@@ -31,7 +31,6 @@ report, so it is a mutating invocation, and the deltas are:
   `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`. An entry-point run has no
   `phase-gates.md` section; `context/verify/entry-point.md` Step 0 checks what it needs. A
   dropped verify (below) needs no gate.
-- `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
 Verify works on both v1 and v2 Sparkle structures — no v1 guard.
 

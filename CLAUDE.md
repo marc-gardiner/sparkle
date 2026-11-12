@@ -183,7 +183,7 @@ sparkle/
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, and build's inline check when the verifier is dropped)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
 │   ├── scout-graph-check.sh     # G1…G17 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason, origin/HEAD's quality.md passing its own check, every success criterion covered by a task
-│   ├── scout-ready.sh           # the plan view: each task done (model, tokens; with --outcomes, what git recorded after it merged) / in progress (owner, step) / ready / blocked, read from git
+│   ├── scout-ready.sh           # the plan view: each task done (model, tokens; with --outcomes, what git recorded after it merged) / closed, PR open / in progress (owner, step) / ready (a `together` line names the ready tasks that share no file) / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
 │   ├── outcome-git.sh           # the git outcome questions: was a closed task reverted, or its files fixed again, within --days N of its merge, judged --as-of <date>; scout-ready.sh --outcomes shows it (Phase 22)

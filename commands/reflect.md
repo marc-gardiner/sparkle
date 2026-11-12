@@ -1,6 +1,6 @@
 ---
 description: Look back at finished work and record what the next task should do differently
-argument-hint: <slug> [--offline]
+argument-hint: <slug>
 ---
 
 # REFLECT Command - Task Reflection
@@ -22,8 +22,6 @@ reflect. Deltas for this command:
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
   file (design-decision references marked complete, for instance —
   `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
-- `--offline` skips discovery's fetch with a
-  `WARNING: cached refs only` banner.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 description: Track what you're building and when — features, versions, releases
-argument-hint: [subcommand] [args...] [--slug <feat-slug>] [--priority high|medium|low] [--yes] [--offline]
+argument-hint: [subcommand] [args...] [--slug <feat-slug>] [--priority high|medium|low] [--yes]
 ---
 
 # ROADMAP - Product Roadmap Management
@@ -24,7 +24,6 @@ branch sync and the checkout do not apply. Deltas:
   nothing). Every mutating subcommand
   (`feature create/scout/update/move`, `version create/activate/release`)
   runs both for real.
-- `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
 ---
 

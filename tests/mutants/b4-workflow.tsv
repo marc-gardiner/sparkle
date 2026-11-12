@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the batch 4 workflow changes: scout-ready.sh closed state, together lines and unknown flags.
+closed-state-never-reported	scripts/scout-ready.sh	if [ -n "$branch" ] && show_at "$branch" ".sparkle/completed/$s-closeout.md" >/dev/null; then	if false; then	tests/scripts/scout-ready
+together-ignores-shared-files	scripts/scout-ready.sh	head -n 1)" ]; then	head -n 1)" ] || true; then	tests/scripts/scout-ready
+unknown-flag-accepted	scripts/scout-ready.sh	--*) die "unknown flag	--x-none) die "unknown flag	tests/scripts/scout-ready

@@ -86,7 +86,6 @@ cacheable prefix stable across dispatches.
 
 - **Mutating commands** (`spec`, `build`, `reflect`, `close`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
 - **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
-- `--offline` flag on any command skips the fetch with a `WARNING: cached refs only` banner.
 
 ---
 
@@ -99,8 +98,7 @@ synchronous fetch every invocation.
   `generated_at`.
 - **Default:** if the cache is younger than the freshness window (TTL = 90s),
   use it without fetching; otherwise fetch and refresh.
-- `--fresh` forces a fetch regardless of TTL. `--offline` uses cache/local refs
-  only with the `WARNING: cached refs only` banner.
+- `--fresh` forces a fetch regardless of TTL.
 - **HARD GUARD (non-negotiable):** before ANY write (branch checkout, commit,
   push, PR), re-validate the LIVE branch tip with a targeted
   `git ls-remote origin <branch>` / `git rev-parse`. A stale cache must NEVER

@@ -284,7 +284,30 @@ Sparkle drives an actual browser through the feature — clicking, typing, check
 /sparkle:close reset-request-form
 ```
 
-Writes the final summary, marks the task complete, folds any reusable lessons from verify's note into a "learned rules" file so future tasks benefit automatically — you don't have to re-explain the same correction twice — and opens the Pull Request. Review it, merge it. That summary is also what tells Scout's list the task is done, so the tasks that were waiting on it become ready — run `/sparkle:go` to see the next one.
+Writes the final summary, marks the task complete, folds any reusable lessons from verify's note into a "learned rules" file so future tasks benefit automatically — you don't have to re-explain the same correction twice — and opens the Pull Request. Review it, merge it. That summary is also what tells Scout's list the task is done, so, once the PR merges, the tasks that were waiting on it become ready — run `/sparkle:go` to see the next one.
+
+### Running Scout's plan
+
+Scout's plan lists tasks. It does not say how many run at once. You choose that when you run it.
+
+**One task at a time (the default).** Run `/sparkle:go`, start the first ready task, close it, then run `/sparkle:go` again. This works on every plan and every setup, including an IDE session. You see every phase gate yourself.
+
+Close opens the task's pull request. Until you merge it, `/sparkle:go` shows that task as `closed, PR open`, and any task that waits on it stays blocked. Close's report names those tasks as "Waiting on this merge", so you know which PR to merge first.
+
+**Several tasks at once (optional).** `/sparkle:go` prints a `together` line when two or more ready tasks share no file. Those tasks cannot collide when they merge, so they can run side by side. A task that shares a file with another ready task is left off the line. Run that one after the other.
+
+To run tasks side by side, start one headless session per task, each in its own worktree. Headless means `claude -p`, which runs a prompt without a terminal chat ([docs](https://code.claude.com/docs/en/headless)). A worktree is a separate checkout on its own branch, so the sessions never edit the same files ([docs](https://code.claude.com/docs/en/common-workflows#run-parallel-sessions-with-worktrees)). For two ready tasks, `add-login-form` and `add-footer-links`:
+
+```bash
+git worktree add ../wt-login-form -b feat/add-login-form
+git worktree add ../wt-footer-links -b feat/add-footer-links
+(cd ../wt-login-form && claude -p "/sparkle:build add-login-form") &
+(cd ../wt-footer-links && claude -p "/sparkle:build add-footer-links") &
+```
+
+Slash commands work inside `claude -p` ([docs](https://code.claude.com/docs/en/headless#create-a-commit)). Leave out `--bare`: it skips installed plugins, so Sparkle would not load ([docs](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)). A headless session cannot ask you a question, so keep this for tasks that drop `spec` and build in one pass. Run `/sparkle:verify` and `/sparkle:close` for each task yourself afterwards.
+
+**What it costs.** Each session is a full session. It loads its own context and runs its own build agents, and all of it counts toward your usage limits. Running side by side finishes sooner, but it does not use fewer tokens, and it spends your limits faster. If your plan has tight limits, or you want to watch each step, stay with one at a time.
 
 ---
 

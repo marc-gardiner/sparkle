@@ -967,3 +967,58 @@ w=$(mk_files_repo 'a-task:[]:[y.md]' 'b-task:[]:[y.md]')
 close_out "$w" a-task
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
 expect_no_out "warning:"
+
+# --- C: closed, PR open (the task's close-out is on its branch, not yet on the ref) ---
+
+t "C1: a task whose branch holds its close-out is closed, not in-progress, and not next"
+c=$(mk_graph_repo)
+CF="$c/.sparkle/roadmap/feat.md"
+on_branch "$c" feat/a-task .sparkle/completed/a-task-closeout.md "done"
+run_guard --root "$c" "$CF"
+expect_exit 0
+expect_out "a-task	closed	build	-	feat/a-task	"
+expect_no_out "a-task	in-progress"
+expect_out "next	-"
+
+t "C1: a task it blocks stays blocked, naming it, until the merge lands the close-out"
+expect_out "b-task	blocked	spec	a-task"
+
+t "C2 control: a branch with no close-out on its tip stays in-progress"
+c2=$(mk_graph_repo)
+on_branch "$c2" feat/a-task .sparkle/tasks/a-task.md "# a-task"
+run_guard --root "$c2" "$c2/.sparkle/roadmap/feat.md"
+expect_out "a-task	in-progress	build"
+expect_no_out "a-task	closed"
+
+t "C3: once the close-out is on the ref the task is done, whatever its branch says"
+mkdir -p "$c/.sparkle/completed"
+close_out "$c" a-task
+run_guard --root "$c" "$CF"
+expect_out "a-task	done"
+expect_no_out "a-task	closed"
+
+# --- G: ready tasks that can run together ---
+
+t "G1: ready tasks that share no file are one together line; the one that shares is left out"
+w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]' 'c-task:[]:[x.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_exit 0
+expect_out "together	a-task,b-task"
+expect_no_out "together	a-task,b-task,c-task"
+
+t "G2: ready tasks that all share a file give no together line"
+w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[x.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_no_out "together"
+
+t "G3: a blocked task is not offered to run together with a ready one"
+w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[a-task]:[y.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_no_out "together"
+
+# --- U: unknown flags ---
+
+t "U4: an unknown -- flag is a usage error that names the flag"
+run_guard --root "$r" --offline "$F"
+expect_exit 2
+expect_out "unknown flag '--offline'"
