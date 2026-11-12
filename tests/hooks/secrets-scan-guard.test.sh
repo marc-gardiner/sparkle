@@ -564,19 +564,19 @@ t "BUG-100: a staged secret is caught when a read-only git command comes first (
 t "BUG-119: a branch's first push (no upstream yet) carrying a secret commit is blocked"
   R=$(mk_repo)
   mk_pushed "$R"
-  git -C "$R" checkout -qb feature/leaky
+  git -C "$R" checkout -qb feat/leaky
   stage_text "$R" leaked.env "AWS_ACCESS_KEY_ID=$FAKE_AWS_KEY"
   git -C "$R" commit -qm "add env"
-  run_hook "git push -u origin feature/leaky" "$R"
+  run_hook "git push -u origin feat/leaky" "$R"
   expect_exit 2
   expect_out "AWS Access Key ID"
 
 t "BUG-119 control: a branch's first push with clean commits is allowed"
   R=$(mk_repo)
   mk_pushed "$R"
-  git -C "$R" checkout -qb feature/clean
+  git -C "$R" checkout -qb feat/clean
   commit_files "$R" clean.txt
-  run_hook "git push -u origin feature/clean" "$R"
+  run_hook "git push -u origin feat/clean" "$R"
   expect_exit 0
 
 # --- bug hunt 2026-11-07 ----------------------------------------------------------

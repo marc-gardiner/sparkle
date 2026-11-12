@@ -35,19 +35,25 @@
 #                       C4 are deliberately not reused here: C2 was the removed test-presence
 #                       check, see the note below; C4 is reserved in ROADMAP.md for the
 #                       not-yet-built characterization check, so this is C5 to avoid a collision.)
-#   C6 workers-dispatched  on a spec task's build (a feature/* branch whose task file
+#   C6 workers-dispatched  on a spec task's build (a task branch whose task file
 #                       has an `## Implementation Roadmap` -- in the working tree, the commit or
 #                       its first parent, so the phase cannot rename it away, BUG-275), the
 #                       TDD, verifier, standards and
 #                       adversarial agents each have a dispatch recorded for this item since
 #                       the commit this one is built on, i.e. in this phase -- by
 #                       hooks/dispatch-record.sh, not by anything the model writes. On a task
-#                       that drops `spec` (a feature/* branch whose task file has no
+#                       that drops `spec` (a task branch whose task file has no
 #                       Implementation Roadmap, and whose entry in Scout's approved graph does
 #                       not keep `spec`, or has no graph entry to read) the same agents are
 #                       required for each quality step the task keeps; a step it dropped WITH A
 #                       REASON is not demanded (ROADMAP.md Phase 100). The branch name is no
-#                       proof of anything: every task is on feature/<slug>.
+#                       proof of anything: every task is on <type>/<slug>. A task branch is
+#                       one scripts/lib/task-branch.sh names (every type in Scout's closed set,
+#                       not the admin branches), so C6-C9 run on fix/<slug> as on feat/<slug>.
+#                       On a detached HEAD (INFO-3, fail closed): when task branches of exactly
+#                       one task hold the commit, C6-C9 run as on that task's branch; when none
+#                       or more than one do, the guard cannot tell which task it is and FAILS,
+#                       saying to check out the task's branch.
 #   C7 lenses-delivered  wherever C6 demands the standards agent and a standards dispatch is
 #                       recorded in this phase, the LAST one carried every lens
 #                       scripts/quality-lenses.sh lists as `load` for this commit's files, at
@@ -198,7 +204,7 @@ esac
 # steps itself and write a ledger saying they ran; the ledger validator accepted it
 # because it checks the ledger's shape, not that work happened.
 #
-# Scope, deliberately narrow: only a feature/* branch with a task file.
+# Scope, deliberately narrow: only a task branch (scripts/lib/task-branch.sh) with a task file.
 #   * spec task -- the task file has an `## Implementation Roadmap` heading, the kind
 #     /sparkle:build runs phase by phase. All four workers are required.
 #   * task that drops `spec` -- no Implementation Roadmap, and Scout's approved graph (read
@@ -506,10 +512,27 @@ c9_check_rules() {
   done
 }
 
+# Which task this commit is for. The task branches are scripts/lib/task-branch.sh's to name: a
+# second list of prefixes here is how a fix/<slug> build once would have skipped C6-C9.
+# shellcheck source=lib/task-branch.sh
+. "$(dirname "$0")/lib/task-branch.sh"
+tb_load || { echo "commit-guard: cannot tell a task branch from any other: $TB_WHY" >&2; exit 2; }
+c6_slug=""
 c6_branch=$(git -C "$WT" branch --show-current 2>/dev/null)
-case "$c6_branch" in
-  feature/*)
-    c6_slug="${c6_branch#*/}"
+if [ -n "$c6_branch" ]; then
+  c6_slug=$(tb_slug_of "$c6_branch")
+else
+  # A detached HEAD (INFO-3). `branch --show-current` prints nothing, which once skipped
+  # C6-C9 outright: detach, commit, run the guard. Fail closed instead.
+  c6_held=$(tb_containing "$WT" "$REF")
+  case "$(printf '%s' "$c6_held" | grep -c .)" in
+    1) c6_slug=$c6_held ;;
+    0) add_fail "C6 workers-dispatched: HEAD is detached and no task branch holds $REF, so the guard cannot tell which task it is for. Check out the task's branch (<type>/<slug>) and run it again" ;;
+    *) add_fail "C6 workers-dispatched: HEAD is detached and task branches of more than one task hold $REF ($(printf '%s' "$c6_held" | tr '\n' ' ' | sed 's/ $//')), so the guard cannot tell which task it is for. Check out the task's branch (<type>/<slug>) and run it again" ;;
+  esac
+fi
+case "$c6_slug" in
+  ?*)
     c6_root=$(git -C "$WT" rev-parse --show-toplevel 2>/dev/null)
     c6_task="$c6_root/.sparkle/tasks/$c6_slug.md"
     c6_common=$(git -C "$WT" rev-parse --git-common-dir 2>/dev/null)

@@ -325,7 +325,7 @@ Sparkle keeps no record of where a half-finished task stopped. What you track is
 | State | How git says so |
 |---|---|
 | **done** | The task's close-out, `.sparkle/completed/<slug>-closeout.md`, is on the metadata branch. The row also shows the model and tokens used |
-| **in progress** | A `feature/<slug>` branch exists. The row names the branch, who owns it, and the step it is at |
+| **in progress** | A `<type>/<slug>` branch exists. The row names the branch, who owns it, and the step it is at |
 | **ready** | Not started, and every task it waits on is done |
 | **blocked** | Not started, and a task it waits on is not done |
 
@@ -362,7 +362,7 @@ Works out where your work stands and what to run next. If unsure, type this.
 /sparkle:build <slug> --ci-repair
 ```
 
-Scout sizes the request. If it is one small task that needs no approval, it is saved without a question, you see its steps, and the build carries on at once. Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`feature/fix-typo-welcome-email-subject`) with its worktree, and a task file. Then, in one pass: a test proving the correct behaviour, the fix, a run of the affected tests, and the verifier, standards and adversarial checks (Scout may have dropped any of these, with a reason you approve). It commits, the commit check confirms each kept check's agent ran, and it suggests `/sparkle:verify`. If the work is bigger, or the graph needs your approval, Scout's tasks are saved and shown, and Sparkle names the next command (`/sparkle:spec <slug>` for a task that keeps spec). `--ci-repair` takes a task whose open pull request has a failing check and repairs it: the failing log goes through the same root-cause-first loop, with three attempts per pull request, counted in git (`context/ci-repair.md`).
+Scout sizes the request. If it is one small task that needs no approval, it is saved without a question, you see its steps, and the build carries on at once. Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`fix/fix-typo-welcome-email-subject`) with its worktree, and a task file. Then, in one pass: a test proving the correct behaviour, the fix, a run of the affected tests, and the verifier, standards and adversarial checks (Scout may have dropped any of these, with a reason you approve). It commits, the commit check confirms each kept check's agent ran, and it suggests `/sparkle:verify`. If the work is bigger, or the graph needs your approval, Scout's tasks are saved and shown, and Sparkle names the next command (`/sparkle:spec <slug>` for a task that keeps spec). `--ci-repair` takes a task whose open pull request has a failing check and repairs it: the failing log goes through the same root-cause-first loop, with three attempts per pull request, counted in git (`context/ci-repair.md`).
 
 If the project opted in to the Story Complete gate, the verifier runs it on this path. If Scout dropped the verifier, the build is told to run `spec-gate.sh` itself before committing. Acting on the result is an instruction, not enforced (sections 14 and 17).
 
@@ -666,7 +666,7 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 
 | Kind of work | Where it goes |
 |---|---|
-| Feature or task work | `feature/<slug>`, in its own worktree |
+| Feature or task work | `<type>/<slug>`, in its own worktree |
 | Admin operations (roadmap edits and similar) | The rolling `chore/sparkle-admin` branch and its one rolling PR |
 | Finished, completed state | The **metadata branch** (`metadata_branch`) |
 

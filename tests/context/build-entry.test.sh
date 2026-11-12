@@ -5,7 +5,7 @@
 # commands/build.md runs Scout for a new request and builds a one-task, silent-approval graph
 # that drops spec straight away; it routes a task that drops spec to
 # context/build-steps/spec-dropped.md; every build gets its worktree from
-# scripts/worktree-setup.sh, which cuts a new feature/<slug> branch from origin/<pr_target>;
+# scripts/worktree-setup.sh, which cuts a new <type>/<slug> branch from origin/<pr_target>;
 # --ci-repair goes to context/ci-repair.md and nothing else; the build phase gate lets a task
 # that drops spec through; and no commands/task.md is left behind.
 
@@ -71,9 +71,9 @@ t "a task that drops spec loads context/build-steps/spec-dropped.md, one pass"
 
 t "a task that drops spec gets its task file at intake, with no Implementation Roadmap"
   OUTPUT=$(section "$BUILD" '^## Step 0.6' '^## Step 1:' | flat)
-  expect_out '**Branch**: feature/<slug>'
+  expect_out '**Branch**: <type>/<slug>'
   expect_out '**No `## Implementation Roadmap`.**'
-  expect_out 'git -C <worktreePath> push -u origin feature/<slug>'
+  expect_out 'git -C <worktreePath> push -u origin <type>/<slug>'
 
 # ---------------------------------------------------------------------------
 # Every build gets a worktree
@@ -87,7 +87,7 @@ t "Step 0.5b calls worktree-setup.sh, with origin/<pr_target> as the base for a 
 t "a missing branch is created for a task that drops spec, and refused for one that keeps it"
   OUTPUT=$(section "$BUILD" '^### Step 0.5a' '^### Step 0.5b')
   expect_out '→ The task drops `spec` (Step 0.3): Step 0.5b creates the branch and its worktree.'
-  expect_out '→ The task keeps `spec`: STOP: "❌ No feature/<slug> branch. Run /sparkle:spec <slug> first."'
+  expect_out '→ The task keeps `spec`: STOP: "❌ No <type>/<slug> branch. Run /sparkle:spec <slug> first."'
 
 t "build names one branch prefix"
   OUTPUT=$(tr -d '\r' < "$BUILD")

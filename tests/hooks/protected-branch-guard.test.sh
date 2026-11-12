@@ -54,7 +54,7 @@ t "the block message points at branch-routing.md"
   expect_out "branch-routing.md"
 
 t "commit on a non-protected feature branch is allowed (exit 0)"
-  git -C "$REPO" checkout -qb feature/allowed
+  git -C "$REPO" checkout -qb feat/allowed
   write_file "$REPO" file.txt "changed again"
   git -C "$REPO" add -A
   run_hook "git -C \"$REPO\" commit -m test" "$REPO"
@@ -100,7 +100,7 @@ t "cwd is used when no -C is present in the command"
 # --- git merge is caught too, not just git commit ---------------------------
 
 t "git merge on a protected branch is blocked (a merge commit lands without ever running 'git commit')"
-  run_hook "git -C \"$REPO\" merge feature/allowed --no-ff" "$REPO"
+  run_hook "git -C \"$REPO\" merge feat/allowed --no-ff" "$REPO"
   expect_exit 2
   expect_out "blocked a merge"
 
@@ -109,7 +109,7 @@ t "git merge --abort is allowed — it discards, it does not land"
   expect_exit 0
 
 t "git merge on a non-protected branch is allowed"
-  git -C "$REPO" checkout -q feature/allowed
+  git -C "$REPO" checkout -q feat/allowed
   run_hook "git -C \"$REPO\" merge main --no-ff" "$REPO"
   expect_exit 0
   git -C "$REPO" checkout -q "$BRANCH"
@@ -187,7 +187,7 @@ t "git rebase while checked out on chore/sparkle-admin is blocked (exit 2)"
 
 t "git rebase on a non-rolling branch is allowed"
   run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO" # still on chore/sparkle-admin from above
-  git -C "$ADMIN_REPO" checkout -qb feature/allowed-rebase
+  git -C "$ADMIN_REPO" checkout -qb feat/allowed-rebase
   run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO"
   expect_exit 0
 
@@ -224,8 +224,8 @@ t "git push --force while checked out on chore/sparkle-admin, no explicit branch
   expect_exit 2
 
 t "git push --force on a non-rolling branch is allowed"
-  git -C "$ADMIN_REPO" checkout -q feature/allowed-rebase
-  run_hook "git -C \"$ADMIN_REPO\" push --force origin feature/allowed-rebase" "$ADMIN_REPO"
+  git -C "$ADMIN_REPO" checkout -q feat/allowed-rebase
+  run_hook "git -C \"$ADMIN_REPO\" push --force origin feat/allowed-rebase" "$ADMIN_REPO"
   expect_exit 0
 
 t "git push without --force to chore/sparkle-admin is allowed — pushing, not rewriting"
@@ -266,8 +266,8 @@ t "BUG-57 control: a non-force 'git push' alone on a protected branch is still a
   expect_exit 0
 
 t "BUG-57 control: 'git commit && git push' on a feature branch is allowed"
-  git -C "$P57" checkout -qb feature/compound
-  run_hook "git commit -m wip && git push -u origin feature/compound" "$P57"
+  git -C "$P57" checkout -qb feat/compound
+  run_hook "git commit -m wip && git push -u origin feat/compound" "$P57"
   expect_exit 0
 
 t "BUG-58: a '+refspec' push onto chore/sparkle-admin is a force-push and is blocked"
@@ -285,17 +285,17 @@ t "BUG-58 control: a plain (non-forcing) refspec onto chore/sparkle-admin is all
   expect_exit 0
 
 t "BUG-58 control: a '+refspec' onto a non-rolling branch is allowed"
-  run_hook "git push origin +HEAD:feature/mine" "$R58"
+  run_hook "git push origin +HEAD:feat/mine" "$R58"
   expect_exit 0
 
 t "BUG-59: 'git merge --abort; git merge feature' on a protected branch is blocked — the second merge lands"
   P59=$(protected_repo)
-  run_hook "git merge --abort; git merge feature/x" "$P59"
+  run_hook "git merge --abort; git merge feat/x" "$P59"
   expect_exit 2
   expect_out "blocked a merge"
 
 t "BUG-59: a merge whose MESSAGE mentions --abort is still a merge"
-  run_hook "git merge -m 'no --abort needed' feature/x" "$P59"
+  run_hook "git merge -m 'no --abort needed' feat/x" "$P59"
   expect_exit 2
 
 t "BUG-59 control: 'git merge --abort' on its own is still exempt"
@@ -317,14 +317,14 @@ t "BUG-60: a single-quoted entry is protected too"
   expect_exit 2
 
 t "BUG-60 control: a branch not in the quoted list is allowed"
-  git -C "$P60" checkout -qb feature/free
+  git -C "$P60" checkout -qb feat/free
   run_hook "git commit -m x" "$P60"
   expect_exit 0
 
 t "BUG-66: 'cd <protected checkout> && git commit' is judged in the checkout it cds into"
   P66=$(protected_repo)
   F66=$(mk_repo)
-  git -C "$F66" checkout -qb feature/elsewhere
+  git -C "$F66" checkout -qb feat/elsewhere
   run_hook "cd \"$P66\" && git commit -m x" "$F66"
   expect_exit 2
   expect_out "blocked a commit"
@@ -395,13 +395,13 @@ t "BUG-01: the blocked verb is reported as the verb actually run"
 
 t "BUG-10: force-pushing 'chore/sparkle-admin-backup' is not blocked as 'chore/sparkle-admin'"
   repo=$(protected_repo "rolling")
-  git -C "$repo" checkout -q -b feature/x
+  git -C "$repo" checkout -q -b feat/x
   run_hook "git -C $repo push --force origin chore/sparkle-admin-backup" "$repo"
   expect_exit 0
 
 t "BUG-10 control: force-pushing the real 'chore/sparkle-admin' IS blocked"
   repo=$(protected_repo "rolling2")
-  git -C "$repo" checkout -q -b feature/x
+  git -C "$repo" checkout -q -b feat/x
   run_hook "git -C $repo push --force origin chore/sparkle-admin" "$repo"
   expect_exit 2
 
@@ -440,14 +440,14 @@ t "BUG-31 control: the same commit with no global flag IS blocked"
 
 t "BUG-32: a combined '-uf' force-push to a rolling branch is blocked"
   repo=$(protected_repo "combinedflag")
-  git -C "$repo" checkout -q -b feature/x
+  git -C "$repo" checkout -q -b feat/x
   run_hook "git -C $repo push -uf origin chore/sparkle-admin" "$repo"
   expect_exit 2
   expect_out "force-push"
 
 t "BUG-32 control: '--force' (unambiguous long flag) to the same branch IS blocked"
   repo=$(protected_repo "longflag")
-  git -C "$repo" checkout -q -b feature/x
+  git -C "$repo" checkout -q -b feat/x
   run_hook "git -C $repo push --force origin chore/sparkle-admin" "$repo"
   expect_exit 2
   expect_out "force-push"
@@ -508,10 +508,10 @@ t "BUG-100: 'git log --grep merge' on a protected branch is not blocked (it is a
 # A PreToolUse hook runs BEFORE the command, so `git symbolic-ref HEAD` gives
 # the branch the command STARTS on. hook_each_git_segment tracks a `cd` from
 # segment to segment (the BUG-66 fix) but not a `git checkout`/`git switch`.
-# `git checkout main && git merge feature/x` from a feature branch is judged on
+# `git checkout main && git merge feat/x` from a feature branch is judged on
 # the feature branch and allowed: a local merge into a protected branch, the
 # exact thing invariant 1 names. The mirror image is a false block:
-# `git checkout -b feature/x && git commit -m x` from main is judged on main and
+# `git checkout -b feat/x && git commit -m x` from main is judged on main and
 # refused, though the commit lands on the new branch -- the branch-off shape
 # the guard's own message tells the agent to use.
 # ---------------------------------------------------------------------------
@@ -519,15 +519,15 @@ t "BUG-100: 'git log --grep merge' on a protected branch is not blocked (it is a
 t "BUG-101: switching to a protected branch and committing in one command is blocked"
   R=$(protected_repo)
   B=$(git -C "$R" symbolic-ref --short HEAD)
-  git -C "$R" checkout -qb feature/x
+  git -C "$R" checkout -qb feat/x
   run_hook "git checkout $B && git commit -m x" "$R"
   expect_exit 2
 
 t "BUG-101: switching to a protected branch and merging into it in one command is blocked"
   R=$(protected_repo)
   B=$(git -C "$R" symbolic-ref --short HEAD)
-  git -C "$R" checkout -qb feature/x
-  run_hook "git switch $B && git merge feature/x" "$R"
+  git -C "$R" checkout -qb feat/x
+  run_hook "git switch $B && git merge feat/x" "$R"
   expect_exit 2
 
 t "BUG-101: switching to the rolling branch and rebasing it in one command is blocked"
@@ -539,12 +539,12 @@ t "BUG-101: switching to the rolling branch and rebasing it in one command is bl
 
 t "BUG-101: branching off a protected branch and committing on the new branch is allowed"
   R=$(protected_repo)
-  run_hook "git checkout -b feature/x && git commit -m x" "$R"
+  run_hook "git checkout -b feat/x && git commit -m x" "$R"
   expect_exit 0
 
 t "BUG-101 control: a commit on a feature branch is allowed"
   R=$(protected_repo)
-  git -C "$R" checkout -qb feature/x
+  git -C "$R" checkout -qb feat/x
   run_hook "git commit -m x" "$R"
   expect_exit 0
 
@@ -639,10 +639,10 @@ t "BUG-105 control: 'git rebase main' while ON chore/sparkle-admin is blocked"
   run_hook "git rebase main" "$R"
   expect_exit 2
 
-t "BUG-105 control: 'git rebase main feature/x' from another branch is allowed"
+t "BUG-105 control: 'git rebase main feat/x' from another branch is allowed"
   R=$(mk_repo)
-  git -C "$R" branch feature/x
-  run_hook "git rebase main feature/x" "$R"
+  git -C "$R" branch feat/x
+  run_hook "git rebase main feat/x" "$R"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
@@ -667,7 +667,7 @@ t "BUG-108: 'git cherry-pick <commit>' on a protected branch is blocked"
 
 t "BUG-108 control: 'git cherry-pick <commit>' on a feature branch is allowed"
   R=$(protected_repo)
-  git -C "$R" checkout -qb feature/x
+  git -C "$R" checkout -qb feat/x
   run_hook "git cherry-pick abc1234" "$R"
   expect_exit 0
 
@@ -696,7 +696,7 @@ t "BUG-113 control: a block-style list does not protect a branch it does not nam
   B=$(git -C "$R" symbolic-ref --short HEAD)
   mkdir -p "$R/.sparkle"
   printf 'protected_branches:\n  - %s\n' "$B" > "$R/.sparkle/sparkle-config.md"
-  git -C "$R" checkout -qb feature/x
+  git -C "$R" checkout -qb feat/x
   run_hook "git commit -m x" "$R"
   expect_exit 0
 
@@ -745,7 +745,7 @@ t "BUG-116 control: reading a PR through 'gh api' is allowed"
 
 t "BUG-117: a commit whose message mentions the PR-merge command is not refused"
   R=$(mk_repo)
-  git -C "$R" checkout -qb feature/x
+  git -C "$R" checkout -qb feat/x
   run_hook "git commit -m \"docs: explain why $GPM is blocked\"" "$R"
   expect_exit 0
 
@@ -765,7 +765,7 @@ t "BUG-100: every verb word inside a commit message still leaves it a commit"
 t "BUG-101: 'git checkout <branch> -- <path>' does not move HEAD, so the commit is judged where it started"
   R=$(protected_repo)
   B=$(git -C "$R" symbolic-ref --short HEAD)
-  git -C "$R" checkout -qb feature/x
+  git -C "$R" checkout -qb feat/x
   run_hook "git checkout $B -- file.txt && git commit -m x" "$R"
   expect_exit 0
 
@@ -778,7 +778,7 @@ t "BUG-103: a cd inside a subshell ends with it"
 t "BUG-105 control: rebasing onto chore/sparkle-admin (as <upstream>) is allowed"
   R=$(mk_repo)
   git -C "$R" branch chore/sparkle-admin
-  git -C "$R" checkout -qb feature/x
+  git -C "$R" checkout -qb feat/x
   run_hook "git rebase chore/sparkle-admin" "$R"
   expect_exit 0
 
@@ -834,7 +834,7 @@ t "BUG-113: a protected_branches key that is neither list form fails closed"
   R=$(mk_repo)
   mkdir -p "$R/.sparkle"
   printf 'protected_branches:\npr_target: main\n' > "$R/.sparkle/sparkle-config.md"
-  git -C "$R" checkout -qb feature/x
+  git -C "$R" checkout -qb feat/x
   run_hook "git commit -m x" "$R"
   expect_exit 2
   expect_out "cannot be read"
@@ -867,7 +867,7 @@ t "BUG-116 control: 'gh api' GET on the merge endpoint (is it merged?) is allowe
 # ---------------------------------------------------------------------------
 
 # mk_protected_pair -- a repo whose main is protected (MAINR) and a worktree of it on
-# feature/x (FEATW).
+# feat/x (FEATW).
 mk_protected_pair() {
   MAINR=$(mk_repo pb)
   git -C "$MAINR" branch -qM main
@@ -875,7 +875,7 @@ mk_protected_pair() {
   printf 'metadata_branch: main\nprotected_branches: [main]\n' > "$MAINR/.sparkle/sparkle-config.md"
   git -C "$MAINR" add -A && git -C "$MAINR" commit -qm cfg
   FEATW="$TEST_TMP/featw-$RANDOM$RANDOM"
-  git -C "$MAINR" worktree add -q -b feature/x "$FEATW" 2>/dev/null
+  git -C "$MAINR" worktree add -q -b feat/x "$FEATW" 2>/dev/null
 }
 
 t "BUG-273 control: 'git -C <main checkout> commit' from a feature worktree is blocked"
@@ -932,23 +932,23 @@ t "BUG-273 control: a --git-dir that does not exist is judged where the command 
 # ---------------------------------------------------------------------------
 # BUG-277  hooks/protected-branch-guard.sh pull_names_other(), judge()
 #
-# On a protected branch the hook blocked `git merge --ff-only feature/x`: a
+# On a protected branch the hook blocked `git merge --ff-only feat/x`: a
 # fast-forward is still a merge that lands another branch's commits. But for
 # `git pull` it asked only "can this create a merge COMMIT?" (BUG-108), so
 # `--ff-only`, `--rebase`, or a source that happened to fast-forward all passed,
-# whatever the source. `git pull --ff-only origin feature/x` on main -- fetch, then
-# exactly the merge --ff-only the hook blocks -- landed feature/x on main. The
+# whatever the source. `git pull --ff-only origin feat/x` on main -- fetch, then
+# exactly the merge --ff-only the hook blocks -- landed feat/x on main. The
 # allowance exists for "get latest", the branch's own upstream; a pull naming any
 # other branch is now judged like the merge it runs.
 # ---------------------------------------------------------------------------
 
-# mk_pull_main -- an upstream whose feature/x is one commit ahead of main, and a clone on
+# mk_pull_main -- an upstream whose feat/x is one commit ahead of main, and a clone on
 # main with main protected. Sets PLC.
 mk_pull_main() {
   local up
   up=$(mk_repo pullup)
   git -C "$up" branch -qM main
-  git -C "$up" checkout -qb feature/x
+  git -C "$up" checkout -qb feat/x
   printf 'feature\n' > "$up/f.txt"; git -C "$up" add -A; git -C "$up" commit -qm feature
   git -C "$up" checkout -q main
   PLC=$(mktemp -d "$TEST_TMP/plc.XXXXXX")
@@ -959,9 +959,9 @@ mk_pull_main() {
   git -C "$PLC" fetch -q origin
 }
 
-t "BUG-277 control: 'git merge --ff-only origin/feature/x' on protected main is blocked"
+t "BUG-277 control: 'git merge --ff-only origin/feat/x' on protected main is blocked"
   mk_pull_main
-  run_hook "git merge --ff-only origin/feature/x" "$PLC"
+  run_hook "git merge --ff-only origin/feat/x" "$PLC"
   expect_exit 2
 
 t "BUG-277 control: 'git pull --ff-only' of main's own upstream is allowed (get latest)"
@@ -969,20 +969,20 @@ t "BUG-277 control: 'git pull --ff-only' of main's own upstream is allowed (get 
   run_hook "git pull --ff-only" "$PLC"
   expect_exit 0
 
-t "BUG-277: 'git pull --ff-only origin feature/x' on protected main is blocked"
+t "BUG-277: 'git pull --ff-only origin feat/x' on protected main is blocked"
   mk_pull_main
-  run_hook "git pull --ff-only origin feature/x" "$PLC"
+  run_hook "git pull --ff-only origin feat/x" "$PLC"
   expect_exit 2
   expect_out "blocked a pull of another branch on 'main'"
 
-t "BUG-277: 'git pull origin feature/x' that would fast-forward protected main is blocked"
+t "BUG-277: 'git pull origin feat/x' that would fast-forward protected main is blocked"
   mk_pull_main
-  run_hook "git pull origin feature/x" "$PLC"
+  run_hook "git pull origin feat/x" "$PLC"
   expect_exit 2
 
-t "BUG-277: 'git pull --rebase origin feature/x' on protected main is blocked"
+t "BUG-277: 'git pull --rebase origin feat/x' on protected main is blocked"
   mk_pull_main
-  run_hook "git pull --rebase origin feature/x" "$PLC"
+  run_hook "git pull --rebase origin feat/x" "$PLC"
   expect_exit 2
 
 t "BUG-277 control: Sparkle's own pulls of the current branch by name are allowed"
@@ -999,8 +999,8 @@ t "BUG-277 control: Sparkle's own pulls of the current branch by name are allowe
 
 t "BUG-277 control: pulling another branch into an unprotected branch is allowed"
   mk_pull_main
-  git -C "$PLC" checkout -qb feature/y
+  git -C "$PLC" checkout -qb feat/y
   run_hook "git pull --rebase origin main" "$PLC"
   expect_exit 0
-  run_hook "git pull origin feature/x" "$PLC"
+  run_hook "git pull origin feat/x" "$PLC"
   expect_exit 0

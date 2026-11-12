@@ -239,7 +239,7 @@ t "usage: no argument, two, or a flag exits 2"
 # The evidence lines: quality-evidence.sh --verify fills latency's pending lines
 # ---------------------------------------------------------------------------
 
-# mk_task [<threshold>] -- a repo on feature/vt (origin/HEAD and the metadata branch are its base)
+# mk_task [<threshold>] -- a repo on feat/vt (origin/HEAD and the metadata branch are its base)
 # whose branch changes a UI file (page.tsx) and whose task file has three phases: two with latency
 # pending, and one with an Apdex reading. Q is a quality.md that turns latency on. Sets R, TK, Q.
 mk_task() {
@@ -250,7 +250,7 @@ mk_task() {
   printf 'metadata_branch: %s\n' "$base" > "$R/.sparkle/sparkle-config.md"
   gc "$R" add -A; gc "$R" commit -qm config
   set_origin_head "$R" "$base"
-  git -C "$R" checkout -qb feature/vt
+  git -C "$R" checkout -qb feat/vt
   printf 'export const A = 1\n' > "$R/page.tsx"
   TK="$R/.sparkle/tasks/vt.md"
   { printf -- '---\nslug: vt\nfeature: feat-x\n---\n# Task: vt\n\n## Trust Ledger\n\n'
@@ -367,7 +367,7 @@ t "evidence: verify dropped in Scout's approved graph reads skipped, with its re
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: vt\n    dropped: [verify: a config-only change]\n---\n\n# Feature\n' > "$R/.sparkle/roadmap/feat-x.md"
   gc "$R" add -A; gc "$R" commit -qm graph
-  git -C "$R" checkout -q feature/vt
+  git -C "$R" checkout -q feat/vt
   run_fill
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | skipped — verify dropped: a config-only change"
 
@@ -425,7 +425,7 @@ t "evidence, end to end: a UI task writes pending at Step 10, and the walk fills
   mkdir -p "$L/.sparkle/tasks"; : > "$L/.base"
   gc "$L" add -A && gc "$L" commit -qm base
   base=$(git -C "$L" symbolic-ref --short HEAD); set_origin_head "$L" "$base"
-  git -C "$L" checkout -qb feature/ui
+  git -C "$L" checkout -qb feat/ui
   Q=$(mktemp "$TEST_TMP/q.XXXXXX")
   printf '# Quality\n\n```yaml\ndimensions:\n  - id: latency\n    mode: enforce\n    cadence: per-phase\n```\n' > "$Q"
   TK="$L/.sparkle/tasks/ui.md"

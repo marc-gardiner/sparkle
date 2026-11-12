@@ -15,7 +15,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation**. Checks on Sparkle state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
-`<branch>` below means the task's routed branch from discovery: `feature/<slug>`, the one branch every task uses. `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
+`<branch>` below means the task's routed branch from discovery: `<type>/<slug>`, the one branch every task uses. `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
 ---
 
@@ -100,7 +100,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 1. **Task has a populated plan, or drops `spec`**
    - Read the task file from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
    - Check that the `## Implementation Roadmap` section contains at least one phase entry (e.g., `- [ ] Phase 1:` or `- [x] Phase 1:`)
-   - If it has none, read the task's entry in Scout's approved graph (`scripts/lib/approved-graph.sh`, through `scripts/step-dropped.sh`; a commit id, not the branch name, because Git Bash rewrites `feature/x:path`):
+   - If it has none, read the task's entry in Scout's approved graph (`scripts/lib/approved-graph.sh`, through `scripts/step-dropped.sh`; a commit id, not the branch name, because Git Bash rewrites `fix/x:path`):
      ```bash
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh "$(git rev-parse --show-toplevel)" <slug> spec "$(git rev-parse <branch>)"
      ```

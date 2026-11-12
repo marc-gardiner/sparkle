@@ -13,7 +13,7 @@ Gather all related docs (read from the feature branch tip via `git show`):
 - Plan from `tasks/<slug>.md`
 - Design docs: `.sparkle/design/<slug>-*.md`
 - Capture: `.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run)
-- Implementation timeline from `git log <pr_target>..feature/<slug>`
+- Implementation timeline from `git log <pr_target>..<type>/<slug>`
   (the feature base ref; collapsed, == `<metadata_branch>`; git history is the
   v2 timeline — there is no narrative progress log)
 
@@ -27,9 +27,13 @@ carry it):
 
 ```bash
 GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")
-git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "$GRAPH"
+git show "$(git rev-parse <metadata_branch>)":.sparkle/roadmap/<feat-slug>.md > "$GRAPH"
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/closeout-usage.sh <slug> "$GRAPH"
 ```
+
+The branch is turned into a commit id first, here and below: Git Bash rewrites an argument shaped
+like `fix/x:.sparkle/y` (a slash before the colon) as a Windows path list before git sees it, and
+`git show` then finds no such revision. A commit id has no slash.
 
 Paste its six lines into `## Metadata` exactly as printed. Do not round, edit or fill them in by
 hand: the tokens are read from the session transcripts and Scout's numbers from the graph, and a
@@ -69,7 +73,7 @@ close-out exists, beside it:
 ```bash
 TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-task.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
 TASK="$TASKDIR/<slug>.md"
-git show <task-branch>:.sparkle/tasks/<slug>.md > "$TASK"
+git show "$(git rev-parse <task-branch>)":.sparkle/tasks/<slug>.md > "$TASK"
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/sparkle-findings.sh --root <task worktree or checkout>      --ref <metadata_branch> --closeout <coreStateCheckout>/.sparkle/completed/<slug>-closeout.md      <slug> "$TASK"      > <coreStateCheckout>/.sparkle/completed/<slug>-sparkle-findings.md
 ```
 

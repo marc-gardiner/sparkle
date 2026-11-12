@@ -19,7 +19,7 @@ a root cause first.
 ## The steps
 
 1. **Preflight.** Run `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`. The branch is the task's
-   `feature/<slug>`, already pushed, with an open pull request. Slug
+   `<type>/<slug>`, already pushed, with an open pull request. Slug
    resolution is the argument; the branch sync and the phase gate do not apply (a repair is not a
    phase, and a finished task has none left to gate).
 

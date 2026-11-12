@@ -240,7 +240,7 @@ class RunConfig:
     # The fixture ships Scout's approved graph (`.sparkle/roadmap/hello-world-greeting.md`):
     # one task that keeps every step, `spec` included, and whose description asks for two
     # phases. So the run starts at `/sparkle:spec <slug>`, which writes the task's
-    # specification and its two-phase plan on `feature/<slug>`; `/sparkle:build <slug>` builds
+    # specification and its two-phase plan on `feat/<slug>`; `/sparkle:build <slug>` builds
     # one phase per run in a worktree and stops at its phase gate, so it runs twice, and the
     # declared resolution approves each phase. (A request typed to
     # `/sparkle:build "<request>"` is Scout's own path, and a task Scout sizes to drop `spec`

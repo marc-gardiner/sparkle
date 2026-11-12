@@ -12,17 +12,23 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
 
 ```
 1. git fetch origin --prune
-2. git branch --list "feature/*" "chore/*"                     # local candidates
-3. git ls-remote origin "feature/*" "chore/*"                  # remote candidates
+2. TB="${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh"      # the one reader of the task-branch types
+   bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git branch --list   # local candidates
+3. bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git ls-remote origin  # remote candidates
+   (a candidate is a task branch, <type>/<slug>, or one of the two admin branches,
+   chore/sparkle-admin and chore/sparkle-init: chore is a type, so the chore/* pattern
+   lists both)
 4. git worktree list --porcelain                             # local worktree map
 5. Reconcile stale branches (a candidate is STALE, not in-flight, if either holds):
      - its upstream is gone:  git branch -vv shows "[origin/<branch>: gone]"
        (the remote was deleted, e.g. PR merged with --delete-branch)
      - it is fully merged into its base ref (per branch-routing.md § Base Ref
-       by Bucket): feature/* → git branch --merged origin/<pr_target>;
-       chore/* → git branch --merged origin/<metadata_branch>. (A feature merges
-       into pr_target, not metadata_branch, so checking metadata_branch would miss
-       merged-but-undeleted feature branches. When collapsed the two refs are equal.)
+       by Bucket): a task branch → git branch --merged origin/<pr_target>;
+       chore/sparkle-admin and chore/sparkle-init, by exact name →
+       git branch --merged origin/<metadata_branch>. (A task merges into pr_target,
+       not metadata_branch, so checking metadata_branch would miss merged-but-undeleted
+       task branches. A chore/<slug> task branch is a task's like any other. When
+       collapsed the two refs are equal.)
    Exclude STALE branches from the in-flight set; record them under `stale[]`
    for a later cleanup to prune. (`git fetch --prune` clears remote-tracking
    refs but never deletes local branches, so a merged+deleted branch lingers.)
@@ -45,7 +51,7 @@ Notes:
 
 | Question | Source |
 |---|---|
-| Which tasks/features are in-flight? | `feature/*`, `chore/*` branches (local + remote) |
+| Which tasks/features are in-flight? | task branches, `<type>/<slug>` (`scripts/lib/task-branch.sh`), and the two admin branches (local + remote) |
 | Where is feature `<slug>` checked out? | `git worktree list` |
 | What step is task `<slug>` at, and who owns it? | `scripts/scout-ready.sh` on its feature file — the plan view reads the branch tip for you |
 | What tasks are complete? | Core State on `metadata_branch`: `roadmap/<feat>` feature `status: completed` + the `completed/<slug>-closeout.md` entry. (The live `tasks/<slug>.md` is Work-Specific and rides to `pr_target` with the code, so it is NOT a completion truth-source when `pr_target != metadata_branch`; the COMPLETE marker on it is advisory. When collapsed, the task file lands on `metadata_branch` too and either source agrees.) |
@@ -129,8 +135,8 @@ Auto-rebase is local to the feature branch — it never writes to a protected br
 Discovery is how the following v2 invariants hold at every command boundary (spec §1):
 
 5. **No commits to protected branches.** Everything goes via PR to `pr_target` (routing: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
-6. **No reading Sparkle files from local working trees.** All reads use `git show <branch>:...` — baseline/completed state from `metadata_branch`, in-flight state from the `feature/*` branch tip. (Exception: a file the command is itself about to write, inside the active feature-branch checkout it was routed to.)
-7. **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. Commit or stash before proceeding.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: feature/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously write to their own task's files, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
+6. **No reading Sparkle files from local working trees.** All reads use `git show <branch>:...` — baseline/completed state from `metadata_branch`, in-flight state from the task branch tip (`<type>/<slug>`). (Exception: a file the command is itself about to write, inside the active task-branch checkout it was routed to.)
+7. **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. Commit or stash before proceeding.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: <type>/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously write to their own task's files, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
 8. **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
 
 ---
@@ -142,7 +148,7 @@ Owner of an in-flight branch = author of its most recent commit **unique to the 
 ```bash
 git log -1 --format='%ae|%an' <base_ref>..<branch>   # author email | author name
 # <base_ref> = the branch's base ref (branch-routing.md § Base Ref by Bucket):
-#   origin/<pr_target> for feature/*; origin/<metadata_branch> for chore/*.
+#   origin/<pr_target> for a task branch; origin/<metadata_branch> for the two admin branches.
 # Using metadata_branch for a feature based on pr_target would count all of
 # pr_target's lead over metadata_branch as branch-unique, misattributing those
 # authors. When collapsed the two refs are equal.
@@ -166,8 +172,8 @@ Using `git log -1 <branch>` (tip committer) misattributes: a branch freshly cut 
   "features": [
     {
       "slug": "fix-auth-null-pointer",
-      "branch": "feature/fix-auth-null-pointer",
-      "worktree": "~/sparkle-wt/myrepo/feature-fix-auth-null-pointer/",
+      "branch": "fix/fix-auth-null-pointer",
+      "worktree": "~/sparkle-wt/myrepo/fix-fix-auth-null-pointer/",
       "step": "build phase 1/3",
       "last_commit": "2026-06-11T13:22:41Z",
       "owner": "sarah"

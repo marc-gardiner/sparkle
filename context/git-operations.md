@@ -136,11 +136,11 @@ It takes the first of these that has a value:
 A leading `~` and `<repo-slug>` (the repository's directory name, lower-cased and kebab-cased) are filled in for you. The per-branch directory name is the branch with slashes flattened to hyphens:
 
 ```
-~/sparkle-wt/myrepo/feature-fix-auth/        ← feature/fix-auth
-~/sparkle-wt/myrepo/feature-update-readme/   ← feature/update-readme
+~/sparkle-wt/myrepo/fix-fix-auth/         ← fix/fix-auth
+~/sparkle-wt/myrepo/docs-update-readme/   ← docs/update-readme
 ```
 
-Worktrees are reserved for `feature/*` branches — chore branches use stash-around-checkout instead (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
+Worktrees are reserved for task branches, `<type>/<slug>` (`scripts/worktree-setup.sh` refuses any other) — the two admin branches use stash-around-checkout instead (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
 
 ### Create Worktree
 
@@ -148,12 +148,13 @@ Use `scripts/worktree-setup.sh` rather than constructing `mkdir -p`/`git worktre
 
 ```bash
 SLUG="[slug]"
-BRANCH="feature/${SLUG}"
+TYPE="[the task's type in Scout's graph: feat, fix, refactor, ...]"
+BRANCH="${TYPE}/${SLUG}"
 WORKTREE_ROOT="$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "$(pwd)" "${METADATA_BRANCH}")"
 
 git fetch origin
-# branch-routing.md § Base Ref by Bucket: feature/task → origin/<pr_target>
-# (collapsed, == origin/<metadata_branch>); chore/* → origin/<metadata_branch>.
+# branch-routing.md § Base Ref by Bucket: task branch → origin/<pr_target>
+# (collapsed, == origin/<metadata_branch>); the admin branches → origin/<metadata_branch>.
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "$(pwd)" "${WORKTREE_ROOT}" "${BRANCH}" "origin/${PR_TARGET}"
 ```
 
@@ -170,7 +171,7 @@ git worktree list
 **Output Format:**
 ```
 /path/to/main        [main]
-/path/to/worktree    [feature/fix-auth-null-pointer]
+/path/to/worktree    [fix/fix-auth-null-pointer]
 ```
 
 ---
@@ -178,7 +179,7 @@ git worktree list
 ### Remove Worktree
 
 ```bash
-WORKTREE_PATH="${WORKTREE_ROOT}/feature-${SLUG}"
+WORKTREE_PATH="${WORKTREE_ROOT}/${TYPE}-${SLUG}"
 
 # Safe remove (requires clean worktree)
 git worktree remove "${WORKTREE_PATH}"
@@ -204,7 +205,7 @@ Removes worktree administrative files for worktrees that have been deleted manua
 ### Create Branch
 
 ```bash
-BRANCH="feature/[task-id]"
+BRANCH="<type>/[task-id]"
 git branch "${BRANCH}"
 ```
 
@@ -213,7 +214,7 @@ git branch "${BRANCH}"
 ### Delete Branch
 
 ```bash
-BRANCH="feature/[task-id]"
+BRANCH="<type>/[task-id]"
 
 # Safe delete (only if fully merged)
 git branch -d "${BRANCH}"
@@ -227,7 +228,7 @@ git branch -D "${BRANCH}"
 ### Check if Branch Exists
 
 ```bash
-BRANCH="feature/[task-id]"
+BRANCH="<type>/[task-id]"
 git show-ref --verify --quiet "refs/heads/${BRANCH}"
 ```
 
@@ -296,7 +297,7 @@ git rev-parse --short HEAD
 ### Merge Branch with No Fast-Forward
 
 ```bash
-SOURCE_BRANCH="feature/[task-id]"
+SOURCE_BRANCH="<type>/[task-id]"
 git merge "${SOURCE_BRANCH}" --no-ff --no-edit
 ```
 
@@ -457,7 +458,7 @@ git symbolic-ref --short HEAD
 ### Count Commits Between Branches
 
 ```bash
-SOURCE="feature/task-id"
+SOURCE="feat/task-id"
 TARGET="main"
 
 # Count commits in source not in target
@@ -469,7 +470,7 @@ git rev-list ${TARGET}..${SOURCE} --count
 ### List Commits Between Branches
 
 ```bash
-SOURCE="feature/task-id"
+SOURCE="feat/task-id"
 TARGET="main"
 
 # One-line format
@@ -538,7 +539,7 @@ git checkout main
 CURRENT_BRANCH=$(git symbolic-ref --short HEAD)
 
 # Try operation
-git merge feature/branch || {
+git merge feat/branch || {
   # Rollback on failure
   git merge --abort
   git checkout "${CURRENT_BRANCH}"
@@ -571,17 +572,17 @@ git worktree add -b branch path
 
 **Symptom:**
 ```
-fatal: A branch named 'feature/x' already exists
+fatal: A branch named 'feat/x' already exists
 ```
 
 **Solution:**
 ```bash
 # Use existing branch
-git worktree add path feature/x
+git worktree add path feat/x
 
 # Or delete old branch first
-git branch -D feature/x
-git worktree add -b feature/x path
+git branch -D feat/x
+git worktree add -b feat/x path
 ```
 
 ### Issue: Detached HEAD in Worktree
@@ -592,7 +593,7 @@ Worktree not on any branch.
 **Solution:**
 ```bash
 cd worktree-path
-git checkout -b feature/branch-name
+git checkout -b feat/branch-name
 ```
 
 ### Issue: Cannot Delete Worktree (in use)

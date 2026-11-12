@@ -390,12 +390,12 @@ t "evidence: advise reads the score the same way"
 FIX="$REPO_ROOT/tests/fixtures/web-vitals"
 
 # mk_v -- L (from mk_l) becomes a task branch: origin/HEAD is the branch it came from, and the
-# task file is committed on feature/lat, so the task's files are what the branch changed.
+# task file is committed on feat/lat, so the task's files are what the branch changed.
 mk_v() {
   local base
   base=$(git -C "$L" symbolic-ref --short HEAD)
   set_origin_head "$L" "$base"
-  git -C "$L" checkout -qb feature/lat
+  git -C "$L" checkout -qb feat/lat
   gc "$L" add -A; gc "$L" commit -qm "task(lat)"
 }
 run_vrun() { run_cmd bash "$LA" --verify --quality "$Q" --task "$TK" "$L"; }

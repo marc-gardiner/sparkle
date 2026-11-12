@@ -16,6 +16,7 @@ function unquote(v) {
   if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
   return v
 }
+{ sub(/\r$/, "") }                               # a CRLF graph reads as an LF one
 NR == 1 { if ($0 != "---") { print "NOFM"; exit } ; next }
 $0 == "---" { exit }
 /^tasks:[[:space:]]*$/ { sect = "tasks"; next }

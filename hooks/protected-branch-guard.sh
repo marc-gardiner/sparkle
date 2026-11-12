@@ -298,7 +298,7 @@ check_protected() {  # <commit|merge> <dir>
       {
         echo "protected-branch-guard: blocked a $verb on '$current', which is in protected_branches ($list)."
         echo "All writes to a protected branch go through a PR -- see \${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md."
-        echo "Branch to feature/<slug> or chore/sparkle-admin instead."
+        echo "Branch to <type>/<slug> (feat/<slug>, fix/<slug>, ...) or chore/sparkle-admin instead."
       } >&2
       exit 2
     fi
@@ -366,9 +366,9 @@ pull_can_merge() {
 # the branch its upstream merges (branch.<name>.merge, on branch.<name>.remote)
 # nor the same name on the remote it pulls from. `git pull`, `git pull origin`
 # and `git pull origin main` while on main pull their own branch. On a protected
-# branch, `git pull --ff-only origin feature/x` is the fast-forward merge that
-# `git merge --ff-only feature/x` is, and `--rebase` replays the protected
-# branch onto feature/x (bug hunt 2026-11-07, BUG-277).
+# branch, `git pull --ff-only origin feat/x` is the fast-forward merge that
+# `git merge --ff-only feat/x` is, and `--rebase` replays the protected
+# branch onto feat/x (bug hunt 2026-11-07, BUG-277).
 pull_names_other() {
   local a take="" k=0 cur up_remote up_branch src i
   local -a pos=()

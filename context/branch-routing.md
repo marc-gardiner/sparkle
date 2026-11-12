@@ -12,8 +12,8 @@ Every Sparkle path falls into **exactly one** bucket. This is the authoritative 
 
 | Bucket | Files | Base ref / lives on → flows to | Why |
 |---|---|---|---|
-| **Core State** (global, cross-task truth) | `sparkle-config.md`, `profile.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `completed/**`, `c4/**`, `ux-patterns.md`, `e2e-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` (or `chore/sparkle-init` / `chore/sparkle-upgrade-*`) | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
-| **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `design/<slug>-*.md`, `reflection/<slug>-*.md` | base `origin/<pr_target>` → `pr_target` riding `feature/<slug>` with the code diff | Only meaningful for this task; belongs with the code diff it describes, reviewed in the same PR |
+| **Core State** (global, cross-task truth) | `sparkle-config.md`, `profile.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `completed/**`, `c4/**`, `ux-patterns.md`, `e2e-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` (or `chore/sparkle-init`) | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
+| **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `design/<slug>-*.md`, `reflection/<slug>-*.md` | base `origin/<pr_target>` → `pr_target` riding `<type>/<slug>` with the code diff | Only meaningful for this task; belongs with the code diff it describes, reviewed in the same PR |
 
 **Collapse rule (single-branch projects):** when `pr_target == metadata_branch` (the `/sparkle:ignite` default — no separate `dev`), both buckets resolve to the same branch and target. Every split below collapses to today's single-PR behavior with **zero** regression. The split only materializes when a project promotes through a distinct `pr_target` (e.g. `dev`).
 
@@ -23,11 +23,13 @@ The base ref a branch is cut from — and therefore the baseline for every "what
 
 | Branch | Base ref | Rationale |
 |---|---|---|
-| `feature/<slug>` | `origin/<pr_target>` | Work-Specific + code; keeps the branch current with the code line it merges into, so the diff is meaningful |
-| `chore/sparkle-admin`, `chore/sparkle-init`, `chore/sparkle-upgrade-*` | `origin/<metadata_branch>` | Pure Core State |
+| `<type>/<slug>`, a task branch: `<type>` is the task's `type` in Scout's graph (`feat`, `fix`, `refactor`, ... `taxonomy://SCOUT_TASK_FIELDS` TYPE VALUES) | `origin/<pr_target>` | Work-Specific + code; keeps the branch current with the code line it merges into, so the diff is meaningful |
+| `chore/sparkle-admin`, `chore/sparkle-init`, by exact name | `origin/<metadata_branch>` | Pure Core State. These two names are the admin bucket; every other `chore/<slug>` is a task branch (a `chore` task), and its slug can never be `sparkle-admin` or `sparkle-init` (`context/slug-rules.md`) |
 | `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md` § 46) |
 
-Any range/diff/merged check **must** use the branch's own base ref. Using `metadata_branch` as the baseline for a `feature/*` branch based on `pr_target` would wrongly count all of `pr_target`'s lead over `metadata_branch` as branch-unique (skewing scope diffs and owner attribution). When collapsed, both refs are identical, so this is invisible.
+Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard C6-C9 run on every task branch, whatever its type), and a model never keeps a second list. `feature/<slug>`, the old single prefix, is not a task branch.
+
+Any range/diff/merged check **must** use the branch's own base ref. Using `metadata_branch` as the baseline for a `<type>/*` branch based on `pr_target` would wrongly count all of `pr_target`'s lead over `metadata_branch` as branch-unique (skewing scope diffs and owner attribution). When collapsed, both refs are identical, so this is invisible.
 
 ---
 
@@ -36,10 +38,10 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | Operation | Branch (base ref) | PR target |
 |---|---|---|
 | `/sparkle:ignite` | `chore/sparkle-init` (off `origin/<metadata_branch>`) | `metadata_branch` |
-| `/sparkle:build <task-slug>` (a task that drops `spec`) | `feature/<slug>` (created at build time, off `origin/<pr_target>`) | `pr_target` |
-| `/sparkle:spec <task-slug>` | `feature/<slug>` (created at spec time off `origin/<pr_target>`, holds the spec and plan, then the implementation) | `pr_target` |
-| `/sparkle:spec`, `build`, `reflect` | the active `feature/<slug>` branch | (no PR yet) |
-| `/sparkle:close` (Work-Specific: code, `tasks/<slug>.md` COMPLETE marker, `design/`, `reflection/`) | the active `feature/<slug>` branch | `pr_target` (PR opened or extended) |
+| `/sparkle:build <task-slug>` (a task that drops `spec`) | `<type>/<slug>` (created at build time, off `origin/<pr_target>`) | `pr_target` |
+| `/sparkle:spec <task-slug>` | `<type>/<slug>` (created at spec time off `origin/<pr_target>`, holds the spec and plan, then the implementation) | `pr_target` |
+| `/sparkle:spec`, `build`, `reflect` | the active `<type>/<slug>` branch | (no PR yet) |
+| `/sparkle:close` (Work-Specific: code, `tasks/<slug>.md` COMPLETE marker, `design/`, `reflection/`) | the active `<type>/<slug>` branch | `pr_target` (PR opened or extended) |
 | `/sparkle:close` (Core State bookkeeping: `completed/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the feature branch when collapsed | `metadata_branch` (admin PR) when split |
 | `/sparkle:roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling, off `origin/<metadata_branch>`) | `metadata_branch` |
 | Scout's graph (`roadmap/<feat-slug>.md` `tasks:`, plus `design/<feat-slug>-design.md` from `/sparkle:spec`) — whichever command ran Scout | **`chore/sparkle-admin`** | `metadata_branch` |
@@ -58,7 +60,7 @@ For protected-branch projects, every mutating command begins:
 1. Run discovery (${CLAUDE_PLUGIN_ROOT}/context/discovery.md)
 2. Determine target branch from operation type (table above)
 3. If target branch doesn't exist locally: branch off its base ref per
-   § Base Ref by Bucket (feature/task → origin/<pr_target>; chore/* →
+   § Base Ref by Bucket (task branch → origin/<pr_target>; the two admin branches →
    origin/<metadata_branch>), switch
 4. Make writes
 5. Commit with conventional message
@@ -73,7 +75,7 @@ For protected-branch projects, every mutating command begins:
 7. If branch has no open PR: provision this PR's category label, then open the PR
    via gh with `--label`. Provision first — `gh` silently drops `--label`
    for a non-existent label (see `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`
-   § Label provisioning). Feature/task branches → `sparkle:feature`; the rolling
+   § Label provisioning). Task branches (every type) → `sparkle:feature`; the rolling
    admin branch → `sparkle:chore-admin`.
    If branch has an open PR: PR auto-updates from the new push (ensure the label
    is present; attach it if missing).
@@ -113,7 +115,7 @@ A single long-lived branch absorbs every admin operation (roadmap edits, version
 
 ## Chore Branches and Worktrees
 
-Spinning a worktree for a one-file admin edit is heavyweight. Chore operations (`chore/sparkle-admin`, `chore/sparkle-init`, `chore/sparkle-upgrade-*`) skip worktrees and use stash-around-checkout in the primary checkout:
+Spinning a worktree for a one-file admin edit is heavyweight. Chore operations (`chore/sparkle-admin`, `chore/sparkle-init`) skip worktrees and use stash-around-checkout in the primary checkout:
 
 ```
 1. git stash push --include-untracked   (only if the working tree is dirty with NON-Sparkle changes;
@@ -124,4 +126,4 @@ Spinning a worktree for a one-file admin edit is heavyweight. Chore operations (
 5. git stash pop                        (if stashed in 1)
 ```
 
-Worktrees are reserved for `feature/*` branches (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Operations for worktree mechanics and where the worktree root comes from).
+Worktrees are reserved for task branches, `<type>/<slug>` (`scripts/worktree-setup.sh` refuses any other branch; see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Operations for worktree mechanics and where the worktree root comes from).

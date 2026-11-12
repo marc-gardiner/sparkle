@@ -32,7 +32,7 @@ t "usage: missing branch exits 2"
   expect_out "usage"
 
 t "usage: too many arguments exits 2"
-  run_setup "$repo" "$wtroot" "feature/x" "origin/main" "extra"
+  run_setup "$repo" "$wtroot" "feat/x" "origin/main" "extra"
   expect_exit 2
   expect_out "too many arguments"
 
@@ -42,17 +42,33 @@ t "usage: a branch argument that looks like a flag is rejected"
   expect_out "looks like a flag"
 
 t "usage: a non-git repo path exits 2"
-  run_setup "$TEST_TMP" "$wtroot" "feature/x"
+  run_setup "$TEST_TMP" "$wtroot" "feat/x"
   expect_exit 2
   expect_out "not a git repository"
 
 t "usage: a base-ref not prefixed with origin/ is rejected — never branch off local main"
-  run_setup "$repo" "$wtroot" "feature/brand-new" "main"
+  run_setup "$repo" "$wtroot" "feat/brand-new" "main"
   expect_exit 2
   expect_out "must start with 'origin/'"
 
+t "a branch that is not a task branch is refused: worktrees are for <type>/<slug> only"
+  for b in feature/x wip/x chore/sparkle-admin chore/sparkle-init main; do
+    git -C "$repo" branch "$b" >/dev/null 2>&1
+    run_setup "$repo" "$wtroot" "$b"
+    expect_exit 2
+    expect_out "is not a task branch"
+  done
+
+t "every task-branch prefix is accepted (control)"
+  for p in fix refactor docs chore; do
+    git -C "$repo" branch "$p/ok" >/dev/null 2>&1
+    run_setup "$repo" "$wtroot" "$p/ok"
+    expect_exit 0
+    expect_out "BRANCH=$p/ok"
+  done
+
 t "usage: branch exists nowhere and no base-ref given exits 2"
-  run_setup "$repo" "$wtroot" "feature/nowhere"
+  run_setup "$repo" "$wtroot" "feat/nowhere"
   expect_exit 2
   expect_out "exists neither locally nor on origin"
 
@@ -62,25 +78,25 @@ t "usage: branch exists nowhere and no base-ref given exits 2"
 
 t "an existing local branch gets a worktree, and prints WORKTREE_PATH/BRANCH"
   repo=$(mk_repo)
-  git -C "$repo" branch feature/local-exists
+  git -C "$repo" branch feat/local-exists
   wtroot="$TEST_TMP/wt-local"
-  run_setup "$repo" "$wtroot" "feature/local-exists"
+  run_setup "$repo" "$wtroot" "feat/local-exists"
   expect_exit 0
-  expect_out "WORKTREE_PATH=$wtroot/feature-local-exists"
-  expect_out "BRANCH=feature/local-exists"
+  expect_out "WORKTREE_PATH=$wtroot/feat-local-exists"
+  expect_out "BRANCH=feat/local-exists"
 
 t "the worktree directory actually exists and is checked out to the branch"
-  OUTPUT=$(git -C "$wtroot/feature-local-exists" symbolic-ref --short HEAD 2>&1)
-  STATUS=$([ "$OUTPUT" = "feature/local-exists" ] && echo 0 || echo 1)
+  OUTPUT=$(git -C "$wtroot/feat-local-exists" symbolic-ref --short HEAD 2>&1)
+  STATUS=$([ "$OUTPUT" = "feat/local-exists" ] && echo 0 || echo 1)
   expect_exit 0
 
 t "a slash in the branch name is flattened to a dash in the worktree directory name"
   repo2=$(mk_repo)
-  git -C "$repo2" branch feature/deep/nested-slug
+  git -C "$repo2" branch feat/deep/nested-slug
   wtroot2="$TEST_TMP/wt-slash"
-  run_setup "$repo2" "$wtroot2" "feature/deep/nested-slug"
+  run_setup "$repo2" "$wtroot2" "feat/deep/nested-slug"
   expect_exit 0
-  expect_out "WORKTREE_PATH=$wtroot2/feature-deep-nested-slug"
+  expect_out "WORKTREE_PATH=$wtroot2/feat-deep-nested-slug"
 
 t "the worktree root is created if missing"
   OUTPUT=""
@@ -89,11 +105,11 @@ t "the worktree root is created if missing"
 
 t "requesting the same branch's worktree a second time fails (exit 1), and reports git's own error"
   repo3=$(mk_repo)
-  git -C "$repo3" branch feature/dup
+  git -C "$repo3" branch feat/dup
   wtroot3="$TEST_TMP/wt-dup"
-  run_setup "$repo3" "$wtroot3" "feature/dup"
+  run_setup "$repo3" "$wtroot3" "feat/dup"
   expect_exit 0
-  run_setup "$repo3" "$wtroot3" "feature/dup"
+  run_setup "$repo3" "$wtroot3" "feat/dup"
   expect_exit 1
 
 # ---------------------------------------------------------------------------
@@ -107,22 +123,22 @@ t "a branch that exists only on origin gets a local worktree tracking it"
   git -C "$origin_seed" remote add origin "$bare"
   git -C "$origin_seed" push -q origin HEAD:refs/heads/main
   git -C "$bare" symbolic-ref HEAD refs/heads/main
-  git -C "$origin_seed" checkout -qb feature/remote-only
+  git -C "$origin_seed" checkout -qb feat/remote-only
   echo remote-content > "$origin_seed/remote.txt"
   git -C "$origin_seed" add -A
   git -C "$origin_seed" commit -qm "remote-only branch"
-  git -C "$origin_seed" push -q origin feature/remote-only
+  git -C "$origin_seed" push -q origin feat/remote-only
 
   clone=$(mktemp -d "$TEST_TMP/clone.XXXXXX")
   git clone -q "$bare" "$clone/repo"
   wtroot4="$TEST_TMP/wt-remote"
-  run_setup "$clone/repo" "$wtroot4" "feature/remote-only"
+  run_setup "$clone/repo" "$wtroot4" "feat/remote-only"
   expect_exit 0
-  expect_out "WORKTREE_PATH=$wtroot4/feature-remote-only"
+  expect_out "WORKTREE_PATH=$wtroot4/feat-remote-only"
 
 t "the new local branch tracks the remote content"
   OUTPUT=""
-  STATUS=$([ -f "$wtroot4/feature-remote-only/remote.txt" ] && echo 0 || echo 1)
+  STATUS=$([ -f "$wtroot4/feat-remote-only/remote.txt" ] && echo 0 || echo 1)
   expect_exit 0
 
 # ---------------------------------------------------------------------------
@@ -130,16 +146,16 @@ t "the new local branch tracks the remote content"
 # ---------------------------------------------------------------------------
 
 t "a brand-new branch is cut from the given origin/<base> ref"
-  run_setup "$clone/repo" "$wtroot4" "feature/brand-new-from-base" "origin/main"
+  run_setup "$clone/repo" "$wtroot4" "feat/brand-new-from-base" "origin/main"
   expect_exit 0
-  expect_out "WORKTREE_PATH=$wtroot4/feature-brand-new-from-base"
-  expect_out "BRANCH=feature/brand-new-from-base"
+  expect_out "WORKTREE_PATH=$wtroot4/feat-brand-new-from-base"
+  expect_out "BRANCH=feat/brand-new-from-base"
 
 t "local branch existence wins over a supplied base-ref — case 1 takes precedence over case 3"
-  git -C "$clone/repo" branch feature/already-local
-  run_setup "$clone/repo" "$wtroot4" "feature/already-local" "origin/main"
+  git -C "$clone/repo" branch feat/already-local
+  run_setup "$clone/repo" "$wtroot4" "feat/already-local" "origin/main"
   expect_exit 0
-  expect_out "WORKTREE_PATH=$wtroot4/feature-already-local"
+  expect_out "WORKTREE_PATH=$wtroot4/feat-already-local"
 
 # === Bug-hunt regression cases ============================================
 # Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
@@ -150,17 +166,17 @@ t "local branch existence wins over a supplied base-ref — case 1 takes precede
 # BUG-06  worktree-setup.sh:74
 #
 # The worktree path is the branch name with '/' replaced by '-', which is not
-# injective: feature/add-auth and feature-add-auth both flatten to
-# feature-add-auth. The second worktree cannot be created, and the failure
+# injective: feat/add-auth and feat/add/auth both flatten to
+# feat-add-auth. The second worktree cannot be created, and the failure
 # surfaces as git's opaque "already exists" rather than a name collision.
 # ---------------------------------------------------------------------------
 
 t "BUG-06: two distinct branches get two distinct worktree paths"
   repo=$(mk_repo "worktree")
-  git -C "$repo" branch "feature/add-auth" >/dev/null 2>&1
-  git -C "$repo" branch "feature-add-auth" >/dev/null 2>&1
-  run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feature/add-auth"
-  run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feature-add-auth"
+  git -C "$repo" branch "feat/add-auth" >/dev/null 2>&1
+  git -C "$repo" branch "feat/add/auth" >/dev/null 2>&1
+  run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feat/add-auth"
+  run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feat/add/auth"
   expect_exit 0
   expect_no_out "already exists"
 
@@ -207,28 +223,28 @@ expect_usable_worktree() {
 }
 
 t "BUG-109: a literal '~/' worktree root yields a WORKTREE_PATH that is the worktree (or is refused)"
-  R=$(mk_repo); git -C "$R" branch feature/x
+  R=$(mk_repo); git -C "$R" branch feat/x
   CALLER=$(mktemp -d "$TEST_TMP/caller.XXXXXX"); mkdir -p "$TEST_TMP/home"
   # shellcheck disable=SC2088  # the literal tilde IS the input under test
-  ws_from "$CALLER" "$R" '~/sparkle-wt/demo' feature/x
-  expect_usable_worktree feature/x
+  ws_from "$CALLER" "$R" '~/sparkle-wt/demo' feat/x
+  expect_usable_worktree feat/x
 
 t "BUG-109: a relative worktree root yields a WORKTREE_PATH that is the worktree (or is refused)"
-  R=$(mk_repo); git -C "$R" branch feature/x
+  R=$(mk_repo); git -C "$R" branch feat/x
   CALLER=$(mktemp -d "$TEST_TMP/caller.XXXXXX"); mkdir -p "$TEST_TMP/home"
-  ws_from "$CALLER" "$R" wt feature/x
-  expect_usable_worktree feature/x
+  ws_from "$CALLER" "$R" wt feat/x
+  expect_usable_worktree feat/x
 
 t "BUG-109 control: an absolute worktree root yields the worktree"
-  R=$(mk_repo); git -C "$R" branch feature/x
+  R=$(mk_repo); git -C "$R" branch feat/x
   CALLER=$(mktemp -d "$TEST_TMP/caller.XXXXXX"); mkdir -p "$TEST_TMP/home"
-  ws_from "$CALLER" "$R" "$TEST_TMP/wt-abs" feature/x
-  expect_usable_worktree feature/x
+  ws_from "$CALLER" "$R" "$TEST_TMP/wt-abs" feat/x
+  expect_usable_worktree feat/x
 
 t "BUG-109: a literal '~/' worktree root is expanded to \$HOME, not resolved against the caller"
-  R=$(mk_repo); git -C "$R" branch feature/x
+  R=$(mk_repo); git -C "$R" branch feat/x
   CALLER=$(mktemp -d "$TEST_TMP/caller.XXXXXX"); mkdir -p "$TEST_TMP/home"
   # shellcheck disable=SC2088  # the literal tilde IS the input under test
-  ws_from "$CALLER" "$R" '~/sparkle-wt/tilde' feature/x
+  ws_from "$CALLER" "$R" '~/sparkle-wt/tilde' feat/x
   expect_exit 0
-  expect_out "WORKTREE_PATH=$TEST_TMP/home/sparkle-wt/tilde/feature-x"
+  expect_out "WORKTREE_PATH=$TEST_TMP/home/sparkle-wt/tilde/feat-x"

@@ -53,7 +53,13 @@ a script, writes it, gates it, and shows it to a human.
    - A design-question task keeps `spec` and `close` and drops `build` and `verify`, each with
      the reason "a decision, no code": `steps: [spec, close]`.
    - Dropping `build` drops its four quality steps with it; do not list them.
-6. **Estimate each task's context use.** Count what the session will read (its files, their
+6. **Give each task a type**, the kind of change it is, from TYPE VALUES in
+   `taxonomy://SCOUT_TASK_FIELDS` (the only list): `feat` new behaviour a user can see, `fix` a
+   bug fix, `refactor` the same behaviour in a new structure, `perf`, `docs`, `test`, `build`,
+   `ci`, `chore`. A design-question task is `docs`. The type names the task's branch,
+   `<type>/<slug>`, and its PR title, so pick what the change is, not what it is part of: a bug
+   fix inside a feature is `fix`.
+7. **Estimate each task's context use.** Count what the session will read (its files, their
    tests, the callers it must check, the Sparkle files), what it will write, and the test and
    tool output it will see. Give one number. It must be at least the size of the files.
 
@@ -62,7 +68,8 @@ a script, writes it, gates it, and shows it to a human.
 Return only this, one block per task, in the order they should run:
 
 ```
-- slug: <[a-z0-9-], at most 60 characters, unique>
+- slug: <[a-z0-9-], at most 60 characters, unique; not sparkle-admin or sparkle-init>
+  type: <feat | fix | refactor | perf | docs | test | build | ci | chore>
   goal: <one line: what is different when this task is done>
   covers: [<SC-n>, ...]
   blocked_by: [<slug>, ...]

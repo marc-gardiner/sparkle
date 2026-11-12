@@ -4,8 +4,8 @@
 If Step 0.5 cannot find or create the worktree:
 ```
 ❌ ERROR: Worktree not found at expected path
-- Expected: <worktree_root>/feature-<slug>/
-- Resolution: Verify feature/<slug> exists (run /sparkle:spec if not), then
+- Expected: <worktree_root>/<type>-<slug>/
+- Resolution: Verify <type>/<slug> exists (run /sparkle:spec if not), then
   re-run /sparkle:build — Step 0.5b creates the worktree with
   scripts/worktree-setup.sh (context/git-operations.md §Create Worktree)
 ```

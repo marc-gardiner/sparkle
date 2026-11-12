@@ -536,7 +536,7 @@ feature_progress = (done_tasks / total_tasks) * 100
 ```
 Task states come from `scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md`:
 `done` when the task's close-out document is on the metadata branch; `in-progress` when its
-`feature/<slug>` branch exists, with that branch's owner and the step it is at;
+`<type>/<slug>` branch exists, with that branch's owner and the step it is at;
 otherwise `ready` or `blocked`. A `done` row also carries the models and tokens its close-out
 recorded (`scripts/closeout-usage.sh`), which is how a feature's cost is read back.
 
@@ -567,10 +567,10 @@ version_progress = (complete_features / total_features) * 100
 - `/sparkle:build <task-slug>` starts a task that drops `spec` from a graph
 
 ### `/sparkle:spec` Integration
-`/sparkle:spec` with an idea writes the feature spec, whose `success_criteria:` list sits in the feature file's frontmatter, then runs Scout. `/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `feature/<task-slug>` branch.
+`/sparkle:spec` with an idea writes the feature spec, whose `success_criteria:` list sits in the feature file's frontmatter, then runs Scout. `/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `<type>/<task-slug>` branch.
 
 ### `/sparkle:build` Integration
-The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under the root `scripts/worktree-root.sh` gives. Each task is one phase, sized by Scout to fit one session.
+The task's branch is `<type>/<task-slug>` (created at plan time); worktrees live under the root `scripts/worktree-root.sh` gives. Each task is one phase, sized by Scout to fit one session.
 
 ### `/sparkle:close` Integration
 When a task lands, its close-out document is what marks it `done` in the graph. Close sets the feature's `status` from `scripts/scout-ready.sh`: `complete` when every task is done.

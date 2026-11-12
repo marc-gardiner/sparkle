@@ -35,7 +35,7 @@ task file says on that branch, and whether its close-out has landed. The rules f
 the step it is at live in that script's header and are tested there; this file does
 not restate them, so they cannot drift apart.
 
-1. **Not on a `feature/<slug>` branch** → show team status
+1. **Not on a task branch (`<type>/<slug>`)** → show team status
    (see `status` below), which ends with the next task to start from Scout's graphs. On `chore/sparkle-admin`, show instead: "Currently editing
    roadmap; commit and push when ready (the rolling admin PR auto-updates)."
 
@@ -44,7 +44,7 @@ not restate them, so they cannot drift apart.
    a path, so materialize the feature file from `<metadata_branch>` first (the
    `chore/sparkle-admin` tip for a graph pending merge):
 
-   Resolve the branch to a commit id first and read the file through that id, not the branch name: Git Bash rewrites a slashed name like `feature/x:path` into a Windows path.
+   Resolve the branch to a commit id first and read the file through that id, not the branch name: Git Bash rewrites a slashed name like `fix/x:path` into a Windows path.
 
    ```bash
    GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")
@@ -124,12 +124,12 @@ Also the default display when there is no in-flight context. Format (spec §8):
 [myrepo · main · 3 in-flight by team]
 
 In-flight features:
-  feature/newsletter-distribution     @Sarah   build phase 2/3   updated 2h ago
-  feature/payment-integration         @Kevin   build gate 1      updated 4h ago   checks: failing: tests, lint
-  feature/fix-auth-null-pointer       @you     close             updated 12m ago  checks: passing
+  feat/newsletter-distribution        @Sarah   build phase 2/3   updated 2h ago
+  feat/payment-integration            @Kevin   build gate 1      updated 4h ago   checks: failing: tests, lint
+  fix/fix-auth-null-pointer           @you     close             updated 12m ago  checks: passing
 
 Pending review:
-  sparkle:feature     feature/payment-integration #234   awaiting review
+  sparkle:feature     feat/payment-integration #234      awaiting review
   sparkle:chore-admin chore/sparkle-admin #240           12 changes since last review
 
 Admin branch: merged & deleted — will recreate fresh off main on the next admin op
@@ -144,7 +144,7 @@ Sparkle profile:
 Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
 ```
 
-- **In-flight features**: from the discovery index — every `feature/*` branch (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
+- **In-flight features**: from the discovery index — every task branch, `<type>/<slug>` (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
 - **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).

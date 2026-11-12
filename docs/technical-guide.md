@@ -130,7 +130,7 @@ Sparkle keeps no record of where a half-finished task stopped. The plan view,
 | State | How git says so |
 |---|---|
 | done | `.sparkle/completed/<slug>-closeout.md` is on the metadata branch (the row also shows the model and tokens used) |
-| in progress | a `feature/<slug>` branch exists; the row names the branch, its owner and the step |
+| in progress | a `<type>/<slug>` branch exists; the row names the branch, its owner and the step |
 | ready | not started, and every task it is blocked by is done |
 | blocked | not started, and a task it is blocked by is not done |
 
@@ -322,8 +322,8 @@ flowchart LR
         WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/"]
     end
 
-    CS -->|"chore/sparkle-admin (rolling PR),<br/>or chore/sparkle-init / chore/sparkle-upgrade-*"| MB(("metadata_branch"))
-    WS -->|"feature/&lt;slug&gt;<br/>rides with the code diff"| PT(("pr_target"))
+    CS -->|"chore/sparkle-admin (rolling PR),<br/>or chore/sparkle-init"| MB(("metadata_branch"))
+    WS -->|"&lt;type&gt;/&lt;slug&gt;<br/>rides with the code diff"| PT(("pr_target"))
     MB -.->|"collapses to one branch when<br/>pr_target == metadata_branch (the default)"| PT
 ```
 
@@ -335,7 +335,7 @@ consuming repo's own GitHub branch protection.
 
 Two more mechanics sit beside the routing:
 
-- **Worktrees are for code branches only.** A `feature/*` branch is worked in a git
+- **Worktrees are for code branches only.** A `<type>/*` branch is worked in a git
   worktree, created by `scripts/worktree-setup.sh`, never by hand-typed `git worktree add`.
   `scripts/worktree-root.sh` is the one place that says where worktrees live: a person's own
   `.sparkle/.local/worktree_root`, then `sparkle-config.md`'s `worktree_root`, then

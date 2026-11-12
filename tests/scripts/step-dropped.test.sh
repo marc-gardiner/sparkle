@@ -12,7 +12,7 @@
 
 GUARD="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/step-dropped.sh"
 
-# mk_task <slug> [<task-file-extra>] -- a repo on feature/<slug> whose task file names feat-x. The
+# mk_task <slug> [<task-file-extra>] -- a repo on feat/<slug> whose task file names feat-x. The
 # repo's first branch is origin/HEAD (set_origin_head), and its sparkle-config.md names itself
 # as the metadata branch: the name is read there, never from the task branch (§ 29).
 mk_task() {
@@ -23,7 +23,7 @@ mk_task() {
   printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
   git -C "$repo" add -A; git -C "$repo" commit -qm config
   set_origin_head "$repo" "$base"
-  git -C "$repo" checkout -qb "feature/$1"
+  git -C "$repo" checkout -qb "feat/$1"
   { printf -- '---\nslug: %s\nfeature: feat-x\nstatus: INITIALIZED\n' "$1"
     [ -z "${2:-}" ] || printf '%s\n' "$2"
     printf -- '---\n\n# t\n'; } > "$repo/.sparkle/tasks/$1.md"
@@ -202,7 +202,7 @@ t "the metadata branch is read before the admin tip"
   R=$(mk_task demo)
   default_config "$R" 'metadata_branch: dev'
   graph_on_branch "$R" dev demo "[]"
-  git -C "$R" checkout -q feature/demo
+  git -C "$R" checkout -q feat/demo
   graph_on_branch "$R" chore/sparkle-admin demo "[verify: docs only]"
   run_guard "$R" demo verify
   expect_exit 1
@@ -225,7 +225,7 @@ t "a CRLF graph file is read"
   mkdir -p "$R/.sparkle/roadmap"
   printf -- '---\r\nversion: next\r\ntasks:\r\n  - slug: demo\r\n    dropped: [verify: docs only]\r\n---\r\n\r\n# F\r\n' > "$R/.sparkle/roadmap/feat-x.md"
   git -C "$R" add -A; git -C "$R" commit -qm graph
-  git -C "$R" checkout -q feature/demo
+  git -C "$R" checkout -q feat/demo
   run_guard "$R" demo verify
   expect_exit 0
   expect_out "docs only"
@@ -267,7 +267,7 @@ t "BUG-104 control: the same drop on the metadata branch does drop verify"
 t "§ 29: a task commit that points metadata_branch at its own branch does not drop verify"
   R=$(mk_task demo)
   graph_on_meta "$R" demo "[]"
-  printf 'metadata_branch: feature/demo\n' > "$R/.sparkle/sparkle-config.md"
+  printf 'metadata_branch: feat/demo\n' > "$R/.sparkle/sparkle-config.md"
   graph_in_tree "$R" demo "[verify: nothing to run]"
   run_guard "$R" demo verify
   expect_exit 1

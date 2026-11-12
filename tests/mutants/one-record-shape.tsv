@@ -1,5 +1,5 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 110: one record shape and one branch prefix. Each break puts back one thing the change removed or tightened: C6 telling a task that drops spec by its branch prefix, the old ## Quality Steps section or the --no-spec flag read again, a `phase: -` Trust Ledger block ignored, and scripts/phase-approval-check.sh passing a roadmap-less file the approved graph does not drop spec for.
-c6-case-on-task-prefix	scripts/commit-guard.sh	  feature/*)	  feature/*|task/*)	tests/scripts/commit-guard
+c6-case-on-task-prefix	scripts/commit-guard.sh	  c6_slug=$(tb_slug_of "$c6_branch")	  case "$c6_branch" in feature/*|task/*) c6_slug="${c6_branch#*/}" ;; esac	tests/scripts/commit-guard
 c6-no-spec-by-prefix	scripts/commit-guard.sh	    elif c6_task_text "$c6_slug" >/dev/null; then	    elif [ "${c6_branch#task/}" != "$c6_branch" ] && c6_task_text "$c6_slug" >/dev/null; then	tests/scripts/commit-guard
 c6-graph-keeps-spec-ignored	scripts/commit-guard.sh	    if c6_is_spec "$c6_slug" "$c6_task" || { c6_task_text "$c6_slug" >/dev/null && c6_spec_kept "$c6_slug"; }; then	    if c6_is_spec "$c6_slug" "$c6_task"; then	tests/scripts/commit-guard
 c6-spec-kept-always-false	scripts/commit-guard.sh	  case "$feature" in ""|*[!a-z0-9-]*) return 1 ;; esac	  return 1	tests/scripts/commit-guard

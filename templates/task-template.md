@@ -13,7 +13,7 @@ status: INITIALIZED
      being a second, driftable copy of state kept elsewhere. -->
 **Status**: INITIALIZED
 **Roadmap**: [feat-slug or N/A]
-**Branch**: [feature/<slug>]
+**Branch**: [<type>/<slug>]
 **Worktree**: [worktree path or N/A]
 
 ## Task Description

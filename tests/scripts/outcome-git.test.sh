@@ -47,13 +47,13 @@ put() {
   printf '%s\n' "$3" >> "$1/$2"
 }
 
-# land_merge <repo> <slug> <date> <file>... -- the task's code on feature/<slug>, then its
+# land_merge <repo> <slug> <date> <file>... -- the task's code on feat/<slug>, then its
 # close-out on the same branch, merged into main with --no-ff on <date> (what a GitHub
 # merge commit and /sparkle:close's local merge both make). Sets TASK_COMMIT (its code
 # commit) and LANDED (the merge commit).
 land_merge() {
   local r="$1" slug="$2" d="$3" f; shift 3
-  git -C "$r" checkout -q -b "feature/$slug" main
+  git -C "$r" checkout -q -b "feat/$slug" main
   for f in "$@"; do put "$r" "$f" "$slug code"; done
   git -C "$r" add -A
   on "$d" -C "$r" commit -qm "feat: $slug"
@@ -62,7 +62,7 @@ land_merge() {
   git -C "$r" add -A
   on "$d" -C "$r" commit -qm "docs: close out $slug"
   git -C "$r" checkout -q main
-  on "$d" -C "$r" merge -q --no-ff --no-edit "feature/$slug"
+  on "$d" -C "$r" merge -q --no-ff --no-edit "feat/$slug"
   LANDED=$(git -C "$r" rev-parse HEAD)
 }
 
@@ -308,13 +308,13 @@ t "control: a fix commit dated before the merge (a side branch merged later) doe
 
 t "control: the task's own fix: commit is not a later fix"
   r=$(new_repo)
-  git -C "$r" checkout -q -b feature/login main
+  git -C "$r" checkout -q -b feat/login main
   edit "$r" "$M" "fix: login" src/login.sh
   put "$r" .sparkle/completed/login-closeout.md "# login"
   git -C "$r" add -A
   on "$M" -C "$r" commit -qm "docs: close out login"
   git -C "$r" checkout -q main
-  on "$M" -C "$r" merge -q --no-ff --no-edit feature/login
+  on "$M" -C "$r" merge -q --no-ff --no-edit feat/login
   run_og --root "$r" --as-of "$LATE"
   expect_out "login${TAB}clean${TAB}"
 

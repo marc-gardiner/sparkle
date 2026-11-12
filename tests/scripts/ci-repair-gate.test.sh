@@ -39,13 +39,13 @@ exit 99
 STUB
 chmod +x "$GH_STUB/gh"
 
-# mk_fx — a repo on feature/x with one tracked file past origin/main, and origin's URL set.
+# mk_fx — a repo on feat/x with one tracked file past origin/main, and origin's URL set.
 mk_fx() {
   local r
   r=$(mk_repo)
   git -C "$r" remote add origin https://github.com/acme/widgets.git
   git -C "$r" update-ref refs/remotes/origin/main HEAD
-  git -C "$r" checkout -q -b feature/x
+  git -C "$r" checkout -q -b feat/x
   mkdir -p "$r/src"; printf 'a\n' > "$r/src/a.ts"
   git -C "$r" add -A && git -C "$r" commit -qm "work"
   printf '%s' "$r"
@@ -221,7 +221,7 @@ t "G9: a failing log that cannot be fetched is no-log"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI"
 
 t "G10: no open PR for the branch"
-  GH_VIEW=""; GH_VIEW_ERR='no pull requests found for branch "feature/x"'; GH_VIEW_RC=1
+  GH_VIEW=""; GH_VIEW_ERR='no pull requests found for branch "feat/x"'; GH_VIEW_RC=1
   run_gate "$r"
   expect_exit 1
   expect_first_line "ci-repair-gate: BLOCKED no-pr — you: "
@@ -314,7 +314,7 @@ t "A2: a fourth attempt is over the cap"
 t "A3: origin/<branch> not an ancestor of HEAD: a push would need --force"
   rf=$(mk_fx); before=$(headof "$rf")
   git -C "$rf" commit -q --allow-empty -m "remote-only"
-  git -C "$rf" update-ref refs/remotes/origin/feature/x HEAD
+  git -C "$rf" update-ref refs/remotes/origin/feat/x HEAD
   git -C "$rf" reset -q --hard "$before"
   repair_commit "$rf" 1
   run_gate "$rf" --after "$before"
@@ -324,7 +324,7 @@ t "A3: origin/<branch> not an ancestor of HEAD: a push would need --force"
 
 t "A3 control: origin/<branch> at the old tip is an ancestor, so the push is plain"
   rg=$(mk_fx); before=$(headof "$rg")
-  git -C "$rg" update-ref refs/remotes/origin/feature/x "$before"
+  git -C "$rg" update-ref refs/remotes/origin/feat/x "$before"
   repair_commit "$rg" 1
   run_gate "$rg" --after "$before"
   expect_exit 0
