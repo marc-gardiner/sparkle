@@ -8,6 +8,7 @@ success_criteria:
   - SC-2: Running hello.py with --times N prints the greeting N times, one per line
 tasks:
   - slug: hello-world-greeting-arg
+    type: feat
     goal: Add an optional --shout flag to hello.py that uppercases the greeting, and an optional --times N flag that prints it N times
     covers: [SC-1, SC-2]
     blocked_by: []

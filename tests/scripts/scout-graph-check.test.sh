@@ -37,7 +37,7 @@ task() {
   local list=() t d c
   IFS=',' read -r -a list <<< "$(printf '%s' "$files" | tr -d '[] ')"
   read -r t d c < <(measured "$r" "${list[@]}")
-  printf '  - slug: %s\n    goal: do the %s thing\n    covers: %s\n    blocked_by: %s\n' "$slug" "$slug" "${T_COVERS:-[]}" "$blocked"
+  printf '  - slug: %s\n    type: %s\n    goal: do the %s thing\n    covers: %s\n    blocked_by: %s\n' "$slug" "${T_TYPE:-feat}" "$slug" "${T_COVERS:-[]}" "$blocked"
   printf '    steps: %s\n    dropped: %s\n' "${T_STEPS:-[$ALL_STEPS]}" "${T_DROPPED:-[]}"
   printf '    model: %s\n    effort: medium\n    est_context_tokens: %s\n    files: %s\n' "$model" "$est" "$files"
   printf '    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n' "$t" "$d" "$c"
@@ -109,6 +109,45 @@ f=$(graph "$r" "$(printf '%s' "$GOOD" | sed 's/slug: login-form/slug: Login-Form
 run_guard --root "$r" "$f"
 expect_exit 1
 expect_out "slug 'Login-Form' must be [a-z0-9-]"
+
+t "G3: a task with no type fails and names the field (an old graph written before item 9)"
+f=$(graph "$r" "$(printf '%s\n' "$GOOD" | grep -v '    type: ')
+")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "missing 'type'"
+
+t "G4: a type outside the set fails, naming the set (feature is not a type: it named the old branch)"
+f=$(graph "$r" "$(printf '%s' "$GOOD" | awk '!d && sub(/type: feat/, "type: feature") { d = 1 } 1')
+")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "type 'feature' is not one of: feat, fix, refactor, perf, docs, test, build, ci, chore"
+
+t "G4: every word in the set is a legal type (control)"
+for ty in feat fix refactor perf docs test build ci chore; do
+  f=$(graph "$r" "$(T_TYPE=$ty task login-form '[]' '[src/login.ts]' "$r")
+")
+  run_guard --root "$r" "$f"
+  expect_exit 0
+done
+
+t "G4: the admin slugs are reserved (chore/sparkle-admin is not a task branch)"
+for sl in sparkle-admin sparkle-init; do
+  f=$(graph "$r" "$(printf '%s' "$GOOD" | sed "s/slug: login-form/slug: $sl/; s/\[login-form\]/[$sl]/")
+")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_out "slug '$sl' is reserved"
+done
+
+t "G1 (INFO-C2): a graph saved with CRLF line endings reads as the same graph"
+f=$(graph "$r" "$GOOD")
+sed -i 's/$/\r/' "$f"
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "VERDICT: PASS"
+expect_no_out "no frontmatter"
 
 t "G5: two tasks with one slug fail"
 f=$(graph "$r" "$GOOD$(task login-form '[]' '[src/login.ts]' "$r")
@@ -832,7 +871,7 @@ bh_graph() {
   local f="$1/.sparkle/roadmap/feat.md"
   {
     printf -- '---\nversion: next\ntasks:\n'
-    printf '  - slug: login\n    goal: g\n    covers: []\n    blocked_by: %s\n' "${8:-[]}"
+    printf '  - slug: login\n    type: fix\n    goal: g\n    covers: []\n    blocked_by: %s\n' "${8:-[]}"
     printf '    steps: %s\n' "${9:-[$ALL_STEPS]}"
     printf '    dropped: []\n    model: %s\n    effort: medium\n    est_context_tokens: %s\n' "${6:-sonnet}" "${7:-50000}"
     printf '    files: %s\n    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n' "$2" "$3" "$4" "$5"

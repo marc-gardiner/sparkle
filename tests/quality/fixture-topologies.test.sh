@@ -66,7 +66,7 @@ mk_graph() {
   read -r t d c < <(bash "$MEASURE" --root "$r" hello.py test_hello.py | awk -F '\t' '$1 == "total" { print $2, $3, $4 }')
   {
     printf -- '---\nversion: next\nstatus: planned\ntasks:\n'
-    printf '  - slug: hello-world-greeting-arg\n    goal: add an optional --shout flag\n    covers: []\n    blocked_by: []\n'
+    printf '  - slug: hello-world-greeting-arg\n    type: feat\n    goal: add an optional --shout flag\n    covers: []\n    blocked_by: []\n'
     printf '    steps: [build, tests-first, verifier, standards, adversarial, verify, close]\n'
     printf '    dropped: [spec: two files]\n'
     printf '    model: sonnet\n    effort: medium\n    est_context_tokens: 50000\n    files: [hello.py, test_hello.py]\n'
