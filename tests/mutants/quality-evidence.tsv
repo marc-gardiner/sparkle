@@ -30,3 +30,4 @@ advise-label-dropped	scripts/quality-evidence.sh	advise) label="advise, does not
 template-example-rendered	scripts/lib/evidence-lines.awk	ph = (v ~ /^([0-9]+|-)$/) ? v : ""; inq = 0; next	ph = v; inq = 0; next	tests/scripts/quality-evidence
 effective-never-named	scripts/quality-topology-check.sh	src=default; [ -n "${NAMED_ID[$id]+x}" ] && src=named	src=default	tests/scripts/quality-topology-check
 effective-override-ignored	scripts/quality-topology-check.sh	thr="${THR_OF[$id]:-${REG_THR[$id]}}"	thr="${REG_THR[$id]}"	tests/scripts/quality-topology-check
+passing-over-total	scripts/quality-evidence.sh	if [ "$passing" -gt "$total" ]; then ERRS+=	if false; then ERRS+=	tests/scripts/quality-evidence

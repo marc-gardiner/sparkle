@@ -1,7 +1,7 @@
 # id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the bug hunt 2026-11-06 area D fixes (BUG-250..269); each undoes one fix.
 # BUG-267 (SKILL.md prose) has no row: no test pins that wording.
 BUG-250-readme	benchmark/README.md	--config benchmark/config.json --keep`	--config benchmark/config.json`	py:tests/python/test_benchmark_harness.py documented_harness
-BUG-250-skill	skills/benchmark-compare/SKILL.md	--config <candidate>.json --keep`	--config <candidate>.json`	py:tests/python/test_benchmark_harness.py documented_harness
+BUG-250-skill	.claude/skills/benchmark-compare/SKILL.md	--config <candidate>.json --keep`	--config <candidate>.json`	py:tests/python/test_benchmark_harness.py documented_harness
 BUG-251-not-strict	benchmark/metrics.py	        summary = summarize_run(args.run_dir, args.label, args.cwd, args.transcript_root, strict=True)	        summary = summarize_run(args.run_dir, args.label, args.cwd, args.transcript_root, strict=False)	py:tests/python/test_benchmark_metrics.py metrics_refuses
 BUG-251-no-transcript	benchmark/metrics.py	    if strict and not transcripts_read:	    if False:	py:tests/python/test_benchmark_metrics.py no_session_transcript
 BUG-252-harness	benchmark/harness.py	        return safe_run_dir(self.scratch_root, self.label)	        return self.scratch_root / self.label	py:tests/python/test_benchmark_harness.py never_deletes_outside

@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. .github/scripts/release-notes.sh: each break undoes one thing the draft depends on (the prefix sort, the CR strip, the no-PR-number skip, the unread-PR exit).
+feat-sort	.github/scripts/release-notes.sh	feat) sec=Added ;;	feat) sec=Changed ;;	tests/github/release-notes
+cr-strip	.github/scripts/release-notes.sh	  tr -d '\r' | awk '	  cat | awk '	tests/github/release-notes
+local-merge-skip	.github/scripts/release-notes.sh	if ! [[ "$subject" =~ ^Merge\ pull\ request	if false && ! [[ "$subject" =~ ^Merge\ pull\ request	tests/github/release-notes
+unread-exit	.github/scripts/release-notes.sh	[ "$UNREAD" -eq 0 ] || exit 1	[ "$UNREAD" -eq 0 ] || exit 0	tests/github/release-notes

@@ -365,6 +365,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
       if ! [[ "$v" =~ ^([0-9]+)/([0-9]+)$ ]]; then ERRS+=("verifier.tests is '$v' — expected <passing>/<total>"); return 0; fi
       local passing="${BASH_REMATCH[1]}" total="${BASH_REMATCH[2]}"
       [[ "$pre" =~ ^[0-9]+$ ]] || { ERRS+=("verifier.preexisting_failures is '$pre' — expected a whole number"); return 0; }
+      if [ "$passing" -gt "$total" ]; then ERRS+=("verifier.tests is '$v' — more tests passing than ran"); return 0; fi
       fails=$(( total - passing - pre )); [ "$fails" -lt 0 ] && fails=0
       if [ "$id" = functional-correctness ]; then
         if [ "$fails" -eq 0 ]; then M=yes; else M=no; fi

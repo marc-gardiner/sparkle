@@ -308,9 +308,9 @@ t "scope control: a directory whose name merely contains .git is still scanned"
   expect_exit 1
   expect_out "missing-here.sh"
 
-t "scope: skills/ IS scanned — the omission that hid the missing harness"
-  root=$(mk_root); mkdir -p "$root/skills/thing"
-  md "$root" skills/thing/SKILL.md 'Run `scripts/ghost-tool.sh` to compare.'
+t "scope: .claude/skills/ IS scanned — the omission that hid the missing harness"
+  root=$(mk_root); mkdir -p "$root/.claude/skills/thing"
+  md "$root" .claude/skills/thing/SKILL.md 'Run `scripts/ghost-tool.sh` to compare.'
   run_ref "$root"
   expect_exit 1
   expect_out "ghost-tool.sh"
