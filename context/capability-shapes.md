@@ -118,7 +118,7 @@ rounded off. As classified above:
   evidence bundle a gate consumes (adversarial verification's check, build Step 8b), which is `verify`'s job. But it
   executes code, drives a mutation tool over source, and writes adversarial tests into the
   tree to get there — so it needs `Write`/`Edit`/`Bash` on source, the grant `mutate` exists
-  to keep visible. Filing it `verify` beside `research-adversarial-agent` (which only writes
+  to keep visible. Filing it `verify` beside `research-challenge-agent` (which only writes
   its own report) would hide that.
 - **`e2e-spec-writer-agent` — filed `author`, but declares itself "structured templating".**
   Shape-wise it authors; economically it fills in a form, which is why it runs at Haiku beside
