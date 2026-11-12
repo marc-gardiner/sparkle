@@ -49,7 +49,7 @@ Six words come up all the time. Here is what each means.
 
 Git keeps a history of every change to your project. Each saved checkpoint is a **commit**. A **branch** is a separate copy of the project where changes cannot touch the main version, which is usually called `main`.
 
-Sparkle makes one branch for each task. The first word says the kind of change: `fix/fix-login-button` fixes a bug, `feat/reset-request-form` adds something, and `docs/update-readme` changes documentation. Scout picks that word, and the pull request title starts with it.
+Sparkle makes one branch for each task. The first word says the kind of change: `fix/fix-login-button` fixes a bug, `feat/reset-request-form` adds something, and `docs` branches change documentation. Scout picks that word, and the pull request title starts with it.
 
 ### Pull requests
 
