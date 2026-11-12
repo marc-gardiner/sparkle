@@ -1,7 +1,7 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 21.0.0 (Claude Code plugin)
-**Updated:** 2026-11-11
+**Covers:** Sparkle 22.0.0 (Claude Code plugin)
+**Updated:** 2026-11-12
 
 This guide explains how Sparkle works, how to set it up, and how to use it with Story Complete, a separate tool that keeps a product spec in a form a machine can check. Part 3 is Sparkle. Part 2 is a short summary of Story Complete: it has its own documentation, which this repo cannot check, so Part 2 says only what Sparkle needs and links to the rest. Where something is planned but not built, the guide says so.
 
@@ -312,6 +312,8 @@ Every request goes to **Scout** before anything is built. Scout reads the code t
 
 The steps are `spec`, `build`, `verify` and `close`, plus build's quality steps (`tests-first`, `verifier`, `standards`, `adversarial`). An open design question becomes its own task, ahead of the tasks that need its answer. It keeps only `spec` and `close` ("a decision, no code"), and its close-out still unblocks the tasks waiting on it.
 
+Each task also has a `type`, the kind of change: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci` or `chore`. It is the first word of the task's branch (`fix/fix-login-button`) and of its PR title. Scout's graph check refuses a task with no type, or one outside that list.
+
 **Success criteria.** A feature spec lists its success criteria in the feature file's `success_criteria:` (`SC-1`, `SC-2`, ...), and each task names the ones it `covers`. Scout's graph check (rules G1 to G17) fails when a criterion has no task, or a task names one that does not exist. A feature with no `success_criteria:` has nothing to cover, and its tasks carry `covers: []`.
 
 **A task that drops `spec` has no phases.** `/sparkle:build` runs its quality steps in one pass: the steps its task keeps (a test-writing agent and one run of the affected tests, then the verifier, the standards agent and the adversarial verifier), then one commit that `scripts/commit-guard.sh` checks. It writes one Trust Ledger block with no phase number. `/sparkle:verify` and `/sparkle:close` are required: verify runs the finished work the way a user would and writes a short capture of how the task went, and close needs that capture, because its close-out document is what unblocks the next task. `/sparkle:reflect` is an optional deeper look.
@@ -374,7 +376,7 @@ If the project opted in to the Story Complete gate, the verifier runs it on this
 
 Free text gets a one-question-at-a-time conversation (if it is unclear whether you want to build something or settle a question, it asks that first, as one multiple-choice question). It loads what Sparkle already knows (the project profile, rules including learned ones, the roadmap, the C4 glossary, earlier tasks) and grounds each question in it. It proposes approaches with trade-offs and walks the design section by section. **Nothing is written until you approve the whole design.** Scout then splits the design into tasks.
 
-On approval it writes the feature spec, `.sparkle/design/<feat-slug>-design.md` (purpose, success criteria, approaches, design), and Scout's task graph, with the success criteria, in `.sparkle/roadmap/<feat-slug>.md`. Both are committed together through the rolling `chore/sparkle-admin` PR; no feature branch or feature PR is opened. It ends by naming the next task: `/sparkle:build <slug>` if that task drops spec, `/sparkle:spec <slug>` if it keeps it. The task spec hands the design document to the **Spec Writer Agent**, so what you agreed in the conversation is not argued again when each task is specified.
+On approval it writes the feature spec, `.sparkle/design/<feat-slug>-design.md` (purpose, success criteria, approaches, design), and Scout's task graph, with the success criteria, in `.sparkle/roadmap/<feat-slug>.md`. Both are committed together through the rolling `chore/sparkle-admin` PR; no task branch or task PR is opened. It ends by naming the next task: `/sparkle:build <slug>` if that task drops spec, `/sparkle:spec <slug>` if it keeps it. The task spec hands the design document to the **Spec Writer Agent**, so what you agreed in the conversation is not argued again when each task is specified.
 
 ### `/sparkle:roadmap` — what you plan to build
 
@@ -493,7 +495,7 @@ Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set
 /sparkle:close <slug> [--offline]
 ```
 
-Needs the capture from `/sparkle:verify` on the branch (written even when the graph dropped verify). Does six things: writes a close-out document to `.sparkle/completed/`; consolidates learnings into `_learned/`; marks the task COMPLETE; routes bookkeeping; opens (or extends) the feature branch's PR to the target branch; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 8). A script checks the body shape. Read the PR link it prints, and merge when happy.
+Needs the capture from `/sparkle:verify` on the branch (written even when the graph dropped verify). Does six things: writes a close-out document to `.sparkle/completed/`; consolidates learnings into `_learned/`; marks the task COMPLETE; routes bookkeeping; opens (or extends) the task branch's PR to the target branch, titled `<type>(<slug>): …` when the project uses Conventional Commits; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 8). A script checks the body shape. Read the PR link it prints, and merge when happy.
 
 ### `/sparkle:c4` — map a codebase
 
@@ -519,7 +521,7 @@ Builds [C4-model](https://c4model.com/) architecture docs into `.sparkle/c4/`, b
  VERIFY      independent check: coverage, drift, and an IaC re-walk
 ```
 
-It is **safe to re-run**: a content-hash manifest means only changed folders are re-walked. Hand-written content inside `USER-MANAGED` marker blocks is kept, and if a regeneration would remove or materially change other hand-curated entries, it writes a proposal and asks you. `--accept-all` and `--reject-all` skip prompts in CI. It also produces a **glossary** of project terms (`c4-glossary.md`) that planning and the naming check use. Build never auto-runs C4. It only recommends a refresh when drift is detected.
+It is **safe to re-run**: a content-hash manifest means only changed folders are re-walked. Hand-written content inside `USER-MANAGED` marker blocks is kept, and if a regeneration would remove or materially change other hand-curated entries, it writes a proposal and asks you. `--accept-all` and `--reject-all` skip prompts in CI. It also produces a **glossary** of project terms (`c4-glossary.md`) that planning and the naming check use. Build never runs C4 and does not check its docs for drift; re-run `/sparkle:c4` when you want a refresh.
 
 ### `/sparkle:doctor` — health check
 
@@ -666,7 +668,7 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 
 | Kind of work | Where it goes |
 |---|---|
-| Feature or task work | `<type>/<slug>`, in its own worktree |
+| A task's work | `<type>/<slug>` (`feat/`, `fix/`, `docs/` and so on, from the task's `type` in Scout's graph), in its own worktree |
 | Admin operations (roadmap edits and similar) | The rolling `chore/sparkle-admin` branch and its one rolling PR |
 | Finished, completed state | The **metadata branch** (`metadata_branch`) |
 
@@ -757,7 +759,7 @@ The scripts a project meets while it works. `CLAUDE.md` § Plugin Structure list
 
 | Script | Question it answers |
 |---|---|
-| `scout-measure.sh`, `scout-graph-check.sh` | How big are a task's files? Is Scout's task graph sound: fields, no loops, every task under its context budget, every step kept or dropped with a reason? |
+| `scout-measure.sh`, `scout-graph-check.sh` | How big are a task's files? Is Scout's task graph sound: fields (including each task's `type`, which names its branch), no loops, every task under its context budget, every step kept or dropped with a reason? |
 | `scout-ready.sh` | Where does each task stand? (the plan view behind `/sparkle:go`) |
 | `taxonomy-lint.sh` | Is the task file canonical? Gates `/sparkle:spec` and `/sparkle:build` |
 | `phase-approval-check.sh` | Does every built phase have its Trust Ledger evidence and an approved gate? |
@@ -856,7 +858,6 @@ Project-wide defaults for the browser walk in `/sparkle:verify`. All optional. T
 |---|---|
 | `SPARKLE_SESSION_LOGS=1` | Turns on session logs and telemetry (off by default since 9.3.0). Set it before the work you want `/sparkle:reflect` to read |
 | `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` | Plugin install clones over HTTPS, not SSH |
-| `bcd <slug>` (shell helper) | `cd` to a task's worktree. Finds a task's worktree from `git worktree list` |
 
 ---
 
@@ -1075,7 +1076,7 @@ For anything else in the validator's output, see the checks in [docs/BUSINESS-RU
 | Something feels off with branches or PRs | `/sparkle:doctor`. Add `--normalize` to fix structural drift via a PR |
 | Leftover folders and branches | `git worktree prune`, then `git branch -d <branch>` |
 | E2E run fails to start | Run `/sparkle:verify` and answer its setup questions once to record URLs, logins, and test accounts (headless runs print SETUP NEEDED) |
-| A test run is very slow on Windows | The full suite is slow there (verify runs it once per task). Use the filter argument: `bash tests/run.sh <name>` |
+| A test run is very slow on Windows | The full suite is slow there (verify runs it once per task). Use the filter argument (`bash tests/run.sh <name>`), or run the matching files in a Linux container with `bash tests/pr-checks.sh --filter <name>` |
 
 ### FAQ
 

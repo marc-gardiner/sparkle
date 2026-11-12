@@ -392,7 +392,7 @@ Scout has a model half and a script half. The model (`scout-agent`, Opus, read-o
 request to the files, callers and tests it touches and proposes a split. The scripts do the
 counting: `scripts/scout-measure.sh` measures each task's files in tokens, and
 `scripts/scout-graph-check.sh` refuses a graph with a missing field, a loop, a task over its
-context budget (40% of the window by default), a number that does not match a fresh
+context budget (40% of the window by default), a task with no `type` (`feat`, `fix`, `refactor`, and the rest of the Conventional Commits types, which name its `<type>/<slug>` branch), a number that does not match a fresh
 measurement, or a step a task drops without a one-line reason. It also holds the success criteria to account: the
 feature's criteria are numbered (`SC-1`, ...), each task names the ones it `covers`, and a criterion no task
 covers is refused (rule G17; the rules run G1 to G17). An open design question becomes its own task, ahead
@@ -491,7 +491,7 @@ Manages the product roadmap with versions and features.
 #### `/sparkle:build`
 TDD implementation. It takes a task slug, or a quoted request (`/sparkle:build "<request>"`, with `--slug <slug>` to name it), which Scout sizes first; a request that is one task, drops spec and needs no approval is built at once. A task that keeps spec runs **one phase at a time**, as below. A task that drops spec runs the quality steps it keeps (tests first, verifier, standards, adversarial) in one pass: no phases and no phase approval.
 
-1. **Git Setup** - Create worktree and feature branch
+1. **Git Setup** - Create a worktree and the task's `<type>/<slug>` branch
 2. **TDD Agent** - Write tests first (RED), then implement to pass (GREEN)
 3. **Affected tests, then the Verifier** - One run of the tests the change can affect; a failure goes back to the TDD Agent's fix loop (at the model and effort Scout set for the task). Then the Verifier runs the tests once more as the authoritative run, plus build and lint (affected tests only: the full suite runs once at `/sparkle:verify`, or here in the last phase when the task drops verify), and lists any command your CI workflows run that it did not (a report, not a gate)
 4. **Standards Agent** - Checks the diff against your rules and the lenses your quality topology turns on (security, architecture, error handling and the rest) before commit
@@ -539,7 +539,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `profile.md`)
 - **c4-glossary-aggregator** (Haiku) — merges the terms the code-level docs extracted into `c4-glossary.md`
 - **c4-backlink** (Haiku) — writes the parent/child cross-references between the docs
-- **c4-verifier** (Haiku) — independent sanity check with six modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run,
+- **c4-verifier** (Haiku) — independent sanity check with six modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run.
 
 **Flags**: `--refresh`, `--refresh-from <level>`, `--scope <path>`, `--levels csv`, `--exclude <pattern>`, `--max-parallel-walkers N`, `--no-glossary`, `--no-backlink`, `--dry-run`, `--accept-all`, `--reject-all` (`commands/c4.md` § Step 0).
 
@@ -581,7 +581,7 @@ Closes out completed tasks. Needs `/sparkle:verify` to have run (its capture is 
 - Writes a close-out document to `.sparkle/completed/`
 - Consolidates the task's learnings (from the capture, and the reflection when there is one) into `agent-rules/_learned/`
 - Marks the task COMPLETE
-- Opens or extends the feature branch's PR to `pr_target` (never merges locally into a protected branch), with the trust package and the sparkle profile in its body
+- Opens or extends the task branch's PR to `pr_target` (never merges locally into a protected branch), titled `<type>(<slug>): …`, with the trust package and the sparkle profile in its body
 
 ### Project-Specific Agent Rules
 
@@ -712,14 +712,9 @@ your-project/
 └── ...your existing files
 ```
 
-### Shell Helper: `bcd`
+### Where Worktrees Live
 
-Sparkle keeps feature worktrees under one directory per project (default `~/sparkle-wt/<repo-slug>/`; to put yours elsewhere, write one path in the gitignored `.sparkle/.local/worktree_root`). `git worktree list` shows the path, but a slash command can't change your shell's directory — add this helper to `~/.zshrc` / `~/.bashrc` to jump directly:
-
-```bash
-# bcd <slug> — cd to the sparkle worktree for a feature slug
-bcd() { cd "$(git worktree list | awk -v s="$1" '$0 ~ s {print $1; exit}')" || echo "no worktree for $1"; }
-```
+Sparkle keeps each task's worktree under one directory per project (default `~/sparkle-wt/<repo-slug>/`; to put yours elsewhere, write one path in the gitignored `.sparkle/.local/worktree_root`). `git worktree list` shows the paths; remove a finished one with `git worktree remove <path>`.
 
 For an always-on Claude Code status line showing context-window usage (percent, tokens, model), see the opt-in tooling in `tools/context-status-line/`.
 
@@ -953,7 +948,7 @@ claude --plugin-dir /path/to/sparkle
 1. Fork the repository
 2. Create a branch named `type/short-description`: `git checkout -b feat/my-feature`
 3. Make changes following the style guide
-4. Run `bash tests/run.sh` and test with a real project (see [`CLAUDE.md` § Development](CLAUDE.md#development)
+4. Run the test files your change touches with `bash tests/pr-checks.sh --filter <pattern>` (they run in a Linux container; see [`tests/README.md`](tests/README.md)), and test with a real project (see [`CLAUDE.md` § Development](CLAUDE.md#development)
    for the PR body gate and the version-bump rule)
 5. Submit pull request with:
    - Description of changes

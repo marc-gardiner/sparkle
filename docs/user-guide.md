@@ -487,7 +487,7 @@ A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-sl
 | **Scout** | The helper that reads the code a request touches, measures it, and splits the work into session-sized tasks for you to approve (see [§2](#2-five-ideas-worth-understanding-before-you-start)). |
 | **`.sparkle/` folder** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
-| **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. Its title follows your project's own commit style, and a `sparkle:*` label marks it as Sparkle's. |
+| **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. Its title follows your project's own commit style (for a task, `<type>(<slug>): …`, such as `fix(login-form): …`), and a `sparkle:*` label marks it as Sparkle's. |
 | **Quality dimension** | One kind of quality Sparkle can check, such as security or accessibility. Your project picks which ones it is held to in `.sparkle/quality.md`. |
 | **Roadmap** | The running list of planned features, grouped into versions/releases. |
 | **Close** | The final step for a task (`/sparkle:close`): write a summary, mark it complete, and open the Pull Request. With the default settings it never merges. |
