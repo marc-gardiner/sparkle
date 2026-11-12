@@ -1,4 +1,5 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. CRLF from Windows jq in tools/context-status-line/status-helper.sh. Git Bash strips a CR inside $(...), so the two $(...) reads can only fail on Linux.
-source-keeps-cr	tools/context-status-line/status-helper.sh	    SOURCE=${SOURCE%$'\r'}	<EMPTY>	tests/tools/context-status-line/status-helper
-session-id-keeps-cr	tools/context-status-line/status-helper.sh	        SESSION_ID=${SESSION_ID%$'\r'}	<EMPTY>	tests/tools/context-status-line/status-helper	only:linux
-model-keeps-cr	tools/context-status-line/status-helper.sh	RAW_MODEL=${RAW_MODEL%$'\r'}	<EMPTY>	tests/tools/context-status-line/status-helper	only:linux
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. The status line helper prints from stdin: the field names, the thousands format, the null case, and the CR a Windows jq adds.
+model-keeps-cr	tools/context-status-line/status-helper.sh	MODEL=${MODEL%$'\r'}	<EMPTY>	tests/tools/context-status-line/status-helper
+reads-wrong-percent-field	tools/context-status-line/status-helper.sh	(.context_window.used_percentage | if	(.context_window.remaining_percentage | if	tests/tools/context-status-line/status-helper
+tokens-not-thousands	tools/context-status-line/status-helper.sh	((. / 100 | round) / 10	((. / 1000 | round) / 10	tests/tools/context-status-line/status-helper
+null-percent-prints-zero	tools/context-status-line/status-helper.sh	if . == null then "?" else floor	if . == null then "0" else floor	tests/tools/context-status-line/status-helper

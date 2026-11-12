@@ -89,7 +89,7 @@ Execute these steps in order:
 **BEFORE reviewing any code**, consult the project's established patterns and guiding
 principles. The session that dispatches you injects a **SYSTEM PATTERNS** block into your dispatch
 prompt (read once per build, per
-`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2). **Use that inline
+`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`). **Use that inline
 block — do NOT read `.sparkle/profile.md` yourself.** Only if the block is
 absent from your prompt should you read the file directly.
 

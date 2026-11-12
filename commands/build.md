@@ -491,8 +491,7 @@ fix the invocation.
 
 ## Loaders (once per run, before the first dispatch)
 
-*Both routes.* Batch the two reads into one parallel turn
-(`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1). Both blocks go into the
+*Both routes.* Batch the two reads into one parallel turn. Both blocks go into the
 stable prefix of the **TDD, Standards, Adversarial Verifier and Documentation** dispatches,
 so those agents do not each cold-read the same files (Rule 2).
 

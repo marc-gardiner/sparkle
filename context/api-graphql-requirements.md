@@ -29,173 +29,38 @@ Standard locations (check project for existing pattern):
 
 #### Required Schema Elements
 
-Every type, field, query, mutation, and subscription MUST include descriptions:
+Every type, field, query, mutation, and subscription MUST include a description. Each description
+says what the value is for, and where it applies, what access it needs:
 
 ```graphql
-"""
-Represents a user in the system.
-Users can have multiple roles and belong to organizations.
-"""
+"""A user in the system. Users have roles and may belong to an organization."""
 type User {
   """Unique identifier for the user"""
   id: ID!
-
-  """User's email address, used for authentication"""
+  """Email address, used for authentication"""
   email: String!
-
-  """User's display name"""
-  name: String!
-
-  """User's assigned roles for authorization"""
-  roles: [Role!]!
-
-  """Timestamp when the user was created"""
-  createdAt: DateTime!
-
-  """Timestamp of last user update"""
-  updatedAt: DateTime!
-
-  """
-  Organization the user belongs to.
-  Null for individual accounts.
-  """
-  organization: Organization
 }
 
-"""Input for creating a new user"""
-input CreateUserInput {
-  """User's email address (must be unique)"""
-  email: String!
-
-  """User's display name (1-100 characters)"""
-  name: String!
-
-  """Initial roles to assign (defaults to USER if not specified)"""
-  roles: [Role!]
-
-  """Organization ID to associate user with"""
-  organizationId: ID
-}
-
-"""Possible errors when creating a user"""
-enum CreateUserError {
-  """Email address is already registered"""
-  EMAIL_ALREADY_EXISTS
-
-  """Provided organization ID does not exist"""
-  ORGANIZATION_NOT_FOUND
-
-  """Input validation failed"""
-  VALIDATION_ERROR
-}
-
-"""Result of user creation operation"""
-type CreateUserPayload {
-  """The created user (null if error)"""
-  user: User
-
-  """Error code if creation failed"""
-  error: CreateUserError
-
-  """Human-readable error message"""
-  message: String
-
-  """Field-level validation errors"""
-  validationErrors: [ValidationError!]
-}
-
-type Query {
-  """
-  Retrieve a user by their unique ID.
-  Returns null if user does not exist.
-  Requires: authenticated user or admin role.
-  """
-  user(id: ID!): User
-
-  """
-  List all users with optional filtering and pagination.
-  Requires: admin role.
-  """
-  users(
-    """Filter by organization ID"""
-    organizationId: ID
-
-    """Maximum number of results (default: 20, max: 100)"""
-    first: Int
-
-    """Cursor for pagination"""
-    after: String
-  ): UserConnection!
-}
-
-type Mutation {
-  """
-  Create a new user account.
-  Requires: admin role or self-registration enabled.
-
-  Possible errors:
-  - EMAIL_ALREADY_EXISTS: Email is taken
-  - ORGANIZATION_NOT_FOUND: Invalid organization ID
-  - VALIDATION_ERROR: Input validation failed
-  """
-  createUser(input: CreateUserInput!): CreateUserPayload!
-
-  """
-  Update an existing user's information.
-  Requires: admin role or owner of the account.
-  """
-  updateUser(id: ID!, input: UpdateUserInput!): UpdateUserPayload!
-
-  """
-  Delete a user account permanently.
-  Requires: admin role.
-  This action cannot be undone.
-  """
-  deleteUser(id: ID!): DeleteUserPayload!
-}
-
-type Subscription {
-  """
-  Subscribe to user creation events.
-  Requires: admin role.
-  """
-  userCreated: User!
-
-  """
-  Subscribe to updates for a specific user.
-  Requires: authenticated user or admin role.
-  """
+extend type Subscription {
+  """Updates to one user. Requires: authenticated user or admin role."""
   userUpdated(id: ID!): User!
 }
 ```
 
 #### Error Handling Pattern
 
-Use union types or result types for operations that can fail:
+Use union types or result types for operations that can fail. Payload types with an error field are
+recommended:
 
 ```graphql
-"""Union type for operations that may fail"""
-union CreateUserResult = User | CreateUserError
-
-"""Or use payload types with error fields (recommended)"""
 type CreateUserPayload {
   user: User
   error: CreateUserError
   message: String
 }
-
-"""Standard validation error type"""
-type ValidationError {
-  """Field that failed validation"""
-  field: String!
-
-  """Validation error message"""
-  message: String!
-
-  """Validation rule that was violated"""
-  code: String!
-}
 ```
+
+Validation errors name the `field` that failed, a human `message` and a machine `code`.
 
 ### Schema Publishing
 
@@ -214,31 +79,8 @@ npx get-graphql-schema http://localhost:4000/graphql > schema.graphql
 
 ### Code-Level Documentation
 
-```typescript
-/**
- * Resolver for creating a new user.
- *
- * @param input - User creation input
- * @returns CreateUserPayload with user or error
- *
- * @throws AuthenticationError - If not authenticated
- * @throws ForbiddenError - If not admin and self-registration disabled
- *
- * @example
- * mutation {
- *   createUser(input: { email: "john@example.com", name: "John" }) {
- *     user { id email name }
- *     error
- *     message
- *   }
- * }
- */
-async function createUser(
-  parent: unknown,
-  { input }: { input: CreateUserInput },
-  context: Context
-): Promise<CreateUserPayload> { ... }
-```
+Each resolver carries a doc comment naming its input, what it returns, and the errors it throws
+(for example `@throws AuthenticationError - If not authenticated`).
 
 ## Testing Requirements
 
@@ -257,221 +99,23 @@ GraphQL APIs MUST have tests that execute actual GraphQL operations against the 
 
 #### Test Structure Pattern
 
+Group tests by operation, then by condition, and send real GraphQL operations through the server
+(Apollo's `executeOperation`, or a test client for your framework). Assert the data, and the
+`errors` array for the failure cases:
+
 ```typescript
-describe('GraphQL: User Operations', () => {
-  describe('Query: user', () => {
-    it('should return user by ID when authenticated', async () => {
-      const query = `
-        query GetUser($id: ID!) {
-          user(id: $id) {
-            id
-            email
-            name
-          }
-        }
-      `;
-
-      const response = await graphqlRequest({
-        query,
-        variables: { id: testUser.id },
-        headers: { authorization: `Bearer ${authToken}` }
-      });
-
-      expect(response.errors).toBeUndefined();
-      expect(response.data.user).toMatchObject({
-        id: testUser.id,
-        email: testUser.email,
-        name: testUser.name
-      });
+describe('Query: user', () => {
+  it('returns the user by ID when authenticated', async () => {
+    const res = await graphqlRequest({
+      query: `query GetUser($id: ID!) { user(id: $id) { id email name } }`,
+      variables: { id: userId },
+      token: validToken,
     });
-
-    it('should return null for non-existent user', async () => {
-      const query = `
-        query GetUser($id: ID!) {
-          user(id: $id) {
-            id
-          }
-        }
-      `;
-
-      const response = await graphqlRequest({
-        query,
-        variables: { id: 'non-existent-id' },
-        headers: { authorization: `Bearer ${authToken}` }
-      });
-
-      expect(response.errors).toBeUndefined();
-      expect(response.data.user).toBeNull();
-    });
-
-    it('should return error when not authenticated', async () => {
-      const query = `
-        query GetUser($id: ID!) {
-          user(id: $id) {
-            id
-          }
-        }
-      `;
-
-      const response = await graphqlRequest({
-        query,
-        variables: { id: testUser.id }
-        // No authorization header
-      });
-
-      expect(response.errors).toBeDefined();
-      expect(response.errors[0].extensions.code).toBe('UNAUTHENTICATED');
-    });
+    expect(res.errors).toBeUndefined();
+    expect(res.data.user.id).toBe(userId);
   });
-
-  describe('Mutation: createUser', () => {
-    it('should create user with valid input', async () => {
-      const mutation = `
-        mutation CreateUser($input: CreateUserInput!) {
-          createUser(input: $input) {
-            user {
-              id
-              email
-              name
-            }
-            error
-            message
-          }
-        }
-      `;
-
-      const response = await graphqlRequest({
-        query: mutation,
-        variables: {
-          input: {
-            email: 'new@example.com',
-            name: 'New User'
-          }
-        },
-        headers: { authorization: `Bearer ${adminToken}` }
-      });
-
-      expect(response.errors).toBeUndefined();
-      expect(response.data.createUser.user).toMatchObject({
-        email: 'new@example.com',
-        name: 'New User'
-      });
-      expect(response.data.createUser.error).toBeNull();
-    });
-
-    it('should return error for duplicate email', async () => {
-      const mutation = `
-        mutation CreateUser($input: CreateUserInput!) {
-          createUser(input: $input) {
-            user { id }
-            error
-            message
-          }
-        }
-      `;
-
-      const response = await graphqlRequest({
-        query: mutation,
-        variables: {
-          input: {
-            email: existingUser.email,  // Already exists
-            name: 'Duplicate User'
-          }
-        },
-        headers: { authorization: `Bearer ${adminToken}` }
-      });
-
-      expect(response.errors).toBeUndefined();  // No GraphQL errors
-      expect(response.data.createUser.user).toBeNull();
-      expect(response.data.createUser.error).toBe('EMAIL_ALREADY_EXISTS');
-    });
-
-    it('should return validation errors for invalid input', async () => {
-      const mutation = `
-        mutation CreateUser($input: CreateUserInput!) {
-          createUser(input: $input) {
-            user { id }
-            error
-            validationErrors {
-              field
-              message
-            }
-          }
-        }
-      `;
-
-      const response = await graphqlRequest({
-        query: mutation,
-        variables: {
-          input: {
-            email: 'not-an-email',
-            name: ''
-          }
-        },
-        headers: { authorization: `Bearer ${adminToken}` }
-      });
-
-      expect(response.data.createUser.error).toBe('VALIDATION_ERROR');
-      expect(response.data.createUser.validationErrors).toContainEqual(
-        expect.objectContaining({ field: 'email' })
-      );
-    });
-  });
+  // also: unauthenticated, forbidden, not found, invalid input, and each mutation's error payload
 });
-```
-
-#### Test Framework Patterns
-
-**JavaScript/TypeScript (Apollo Server Testing):**
-```typescript
-import { ApolloServer } from '@apollo/server';
-import { createTestClient } from 'apollo-server-testing';
-
-const server = new ApolloServer({ typeDefs, resolvers });
-const { query, mutate } = createTestClient(server);
-
-// Or with HTTP layer (recommended)
-import request from 'supertest';
-
-async function graphqlRequest({ query, variables, headers = {} }) {
-  const response = await request(app)
-    .post('/graphql')
-    .set(headers)
-    .send({ query, variables });
-
-  return response.body;
-}
-```
-
-**Python (Strawberry/Ariadne):**
-```python
-import pytest
-from httpx import AsyncClient
-from app.main import app
-
-@pytest.fixture
-async def graphql_client():
-    async with AsyncClient(app=app, base_url="http://test") as client:
-        yield client
-
-@pytest.mark.asyncio
-async def test_query_user(graphql_client):
-    query = """
-        query GetUser($id: ID!) {
-            user(id: $id) {
-                id
-                email
-            }
-        }
-    """
-    response = await graphql_client.post(
-        "/graphql",
-        json={"query": query, "variables": {"id": "123"}}
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert "errors" not in data
-    assert data["data"]["user"]["id"] == "123"
 ```
 
 ### Minimum Test Coverage

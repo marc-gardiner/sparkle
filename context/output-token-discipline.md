@@ -7,19 +7,20 @@ token-COST work (caching, observation masking trim *input*); this trims the *dec
 that dominates each turn. It compounds with reasoning-`effort` (lever 1, the mechanical
 half) and turn-reduction (fewer turns × shorter turns).
 
-## The split (NON-NEGOTIABLE quality guard)
+## The split (a quality guard)
 
 Token usage explains ~80% of quality variance, and aggressive output cuts hold quality
 on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So prune
 **per-stage**, never globally:
 
-- **PRUNE freely on mechanical/structured output:** execution-state tracking, completion
-  checklists/reports, documentation, status lines. These map to the
-  Haiku agents (documentation, verifier) and the build session's bookkeeping. Haiku takes no
-  `effort`, so for those the prompt is the only lever.
-- **PRESERVE verbosity where the output IS the reasoning:** TDD implementation decisions,
-  code-review judgment, architecture/algorithm/journey design. These are the
-  `effort: high`/`medium` agents — do NOT make their reasoning terse.
+- **Prune freely on mechanical, structured output:** execution-state tracking, completion
+  checklists and reports, documentation, status lines. These map to the Haiku agents
+  (documentation, verifier) and the build session's bookkeeping. Haiku agents take an `effort`
+  like the others (`medium` in their frontmatter, per `context/model-selection-strategy.md`); the
+  prompt is a further lever on top of it.
+- **Keep the explanation where the output is the reasoning:** TDD implementation decisions,
+  review judgment, architecture, algorithm and journey design. These are the `effort: high` and
+  `medium` agents. Drop their preamble, but keep the "why" of each decision.
 
 ## Techniques (apply to the mechanical side)
 

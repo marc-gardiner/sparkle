@@ -15,4 +15,3 @@ BUG-268	benchmark/agent-evals/c4_backlink_eval.py	env=bh._clean_subprocess_env()
 BUG-269	benchmark/agent-evals/c4_backlink_eval.py	    if rerun.get("is_error"):	    if False:	py:tests/python/test_benchmark_harness.py failed_rerun
 BUG-255-yaml	templates/sparkle-probe.sh	oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"	oas_re="^(openapi|swagger):"	templates/sparkle-probe
 BUG-255-json	templates/sparkle-probe.sh	oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"	oas_re="$oas_re|^[[:space:]]*\{?[[:space:]]*\"(openapi|swagger)\"[[:space:]]*:"	templates/sparkle-probe
-BUG-266	tools/context-status-line/context-poller.sh	    \( -name "claude-session-*" -mmin +1440 \) \	    \( -name "claude-session-*" -mmin +120 \) \	context-status-line/context-poller

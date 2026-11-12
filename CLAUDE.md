@@ -106,7 +106,7 @@ sparkle/
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
 │   ├── learning.md              # The learning step close and reflect run: learnings → proposed _learned/ rules (each with globs, paths or topics), the rules index and the Sparkle findings file, on the rolling chore/sparkle-learning PR
 │   ├── pr-conventions.md        # PR titles, bodies, labels
-│   ├── git-operations.md        # commit/push/worktree mechanics
+│   ├── git-operations.md        # provider and default-branch detection, worktrees, commit and PR calls
 │   ├── discovery.md             # In-flight work index from git refs
 │   ├── sparkle-manifest.md      # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
@@ -122,7 +122,7 @@ sparkle/
 │   ├── model-selection-strategy.md          # Which tier + effort each agent runs at
 │   ├── model-map.md             # Scout's numbers → a task's model + effort (read by scripts/task-model.sh)
 │   ├── subagent-dispatch.md     # Synchronous dispatch discipline (no polling, no agent IDs)
-│   ├── batched-context-loading.md           # Collapse an agent's startup reads into one wave
+│   ├── batched-context-loading.md           # Use the context blocks the dispatch carries; what the build session injects
 │   ├── cacheable-prompt-layout.md           # Stable-prefix-first dispatch prompts
 │   ├── output-token-discipline.md           # Terse mechanical output, delta state-tracking
 │   ├── affected-test-selection.md           # Run the tests a change can affect, not the suite

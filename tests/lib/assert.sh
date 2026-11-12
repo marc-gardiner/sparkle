@@ -187,7 +187,7 @@ write_file() {
 # stay. But the pin also assumes every OTHER tool the script shells out to
 # lives in /usr/bin. That holds on the Linux runner and not under Git Bash,
 # where /bin and /usr/bin are one mount that does not carry `jq`; it sits
-# wherever the user installed it. Ten context-poller cases and nine install
+# wherever the user installed it. Ten poller cases and nine install
 # cases failed on Windows for exactly that reason, every one of them reporting
 # `jq: command not found`.
 #

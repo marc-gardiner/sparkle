@@ -321,8 +321,7 @@ modification time, and name the others in one line. Omit this whole section othe
 
 ## Startup Reads (batch — one parallel turn)
 Your methodology is your **system prompt** (dispatched as `sparkle:spec-writer-agent`) —
-already loaded; do NOT read it from disk. Per
-`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1, your FIRST action
+already loaded; do NOT read it from disk. Your FIRST action
 issues ALL of the following reads TOGETHER in a single message (parallel calls), never
 one-per-turn — none of their paths depend on another's contents:
 1. git show <metadata_branch>:.sparkle/profile.md — purpose, personas, principles,
