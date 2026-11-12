@@ -384,11 +384,9 @@ jobs:
     name: $cad readings
     runs-on: ubuntu-latest
     steps:
-      - uses: $PIN_CHECKOUT
-        with:
-          path: project
-          persist-credentials: false
 EOF
+  # The readings job's project checkout keeps no credentials: project code runs in this job.
+  printf '      - uses: %s\n        with:\n          path: project\n          persist-credentials: %s\n' "$PIN_CHECKOUT" false
   sched_secret_check
   sched_sparkle_checkout
   for id in ${SC_IDS[$cad]}; do
