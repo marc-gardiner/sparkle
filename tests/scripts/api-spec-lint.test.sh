@@ -19,6 +19,8 @@
 . "$ASSERT"
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+# shellcheck source=../../scripts/lib/pins.sh
+. "$REPO_ROOT/scripts/lib/pins.sh"
 LINT="$REPO_ROOT/scripts/api-spec-lint.sh"
 BREAK="$REPO_ROOT/scripts/api-breaking.sh"
 QE="$REPO_ROOT/scripts/quality-evidence.sh"
@@ -453,7 +455,7 @@ t "ci: api-compatibility enforced runs oasdiff against the base branch, failing 
   mk_ci; mk_q off enforce
   run_ci
   expect_exit 0
-  wf_has "      - uses: actions/setup-go@v7"
+  wf_has "      - uses: $PIN_SETUP_GO"
   wf_has "          go install github.com/oasdiff/oasdiff@v1.34.1"
   wf_has 'git fetch --no-tags --depth=1 origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"'
   wf_has "          for f in './openapi.yaml'; do"
