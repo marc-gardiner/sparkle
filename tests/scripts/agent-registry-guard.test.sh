@@ -813,6 +813,7 @@ t "A4: an agent with no effort in its frontmatter is left to model-tier-lint L4"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_command "$tree" go '- subagent_type: "sparkle:alpha-agent"
+- run_in_background: false
 - description: "Do the thing"'
   run_registry "$tree"
   expect_exit 0
