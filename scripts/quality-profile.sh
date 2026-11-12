@@ -5,9 +5,8 @@
 # A project sparkles when it meets its target on every dimension it chose. This script works
 # out, from git, where it stands: for each dimension the project chose (enforce or advise in
 # the effective topology), the latest reading, its distance from target, and whether that
-# reading is still fresh; for each of the nine families, its weakest counted dimension. Item 1b
-# (scripts/quality-profile-svg.sh) draws the radar from these rows, and item 1c shows the
-# table in the trust package and in /sparkle:go. A script computes every number; a model
+# reading is still fresh; for each of the nine families, its weakest counted dimension. The
+# table shows in the trust package and in /sparkle:go. A script computes every number; a model
 # computes none.
 #
 # Where readings come from (§ 22 D1). Every task file on <ref> (the metadata branch), under

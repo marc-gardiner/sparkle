@@ -1,5 +1,7 @@
 # Sparkle User Guide
 
+**Covers:** Sparkle 22.0.0 (Claude Code plugin)
+
 A complete guide to using Sparkle — written for people who have never written code or used Git before. If you already know what a "branch" or a "pull request" is, you can skim the plain-language boxes and move faster.
 
 This guide assumes Claude Code, Git, and GitHub already work on your machine (someone set them up, or you followed their setup guides already). Sparkle is a *plugin* for Claude Code — it adds a structured way of working, but it doesn't replace any of those tools.
@@ -22,7 +24,8 @@ Want to know how Sparkle itself is built, rather than how to use it — the task
 10. [Teaching Sparkle Your Own Rules](#10-teaching-sparkle-your-own-rules)
 11. [Checking on Project Health](#11-checking-on-project-health)
 12. [Troubleshooting and FAQ](#12-troubleshooting-and-faq)
-13. [Glossary](#13-glossary)
+13. [Story Complete (optional)](#13-story-complete-optional)
+14. [Glossary](#14-glossary)
 
 ---
 
@@ -475,7 +478,97 @@ A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-sl
 
 ---
 
-## 13. Glossary
+## 13. Story Complete (optional)
+
+Story Complete is a separate tool. It keeps your product spec as a folder of markdown files that a program can check for gaps. Sparkle works without it. If your project uses it, Sparkle can refuse to build on a broken spec. Story Complete has its own repository and docs ([README](https://github.com/marc-gardiner/story-complete/blob/main/README.md)); this section covers only what you need to use it with Sparkle.
+
+### The idea
+
+You describe how the product works as a graph of files: characters, locations, objects, scenes, stories and rules, joined by links. A **scene** is one step (one character does one thing). A **story** is an ordered path of scenes. A scene whose precondition nothing produces can never happen, and the validator reports it, the way a compiler reports a type error.
+
+A **universe** is the folder of these files for one product. Each node is one file named `<type>.<name>.md`, opening with a JSON header (`id`, `type`, `status`, links). The type prefixes are `character.`, `location.`, `object.`, `scene.`, `story.`, `arc.`, `rule.`, `condition.`, `eval_result.` and `universe.`.
+
+### The validator
+
+`nsm-validate` checks the schema, the links, the graph and the universe's own assertions. The same input always gives the same result, with no AI call and no network.
+
+| Finding | Meaning |
+|---|---|
+| **BLOCK** | The spec is wrong. Fix it. |
+| **WARN** | A question. Fix it, or record why you keep it. |
+| **INFORM** | Context. Read it. |
+
+Its exit code is 0 for a pass, 1 when a universe fails validation and 2 when the engine could not tell you anything trustworthy.
+
+### Install it
+
+You need Python 3.11 or newer and Git. Install the engine once with `pipx`, so the commands are on your PATH when hooks and Claude Code run them:
+
+```bash
+pipx install "story-complete @ git+https://github.com/marc-gardiner/story-complete@<tag>"
+nsm-validate --help        # must work from any folder
+```
+
+Replace `<tag>` with a release tag from the Story Complete repository. Use the same tag on your machine and in CI, so a node cannot pass locally and fail at the merge gate. Its [SETUP guide](https://github.com/marc-gardiner/story-complete/blob/main/docs/SETUP.md) names the tag it recommends and explains why `pip install --user` often fails on Windows.
+
+### Turn the gate on
+
+The gate is opt-in. Add one key to `.sparkle/sparkle-config.md`, with the universe folder relative to the repo:
+
+```markdown
+## Story Complete
+
+- **universe_path**: universe/my-product
+```
+
+`/sparkle:ignite` offers to write this when it finds a universes folder. To turn the gate off, clear the key.
+
+With the key set, `scripts/spec-gate.sh` runs `nsm-validate --path <universe_path>` at three points: when `/sparkle:build` starts, at Step 7.4 of each phase, and before the commit of a task that drops `spec`. It reports through its exit code, never an AI's judgment. Its last line always starts with `spec:`.
+
+| Result | Exit | Meaning | What you do |
+|---|---|---|---|
+| `spec: n/a (…)` | 0 | No `universe_path` set | Nothing. The gate is off. |
+| `spec: ready (…)` | 0 | Entry check: universe present, validator installed | Build goes on. |
+| `spec: PASS (…)` | 0 | `nsm-validate` passed (it says "with warnings" when it warned) | Nothing. |
+| `spec: FAIL (…)` | 1 | The spec has a problem | Fix the spec. |
+| `spec: ERROR (…)` | 2 | The setup is wrong, or there is nothing to validate | Install the tool, fix the path, or add nodes. |
+
+FAIL and ERROR both stop the work, and they stay apart on purpose. FAIL sends you to fix the spec. ERROR sends you to fix the setup. The script also checks two things itself: the folder exists, and it holds at least one node file. An older engine can report a pass over an empty folder. A README next to the nodes does not count. There is no override flag.
+
+A pass means the universe is present and internally valid. It does not mean your tests cover it. Story Complete's Continuity tools check that, and Sparkle does not call them yet. The PR's trust package says so under **Not covered**.
+
+### Try it
+
+A team adds "reset a password by email" and keeps its spec in `universe/acme`. They write the scene nodes, then run:
+
+```bash
+nsm-validate --path universe/acme
+```
+
+If it says a precondition is unsatisfiable, a scene is missing upstream: nothing produces "verified email". Author that scene or fix the name, and run it again. When it prints `Overall: PASS`, the spec is coherent. Then:
+
+```
+/sparkle:spec Password reset by email, matching universe/acme
+/sparkle:build reset-by-email
+```
+
+Each phase prints `spec: PASS (…)` from the gate. If someone breaks the spec halfway, the next phase prints `spec: FAIL (…)` and the work stops until the spec is fixed. Finish with `/sparkle:verify` and `/sparkle:close` as usual.
+
+### Story Complete problems
+
+| Symptom | Cause and fix |
+|---|---|
+| `nsm-validate: command not found`, or `spec: ERROR … not installed` | Installed but not on PATH, usually from `pip install --user` on Windows. Reinstall with `pipx`. |
+| `universes directory not found` | Wrong folder, or your layout is not `universes/`. Run `nsm-context root`, and declare the root in `.story-complete.toml`. |
+| Passes on my machine, fails in CI | Different engine versions. Pin the same tag in both. |
+| Python errors about `tomllib` | Python is older than 3.11. |
+| An unresolved `contradicts` link | Resolve the conflict between the two nodes. Deleting the link only hides it. |
+
+For every other validator message, see Story Complete's [BUSINESS-RULES](https://github.com/marc-gardiner/story-complete/blob/main/docs/BUSINESS-RULES.md) and [AUTHORING](https://github.com/marc-gardiner/story-complete/blob/main/docs/AUTHORING.md) docs.
+
+---
+
+## 14. Glossary
 
 | Term | Meaning |
 |---|---|

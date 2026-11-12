@@ -1,0 +1,15 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. scripts/docs-style-check.sh checks the docs against docs/writing-guide.md, advisory with a baseline. Each break undoes one rule; the named test must go red.
+sentence-limit-raised	scripts/docs-style-check.sh	    if (j > 25) {	    if (j > 26) {	tests/scripts/docs-style-check
+filler-just-dropped	scripts/docs-style-check.sh	fill[++nfill] = "just"; 	<EMPTY>	tests/scripts/docs-style-check
+code-block-read	scripts/docs-style-check.sh	  if (infence) next	  if (0) next	tests/scripts/docs-style-check
+style-ok-ignored	scripts/docs-style-check.sh	  if (para ~ /style-ok/) { para = ""; return }	  if (0) { para = ""; return }	tests/scripts/docs-style-check
+jargon-every-use	scripts/docs-style-check.sh	    if (t in known) continue	    if (0) continue	tests/scripts/docs-style-check
+table-term-not-explained	scripts/docs-style-check.sh	sect_struct = 1; seen_terms(clean(line)); next	sect_struct = 1; next	tests/scripts/docs-style-check
+title-case-not-checked	scripts/docs-style-check.sh	  if (cnt >= 2 && caps * 2 > cnt)	  if (0)	tests/scripts/docs-style-check
+wall-limit-raised	scripts/docs-style-check.sh	  if (!plist && m > 100) {	  if (!plist && m > 1000) {	tests/scripts/docs-style-check
+wall-ignores-structure	scripts/docs-style-check.sh	  if (!sect_struct)	  if (1)	tests/scripts/docs-style-check
+usage-example-not-needed	scripts/docs-style-check.sh	else if (!hasfence)	else if (0)	tests/scripts/docs-style-check
+guide-prose-counts-as-example	scripts/docs-style-check.sh	infence { print }	{ print }	tests/scripts/docs-style-check
+design-record-read	scripts/docs-style-check.sh	SKIP="docs/quality-programme-design.md 	SKIP="docs/none.md 	tests/scripts/docs-style-check
+baseline-ignored	scripts/docs-style-check.sh	if ($3 > (k in b ? b[k] : 0))	if ($3 > 0)	tests/scripts/docs-style-check
+blocking-never-blocks	scripts/docs-style-check.sh	*" $chk "*) tag="BLOCK"; blocked=1 ;; esac	*" $chk "*) tag="BLOCK" ;; esac	tests/scripts/docs-style-check
