@@ -5,7 +5,7 @@
 # two cannot read a field two ways. Each takes the frontmatter text, without its `---` lines.
 #
 # FM_AWK — awk functions the two frontmatter readers share. A YAML value may end in
-# a ` # comment` (commands/rules-index.md writes its own example that way), and an
+# a ` # comment` (the rule-file example in docs/agent-rules-examples.md writes it that way), and an
 # inline list may hold a comma inside a quoted item or a brace glob. Splitting on
 # every comma and keeping everything after `key:` indexed `*.tsx"]  # File patterns`
 # as a token, read `priority: critical  # low | ...` as medium, and retired a rule

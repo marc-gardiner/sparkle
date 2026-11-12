@@ -413,7 +413,6 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
 | `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
-| `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
 | `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
 
 ### Command Details
@@ -584,9 +583,6 @@ Closes out completed tasks. Needs `/sparkle:verify` to have run (its capture is 
 - Marks the task COMPLETE
 - Opens or extends the feature branch's PR to `pr_target` (never merges locally into a protected branch), with the trust package and the sparkle profile in its body
 
-#### `/sparkle:rules-index`
-Indexes user-supplied agent rules from `.sparkle/agent-rules/`.
-
 ### Project-Specific Agent Rules
 
 Supply custom instructions that agents follow based on file patterns, paths, or topics:
@@ -615,10 +611,9 @@ priority: medium  # low | medium | high | critical
 
 **How it works:**
 1. Create rule files in `.sparkle/agent-rules/`
-2. Run `/sparkle:rules-index` to generate the index
-3. Every command rebuilds the index first if it is stale
-4. Subagents load matching rules based on files they touch
-5. Higher priority rules win on conflicts
+2. Every command rebuilds the index first if it is stale
+3. Subagents load matching rules based on files they touch
+4. Higher priority rules win on conflicts
 
 **Index validation:**
 - Warns on context overload (too many rules matching same files)
@@ -719,7 +714,7 @@ your-project/
 
 ### Shell Helper: `bcd`
 
-Sparkle keeps feature worktrees under one directory per project (default `~/sparkle-wt/<repo-slug>/`; to put yours elsewhere, write one path in the gitignored `.sparkle/.local/worktree_root`). `/sparkle:go cd <slug>` prints the path, but a slash command can't change your shell's directory — add this helper to `~/.zshrc` / `~/.bashrc` to jump directly:
+Sparkle keeps feature worktrees under one directory per project (default `~/sparkle-wt/<repo-slug>/`; to put yours elsewhere, write one path in the gitignored `.sparkle/.local/worktree_root`). `git worktree list` shows the path, but a slash command can't change your shell's directory — add this helper to `~/.zshrc` / `~/.bashrc` to jump directly:
 
 ```bash
 # bcd <slug> — cd to the sparkle worktree for a feature slug
@@ -848,7 +843,7 @@ runs at, and why, is in `context/model-selection-strategy.md`.
 
 ### Creating Agent Rules
 
-Agent rules let you encode project-specific standards that subagents follow automatically. Rules live in `.sparkle/agent-rules/` and are indexed by `/sparkle:rules-index`.
+Agent rules let you encode project-specific standards that subagents follow automatically. Rules live in `.sparkle/agent-rules/` and are indexed by `scripts/rules-index.sh`.
 
 **Rule file format:**
 
@@ -883,9 +878,8 @@ When rules conflict, higher priority wins, then the more specific pattern, then 
 **Workflow:**
 
 1. Create `.md` rule files in `.sparkle/agent-rules/`
-2. Run `/sparkle:rules-index` to validate and generate the index
-3. Every command rebuilds the index on entry when rule files have changed
-4. Subagents (TDD, standards, adversarial verifier and the rest) load matching rules before starting work
+2. Every command rebuilds the index on entry when rule files have changed (`scripts/rules-index.sh` validates and writes it)
+3. Subagents (TDD, standards, adversarial verifier and the rest) load matching rules before starting work
 
 **Safety validation:** The indexer rejects rules containing prompt injection attempts, role hijacking, non-development content (marketing, legal, financial), safety bypass instructions, or data exfiltration patterns. Only software development instructions are accepted.
 

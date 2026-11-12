@@ -37,7 +37,7 @@ which agent is on record.
 
 **A refusal is not skipped.** The selector exits 1 when the index is missing or stale, meaning
 not what `scripts/rules-index.sh` would build from the rule files now. The session rebuilds the
-index (`/sparkle:rules-index`, which is that script) and runs the selector once more; a second
+index (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle`) and runs the selector once more; a second
 exit 1, or an exit 2, stops the step, and the dispatch does not go out. No rule files at all is
 not a refusal: the selector exits 0 with the empty block.
 
@@ -172,9 +172,9 @@ for something the tools answer directly.
    hand-authored rule file at the top level. A non-recursive `*.md` here would
    skip the check and silently drop every learned rule.
 2. Glob `.sparkle/agent-rules-index.md`. No match → rules exist but are not
-   indexed: run the `/sparkle:rules-index` workflow inline, then continue.
+   indexed: run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle` inline, then continue.
 3. Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh --check .sparkle`. Exit 1
-   (missing or stale) → run `/sparkle:rules-index` inline. Exit 0 → the index is
+   (missing or stale) → run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle` inline. Exit 0 → the index is
    current. Exit 2 → stop and show what it printed. This is the same check
    `scripts/agent-rules-select.sh` refuses a stale index with: the index's
    `Freshness:` line holds the hashes of the rule files, of the indexer and of the

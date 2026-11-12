@@ -431,7 +431,7 @@ c9_select() {
   out=$(cd "$WT" && bash "$PLUGIN_ROOT/scripts/agent-rules-select.sh" --task ".sparkle/tasks/$slug.md" -- ${files[@]+"${files[@]}"} 2>&1 < /dev/null); rc=$?
   out=$(printf '%s\n' "$out" | tr -d '\r')
   if [ "$rc" -ne 0 ]; then
-    if [ "$rc" = 1 ]; then fix="run /sparkle:rules-index (scripts/rules-index.sh), amend the phase commit with the new index, then run the guard again"
+    if [ "$rc" = 1 ]; then fix="run scripts/rules-index.sh .sparkle, amend the phase commit with the new index, then run the guard again"
     else fix="fix what it reports, then run the guard again"; fi
     C9_STATE="scripts/agent-rules-select.sh could not select this phase's rules (exit $rc: $(printf '%s\n' "$out" | tail -n 1 | cut -c1-200)) -- $fix"
     return 0

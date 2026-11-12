@@ -44,7 +44,7 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | `/sparkle:roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling, off `origin/<metadata_branch>`) | `metadata_branch` |
 | Scout's graph (`roadmap/<feat-slug>.md` `tasks:`, plus `design/<feat-slug>-design.md` from `/sparkle:spec`) — whichever command ran Scout | **`chore/sparkle-admin`** | `metadata_branch` |
 | `/sparkle:verify`'s first-walk setup (`e2e-config.md`, the `## E2E` section of `sparkle-config.md`, the `ux-patterns.md` draft: `context/verify/e2e-init.md`, `context/verify/ux-ingest.md`), committed from the primary checkout while the task's worktree carries on | **`chore/sparkle-admin`**, never the task's branch | `metadata_branch` |
-| Other Sparkle-writing commands (`/sparkle:c4`, `/sparkle:rules-index`, E2E artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
+| Other Sparkle-writing commands (`/sparkle:c4`, E2E artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
 
 > **Close-out splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/close.md` § Route Bookkeeping by Taxonomy Bucket.
 

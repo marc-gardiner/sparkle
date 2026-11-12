@@ -121,9 +121,9 @@ case $? in
   0) ;;
   1)
     if [ "$RULES_INDEX_WHY" = missing ]; then
-      printf '%s: FAIL — .sparkle/agent-rules-index.md is missing, but .sparkle/agent-rules/ holds rule files: run /sparkle:rules-index (scripts/rules-index.sh), then run this again\n' "$PROG" >&2
+      printf '%s: FAIL — .sparkle/agent-rules-index.md is missing, but .sparkle/agent-rules/ holds rule files: run scripts/rules-index.sh .sparkle, then run this again\n' "$PROG" >&2
     else
-      printf '%s: FAIL — .sparkle/agent-rules-index.md is stale: %s. Run /sparkle:rules-index, then run this again\n' "$PROG" "$RULES_INDEX_WHY" >&2
+      printf '%s: FAIL — .sparkle/agent-rules-index.md is stale: %s. Run scripts/rules-index.sh .sparkle, then run this again\n' "$PROG" "$RULES_INDEX_WHY" >&2
     fi
     exit 1 ;;
   *) die "could not hash the rule files or the index to check it is current" ;;
@@ -229,7 +229,7 @@ LIST=$(awk -F'\t' '
 SELECTED=()
 while IFS=$'\t' read -r path _; do
   r="${path#.sparkle/agent-rules/}"
-  [[ "$r" =~ $RULE_ID_RE ]] || die "rule '$r' matches, but its path holds a character the dispatch record cannot carry (only letters, digits, '.', '_', '/' and '-'): rename the file and run /sparkle:rules-index"
+  [[ "$r" =~ $RULE_ID_RE ]] || die "rule '$r' matches, but its path holds a character the dispatch record cannot carry (only letters, digits, '.', '_', '/' and '-'): rename the file and run scripts/rules-index.sh .sparkle"
   SELECTED+=("$r")
 done <<< "$LIST"
 

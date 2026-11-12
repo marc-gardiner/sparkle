@@ -119,7 +119,7 @@ open. `/sparkle:build "<request>"` sends a request through Scout directly, and b
 when the graph is one task that drops `spec` and needs no approval.
 
 Commands that configure the repo or generate knowledge rather than advance a task
-(`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite`, `/sparkle:doctor`,
+(`/sparkle:c4`, `/sparkle:ignite`, `/sparkle:doctor`,
 `/sparkle:roadmap`) sit outside this flow.
 
 ### The plan is the tracker
@@ -392,7 +392,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/adversarial-techniques.sh` | Build Step 8b, before dispatch | Not a gate: decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
 | `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and the spec-dropped pass after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a task that drops `spec`, each one the task keeps); the last standards dispatch carried every lens the loader lists, unedited (C7), and its kept report agrees with itself (C8, `scripts/standards-report-check.sh`); the last TDD and standards dispatches carried every agent rule `scripts/agent-rules-select.sh` selects, unedited (C9) |
 | `scripts/reference-guard.sh` | The PR checks (through its test file) | Every path the plugin's own prose points at actually exists |
-| `scripts/rules-safety-guard.sh` | `/sparkle:rules-index`, and `hooks/learned-rules-guard.sh` before a commit | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
+| `scripts/rules-safety-guard.sh` | `scripts/rules-index.sh`, and `hooks/learned-rules-guard.sh` before a commit | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1; carries a `REVIEW: mutating change` line when the branch's diff merges, retires, expires or prunes a learned rule (B5); and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am`, merge-creating pull, or pull of another branch (`--ff-only` and `--rebase` included) on a protected branch, a rewrite of the rolling branch, and any PR merge |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential; for `git add … && git commit` it also scans what the add will stage |
@@ -402,9 +402,9 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `templates/claude_hook_session_end.sh` | `SessionEnd` | Not a gate: writes a Markdown log of the session for reflection, only when `SPARKLE_SESSION_LOGS=1` |
 
 The same line governs work that *builds* something rather than checking it.
-`/sparkle:rules-index` used to walk a series of prose steps — scan, parse frontmatter, count
+The rules index used to be built by walking a series of prose steps — scan, parse frontmatter, count
 lines, classify, generate, report — every one of them mechanical, all of them run by a
-model. `scripts/rules-index.sh` now owns the build and the command is a wrapper.
+model. `scripts/rules-index.sh` now owns the build.
 
 The step that was genuinely model-shaped got **cut, not ported**: semantic conflict
 detection asked a model to compare rule content and publish a resolution table. That is

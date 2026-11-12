@@ -24,7 +24,7 @@ walk-never-drafts-ux-patterns	context/verify/e2e.md	`${CLAUDE_PLUGIN_ROOT}/conte
 ux-walker-not-dispatched	context/verify/ux-ingest.md	- `subagent_type: "sparkle:ux-walker-agent"`	- `subagent_type: "sparkle:e2e-walker-agent"`	tests/context/verify-setup
 ux-draft-ignores-skip-flag	context/verify/ux-ingest.md	- `--skip-ux-check` was not passed and `default_skip_ux_check` is not true.	- Nothing else.	tests/context/verify-setup
 phase-gates-ignite-section-back	context/phase-gates.md	## Phase Gate: /sparkle:c4	## Phase Gate: /sparkle:ignite ux	tests/context/verify-setup
-branch-routing-names-ignite-ux-again	context/branch-routing.md	`/sparkle:rules-index`, E2E artifacts	`/sparkle:rules-index`, `/sparkle:ignite ux`, E2E artifacts	tests/context/verify-setup
+branch-routing-names-ignite-ux-again	context/branch-routing.md	`/sparkle:c4`, E2E artifacts	`/sparkle:c4`, `/sparkle:ignite ux`, E2E artifacts	tests/context/verify-setup
 verify-names-ignite-e2e-again	context/verify/e2e.md	written by the setup interview (`e2e-init.md`)	written by `/sparkle:ignite e2e`	tests/context/verify-setup
 ux-map-tokens-back-in-technology-md	agents/ux-walker-agent.md	the project's own token file: `tailwind.config.*`, `tokens.json` or its CSS-variables file	`technology.md`	tests/context/verify-setup
 ux-template-tokens-back-in-technology-md	templates/ux-patterns-template.md	    | Design tokens (color, spacing, typography)     | the project's own token file: |	    | Design tokens (color, spacing, typography)     | see technology.md |	tests/context/verify-setup

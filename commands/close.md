@@ -343,7 +343,7 @@ FOR each active learned rule file:
 
 #### Reindex
 
-If any files were changed, run `/sparkle:rules-index` to update the agent-rules index. `agent-rules-index.md` is Core State, so the index update lands wherever the `_learned/` edits did (the feature branch when collapsed; `chore/sparkle-admin` when split — see the close-out § Route Bookkeeping by Taxonomy Bucket).
+If any files were changed, run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle` to update the agent-rules index. `agent-rules-index.md` is Core State, so the index update lands wherever the `_learned/` edits did (the feature branch when collapsed; `chore/sparkle-admin` when split — see the close-out § Route Bookkeeping by Taxonomy Bucket).
 
 **An unsafe learned rule is never committed.** The index leaves a rule `scripts/rules-safety-guard.sh` rejects out of the index, and that is all it does. The commit is what `hooks/learned-rules-guard.sh` stops: it runs the same guard on every `_learned/` rule a `git commit` could take in, staged or in the working tree, and blocks the commit when one fails. So if the index summary lists a `_learned/` rule as `REJECTED`, reword that rule so it no longer matches the category it names, or drop it, before you commit. There is no flag to get past it.
 
@@ -477,7 +477,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
        is not run through pr-body-guard.sh, so nothing checks the callout there.
 ```
 
-**Reindex routing**: when the rules-index step runs `/sparkle:rules-index`, the index (`agent-rules-index.md`) is Core State — it lands wherever the `_learned/` edits did (feature branch when collapsed, `chore/sparkle-admin` when split).
+**Reindex routing**: when the rules-index step runs `scripts/rules-index.sh`, the index (`agent-rules-index.md`) is Core State — it lands wherever the `_learned/` edits did (feature branch when collapsed, `chore/sparkle-admin` when split).
 
 ---
 
@@ -546,7 +546,7 @@ handling and worktree cleanup are the end of `/sparkle:close`, not steps someone
 2. **Worktree and branch**, per `${CLAUDE_PLUGIN_ROOT}/context/close/worktree-cleanup.md`:
    - **Strategy A (`push-and-pr`)**: both **stay** — the PR is open and review may need follow-up
      commits. They are removed at the first sparkle discovery after the PR merges
-     (`/sparkle:go cleanup` does it sooner). Print the notice that file shows.
+     (`git worktree remove` and `git branch -d` do it sooner). Print the notice that file shows.
    - **Strategy B (`local-merge`, non-protected target only)**: the file's final safety check
      runs, then the worktree is removed, the merged branch is deleted and worktrees are pruned.
      Never `--force`.

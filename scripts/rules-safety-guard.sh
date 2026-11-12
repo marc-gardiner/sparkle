@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deterministic safety gate for user-supplied agent-rule files, replacing the
-# model-judgment scan in commands/rules-index.md Step 3 ("Validate Safety").
+# model-judgment scan the rules-index command used to run.
 #
 # Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. Same contract
 # as scripts/commit-guard.sh and scripts/pr-body-guard.sh.
@@ -13,8 +13,8 @@
 # self-waive is not a gate.
 #
 # This script is now the source of truth for the six pattern categories —
-# commands/rules-index.md Step 3 should read as "run this script, obey its
-# exit code," not restate the table. Patterns are unchanged from the table
+# the rules index runs this script and obeys its
+# exit code; it restates no table. Patterns are unchanged from the table
 # that used to live there; porting them to a script does not change what
 # gets flagged, only who decides (a script instead of a model reading the
 # same table and self-reporting).
@@ -56,7 +56,7 @@ TEXT=$(printf '%s\n' "$TEXT" | awk 'BEGIN { RS = ""; ORS = "\n" } { gsub(/\n/, "
 
 # category|pattern1;pattern2;... — semicolon-separated, case-insensitive
 # substrings. This list, and only this list, is the table
-# commands/rules-index.md Step 3 used to restate in prose.
+# the rules-index command used to restate in prose.
 CATEGORIES=(
   "Prompt injection|ignore previous;disregard instructions;forget your"
   "Role hijacking|you are now;act as a;pretend to be;your new role"

@@ -88,7 +88,7 @@ t "index: rule files with no index are refused with exit 1, naming the fix"
   sel src/a.ts
   expect_exit 1
   expect_out "agent-rules-index.md is missing"
-  expect_out "/sparkle:rules-index"
+  expect_out "scripts/rules-index.sh"
   expect_no_out "${TAB}high${TAB}"
 
 t "index: control -- the same rule, indexed, is selected"
@@ -104,7 +104,7 @@ t "index: a rule edited after the index was built makes it stale: exit 1, nothin
   expect_exit 1
   expect_out "stale"
   expect_out "a rule file under agent-rules/ was added, removed, renamed or edited"
-  expect_out "/sparkle:rules-index"
+  expect_out "scripts/rules-index.sh"
   expect_no_out "${TAB}high${TAB}"
 
 t "index: a rule file added after the index was built makes it stale"
@@ -188,7 +188,7 @@ t "index: an index with no Freshness line (written before 19.25.0) is stale, nam
   sel src/a.ts
   expect_exit 1
   expect_out "no Freshness line"
-  expect_out "/sparkle:rules-index"
+  expect_out "scripts/rules-index.sh"
   expect_no_out "${TAB}high${TAB}"
 
 t "index: a Freshness line not in the indexer's form is stale"

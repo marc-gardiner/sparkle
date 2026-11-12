@@ -24,7 +24,7 @@ REFERENCE ERROR: branch <branch> is in flight but carries no task file at
 
 Resolution options:
 - Create the task file: /sparkle:spec <slug>
-- Delete the orphaned branch if the work was abandoned (/sparkle:go cleanup)
+- Delete the orphaned branch if the work was abandoned (`git branch -d`)
 ```
 **STOP** — do not proceed.
 
