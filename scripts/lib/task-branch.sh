@@ -92,6 +92,7 @@ tb_find() {
   refs=$(git -C "$repo" for-each-ref --format='%(refname)' refs/heads refs/remotes/origin 2>/dev/null)
   refs=$'\n'"$refs"$'\n'
   for t in $TB_TYPES; do
+    tb_slug_of "$t/$slug" >/dev/null || continue   # chore/sparkle-admin is no task's branch
     case "$refs" in
       *$'\n'"refs/heads/$t/$slug"$'\n'*) found="$found $t/$slug"; n=$((n + 1)) ;;
       *$'\n'"refs/remotes/origin/$t/$slug"$'\n'*) found="$found origin/$t/$slug"; n=$((n + 1)) ;;
