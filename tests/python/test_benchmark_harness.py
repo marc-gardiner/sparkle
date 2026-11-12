@@ -159,9 +159,23 @@ class TestStageTeardown:
         head = bh._run(["git", "symbolic-ref", "refs/remotes/origin/HEAD"], cwd=sut_dir).stdout.strip()
         assert head == "refs/remotes/origin/main"
 
-    def test_default_sequence_is_build_verify_close(self):
+    def test_default_sequence_is_spec_build_verify_close(self):
         config = bh.RunConfig(label="x")
-        assert [c for c, _ in config.commands] == ["build", "verify", "close"]
+        assert [c for c, _ in config.commands] == ["spec", "build", "verify", "close"]
+
+    def test_the_fixture_task_keeps_spec_so_spec_has_a_task_to_specify(self, tmp_path):
+        """The default sequence starts at `/sparkle:spec <slug>`, which resolves the slug from a
+        graph on the metadata branch whose task keeps `spec` (commands/spec.md Step 0 and
+        Step 1). The staged fixture must carry that graph, committed on main."""
+        config = make_config(tmp_path, fixture_dir=bh.DEFAULT_FIXTURE)
+        sut_dir = bh.stage(config)
+        graph = bh._run(["git", "show", "main:.sparkle/roadmap/hello-world-greeting.md"],
+                        cwd=sut_dir).stdout
+        task = graph.split(f"  - slug: {config.slug}\n", 1)[1]
+        steps = next(l for l in task.splitlines() if l.startswith("    steps:"))
+        dropped = next(l for l in task.splitlines() if l.startswith("    dropped:"))
+        assert "spec" in steps.split("[", 1)[1].split(",")[0]
+        assert "spec" not in dropped
 
     def test_stage_is_idempotent_across_reruns(self, tmp_path):
         config = make_config(tmp_path)
@@ -663,13 +677,18 @@ def test_bug253_control_weekly_limit_matches_and_plain_error_does_not():
 def test_the_example_config_keeps_the_scout_approval_answer():
     config = bh.RunConfig.from_json(REPO_ROOT / "benchmark" / "config.example.json")
     default = bh.RunConfig(label="x").resolutions
-    assert config.resolutions.get("build") == default["build"], (
+    assert config.resolutions == default, (
         f"config.example.json yields resolutions={config.resolutions!r}; the default run has "
         f"{default!r}, so a config run halts at Scout's approval where a --label run proceeds")
 
 
-def test_bug254_control_the_default_has_the_scout_answer():
-    assert "build" in bh.RunConfig(label="x").resolutions
+def test_bug254_control_the_default_has_the_spec_and_build_answers():
+    assert {"spec", "build"} <= set(bh.RunConfig(label="x").resolutions)
+
+
+def test_the_example_config_runs_the_same_commands_as_the_default():
+    config = bh.RunConfig.from_json(REPO_ROOT / "benchmark" / "config.example.json")
+    assert config.commands == bh.RunConfig(label="x").commands
 
 
 # ---------------------------------------------------------------------------

@@ -299,7 +299,7 @@ sparkle/
 |---------|---------|------------|
 | `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
-| `/sparkle:spec` | Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases | keep spec |
+| `/sparkle:spec` | Shape work before it is built: an idea into a feature spec, a question into graded evidence, or one task into its spec | keep spec |
 | `/sparkle:build` | Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first | All |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
@@ -609,7 +609,7 @@ verdicts and the OS caveat are in [`tests/README.md`](tests/README.md). It is no
 
 Touching `commands/`, `agents/`, or `context/`? Those are the surfaces most likely to
 break a handoff silently and the shell suite cannot see them. `bash scripts/hello-world-check.sh`
-drives the Hello World fixture through `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` in a real, non-interactive `claude` session and checks that each handoff reaches its expected end state. It needs the `claude` CLI logged in, and runs on the plan, never the metered API.
+drives the Hello World fixture through `/sparkle:spec` → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` in a real, non-interactive `claude` session and checks that each handoff reaches its expected end state (the fixture ships Scout's approved graph, one task that keeps `spec`). It needs the `claude` CLI logged in, and runs on the plan, never the metered API.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line

@@ -1,5 +1,5 @@
 ---
-description: Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases
+description: Shape work before it is built: an idea into a feature spec, a question into graded evidence, or one task into its spec
 argument-hint: <idea | question | task-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep] [--offline]
 ---
 
@@ -452,6 +452,11 @@ Options:
   [B] Adjust — I'll make changes, then approve
   [C] Options needed — lay out the options for an open decision first (Step 2)
 ```
+
+With no one to ask (a headless `claude -p` run), end the reply with the review block and a line
+that starts `DECISION_NEEDED: approve specification`, and stop. The caller answers in the next turn
+(the benchmark harness does this from a declared resolution), and that answer is the human's
+choice among A, B and C. Never treat silence as approval.
 
 **If human approves (A)**: Proceed to Step 4.
 **If human adjusts (B)**: Wait for edits, then proceed to Step 4.

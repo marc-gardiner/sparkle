@@ -6,7 +6,7 @@
 > Owner-given 2026-11-11 — no project doc holds this; edit it here.
 - A fixture project: a one-function greeting CLI, used only to drive Sparkle's own build harness (`benchmark/`) end to end.
 - It has no real users. It prints `Hello, <name>!` for an optional name argument, defaulting to `Hello, World!`.
-- It must stay small: a change that grows it beyond one task that drops `spec` defeats its purpose (cheap, fast, repeatable runs).
+- It must stay small: a change that grows it beyond one task with one phase defeats its purpose (cheap, fast, repeatable runs).
 
 ## Personas
 > Owner-given 2026-11-11 — no project doc holds this; edit it here.

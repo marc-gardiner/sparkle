@@ -742,6 +742,11 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    does not clearly read as approval, the verdict is `changes-requested`. A structured pick
    carries no note.
 
+   With no one to ask (a headless `claude -p` run), end the reply with the evidence and a line
+   that starts `DECISION_NEEDED: approve phase <N>`, and stop. The caller answers in the next
+   turn (the benchmark harness does this from a declared resolution); carry on from 12.2 with
+   that answer. Never treat silence as approval.
+
 2. **Locate the worktree.** In this run it is worktreePath. From Step 0.4, find it with
    `git worktree list --porcelain` (the path whose branch is `refs/heads/feature/<slug>`).
    Confirm `git -C <worktreePath> rev-parse HEAD` is the phase
