@@ -1345,6 +1345,8 @@ report names a WCAG criterion on a real violation (Wave 1b).
       be attested at close, since its PR does not exist yet; and the phase gate stores `by: human`
       with no name. Recommended shape (2026-11-05): a `pending` evidence line that
       `quality-evidence.sh --attest` fills, stale after two newer releases.
+- [ ] **When the quality programme is done, update `.untracked/sparkle-ai-test-engineer-fit.html`**
+      (Marc's local report on how Sparkle fits an AI test engineer's work) to match what shipped.
 
 ---
 
