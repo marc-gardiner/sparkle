@@ -37,29 +37,6 @@
 - [`../components/c4-component-<name>.md`](../components/c4-component-<name>.md) — [one-line component purpose]
 - [`../components/c4-component-<name>.md`](../components/c4-component-<name>.md) — [one-line component purpose]
 
-## Entities Backed Here
-
-<!--
-  Populated by the c4-container agent (per-container mode) from entities
-  whose container_hint resolved to this container's resource_id in
-  c4-entities.md. Links point back to the authoritative entity record.
-
-  Omit this section ENTIRELY when this is a non-stateful container (e.g.,
-  a stateless compute container, a load balancer, or a CDN). The aggregator
-  marks the container as "no entities expected" and the per-container agent
-  skips this section.
-
-  When the container IS stateful but has zero entities mapped, render the
-  section with the placeholder "(no entities resolved to this container — see
-  c4-entities.md for orphans)" so reviewers know the analysis ran.
--->
-
-- [`User`](../c4-entities.md#user) — 12 attributes, aggregate root, scope: GDPR/CCPA/SOC2
-- [`Organization`](../c4-entities.md#organization) — 8 attributes, aggregate root, scope: SOC2
-- [`Membership`](../c4-entities.md#membership) — 5 attributes, scope: SOC2
-
-See [`c4-entities.md`](../c4-entities.md) for the full attribute schema, ERD, and Data Classification Inventory.
-
 ## Interfaces
 
 ### [API / Topic / Port Name]

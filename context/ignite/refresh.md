@@ -49,11 +49,15 @@ whole, because it is never edited by hand.
 
 #### Step 3: Apply
 
-1. Rewrite each changed section and its `## Sources` row (new blob ids, today's date).
+1. Rewrite each changed section and its `## Sources` row (new blob ids, today's date). A blob id for
+   `CLAUDE.md` follows the rule of `context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md`:
+   the Sparkle block is applied first, then the blob is `git hash-object CLAUDE.md`.
 2. Update `.sparkle/roadmap/profile-gaps.md` to match the rows (a closed question loses its bullet;
    no bullets left → `git rm` the file).
-3. Run `scripts/profile-check.sh` again; it must pass.
-4. Report what changed:
+3. When an explorer that ran reported a `DOC MISMATCH:`, update `.sparkle/roadmap/doc-drift.md` as
+   `context/ignite/brownfield-exploration.md § Step 4b: Doc mismatches become one tracked item` says.
+4. Run `scripts/profile-check.sh` again; it must pass.
+5. Report what changed:
    ```
    SPARKLE REFRESH COMPLETE
    - profile.md: <questions refreshed> / current

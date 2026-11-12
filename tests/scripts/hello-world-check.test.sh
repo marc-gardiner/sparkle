@@ -55,3 +55,62 @@ t "BUG-212 control: with no claude CLI it stops before any Python runs"
   expect_exit 2
   expect_out "'claude' CLI not found"
   expect_no_out "PY-RAN"
+
+# --- the fixture's approved graph -----------------------------------------------------------
+# The run starts at `/sparkle:spec hello-world-greeting-arg`, which resolves its slug from the
+# graph the fixture ships (commands/spec.md Step 0), so that graph must be one Scout's gate
+# accepts, and its task must keep `spec`. The gate re-measures the task's files (G10), so an edit
+# to hello.py, test_hello.py or a file that names them moves the numbers and fails here.
+FIXTURE="$(cd "$(dirname "$ASSERT")/../.." && pwd)/benchmark/fixtures/hello-world"
+GRAPH_CHECK="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/scout-graph-check.sh"
+GRAPH=".sparkle/roadmap/hello-world-greeting.md"
+
+# stage_fixture <name> -- the fixture copied into a committed repository, the way
+# benchmark/harness.py stages it. Sets SUT.
+stage_fixture() {
+  SUT="$TEST_TMP/$1"
+  mkdir -p "$SUT"
+  cp -R "$FIXTURE/." "$SUT/"
+  git -C "$SUT" init -q
+  git -C "$SUT" config user.email "test@example.invalid"
+  git -C "$SUT" config user.name "Sparkle Test"
+  git -C "$SUT" config commit.gpgsign false
+  git -C "$SUT" config core.autocrlf false
+  git -C "$SUT" add -A
+  git -C "$SUT" commit -qm "pinned hello-world baseline"
+}
+
+t "the fixture's graph passes Scout's gate as shipped"
+  stage_fixture hw-graph
+  OUTPUT=$(bash "$GRAPH_CHECK" --root "$SUT" "$SUT/$GRAPH" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "the fixture's one task keeps spec, so /sparkle:spec has a task to specify"
+  OUTPUT=$(awk '/^    steps:/ || /^    dropped:/' "$FIXTURE/$GRAPH")
+  expect_out "steps: [spec, build"
+  expect_out "dropped: []"
+
+# The two places the default run is answered (benchmark/harness.py's `resolutions`): a headless
+# `spec` and a headless `build` each end with a DECISION_NEEDED line the harness recognises.
+COMMANDS_DIR="$(cd "$(dirname "$ASSERT")/../.." && pwd)/commands"
+
+t "spec ends a headless run with DECISION_NEEDED so the harness can approve the specification"
+  OUTPUT=$(tr -d '\r' < "$COMMANDS_DIR/spec.md")
+  expect_out "DECISION_NEEDED: approve specification"
+
+t "build ends a headless run at its phase gate with DECISION_NEEDED so the harness can approve the phase"
+  OUTPUT=$(tr -d '\r' < "$COMMANDS_DIR/build.md")
+  expect_out "DECISION_NEEDED: approve phase <N>"
+
+t "the fixture's graph names the task the harness drives by default"
+  OUTPUT=$(grep -c '^  - slug: hello-world-greeting-arg$' "$FIXTURE/$GRAPH")
+  expect_out "1"
+
+t "control: a change to hello.py moves the measurement and the gate says so (G10)"
+  stage_fixture hw-drift
+  printf '\n# a comment that changes the size\n' >> "$SUT/hello.py"
+  git -C "$SUT" commit -qam "drift"
+  OUTPUT=$(bash "$GRAPH_CHECK" --root "$SUT" "$SUT/$GRAPH" 2>&1); STATUS=$?
+  expect_exit 1
+  expect_out "G10"

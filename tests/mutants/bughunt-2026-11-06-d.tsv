@@ -1,13 +1,13 @@
 # id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the bug hunt 2026-11-06 area D fixes (BUG-250..269); each undoes one fix.
 # BUG-267 (SKILL.md prose) has no row: no test pins that wording.
 BUG-250-readme	benchmark/README.md	--config benchmark/config.json --keep`	--config benchmark/config.json`	py:tests/python/test_benchmark_harness.py documented_harness
-BUG-250-skill	skills/benchmark-compare/SKILL.md	--config <candidate>.json --keep`	--config <candidate>.json`	py:tests/python/test_benchmark_harness.py documented_harness
+BUG-250-skill	.claude/skills/benchmark-compare/SKILL.md	--config <candidate>.json --keep`	--config <candidate>.json`	py:tests/python/test_benchmark_harness.py documented_harness
 BUG-251-not-strict	benchmark/metrics.py	        summary = summarize_run(args.run_dir, args.label, args.cwd, args.transcript_root, strict=True)	        summary = summarize_run(args.run_dir, args.label, args.cwd, args.transcript_root, strict=False)	py:tests/python/test_benchmark_metrics.py metrics_refuses
 BUG-251-no-transcript	benchmark/metrics.py	    if strict and not transcripts_read:	    if False:	py:tests/python/test_benchmark_metrics.py no_session_transcript
 BUG-252-harness	benchmark/harness.py	        return safe_run_dir(self.scratch_root, self.label)	        return self.scratch_root / self.label	py:tests/python/test_benchmark_harness.py never_deletes_outside
 BUG-252-eval	benchmark/agent-evals/c4_backlink_eval.py	    dest = bh.safe_run_dir(SCRATCH_ROOT, label)	    dest = SCRATCH_ROOT / label	py:tests/python/test_benchmark_harness.py refuses_a_label_outside
 BUG-253	benchmark/harness.py	r"\bhit\s+(?:your|the)\s+(?:[\w-]+\s+){0,2}limits?\b",	r"\bhit\s+(?:your|the)\s+(?:\w+\s+){0,2}limits?\b",	py:tests/python/test_benchmark_harness.py five_hour_limit
-BUG-254	benchmark/config.example.json	    "build": "Approve the Scout graph as shown, then continue."	    "verify": "Approve the Scout graph as shown, then continue."	py:tests/python/test_benchmark_harness.py example_config_keeps
+BUG-254	benchmark/config.example.json	    "build": "Approved: approve the phase as shown, then continue."	    "verify": "Approved: approve the phase as shown, then continue."	py:tests/python/test_benchmark_harness.py example_config_keeps
 BUG-262	benchmark/metrics.py	            if isinstance(ev, dict):	            if True:	py:tests/python/test_benchmark_metrics.py non_object_transcript_line
 BUG-265	benchmark/compare.py	"core.quotePath=false", "diff", "--numstat", "--no-renames", "-z", base]	"core.quotePath=true", "diff", "--numstat", "--no-renames", base]	py:tests/python/test_benchmark_compare.py non_ascii_production
 BUG-265	benchmark/compare.py	for record in diff.stdout.split("\0"):	for record in diff.stdout.splitlines():	py:tests/python/test_benchmark_compare.py non_ascii_production

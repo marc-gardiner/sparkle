@@ -4,7 +4,7 @@
 build Steps 3, 7, 8a and 8b (ROADMAP.md Phase 100, Phase 110). It does not restate those steps. It
 names the agent each one dispatches, the page that owns the prompt and the gate, and what differs
 because the task has no phases and no human phase approval. It runs in the task's worktree, on
-`feature/<slug>`, like every build.
+`<type>/<slug>`, like every build.
 
 **The agents are the build agents, dispatched the same way.** Each runs with its own contract
 (Phase 59: the verifier only runs and reports; Phase 61: the adversarial verifier returns evidence,
@@ -48,7 +48,7 @@ Substitutions in every prompt template on those pages:
   as it is (it reads uncommitted and untracked changes itself) and `.sparkle/tasks/<slug>.md`.
 - **Acceptance criteria**: the graph entry's goal. Scout writes none for a task that drops spec.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
-  dispatch even if the agent's working directory is not on `feature/<slug>`.
+  dispatch even if the agent's working directory is not on `<type>/<slug>`.
 - **The standards prompt's Lenses block**: run `quality-lenses.sh --inject` as
   `build-steps/step8a-standards-check.md` § The Lenses block says, from the repo root, with the
   same files as the diff above, and paste its whole output. `scripts/commit-guard.sh` C7 checks
@@ -58,7 +58,7 @@ Substitutions in every prompt template on those pages:
   and paste its whole output. The files: at the first TDD dispatch, the `files` of the task's
   graph entry; at every later dispatch, the same files as the diff above. A refusal is handled
   there too: rebuild the index once and run it again; a second refusal stops the step, with the
-  work left uncommitted on `feature/<slug>`, and the dispatch does not go out.
+  work left uncommitted on `<type>/<slug>`, and the dispatch does not go out.
 - **The standards report check**: when the agent returns, run
   `bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh "$(git rev-parse --show-toplevel)" <slug>`
   as `build-steps/step8a-standards-check.md` § The report check says: one re-dispatch on exit 1,
@@ -83,7 +83,7 @@ re-run the affected tests, then the step that failed and the ones after it. An `
 of `hypotheses exhausted` or `root cause outside your scope` gets the rescue in
 `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. At the ceiling, or on
 a guard exit 1 that a re-dispatch does not clear, **stop**: leave the work uncommitted on
-`feature/<slug>`, show what failed, and let the human decide. A survived mutant is recorded and does
+`<type>/<slug>`, show what failed, and let the human decide. A survived mutant is recorded and does
 not block, as in build.
 
 Run `scripts/adversarial-guard.sh` over the adversarial log, as Step 8b says. You run it; the

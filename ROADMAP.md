@@ -857,7 +857,9 @@ The field's advice on subagents reads as contradictory because two different mov
       below. Noted as a candidate only; not decomposed.
 - [ ] **Measure `spec-writer-agent` and the four `design-*` agents** (moved from Phase 96;
       `CHANGELOG.md` 16.5.0). Both need a fixture whose Scout graph has a task that keeps `spec`
-      or `design`, or the first real project (Phase 15): the Hello World task drops both.
+      or `design`, or the first real project (Phase 15). Since 22.0.0 the Hello World task keeps
+      `spec`, so its next baseline (after the roadmap is cleared) measures `spec-writer-agent`;
+      `design` still needs a fixture or Phase 15.
 - [ ] **Decide whether to fold `reflection-agent` into `/sparkle:reflect`.** Measured in Phase 96
       on the three `hello-world-9.3.1` baseline runs: $0.15-$0.18 a dispatch (7-9% of the run),
       `delegation_margin_usd` -$0.05 to -$0.09, and the same work priced inline at Opus rates
@@ -1005,7 +1007,7 @@ never retires a rule has failed.
       example from the rule's evidence and must go red. A check that passes on the thing it was
       written to catch is not evidence.
 - [ ] **Retire the prose rule only after the check exists.** On landing, set
-      `superseded_by: check:<path>` and let `/sparkle:rules-index` drop the file from the index. A
+      `superseded_by: check:<path>` and let `scripts/rules-index.sh` drop the file from the index. A
       Tier 0 guard, in the same class as `scripts/reference-guard.sh`, fails when a `check:` target
       does not exist or the proof above was not recorded. Until the guard passes, the rule keeps
       loading, so there is never a window with neither. Git history keeps the retired rule.
@@ -1345,6 +1347,8 @@ report names a WCAG criterion on a real violation (Wave 1b).
       be attested at close, since its PR does not exist yet; and the phase gate stores `by: human`
       with no name. Recommended shape (2026-11-05): a `pending` evidence line that
       `quality-evidence.sh --attest` fills, stale after two newer releases.
+- [ ] **When the quality programme is done, update `.untracked/sparkle-ai-test-engineer-fit.html`**
+      (Marc's local report on how Sparkle fits an AI test engineer's work) to match what shipped.
 
 ---
 
@@ -1678,6 +1682,9 @@ The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Compl
       decides anything (Phase 15's rerun, 2026-11-11, measures which C4 files later sessions
       open). Design the link's home first (a field on the C4 component doc, or a manifest beside
       Continuity's), after 18b's first real run.
+      Left for later (batch 3, item 18): the rest of C4 (component, container, context, backlink,
+      verifier agents and their templates) stays as an opt-in command until this or Phase 99 gives
+      those docs a reader; batch 3 only dropped the per-phase drift check and the entity roll-up.
 - [ ] **Raise with Story Complete: a crash reads as a spec failure.** Found by hand while
       building 18a: a node whose `"id"` is a number crashes Pass 1
       (`nsm/_pass1.py` `_p1_check_id_prefix`, `AttributeError`), and an uncaught Python exception

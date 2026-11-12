@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # sparkle-probe.sh — Sparkle consolidated environment probe.
 #
-# Read-only. Runs the entire init/discovery gather in ONE invocation so the
+# Read-only on the repo (it fetches with --prune). Runs the entire init/discovery gather in ONE invocation so the
 # whole sequence costs at most a single permission prompt instead of one per
 # compound command. /sparkle:ignite runs this after pre-provisioning permission
 # patterns (see commands/ignite.md Step 0); it runs with no prompt when the
 # session is in auto mode, and otherwise prompts once like any other bash call.
 #
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never
-# writes to the repo and never exits non-zero — every probe is best-effort and
+# writes to the working tree and never exits non-zero — every probe is best-effort and
 # failures degrade to an empty/`(none)` value so the caller can always parse it.
 # `=== QUALITY ===` lists the quality configs the project already has
 # (`covered: <dimension-id> <path>`), for ignite's topology step; the last section, `=== DOCS ===`,
@@ -75,13 +75,19 @@ else
 fi
 
 # ---- In-flight work (local + remote) ----
+# A task's branch is <type>/<slug>. The types come from scripts/lib/task-branch.sh, the one reader
+# of that set (the admin branches are chore/, a type too). When the set cannot be read, every
+# branch with a slash is listed, so in-flight work is never hidden.
 echo "=== INFLIGHT ==="
+inflight_globs=()
+if . "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib/task-branch.sh" 2>/dev/null && tb_load 2>/dev/null; then
+  while IFS= read -r t; do [ -n "$t" ] && inflight_globs+=("$t/*"); done < <(tb_types)
+fi
+[ "${#inflight_globs[@]}" -gt 0 ] || { inflight_globs=("*/*"); echo "task_types: unknown (listing every branch with a slash)"; }
 echo "local_branches:"
-q git branch --list "feature/*" "chore/*" --format='  %(refname:short)'
+q git branch --list "${inflight_globs[@]}" --format='  %(refname:short)'
 echo "remote_branches:"
-q git for-each-ref --format='  %(refname:short)' refs/remotes/origin/feature refs/remotes/origin/chore refs/remotes/origin/task 2>/dev/null
-# broader remote glob (covers nested names)
-q git ls-remote --heads origin "feature/*" "chore/*" 2>/dev/null | awk '{print "  remote: "$2}'
+q git ls-remote --heads origin "${inflight_globs[@]}" 2>/dev/null | awk '{sub("^refs/heads/", "", $2); print "  remote: origin/"$2}'
 
 echo "=== WORKTREES ==="
 q git worktree list --porcelain | sed 's/^/  /'
@@ -120,8 +126,28 @@ q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modul
   \( -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \
      -o -name Directory.Packages.props -o -name Directory.Build.props -o -name Directory.Build.targets \
      -o -name packages.config \) -print | unignored | sed 's#^\./##' | LC_ALL=C sort | sed 's/^/manifest: /'
-# web/UI surface signal (for E2E offer)
-{ [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | unignored | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
+# web/UI surface signal (for E2E offer). A package.json counts (Node projects are web by default).
+# A tracked .html counts only with a web signal beside it: an index.html at a site root (the repo
+# root, public/ or src/), or a web framework named in a Python, Ruby, PHP or .NET manifest. A stray
+# .html under tools/, docs/ or templates/ (a file a script fills in) is not a web app.
+web_surface=unlikely
+if [ -f package.json ]; then web_surface=likely
+elif [ -n "$(q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | unignored | head -1)" ]; then
+  if [ -n "$(q find . -maxdepth 2 -name index.html \( -path './index.html' -o -path './public/*' -o -path './src/*' \) | unignored | head -1)" ]; then
+    web_surface=likely
+  else
+    web_fw='django|flask|fastapi|starlette|streamlit|gradio|tornado|aiohttp|pyramid|bottle|sanic|nicegui|rails|sinatra|laravel/framework|symfony/framework-bundle|Microsoft\.AspNetCore|Microsoft\.NET\.Sdk\.Web|Blazor'
+    for m in pyproject.toml requirements.txt setup.py setup.cfg Pipfile Gemfile composer.json; do
+      [ -f "$m" ] && q grep -qiE "(^|[^a-z0-9_./-])($web_fw)([^a-z0-9_-]|$)" "$m" && { web_surface=likely; break; }
+    done
+    if [ "$web_surface" = unlikely ] && [ -n "$(q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f -name '*.csproj' -print | unignored | head -1)" ]; then
+      q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f -name '*.csproj' -print | unignored | while IFS= read -r c; do
+        grep -qE "$web_fw" "$c" && echo "$c"
+      done | grep -q . && web_surface=likely
+    fi
+  fi
+fi
+echo "web_surface: $web_surface"
 
 # ---- What the project already covers outside Sparkle (ROADMAP.md Phase 87 Wave 3c;
 # docs/quality-programme-design.md § 26). One `covered: <dimension-id> <path>` line per config
@@ -217,7 +243,8 @@ if [ -n "$docs" ]; then
     [ -n "$blob" ] || blob=$(q git ls-files -s -- "$f" | awk '{ print substr($2, 1, 12) }')
     case "$f" in
       *.yml|*.yaml|.editorconfig|*/.editorconfig) h1="-" ;;
-      *) h1=$(grep -m1 '^# ' "$f" 2>/dev/null | sed 's/^# *//' | tr -d ''); [ -n "$h1" ] || h1="-" ;;
+      *) h1=$(grep -m1 '^# ' "$f" 2>/dev/null | sed 's/^# *//' | tr -d '
+'); [ -n "$h1" ] || h1="-" ;;
     esac
     echo "doc: $f | ${lines:-0} | blob ${blob:--} | $h1"
   done <<< "$docs"

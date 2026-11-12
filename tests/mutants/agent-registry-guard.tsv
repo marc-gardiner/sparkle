@@ -4,3 +4,7 @@ a3-reports-but-passes	scripts/agent-registry-guard.sh	  report "A3 ${p#	  echo "
 a3-one-level-only	scripts/agent-registry-guard.sh	-mindepth 2 -type f	-mindepth 2 -maxdepth 2 -type f	tests/scripts/agent-registry-guard
 a3-flags-any-file	scripts/agent-registry-guard.sh	-type f -name '*.md' | sort	-type f | sort	tests/scripts/agent-registry-guard
 a3-all-nested-is-usage-error	scripts/agent-registry-guard.sh	[ "$fail" -eq 1 ] && { echo "VERDICT: FAIL"; exit 1; }	<EMPTY>	tests/scripts/agent-registry-guard
+a5-never-reports	scripts/agent-registry-guard.sh	[ "$pinned" = yes ] || report "A5	[ "$pinned" = yes ] || : "A5	tests/scripts/agent-registry-guard
+a5-true-counts-as-pin	scripts/agent-registry-guard.sh	run_in_background[`"]?:?[[:space:]]*`?false/	run_in_background[`"]?:?[[:space:]]*`?(false|true)/	tests/scripts/agent-registry-guard
+a5-every-site-pinned	scripts/agent-registry-guard.sh	{ cur = s; at = NR; left = 6; pin = 0 }	{ cur = s; at = NR; left = 6; pin = 1 }	tests/scripts/agent-registry-guard
+a5-placeholder-is-a-site	scripts/agent-registry-guard.sh	if (s != "sparkle" && s !~ /-$/) { cur = s; at = NR; left = 6; pin = 0 }	if (s != "sparkle") { cur = s; at = NR; left = 6; pin = 0 }	tests/scripts/agent-registry-guard

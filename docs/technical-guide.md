@@ -110,7 +110,7 @@ already exist. `/sparkle:close` needs that capture, and takes its learned rules 
 
 Scout runs once per request, not once per task. Its graph is saved as `tasks:` in
 `.sparkle/roadmap/<feat-slug>.md`, and each task is then run in a session of its own. Each task
-names the steps it keeps and the steps it drops, with a reason for every drop; the human approves
+names its `type` (the kind of change, which is the first word of its branch and PR title), the steps it keeps and the steps it drops, with a reason for every drop; the human approves
 a dropped quality step, or a dropped `verify`, in its own marked row (`context/scout.md` S5).
 `/sparkle:spec` is the front door to the same graph: free text becomes a feature spec (purpose,
 success criteria, design) that Scout splits, each task naming the success criteria it `covers`;
@@ -119,7 +119,7 @@ open. `/sparkle:build "<request>"` sends a request through Scout directly, and b
 when the graph is one task that drops `spec` and needs no approval.
 
 Commands that configure the repo or generate knowledge rather than advance a task
-(`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite`, `/sparkle:doctor`,
+(`/sparkle:c4`, `/sparkle:ignite`, `/sparkle:doctor`,
 `/sparkle:roadmap`) sit outside this flow.
 
 ### The plan is the tracker
@@ -130,7 +130,7 @@ Sparkle keeps no record of where a half-finished task stopped. The plan view,
 | State | How git says so |
 |---|---|
 | done | `.sparkle/completed/<slug>-closeout.md` is on the metadata branch (the row also shows the model and tokens used) |
-| in progress | a `feature/<slug>` branch exists; the row names the branch, its owner and the step |
+| in progress | a `<type>/<slug>` branch exists; the row names the branch, its owner and the step |
 | ready | not started, and every task it is blocked by is done |
 | blocked | not started, and a task it is blocked by is not done |
 
@@ -229,7 +229,7 @@ specialists:
 | `/sparkle:spec` (`--topic`, `--mode`) | Framing → lane agents (academic, OSS/production, practitioner discourse, official docs, codebase, plus the deep-research probe) → Synthesis → Adversarial / First-Principles (`context/spec/research.md`; the session writes the spec handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial, first-principles) |
 | `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer, in browser mode only; entry-point mode dispatches nothing | Sonnet (walker, synthesizer) / Haiku (spec writer) |
 | `/sparkle:reflect` | Reflection Agent | Sonnet |
-| `/sparkle:c4` | code → component → container → context → backlink → verifier, plus entity/glossary aggregators | Haiku (code, aggregators, backlink, verifier) / Sonnet (component, container, context) |
+| `/sparkle:c4` | code → component → container → context → backlink → verifier, plus the glossary aggregator | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container, context) |
 | `/sparkle:verify` (first walk) | UX Walker, to draft `ux-patterns.md` from a live app | Sonnet |
 
 The table names the subagents. `/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their
@@ -283,10 +283,10 @@ not. What the fingerprints show today (checked against each agent's frontmatter)
   and `ux-walker-agent` share a 14-entry tool grant and both drive a browser. One writes journey
   findings for `/sparkle:verify`, the other drafts `ux-patterns.md` on `/sparkle:verify`'s first walk.
   One capability reached through two front doors.
-- **Fan-in merging has two cost profiles.** `c4-entity-aggregator-agent` and
-  `c4-glossary-aggregator-agent` say "mechanical merge, no synthesis" and run at Haiku;
+- **Fan-in merging has two cost profiles.** `c4-glossary-aggregator-agent` says
+  "mechanical merge, no synthesis" and runs at Haiku;
   `research-synthesis-agent` and `e2e-synthesizer-agent` assign verdicts and run at Opus and
-  Sonnet. All four have the same four-tool grant.
+  Sonnet. All three have the same four-tool grant.
 - **`c4-backlink-agent` is the one marker-scoped editor.** It is filed `mutate` and edits only
   between declared markers, inside `.sparkle/c4/` docs already written.
 - **Five research lanes share one grant** (`research-academic-research`,
@@ -322,8 +322,8 @@ flowchart LR
         WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/"]
     end
 
-    CS -->|"chore/sparkle-admin (rolling PR),<br/>or chore/sparkle-init / chore/sparkle-upgrade-*"| MB(("metadata_branch"))
-    WS -->|"feature/&lt;slug&gt;<br/>rides with the code diff"| PT(("pr_target"))
+    CS -->|"chore/sparkle-admin (rolling PR),<br/>or chore/sparkle-init"| MB(("metadata_branch"))
+    WS -->|"&lt;type&gt;/&lt;slug&gt;<br/>rides with the code diff"| PT(("pr_target"))
     MB -.->|"collapses to one branch when<br/>pr_target == metadata_branch (the default)"| PT
 ```
 
@@ -335,7 +335,7 @@ consuming repo's own GitHub branch protection.
 
 Two more mechanics sit beside the routing:
 
-- **Worktrees are for code branches only.** A `feature/*` branch is worked in a git
+- **Worktrees are for code branches only.** A `<type>/*` branch is worked in a git
   worktree, created by `scripts/worktree-setup.sh`, never by hand-typed `git worktree add`.
   `scripts/worktree-root.sh` is the one place that says where worktrees live: a person's own
   `.sparkle/.local/worktree_root`, then `sparkle-config.md`'s `worktree_root`, then
@@ -343,7 +343,7 @@ Two more mechanics sit beside the routing:
   checkout (`context/git-operations.md` § Worktree Operations,
   `context/branch-routing.md` § Chore Branches and Worktrees).
 - **Close-out follows the buckets.** When `pr_target` and `metadata_branch` differ, `/sparkle:close`
-  opens the feature PR (code and Work-Specific files) and adds a second commit to the rolling
+  opens the task's PR (code and Work-Specific files) and adds a second commit to the rolling
   admin PR for the Core State bookkeeping (`completed/<slug>-*`, learned rules, roadmap status).
   When they are the same branch, it is all one PR.
 
@@ -383,7 +383,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 
 | Gate | Fires at | Checks |
 |---|---|---|
-| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget, every step kept or dropped with a reason, and the project's `quality.md` passing its own check (G1…G17, G17 being that every success criterion is covered by a task's `covers`) |
+| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields (each task's `type` names its `<type>/<slug>` branch), no loops, every task under its context budget, every step kept or dropped with a reason, and the project's `quality.md` passing its own check (G1…G17, G17 being that every success criterion is covered by a task's `covers`) |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
@@ -392,7 +392,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/adversarial-techniques.sh` | Build Step 8b, before dispatch | Not a gate: decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
 | `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and the spec-dropped pass after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a task that drops `spec`, each one the task keeps); the last standards dispatch carried every lens the loader lists, unedited (C7), and its kept report agrees with itself (C8, `scripts/standards-report-check.sh`); the last TDD and standards dispatches carried every agent rule `scripts/agent-rules-select.sh` selects, unedited (C9) |
 | `scripts/reference-guard.sh` | The PR checks (through its test file) | Every path the plugin's own prose points at actually exists |
-| `scripts/rules-safety-guard.sh` | `/sparkle:rules-index`, and `hooks/learned-rules-guard.sh` before a commit | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
+| `scripts/rules-safety-guard.sh` | `scripts/rules-index.sh`, and `hooks/learned-rules-guard.sh` before a commit | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1; carries a `REVIEW: mutating change` line when the branch's diff merges, retires, expires or prunes a learned rule (B5); and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am`, merge-creating pull, or pull of another branch (`--ff-only` and `--rebase` included) on a protected branch, a rewrite of the rolling branch, and any PR merge |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit, or a push (a branch's first push included), that would introduce a credential; for `git add … && git commit` it also scans what the add will stage |
@@ -402,9 +402,9 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `templates/claude_hook_session_end.sh` | `SessionEnd` | Not a gate: writes a Markdown log of the session for reflection, only when `SPARKLE_SESSION_LOGS=1` |
 
 The same line governs work that *builds* something rather than checking it.
-`/sparkle:rules-index` used to walk a series of prose steps — scan, parse frontmatter, count
+The rules index used to be built by walking a series of prose steps — scan, parse frontmatter, count
 lines, classify, generate, report — every one of them mechanical, all of them run by a
-model. `scripts/rules-index.sh` now owns the build and the command is a wrapper.
+model. `scripts/rules-index.sh` now owns the build.
 
 The step that was genuinely model-shaped got **cut, not ported**: semantic conflict
 detection asked a model to compare rule content and publish a resolution table. That is

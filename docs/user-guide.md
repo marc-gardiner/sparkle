@@ -48,7 +48,7 @@ You don't need to become a developer to use Sparkle, but five words will come up
 
 **Git** is the tool that keeps a history of every change ever made to your project — like an infinite "undo" log with checkpoints. Each checkpoint is called a **commit**.
 
-A **branch** is a separate, safe copy of the project where changes can be made without touching the version everyone else is using. Think of it as a sandbox: you can experiment, break things, and fix them, and the "real" version (usually called `main`) is untouched until you deliberately bring your changes back in. Sparkle creates a new branch automatically for every task, named after the task and always with the same prefix: `feature/fix-login-button`, `feature/reset-request-form`.
+A **branch** is a separate, safe copy of the project where changes can be made without touching the version everyone else is using. Think of it as a sandbox: you can experiment, break things, and fix them, and the "real" version (usually called `main`) is untouched until you deliberately bring your changes back in. Sparkle creates a new branch automatically for every task, named after the task, with a first word that says what kind of change it is: `fix/fix-login-button` for a bug fix, `feat/reset-request-form` for something new, `docs/...` for documentation. Scout picks that word for each task (its *type*), and the pull request's title starts with the same word.
 
 ### Pull Requests (PRs)
 
@@ -122,7 +122,7 @@ Once installed, open Claude Code inside your project folder and run:
 
 This is a one-time setup step per project. It will:
 
-- Work out whether your project is brand new or already has code in it. If it has code, two AI helpers go through it: one reads the code (commands, layout, how tests are written, the tech stack), the other reads your existing docs (what the project is, its principles, its architecture). It lists any place where those docs disagree with the code
+- Work out whether your project is brand new or already has code in it. If it has code, two AI helpers go through it: one reads the code (commands, layout, how tests are written, the tech stack), the other reads your existing docs (what the project is, its principles, its architecture). It lists any place where those docs disagree with the code, in the setup PR and in one roadmap item, `doc-drift.md`, so they are not lost when the PR merges
 - Create `.sparkle/profile.md`, one file holding what it found: the project's purpose, personas, principles, architecture, layout, testing, stack, commands and known failures. Where your own docs already say something, the profile holds a short digest that points at the doc, and notes which version of it was read, so Sparkle can tell later when it has changed. It shows you what it found and what it did not, and for each thing it did not find you choose: point it at a file, tell it now, or say it does not exist. Anything left open becomes one roadmap item, `profile-gaps.md`. It also writes `sparkle-config.md` (the version stamp and your git settings: which branches are protected, where task PRs go, where worktrees live). Other folders (`tasks/`, `roadmap/`, `design/`, `completed/`, ...) appear when Sparkle first writes into them
 - Add a short block (14 lines, between `<!-- sparkle:begin -->` and `<!-- sparkle:end -->`) to your project's `CLAUDE.md`. It points every Claude Code session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block
 - Suggest which kinds of quality the project should be held to, and offer a GitHub workflow that runs your tests on every Pull Request. It writes each one only if you say yes (see below)
@@ -159,13 +159,10 @@ Run it with no arguments and it will:
 - If you're in the middle of a task, run the next logical step for you automatically
 - If nothing is in progress, show you a status summary and suggest what to start next
 
-It also has a few subcommands:
+It also has one subcommand:
 
 ```
-/sparkle:go continue      # pick back up your own most recent in-progress work
 /sparkle:go status        # show what everyone is working on, what is ready to start, and the sparkle profile
-/sparkle:go cd my-task    # print the folder path for a specific task, so you can jump to it
-/sparkle:go cleanup       # tidy up leftover worktrees and branches from finished work
 ```
 
 The **sparkle profile** in `/sparkle:go status` is a table of the quality dimensions your project chose: for each one, how close the latest check came to its target, and whether that reading is recent. It ends with the gaps, cheapest to close first: a check that only needs running again, then findings to fix (fewest first), then a share to raise, then a dimension nothing can check yet. If you want one yes-or-no answer (does every `enforce` dimension meet its target, with a recent reading?), `scripts/quality-profile.sh --verdict` gives it, and can be run as a step in your GitHub workflow.
@@ -188,7 +185,7 @@ Let's walk through the simplest possible case — a quick fix — end to end.
 
 Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, with the step it skips (the specification) and why. Because it's a single task and every check stays in, there is nothing for you to approve: Sparkle saves it without asking, shows you that table so you can see what will run, and carries straight on (say so if you want a step changed):
 
-- Creates a branch and a worktree for it: `feature/fix-typo-welcome-email-subject`
+- Creates a branch and a worktree for it: `fix/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done
 - Writes a test proving the correct subject line, fixes the code, and confirms the test now passes
 - Then runs the same checks a bigger task gets: a verifier (the affected tests, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in a marked row you approve (a task that skips one is not saved silently). Verify works the same way: Scout can drop it for a task with nothing to run, such as a docs-only change, only with a reason you approve. A task that skips the specification also skips the phase-by-phase approval, not the checks. It runs once, in one pass, inside `/sparkle:build`
@@ -345,12 +342,6 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | `/sparkle:close <slug>` | Close out a verified task: write its summary, fold what it taught into the learned rules, and open the Pull Request that gets it reviewed and merged. |
 | `/sparkle:reflect <slug>` | Optional. A deeper retrospective on a finished task, beyond the short note verify already wrote; `/sparkle:close` reads it too when it exists. |
 
-### Maintenance
-
-| Command | What it does |
-|---|---|
-| `/sparkle:rules-index` | Rebuilds the index of your custom project rules (see [§10](#10-teaching-sparkle-your-own-rules)). Sparkle usually does this automatically when needed. |
-
 ### The typical path
 
 ```
@@ -409,7 +400,7 @@ Always use strict null checks. Never use `any` — use `unknown` and narrow it.
 
 The `globs` field says which files this rule applies to (here: any TypeScript file). You can also target rules by folder (`paths: ["src/auth/"]`) or by topic keyword (`topics: ["security"]`). Higher-priority rules win if two rules conflict.
 
-Run `/sparkle:rules-index` once after adding rules (Sparkle will usually remind you if it's out of date). From then on, any AI helper touching a matching file automatically follows your rule — no need to repeat it.
+Sparkle rebuilds the rules index by itself at the start of the next command when it is out of date. From then on, any AI helper touching a matching file automatically follows your rule — no need to repeat it.
 
 **Sparkle also learns on its own.** At `/sparkle:close` (from the note `/sparkle:verify` wrote, and from `/sparkle:reflect` too if you ran it), it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix") and writes them into `.sparkle/agent-rules/_learned/` as low-priority rules. A rule that three tasks confirm moves up to medium. A lesson that is never seen again is removed after 90 days (unless it was marked high-stakes), and you can always inspect, edit, or delete them like any other file. The PR says when a close merged, expired or removed a learned rule, so you can review it.
 
@@ -473,8 +464,11 @@ They are off, and Sparkle copies nothing into your project for them. `/sparkle:r
 
 The second setting is needed because Claude Code gives a session-end hook only 1.5 seconds, and a timeout set on a plugin's hook does not raise that ([Claude Code docs](https://code.claude.com/docs/en/hooks#sessionend)). Logs go to `.untracked/agent-logs/claude/`, which is gitignored.
 
+**A Sparkle command shows no description in Claude Code's skill list.**
+Nothing is wrong with the command. Claude Code gives the list of skill descriptions a budget of 1% of the model's context window, and when your skills overflow it, it drops the descriptions of the ones you use least ([Claude Code docs](https://code.claude.com/docs/en/skills), "Skill descriptions are cut short"). The command still works when you type it. To keep more descriptions, raise the budget with the `skillListingBudgetFraction` setting or the `SLASH_COMMAND_TOOL_CHAR_BUDGET` environment variable, or turn skills you do not use down to name-only in `skillOverrides`.
+
 **Where do a task's files live on my disk?**
-A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-slug>/`, so it does not touch the files you have open. `/sparkle:go cd <slug>` prints the path. To keep worktrees somewhere else, put one path in `.sparkle/.local/worktree_root`; that file is gitignored, so it is yours alone. Every task, small ones too, is built on its own `feature/<slug>` branch in a worktree. After a PR is merged, `/sparkle:go cleanup` removes the worktree and branch.
+A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-slug>/`, so it does not touch the files you have open. `git worktree list` shows the path. To keep worktrees somewhere else, put one path in `.sparkle/.local/worktree_root`; that file is gitignored, so it is yours alone. Every task, small ones too, is built on its own `<type>/<slug>` branch in a worktree. After a PR is merged, the next Sparkle command removes the worktree and branch it finds merged.
 
 **Do I have to use the step-by-step commands, or can I always just talk to it?**
 `/sparkle:spec <idea>` works for anything — it settles the design with you, then Scout splits it into tasks, the same as the manual route does. Use the explicit commands when you want more direct control over any one stage.
@@ -493,7 +487,7 @@ A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-sl
 | **Scout** | The helper that reads the code a request touches, measures it, and splits the work into session-sized tasks for you to approve (see [§2](#2-five-ideas-worth-understanding-before-you-start)). |
 | **`.sparkle/` folder** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
-| **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. Its title follows your project's own commit style, and a `sparkle:*` label marks it as Sparkle's. |
+| **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. Its title follows your project's own commit style (for a task, `<type>(<slug>): …`, such as `fix(login-form): …`), and a `sparkle:*` label marks it as Sparkle's. |
 | **Quality dimension** | One kind of quality Sparkle can check, such as security or accessibility. Your project picks which ones it is held to in `.sparkle/quality.md`. |
 | **Roadmap** | The running list of planned features, grouped into versions/releases. |
 | **Close** | The final step for a task (`/sparkle:close`): write a summary, mark it complete, and open the Pull Request. With the default settings it never merges. |

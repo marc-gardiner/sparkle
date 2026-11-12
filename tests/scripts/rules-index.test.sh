@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/rules-index.sh — the generator behind /sparkle:rules-index.
+# Tests for scripts/rules-index.sh — the rules-index builder.
 #
 # The command used to do all of this in prose, which meant the only check on the
 # index was whether it looked plausible. Now it is a script, and the thing worth
@@ -341,7 +341,7 @@ globs: ["*.py"]'
   expect_exit 1
   expect_out "stale"
   expect_out "a rule file under agent-rules/"
-  expect_out "/sparkle:rules-index"
+  expect_out "scripts/rules-index.sh"
   [ "$(cat "$mem/agent-rules-index.md")" = "$before" ] && _ok || _no "--check rewrote the index" ""
 
 t "--check: a missing index exits 1"
@@ -402,7 +402,7 @@ t "ENH-04: overlaps list every token claimed twice, highest priority first, in o
 
 # --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
 # BUG-207: an inline list was read by cutting `[`/`]` off the ends and splitting on every
-# comma. The format commands/rules-index.md documents has trailing comments, so the last item
+# comma. The rule-file format in docs/agent-rules-examples.md has trailing comments, so the last item
 # kept the bracket and the comment (`*.tsx"]      # File patterns to match`), and a comma in a
 # brace glob split `**/*.{ts,tsx}` in two. BUG-208: a scalar kept its trailing comment, so
 # `priority: critical  # low | ...` was medium and an empty `superseded_by:  # set when ...`

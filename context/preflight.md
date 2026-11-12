@@ -76,8 +76,8 @@ A step whose condition holds is not run. Nothing records that it was skipped.
 | Discovery | discovery already ran this session and its index is still in memory |
 | The version check | `ignite` (it writes the version stamp) and `doctor` (it reports a missing stamp itself) |
 | The clean-tree check | the invocation only reads — `doctor`, bare `go` |
-| Slug resolution | no slug argument and none inferable — `ignite`, `doctor`, `roadmap`, `c4`, `rules-index` |
+| Slug resolution | no slug argument and none inferable — `ignite`, `doctor`, `roadmap`, `c4` |
 | The branch sync | the work item branch is already current with its base |
 | The checkout | as slug resolution |
-| The phase gate | the command has no Phase Gate section — `go`, `doctor`, `roadmap`, `rules-index` |
+| The phase gate | the command has no Phase Gate section — `go`, `doctor`, `roadmap` |
 | The rules-index check | `.sparkle/agent-rules/*.md` is empty |

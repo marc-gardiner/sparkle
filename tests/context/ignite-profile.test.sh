@@ -33,10 +33,10 @@ t "brownfield dispatches exactly two Explore agents"
   n=$(count "$BROWN" 'subagent_type: "Explore"')
   [ "$n" = 2 ] && _ok || _no "expected 2 Explore dispatches in brownfield-exploration.md, found $n"
 
-t "each brownfield dispatch names model sonnet, effort medium and an SM description"
+t "each brownfield dispatch names model sonnet, effort medium, the foreground pin and an SM description"
   OUTPUT=$(tr -d '\r' < "$BROWN" | grep -F 'subagent_type: "Explore"')
-  n=$(printf '%s\n' "$OUTPUT" | grep -cF 'model: "sonnet"`, `effort: "medium"`, `description: "SM · ')
-  [ "$n" = 2 ] && _ok || _no "both dispatch lines must carry model, effort and an 'SM · ' description, $n do"
+  n=$(printf '%s\n' "$OUTPUT" | grep -cF 'model: "sonnet"`, `effort: "medium"`, `run_in_background: false`, `description: "SM · ')
+  [ "$n" = 2 ] && _ok || _no "both dispatch lines must carry model, effort, run_in_background: false and an 'SM · ' description, $n do"
   expect_out '"SM · Explore code facts"'
   expect_out '"SM · Explore doc digests"'
 

@@ -4,7 +4,7 @@
 
 Read the **Worktree** field from the `tasks/<slug>.md` header (branch tip). If no worktree, skip this step.
 
-Worktrees live under the root `scripts/worktree-root.sh` gives (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Location; default `~/sparkle-wt/<repo-slug>/`), one directory per branch with slashes flattened to hyphens — e.g., `~/sparkle-wt/myrepo/feature-fix-auth-null-pointer/` for `feature/fix-auth-null-pointer`.
+Worktrees live under the root `scripts/worktree-root.sh` gives (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Location; default `~/sparkle-wt/<repo-slug>/`), one directory per branch with slashes flattened to hyphens — e.g., `~/sparkle-wt/myrepo/fix-fix-auth-null-pointer/` for `fix/fix-auth-null-pointer`.
 
 Read the **close strategy** determined in Step 5.1.
 
@@ -22,8 +22,7 @@ The PR is open and review may require follow-up commits, so **nothing is removed
    at the next discovery (the next /sparkle:* command run).
 
    Manual cleanup (if needed sooner):
-     /sparkle:go cleanup                         (shipping in Phase 4)
-     or: git worktree remove ${WORKTREE} && git worktree prune
+     git worktree remove ${WORKTREE} && git worktree prune
          git branch -d ${BRANCH} && git push origin --delete ${BRANCH}
 ```
 
@@ -111,7 +110,7 @@ Then run /sparkle:close again.
 The feature branch has been merged locally (into a non-protected target) and is no longer needed.
 
 ```bash
-BRANCH="[branch from tasks/<slug>.md header]"  # e.g., feature/fix-auth-null-pointer
+BRANCH="[branch from tasks/<slug>.md header]"  # e.g., fix/fix-auth-null-pointer
 
 # Safe delete (only if fully merged)
 git branch -d "${BRANCH}"

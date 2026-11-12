@@ -19,6 +19,41 @@ from typing import Dict, List, Any, Optional
 SCHEMA_VERSION = 3  # v3: adds sibling claude_telemetry.py (token/turn/latency telemetry) run by the same SessionEnd wrapper
 MAX_OUTPUT_LINES = 200  # Trim long outputs to first/last N lines
 _SLUG = r'[a-z0-9][a-z0-9-]{0,59}'
+
+
+def task_branch_types(taxonomy: Optional[Path] = None) -> List[str]:
+    """The task-branch prefixes: the TYPE VALUES block of the SCOUT_TASK_FIELDS section in
+    context/canonical-taxonomy.md. scripts/lib/task-branch.sh is the shell reader of the
+    same block; tests/scripts/lib/task-branch.test.sh holds the two to one set. Empty when
+    the file is missing: then no branch name names a slug, and the other patterns still do."""
+    path = taxonomy or Path(__file__).resolve().parent.parent / "context" / "canonical-taxonomy.md"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    types: List[str] = []
+    in_section = in_block = False
+    for line in lines:
+        if line.startswith("## "):
+            if in_block:
+                break
+            in_section = "taxonomy://SCOUT_TASK_FIELDS" in line
+            continue
+        if not in_section:
+            continue
+        if in_block:
+            if line.startswith("```"):
+                break
+            if line.split():
+                types.append(line.split()[0])
+        elif "TYPE VALUES (exact strings, case-sensitive):" in line:
+            in_block = True
+    return types
+
+
+_TYPES = task_branch_types()
+# The admin branches, never a task's (scripts/lib/task-branch.sh).
+_ADMIN_SLUGS = {"sparkle-admin", "sparkle-init"}
 # Slugs only appear in unambiguous contexts — a bare kebab-case word is not a task
 # reference. Each pattern captures the slug in group 1.
 #
@@ -29,9 +64,13 @@ _SLUG = r'[a-z0-9][a-z0-9-]{0,59}'
 # BUG-257/258).
 TASK_SLUG_PATTERNS = [
     re.compile(r'\.sparkle/tasks/(' + _SLUG + r')\.md'),
-    re.compile(r'\bfeature/(' + _SLUG + r')\b'),
     re.compile(r'/sparkle:[a-z][a-z-]*\s+(' + _SLUG + r')\b'),
 ]
+# A task branch, <type>/<slug>. Not when the file gave no types: an empty alternation
+# would match every `/word`.
+if _TYPES:
+    TASK_SLUG_PATTERNS.insert(1,
+        re.compile(r'\b(?:' + '|'.join(map(re.escape, _TYPES)) + r')/(' + _SLUG + r')\b'))
 # How Claude Code records a typed slash command: the name and its arguments in
 # their own tags, so `/sparkle:verify login-form` is
 # `<command-name>/sparkle:verify</command-name>\n<command-args>login-form</command-args>`.
@@ -158,7 +197,7 @@ def extract_task_slugs(events: List[Dict[str, Any]]) -> List[str]:
     """Extract task slugs from transcript events.
 
     Scans user and assistant message text for slugs in unambiguous contexts — a
-    task-file path, a feature branch name, or a sparkle command argument.
+    task-file path, a task branch name, or a sparkle command argument.
     Returns deduplicated list preserving first-occurrence order.
     """
     seen = set()
@@ -176,7 +215,7 @@ def extract_task_slugs(events: List[Dict[str, Any]]) -> List[str]:
         if event_type not in ("user", "assistant"):
             continue
         # An isMeta event carries the expanded slash command, i.e. Sparkle's
-        # own commands/*.md: its example slugs ("→ Branch: feature/login-button")
+        # own commands/*.md: its example slugs ("→ Branch: fix/login-button")
         # filed every /sparkle:build session under by-task/login-button/ (bug
         # hunt 2026-11-06, BUG-258).
         if event.get("isMeta"):
@@ -234,18 +273,18 @@ def _metadata_branch(repo_root: Path) -> Optional[str]:
 def known_task_slugs(slugs: List[str], repo_root: Path) -> List[str]:
     """Keep only slugs that name a task this project has: a
     .sparkle/tasks/<slug>.md in the working tree or on the metadata branch, or
-    a feature/<slug> branch, local or fetched. A word that only
+    a <type>/<slug> task branch, local or fetched. A word that only
     followed a command name in prose ("/sparkle:build for ...") or an example
     in a command file names none, and became a by-task/<word>/ directory
     (bug hunt 2026-11-06, BUG-258)."""
     metadata = _metadata_branch(repo_root)
     kept = []
     for slug in slugs:
-        if not re.fullmatch(_SLUG, slug):
+        if not re.fullmatch(_SLUG, slug) or slug in _ADMIN_SLUGS:
             continue
         task_file = f".sparkle/tasks/{slug}.md"
         refs = [f"refs/{kind}/{prefix}/{slug}"
-                for kind in ("heads", "remotes/origin") for prefix in ("feature",)]
+                for kind in ("heads", "remotes/origin") for prefix in _TYPES]
         found = (repo_root / task_file).is_file() or any(
             _git_ok(repo_root, "rev-parse", "--verify", "--quiet", ref) for ref in refs)
         if not found and metadata:

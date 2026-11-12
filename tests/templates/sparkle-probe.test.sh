@@ -368,12 +368,93 @@ t "web_surface: a gitignored .html file is not a web surface"
   probe_run "$repo"
   expect_out "web_surface: unlikely"
 
+# Since an .html needs a web signal beside it, the case above passes on that rule alone. These two
+# keep the gitignore rule tested: the web signal is there, and the only .html is ignored.
+t "web_surface: a gitignored .html beside a web framework dependency is not a web surface"
+  repo=$(mk_repo)
+  printf '.untracked/\n' > "$repo/.gitignore"
+  mkdir -p "$repo/.untracked"
+  printf '<html></html>\n' > "$repo/.untracked/report.html"
+  printf '[project]\nname = "x"\ndependencies = ["flask>=3"]\n' > "$repo/pyproject.toml"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
+t "web_surface: a gitignored index.html at the repo root (build output) is not a web surface"
+  repo=$(mk_repo)
+  printf 'index.html\n' > "$repo/.gitignore"
+  printf '<html></html>\n' > "$repo/index.html"
+  mkdir -p "$repo/tools"
+  printf '<html></html>\n' > "$repo/tools/view_template.html"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
 t "web_surface: control, an .html file git does not ignore is a web surface"
   repo=$(mk_repo)
   printf '.untracked/\n' > "$repo/.gitignore"
   mkdir -p "$repo/.untracked" "$repo/public"
   printf '<html></html>\n' > "$repo/.untracked/report.html"
   printf '<html></html>\n' > "$repo/public/index.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+# Story Complete (a Python CLI/library) tracks two HTML templates a visualizer fills in. Any tracked
+# .html used to make web_surface "likely"; now an .html needs an index.html at a site root or a web
+# framework dependency beside it.
+t "web_surface: HTML templates under tools/ in a Python project with no web framework are not a web surface"
+  repo=$(mk_repo)
+  mkdir -p "$repo/tools"
+  printf '[project]
+name = "sc"
+dependencies = ["click", "pyyaml"]
+' > "$repo/pyproject.toml"
+  printf '<html></html>
+' > "$repo/tools/visualize_template.html"
+  printf '<html></html>
+' > "$repo/tools/visualize_radial_template.html"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
+t "web_surface: control, an index.html at the repo root is a web surface"
+  repo=$(mk_repo)
+  printf '<html></html>
+' > "$repo/index.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+t "web_surface: control, an index.html under src/ is a web surface"
+  repo=$(mk_repo)
+  mkdir -p "$repo/src"
+  printf '<html></html>
+' > "$repo/src/index.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+t "web_surface: control, an .html template with a web framework dependency is a web surface"
+  repo=$(mk_repo)
+  mkdir -p "$repo/templates"
+  printf '[project]
+name = "app"
+dependencies = ["flask>=3"]
+' > "$repo/pyproject.toml"
+  printf '<html></html>
+' > "$repo/templates/page.html"
+  probe_run "$repo"
+  expect_out "web_surface: likely"
+
+t "web_surface: a framework-named package is not a framework (flask-cors alone is not flask)"
+  repo=$(mk_repo)
+  mkdir -p "$repo/tools"
+  printf 'flask-cors
+' > "$repo/requirements.txt"
+  printf '<html></html>
+' > "$repo/tools/t.html"
+  probe_run "$repo"
+  expect_out "web_surface: unlikely"
+
+t "web_surface: control, a package.json is a web surface"
+  repo=$(mk_repo)
+  printf '{}
+' > "$repo/package.json"
   probe_run "$repo"
   expect_out "web_surface: likely"
 
@@ -460,3 +541,18 @@ t "docs: the section is the last one, after QUALITY, and END follows it"
     *"=== QUALITY ==="*"=== DOCS ==="*"=== END ==="*) _ok ;;
     *) _no "expected QUALITY, then DOCS, then END" "$FULL" ;;
   esac
+
+# In-flight work: a task's branch is <type>/<slug>, the types read through
+# scripts/lib/task-branch.sh. The old single prefix, feature/, is not a type.
+t "INFLIGHT: task branches of every type and the admin branch are listed; a non-type prefix is not"
+  repo=$(mk_repo)
+  for b in fix/login feat/greeting chore/sparkle-admin feature/old wip/x; do git -C "$repo" branch -q "$b"; done
+  probe_run "$repo"
+  INFL=$(printf '%s\n' "$OUTPUT" | tr -d '\r' | sed -n '/^=== INFLIGHT ===$/,/^=== WORKTREES ===$/p')
+  OUTPUT="$INFL"
+  expect_out "  fix/login"
+  expect_out "  feat/greeting"
+  expect_out "  chore/sparkle-admin"
+  expect_no_out "feature/old"
+  expect_no_out "wip/x"
+  expect_no_out "task_types: unknown"

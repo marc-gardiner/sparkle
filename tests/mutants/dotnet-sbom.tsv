@@ -15,6 +15,7 @@ scan-lockfiles-dropped	scripts/licence-scan.sh	"${LIC_MANIFESTS[@]}" ${LIC_LOCKF
 probe-no-csproj	templates/sparkle-probe.sh	-o -name '*.csproj' -o -name '*.fsproj'	-o -name '*.fsproj'	tests/scripts/licence-scan
 probe-no-sln	templates/sparkle-probe.sh	\( -name '*.sln' -o -name '*.slnx'	\( -name '*.slnx'	tests/scripts/licence-scan
 probe-no-central-props	templates/sparkle-probe.sh	-o -name Directory.Packages.props -o	-o	tests/scripts/licence-scan
+# batch 3: the probe's .csproj web-framework search repeats this find twice; these four rows rely on the first occurrence, the manifest walk.
 probe-bin-not-pruned	templates/sparkle-probe.sh	-maxdepth 4 \( -name bin -o -name obj -o	-maxdepth 4 \( -name obj -o	tests/scripts/licence-scan
 probe-obj-not-pruned	templates/sparkle-probe.sh	-name bin -o -name obj -o -name .git	-name bin -o -name .git	tests/scripts/licence-scan
 probe-node-modules-not-pruned	templates/sparkle-probe.sh	-name obj -o -name .git -o -name node_modules	-name obj -o -name .git	tests/scripts/licence-scan

@@ -114,7 +114,7 @@ directory or doc named in each finding table, the excluded directory not reporte
 (`COVERAGE_GAP`, mode, counts, the recommendation the agent's Step 5 gives), nothing written except
 the one report, and a second dispatch that is still correct. **Only `coverage` mode is covered.**
 `drift` mode cannot be graded from a checked-in fixture (a `file-signature` hash includes file
-modification times; `git-tree` needs a git repo inside the fixture), and the `iac`, `entities`,
+modification times; `git-tree` needs a git repo inside the fixture), and the `iac`,
 `lifecycle` and `glossary` passes each need their own fixture.
 
 Neither has been run against a live model yet.
@@ -128,7 +128,7 @@ mapping first). `c4-verifier` (coverage mode) is done, above; what is left:
 
 | Agent | Fixture shape needed | Notes |
 |---|---|---|
-| `c4-entity-aggregator`, `c4-glossary-aggregator` | A handful of `c4-code-*.md` docs with `## Entities`/terms sections | Merge logic is deterministic per the agent's own file, but the fixture needs enough entries to exercise the merge, not just pass-through |
+| `c4-glossary-aggregator` | A handful of `c4-code-*.md` docs with terms sections | Merge logic is deterministic per the agent's own file, but the fixture needs enough entries to exercise the merge, not just pass-through |
 | `build-documentation-agent` | A finished phase diff + existing Sparkle docs | More surface area (multiple files), still checkable since it's templating from a reviewed phase, not synthesis |
 | `e2e-spec-writer` | A vetted walker telemetry blob | Same "judgment upstream, transcription downstream" shape; the expected spec is computable from the telemetry once its format is fixed |
 

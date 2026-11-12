@@ -1,5 +1,5 @@
 ---
-description: Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases
+description: Shape work before it is built: an idea into a feature spec, a question into graded evidence, or one task into its spec
 argument-hint: <idea | question | task-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep] [--offline]
 ---
 
@@ -54,7 +54,7 @@ IF --topic was passed:
     → RESEARCH on the first word as a topic slug (with --mode when given)
 
 IF the first word is a slug (kebab-case, no spaces), RESOLVE it:
-    ├─> task_match  = slug in the discovery index (in-flight feature/<slug>)
+    ├─> task_match  = slug in the discovery index (in-flight <type>/<slug>)
     │                 OR git show <metadata_branch>:.sparkle/tasks/<slug>.md exists
     ├─> graph_match = git grep -l -F "  - slug: <slug>" <metadata_branch> -- .sparkle/roadmap/
     │                 (fall back to the chore/sparkle-admin tip, where a graph waits until
@@ -112,7 +112,7 @@ then its acceptance criteria, the tests, and the order of the work. Scout alread
 task covers and that it fits one session; this stage does not re-scope it.
 
 **Reads (via `git show` — never the local working tree, invariant 6):**
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state
+- `git show <type>/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state
 - `git show <metadata_branch>:.sparkle/tasks/<slug>.md` - Completed-task lookups
 - `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - The feature, its `success_criteria:` and Scout's `tasks:` graph (this task's goal, covers, steps, files, model)
 - `git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md` - The approved design, when the feature has a feature spec
@@ -120,7 +120,7 @@ task covers and that it fits one session; this stage does not re-scope it.
 - `git show <metadata_branch>:.sparkle/profile.md`, `quality.md`, `agent-rules/_learned/*.md` - read by the spec writer (Step 3.1)
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 
-**Updates (on `feature/<slug>` — committed and pushed, no PR yet; `/sparkle:close` opens it):**
+**Updates (on `<type>/<slug>` — committed and pushed, no PR yet; `/sparkle:close` opens it):**
 `.sparkle/tasks/<slug>.md`, and the option records in `.sparkle/design/` when Step 2 runs. There is
 no registry file: the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus the
 in-flight branch tips from discovery.
@@ -162,8 +162,9 @@ Write the task file the first time a task from a graph is specified.
    — on conflict offer (a) continue on the existing branch (b) re-scout the feature (c) abort.
    The slug is the graph entry's: never derive a second one.
 
-2. CREATE the feature branch (Step 1.2 mechanics):
-   └─> feature/<slug> branched off origin/<pr_target> (the feature base ref —
+2. CREATE the task's branch (Step 1.2 mechanics):
+   └─> <type>/<slug>, <type> the graph entry's `type` (feat, fix, docs ...; a design-question
+       task is docs), branched off origin/<pr_target> (the feature base ref —
        branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>),
        switch to it
 
@@ -174,28 +175,28 @@ Write the task file the first time a task from a graph is specified.
    │   - Task Title: [the graph entry's goal]
    │   - Status: INITIALIZED
    │   - Roadmap: [feat_slug]
-   │   - Branch: feature/<slug>
+   │   - Branch: <type>/<slug>
    │   - Task Description: [the graph entry's goal, the success criteria it covers
    │     (id and text, from the feature file), its files, and the feature description]
    └─> Write to .sparkle/tasks/<slug>.md
 
 4. LOG:
    "Started task <slug> from feature [feat_slug]'s graph
-    Branch: feature/<slug>"
+    Branch: <type>/<slug>"
 ```
 
 The roadmap feature file is not edited: the graph already lists this task.
 
 #### Step 1.2: Branch Setup (invariant 5)
 
-`/sparkle:spec` is where `feature/<slug>` first comes into existence. Work-specific writes land on
-`feature/<slug>` — never on a protected branch. Routing and mechanics:
-`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:spec` row: `feature/<slug>`, created
+`/sparkle:spec` is where `<type>/<slug>` first comes into existence. Work-specific writes land on
+`<type>/<slug>` — never on a protected branch. Routing and mechanics:
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:spec` row: `<type>/<slug>`, created
 off `origin/<pr_target>`, holds the spec and later the implementation; PR target `pr_target`, but
 **no PR is opened by this command** — `/sparkle:close` opens it).
 
 ```
-IF feature/<slug> already exists (discovery index):
+IF <type>/<slug> already exists (discovery index):
     └─> Switch to it (or its worktree, if one exists per git worktree list)
 ELSE:
     └─> Create it off origin/<pr_target> (the feature base ref — branch-routing.md
@@ -236,14 +237,14 @@ user-journey record keeps its path, `.sparkle/design/<slug>-*-user-journey.md`, 
 
 #### Step 2.1: A design-question task ends here
 
-Commit the option records and the task file on `feature/<slug>` and push (as Step 7, item 3), then
+Commit the option records and the task file on `<type>/<slug>` and push (as Step 7, item 3), then
 show:
 
 ```
 SPEC COMPLETE — design question answered
 
 Task:     <slug> ([feature name])
-Branch:   feature/<slug> (pushed to origin)
+Branch:   <type>/<slug> (pushed to origin)
 Decision: [the option chosen, one line] → .sparkle/design/<slug>-<type>.md
 
 Next likely: /sparkle:close <slug>   (its close-out unblocks the tasks waiting on this answer)
@@ -340,7 +341,7 @@ Then explore the codebase to find:
 ## Output
 Write the Specification section following your methodology template.
 Save directly to: .sparkle/tasks/<slug>.md
-(in the active feature/<slug> checkout — this session commits it;
+(in the active <type>/<slug> checkout — this session commits it;
 add the ## Specification section after the Task Description section)
 
 Be concrete. Reference actual files and patterns from the codebase.
@@ -357,7 +358,7 @@ and apply the rules yourself; that is the model-judgment step this script replac
 Phase 8).
 
 ```bash
-Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
 git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
 ```
@@ -452,6 +453,11 @@ Options:
   [B] Adjust — I'll make changes, then approve
   [C] Options needed — lay out the options for an open decision first (Step 2)
 ```
+
+With no one to ask (a headless `claude -p` run), end the reply with the review block and a line
+that starts `DECISION_NEEDED: approve specification`, and stop. The caller answers in the next turn
+(the benchmark harness does this from a declared resolution), and that answer is the human's
+choice among A, B and C. Never treat silence as approval.
 
 **If human approves (A)**: Proceed to Step 4.
 **If human adjusts (B)**: Wait for edits, then proceed to Step 4.
@@ -572,7 +578,7 @@ T-009 check those, so lint the whole file once more before it is committed. This
 check `/sparkle:build` runs again at its phase gate.
 
 ```bash
-Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
 git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
 ```
@@ -620,7 +626,7 @@ Obey the exit code, as in Step 3.2a:
    (`scripts/scout-ready.sh`) puts the task at build; there is nothing else to mark.
 
 3. **Commit and push the spec (invariant 5 — see branch-routing.md):**
-   - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md`, and the `.sparkle/design/` records Step 2 wrote, with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
+   - On `<type>/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md`, and the `.sparkle/design/` records Step 2 wrote, with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
    - Push to origin
    - **Do NOT open a PR** for the feature branch — the spec rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`
 
@@ -629,7 +635,7 @@ Obey the exit code, as in Step 3.2a:
    SPEC COMPLETE
 
    Task: <slug> ([feature name])
-   Branch: feature/<slug> (pushed to origin)
+   Branch: <type>/<slug> (pushed to origin)
    Phases: [N]
    Options: [the decisions recorded in Step 2 | none open]
 

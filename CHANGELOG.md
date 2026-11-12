@@ -7,6 +7,92 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [22.0.0] - 2026-11-12
+
+A task's branch is now named for what the task is: `fix/<slug>`, `refactor/<slug>`,
+`feat/<slug>`, from a `type` every task in Scout's graph now carries, and its PR title takes the
+same word. Every subagent dispatch runs in the foreground, so a command's model choice holds for
+the whole run (the Phase 15 ignite rerun cost twice what it should have when it did not). Sparkle
+also sheds surface nobody used: `/sparkle:rules-index`, three of `/sparkle:go`'s modes, the C4
+entity roll-up and the C4 check in every build phase. From the second Phase 15 ignite rerun on
+Story Complete and Marc's batch 3 questions.
+
+### Breaking
+
+- **A task's branch is `<type>/<slug>`, not `feature/<slug>`.** Scout's graph needs a `type`
+  for every task (feat, fix, refactor, perf, docs, test, build, ci, chore; gate rules G3 and G4),
+  and the PR title is `<type>(<slug>): …`. A `feature/` branch is no longer a task branch:
+  finish or rename one before updating, and add a `type` to any saved graph.
+- **`/sparkle:rules-index` is gone.** Every command's preflight and `/sparkle:close` already
+  rebuild the agent-rules index; to rebuild it by hand, run `scripts/rules-index.sh .sparkle`.
+- **`/sparkle:go` has bare `go` and `status` only.** `continue`, `cd` and `cleanup` are gone;
+  `git worktree list`, `git worktree remove` and `git branch -d` do their jobs.
+
+### Added
+
+- `scripts/lib/task-branch.sh`, the one reader of the task types. `commit-guard.sh` (C6–C9 now
+  run on every type), `scout-ready.sh`, `dispatch-record.sh`, `worktree-setup.sh` (it refuses
+  any other branch), the transcript tool and the probe's in-flight list all ask it.
+- `agent-registry-guard.sh` rule A5: a subagent dispatch in `commands/`, `agents/` or `context/`
+  that does not pin `run_in_background: false` fails.
+- Ignite keeps the places where a project's docs disagree with its code in one roadmap item,
+  `.sparkle/roadmap/doc-drift.md` (`proposed`, one bullet per finding, `dismissed:` closes one);
+  the init PR points at it.
+- The plan view (`scripts/scout-ready.sh`) warns when two unfinished tasks share a file and no
+  `blocked_by` chain orders them. It never blocks.
+- `tests/pr-checks.sh --filter <pattern>` runs only the matching test files in the Linux
+  container: `agent-registry-guard` in under 2.5 minutes, against 40 under Git Bash.
+- `.github/scripts/release-notes.sh <from> [<to>] [<version>]` drafts a release section from the
+  merged PRs' Intent paragraphs; CLAUDE.md § Updating the Plugin says to draft with it, then edit.
+
+### Changed
+
+- 22 dispatches now run in the foreground (the C4 agents, ignite's two explorers, spec's research
+  agents). A background hand-back started a new turn where a command's `model:` no longer held,
+  so a Sonnet session fell back to Opus.
+- Ignite applies the Sparkle block to `CLAUDE.md` before recording its blob id, so the profile is
+  not stale on its first commit.
+- When a project's doc states a quality target, ignite asks for the piece its dimension still
+  needs (give it, point at it, or skip), and each answer label says the mode it writes.
+- Ignite does not offer the per-PR CI workflow when the project's CI already runs every command it
+  would run, and says so in one line.
+- Hello World's check runs `/sparkle:spec` first, then build twice (the task asks for two
+  phases), verify and close. Its fixture ships an approved Scout graph whose task keeps `spec`;
+  the smoke check gains E6 (a specification was written) and E7 (both phases approved).
+  `/sparkle:spec` and `/sparkle:build`, run headless, end their reviews with a `DECISION_NEEDED:`
+  line instead of stalling.
+- `/sparkle:spec`'s description is shorter. Claude Code drops the descriptions of the least-used
+  skills when its skill list is over budget; the user guide explains, with the docs link.
+- Every fixed temp path in the commands, context and agent files is a `mktemp` path, so two
+  sessions on one machine do not overwrite each other's files. A test keeps it that way.
+- `benchmark-compare` is a skill of this repo (`.claude/skills/`), no longer shipped to users.
+
+### Fixed
+
+- The probe read a project as a web app because it tracked an `.html` file (Story Complete's two
+  visualizer templates). An `.html` now counts only with an `index.html` at the root, `public/`
+  or `src/`, or a web framework dependency.
+- The SessionEnd hook, with logging off, exits before reading its input, so it cannot wait on the
+  pipe inside Claude Code's 1.5-second SessionEnd budget.
+- `commit-guard.sh` on a detached HEAD runs C6–C9 for the one task whose branch holds the commit,
+  and fails otherwise (bug hunt INFO-3).
+- A Scout graph saved with Windows line endings parses (INFO-C2).
+- `/sparkle:go` and the close-out read a branch through its commit id, so Git Bash cannot rewrite
+  the branch name (INFO-C5); the context line reads the plan against the metadata branch
+  (INFO-C6).
+- `quality-evidence.sh` refuses a `verifier.tests` count with more passing than ran, like `13/12`
+  (INFO-B3).
+- The probe's header says it fetches with `--prune` (INFO-D3); a stale "(route full)" left
+  `context/branch-routing.md`; `/sparkle:go` no longer names the removed `task` command.
+- `tests/pr-checks.sh` works from a git worktree: the container clones a bundle of HEAD.
+
+### Removed
+
+- The C4 entity roll-up: the `c4-entity-aggregator` agent, `c4-entities.md` and its template,
+  the verifier's `entities` mode. `/sparkle:c4` stays as an opt-in command.
+- The C4 drift check `/sparkle:build` ran after every phase.
+- The `skills/` folder, and `chore/sparkle-upgrade-*` branches from the docs.
+
 ## [21.0.0] - 2026-11-11
 
 Ignite now writes one short project profile instead of four documents copied from the project's

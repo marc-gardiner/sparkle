@@ -24,7 +24,7 @@ Run the discovery + environment gather as a **single call** to the plugin's prob
 bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>
 ```
 
-This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, the project's own docs (`DOCS ===`, read by `context/ignite/brownfield-exploration.md`), and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to the explorers in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
+This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `<type>/*`/`chore/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, the project's own docs (`DOCS ===`, read by `context/ignite/brownfield-exploration.md`), and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to the explorers in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
 
 The probe script is not copied anywhere: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
 
@@ -54,6 +54,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `CLAUDE.md` - **Project guidance for Claude Code** (Sparkle workflow configuration)
 - `.sparkle/profile.md` - The one project profile: purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures, and a `## Sources` table saying where each answer came from (format: `${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md`, checked by `scripts/profile-check.sh`)
 - `.sparkle/roadmap/profile-gaps.md` - Only when a profile question went unanswered: one `proposed` item, one bullet per open question
+- `.sparkle/roadmap/doc-drift.md` - Only when the explorers found a doc that disagrees with the code: one `proposed` item, one bullet per mismatch
 - `.sparkle/quality.md` - The quality topology, only when the human says yes to a proposal (`§ Quality Topology`); with none, the registry's defaults apply
 - `.sparkle/tasks/` - Per-task slug files (the folder appears when the first task is written; there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
@@ -325,6 +326,7 @@ Git Provider: [GitHub/None]
 Sparkle Files Created/Updated:
 - .sparkle/profile.md
 - .sparkle/roadmap/profile-gaps.md  (only when a profile question is open)
+- .sparkle/roadmap/doc-drift.md  (only when a doc disagrees with the code)
 - .sparkle/.local/           (gitignored advisory cache)
 - .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
 - (tasks/, roadmap/, design/, reflection/, completed/ and agent-rules/ appear when first written to)
@@ -387,7 +389,10 @@ else
 fi
 ```
 
-Run again on a file that has the block, it changes only the block. A file with just one of the two
+Run again on a file that has the block, it changes only the block. When `CLAUDE.md` is a source in
+`.sparkle/profile.md`, the brownfield step has already run it, before it recorded that source's blob
+id (`context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md`); this run then changes
+nothing, and still prints the line below. A file with just one of the two
 markers counts as "no block": show it to the user and ask before appending a second copy.
 
 **Output to user** (one line, naming which case ran):
@@ -417,7 +422,7 @@ It proposes `.sparkle/quality.md` from the surfaces the project has (UI, API, mo
 data store) and from the quality targets a project doc states (both come back from the brownfield
 explorers), shows the result, and writes it only when the human says yes, as `advise` (recommended; reported, never blocks) or `enforce`. It proposes only dimensions the project can read now, and lists the rest as "needs X first". Nothing to propose → it skips silently, and the registry's defaults apply. Then, whatever
 the answer, it offers the CI workflow that topology asks for (`scripts/quality-ci.sh`, with the
-commands build Step 7 runs) and writes it only on yes. Last, it shows the sparkle profile
+commands build Step 7 runs) and writes it only on yes; it does not offer it when the project's own CI already runs every one of those commands (`scripts/ci-parity.sh`). Last, it shows the sparkle profile
 (`scripts/quality-profile.sh`) beside the config files the probe found covering a dimension
 outside Sparkle, and copies that list into `quality.md`'s Notes only on yes; a config file is
 never a reading. Runs on every path, after the Sparkle files exist and before the optional
@@ -507,7 +512,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh
 ```
 
-Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it again; never commit a profile that fails. Exit 2 (not a git checkout, or no commit yet) means there is nothing to check sources against: say so and go on. `STALE` lines at this point mean a source moved while ignite ran: refresh that Checked cell.
+Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it again; never commit a profile that fails. Exit 2 (not a git checkout, or no commit yet) means there is nothing to check sources against: say so and go on. `STALE` lines at this point mean a source moved while ignite ran: refresh that Checked cell. The exception is `CLAUDE.md`: its Checked blob was taken after the Sparkle block went in (`context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md`), and the check reads `HEAD`, which does not hold the block until this commit, so its `STALE` line goes away once the commit is made.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
@@ -529,6 +534,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
    - **Name the profile** (`pr-conventions.md` § 1.3). `Verification` gets one bullet for `.sparkle/profile.md` (the one agent-written document this PR adds): what it was built from (the project docs the doc explorer digested, the code and config the code explorer read, and what the human gave), its `## Sources` table in a line (how many answers are `derived`, `value`, `owner`, `gap` and `none`), and the 3-5 values most worth a human checking (a command, a count, a version). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out.
    - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Step 2: Two explorers, in parallel`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
    - **When a profile question is open**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/profile-gaps.md`, where it is tracked.
+   - **When the explorers reported doc mismatches**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/doc-drift.md`, where they are kept after this PR merges (the `🔍 **Found**` beats above stay).
    Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh <body-file>` and publish that same file with `--body-file`.
 7. Print the PR URL, then switch back to the previous branch.
 
@@ -556,6 +562,7 @@ Files created/updated:
   Sparkle (.sparkle/):
     - profile.md             - Project profile: purpose, principles, layout, testing, commands, and where each came from
     - roadmap/profile-gaps.md - Open profile questions, one bullet each [only when there are any]
+    - roadmap/doc-drift.md   - Docs that disagree with the code, one bullet each [only when there are any]
     - quality.md             - Quality topology [written / not proposed / declined]
     - tasks/                 - Per-task slug files (git ls-tree = registry)
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
@@ -565,7 +572,7 @@ Files created/updated:
     - agent-rules/ + _learned/ - appear when a rule is first written
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
-    - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
+    - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not offered — your CI already runs <commands> / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
     - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines step 5 ran>) [or: skipped — no PR CLI]
     - Init PR: [URL]         - sparkle:ignite → <metadata_branch>

@@ -205,7 +205,7 @@ for cfg_line in '- **context_budget_sonnet**: 250000' 'context_budget_sonnet: 25
   printf 'x\n' > "$r/a.txt"
   m=$(bash "$REPO_ROOT/scripts/scout-measure.sh" --root "$r" a.txt | awk -F '\t' '$1 == "total" { print $2 " " $3 " " $4 }')
   read -r mt md mc <<< "$m"
-  printf -- '---\nversion: next\nstatus: planned\npriority: medium\ncreated: 2026-11-01\ntasks:\n  - slug: t1\n    goal: g\n    covers: []\n    blocked_by: []\n    steps: [spec, build, tests-first, verifier, standards, adversarial, verify, close]\n    dropped: []\n    model: sonnet\n    effort: medium\n    est_context_tokens: 250001\n    files: [a.txt]\n    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n---\n' \
+  printf -- '---\nversion: next\nstatus: planned\npriority: medium\ncreated: 2026-11-01\ntasks:\n  - slug: t1\n    type: feat\n    goal: g\n    covers: []\n    blocked_by: []\n    steps: [spec, build, tests-first, verifier, standards, adversarial, verify, close]\n    dropped: []\n    model: sonnet\n    effort: medium\n    est_context_tokens: 250001\n    files: [a.txt]\n    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n---\n' \
     "$mt" "$md" "$mc" > "$r/.sparkle/roadmap/feat.md"
   save "$r"; oh "$r"
   bash "$REPO_ROOT/scripts/scout-graph-check.sh" --root "$r" "$r/.sparkle/roadmap/feat.md" > "$TEST_TMP/g8.out" 2>&1

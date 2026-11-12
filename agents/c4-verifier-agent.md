@@ -71,10 +71,9 @@ The dispatcher provides:
    - `coverage` — only check file existence and manifest entries for code-level docs (fast; no hash recomputation)
    - `drift` — only recompute code-level hashes for existing manifest entries and compare
    - `iac` — re-walk IaC files, build an independent inventory, and cross-check against per-container docs' Infrastructure Resources sections
-   - `entities` — cross-check `c4-entities.md` against c4-code Entity sections; verify FK target resolution; verify USER-MANAGED markers are intact
    - `lifecycle` — cross-check per-component `Entity Lifecycles` sections; detect ownership conflicts, orphans, and leaks against c4-code `Lifecycle Signals`
    - `glossary` — cross-check `c4-glossary.md` USER-MANAGED markers, canonical traceability, bounded-context source check, stoplist sanity (informational only)
-   - `full` — all six passes (default when called from `/sparkle:c4`)
+   - `full` — all five passes (default when called from `/sparkle:c4`)
 2. **Plugin version** + **Run ID** + **ISO 8601 timestamp** — for the report header
 3. **Manifest path** — `.sparkle/c4/c4-manifest.md`
 4. **Source include patterns** — language extensions to walk (e.g., `**/*.{ts,tsx,py,go}`); MUST match what `/sparkle:c4` used so coverage comparison is fair
@@ -85,7 +84,7 @@ The dispatcher provides:
 9. **Per-container detail glob** (REQUIRED in iac and full modes) — typically `.sparkle/c4/containers/c4-container-*.md`
 10. **Output path** — `.sparkle/c4/c4-verification.md` (default) or a dispatcher-supplied path
 11. **Glossary doc** (used by glossary and full modes) — `.sparkle/c4/c4-glossary.md`. Skip the glossary pass entirely if absent.
-12. **Component glossary glob** (used by glossary and full modes) — `.sparkle/c4/components/c4-component-*.md` (already passed for entities/lifecycle passes; reused here)
+12. **Component glossary glob** (used by glossary and full modes) — `.sparkle/c4/components/c4-component-*.md` (already passed for the lifecycle pass; reused here)
 
 ## Workflow
 
@@ -224,38 +223,6 @@ For each compute container's image trace:
 - Both contain the same resource but with different `iac_source` line numbers → record as `INVENTORY_DRIFT_MINOR` (file edits since last walk; not a synthesis bug)
 
 These are informational, not blockers — they tell the user a refresh is due.
-
-### Entities Pass (mode `entities` or `full`)
-
-Independent confirmation that `.sparkle/c4/c4-entities.md` is consistent with the c4-code Entity sections and the container inventory.
-
-**Step E1: Re-read all c4-code Entity sections**
-
-Use **Glob** to list `.sparkle/c4/code/c4-code-*.md`. **Read** each. Parse the `## Entities` section if present. Build an independent in-memory entity list.
-
-**Step E2: Read c4-entities.md**
-
-Use **Read** on `.sparkle/c4/c4-entities.md`. Parse the entity tables and the Data Classification Inventory.
-
-**Step E3: Cross-check**
-
-Verify:
-1. **Coverage**: every entity present in any c4-code doc appears in c4-entities.md's tables. Missing entities are flagged as `ENTITY_MISSING_IN_AGGREGATE`.
-2. **Reverse coverage**: every entity in c4-entities.md is traceable to at least one c4-code doc. Untraceable entries are flagged as `ENTITY_PHANTOM_IN_AGGREGATE`.
-3. **FK target resolution**: every FK in the c4-code Entity sections has a resolvable target entity (either same-doc or in another c4-code doc). Unresolved FKs are flagged as `ENTITY_FK_DANGLING`. Note: if c4-entities.md's Coverage Notes already recorded the warning, treat as informational, not a verification failure.
-4. **USER-MANAGED marker integrity**: every c4-code-*.md MUST contain exactly one `<!-- USER-MANAGED: data-classification-overrides -->` start marker and exactly one matching end marker (if the doc has any Entities section at all). Duplicate or unmatched markers are flagged as `ENTITY_MARKER_ERROR`.
-5. **Override application**: every override line in any USER-MANAGED block targets an attribute that exists in that c4-code doc's parsed entities. Otherwise flag as `ENTITY_OVERRIDE_STALE` (informational; the user should clean up the override).
-
-**Step E4: Aggregate entity findings**
-
-Count each finding category. Add a `### Entities Pass` section to the report.
-
-Severity:
-- `ENTITY_MARKER_ERROR` → COVERAGE_GAP (hard failure)
-- `ENTITY_PHANTOM_IN_AGGREGATE` → COVERAGE_GAP (likely synthesis bug)
-- `ENTITY_MISSING_IN_AGGREGATE` → DRIFT_DETECTED (rerun needed)
-- `ENTITY_FK_DANGLING` → DRIFT_DETECTED (informational if already in Coverage Notes)
-- `ENTITY_OVERRIDE_STALE` → DRIFT_DETECTED (informational)
 
 ### Lifecycle Pass (mode `lifecycle` or `full`)
 
@@ -604,7 +571,7 @@ Return a one-line status to the dispatcher:
 
 ```
 C4-VERIFIER STATUS: <CLEAN | DRIFT_DETECTED | COVERAGE_GAP | ABORTED>
-Mode: <coverage | drift | iac | entities | lifecycle | full>
+Mode: <coverage | drift | iac | lifecycle | full>
 Counts: OK=N MISSING=N ORPHANED=N DRIFTED=N BROKEN_LINK=N STATE_OWNERSHIP_CONFLICT=N STATE_OWNERSHIP_ORPHAN=N STATE_OWNERSHIP_LEAK=N
 Recommendation: <one-line recommendation>
 Output: .sparkle/c4/c4-verification.md
@@ -619,16 +586,6 @@ Status values (priority order — pick the most severe applicable):
 - `IAC_NOT_PRESENT` — no IaC found (iac mode is a no-op; not a failure)
 - `CLEAN` — all entries OK, no missing or broken
 - `ABORTED` — could not run (manifest missing/malformed, hash strategy unsupported, IaC adapter file unreadable, etc.)
-
-The `entities` pass contributes additional finding categories to the same status code mapping used by other passes:
-
-| Finding | Status mapping |
-|---|---|
-| `ENTITY_MARKER_ERROR` | `COVERAGE_GAP` |
-| `ENTITY_PHANTOM_IN_AGGREGATE` | `COVERAGE_GAP` |
-| `ENTITY_MISSING_IN_AGGREGATE` | `DRIFT_DETECTED` |
-| `ENTITY_FK_DANGLING` | `DRIFT_DETECTED` (downgraded to informational if recorded in c4-entities.md Coverage Notes) |
-| `ENTITY_OVERRIDE_STALE` | `DRIFT_DETECTED` (informational) |
 
 The `lifecycle` pass contributes additional finding categories:
 

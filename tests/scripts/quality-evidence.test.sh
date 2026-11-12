@@ -577,6 +577,19 @@ t "write: an unreadable verifier tests value fails"
   expect_exit 1
   expect_out "verifier.tests"
 
+t "write: more tests passing than ran fails (INFO-B3)"
+  reset_fields; VER='{tests: 13/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
+  mk_task "$(blk 1)"
+  run_qe "$T" 1
+  expect_exit 1
+  expect_out "verifier.tests is '13/12' — more tests passing than ran"
+
+t "write: control — every test passing (12/12) is read, not refused"
+  reset_fields; VER='{tests: 12/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
+  mk_task "$(blk 1)"
+  run_qe "$T" 1
+  expect_exit 0
+
 # ---------------------------------------------------------------------------
 # Writing: a project's own quality.md
 # ---------------------------------------------------------------------------
@@ -1237,7 +1250,7 @@ run_qe_task() {
 
 # mk_qe_graph <dropped> -- QT's repo gets a metadata branch (origin/HEAD's, named in its own
 # sparkle-config.md) holding Scout's graph for feature feat-x, whose entry for demo has
-# `dropped: <dropped>`; QT names the feature. The task file is left uncommitted on feature/demo.
+# `dropped: <dropped>`; QT names the feature. The task file is left uncommitted on feat/demo.
 mk_qe_graph() {
   local r base
   r=$(cd "$(dirname "$QT")/../.." && pwd)
@@ -1248,7 +1261,7 @@ mk_qe_graph() {
   printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    dropped: %s\n---\n\n# Feature\n' "$1" > "$r/.sparkle/roadmap/feat-x.md"
   git -C "$r" add -A && git -C "$r" commit -qm "config and graph"
   set_origin_head "$r" "$base"
-  git -C "$r" checkout -qb feature/demo
+  git -C "$r" checkout -qb feat/demo
   sed 's/^slug: demo$/slug: demo\nfeature: feat-x/' "$TEST_TMP/qt-hold.md" > "$QT"
 }
 

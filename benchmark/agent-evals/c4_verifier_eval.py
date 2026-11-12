@@ -36,7 +36,7 @@ Checks:
 
 NOT covered, on purpose: `drift` mode (a file-signature hash includes file
 modification times, which a checked-in fixture cannot fix, and `git-tree`
-needs a git repo inside the fixture), and the `iac`, `entities`, `lifecycle`
+needs a git repo inside the fixture), and the `iac`, `lifecycle`
 and `glossary` passes, each of which needs its own fixture. This eval proves
 the coverage half only; ROADMAP.md Phase 68 lists the rest.
 

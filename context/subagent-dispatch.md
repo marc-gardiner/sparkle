@@ -113,4 +113,5 @@ verifier, step8 code review, step9 documentation, plus the Recovery-Ladder
 re-dispatches). Step 0.5 dispatches nothing: it runs `scripts/worktree-setup.sh`
 directly. When
 editing or adding any dispatch block, set `run_in_background: false` and consume the
-structured return — never introduce a forbidden completion signal above.
+structured return — never introduce a forbidden completion signal above. `scripts/agent-registry-guard.sh` A5 fails a dispatch
+anywhere in `commands/`, `agents/` or `context/` that does not pin it.

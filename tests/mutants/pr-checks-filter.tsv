@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of tests/pr-checks.sh --filter (batch 3 item 22).
+filter-not-passed-to-run-sh	tests/pr-checks.sh	bash tests/run.sh "$1"; t=$?	bash tests/run.sh; t=$?	tests/scripts/pr-checks
+filtered-run-goes-on-to-shellcheck	tests/pr-checks.sh	if [ -n "$1" ]; then echo "tests exit $t"; exit "$t"; fi	<EMPTY>	tests/scripts/pr-checks
+empty-filter-accepted	tests/pr-checks.sh	[ -n "$filter" ] || { echo	true || { echo	tests/scripts/pr-checks
+no-bundle-of-head	tests/pr-checks.sh	  git bundle create -q "$LOGS/head.bundle" HEAD 2>"$LOGS/bundle.log" || {	  true || {	tests/scripts/pr-checks

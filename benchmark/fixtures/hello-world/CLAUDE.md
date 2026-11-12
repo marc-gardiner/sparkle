@@ -15,9 +15,12 @@ code changes reach it via PR. See `.sparkle/sparkle-config.md`.
 
 ### Workflow
 
-This fixture only ever runs requests that Scout splits into one task that drops `spec`
-(`/sparkle:build "<request>"`) — it exists to stay small, so anything needing `/sparkle:spec`
-belongs in a different, heavier fixture, not here.
+This fixture has one feature, `hello-world-greeting`, with Scout's graph already approved in
+`.sparkle/roadmap/hello-world-greeting.md`. Its one task, `hello-world-greeting-arg`, keeps every
+step, `spec` included, and asks for two phases, so the harness drives `/sparkle:spec
+hello-world-greeting-arg`, then `/sparkle:build` once per phase, `/sparkle:verify` and
+`/sparkle:close`. It stays small on purpose: anything bigger (several tasks, a UI) belongs in a
+different, heavier fixture, not here.
 
 ### Commands
 

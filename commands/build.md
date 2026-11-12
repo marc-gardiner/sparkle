@@ -21,7 +21,7 @@ Builds a task by TDD. Two ways in, one command:
 
 There are no complexity levels. Which way a task is built is read from its `steps` and
 `dropped` in Scout's graph: Scout set them from the measured size, and the human approved them.
-Every build runs in a worktree on `feature/<slug>` (Step 0.5). You, the session, run the steps
+Every build runs in a worktree on `<type>/<slug>` (Step 0.5). You, the session, run the steps
 yourself and dispatch a worker agent for each step that has one. You route and gate; the
 workers do the work.
 
@@ -58,7 +58,7 @@ workers do the work.
    **AskUserQuestion** (the question, 2–4 options, your recommended default first). Do not
    guess and do not abort.
 7. **Protected branches.** Route per invariant 5 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`);
-   every build commits to `feature/<slug>`, never to a branch in `protected_branches`.
+   every build commits to `<type>/<slug>`, never to a branch in `protected_branches`.
    `hooks/protected-branch-guard.sh` blocks a violation regardless.
 8. **Security by design.** All code is written to prevent the common vulnerabilities (XSS,
    SQL injection, command injection, …). The Standards Agent audits dependencies; a
@@ -81,7 +81,7 @@ workers do the work.
     │
     ├─ the task drops spec (one pass)
     │   ├─ branch sync (an existing branch only)
-    │   ├─ Step 0.5  Worktree on feature/<slug> (scripts/worktree-setup.sh; creates the branch)
+    │   ├─ Step 0.5  Worktree on <type>/<slug> (scripts/worktree-setup.sh; creates the branch)
     │   ├─ Step 0.6  The task file, written at intake (first build only)
     │   ├─ Phase gate → rules index → Step 2 → Loaders
     │   └─ context/build-steps/spec-dropped.md: the kept quality steps, the Trust Ledger block
@@ -124,7 +124,7 @@ place of its slug resolution and Step 0.5 as its checkout. Deltas:
   into existence, so resolving it is this command's own work.
 - **The branch sync** runs on a branch that already exists. A branch this run creates
   (Step 0.5b) is current already.
-- **The checkout** is Step 0.5: every build runs in a worktree on `feature/<slug>`.
+- **The checkout** is Step 0.5: every build runs in a worktree on `<type>/<slug>`.
 - **The phase gate** executes the **Phase Gate: /sparkle:build** section of `phase-gates.md`,
   for both routes: a clean taxonomy, a populated Implementation Roadmap (a task that drops
   `spec` has none, and check 1 lets it through), required design decisions complete, a
@@ -149,7 +149,7 @@ The order after Step 0.3:
 docs (`profile.md`, `c4/c4-glossary.md`, agent rules) from
 `git show <metadata_branch>:…`. The task file this command creates at Step 0.6 is the one
 exception: it is written in the worktree. The writes this command makes land in the build's
-worktree and are committed to `feature/<slug>` (Step 12's verdict in its own small commit).
+worktree and are committed to `<type>/<slug>` (Step 12's verdict in its own small commit).
 
 Pass any subagent only its minimal projection of the discovery index
 (`discovery.md` § Minimal Projection).
@@ -181,7 +181,7 @@ IF the argument is a task slug in an approved graph:
     (falling back to the chore/sparkle-admin tip, where a graph waits until its
     admin PR merges — context/scout.md S6)
     → Step 0.3 with that task's graph entry
-ELSE IF feature/<argument> carries .sparkle/tasks/<argument>.md (a task started before Scout,
+ELSE IF a task branch for <argument>, <type>/<argument> of any type, carries .sparkle/tasks/<argument>.md (a task started before Scout,
         so it has no graph entry):
     → Step 0.3; it keeps spec
 ELSE:
@@ -214,8 +214,8 @@ a reason (the gate refuses a graph that drops one without a reason).
 
 - **It drops `build`** (a design question: a decision, no code). There is nothing to build:
   print its reason and `Next likely: /sparkle:spec <slug>`, and STOP. Create nothing.
-- **It keeps `spec`.** Its spec comes first, and `/sparkle:spec` is where its `feature/<slug>`
-  branch comes into existence. If there is no `feature/<slug>` branch (not in discovery, not
+- **It keeps `spec`.** Its spec comes first, and `/sparkle:spec` is where its `<type>/<slug>`
+  branch comes into existence. If there is no `<type>/<slug>` branch (not in discovery, not
   local, not remote), print `<slug> keeps spec — it gets a specification first.` and
   `Next likely: /sparkle:spec <slug>`, and STOP. Create nothing. Otherwise go on as the order
   table in Entry says: the branch sync, then Step 0.4.
@@ -234,7 +234,7 @@ everywhere. Never derive a second one or invent a numeric ID.
 
 ### Slug collisions (a task that drops `spec`)
 
-Check the slug against the discovery index (in-flight `feature/*` branches) and against
+Check the slug against the discovery index (in-flight `<type>/*` branches) and against
 `git ls-tree <metadata_branch> .sparkle/tasks/` (completed tasks).
 
 ```
@@ -255,7 +255,7 @@ Feature: <feat-slug>
 Steps: <the graph entry's steps line>
 Goal: [the graph entry's goal]
 
-Setting up the worktree on feature/<slug>...
+Setting up the worktree on <type>/<slug>...
 ```
 
 ## Step 0.4: Earlier phases are approved
@@ -264,8 +264,10 @@ Setting up the worktree on feature/<slug>...
 evidence and a human's approval. Read the task file off the item's branch and run the check:
 
 ```bash
-git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.gate.md"
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<slug>.gate.md"
+TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-gate.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
+GATE="$TASKDIR/<slug>.md"
+git show <branch>:.sparkle/tasks/<slug>.md > "$GATE"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "$GATE"
 ```
 
 - **Exit 0** → the phase gate.
@@ -290,7 +292,8 @@ There is no override flag.
 
 ## Step 0.5: The worktree (inline; `scripts/worktree-setup.sh` creates one)
 
-Every build runs in a worktree on `feature/<slug>`, whether the task keeps `spec` or drops
+Every build runs in a worktree on the task's branch, `<type>/<slug>`: `<type>` is the `type` in
+the task's graph entry (Step 0.3): `feat`, `fix`, `docs` and the rest. That holds whether the task keeps `spec` or drops
 it. All phases commit to that branch; no phase branches. Never check out a protected branch
 for writes. No agent runs at this step: confirming a worktree is a read of the discovery map,
 and creating one is a single script call.
@@ -300,10 +303,10 @@ and creating one is a single script call.
 ```
 Compute WORKTREE_PATH = <worktree_root>/<branch-with-slashes→hyphens>, where <worktree_root> is
   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>"`
-  (e.g. ~/sparkle-wt/<repo>/feature-<slug>/) per context/git-operations.md §Worktree Location.
+  (e.g. ~/sparkle-wt/<repo>/<type>-<slug>/) per context/git-operations.md §Worktree Location.
 
 IF the branch is listed in protected_branches:
-    → STOP: "❌ <branch> is a protected branch. Builds run on feature/<slug> only."
+    → STOP: "❌ <branch> is a protected branch. Builds run on <type>/<slug> only."
 
 ELSE IF the discovery worktree map lists a worktree for the branch
    AND its path matches WORKTREE_PATH AND it is checked out on that branch
@@ -317,7 +320,7 @@ ELSE IF the branch is checked out in the main repository itself (`git worktree a
 
 ELSE IF the branch does not exist at all (not in discovery, not local, not remote):
     → The task drops `spec` (Step 0.3): Step 0.5b creates the branch and its worktree.
-    → The task keeps `spec`: STOP: "❌ No feature/<slug> branch. Run /sparkle:spec <slug> first."
+    → The task keeps `spec`: STOP: "❌ No <type>/<slug> branch. Run /sparkle:spec <slug> first."
 
 ELSE (the branch exists but has no worktree yet — the first build on this machine,
       or the worktree was pruned or removed):
@@ -336,7 +339,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>"   "$(bash "${CLA
 
 `<base>` is the fourth argument. Leave it out when the branch already exists: the script finds
 it locally or on `origin`. Give `"origin/<pr_target>"` when this build creates the branch (a
-task that drops `spec`, built for the first time): a `feature/<slug>` branch is cut from
+task that drops `spec`, built for the first time): a `<type>/<slug>` branch is cut from
 `origin/<pr_target>` (`branch-routing.md` § Base Ref by Bucket), and the script refuses a base
 that does not start with `origin/`. `worktree-root.sh` has already filled in `~` and the repo
 name; `worktree-setup.sh` still resolves a relative root against the directory it runs from.
@@ -348,7 +351,7 @@ there is no retry and no override:
 |---|---|---|
 | 0 | Worktree created | Read `WORKTREE_PATH=` from stdout and use **that** as worktreePath (on a name collision the script adds a short suffix). If the task file's `**Worktree**:` header is empty, fill it in the worktree. Go on |
 | 1 | `git worktree add` (or `mkdir`) failed | STOP and show the human git's own error from stderr, verbatim |
-| 2 | Usage error, or a state the script will not guess at (not a repository, branch nowhere and no base given, both the path and its suffixed form exist) | STOP and show the script's stderr, verbatim: a bug in this call, or a tangle to resolve by hand |
+| 2 | Usage error, or a state the script will not guess at (not a task branch, not a repository, branch nowhere and no base given, both the path and its suffixed form exist) | STOP and show the script's stderr, verbatim: a bug in this call, or a tangle to resolve by hand |
 
 > **The worktree is not where you, or your workers, are.** The worktree defaults to
 > `~/sparkle-wt/<repo-slug>/`, outside the project. A `cd` that leaves the project directory
@@ -388,7 +391,7 @@ dropped: <the graph entry's dropped line, copied verbatim>
 
 **Status**: INITIALIZED
 **Roadmap**: <feat-slug>
-**Branch**: feature/<slug>
+**Branch**: <type>/<slug>
 **Worktree**: <worktreePath>
 
 ## Task Description
@@ -430,7 +433,7 @@ Operations):
 ```bash
 git -C <worktreePath> add .sparkle/tasks/<slug>.md
 git -C <worktreePath> commit -m "build(<slug>): create task file"
-git -C <worktreePath> push -u origin feature/<slug>
+git -C <worktreePath> push -u origin <type>/<slug>
 ```
 
 The pushed branch tip is now the in-flight truth source for this task — other team members'
@@ -537,14 +540,14 @@ quality steps the task keeps, in order — the TDD agent and one affected-test r
 verifier, standards and adversarial agents — each dispatched as the step files of Steps 3, 7,
 8a and 8b say, in `<worktreePath>`, under § How every worker is dispatched, § Artifact Seam
 Check and § Recovery Ladder below. It writes the task's one `## Trust Ledger` block
-(`phase: -`), commits on `feature/<slug>` and runs the commit check. There is no Step 0.4,
+(`phase: -`), commits on `<type>/<slug>` and runs the commit check. There is no Step 0.4,
 Step 1, Step 9, Step 10 tick or Step 12: the task has no phases to approve.
 
 Print what will run before the first dispatch:
 
 ```
 BUILD <slug> — drops spec: one pass
-Worktree: <worktreePath>  (feature/<slug>; PR to <pr_target> later, via /sparkle:close)
+Worktree: <worktreePath>  (<type>/<slug>; PR to <pr_target> later, via /sparkle:close)
 Quality steps this task keeps: <tests-first, verifier, standards, adversarial, less any dropped>
 Skipped (reason approved with the graph): <step: reason, or "none">
 ```
@@ -559,9 +562,10 @@ Step 7.4) — do not run it twice. When the task dropped `verifier`, run it here
 the affected tests pass and before the commit (ROADMAP.md Phase 18a):
 
 ```bash
-git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
+CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
+git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh \
-  --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" <worktreePath>
+  --config "$CFG" <worktreePath>
 ```
 
 Print its last line (`spec: …`) and obey its exit code — the script owns every
@@ -577,14 +581,14 @@ Step 7.4 has the table):
   script's message — it names the install command, the missing directory, or the empty
   universe — and stop.
 
-The work is left uncommitted on `feature/<slug>` in both failure cases, so nothing is lost:
+The work is left uncommitted on `<type>/<slug>` in both failure cases, so nothing is lost:
 fix the spec or the setup, run the spec check again, and commit once it exits 0.
 
 ### The end of the pass
 
 The commit check can fail even when every step passed: it refuses a commit when a kept
 quality step has no dispatch recorded. Do not push the commit or print the breadcrumb until it
-exits 0. Then push, in the worktree: `git -C <worktreePath> push origin feature/<slug>`.
+exits 0. Then push, in the worktree: `git -C <worktreePath> push origin <type>/<slug>`.
 
 That commit is what lets `/sparkle:verify` and `/sparkle:reflect` in (their phase gates want
 a commit outside `.sparkle/` on the branch), and what the plan view
@@ -661,8 +665,8 @@ reports; the decision is yours.
 
 **The spec gate is yours, not the verifier's** (ROADMAP.md Phase 18a). Before dispatching,
 materialize the config the spec check reads —
-`git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"`
-— and pass that path. The verifier returns a `spec:` line beside its `verdict`, never inside
+`CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX"); git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"`
+— and pass that path (the one `mktemp` printed or `$CFG`). The verifier returns a `spec:` line beside its `verdict`, never inside
 it. Per Step 7.4:
 
 - `spec: n/a` or `spec: PASS…` — no effect; gate on `verdict`.
@@ -742,8 +746,13 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    does not clearly read as approval, the verdict is `changes-requested`. A structured pick
    carries no note.
 
+   With no one to ask (a headless `claude -p` run), end the reply with the evidence and a line
+   that starts `DECISION_NEEDED: approve phase <N>`, and stop. The caller answers in the next
+   turn (the benchmark harness does this from a declared resolution); carry on from 12.2 with
+   that answer. Never treat silence as approval.
+
 2. **Locate the worktree.** In this run it is worktreePath. From Step 0.4, find it with
-   `git worktree list --porcelain` (the path whose branch is `refs/heads/feature/<slug>`).
+   `git worktree list --porcelain` (the path whose branch is `refs/heads/<type>/<slug>`).
    Confirm `git -C <worktreePath> rev-parse HEAD` is the phase
    commit (Step 0.4: the branch tip). A mismatch means something else wrote to the worktree:
    tell the human and stop rather than writing over it.
@@ -801,7 +810,7 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
 A task that keeps `spec`: one run builds one phase and stops at its gate. Run it again for the
 next phase; after the last one the breadcrumb points to `/sparkle:verify <slug>`. A task that
 drops `spec`: one run builds it all, then points to `/sparkle:verify <slug>`. Either way
-`/sparkle:close <slug>` then opens the PR from `feature/<slug>` to `pr_target`.
+`/sparkle:close <slug>` then opens the PR from `<type>/<slug>` to `pr_target`.
 `/sparkle:reflect` is an optional deeper look; verify and close are required — the close-out is
 what marks the task done in the graph.
 
@@ -813,9 +822,9 @@ unless you start a fresh session per phase (`CHANGELOG.md` 16.4.0).
 ```
 User: /sparkle:build "Fix null pointer exception in user service"
 
-→ Scout: 1 task, fix-null-pointer-in-user-service, 2 files, drops spec; approval  silent
+→ Scout: 1 task, fix-null-pointer-in-user-service (type fix), 2 files, drops spec; approval  silent
 → The graph is saved and shown; Step 0.3 routes it: drops spec
-→ Worktree: ~/sparkle-wt/<repo>/feature-fix-null-pointer-in-user-service (off origin/<pr_target>)
+→ Worktree: ~/sparkle-wt/<repo>/fix-fix-null-pointer-in-user-service on fix/fix-null-pointer-in-user-service (off origin/<pr_target>)
 → Task file committed and pushed; phase gate passes (no phases)
 → One pass: TDD agent, one affected-test run, then verifier, standards and adversarial agents
   (a step the graph dropped with a reason is skipped), commit, commit check passes, push
@@ -844,7 +853,7 @@ User: yes
 ```
 User: /sparkle:build update-database-timeout
 
-→ Graph entry: drops spec; feature/update-database-timeout already in flight (@kevin)
+→ Graph entry: drops spec; fix/update-database-timeout already in flight (@kevin)
 → Options: (a) continue on existing branch (b) re-scout (c) abort
 ```
 

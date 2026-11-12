@@ -235,14 +235,16 @@ class RunConfig:
     slug: str = "hello-world-greeting-arg"
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
-    # `{brief}` are substituted. Swap this for a heavier sequence
-    # (spec/build) for a fixture whose Scout graph has tasks that keep `spec`.
+    # `{brief}` are substituted.
     #
-    # The fixture's request is one task that drops `spec`, so `/sparkle:build "<request>"`
-    # scouts it, saves a one-task plan without a question (`approval  silent`) and
-    # builds it at once, in a worktree on `feature/<slug>`: the quality steps of
-    # a task that drops `spec`, no Implementation Roadmap for anything to
-    # iterate over, so the fixture goes straight from `build` to verify.
+    # The fixture ships Scout's approved graph (`.sparkle/roadmap/hello-world-greeting.md`):
+    # one task that keeps every step, `spec` included, and whose description asks for two
+    # phases. So the run starts at `/sparkle:spec <slug>`, which writes the task's
+    # specification and its two-phase plan on `feat/<slug>`; `/sparkle:build <slug>` builds
+    # one phase per run in a worktree and stops at its phase gate, so it runs twice, and the
+    # declared resolution approves each phase. (A request typed to
+    # `/sparkle:build "<request>"` is Scout's own path, and a task Scout sizes to drop `spec`
+    # skips both of those; this default no longer drives it.)
     #
     # `verify` before `close`: /sparkle:close requires the capture, which
     # /sparkle:verify writes as its last step, to exist first (its phase gate,
@@ -255,17 +257,24 @@ class RunConfig:
     # default run by invoking a command that does not exist (or only redirects).
     commands: list = field(
         default_factory=lambda: [
-            ("build", '"{brief}" --slug {slug}'),
+            ("spec", "{slug}"),
+            ("build", "{slug}"),
+            ("build", "{slug}"),
             ("verify", "{slug}"),
             ("close", "{slug}"),
         ]
     )
     # Pre-declared answers for a known DECISION_NEEDED point, keyed by the
-    # command during which it's expected. The one expected by default is
-    # Scout's graph approval during `build` (context/scout.md S5) — any other
+    # command during which it's expected. Two are expected by default: the human review of
+    # the specification during `spec` (commands/spec.md Step 3.2) and the approval of the
+    # phase during `build` (commands/build.md Step 12). Scout's graph approval
+    # (context/scout.md S5) is another, for a run that starts from a request. Any other
     # undeclared decision point fails the run closed (see run_lifecycle).
     resolutions: dict = field(
-        default_factory=lambda: {"build": "Approve the Scout graph as shown, then continue."}
+        default_factory=lambda: {
+            "spec": "A: approve the specification as written, then continue.",
+            "build": "Approved: approve the phase as shown, then continue.",
+        }
     )
     # Commands where a HALT/ESCALATION marker is an expected, graceful stop
     # rather than a failure — e.g. "close" hitting the PR-creation gate on

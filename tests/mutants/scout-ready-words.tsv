@@ -1,8 +1,7 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/scout-ready.sh's step and entry words and its branch lookup (20.0.0, ROADMAP.md Phases 109 and 110): /sparkle:go runs /sparkle:<the step's first word>, so each word must name a command that exists, and a task's branch is feature/<slug> only.
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/scout-ready.sh's step and entry words and its branch lookup (20.0.0, ROADMAP.md Phases 109 and 110): /sparkle:go runs /sparkle:<the step's first word>, so each word must name a command that exists, and a task's branch is <type>/<slug> only (scripts/lib/task-branch.sh).
 entry-word-back-to-task	scripts/scout-ready.sh	then entry=build; else entry=spec; fi	then entry=task; else entry=spec; fi	tests/scripts/scout-ready
 drops-spec-step-back-to-task	scripts/scout-ready.sh	      printf 'build'; return	      printf 'task'; return	tests/scripts/scout-ready
 open-design-step-back-to-design	scripts/scout-ready.sh	if [ "$design" = 1 ] && ! has_design_doc "$s" "$b"; then printf 'spec'; return; fi	if [ "$design" = 1 ] && ! has_design_doc "$s" "$b"; then printf 'design'; return; fi	tests/scripts/scout-ready
-local-task-prefix-looked-up	scripts/scout-ready.sh	refs/heads/feature/$1"	refs/heads/task/$1"	tests/scripts/scout-ready
-remote-task-prefix-looked-up	scripts/scout-ready.sh	refs/remotes/origin/feature/$1"	refs/remotes/origin/task/$1"	tests/scripts/scout-ready
+local-task-prefix-looked-up	scripts/scout-ready.sh	  b=$(tb_find "$ROOT" "$1"); rc=$?	  b=$(git -C "$ROOT" rev-parse --verify --quiet "refs/heads/task/$1" >/dev/null && printf 'task/%s' "$1"); rc=$?	tests/scripts/scout-ready
 design-question-never-waits-for-its-document	scripts/scout-ready.sh	    if ! has_design_doc "$s" "$b"; then printf 'spec'; return; fi	    :	tests/scripts/scout-ready
 design-question-treated-as-a-build	scripts/scout-ready.sh	elif is_dropped "$dropped" build; then	elif false; then	tests/scripts/scout-ready

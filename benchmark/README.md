@@ -5,6 +5,11 @@ Implements ROADMAP.md Phase 14. Answers one question:
 quality of what it builds?** — and a cheaper adjacent question, **do the
 command → agent → worktree → commit → PR-gate handoffs still work at all?**
 
+The repo's own project skill, `.claude/skills/benchmark-compare/SKILL.md`, walks
+through running this; Claude Code loads project skills from `.claude/skills/`
+([Skills](https://code.claude.com/docs/en/skills)). It is not part of the
+shipped plugin, because its paths only exist inside this repo.
+
 ## Why Hello World, not the original FEAT-013/`ai-portal` anchor
 
 The original harness (never actually built — see ROADMAP.md Phase 14 for the
@@ -15,22 +20,29 @@ anchored on a small, disposable fixture checked into this repo:
 at a fixed base commit.
 
 **This orphans the old $119.94 FEAT-013 anchor.** That's a deliberate
-trade, not an oversight: a one-task fixture (a task that drops `spec`) is cheap enough to run *repeatedly*,
+trade, not an oversight: a one-task fixture (a small task, two phases) is cheap enough to run *repeatedly*,
 which the original design needed and never had — the old setup showed ±25–35% single-run
 variance that only repeat runs can resolve. A fixture too expensive to repeat can't
-fix that. A heavier fixture, whose Scout graph has tasks that keep `spec`, and design tasks, can be added later under
+fix that. A heavier fixture, whose Scout graph has several tasks and design tasks, can be added later under
 `benchmark/fixtures/` for work the Hello World fixture is too small to
-exercise (`/sparkle:spec`, multi-phase plans) — swap `commands` in the
+exercise (task ordering with `blocked_by`, a design task, a task that drops `spec`) — swap `commands` in the
 config for that fixture's sequence.
 
 ## Two consumers, one harness core
 
 - **`smoke.py`** (+ `scripts/hello-world-check.sh`) — fast, no cost
-  analysis. Drives `/sparkle:build` → `/sparkle:verify` →
+  analysis. Drives `/sparkle:spec` → `/sparkle:build` → `/sparkle:verify` →
   `/sparkle:close`, then checks the fixture's git history for what each step
-  must leave behind: the task branch and task file, a committed code
-  change, the capture, and a commit adding the task's close-out
-  (`check_end_state()`, E0–E5). A step that stops politely and explains
+  must leave behind: the task branch and task file, the specification in it,
+  a committed code change, the approved phase gate, the capture, and a commit
+  adding the task's close-out (`check_end_state()`, E0–E7). The fixture ships
+  Scout's approved graph (`.sparkle/roadmap/hello-world-greeting.md`): one task
+  that keeps every step, `spec` included, and whose description asks for two
+  phases, so `/sparkle:build` runs twice (one phase per run) and E7 wants two
+  approved phase gates. `spec` and `build` each end by asking
+  the human (the specification's review, each phase's approval); a headless run
+  prints `DECISION_NEEDED: ...` and the harness answers from `resolutions`.
+  A step that stops politely and explains
   why raises no error, so "every step returned" alone once printed SMOKE
   PASS over a run that verified and shipped nothing.
   Meant to run before a PR against this repo that touches `commands/`,
@@ -80,8 +92,9 @@ classifier." This rebuild drops that: for an unattended run, guessing an
 answer to a decision point is exactly the kind of self-waived gate
 `scripts/commit-guard.sh`'s no-override principle exists to forbid. A
 `DECISION_NEEDED` with no pre-declared `resolutions` entry in the config
-halts the run visibly instead. Since the Hello World fixture is
-deliberately single-phase and trivial, this should rarely trigger.
+halts the run visibly instead. The config's `resolutions` answer the two
+decisions the Hello World sequence reaches (the specification's review in
+`spec`, each phase's approval in `build`), so nothing else should trigger it.
 
 When a resolution *is* declared, the re-dispatch is a first-class turn: it is
 parsed, checked for `is_error` and for a halt marker exactly as the turn that
@@ -156,17 +169,17 @@ run: an `enforce` dimension with no checker is refused at plan time, and an `off
   wrote in every local transcript checked), and Haiku 5.5's higher rate for
   prompts over 100K tokens is not applied, so long Haiku prompts are
   under-costed. A model with no row is priced as Sonnet 5.5.
-- **Baselines recorded before 20.0.0 ran an earlier command that `/sparkle:build` has replaced; they are not
-  comparable with a run of the current sequence (`build` → `verify` → `close`).** Smoke is the
-  only check re-pointed for now; re-recording the baselines waits until the roadmap is clear.
+- **Every baseline recorded so far ran an earlier sequence: one task that drops `spec`, run by `task`
+  (before 20.0.0) or by one `build`. None is comparable with a run of the current one
+  (`spec` → `build` → `build` → `verify` → `close`, a task that keeps `spec`, two phases).** Smoke is the only check re-pointed for now; re-recording the baselines waits until the roadmap is clear.
 - **Re-baselined 2026-11-09.** `benchmark/baselines/hello-world-19.28.0.json` is run b
   of two on the Hello World fixture, driven `task` → `verify` → `close` (`task` is gone since 20.0.0; `build` replaced it) with Scout in front
   ($7.18 and $7.39, 86 and 88 turns; both gates passed, rates verified; per-run table in
   `benchmark/baselines/README.md`). The two are within 2% of each other, but two runs
   do not settle the ±25–35% noise range, so read a
   cost difference under about 20% on this fixture as noise. It covers only a
-  task that drops `spec` (started with `/sparkle:build "<request>"`); a task
-  that keeps `spec` (started with `/sparkle:spec`) needs a heavier fixture. The older
+  task that drops `spec` (started with `/sparkle:build "<request>"`). The fixture's task now
+  keeps `spec`, so the next baseline starts a new series. The older
   `hello-world-9.3.1.json` ($2.07, 33 turns) is kept as history only: it ran
   an older command sequence with no Scout trace, so no run from 10.0.0 on compares with it.
   The first live run

@@ -3,7 +3,7 @@
 commit -> PR-gate handoff chain still work end to end?
 
 Drives the Hello World fixture through `harness.RunConfig`'s default
-sequence — build -> verify -> close. No cost/token analysis (that's
+sequence — spec -> build -> verify -> close. No cost/token analysis (that's
 benchmark/metrics.py + compare.py) — this is a pass/fail check, meant to
 run before a PR against the Sparkle repo itself
 (`scripts/hello-world-check.sh`).
@@ -30,12 +30,18 @@ real halt/error detection; trust it instead of re-deriving a worse copy.
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import uuid
 from pathlib import Path
 
 from harness import RunConfig, HarnessHalt, run_lifecycle, teardown
+
+# The phases the fixture's task asks for (its feature file's description) and that
+# harness.RunConfig's default sequence builds, one `/sparkle:build` run each.
+PHASES = 2
+
 
 def _git(sut_dir: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
@@ -47,7 +53,7 @@ def _git(sut_dir: Path, *args: str) -> subprocess.CompletedProcess:
 def _worktree_for(sut_dir: Path, branch: str) -> Path:
     """The worktree that has `branch` checked out (`git worktree list`), or
     sut_dir itself when none does. Every build works in a worktree on
-    `feature/<slug>` (scripts/worktree-setup.sh); git history is shared, so
+    `feat/<slug>` (the fixture task's type is feat; scripts/worktree-setup.sh); git history is shared, so
     the main checkout can read it too, but the worktree is where the work was
     done and is what we look in."""
     listing = _git(sut_dir, "worktree", "list", "--porcelain").stdout
@@ -61,15 +67,19 @@ def _worktree_for(sut_dir: Path, branch: str) -> Path:
 
 
 def check_end_state(sut_dir: Path, slug: str) -> list:
-    """What the build -> verify -> close run must have left in the fixture,
+    """What the spec -> build -> verify -> close run must have left in the fixture,
     read from git rather than from anything a command said about itself.
     Returns one line per missing fact, each led by its check id; [] is a pass.
 
       E0  the fixture repository exists at all
-      E1  the task's branch, feature/<slug>, exists
+      E1  the task's branch, feat/<slug>, exists                   (spec created it)
       E2  the task file is on it
+      E6  the task file has a `## Specification` and its `### Acceptance Criteria`
+                                                                   (spec did its job)
       E3  a commit on it, not on main, changes something outside .sparkle/
           (build implemented the change, not just its bookkeeping)
+      E7  the task file records an approved phase gate for each of the PHASES phases
+                                                                   (each build run's phase was approved)
       E4  the capture is on it                         (verify did its job)
       E5  a commit on some branch adds the task's close-out
           (close reached its close-out; it writes it on the task branch, or on
@@ -77,7 +87,7 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     """
     if not Path(sut_dir).is_dir():
         return [f"E0 no fixture repository at {sut_dir}"]
-    branch = f"feature/{slug}"
+    branch = f"feat/{slug}"
     if _git(sut_dir, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode != 0:
         return [f"E1 no branch {branch} — /sparkle:build did not create it"]
     sut_dir = _worktree_for(sut_dir, branch)
@@ -93,6 +103,20 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     if not code:
         failures.append(f"E3 no commit on {branch} changes anything outside .sparkle/ "
                         "— the build's change was never committed")
+
+    # What /sparkle:spec leaves in the task file (commands/spec.md Step 3.4: the
+    # `## Specification` section and its `### Acceptance Criteria`), and what
+    # /sparkle:build's phase gate adds, once per phase (Step 12.3: the Trust Ledger's
+    # `phase_gate: {verdict: approved`). A task file that only says "started" has neither.
+    if task.returncode == 0:
+        if "## Specification" not in task.stdout or "### Acceptance Criteria" not in task.stdout:
+            failures.append(f"E6 {task_path} on {branch} has no ## Specification with its "
+                            "### Acceptance Criteria — /sparkle:spec wrote no specification")
+        approved = len(re.findall(r"phase_gate:\s*\{\s*verdict:\s*approved", task.stdout))
+        if approved < PHASES:
+            failures.append(f"E7 {task_path} on {branch} records {approved} approved phase gate(s), "
+                            f"not {PHASES} — /sparkle:build never reached, or never recorded, "
+                            "a phase's approval")
 
     capture = f".sparkle/reflection/{slug}-capture.md"
     if _git(sut_dir, "cat-file", "-e", f"{branch}:{capture}").returncode != 0:

@@ -1,0 +1,17 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of four /sparkle:ignite fixes from the second Story Complete rerun: CLAUDE.md block before blob ids, a stated target asks for what it needs, doc drift kept in doc-drift.md, no CI offer that only duplicates (tests/context/ignite-rerun-fixes.test.sh).
+claudemd-after-blob	context/ignite/brownfield-exploration.md	apply the block now (`context/ignite/ignite-flow.md § Apply the Sparkle block`), before any Checked	apply the block later (`context/ignite/ignite-flow.md § Apply the Sparkle block`), after the Checked	tests/context/ignite-rerun-fixes
+claudemd-rule-gone	context/ignite/brownfield-exploration.md	**`CLAUDE.md` first, when it is a source.**	**`CLAUDE.md`, when it is a source.**	tests/context/ignite-rerun-fixes
+claudemd-probe-blob	context/ignite/brownfield-exploration.md	not from the probe's `DOCS ===` line, which	from the probe's `DOCS ===` line, which	tests/context/ignite-rerun-fixes
+claudemd-refresh-order	context/ignite/refresh.md	the Sparkle block is applied first, then the blob is `git hash-object CLAUDE.md`.	the blob is taken as the probe lists it.	tests/context/ignite-rerun-fixes
+needs-question-gone	context/ignite/quality-topology.md	**First, ask for what each one needs.**	**Then write each one.**	tests/context/ignite-rerun-fixes
+needs-skip-dropped	context/ignite/quality-topology.md	- `Skip`: the entry stays `off`	- `Skip`: the entry is dropped	tests/context/ignite-rerun-fixes
+label-without-mode	context/ignite/quality-topology.md	**Each answer's label says the mode it writes**	**Each answer has a label**	tests/context/ignite-rerun-fixes
+off-offered-as-advise	context/ignite/quality-topology.md	do not offer `advise` or `enforce`	offer `advise` or `enforce`	tests/context/ignite-rerun-fixes
+drift-written-always	context/ignite/brownfield-exploration.md	It is written only when there is at least one mismatch	It is written on every run	tests/context/ignite-rerun-fixes
+drift-has-graph	context/ignite/brownfield-exploration.md	no `tasks:` graph. It is a note for a human	a `tasks:` graph. It is a note for a human	tests/context/ignite-rerun-fixes
+drift-pr-beat-gone	context/ignite/ignite-flow.md	add a `📌 **Deferred**` beat naming `.sparkle/roadmap/doc-drift.md`	mention doc-drift.md	tests/context/ignite-rerun-fixes
+ci-skip-gone	context/ignite/quality-topology.md	write nothing and ask nothing	ask the question as usual	tests/context/ignite-rerun-fixes
+ci-skip-nightly	context/ignite/quality-topology.md	so it keeps the offer	so it is skipped too	tests/context/ignite-rerun-fixes
+ci-skip-no-parity	context/ignite/quality-topology.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh --ran "<one command>"	the parity script	tests/context/ignite-rerun-fixes
+ci-skip-summary-line	context/ignite/ignite-flow.md	declined / not offered — your CI already runs <commands> / not written	declined / not written	tests/context/ignite-rerun-fixes
+ci-parity-ran-ignored	scripts/ci-parity.sh	  grep -qxF -- "$cmd" "$ran" && continue	<EMPTY>	tests/context/ignite-rerun-fixes

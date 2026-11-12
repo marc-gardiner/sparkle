@@ -248,7 +248,7 @@ per task (columns abridged here):
 
 ```
 add-auth-login     done          model and tokens from its close-out
-add-auth-session   in-progress   feature/add-auth-session · its owner · build phase 2/3
+add-auth-session   in-progress   feat/add-auth-session · its owner · build phase 2/3
 add-auth-reset     ready
 add-auth-lockout   blocked       blocked_by add-auth-session
 ```
@@ -392,7 +392,7 @@ Scout has a model half and a script half. The model (`scout-agent`, Opus, read-o
 request to the files, callers and tests it touches and proposes a split. The scripts do the
 counting: `scripts/scout-measure.sh` measures each task's files in tokens, and
 `scripts/scout-graph-check.sh` refuses a graph with a missing field, a loop, a task over its
-context budget (40% of the window by default), a number that does not match a fresh
+context budget (40% of the window by default), a task with no `type` (`feat`, `fix`, `refactor`, and the rest of the Conventional Commits types, which name its `<type>/<slug>` branch), a number that does not match a fresh
 measurement, or a step a task drops without a one-line reason. It also holds the success criteria to account: the
 feature's criteria are numbered (`SC-1`, ...), each task names the ones it `covers`, and a criterion no task
 covers is refused (rule G17; the rules run G1 to G17). An open design question becomes its own task, ahead
@@ -407,13 +407,12 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All |
 | `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional CI | - |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
-| `/sparkle:spec` | Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases | keep spec |
+| `/sparkle:spec` | Shape work before it is built: an idea into a feature spec, a question into graded evidence, or one task into its spec | keep spec |
 | `/sparkle:build` | Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first | All |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | Optional, in its own session, on large brownfield codebases |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
 | `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
-| `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
 | `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
 
 ### Command Details
@@ -456,7 +455,7 @@ Then it writes the task file, spawns the **Spec Writer Agent** to draft the spec
 - `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option: a short summary of the analysis for the task spec, written by the command itself; `/sparkle:spec <work-slug>` hands it to the Spec Writer
 
 #### `/sparkle:ignite`
-Sets up Sparkle for a new or existing project. For existing codebases it lists the project's own docs with a script, then sends two explorers: one reads the code (commands, layout, testing, stack), one digests the docs (purpose, principles, architecture). It shows what it found and what it did not, and asks you per gap: point it at a file, tell it, or say it does not exist. Open gaps become one roadmap item (`profile-gaps.md`).
+Sets up Sparkle for a new or existing project. For existing codebases it lists the project's own docs with a script, then sends two explorers: one reads the code (commands, layout, testing, stack), one digests the docs (purpose, principles, architecture). It shows what it found and what it did not, and asks you per gap: point it at a file, tell it, or say it does not exist. Open gaps become one roadmap item (`profile-gaps.md`), and so do the places where your docs disagree with the code (`doc-drift.md`).
 
 It takes no arguments. Browser E2E setup and `ux-patterns.md` are not ignite's job: `/sparkle:verify` asks for them on its first browser walk. Its offers (the quality topology and CI workflow, the Story Complete gate) are each acted on only if you say yes. It does not run C4: on a large brownfield codebase its summary names `/sparkle:c4` as an optional next step, for its own session.
 
@@ -473,7 +472,7 @@ It runs at Sonnet, medium effort whatever model your session uses, and its explo
 └── .local/            # Gitignored advisory cache
 ```
 
-There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*` branches.
+There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `<type>/*` branches.
 
 #### `/sparkle:roadmap [subcommand]`
 Manages the product roadmap with versions and features.
@@ -492,7 +491,7 @@ Manages the product roadmap with versions and features.
 #### `/sparkle:build`
 TDD implementation. It takes a task slug, or a quoted request (`/sparkle:build "<request>"`, with `--slug <slug>` to name it), which Scout sizes first; a request that is one task, drops spec and needs no approval is built at once. A task that keeps spec runs **one phase at a time**, as below. A task that drops spec runs the quality steps it keeps (tests first, verifier, standards, adversarial) in one pass: no phases and no phase approval.
 
-1. **Git Setup** - Create worktree and feature branch
+1. **Git Setup** - Create a worktree and the task's `<type>/<slug>` branch
 2. **TDD Agent** - Write tests first (RED), then implement to pass (GREEN)
 3. **Affected tests, then the Verifier** - One run of the tests the change can affect; a failure goes back to the TDD Agent's fix loop (at the model and effort Scout set for the task). Then the Verifier runs the tests once more as the authoritative run, plus build and lint (affected tests only: the full suite runs once at `/sparkle:verify`, or here in the last phase when the task drops verify), and lists any command your CI workflows run that it did not (a report, not a gate)
 4. **Standards Agent** - Checks the diff against your rules and the lenses your quality topology turns on (security, architecture, error handling and the rest) before commit
@@ -538,9 +537,9 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units (Dockerfile / k8s / terraform / serverless), captures tech stacks and links to canonical API specs
 - **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `profile.md`)
-- **c4-entity-aggregator**, **c4-glossary-aggregator** (Haiku) — merge the domain entities and terms the code-level docs extracted into `c4-entities.md` and `c4-glossary.md`
+- **c4-glossary-aggregator** (Haiku) — merges the terms the code-level docs extracted into `c4-glossary.md`
 - **c4-backlink** (Haiku) — writes the parent/child cross-references between the docs
-- **c4-verifier** (Haiku) — independent sanity check with seven modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `entities`, `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run, and in `drift` mode by the `/sparkle:build` session after Step 9 for build-time drift detection
+- **c4-verifier** (Haiku) — independent sanity check with six modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run.
 
 **Flags**: `--refresh`, `--refresh-from <level>`, `--scope <path>`, `--levels csv`, `--exclude <pattern>`, `--max-parallel-walkers N`, `--no-glossary`, `--no-backlink`, `--dry-run`, `--accept-all`, `--reject-all` (`commands/c4.md` § Step 0).
 
@@ -554,7 +553,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 
 **Hand-authored content preservation**: each generated C4 doc reserves USER-MANAGED marker blocks (e.g., `<!-- USER-MANAGED-START: additional-external-integrations -->`) where hand-curated entries are preserved verbatim across regenerations. For content outside marker blocks, an approval gate detects when regeneration would remove or materially alter existing entries (per the Material-Change Taxonomy: name, type, class, integration type, direction, critical-path are material; description and source attribution are minor). Agents write proposed content to `<file>.proposed.md` + a structured diff to `<file>.pending-approval.md` and return `APPROVAL_REQUIRED`; the orchestrator prompts the user with options (accept all / reject all / inspect / per-file / defer). `--accept-all` overwrites without asking; `--reject-all` never overwrites and leaves the `.proposed.md` and `.pending-approval.md` files for you to reconcile (both skip the prompt, for CI).
 
-**Build integration**: when C4 docs exist, `/sparkle:build`'s Documentation Agent finds the changed source directories and the build session runs the c4-verifier in `drift` mode (scoped to the changed directories) and surfaces a recommendation in the build's completion signal. The build never auto-runs `/sparkle:c4`; refresh stays a user-driven decision.
+**Build integration**: none. `/sparkle:build` does not check C4 docs for drift; re-run `/sparkle:c4` when you want them refreshed.
 
 **Run on its own.** `/sparkle:ignite` never runs it. For a large brownfield project (3 or more rows in the profile's `## Layout` table, or 50 or more source files) ignite's summary names it as an optional next step. Run it anytime with `/sparkle:c4` (incremental refresh, default); it runs at Sonnet, medium effort.
 
@@ -565,7 +564,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - `.sparkle/c4/components/c4-component-<name>.md` — per-component
 - `.sparkle/c4/code/c4-code-<sanitized-dir>.md` — per-source-directory (the foundation)
 - `.sparkle/c4/c4-container-relationships.md`, `c4-component-relationships.md` — the system-wide diagrams, kept out of the master indexes
-- `.sparkle/c4/c4-glossary.md` — ubiquitous-language glossary; `c4-entities.md` — domain entities rolled up from the code docs
+- `.sparkle/c4/c4-glossary.md` — ubiquitous-language glossary
 - `.sparkle/c4/c4-manifest.md` — idempotency manifest
 - `.sparkle/c4/archive/<run-id>/` — old docs for directories no longer in source
 
@@ -582,10 +581,7 @@ Closes out completed tasks. Needs `/sparkle:verify` to have run (its capture is 
 - Writes a close-out document to `.sparkle/completed/`
 - Consolidates the task's learnings (from the capture, and the reflection when there is one) into `agent-rules/_learned/`
 - Marks the task COMPLETE
-- Opens or extends the feature branch's PR to `pr_target` (never merges locally into a protected branch), with the trust package and the sparkle profile in its body
-
-#### `/sparkle:rules-index`
-Indexes user-supplied agent rules from `.sparkle/agent-rules/`.
+- Opens or extends the task branch's PR to `pr_target` (never merges locally into a protected branch), titled `<type>(<slug>): …`, with the trust package and the sparkle profile in its body
 
 ### Project-Specific Agent Rules
 
@@ -615,10 +611,9 @@ priority: medium  # low | medium | high | critical
 
 **How it works:**
 1. Create rule files in `.sparkle/agent-rules/`
-2. Run `/sparkle:rules-index` to generate the index
-3. Every command rebuilds the index first if it is stale
-4. Subagents load matching rules based on files they touch
-5. Higher priority rules win on conflicts
+2. Every command rebuilds the index first if it is stale
+3. Subagents load matching rules based on files they touch
+4. Higher priority rules win on conflicts
 
 **Index validation:**
 - Warns on context overload (too many rules matching same files)
@@ -717,14 +712,9 @@ your-project/
 └── ...your existing files
 ```
 
-### Shell Helper: `bcd`
+### Where Worktrees Live
 
-Sparkle keeps feature worktrees under one directory per project (default `~/sparkle-wt/<repo-slug>/`; to put yours elsewhere, write one path in the gitignored `.sparkle/.local/worktree_root`). `/sparkle:go cd <slug>` prints the path, but a slash command can't change your shell's directory — add this helper to `~/.zshrc` / `~/.bashrc` to jump directly:
-
-```bash
-# bcd <slug> — cd to the sparkle worktree for a feature slug
-bcd() { cd "$(git worktree list | awk -v s="$1" '$0 ~ s {print $1; exit}')" || echo "no worktree for $1"; }
-```
+Sparkle keeps each task's worktree under one directory per project (default `~/sparkle-wt/<repo-slug>/`; to put yours elsewhere, write one path in the gitignored `.sparkle/.local/worktree_root`). `git worktree list` shows the paths; remove a finished one with `git worktree remove <path>`.
 
 For an always-on Claude Code status line showing context-window usage (percent, tokens, model), see the opt-in tooling in `tools/context-status-line/`.
 
@@ -764,9 +754,8 @@ sparkle/
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
 ├── hooks/        # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks (hooks.json)
 ├── templates/    # Sparkle document templates, scaffolded by /sparkle:ignite
-├── skills/       # Claude Code skills this plugin ships (e.g. benchmark-compare)
 ├── tools/        # Opt-in developer tooling (e.g. the context-status-line status line)
-├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py`
+├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py` (driven by the repo's own `.claude/skills/benchmark-compare/` skill, not shipped)
 ├── tests/        # `bash tests/run.sh` — shell suite (bash + git), then a pytest step
 ├── docs/         # This guide, the technical guide, the user guide, design records
 ├── vendor/       # Vendored third-party assets (axe-core, see License below)
@@ -849,7 +838,7 @@ runs at, and why, is in `context/model-selection-strategy.md`.
 
 ### Creating Agent Rules
 
-Agent rules let you encode project-specific standards that subagents follow automatically. Rules live in `.sparkle/agent-rules/` and are indexed by `/sparkle:rules-index`.
+Agent rules let you encode project-specific standards that subagents follow automatically. Rules live in `.sparkle/agent-rules/` and are indexed by `scripts/rules-index.sh`.
 
 **Rule file format:**
 
@@ -884,9 +873,8 @@ When rules conflict, higher priority wins, then the more specific pattern, then 
 **Workflow:**
 
 1. Create `.md` rule files in `.sparkle/agent-rules/`
-2. Run `/sparkle:rules-index` to validate and generate the index
-3. Every command rebuilds the index on entry when rule files have changed
-4. Subagents (TDD, standards, adversarial verifier and the rest) load matching rules before starting work
+2. Every command rebuilds the index on entry when rule files have changed (`scripts/rules-index.sh` validates and writes it)
+3. Subagents (TDD, standards, adversarial verifier and the rest) load matching rules before starting work
 
 **Safety validation:** The indexer rejects rules containing prompt injection attempts, role hijacking, non-development content (marketing, legal, financial), safety bypass instructions, or data exfiltration patterns. Only software development instructions are accepted.
 
@@ -960,7 +948,7 @@ claude --plugin-dir /path/to/sparkle
 1. Fork the repository
 2. Create a branch named `type/short-description`: `git checkout -b feat/my-feature`
 3. Make changes following the style guide
-4. Run `bash tests/run.sh` and test with a real project (see [`CLAUDE.md` § Development](CLAUDE.md#development)
+4. Run the test files your change touches with `bash tests/pr-checks.sh --filter <pattern>` (they run in a Linux container; see [`tests/README.md`](tests/README.md)), and test with a real project (see [`CLAUDE.md` § Development](CLAUDE.md#development)
    for the PR body gate and the version-bump rule)
 5. Submit pull request with:
    - Description of changes

@@ -1,0 +1,9 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the file-overlap warning in scripts/scout-ready.sh and of the no-fixed-temp-paths rule (batch 3, item 19).
+overlap-order-ignored	scripts/scout-ready.sh	reaches "$i" "$sj" && continue	true	tests/scripts/scout-ready
+overlap-chain-not-followed	scripts/scout-ready.sh	seen="$seen$k "; queue="${queue:+$queue }$k"	seen="$seen$k "	tests/scripts/scout-ready
+overlap-no-shared-file-warns	scripts/scout-ready.sh	[ -n "$shared" ] || continue	true	tests/scripts/scout-ready
+overlap-done-task-warns	scripts/scout-ready.sh	[ -n "${DONE[$si]+x}" ] && continue	true	tests/scripts/scout-ready
+overlap-warning-dropped	scripts/scout-ready.sh	"${shared//,/, }" >&2	"${shared//,/, }" >/dev/null	tests/scripts/scout-ready
+temp-go-graph-fixed	commands/go.md	GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")	GRAPH="${TMPDIR:-/tmp}/<feat-slug>.graph.md"	tests/context/no-fixed-temp-paths
+temp-glossary-fixed	context/lenses/naming-glossary.md	GLOSSARY=$(mktemp "${TMPDIR:-/tmp}/sparkle-glossary.XXXXXX")	GLOSSARY=/tmp/glossary-lint-<slug>.md	tests/context/no-fixed-temp-paths
+temp-close-scan-fixed	commands/close.md	SCAN=$(mktemp "${TMPDIR:-/tmp}/sparkle-scan.XXXXXX")	SCAN=/tmp/sparkle-scan-<slug>.txt	tests/context/no-fixed-temp-paths

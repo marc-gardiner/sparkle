@@ -2,7 +2,7 @@
 
 `/sparkle:ignite` scaffolds **no** rule file: `.sparkle/agent-rules/` starts empty. A rule earns its place only when it encodes a decision the model would otherwise get wrong: a project-specific constraint, not a restatement of your language's style guide or your framework's defaults. A rule the model would follow anyway costs context on every dispatch that carries it, and changes nothing.
 
-The examples below lean that way on purpose. The testing and API ones fix a *house* convention (naming, the response envelope, the pagination shape); the module example pins security decisions the model cannot guess. Copy and adapt; delete the lines your project has no opinion on. Each one was run through `scripts/rules-safety-guard.sh` and `scripts/rules-index.sh`, and its matching checked with `scripts/agent-rules-select.sh`, against Sparkle 20.0.0.
+The examples below lean that way on purpose. The testing and API ones fix a *house* convention (naming, the response envelope, the pagination shape); the module example pins security decisions the model cannot guess. Copy and adapt; delete the lines your project has no opinion on. Each one was run through `scripts/rules-safety-guard.sh` and `scripts/rules-index.sh`, and its matching checked with `scripts/agent-rules-select.sh`, against Sparkle 22.0.0.
 
 ## How a rule reaches an agent
 
@@ -27,7 +27,7 @@ task file + changed files ──► scripts/agent-rules-select.sh --inject
 - **Priority** is `low`, `medium`, `high` or `critical` (default `medium`); on a conflict, the higher one wins.
 - `/sparkle:close` also writes rules of its own into `.sparkle/agent-rules/_learned/` (`auto_generated: true`, with `kind`, `derived_from` and `evidence_count`). Do not hand-write those fields; yours go in the folder's top level.
 
-After adding or editing a rule, run `/sparkle:rules-index`. The index carries a hash of every rule file, so an edit you have not indexed makes the next dispatch stop and ask for a rebuild rather than use old rules.
+After adding or editing a rule, the next Sparkle command rebuilds the index (or run `bash scripts/rules-index.sh .sparkle` from the plugin folder yourself). The index carries a hash of every rule file, so an edit you have not indexed makes the next dispatch stop and ask for a rebuild rather than use old rules.
 
 ## Directory Setup
 
@@ -220,7 +220,7 @@ priority: high
 2. **Be specific**: vague rules are ignored; concrete rules are followed
 3. **Prioritize carefully**: most rules should be `medium`; reserve `high` and `critical`
 4. **Watch context load**: keep the rules one dispatch loads under about 300 lines in total. `scripts/rules-index.sh` warns past 300 lines for one token, errors past 500, and warns when more than 5 rules share a token
-5. **Rebuild the index after every edit**: run `/sparkle:rules-index`
+5. **Rebuild the index after every edit**: the next command does it, or run `scripts/rules-index.sh`
 6. **Check what matches**: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/agent-rules-select.sh --task .sparkle/tasks/<slug>.md <changed files>` lists the rules a dispatch would carry, and why
 
 ## What the Safety Guard Rejects

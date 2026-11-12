@@ -566,7 +566,7 @@ pr_repo() {
   local d
   d=$(mk_repo)
   git -C "$d" branch base
-  git -C "$d" checkout -qb feature/x
+  git -C "$d" checkout -qb feat/x
   printf 'x\n' > "$d/x.txt"; git -C "$d" add -A; git -C "$d" commit -qm x
   printf '%s' "$d"
 }
@@ -645,7 +645,7 @@ bump_repo() {
   printf '{\n  "name": "x",\n  "version": "1.0.0"\n}\n' > "$d/.claude-plugin/plugin.json"
   git -C "$d" add -A; git -C "$d" commit -qm "plugin"
   git -C "$d" branch base
-  git -C "$d" checkout -qb feature/x
+  git -C "$d" checkout -qb feat/x
   printf '{\n  "name": "x",\n  "version": "2.0.0"\n}\n' > "$d/.claude-plugin/plugin.json"
   git -C "$d" add -A; git -C "$d" commit -qm "bump"
   printf '%s' "$d"
@@ -692,7 +692,7 @@ kind: judgment
 RULE
 }
 
-# lr_repo -- a repo whose `base` branch has the baseline rule, on feature/x; prints the path.
+# lr_repo -- a repo whose `base` branch has the baseline rule, on feat/x; prints the path.
 lr_repo() {
   local d
   d=$(mk_repo)
@@ -700,7 +700,7 @@ lr_repo() {
   lr_rule > "$d/$LR_DIR/sql.md"
   git -C "$d" add -A; git -C "$d" commit -qm "rule"
   git -C "$d" branch base
-  git -C "$d" checkout -qb feature/x
+  git -C "$d" checkout -qb feat/x
   printf '%s' "$d"
 }
 

@@ -2,7 +2,7 @@
 tp-no-source-row	context/close/trust-package.md	| Sparkle profile | `scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE"` (below)	| Sparkle profile | the task file (below)	tests/context/quality-profile-wiring
 tp-no-folded-subsection	context/close/trust-package.md	<details><summary>Where the project stands on every dimension it chose, with this task counted</summary>	<EMPTY>	tests/context/quality-profile-wiring
 tp-template-summarises	context/close/trust-package.md	<the output of `scripts/quality-profile.sh`, verbatim>	<a summary of the profile>	tests/context/quality-profile-wiring
-tp-task-file-any-name	context/close/trust-package.md	TASK_FILE="${TMPDIR:-/tmp}/<slug>.md"	TASK_FILE=$(mktemp)	tests/context/quality-profile-wiring
+tp-task-file-any-name	context/close/trust-package.md	TASK_FILE="$TASKDIR/<slug>.md"	TASK_FILE=$(mktemp)	tests/context/quality-profile-wiring
 tp-no-task-overlay	context/close/trust-package.md	--ref <metadata_branch> --task "$TASK_FILE" --as-of	--ref <metadata_branch> --as-of	tests/context/quality-profile-wiring
 tp-no-twice-reason	context/close/trust-package.md	any other name would count the task twice.	the name does not matter.	tests/context/quality-profile-wiring
 tp-exit0-summarised	context/close/trust-package.md	- **Exit 0** → paste everything it printed inside the `<details>` block, word for word.	- **Exit 0** → summarise what it printed inside the `<details>` block.	tests/context/quality-profile-wiring
@@ -21,5 +21,5 @@ go-exit1-hidden	commands/go.md	→ paste its FAIL lines in place of the table;	�
 go-exit2-hidden	commands/go.md	→ paste its one line.	→ leave the section out.	tests/context/quality-profile-wiring
 go-hand-written	commands/go.md	Never hand-write the table, and never drop it silently.	If it fails, write the table by hand.	tests/context/quality-profile-wiring
 go-every-display	commands/go.md	**Sparkle profile** (`/sparkle:go status` only)	**Sparkle profile**	tests/context/quality-profile-wiring
-go-bare-shows-it	commands/go.md	Bare `/sparkle:go` and `continue` show the status display without this section	Bare `/sparkle:go` and `continue` show it too	tests/context/quality-profile-wiring
+go-bare-shows-it	commands/go.md	Bare `/sparkle:go` shows the status display without this section	Bare `/sparkle:go` shows it too	tests/context/quality-profile-wiring
 go-usage-silent	commands/go.md	/sparkle:go status         # team-aware status display, with the sparkle profile	/sparkle:go status         # team-aware status display	tests/context/quality-profile-wiring

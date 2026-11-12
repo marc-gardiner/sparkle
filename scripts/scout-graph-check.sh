@@ -25,8 +25,13 @@
 #   G2 shape         every line of the list is `  - key: value` or `    key: value`
 #   G3 fields        every task has every field in taxonomy://SCOUT_TASK_FIELDS,
 #                    no other field, and no field twice
-#   G4 values        model and effort are in their closed sets; slug
-#                    follows context/slug-rules.md; the numeric fields are
+#   G4 values        model and effort are in their closed sets; type is one of
+#                    the TYPE VALUES, read through scripts/lib/task-branch.sh, the
+#                    one reader of the task-branch prefixes, so a type the gate
+#                    passes is a branch commit-guard C6 runs on; slug
+#                    follows context/slug-rules.md and is not sparkle-admin or
+#                    sparkle-init (a `chore` task would land on an admin
+#                    branch); the numeric fields are
 #                    whole numbers; blocked_by and files are inline [lists]
 #                    and files is not empty
 #   G5 slugs         no two tasks share a slug
@@ -151,6 +156,11 @@ fi
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
 taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_STEPS SCOUT_QUALITY_STEPS \
   SCOUT_MODELS SCOUT_EFFORTS || exit 2
+# shellcheck disable=SC2034  # read by lib/task-branch.sh, sourced next
+TB_TAXONOMY="$TAXONOMY"
+# shellcheck source=lib/task-branch.sh
+. "$SCRIPT_DIR/lib/task-branch.sh"
+tb_load || die "$TB_WHY"
 
 # --- parse ------------------------------------------------------------------
 #
@@ -305,6 +315,12 @@ for ((i = 1; i <= N; i++)); do
   v="${VAL[$i:slug]:-}"
   if [ -n "$v" ] && ! [[ "$v" =~ ^[a-z0-9-]+$ && ${#v} -le 60 ]]; then
     fail "G4 values     task $i: slug '$v' must be [a-z0-9-], at most 60 characters (context/slug-rules.md)"
+  fi
+  case "$v" in
+    sparkle-admin|sparkle-init) fail "G4 values     task $i: slug '$v' is reserved: chore/$v is an admin branch, not a task branch (context/slug-rules.md)" ;;
+  esac
+  if [ -n "${LINE_OF[$i:type]+x}" ] && ! tb_is_type "${VAL[$i:type]}"; then
+    fail "G4 values     $s: type '${VAL[$i:type]}' is not one of: $(printf '%s' "$TB_TYPES" | tr '\n' ' ' | sed 's/ $//; s/ /, /g') (it names the branch, <type>/<slug>)"
   fi
   for pair in "model:SCOUT_MODELS" "effort:SCOUT_EFFORTS"; do
     f="${pair%%:*}"; set_name="${pair#*:}"

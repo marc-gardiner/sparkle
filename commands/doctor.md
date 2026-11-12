@@ -65,10 +65,11 @@ Run every check; never stop at the first failure. Collect results, then render t
   git worktree list --porcelain
   ```
   ```bash
-  git branch --list "feature/*" "chore/*"
+  bash -c '. "$1"; tb_types' _ "${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh" | sed 's#$#/*#' | xargs git branch --list
   ```
+  (every task-branch type, `<type>/*`; the `chore/*` pattern also lists the two admin branches)
 - A worktree whose branch no longer exists → YELLOW, fix: `git worktree remove <path> && git worktree prune`.
-- A `feature/*` branch fully merged into the metadata branch but still present with no worktree → YELLOW, fix: `git branch -d <branch>` (or `/sparkle:go cleanup` on v2 projects).
+- A task branch, `<type>/<slug>`, fully merged into the metadata branch but still present with no worktree → YELLOW, fix: `git branch -d <branch>`.
 - None found → GREEN.
 
 ### C6: metadata branch reflects merged sparkle PRs

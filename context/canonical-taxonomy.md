@@ -356,6 +356,7 @@ outside its set.
 ```
 REQUIRED FIELDS:
   slug                 [a-z0-9-], at most 60 characters, unique in the file (context/slug-rules.md)
+  type                 see TYPE VALUES: the kind of change, which names the task's branch and PR title
   goal                 one line: what is different when this task is done
   covers               inline list of the success criteria (SC-<n>) this task delivers, from the file's `success_criteria:`; [] only when the file has none
   blocked_by           inline list of slugs in this file; [] when nothing blocks it
@@ -411,6 +412,28 @@ QUALITY STEP VALUES (exact strings, case-sensitive):
 The quality steps are what prove the work. They are kept by default; a task drops one only as a
 stated exception, and the human approves it in its own marked row (`context/scout.md` S5). They
 are parts of `build`, so a task that drops `build` drops them with it and need not list them.
+
+```
+TYPE VALUES (exact strings, case-sensitive):
+  feat       new behaviour a user can see (most End-User Feature tasks)
+  fix        a bug fix
+  refactor   the same behaviour, a new structure
+  perf       faster or cheaper, the same behaviour
+  docs       documentation only, and a design-question task that keeps only spec and close
+  test       tests only
+  build      the build system
+  ci         CI workflows
+  chore      anything else: dependency bumps, tooling
+```
+
+The words are commit types: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+defines `feat` and `fix`, and the rest are the ones it says `@commitlint/config-conventional`
+recommends. `style` is left out: a task is never only formatting.
+A task's branch is `<type>/<slug>` and its PR title starts `<type>(<slug>):`
+(`context/pr-conventions.md` § 2.3), so the branch, the title and the commits name the same kind
+of change. `scripts/lib/task-branch.sh` is the one reader of this block: a branch is a task branch
+when its first part is one of these words, except `chore/sparkle-admin` and `chore/sparkle-init`,
+the admin branches (their slugs are reserved, `context/slug-rules.md`).
 
 ```
 MODEL VALUES (exact strings, case-sensitive):

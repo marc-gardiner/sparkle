@@ -51,7 +51,7 @@ Dispatch the Scout agent (synchronous — `context/subagent-dispatch.md`):
           nothing else: the agent reads the code itself.
 ```
 
-It returns a proposed split: per task a slug, a one-line goal, the success criteria it covers
+It returns a proposed split: per task a slug, its type (the kind of change: `feat`, `fix`, `docs` ...), a one-line goal, the success criteria it covers
 (when the file has a list), the files it touches, `blocked_by`, the open design questions it found, its estimate of the session's context use, and
 the steps it keeps and the steps it drops, each drop with a reason. It writes nothing.
 
@@ -74,6 +74,7 @@ does not match.
 | `model`, `effort` | read them off `context/model-map.md`, using the numbers from S2 and the agent's estimate |
 | `covers` | the success criteria the task delivers, from the file's `success_criteria:` list. See "Covers" below |
 | `steps`, `dropped` | the agent's lists, checked by the gate (S4). Every step starts kept; see "Steps" below |
+| `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title, `<type>(<slug>): …` (`context/pr-conventions.md` § 2.3) |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 
 There is no `route` field (removed in v15.0.0, ROADMAP.md Phase 100). Which command starts a task
@@ -84,7 +85,8 @@ field).
 An open design question becomes **its own task** ahead of the tasks it blocks. It keeps `spec`
 and `close`, and drops `build` and `verify` with the reason `a decision, no code`
 (`steps: [spec, close]`, `dropped: [build: a decision, no code; verify: a decision, no code]`).
-Its `files` are the design record it will write (`.sparkle/design/<slug>-<type>.md`). It starts
+Its `type` is `docs`, and its `files` are the design record it will write
+(`.sparkle/design/<slug>-<design-type>.md`). It starts
 with `/sparkle:spec <slug>`, whose options stage records the decision.
 The tasks that depend on the answer list it in `blocked_by`, so none of them can start until the
 design task's close-out lands.
@@ -175,7 +177,7 @@ The gate's last line before the verdict says whether there is anything for a hum
 - **`approval  required`** — more than one task, or a quality step is dropped, or `verify` is
   dropped. Ask, as follows.
 
-Show the graph as a table — slug, goal, covers, blocked by, steps dropped (each with its reason), files,
+Show the graph as a table — slug, type, goal, covers, blocked by, steps dropped (each with its reason), files,
 measured tokens, estimate — and ask for approval. Then show the quality steps the graph drops, in
 their own block under it, copied from the gate's `note` lines:
 
@@ -220,7 +222,7 @@ one per task.
 ### S6. Commit
 
 The feature file is Core State, and it belongs to no one task: every task in the graph reads it,
-and each task has its own `feature/<slug>` branch. So it is written through the rolling `chore/sparkle-admin` PR
+and each task has its own `<type>/<slug>` branch. So it is written through the rolling `chore/sparkle-admin` PR
 (`commands/roadmap.md` § Admin Write Path), whichever command ran Scout, along with the
 feature's line in `.sparkle/roadmap/versions/next.md` for a new feature. One commit:
 
@@ -254,6 +256,7 @@ success_criteria:
   - SC-2: A wrong password shows one error and keeps the email typed
 tasks:
   - slug: add-login-form
+    type: feat
     goal: A visitor can sign in with email and password
     covers: [SC-1, SC-2]
     blocked_by: []
@@ -305,10 +308,15 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh --ref <metadata_branch> .spark
 
 A task is `done` when its close-out document (`.sparkle/completed/<task-slug>-closeout.md`) is on the
 metadata branch — that is what `/sparkle:close` writes. It is `in-progress` when a
-`feature/<slug>` branch exists for it; that row also names the branch, its owner and the
+`<type>/<slug>` branch exists for it; that row also names the branch, its owner and the
 step it is at. Otherwise it is `ready` when every task it is blocked by is done, and `blocked`
 when one is not. Git answers all of it; nothing records it. The script's header lists the rules
 for the step.
+
+The script also warns, on stderr, when two tasks that are not done share a file in their `files` and
+no `blocked_by` chain orders them: run in parallel, they would collide when merged. The warning
+names both tasks and the shared files. It never blocks; add a `blocked_by` between them, or run one
+after the other.
 
 ## What Scout does not do
 

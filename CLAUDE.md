@@ -65,11 +65,10 @@ sparkle/
 │   ├── c4.md              # C4 architecture documentation
 │   ├── close.md           # Close out the finished task + open the pull request (last stage)
 │   ├── doctor.md          # Git/config health check (on-demand)
-│   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
+│   ├── go.md              # Single entrypoint (inference, status)
 │   ├── ignite.md          # Sparkle setup (one flow, no arguments)
 │   ├── reflect.md         # Task reflection
 │   ├── roadmap.md         # Product roadmap management
-│   ├── rules-index.md     # Agent-rules index generation
 │   ├── spec.md            # The front door for shaping work: a feature spec (free text), research, or one task's spec (a slug)
 │   └── verify.md          # Run the finished work the way a user would (the one verify job)
 ├── agents/                 # Subagent methodologies
@@ -83,7 +82,6 @@ sparkle/
 │   ├── c4-component-agent.md
 │   ├── c4-container-agent.md
 │   ├── c4-context-agent.md
-│   ├── c4-entity-aggregator-agent.md
 │   ├── c4-glossary-aggregator-agent.md
 │   ├── c4-verifier-agent.md
 │   ├── design-architecture-agent.md
@@ -170,7 +168,6 @@ sparkle/
 │   ├── c4-container-relationships-template.md
 │   ├── c4-container-template.md
 │   ├── c4-context-template.md
-│   ├── c4-entities-template.md
 │   ├── c4-glossary-template.md
 │   ├── c4-index-template.md
 │   ├── c4-manifest-template.md
@@ -220,7 +217,7 @@ sparkle/
 │   ├── worktree-root.sh         # THE worktree root: .sparkle/.local/worktree_root (one person's override), then sparkle-config.md's worktree_root, then ~/sparkle-wt/<repo-slug>/; every command that needs it asks this
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by `tests/pr-checks.sh --body`
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
-│   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
+│   ├── rules-index.sh           # builds agent-rules-index.md — run by every preflight and by `/sparkle:close`
 │   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch; the TDD and standards dispatches paste it, and commit-guard C9 runs it again
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, no agent .md in a subfolder, and A4: each dispatch description starts with its model + effort letters (`SM · …`); --map prints the capability map
@@ -271,6 +268,7 @@ sparkle/
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
 │   ├── lib/rules-block.sh       # the rules block format and record, on lens-block.sh's hash; agent-rules-select.sh and dispatch-record.sh share it
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
+│   ├── lib/task-branch.sh       # which branches are task branches, <type>/<slug>: the TYPE VALUES of taxonomy://SCOUT_TASK_FIELDS, the two reserved admin branches, a task's branch found locally or on origin, the tasks whose branches hold a commit; commit-guard, scout-graph-check, scout-ready, worktree-setup and dispatch-record share it
 │   ├── lib/task-records.sh      # a task's Trust Ledger, Guard & Recovery Log and fix-loop logs; capture-facts.sh and sparkle-findings.sh share it
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
 │   ├── lib/rules-freshness.sh   # the agent-rules index's Freshness line: hashes of the rule files, the indexer and the index's text; rules-index.sh writes it, agent-rules-select.sh and rules-index.sh --check recompute it
@@ -284,10 +282,9 @@ sparkle/
 │   ├── learned-rules-guard.sh        # blocks a commit while a learned rule fails rules-safety-guard.sh (Phase 22)
 │   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses and rules it carried (C6, C7, C9 read it); keeps the standards report under .git/sparkle-reports/ (C8 checks it)
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
-├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
 ├── tools/                  # Opt-in developer tooling (context-status-line)
 ├── vendor/                 # Vendored third-party assets (axe-core — see vendor/README.md)
-├── benchmark/              # Cost/quality harness — `python benchmark/harness.py` (see benchmark/README.md)
+├── benchmark/              # Cost/quality harness — `python benchmark/harness.py` (see benchmark/README.md); the repo's own `.claude/skills/benchmark-compare/` skill drives it and is not shipped
 ├── tests/                  # `bash tests/run.sh` — shell suite + a pytest step; `tests/pr-checks.sh` — the PR checks, run locally (Linux suite in Docker from `tests/ci/`, the Windows subset); `tests/mutants.sh` breaks each check to prove its test goes red (see tests/README.md)
 ├── docs/                   # User guide, technical guide, guiding principles, design records
 └── README.md
@@ -299,19 +296,18 @@ sparkle/
 |---------|---------|------------|
 | `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
-| `/sparkle:spec` | Shape work before it is built — talk an idea into a feature spec and its tasks, settle a question with graded evidence, or spec one task's acceptance criteria, tests and phases | keep spec |
+| `/sparkle:spec` | Shape work before it is built: an idea into a feature spec, a question into graded evidence, or one task into its spec | keep spec |
 | `/sparkle:build` | Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first | All |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
 | `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |
-| `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
 | `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional CI | - |
 | `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
 
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
 menu actually renders — this table is a copy, and copies drift.** It had already lost
-`c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
+`c4` entirely before v6.0.1 restored it. Change the frontmatter
 first, then this table and `README.md`'s.
 `scripts/command-table-check.sh` fails (and the PR checks run it, through
 `tests/scripts/command-table-check.test.sh`) when a command file has no row in either,
@@ -327,7 +323,7 @@ proposes a split, `scripts/scout-measure.sh` measures each task's files, and
 `scripts/scout-graph-check.sh` gates the graph — fields, no loops, every task under its
 context budget (40% of the window by default). A human approves the graph, unless it is one task
 that drops no quality step and keeps `verify`: the gate prints `approval  silent` for that, and it is
-saved without a question and shown. It is saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task also lists the steps it
+saved without a question and shown. It is saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task has a `type`, the kind of change (`feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`), which names its branch `<type>/<slug>` and its PR title (`scripts/lib/task-branch.sh` reads the set). Each task also lists the steps it
 keeps (`steps`) and the steps it drops, each with a one-line reason (`dropped`); the closed set is
 `spec`, `build`, `verify`, `close` and build's quality steps (`tests-first`, `verifier`,
 `standards`, `adversarial`). A dropped quality step, or a dropped `verify`, is shown to the human in its
@@ -391,7 +387,7 @@ On option A, `/sparkle:spec`'s research stage (Step 7c of `context/spec/research
 ### C4 Agents
 Dispatched by `/sparkle:c4`, bottom-up: code → component → container → context.
 - **C4 Code / Component / Container / Context** - One level each; the code agent walks a single source directory, the rest synthesize upward
-- **Entity + Glossary Aggregators** - Mechanical merge of entities and extracted terms across code-level docs
+- **Glossary Aggregator** - Mechanical merge of extracted terms across code-level docs
 - **Backlink** - Writes the parent/child cross-references between docs, inside AUTO-MANAGED blocks
 - **C4 Verifier** - Independent re-walk: coverage, manifest-vs-disk drift, IaC re-discovery
 
@@ -415,7 +411,7 @@ When initialized, the plugin creates:
 ├── tasks/                # Per-task files (plan + live execution state)
 │   └── <slug>.md         # Slug IS the task ID; full plan, roadmap, and build state
 ├── roadmap/              # Per-feature roadmap files
-│   ├── <feat-slug>.md    # Frontmatter: version, status, and Scout's tasks: graph (profile-gaps.md: ignite's one item for unanswered profile questions)
+│   ├── <feat-slug>.md    # Frontmatter: version, status, and Scout's tasks: graph (profile-gaps.md: ignite's one item for unanswered profile questions; doc-drift.md: its one item for docs that disagree with the code)
 │   └── versions/         # One file per version, listing feature slugs
 ├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, close_strategy, worktree_root), plus the optional E2E defaults, `universe_path` and Scout's per-model context budgets
 ├── profile.md            # The one project profile: purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures, and a Sources table (where each answer came from; a derived one carries its doc's blob id). Written by /sparkle:ignite from the project's own docs (two explorers) and its code; checked by scripts/profile-check.sh
@@ -423,7 +419,7 @@ When initialized, the plugin creates:
 ├── e2e-config.md         # Optional: /sparkle:verify's E2E configuration, written on its first browser walk
 ├── ux-patterns.md        # Optional: component-usage and behavioral-UI rules, drafted on that first walk
 ├── futures-ledger.md     # Generated: one structural reading per closed task, written by /sparkle:close
-├── agent-rules-index.md  # Generated by /sparkle:rules-index from agent-rules/
+├── agent-rules-index.md  # Generated by scripts/rules-index.sh from agent-rules/
 ├── agent-rules/          # Your rule files (<topic>.md); _learned/ below holds the auto-learned ones
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by, kind: checkable | judgment)
 ├── c4/                   # C4 docs + c4-manifest.md, written by /sparkle:c4 (C4 projects only)
@@ -434,7 +430,7 @@ When initialized, the plugin creates:
 └── .local/               # Gitignored advisory cache (never a truth source): worktree_root override, profile pictures
 ```
 
-There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `feature/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All Sparkle writes reach protected branches via PR only (see `context/branch-routing.md`).
+There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `<type>/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All Sparkle writes reach protected branches via PR only (see `context/branch-routing.md`).
 
 ## Key Features
 
@@ -501,13 +497,13 @@ not apply (a read-only command needs no clean-tree check) is simply not run.
 ### The Plan Is the Tracker
 Sparkle keeps no record of where a half-finished task stopped (removed in ROADMAP.md Phase
 97). What a user tracks is Scout's plan: `scripts/scout-ready.sh` reads from git which tasks
-are done (a close-out on the metadata branch), in progress (a `feature/<slug>` branch, with its owner and step), ready, or blocked. Order between tasks is
+are done (a close-out on the metadata branch), in progress (a `<type>/<slug>` branch, with its owner and step), ready, or blocked. Order between tasks is
 Scout's `blocked_by`; order inside a task is `/sparkle:build`'s step sequence, and a
 phase starts only once the previous one is approved (`scripts/phase-approval-check.sh`). A
 command that dies is run again, or the session is picked up with Claude Code's `/resume`.
 
 ### Protected-Branch Hygiene (v2)
-Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted Sparkle edits, reads Sparkle state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
+Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted Sparkle edits, reads Sparkle state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `<type>/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
 
 ### Model Selection Strategy
 Different models are used for different tasks:
@@ -568,6 +564,11 @@ bash tests/pr-checks.sh --body <the PR body file>   # Linux suite + shellcheck i
 
 Its flags: `--linux-only` or `--windows-only` runs one half; `--base <ref>` sets what the body is diffed against (default: origin/HEAD, then main). It exits 0 when every check passed, 1 when one failed, 2 on a usage or setup error.
 
+**While working, run a few test files in the container too:** `bash tests/pr-checks.sh --filter <pattern>`
+runs `tests/run.sh <pattern>` there, on a clone of HEAD (commit first), with no shellcheck and no
+Windows half. Use it instead of `bash tests/run.sh <pattern>` under Git Bash, where one slow file
+(`agent-registry-guard`) took 40 minutes; in the container it took under 2.5 minutes, building the image included (2026-11-12).
+
 It needs Docker Desktop running. The Linux half runs the whole suite and `shellcheck -S warning`
 in a container built from `tests/ci/Dockerfile` (Ubuntu 24.04, a non-root user, like
 `ubuntu-latest`), on a clone of HEAD, so uncommitted changes are not tested. The Windows half
@@ -578,7 +579,7 @@ Verification. The GitHub workflows still exist but run only when started by hand
 Windows suite), `gh workflow run pr-body.yml -f pr=<n>`. `release-tag.yml` still runs on every
 merge to main, since it tags the release. A Windows-only break outside the subset stays invisible
 until a full Windows run — that is how 25 failures once accumulated unnoticed (`ROADMAP.md`
-Phase 54). The whole suite under Git Bash takes hours; use the filter argument while iterating.
+Phase 54). The whole suite under Git Bash takes hours; while iterating, use `--filter` in the container.
 Conventions, helpers, and the portability rules that came out of Phase 54 are in
 [`tests/README.md`](tests/README.md); how to fix or mark a shellcheck finding is in its § shellcheck.
 
@@ -604,7 +605,7 @@ verdicts and the OS caveat are in [`tests/README.md`](tests/README.md). It is no
 
 Touching `commands/`, `agents/`, or `context/`? Those are the surfaces most likely to
 break a handoff silently and the shell suite cannot see them. `bash scripts/hello-world-check.sh`
-drives the Hello World fixture through `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` in a real, non-interactive `claude` session and checks that each handoff reaches its expected end state. It needs the `claude` CLI logged in, and runs on the plan, never the metered API.
+drives the Hello World fixture through `/sparkle:spec` → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` in a real, non-interactive `claude` session and checks that each handoff reaches its expected end state (the fixture ships Scout's approved graph, one task that keeps `spec` and asks for two phases, so `/sparkle:build` runs twice). It needs the `claude` CLI logged in, and runs on the plan, never the metered API.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
@@ -636,7 +637,7 @@ When a claim in `commands/`, `agents/`, `context/`, `docs/`, or `ROADMAP.md` res
 
 Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-marketplace`, see Installation above). Claude Code's native update check compares the `version` field in `.claude-plugin/plugin.json` against what's installed — it does **not** diff commits ([docs](https://code.claude.com/docs/en/plugins/loading#versions-and-updates)). A merge to `main` is invisible to every installed copy until that field moves.
 
-**Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins` ([docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-marketplace-update), [docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)).
+**Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and add a dated `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` in the same PR. Draft the section with `bash .github/scripts/release-notes.sh <previous tag> <ref> <x.y.z>`, which lists the merged PRs between the two refs and prints each one's `## Intent` paragraph under Added, Changed or Fixed by its title's Conventional Commits prefix (anything it cannot place sits under "To sort"; Removed is added by hand), then edit it. It is a tool for developing Sparkle, kept beside `release-tag.sh` and run by hand; it needs `gh` logged in. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins` ([docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-marketplace-update), [docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)).
 
 **A version bump moves the docs' version stamps too.** A doc that says it covers a Sparkle version (`**Covers:** Sparkle` and the number, or the field guide's footer) must name the version `plugin.json` ships; `scripts/version-stamp-check.sh` fails otherwise, in the PR checks through `tests/scripts/version-stamp-check.test.sh`. It runs on every PR, and only a PR that moves the version or writes a stamp can make it fail. Moving the number is the cue to re-read that doc against the release, which the check cannot do for you.
 
