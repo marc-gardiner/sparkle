@@ -19,8 +19,8 @@ mk_tree() {
   mkdir -p "$d/agents" "$d/commands" "$d/context/steps"
   add_agent "$d" build-tdd-agent sonnet medium
   add_agent "$d" c4-code-agent haiku
-  add_agent "$d" e2e-walker-agent sonnet
-  printf '| Subagent | Model | Rationale |\n|---|---|---|\n| **c4-code** | **Haiku** | why |\n| **E2E Walker** | **Sonnet** | why |\n' \
+  add_agent "$d" e2e-runner-agent sonnet
+  printf '| Subagent | Model | Rationale |\n|---|---|---|\n| **c4-code** | **Haiku** | why |\n| **E2E Runner** | **Sonnet** | why |\n' \
     > "$d/context/model-selection-strategy.md"
   printf '| Scout says | `model` | `effort` |\n|---|---|---|\n| No signal fires | `sonnet` | `medium` |\n' \
     > "$d/context/model-map.md"
@@ -130,7 +130,7 @@ t "L2: a dispatch that types no model is fine"
 
 t "L2: the next dispatch's literal is not read as this one's"
   T=$(mk_tree)
-  printf -- '- subagent_type: "sparkle:c4-code-agent"\n- subagent_type: "sparkle:e2e-walker-agent"\n- model: "sonnet"\n' > "$T/commands/dispatch.md"
+  printf -- '- subagent_type: "sparkle:c4-code-agent"\n- subagent_type: "sparkle:e2e-runner-agent"\n- model: "sonnet"\n' > "$T/commands/dispatch.md"
   run_lint "$T"
   expect_exit 0
 
@@ -186,17 +186,17 @@ t "L3b: a non-TDD agent off the map passes (L3 is the TDD agent only)"
 
 t "L4: an agent with no effort fails and names the file"
   T=$(mk_tree)
-  printf -- '---\nname: e2e-walker-agent\ndescription: x\nmodel: sonnet\ntools: Read\n---\n\n# A\n' > "$T/agents/e2e-walker-agent.md"
+  printf -- '---\nname: e2e-runner-agent\ndescription: x\nmodel: sonnet\ntools: Read\n---\n\n# A\n' > "$T/agents/e2e-runner-agent.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L4 agents/e2e-walker-agent.md: no 'effort:'"
+  expect_out "L4 agents/e2e-runner-agent.md: no 'effort:'"
 
 t "L4: an effort outside low, medium and high fails"
   T=$(mk_tree)
-  add_agent "$T" e2e-walker-agent sonnet xhigh
+  add_agent "$T" e2e-runner-agent sonnet xhigh
   run_lint "$T"
   expect_exit 1
-  expect_out "L4 agents/e2e-walker-agent.md: effort 'xhigh'"
+  expect_out "L4 agents/e2e-runner-agent.md: effort 'xhigh'"
 
 t "L5: a built-in type dispatched with no model or effort fails"
   T=$(mk_tree)
@@ -280,7 +280,7 @@ t "every disagreement is reported in one run"
   T=$(mk_tree)
   add_agent "$T" build-tdd-agent opus medium
   printf '| **Ghost** | **Haiku** | why |\n' >> "$T/context/model-selection-strategy.md"
-  printf -- '- subagent_type: "sparkle:e2e-walker-agent"\n- model: "haiku"\n' > "$T/context/steps/s.md"
+  printf -- '- subagent_type: "sparkle:e2e-runner-agent"\n- model: "haiku"\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 1
   expect_out "L1"

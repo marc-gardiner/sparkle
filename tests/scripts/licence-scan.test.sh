@@ -904,11 +904,11 @@ t "propose: an always dimension fits with no surface at all; with a checker but 
   expect_no_out "technique-breadth"
   expect_out "# Sparkle cannot check "
 
-t "propose: a dimension read only in CI (accessibility, per-pr) is listed as needing a browser walk, with its surface"
+t "propose: a dimension read only in CI (accessibility, per-pr) is listed as needing a browser run, with its surface"
   run_cmd bash "$TOPO" --propose ui
   expect_exit 0
   expect_no_out "id: accessibility"
-  expect_out "  #   accessibility — needs a /sparkle:verify browser walk"
+  expect_out "  #   accessibility — needs a /sparkle:verify browser run"
   run_cmd bash "$TOPO" --propose ""
   expect_no_out "accessibility"
 

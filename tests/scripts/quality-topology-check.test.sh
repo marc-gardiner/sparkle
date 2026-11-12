@@ -175,7 +175,7 @@ t "effective: the last field is the registry's default mode, so a raised dimensi
     mode: enforce'
   run_check --effective "$Q"
   expect_exit 0
-  expect_out "accessibility${TAB}enforce${TAB}named${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off"
+  expect_out "accessibility${TAB}enforce${TAB}named${TAB}0${TAB}agents/e2e-runner-agent.md,context/wcag-criteria.md${TAB}off"
   expect_out "code-security${TAB}enforce${TAB}named${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce"
   expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}scripts/latency-apdex.sh,scripts/web-vitals.sh${TAB}off"
   bad=$(printf '%s\n' "$OUTPUT" | awk -F'\t' 'NF != 7' | head -1)
@@ -188,7 +188,7 @@ t "effective: the last field is the cadence, the file's when it sets one, else t
   run_check --effective "$Q"
   expect_exit 0
   expect_out "naming-glossary${TAB}enforce${TAB}named${TAB}0${TAB}context/lenses/naming-glossary.md,scripts/glossary-lint.sh${TAB}advise${TAB}nightly"
-  expect_out "accessibility${TAB}off${TAB}default${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off${TAB}per-pr"
+  expect_out "accessibility${TAB}off${TAB}default${TAB}0${TAB}agents/e2e-runner-agent.md,context/wcag-criteria.md${TAB}off${TAB}per-pr"
   expect_out "code-security${TAB}enforce${TAB}default${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce${TAB}per-phase"
 
 t "effective: a failing file still fails, with no rows"
@@ -483,9 +483,9 @@ t "propose: a dimension that needs a command, a ruleset or an eval run is listed
   expect_out "#   output-accuracy-evals — needs the eval command"
   expect_out "#   grounding — needs the eval command"
 
-t "propose: a UI alone needs a browser walk for latency, not a command"
+t "propose: a UI alone needs a browser run for latency, not a command"
   run_check --propose ui
-  expect_out "#   latency — needs a /sparkle:verify browser walk"
+  expect_out "#   latency — needs a /sparkle:verify browser run"
 
 t "propose: --have turns a needs-first dimension into an entry"
   run_check --propose api,llm --have diff-coverage,latency,grounding
@@ -506,11 +506,11 @@ t "usage: --mode takes enforce or advise, and --mode, --have, --allow-list belon
   run_check --propose dependencies --allow-list "not a licence!"
   expect_exit 2
 
-t "propose: a UI lists accessibility as needing a browser walk, not as an entry and not as hidden"
+t "propose: a UI lists accessibility as needing a browser run, not as an entry and not as hidden"
   run_check --propose ui
   expect_exit 0
   expect_no_out "  - id: accessibility"
-  expect_out "#   accessibility — needs a /sparkle:verify browser walk"
+  expect_out "#   accessibility — needs a /sparkle:verify browser run"
 
 t "propose: a dimension on the surface with no checker is only counted, never listed and never proposed"
   run_check --propose ui
@@ -680,7 +680,7 @@ t "covered: a covered dimension with a checker is sorted like any other"
   run_check --propose ui --covered accessibility=.pa11yci
   expect_exit 0
   expect_no_out "  - id: accessibility"
-  expect_out "#   accessibility — needs a /sparkle:verify browser walk"
+  expect_out "#   accessibility — needs a /sparkle:verify browser run"
   expect_out "#   accessibility — covered outside Sparkle by .pa11yci"
 
 t "covered: reads the covered: lines from a probe output file, and nothing else in it"

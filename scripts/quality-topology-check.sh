@@ -34,7 +34,7 @@
 #         needs setup   has a checker and a target, but its reading needs something first: a
 #                       comment line `<id> — needs <X> first — would catch: <the registry's asks>`.
 #                       <X> is an allow-list, a coverage, eval or latency command, a Spectral
-#                       ruleset, a /sparkle:verify browser walk, or the scheduled CI workflow a
+#                       ruleset, a /sparkle:verify browser run, or the scheduled CI workflow a
 #                       nightly or weekly dimension is read by. --have <id> moves it to ready.
 #                       ignite tracks each one it gets no answer for in
 #                       .sparkle/roadmap/quality-gaps.md.
@@ -244,7 +244,7 @@ if [ "$PROPOSING" = 1 ]; then
   # (--covered alone) nothing is sorted, only the covered list below is printed.
   #   ready        a checker, a target (a unit), and nothing the project must supply: an entry
   #   needs setup  a checker and a target, but the reading needs something first (a command, an
-  #                allow-list, a ruleset, a browser walk, a scheduled workflow): listed with the
+  #                allow-list, a ruleset, a browser run, a scheduled workflow): listed with the
   #                one thing it needs, and what it would catch. ignite keeps each one it cannot
   #                get an answer for in .sparkle/roadmap/quality-gaps.md
   #   cannot yet   no checker, or no target to measure against: counted, not listed. That list is
@@ -273,17 +273,17 @@ if [ "$PROPOSING" = 1 ]; then
       # the project must supply (a command, an allow-list, a ruleset) is proposed only once it has
       # it (--have, or --allow-list). Without it, an entry would read `not covered` every phase.
       # latency reads both of its surfaces at /sparkle:verify: an API's Apdex and a UI's Core Web
-      # Vitals from the browser walk, so it is proposed for either, like the rest.
+      # Vitals from the browser run, so it is proposed for either, like the rest.
       need=""
       case "$id" in
         licence-compliance) need="an allow-list of the licences the project accepts" ;;
         diff-coverage) need="a coverage command and its Report: path in profile.md § Commands § Coverage" ;;
         output-accuracy-evals|grounding) need="the eval command in profile.md § Commands § Evals (a run calls the project's model)" ;;
         interoperability) need="a Spectral ruleset (.spectral.yaml)" ;;
-        accessibility) need="a /sparkle:verify browser walk (set up on its first walk; its report lists the findings, but no per-phase line reads them yet)" ;;
+        accessibility) need="a /sparkle:verify browser run (set up on its first run; its report lists the findings, but no per-phase line reads them yet)" ;;
         latency)
           if [[ " ${SURF[*]} " == *" api "* ]]; then need="the latency command in profile.md § Commands § Latency"
-          else need="a /sparkle:verify browser walk (set up on its first walk)"; fi ;;
+          else need="a /sparkle:verify browser run (set up on its first run)"; fi ;;
       esac
       # A scheduled dimension is read by the generated CI workflow that runs its checker on a
       # schedule and records the reading, which ignite offers at its CI step.

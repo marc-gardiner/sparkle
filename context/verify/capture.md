@@ -37,7 +37,7 @@ this command has the running app and the live page (`docs/quality-programme-desi
 the lines now, in the task's worktree (or checkout), from the task file there:
 
 ```bash
-# A browser walk ran (context/verify/e2e.md): give its run directory.
+# A browser run ran (context/verify/e2e.md): give its run directory.
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/
 # An entry-point run, or a dropped verify: no directory.
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify .sparkle/tasks/<slug>.md
@@ -45,11 +45,11 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify .sparkle/tasks/<
 
 The script decides each result itself, from readings a script took, never from your reading of the
 run. For latency that is the Apdex score from the run `e2e.md` Step 3.6 / `entry-point.md` Step 3.5
-made (`scripts/latency-apdex.sh`) when the task changed an API, and the walk's Core Web Vitals
+made (`scripts/latency-apdex.sh`) when the task changed an API, and the run's Core Web Vitals
 (`scripts/web-vitals.sh`) when it changed a UI file, the lower of the two when it did both, compared
 against the line's threshold. `skipped` is for a task with neither, a dropped verify, or an
 entry-point run (the report's `**Mode**:` line) with no page; `not covered` for a half the task owes
-and has no reading for (a browser walk's report given no directory, no report, no latency record).
+and has no reading for (a browser run's report given no directory, no report, no latency record).
 It refuses a run directory that is not the one the task's verify report names (exit 1, nothing
 written): do not work round that, say so. It changes only lines that read `pending`, once, so
 running it twice changes nothing, and with none it says so and exits 0. A line it has no reading

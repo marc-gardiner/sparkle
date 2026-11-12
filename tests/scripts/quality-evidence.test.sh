@@ -611,7 +611,7 @@ t "write: quality.md's advise, n/a, off and threshold override all appear, and t
   OUTPUT=$(norm < "$T")
   expect_out "    - latency | off | scripts/latency-apdex.sh | - | 0.85 | not covered — off in quality.md"
   expect_out "    - llm-security | n/a | context/lenses/llm-security.md | - | - | skipped — the product makes no model calls"
-  expect_out "    - accessibility | advise | agents/e2e-walker-agent.md | - | 0 | not covered — no per-phase reading is recorded for it yet"
+  expect_out "    - accessibility | advise | agents/e2e-runner-agent.md | - | 0 | not covered — no per-phase reading is recorded for it yet"
   expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 3 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto"
   expect_out "  quality_off_by_default: 34"
 
@@ -872,7 +872,7 @@ t "render: advise says it does not block; off and n/a show their reasons"
   mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
   run_qe --render "$T"
   expect_exit 0
-  expect_out '  - `accessibility` (advise, does not block) — agents/e2e-walker-agent.md — not covered — no per-phase reading is recorded for it yet'
+  expect_out '  - `accessibility` (advise, does not block) — agents/e2e-runner-agent.md — not covered — no per-phase reading is recorded for it yet'
   expect_out '  - `llm-security` (n/a) — context/lenses/llm-security.md — skipped — the product makes no model calls'
   expect_out '- `latency` — off in quality.md (phase 1).'
   expect_out '- `accessibility` — no per-phase reading is recorded for it yet (phase 1).'
@@ -1187,7 +1187,7 @@ bh_render_fixture() {
   for p in 1 2 3; do
     printf -- '- phase: %s\n  quality:   # dimension | mode | checker | measured | threshold | result\n' "$p"
     printf '    - regression-safety | enforce | agents/build-verifier-agent.md | 0 | 0 | pass\n'
-    [ "$p" -lt 3 ] && printf '    - accessibility | enforce | agents/e2e-walker-agent.md | 0 | 0 | pass\n'
+    [ "$p" -lt 3 ] && printf '    - accessibility | enforce | agents/e2e-runner-agent.md | 0 | 0 | pass\n'
     printf '  quality_off_by_default: 36\n  phase_gate: {verdict: approved}\n'
   done
 }
@@ -1197,8 +1197,8 @@ t "BUG-159: a dimension missing from one phase is not reported as passing every 
   bh_render_fixture > "$f"
   run_cmd bash "$QE" --render "$f"
   expect_exit 0
-  expect_no_out "agents/e2e-walker-agent.md — 0 vs 0: pass, every phase"
-  expect_out '  - `accessibility` (enforce) — agents/e2e-walker-agent.md — phase 1: 0 vs 0: pass; phase 2: 0 vs 0: pass'
+  expect_no_out "agents/e2e-runner-agent.md — 0 vs 0: pass, every phase"
+  expect_out '  - `accessibility` (enforce) — agents/e2e-runner-agent.md — phase 1: 0 vs 0: pass; phase 2: 0 vs 0: pass'
   expect_out '- `accessibility` — no evidence line in phase 3.'
 
 t "BUG-159 control: a dimension in every phase is still grouped as every phase"

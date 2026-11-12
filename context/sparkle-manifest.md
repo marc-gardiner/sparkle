@@ -10,7 +10,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 
 | File | Purpose | Required |
 |---|---|---|
-| `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys, E2E defaults (written by `/sparkle:verify`'s first browser walk), the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
+| `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys, E2E defaults (written by `/sparkle:verify`'s first browser run), the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
 | `profile.md` | **The project profile**: one section per question a reader asks (purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures) and a `## Sources` table saying where each answer came from. A section exists only when it holds an answer. From `templates/profile-template.md`; checked by `scripts/profile-check.sh` (`/sparkle:doctor` C12) | yes |
 | `quality.md` | **The quality topology**: per quality dimension the project has a view on, its mode (`enforce`, `advise`, `off`, `n/a — <reason>`), standard and any threshold or cadence override, in a `dimensions:` YAML block, plus free-text notes. From `templates/quality-template.md`; checked by `scripts/quality-topology-check.sh` (`/sparkle:doctor` C17). Absent = the registry's defaults | optional (written by `/sparkle:ignite` when the human accepts its proposal) |
 | `e2e-config.md` | `/sparkle:verify` configuration | optional (E2E projects) |

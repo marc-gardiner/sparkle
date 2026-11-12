@@ -70,7 +70,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Latency | ● | off | Script. An API's check runs a command the project declares in `profile.md`, and `latency-apdex.sh` scores the response times by [Apdex 1.1](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf) (target 0.85 at T=300ms). Both halves run at `/sparkle:verify`, against the running app (cadence `verify`; build writes the line `pending` and the verify capture fills it): an API by `latency-apdex.sh --verify`; a UI from the browser walk's Core Web Vitals (LCP, INP, CLS) at the 75th percentile, against [web.dev's "good" thresholds](https://web.dev/articles/vitals). No command, or no walk, reads `not covered` | no gap |
+| Latency | ● | off | Script. An API's check runs a command the project declares in `profile.md`, and `latency-apdex.sh` scores the response times by [Apdex 1.1](https://www.apdex.org/wp-content/uploads/2020/09/ApdexTechnicalSpecificationV11_000.pdf) (target 0.85 at T=300ms). Both halves run at `/sparkle:verify`, against the running app (cadence `verify`; build writes the line `pending` and the verify capture fills it): an API by `latency-apdex.sh --verify`; a UI from the browser run's Core Web Vitals (LCP, INP, CLS) at the 75th percentile, against [web.dev's "good" thresholds](https://web.dev/articles/vitals). No command, or no walk, reads `not covered` | no gap |
 | Resource use (CPU, memory, size, energy) | ◐ | enforce | Lens. Looks for obvious performance faults by reading the change. Nothing measures memory, size or CPU | No roadmap home |
 | Capacity and scalability | ○ | off | The options stage scores scalability when `/sparkle:spec`'s options stage runs. Nothing measures it | No roadmap home |
 | Cost efficiency of the built product | ✕ | off | Sparkle tracks its own token cost, not the project's running cost | No roadmap home |
@@ -108,11 +108,11 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Accessibility | ◐ | off | `/sparkle:verify`'s browser walk runs [axe-core](https://github.com/dequelabs/axe-core), and `wcag-criteria.md` names the [WCAG 2.2](https://www.w3.org/TR/WCAG22/) criterion behind each finding. It runs on demand and writes no evidence line, so enforcing it would read `not covered` | Phase 15 (a real UI walk); no home for recording a reading |
-| Usability and error prevention | ○ | off | Design agents ask it. The walk reports confusing messages as findings. The registry names no checker | No roadmap home |
-| UX consistency | ○ | off | The walk checks `ux-patterns.md` and reports `ux-consistency` findings on demand. The registry names no checker, and no evidence line is written | No roadmap home |
+| Accessibility | ◐ | off | `/sparkle:verify`'s browser run runs [axe-core](https://github.com/dequelabs/axe-core), and `wcag-criteria.md` names the [WCAG 2.2](https://www.w3.org/TR/WCAG22/) criterion behind each finding. It runs on demand and writes no evidence line, so enforcing it would read `not covered` | Phase 15 (a real UI run); no home for recording a reading |
+| Usability and error prevention | ○ | off | Design agents ask it. The run reports confusing messages as findings. The registry names no checker | No roadmap home |
+| UX consistency | ○ | off | The run checks `ux-patterns.md` and reports `ux-consistency` findings on demand. The registry names no checker, and no evidence line is written | No roadmap home |
 | Internationalization | ✕ | off | Nothing | No roadmap home |
-| Responsive and device fit | ○ | off | The walk reports `responsive` findings on demand. The registry names no checker, and no evidence line is written | No roadmap home |
+| Responsive and device fit | ○ | off | The run reports `responsive` findings on demand. The registry names no checker, and no evidence line is written | No roadmap home |
 | User satisfaction and outcomes | ✕ | off | Nothing | Parked: attestation record |
 
 ### 6. Fits its surroundings
@@ -123,7 +123,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 |---|---|---|---|---|
 | Interoperability and contracts | ● | off | Script. `api-spec-lint.sh` counts the errors [Spectral](https://github.com/stoplightio/spectral) finds in the project's OpenAPI documents, against the project's own `.spectral.yaml`. No document, no ruleset or no `spectral` reads `not covered` | Phase 91 (spec versus code, for code-first projects) |
 | API compatibility over time | ● | off | Script. `api-breaking.sh` counts the breaking changes [oasdiff](https://github.com/oasdiff/oasdiff) finds between HEAD's OpenAPI documents and the phase's. A project with no OpenAPI document reads `not covered` | Phase 91 (spec versus code, for code-first projects) |
-| Browser and platform support | ○ | off | A "Browser/device support" line in `product-template.md`. The E2E walker only drives Chrome | No roadmap home |
+| Browser and platform support | ○ | off | A "Browser/device support" line in `product-template.md`. The E2E runner only drives Chrome | No roadmap home |
 | Portability and installability | ✕ | off | Nothing | No roadmap home |
 
 ### 7. Easy to change
@@ -169,7 +169,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 ## What is left
 
-1. **Run it on a real project.** Phase 15 is the first. Several exit checks wait on it: an ASVS item cited in a real review, an API phase, a WCAG finding from a real UI walk, and fault injection replayed against a real bug. Its run is on Story Complete, which makes no model calls, so it cannot test the AI-specific family.
+1. **Run it on a real project.** Phase 15 is the first. Several exit checks wait on it: an ASVS item cited in a real review, an API phase, a WCAG finding from a real UI run, and fault injection replayed against a real bug. Its run is on Story Complete, which makes no model calls, so it cannot test the AI-specific family.
 2. **The person-judged dimensions (10).** They have no checker and default to `off`. A dimension with no checker cannot be set to `enforce`. The attestation record is parked until one can be enforced.
 3. **Dimensions with no checker and no plan (12).** Data integrity, migration safety, capacity, privacy, usability, UX consistency, internationalization, responsive fit, platform support, portability, testability and delivery health. Some may stay empty on purpose: Sparkle is unused, and the standing preference is less surface, not more.
 4. **Partial ratings with a known next step.** Documentation accuracy (line-citation check and spec against code), technique breadth (Phase 60), and accessibility (a reading per pull request, which nothing records yet).

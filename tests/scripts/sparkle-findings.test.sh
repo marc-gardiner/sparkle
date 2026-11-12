@@ -202,9 +202,9 @@ t "re-dispatch control: the spec writer dispatched once is not"
   expect_no_out "| re-dispatch |"
 
 t "re-dispatch control: a fan-out agent is not judged"
-  meta_repo '[]'; task_file 1; workers; dispatch e2e-walker-agent 5
+  meta_repo '[]'; task_file 1; workers; dispatch e2e-runner-agent 5
   run_f t1 "$TASK"
-  expect_no_out "e2e-walker-agent"
+  expect_no_out "e2e-runner-agent"
 
 t "re-dispatch: no dispatch log is listed as not checked"
   meta_repo '[]'; task_file 1

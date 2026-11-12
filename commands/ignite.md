@@ -12,7 +12,7 @@ Sets up Sparkle for the project. This command creates the knowledge base that po
 **This command does NOT:**
 - Create tasks (use `/sparkle:spec "<your idea>"`, or `/sparkle:build "<request>"` for a quick fix — Scout splits either into tasks)
 - Split work into tasks (Scout runs in `/sparkle:build`, `/sparkle:spec` and `/sparkle:roadmap`)
-- Set up browser E2E (`/sparkle:verify` asks its own setup questions on its first browser walk)
+- Set up browser E2E (`/sparkle:verify` asks its own setup questions on its first browser run)
 - Route to next workflow (user chooses next command)
 
 ---

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Tests for /sparkle:verify setting itself up on a project's first browser walk
+# Tests for /sparkle:verify setting itself up on a project's first browser run
 # (ROADMAP.md Phase 108). Nothing is set up beforehand and there is no setup command:
 #
 #   - no .sparkle/e2e-config.md: the phase gate runs the interview in context/verify/e2e-init.md
 #     itself; when nobody can be asked it writes nothing, names the answers that are missing, and
 #     stops
-#   - no .sparkle/ux-patterns.md: the walk skips its UX-conformance pass and says so, and after the
-#     walk e2e-walker-agent, in draft mode, drafts the file
+#   - no .sparkle/ux-patterns.md: the run skips its UX-conformance pass and says so, and after the
+#     run e2e-runner-agent, in draft mode, drafts the file
 #   - the setup files go on the rolling chore/sparkle-admin PR, not on the task's branch
 #   - /sparkle:ignite no longer has an `e2e` or `ux` word anywhere in the plugin
 #
@@ -18,7 +18,7 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 GATE="$REPO_ROOT/context/phase-gates/e2e-gate.md"
-WALK="$REPO_ROOT/context/verify/e2e.md"
+RUN="$REPO_ROOT/context/verify/e2e.md"
 INIT="$REPO_ROOT/context/verify/e2e-init.md"
 UX="$REPO_ROOT/context/verify/ux-ingest.md"
 VERIFY="$REPO_ROOT/commands/verify.md"
@@ -45,7 +45,7 @@ t "the setup interview and the ux draft flow live under context/verify/"
   else _no "e2e-init.md and ux-ingest.md must be in context/verify/ and gone from context/ignite/"; fi
 
 # ---------------------------------------------------------------------------
-# No e2e-config.md: the walk asks
+# No e2e-config.md: the run asks
 # ---------------------------------------------------------------------------
 
 t "the gate's e2e-config check runs the interview from context/verify/e2e-init.md"
@@ -87,9 +87,9 @@ t "the headless block names the dev URL and the persona accounts as the missing 
     *) _no "the SETUP NEEDED block does not name Q1 and Q6" "$OUTPUT" ;;
   esac
 
-t "the headless block stops the walk"
+t "the headless block stops the run"
   OUTPUT=$(section "$INIT" '^### When nobody can be asked' '^## Sparkle Integration')
-  expect_out 'and **STOP** (the walk does not run)'
+  expect_out 'and **STOP** (the run does not run)'
 
 t "the headless test is the one ignite's spec-gate offer uses"
   OUTPUT=$(section "$INIT" '^## Who Can Be Asked' '^### When nobody')
@@ -115,8 +115,8 @@ t "the ux-patterns draft is committed on the rolling chore/sparkle-admin PR"
   OUTPUT=$(section "$UX" '^### Commit the draft' '^### Show')
   expect_out 'on the rolling `chore/sparkle-admin` PR'
 
-t "branch-routing routes verify's first-walk setup to chore/sparkle-admin"
-  OUTPUT=$(tr -d '\r' < "$ROUTING" | grep 'first-walk setup')
+t "branch-routing routes verify's first-run setup to chore/sparkle-admin"
+  OUTPUT=$(tr -d '\r' < "$ROUTING" | grep 'first-run setup')
   expect_out '**`chore/sparkle-admin`**, never the task'
 
 t "the ux draft is written to the gitignored scratch folder, not into the task's tree"
@@ -129,7 +129,7 @@ t "the ux draft is written to the gitignored scratch folder, not into the task's
 
 t "a missing ux-patterns.md does not stop the gate"
   OUTPUT=$(section "$GATE" '^3[.] [*][*]' '^3[.]1[.]')
-  expect_out 'this is the first walk. Do not stop. Set `ux_first_walk`'
+  expect_out 'this is the first run. Do not stop. Set `ux_first_run`'
 
 t "the gate's ux check hands the draft to ux-ingest.md"
   OUTPUT=$(section "$GATE" '^3[.] [*][*]' '^3[.]1[.]')
@@ -139,21 +139,21 @@ t "the gate's ux check no longer has a stop block"
   OUTPUT=$(section "$GATE" '^3[.] [*][*]' '^3[.]1[.]')
   expect_no_out 'PHASE GATE FAILED'
 
-t "walkers are not given ux-patterns.md on the first walk"
-  OUTPUT=$(section "$WALK" '^### Step 3: Dispatch' '^### Step 3[.]5')
-  expect_out 'when neither `--skip-ux-check` nor `ux_first_walk` is set'
+t "runners are not given ux-patterns.md on the first run"
+  OUTPUT=$(section "$RUN" '^### Step 3: Dispatch' '^### Step 3[.]5')
+  expect_out 'when neither `--skip-ux-check` nor `ux_first_run` is set'
 
-t "the synthesizer skips its conformance pass on the first walk, and the report says so"
-  OUTPUT=$(section "$WALK" '^### Step 4: Spawn' '^### Step 4[.]5')
-  expect_out 'with `ux_first_walk` also tell it to write `Skipped: no ux-patterns.md yet.'
+t "the synthesizer skips its conformance pass on the first run, and the report says so"
+  OUTPUT=$(section "$RUN" '^### Step 4: Spawn' '^### Step 4[.]5')
+  expect_out 'with `ux_first_run` also tell it to write `Skipped: no ux-patterns.md yet.'
 
-t "the walk's Step 4.5 loads ux-ingest.md and sends the walker in draft mode"
-  OUTPUT=$(section "$WALK" '^### Step 4[.]5' '^### Step 5')
-  expect_out '`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `e2e-walker-agent` walks the app'
+t "the run's Step 4.5 loads ux-ingest.md and sends the runner in draft mode"
+  OUTPUT=$(section "$RUN" '^### Step 4[.]5' '^### Step 5')
+  expect_out '`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `e2e-runner-agent` runs the app'
 
-t "ux-ingest.md dispatches the e2e walker agent in draft mode"
+t "ux-ingest.md dispatches the e2e runner agent in draft mode"
   OUTPUT=$(tr -d '\r' < "$UX")
-  expect_out 'subagent_type: "sparkle:e2e-walker-agent"'
+  expect_out 'subagent_type: "sparkle:e2e-runner-agent"'
   expect_out 'The first line `MODE: draft-ux-patterns`'
 
 t "no draft when the user asked to skip the UX check"
@@ -164,8 +164,8 @@ t "no draft when the user asked to skip the UX check"
 # The ux map points at the project's own files (ROADMAP.md Phase 69)
 # ---------------------------------------------------------------------------
 
-t "the walker's draft-mode cross-file table points design tokens at the project's own token file"
-  OUTPUT=$(section "$REPO_ROOT/agents/e2e-walker-agent.md" '^[*][*]Cross-file rule' '^This file is the home' | flat)
+t "the runner's draft-mode cross-file table points design tokens at the project's own token file"
+  OUTPUT=$(section "$REPO_ROOT/agents/e2e-runner-agent.md" '^[*][*]Cross-file rule' '^This file is the home' | flat)
   expect_out 'the project'"'"'s own token file: `tailwind.config.*`, `tokens.json`'
   expect_no_out 'technology.md'
 
@@ -196,21 +196,21 @@ t "no file names /sparkle:ignite e2e or /sparkle:ignite ux"
   [ -z "$OUTPUT" ] && _ok || _no "the old subcommand names are still in the plugin" "$OUTPUT"
 
 # ---------------------------------------------------------------------------
-# The walker's screenshots are real files, and one walker drafts ux-patterns.md
+# The runner's screenshots are real files, and one runner drafts ux-patterns.md
 # ---------------------------------------------------------------------------
 
-WALKER="$REPO_ROOT/agents/e2e-walker-agent.md"
+RUNNER="$REPO_ROOT/agents/e2e-runner-agent.md"
 
-t "the walker's tool grant names no screenshot tool the Chrome extension does not have"
-  OUTPUT=$(tr -d '\r' < "$WALKER" | grep -n 'take_screenshot')
+t "the runner's tool grant names no screenshot tool the Chrome extension does not have"
+  OUTPUT=$(tr -d '\r' < "$RUNNER" | grep -n 'take_screenshot')
   [ -z "$OUTPUT" ] && _ok || _no "a take_screenshot tool is named again: $OUTPUT"
 
-t "the walker takes its screenshots with computer and keeps the path the tool returns"
-  OUTPUT=$(section "$WALKER" '^#### 4c[.]' '^#### 4d[.]' | flat)
+t "the runner takes its screenshots with computer and keeps the path the tool returns"
+  OUTPUT=$(section "$RUNNER" '^#### 4c[.]' '^#### 4d[.]' | flat)
   expect_out '`computer`, `action: "screenshot"`, `save_to_disk: true`'
   expect_out 'Copy the returned path exactly as given'
 
-t "the walker has a draft mode for ux-patterns.md, so no second walker agent exists"
-  OUTPUT=$(tr -d '\r' < "$WALKER" | flat)
+t "the runner has a draft mode for ux-patterns.md, so no second runner agent exists"
+  OUTPUT=$(tr -d '\r' < "$RUNNER" | flat)
   expect_out '## Draft mode (`MODE: draft-ux-patterns`)'
   [ ! -e "$REPO_ROOT/agents/ux-walker-agent.md" ] && _ok || _no "agents/ux-walker-agent.md is back"

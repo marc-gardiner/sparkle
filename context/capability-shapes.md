@@ -87,7 +87,7 @@ research-synthesis-agent          aggregate
 scout-agent                       extract
 spec-writer-agent                 author
 e2e-synthesizer-agent             aggregate
-e2e-walker-agent                  walk
+e2e-runner-agent                  walk
 ```
 
 ---

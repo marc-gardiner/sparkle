@@ -29,6 +29,6 @@ Source for this component is available at the upstream repository above.
 MPL-2.0 is a file-level copyleft license. It applies to vendor/axe.min.js only
 and does not extend to any other file in this distribution.
 
-Used by agents/e2e-walker-agent.md, which injects the library into a browser
+Used by agents/e2e-runner-agent.md, which injects the library into a browser
 session during accessibility testing. Refresh procedure and version-pinning
 notes are in vendor/README.md.

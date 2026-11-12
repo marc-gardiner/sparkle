@@ -25,7 +25,7 @@
 # read by scripts/testability-scan.sh) name a
 # checker, the rest have none yet.
 # latency, one of Phase 64's five, names two (scripts/latency-apdex.sh, an API's Apdex; and
-# scripts/web-vitals.sh, a UI's Core Web Vitals from /sparkle:verify's walk, § 69) and stays `off`.
+# scripts/web-vitals.sh, a UI's Core Web Vitals from /sparkle:verify's run, § 69) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
 # path still belongs to one dimension only: the validator fails a path two entries both list.
@@ -160,7 +160,7 @@ dimensions:
   # The default threshold is the Apdex one.
   # Both halves are read at /sparkle:verify, on the running app: Apdex for an API, from a command
   # the project declares (T is read from the standard, `T=<n>ms`, docs/quality-programme-design.md
-  # § 35), and Core Web Vitals for a UI, from the browser walk. Build leaves the line `pending`;
+  # § 35), and Core Web Vitals for a UI, from the browser run. Build leaves the line `pending`;
   # verify's capture fills it. The reading lives in the task file, like a per-phase one.
   - id: latency
     family: performs-and-scales
@@ -401,14 +401,14 @@ dimensions:
 
   # --- 5. usable-by-people ----------------------------------------------------------------
 
-  # The walker runs axe-core during /sparkle:verify, once per task, so the cadence is per-pr.
+  # The runner runs axe-core during /sparkle:verify, once per task, so the cadence is per-pr.
   # context/wcag-criteria.md is the lens that names the WCAG criterion on each finding.
   - id: accessibility
     family: usable-by-people
     asks: "Can people using assistive technology complete the journey?"
     applies_when: [ui]
     evidence: agent-lens
-    checker: [agents/e2e-walker-agent.md, context/wcag-criteria.md]
+    checker: [agents/e2e-runner-agent.md, context/wcag-criteria.md]
     default_standard: "WCAG 2.2 AA (W3C Recommendation, 12 December 2024)"
     default_mode: off
     cadence: per-pr

@@ -140,7 +140,7 @@ ELSE (the task file names no journey document):
 
 **A quality dimension's criterion** carries `**Dimension**: <id>` and `**Verified by**:`. Test
 it only when `Verified by` names you or a test you write. When it names another checker (the
-E2E walker's axe pass, the standards agent, a project command) or says `n/a — <reason>`, write
+E2E runner's axe pass, the standards agent, a project command) or says `n/a — <reason>`, write
 no test for it: that checker runs it where named. Never hard-code its threshold in a test;
 read it from the quality topology, where the criterion says it lives. In your return, list it
 under Acceptance Criteria Covered as `AC-id → <its Verified by>`.

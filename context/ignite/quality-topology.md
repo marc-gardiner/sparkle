@@ -85,7 +85,7 @@ the file as a hint beside the dimension, and § 5 shows it beside the profile.
    - **Needs setup**: it has a checker and a target, but its reading needs something first. It is
      printed as a comment line, `<id> — needs <X> first — would catch: <what the dimension asks>`,
      and is not an entry. `<X>` is an allow-list, a coverage, eval or latency command, a Spectral
-     ruleset, a `/sparkle:verify` browser walk, or, for a nightly or weekly dimension
+     ruleset, a `/sparkle:verify` browser run, or, for a nightly or weekly dimension
      (`supply-chain`, `tech-debt-freshness`, `flake-detection`), the scheduled CI workflow that
      runs it and records its reading, which § 4 writes. When the human supplies the thing (step 2),
      run the command again with `--have <id>` (and `--allow-list` for licence-compliance) and it
@@ -115,9 +115,9 @@ the file as a hint beside the dimension, and § 5 shows it beside the profile.
    one response time in ms per line. When an `api` surface was detected, ask the human for that
    command (when the profile has none) and write it there with the rest of the yes, then pass `--have latency`. No command: leave
    latency out of `quality.md`, because without one every API phase reads `not covered`. A UI's reading is its Core Web Vitals, measured by `/sparkle:verify`'s
-   browser walk (`docs/quality-programme-design.md` § 69), and needs no command: for a `ui`
-   surface alone, keep latency when the project has a browser walk (`/sparkle:verify` sets it up on its first one), or
-   the human says it will (then pass `--have latency`). A task verified without a walk reads `skipped`, never a pass.
+   browser run (`docs/quality-programme-design.md` § 69), and needs no command: for a `ui`
+   surface alone, keep latency when the project has a browser run (`/sparkle:verify` sets it up on its first one), or
+   the human says it will (then pass `--have latency`). A task verified without a run reads `skipped`, never a pass.
 
    **output-accuracy-evals and grounding need the eval command**, and are listed for an `llm`
    surface only, each as needing it (`docs/quality-programme-design.md` § 64). Their
@@ -142,7 +142,7 @@ the file as a hint beside the dimension, and § 5 shows it beside the profile.
 2. **Ask about what needs setup, then enter the stated targets** (§ 1 b).
    **First, ask for what each one needs.** A dimension is read only once it has what its reading
    runs on, and step 1's output already says which lack it: its `<id> — needs <X> first` lines (the latency command, a coverage
-   command and its `Report:` path, an allow-list, a ruleset, a browser walk, a scheduled workflow).
+   command and its `Report:` path, an allow-list, a ruleset, a browser run, a scheduled workflow).
    Ask about every one of those lines, not only the ones a stated target names, at most four to an
    `AskUserQuestion`. Skip a line whose bullet in `.sparkle/roadmap/quality-gaps.md` carries a
    `dismissed:` line: the human already said no. Each question names the dimension, what it would
@@ -153,7 +153,7 @@ the file as a hint beside the dimension, and § 5 shows it beside the profile.
      `--have <id>`; the dimension is now proposed, so the entry below takes the mode of § 3.
    - `Point me at it`: a path in the repository that holds it (a script, a Makefile target, a report
      path). Read it, write the command or path it names the same way, and run step 1 again.
-   - `Add it`: only for a need that is not typed, a browser walk or a scheduled workflow. The
+   - `Add it`: only for a need that is not typed, a browser run or a scheduled workflow. The
      human says yes; run step 1 again with `--have <id>`. For a scheduled dimension § 4 then offers
      the workflow that reads it.
    - `Skip`: the dimension stays off, and step 4 tracks it. A stated target's entry stays `off`

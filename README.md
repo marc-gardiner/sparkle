@@ -95,8 +95,8 @@ Read this table as **what goes in → what comes back**. That is the contract; t
 | Verifier | A finished phase | Test, build and lint results as one verdict | Haiku, medium |
 | Standards Agent | A phase's diff + the lenses pasted into its prompt | One result per lens (security, architecture, error handling, …), Blockers first | Sonnet, low |
 | Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault (plus fault-injection, contract or characterization tests when the diff calls for them) | Opus, high |
-| E2E Walker | One journey section + a live app (or, on a first walk, the app at large) | What happened, with screenshots, console and axe-core findings (or a first draft of `ux-patterns.md` from what it saw) | Sonnet, high |
-| E2E Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet, high |
+| E2E Runner | One journey section + a live app (or, on a first run, the app at large) | What happened, with screenshots, console and axe-core findings (or a first draft of `ux-patterns.md` from what it saw) | Sonnet, high |
+| E2E Synthesizer | Every runner's raw findings | One deduped report, findings ranked by severity | Sonnet, high |
 | C4 Code | One source directory | Its functions and classes, with `file:line` references | Haiku, medium |
 | C4 Component | The code-level docs | Those files grouped into logical components | Sonnet, high |
 | C4 Container | The components + any IaC | What actually gets deployed, and its tech stack | Sonnet, high |
@@ -144,7 +144,7 @@ says which ones it holds itself to in `.sparkle/quality.md`: `enforce`, `advise`
 blocks), `off`, or `n/a` with a reason. `/sparkle:ignite` proposes the file from what the project is
 (a UI, an API, a model call, package dependencies), recommending every dimension it can check that
 fits and can be read now, as `advise` (or `enforce` if you choose), and listing the rest as "needs X first"
-(an allow-list, a coverage or eval command, a browser walk). It writes the file only if you say yes. With no file, you get the defaults:
+(an allow-list, a coverage or eval command, a browser run). It writes the file only if you say yes. With no file, you get the defaults:
 14 dimensions enforced and 3 advised, the checks the build has always run.
 
 ```
