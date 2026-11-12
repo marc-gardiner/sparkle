@@ -1,0 +1,10 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4 T2a: the research stage's roster (lane agent, challenge agent, synthesis, Explore for the codebase lane, framing in the session). Each break undoes one thing tests/context/research-stage.test.sh pins; the test must go red.
+deep-probe-effort-dropped	context/spec/research.md	   - effort: high	   - effort: medium	tests/context/research-stage
+explore-model-unpinned	context/spec/research.md	- model: "sonnet"	- model: "inherit"	tests/context/research-stage
+first-principles-pass-unnamed	context/spec/research.md	with `pass: first-principles` over the recommendation	over the recommendation	tests/context/research-stage
+framing-agent-back	context/spec/research.md	You frame the research yourself; no agent is dispatched.	Dispatch the framing agent.	tests/context/research-stage
+explore-card-not-written	context/spec/research.md	Write what Explore returns, unchanged, to `.sparkle/research/<work_slug>-codebase-card.md`	Explore writes the card to `.sparkle/research/<work_slug>-codebase-card.md`	tests/context/research-stage
+stale-agent-name	context/capability-shapes.md	beside `research-challenge-agent`	beside `research-adversarial-agent`	tests/context/research-stage
+lane-agent-gains-bash	agents/research-lane-agent.md	tools: Read, Write, Glob, WebSearch, WebFetch	tools: Read, Write, Glob, Bash, WebSearch, WebFetch	tests/context/research-stage
+lane-agent-deep-section-lost	agents/research-lane-agent.md	## Mode: deep-probe	## Mode: deep	tests/context/research-stage
+challenge-agent-effort-lowered	agents/research-challenge-agent.md	effort: high	effort: low	tests/context/research-stage
