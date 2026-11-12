@@ -139,8 +139,7 @@ End-User feature has an `Invocation Method`.
 quality dimension's criterion takes (accessibility on a user-facing page, say), and an
 End-User feature had no other legal one (`docs/quality-programme-design.md` § 15).
 
-That was prose annotation on each token until 2026-08-16, so nothing could read it and the
-rule enforcing it hardcoded its own copy of one pair. It is data now.
+It is data, not prose annotation on each token, so a rule can read it instead of hardcoding its own copy of one pair.
 
 A token absent from this list is legal in both Work Item Types.
 
@@ -322,9 +321,9 @@ ALLOWED VALUES (exact strings, case-sensitive):
 
 The one severity scale for every finding-emitting agent: the E2E agents (a finding in a
 `/sparkle:verify` report) and `build-standards-agent.md` Step 3 (a phase-review finding).
-Before 2026-09 these were two separate 3-tier vocabularies for the same concept —
+It replaces two separate 3-tier vocabularies for the same concept —
 `UAT_SEVERITY`'s Required/Recommended/Optional and the standards agent's own
-BLOCKING/RECOMMENDED/OPTIONAL — merged here.
+BLOCKING/RECOMMENDED/OPTIONAL.
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):

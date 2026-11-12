@@ -53,8 +53,8 @@ write to it and none dispatch), and neither of
 those is *authoring an artifact from evidence*; filing them under `author` would have hidden
 the one distinction with a security consequence, which is the shape that touches source code.
 
-`orchestrate` was dropped in v16.4.0, when its last member, `build-orchestrator-agent`, was
-folded into `/sparkle:build` (`CHANGELOG.md` 16.4.0). **With
+There is no `orchestrate` shape: its last member, `build-orchestrator-agent`, was
+folded into `/sparkle:build`. **With
 it gone, no Sparkle agent holds `Task` (or `Agent`), so no agent can dispatch another: only a
 command's session dispatches** — for the research agents, `/sparkle:spec`'s research stage
 (`context/spec/research.md`). `tests/scripts/agent-registry-guard.test.sh` pins both halves:

@@ -76,10 +76,10 @@ feature. Scout re-splits it afterwards, and tasks already done stay as they are 
 6. **The whole spec, once more.** Purpose, the numbered success criteria and the design together,
    for one approval.
 
-## HARD GATE
+## Approval gate
 
 Create no branch, write no Sparkle file and commit nothing until the user has explicitly approved
-the whole feature spec — purpose, success criteria and design. This holds for every idea, however
+the whole feature spec — purpose, success criteria and design — so a rejected idea leaves nothing to clean up. This holds for every idea, however
 small: the spec may be short, but it is presented and approved first. There is no visual companion;
 this is text only.
 

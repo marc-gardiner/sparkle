@@ -268,7 +268,7 @@ accepts all five levels and defaults to `medium`
 ([Effort](https://platform.claude.com/docs/en/build-with-claude/effort), section
 "Recommended effort levels for Claude Haiku 5.5").
 
-**Every agent states its `effort` (21.0.0).** The nine Haiku agents and the six Sonnet agents
+**Every agent states its `effort`.** The nine Haiku agents and the six Sonnet agents
 (the C4 component, container and context agents, the E2E synthesizer and runner) had
 none, so they ran at the model's default. Each now carries that default as an explicit value:
 `medium` for Haiku, `high` for Sonnet, so nothing runs differently. Lowering any of them (`low` for

@@ -10,7 +10,7 @@ Three commands run this step, and only these three:
 
 | Command | When | What it hands Scout |
 |---|---|---|
-| `/sparkle:spec` | after the feature spec is approved (HARD GATE) | the approved feature spec, with its `success_criteria:` list |
+| `/sparkle:spec` | after the feature spec is approved | the approved feature spec, with its `success_criteria:` list |
 | `/sparkle:build "<request>"` | a new request | the request text |
 | `/sparkle:roadmap feature create` | a feature added to the roadmap | the feature description (no success criteria) |
 

@@ -142,8 +142,8 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --
 
 Never hand-write the table, and never drop the subsection.
 
-**The known-gaps line is maintained here, by hand.** It names Story Complete bugs that were
-open when the spec gate shipped (2026-09-27, that repo's `docs/ROADMAP.md` Priority 6). Drop a
+**The known-gaps line is maintained here, by hand.** It names Story Complete bugs that are
+still open in Story Complete itself. Drop a
 bug from it in the Sparkle PR that raises the minimum Story Complete version past its fix —
 not before, because a project may still run an older `nsm-validate`.
 

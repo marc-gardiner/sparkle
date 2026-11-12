@@ -40,7 +40,7 @@ holds no second copy of them.
 | **T-002** | `Work Item Type` is exactly one of `taxonomy://WORK_ITEM_TYPE` — no trailing parentheticals | ERROR |
 | **T-003** | Every `#### AC-*` block has a `**Priority**` from `taxonomy://AC_PRIORITY` | ERROR |
 | **T-004** | Every `#### AC-*` block has all of Given / When / Then | WARNING |
-| **T-005** | An NFR task has `### Verification Method` with all of `taxonomy://VERIFICATION_METHOD_FIELDS`. Generalized (18.12.0): a spec has an AC block with `**Dimension**: <id>` and `**Verified by**:` for every dimension `quality.md` raises to `enforce` above its registry default; a criterion's dimension is a known id the topology sets to `enforce` or `advise`; its `Verified by` is not empty, not a bare `n/a` in any case, and not a placeholder (`TBD`, `TODO`, `TBA`, `unknown`, `none`, `-`, `?`). A `quality.md` that fails its own check fails this too | ERROR |
+| **T-005** | An NFR task has `### Verification Method` with all of `taxonomy://VERIFICATION_METHOD_FIELDS`. A spec also has an AC block with `**Dimension**: <id>` and `**Verified by**:` for every dimension `quality.md` raises to `enforce` above its registry default; a criterion's dimension is a known id the topology sets to `enforce` or `advise`; its `Verified by` is not empty, not a bare `n/a` in any case, and not a placeholder (`TBD`, `TODO`, `TBA`, `unknown`, `none`, `-`, `?`). A `quality.md` that fails its own check fails this too | ERROR |
 | **T-006** | `###` sub-headers under `## Specification` are in `taxonomy://SPEC_SECTION_HEADERS` | WARNING |
 | **T-007** | `###` sub-headers under `## Test Strategy` are in `taxonomy://TEST_STRATEGY_HEADERS` | WARNING |
 | **T-008** | Every AC prefix is legal in this file's `Work Item Type`, per `taxonomy://APPLICABILITY` | ERROR |
@@ -59,8 +59,8 @@ and does not block** — that split is the shipped behaviour and the script pres
 2. **T-003 and T-004 apply to the `####` block form only.** A one-line list item has no
    body, so there is nothing to check — and pretending otherwise would fire on every
    file that used the shorthand legitimately.
-3. **`##`-level headings are checked against `taxonomy://TASK_SECTIONS` (T-009), which did
-   not exist until 2026-08-16.** Before that there was no set to check them against: a task
+3. **`##`-level headings are checked against `taxonomy://TASK_SECTIONS` (T-009).** The set
+   exists because a task
    file legitimately carries `## Task Description`, `## Implementation Roadmap` and
    `## Trust Ledger`, so a rule without the set would have fired on every file ever
    written. Declaring the set is what made the rule possible. The old rule text — "every
