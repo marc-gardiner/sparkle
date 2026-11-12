@@ -183,7 +183,8 @@ tools: Read"
 t "A2: a dispatch naming a real agent passes"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
-  add_command "$tree" go '- `subagent_type: "sparkle:alpha-agent"`'
+  add_command "$tree" go '- `subagent_type: "sparkle:alpha-agent"`
+- `run_in_background: false`'
   run_registry "$tree"
   expect_exit 0
 
@@ -670,7 +671,8 @@ t "BUG-37 control: the identical LF-terminated file passes A1"
 # A4 — a dispatch's description starts with what it runs at (model letter, effort letter, " · ")
 # ---------------------------------------------------------------------------
 
-# a4_tree <dispatch lines> -- a fixture with alpha-agent (sonnet, medium) and one command holding them.
+# a4_tree <dispatch lines> -- a fixture with alpha-agent (sonnet, medium) and one command holding them,
+# then a `run_in_background: false` line so A5 has nothing to say about these cases.
 a4_tree() {
   local tree
   tree=$(mk_tree)
@@ -679,7 +681,8 @@ description: A fixture agent.
 model: sonnet
 effort: medium
 tools: Read"
-  add_command "$tree" go "$1"
+  add_command "$tree" go "$1
+- run_in_background: false"
   printf '%s' "$tree"
 }
 
@@ -810,6 +813,99 @@ t "A4: an agent with no effort in its frontmatter is left to model-tier-lint L4"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_command "$tree" go '- subagent_type: "sparkle:alpha-agent"
+- run_in_background: false
 - description: "Do the thing"'
   run_registry "$tree"
   expect_exit 0
+
+# ---------------------------------------------------------------------------
+# A5 — every dispatch pins run_in_background: false (context/subagent-dispatch.md rule 1)
+# ---------------------------------------------------------------------------
+
+# a5_tree <command text> -- alpha-agent (sonnet, medium) and one command, with nothing appended.
+a5_tree() {
+  local tree
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: alpha-agent
+description: A fixture agent.
+model: sonnet
+effort: medium
+tools: Read"
+  add_command "$tree" go "$1"
+  printf '%s' "$tree"
+}
+
+t "A5: a dispatch block with the pin passes"
+  tree=$(a5_tree '- subagent_type: "sparkle:alpha-agent"
+- description: "SM · Do the thing"
+- run_in_background: false')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A5: a dispatch block without the pin fails and names the file and line"
+  tree=$(a5_tree '- subagent_type: "sparkle:alpha-agent"
+- description: "SM · Do the thing"')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A5 go.md:1: dispatch of alpha-agent does not pin run_in_background: false"
+
+t "A5: a pin set to true is not a pin"
+  tree=$(a5_tree '- subagent_type: "sparkle:alpha-agent"
+- description: "SM · Do the thing"
+- run_in_background: true')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A5 go.md:1"
+
+t "A5: a one-line dispatch with the pin passes, without it fails"
+  tree=$(a5_tree 'Dispatch: `subagent_type: "sparkle:alpha-agent"`, `run_in_background: false`, `description: "SM · Do the thing"`')
+  run_registry "$tree"
+  expect_exit 0
+  tree=$(a5_tree 'Dispatch: `subagent_type: "sparkle:alpha-agent"`, `description: "SM · Do the thing"`')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A5 go.md:1"
+
+t "A5: a table row carries its own pin; the next row's pin is not borrowed"
+  tree=$(a5_tree '| A | `subagent_type: "sparkle:alpha-agent"`, `description: "SM · One"` |
+| B | `subagent_type: "sparkle:alpha-agent"`, `run_in_background: false`, `description: "SM · Two"` |')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A5 go.md:1"
+  expect_no_out "A5 go.md:2"
+
+t "A5: a built-in type is a dispatch too"
+  tree=$(a5_tree '- subagent_type: "Explore"
+- model: "sonnet"
+- effort: "medium"
+- description: "SM · Explore the repo"')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A5 go.md:1: dispatch of Explore"
+
+t "A5: a pin after a blank line belongs to no dispatch"
+  tree=$(a5_tree '- subagent_type: "sparkle:alpha-agent"
+- description: "SM · Do the thing"
+
+- run_in_background: false')
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A5 go.md:1"
+
+t "A5: a placeholder type and prose that only names the word are not sites"
+  tree=$(a5_tree '- subagent_type: "sparkle:design-<phase>-agent"
+- subagent_type: "sparkle:<agent-name>"
+
+Every dispatch sets its subagent_type, and the type decides the model.')
+  run_registry "$tree"
+  expect_exit 0
+
+t "A5: a site in a context/ file is checked too"
+  tree=$(a5_tree 'nothing here')
+  mkdir -p "$tree/context/sub"
+  printf -- '- subagent_type: "sparkle:alpha-agent"
+- description: "SM · Do the thing"
+' > "$tree/context/sub/x.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A5 x.md:1"
