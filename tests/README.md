@@ -3,6 +3,7 @@
 ```bash
 bash tests/run.sh              # everything
 bash tests/run.sh commit-guard # only files whose path matches the filter
+bash tests/pr-checks.sh --filter commit-guard  # the same, in the Linux container (§ Platforms)
 ```
 
 Exits non-zero if any case fails. `bash tests/pr-checks.sh` runs the same command before
@@ -50,6 +51,10 @@ machine (since 2026-11-10, when the free plan's GitHub Actions minutes ran short
   as a non-root user like `ubuntu-latest` (some tests check that an unreadable file is
   reported, and root can read anything). It runs on a clone of HEAD, so commit first.
   Docker Desktop must be running.
+- **A few files, while working**: `--filter <pattern>` runs only `tests/run.sh <pattern>` in
+  that container, on a clone of HEAD: no shellcheck, no Windows half. On a failure it prints the
+  failing cases. Use it instead of a filtered run under Git Bash, where one slow file
+  (`agent-registry-guard`) took 40 minutes; the container runs it in a fraction of that.
 - **Windows: a subset**, under Git Bash: the harness itself (`tests/lib/`), all six hook test
   files (a hook runs inside every session, so a Windows break there breaks every session), the
   three files whose shipped code broke on Windows before (the session-end hook, status-helper,

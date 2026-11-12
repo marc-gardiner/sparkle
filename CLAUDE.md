@@ -568,6 +568,11 @@ bash tests/pr-checks.sh --body <the PR body file>   # Linux suite + shellcheck i
 
 Its flags: `--linux-only` or `--windows-only` runs one half; `--base <ref>` sets what the body is diffed against (default: origin/HEAD, then main). It exits 0 when every check passed, 1 when one failed, 2 on a usage or setup error.
 
+**While working, run a few test files in the container too:** `bash tests/pr-checks.sh --filter <pattern>`
+runs `tests/run.sh <pattern>` there, on a clone of HEAD (commit first), with no shellcheck and no
+Windows half. Use it instead of `bash tests/run.sh <pattern>` under Git Bash, where one slow file
+(`agent-registry-guard`) took 40 minutes; the container runs it in a fraction of that.
+
 It needs Docker Desktop running. The Linux half runs the whole suite and `shellcheck -S warning`
 in a container built from `tests/ci/Dockerfile` (Ubuntu 24.04, a non-root user, like
 `ubuntu-latest`), on a clone of HEAD, so uncommitted changes are not tested. The Windows half
@@ -578,7 +583,7 @@ Verification. The GitHub workflows still exist but run only when started by hand
 Windows suite), `gh workflow run pr-body.yml -f pr=<n>`. `release-tag.yml` still runs on every
 merge to main, since it tags the release. A Windows-only break outside the subset stays invisible
 until a full Windows run — that is how 25 failures once accumulated unnoticed (`ROADMAP.md`
-Phase 54). The whole suite under Git Bash takes hours; use the filter argument while iterating.
+Phase 54). The whole suite under Git Bash takes hours; while iterating, use `--filter` in the container.
 Conventions, helpers, and the portability rules that came out of Phase 54 are in
 [`tests/README.md`](tests/README.md); how to fix or mark a shellcheck finding is in its § shellcheck.
 

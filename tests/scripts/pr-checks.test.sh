@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Tests for tests/pr-checks.sh's --filter flag: run a few test files in the Linux container while
+# working, instead of under Git Bash.
+#
+# Nothing here starts Docker. `docker` is a stub first on PATH: `info` and `build` succeed, and
+# `run` logs its arguments to DOCKER_LOG, then runs the container's own script (the argument after
+# `-c`, with the arguments after it) for real, in a scratch folder whose PATH puts stub `git` and
+# `shellcheck` first. Stub git's `clone` makes work/tests/run.sh, which prints the filter it was
+# given and the result line RUN_OUT (default a pass), exiting RUN_RC. Stub shellcheck says it ran.
+# So each case checks what the container would do, not just how the flags parse.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+PRC="$REPO_ROOT/tests/pr-checks.sh"
+
+STUB=$(mktemp -d "$TEST_TMP/dockerstub.XXXXXX")
+INNER=$(mktemp -d "$TEST_TMP/innerstub.XXXXXX")
+export DOCKER_LOG="$TEST_TMP/docker.log" INNER
+cat > "$STUB/docker" <<'STUBEOF'
+#!/usr/bin/env bash
+case "$1" in
+  info|build) exit 0 ;;
+  run)
+    printf '%s\n' "$*" >> "$DOCKER_LOG"
+    while [ $# -gt 0 ] && [ "$1" != "-c" ]; do shift; done
+    shift; script="$1"; shift
+    box=$(mktemp -d "$INNER/box.XXXXXX")
+    cd "$box" && PATH="$INNER:$PATH" bash -c "$script" "$@" ;;
+  *) exit 3 ;;
+esac
+STUBEOF
+cat > "$INNER/git" <<'STUBEOF'
+#!/usr/bin/env bash
+case "$1" in
+  clone)
+    mkdir -p work/tests
+    cat > work/tests/run.sh <<'RUN'
+echo "run.sh filter=[${1:-}]"
+echo "${RUN_OUT:-all 4 passed (1 files)}"
+exit "${RUN_RC:-0}"
+RUN
+    ;;
+  rev-parse) echo abc1234 ;;
+  ls-files) printf 'a.sh\0' ;;
+esac
+STUBEOF
+printf '#!/usr/bin/env bash\necho "shellcheck ran"\n' > "$INNER/shellcheck"
+chmod +x "$STUB/docker" "$INNER/git" "$INNER/shellcheck"
+
+# The stub, not a real Docker, must be what runs: prove it before any case.
+export PATH="$STUB:$PATH" TMPDIR="$TEST_TMP"
+if [ "$(command -v docker)" != "$STUB/docker" ]; then
+  echo "pr-checks.test: docker is not the stub ($(command -v docker)); refusing to run" >&2
+  exit 1
+fi
+
+# run_prc <args>... -- runs pr-checks.sh; LOG is then the container's log of that run.
+run_prc() {
+  : > "$DOCKER_LOG"
+  run_cmd bash "$PRC" "$@"
+  LOG="$(printf '%s
+' "$OUTPUT" | sed -n 's/.*logs in //p')/linux.log"
+}
+# log_has <text> -- does this run's container log contain <text>?
+log_has() { grep -qF -- "$1" "$LOG" 2>/dev/null; }
+
+t "--filter runs only the matching test files in the container, and passes"
+  run_prc --filter commit-guard
+  expect_exit 0
+  if log_has "run.sh filter=[commit-guard]"; then _ok; else _no "run.sh was not given the filter" "$(cat "$LOG" 2>&1)"; fi
+  expect_out "ok    linux: tests matching 'commit-guard' (all 4 passed (1 files))"
+  expect_out "VERDICT: PASS"
+
+t "--filter skips shellcheck and the Windows half"
+  run_prc --filter commit-guard
+  expect_no_out "windows subset"
+  if log_has "shellcheck ran"; then _no "shellcheck ran in a filtered run"; else _ok; fi
+
+t "control: without --filter, the container runs the whole suite and then shellcheck"
+  run_prc --linux-only
+  expect_exit 0
+  expect_out "ok    linux: tests + shellcheck"
+  if log_has "run.sh filter=[]" && log_has "shellcheck ran"; then _ok
+  else _no "the full run did not run the whole suite and shellcheck" "$(cat "$LOG" 2>&1)"; fi
+
+t "a failing filtered run fails, and prints the failing cases"
+  RUN_OUT='  FAIL  C1: something broke
+1 failed, 3 passed (1 files)' RUN_RC=1 run_prc --filter commit-guard
+  expect_exit 1
+  expect_out "  FAIL  C1: something broke"
+  expect_out "FAIL  linux: tests matching 'commit-guard'"
+  expect_out "VERDICT: FAIL"
+
+t "a filter that matches no test file fails"
+  RUN_OUT="no test files matched filter 'nope'" RUN_RC=1 run_prc --filter nope
+  expect_exit 1
+  expect_out "no test files matched filter 'nope'"
+
+t "--filter with no pattern is a usage error, before Docker is touched"
+  run_prc --filter
+  expect_exit 2
+  expect_out "--filter needs a pattern"
+  [ -s "$DOCKER_LOG" ] && _no "docker ran" || _ok
+
+t "--filter '' is a usage error too"
+  run_prc --filter ""
+  expect_exit 2
+  expect_out "--filter needs a pattern"
+
+t "--filter with --windows-only is a usage error"
+  run_prc --windows-only --filter commit-guard
+  expect_exit 2
+  expect_out "cannot go with --windows-only"
+
+t "--help describes --filter"
+  run_prc --help
+  expect_exit 0
+  expect_out "--filter PATTERN runs only"
