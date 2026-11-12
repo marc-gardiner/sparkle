@@ -264,7 +264,7 @@ if [ "$PROPOSING" = 1 ]; then
       done
     fi
     [ -n "$fits" ] || continue
-    hint=""
+    hint="" cad="${REG_CAD[$id]}"
     [ -z "${COV_BY[$id]+x}" ] || hint=" (found outside Sparkle: ${COV_BY[$id]}; a config file is not a reading)"
     # Checkable means a checker and a target to meet (a unit). technique-breadth has a checker but
     # no unit, so nothing can say it is met.
@@ -288,9 +288,9 @@ if [ "$PROPOSING" = 1 ]; then
       # A scheduled dimension is read by the generated CI workflow that runs its checker on a
       # schedule and records the reading, which ignite offers at its CI step.
       if [ -z "$need" ]; then
-        case "${REG_CAD[$id]}" in
+        case "$cad" in
           per-phase|verify) ;;
-          nightly|weekly) need="the ${REG_CAD[$id]} CI workflow that runs it and records its reading (generated at ignite's CI step)" ;;
+          nightly|weekly) need="the $cad CI workflow that runs it and records its reading (generated at ignite's CI step)" ;;
           *) CANNOT=$((CANNOT + 1)); continue ;;   # a cadence nothing here records a reading for
         esac
       fi
@@ -300,7 +300,7 @@ if [ "$PROPOSING" = 1 ]; then
       # A scheduled dimension is advise whatever --mode says: QT11 refuses enforce for it until its
       # workflow exists and has recorded a reading, and the workflow is written after this proposal.
       emode="$PMODE"
-      case "${REG_CAD[$id]}" in nightly|weekly) emode=advise ;; esac
+      case "$cad" in nightly|weekly) emode=advise ;; esac
       printf '  # %s: recommended, because %s%s\n' "$id" "$fits" "$hint"
       printf '  - id: %s\n    mode: %s\n    standard: "%s"\n' "$id" "$emode" "$std"
     else

@@ -580,24 +580,24 @@ structure_reading() {
 # files that no test names. Leaves R empty, or sets R to `skipped — …` / `not covered — …`. Like
 # the structure reading, Scout dropping the standards step does not skip it: no model is read.
 testability_reading() {
-  local out src cnt nf last
+  local out rc untested measured last
   phase_kept
   if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
-  out=$(bash "$SCRIPT_DIR/testability-scan.sh" "$PHASE_ROOT" -- "${PHASE_KEPT[@]+"${PHASE_KEPT[@]}"}" 2>&1 < /dev/null); src=$?
+  out=$(bash "$SCRIPT_DIR/testability-scan.sh" "$PHASE_ROOT" -- "${PHASE_KEPT[@]+"${PHASE_KEPT[@]}"}" 2>&1 < /dev/null); rc=$?
   out=$(printf '%s\n' "$out" | tr -d '\r')
-  cnt=$(printf '%s\n' "$out" | sed -n 's/^UNTESTED_FILES=\([0-9][0-9]*\)$/\1/p' | head -n 1)
-  nf=$(printf '%s\n' "$out" | sed -n 's/^FILES_MEASURED=\([0-9][0-9]*\)$/\1/p' | head -n 1)
-  if [ "$src" -gt 1 ] || [ -z "$cnt" ] || [ -z "$nf" ]; then
+  untested=$(printf '%s\n' "$out" | sed -n 's/^UNTESTED_FILES=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  measured=$(printf '%s\n' "$out" | sed -n 's/^FILES_MEASURED=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  if [ "$rc" -gt 1 ] || [ -z "$untested" ] || [ -z "$measured" ]; then
     last=$(printf '%s\n' "$out" | grep . | tail -n 1)
-    R="not covered — scripts/testability-scan.sh could not run (exit $src): ${last:-no output}"; return 0
+    R="not covered — scripts/testability-scan.sh could not run (exit $rc): ${last:-no output}"; return 0
   fi
-  if { [ "$src" -eq 0 ] && [ "$cnt" -ne 0 ]; } || { [ "$src" -eq 1 ] && [ "$cnt" -eq 0 ]; }; then
-    R="not covered — scripts/testability-scan.sh exit $src disagrees with its count $cnt"; return 0
+  if { [ "$rc" -eq 0 ] && [ "$untested" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$untested" -eq 0 ]; }; then
+    R="not covered — scripts/testability-scan.sh exit $rc disagrees with its count $untested"; return 0
   fi
-  if [ "$nf" -eq 0 ]; then
+  if [ "$measured" -eq 0 ]; then
     R="skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)"; return 0
   fi
-  M="$cnt"
+  M="$untested"
 }
 
 # docs_reading -- documentation-accuracy's reading, from scripts/doc-accuracy.sh run here over the

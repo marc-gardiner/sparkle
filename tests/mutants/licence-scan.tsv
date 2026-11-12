@@ -44,7 +44,7 @@ standard-registry-only	scripts/quality-topology-check.sh	  printf '%s\n' "${STD_
 propose-default-on	scripts/quality-topology-check.sh	    [ "${REG_MODE[$id]}" = off ] || continue	    [ "${REG_MODE[$id]}" = enforce ] && continue	tests/scripts/licence-scan
 propose-no-always	scripts/quality-topology-check.sh	    if [ "$applies" = always ]; then fits="it applies to every project"	    if false; then fits="it applies to every project"	tests/scripts/licence-scan
 propose-no-surface	scripts/quality-topology-check.sh	        [[ ",$applies," == *",$s,"* ]] && { fits="the $s surface was detected"; break; }	<EMPTY>	tests/scripts/licence-scan
-not-checkable-unlisted	scripts/quality-topology-check.sh	      LATER+=("$id")	<EMPTY>	tests/scripts/licence-scan
+not-checkable-unlisted	scripts/quality-topology-check.sh	      CANNOT=$((CANNOT + 1))	<EMPTY>	tests/scripts/licence-scan
 propose-needs-a-surface	scripts/quality-topology-check.sh	      [ $# -ge 2 ] && [[ "$2" != -* ]] \	      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] \	tests/scripts/licence-scan
 covered-alone-proposes	scripts/quality-topology-check.sh	    [ "$PROPOSED" = 1 ] || break	<EMPTY>	tests/scripts/licence-scan
 no-fill-in-note	scripts/quality-topology-check.sh	licence-compliance) need="an allow-list of the licences the project accepts" ;;	licence-compliance) need="" ;;	tests/scripts/licence-scan
@@ -56,5 +56,5 @@ evidence-no-row	scripts/quality-evidence.sh	    licence-compliance) C=scripts/li
 evidence-skip-lost	scripts/quality-evidence.sh	    "0:licence: skipped — "?*) R="skipped — ${last#licence: skipped — }"; return 0 ;;	<EMPTY>	tests/scripts/licence-scan
 evidence-why-lost	scripts/quality-evidence.sh	    "2:licence: not covered — "?*) R="not covered — ${last#licence: not covered — }"; return 0 ;;	<EMPTY>	tests/scripts/licence-scan
 evidence-quality-dropped	scripts/quality-evidence.sh	out=$(bash "$SCRIPT_DIR/licence-scan.sh" ${QUALITY:+--quality "$QUALITY"} "$PHASE_ROOT"	out=$(bash "$SCRIPT_DIR/licence-scan.sh" "$PHASE_ROOT"	tests/scripts/licence-scan
-propose-no-target	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then	    if has_checker "$id" && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then	tests/scripts/licence-scan
-propose-ci-cadence	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ] && { [ "${REG_CAD[$id]}" = per-phase ] || [ "${REG_CAD[$id]}" = verify ]; }; then	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ]; then	tests/scripts/licence-scan
+propose-no-target	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ]; then	    if has_checker "$id"; then	tests/scripts/licence-scan
+propose-ci-cadence	scripts/quality-topology-check.sh	          *) CANNOT=$((CANNOT + 1)); continue ;;	          *) ;;	tests/scripts/quality-topology-check
