@@ -24,3 +24,4 @@ detached-no-branch-passes	scripts/commit-guard.sh	    0) add_fail "C6 workers-di
 detached-many-picks-first	scripts/commit-guard.sh	    *) add_fail "C6 workers-dispatched: HEAD is detached and task branches of more than one task	    *) c6_slug=$(printf '%s\n' "$c6_held" | head -1); : "C6 workers-dispatched: HEAD is detached and task branches of more than one task	tests/scripts/commit-guard
 detached-not-followed	scripts/commit-guard.sh	    1) c6_slug=$c6_held ;;	    1) add_fail "detached" ;;	tests/scripts/commit-guard
 find-admin-is-a-task	scripts/lib/task-branch.sh	    tb_slug_of "$t/$slug" >/dev/null || continue   # chore/sparkle-admin is no task's branch	<EMPTY>	tests/scripts/scout-ready
+probe-inflight-ignores-types	templates/sparkle-probe.sh	[ -n "$t" ] && inflight_globs+=("$t/*")	:	tests/templates/sparkle-probe
