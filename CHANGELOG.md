@@ -7,6 +7,127 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [23.0.0] - 2026-11-12
+
+Sparkle now proves test-first instead of taking the agent's word for it: a hook records every
+test run, and the commit is refused unless the tests failed before they passed and the last run
+passed on the code being committed. A second hook runs the commit gate before the commit is
+made. Learned rules move off the task PR onto their own rolling PR, so a rule takes effect only
+when a person merges it. Sparkle also gets smaller: 17 agents instead of 33, no session logging,
+no `--offline`, and CLAUDE.md, the README and the context files cut to what is true now. From
+the batch 4 review of Sparkle against its own principles.
+
+### Breaking
+
+- **Learned rules arrive on the rolling `chore/sparkle-learning` PR**, not the task PR. A rule
+  takes effect when that PR merges into `metadata_branch`. `/sparkle:close` and
+  `/sparkle:reflect` share one learning step (`context/learning.md`); the PR carries the label
+  `sparkle:learning-consolidation`.
+- **Without `jq`, Sparkle's guards block `git commit` and `git push`** with an install hint,
+  where before they let everything through. `/sparkle:doctor` C20 and the ignite probe report
+  `jq: missing`. Every PreToolUse guard sets `onFailure: "block"` (Claude Code 2.1.295 or later),
+  so a guard that crashes blocks too.
+- **A task that keeps tests-first needs its test runs on record.** commit-guard C10 refuses the
+  commit unless a failing run came before a passing one and the last run passed on the committed
+  code. A task branch started before 23.0.0 has no runs on record: finish it on 22.0.0, or update
+  and take its next change through RED and GREEN again.
+- **`--offline` is gone**, and any `--` flag a command does not list stops it with a usage
+  message. A failed fetch already falls back to cached refs with a warning.
+- **Session logging is gone**: the SessionEnd hook, its wrapper, the transcript-to-Markdown
+  converter and the `SPARKLE_SESSION_LOGS` switch. `/sparkle:reflect` reads verify's capture and
+  Claude Code's own transcripts. This also ends the "Hook cancelled" message at session end.
+- **18 agents are gone**, folded into the session that dispatched them or into one of two new
+  shared agents (Changed, below). A project rule that names one of them needs the new name.
+- **The E2E Walker is the Runner**: `e2e-runner-agent`, a "browser run", `runner-<section>.json`,
+  and the first-run flag `ux_first_run`.
+- **`/sparkle:ignite`, `/sparkle:c4` and `/sparkle:doctor` are started by a person only**
+  (`disable-model-invocation: true`). The model no longer sees their descriptions or runs them,
+  which keeps the skill list under its budget. Typing them works as before.
+
+### Added
+
+- `hooks/test-run-record.sh` records every test run (agent, pass or fail, code hash) in the git
+  common dir; commit-guard C10 reads it (Breaking, above). `scripts/lib/code-hash.sh` is the
+  one hash both use.
+- `hooks/task-commit-guard.sh` runs `commit-guard.sh --pending` before a code commit on a task
+  branch and blocks it on a FAIL. Merges, CI repairs and `.sparkle/`-only commits are left alone.
+- Ignite sorts the quality checks that fit a project into ready, needs setup and cannot check
+  yet. A needs-setup check with no answer becomes a bullet in `.sparkle/roadmap/quality-gaps.md`.
+- `testability` has a checker, `scripts/testability-scan.sh`: changed source files no test
+  names (Scout's name match, now shared in `scripts/lib/stem-match.sh`). Off by default.
+- The plan view shows a task whose PR is open as `closed`, and prints `together` lines for ready
+  tasks that share no file. `/sparkle:close` lists the tasks waiting on its merge. The user guide
+  has a "Running Scout's plan" section.
+- The spec stage asks every settled question in one numbered round, each with a recommended
+  answer, and looks facts up instead of asking. A task spec names its "Seams under test".
+- The TDD agent writes literal expected values, throws out a test that passes when every function
+  returns nothing, and leaves a stray TODO alone. Scout cuts vertical slices and splits a wide
+  change into expand, migrate and contract. PR bodies use the smallest visual that makes the point.
+- Generated workflows pin every GitHub Action by commit SHA; `quality-ci.sh --check` QC13 fails a
+  tag pin. OSV-Scanner is pinned to v2.7.0.
+- `docs/network-calls.md` lists every outbound call. Ignite prints a paste-ready
+  `permissions.deny` block for `.env` and `secrets/`; it writes no settings file.
+- `docs/writing-guide.md` and `scripts/docs-style-check.sh`, which checks `README.md` and `docs/`
+  against it. Filler words and a command with no usage example block; sentence length, jargon,
+  walls of text and Title Case headings are counted against `docs/style-baseline.tsv`.
+- `docs/not-doing.md`, the ideas turned down and why.
+- `scripts/prompt-emphasis-lint.sh` and `scripts/history-ref-guard.sh`: no MUST/NEVER shouting and
+  no roadmap-phase history in `commands/`, `agents/`, `context/` and `templates/`.
+- The user guide has a worked example for each command and a section on the hooks.
+
+### Changed
+
+- The research stage runs three agents, not ten: `research-lane-agent` for every web lane (and,
+  at high effort, a deep probe), `research-synthesis-agent`, and `research-challenge-agent` for
+  both the refutation and the assumption review. The codebase lane is the built-in `Explore`;
+  the session frames the question itself.
+- `/sparkle:spec`'s options stage designs each open decision in the session, from one lens file
+  per kind under `context/spec/design-lenses/`. `/sparkle:c4` writes the context level itself.
+- `/sparkle:reflect` writes the reflection itself. `/sparkle:build` Step 10 keeps `profile.md`'s
+  value sections current, where Step 9's documentation agent used to.
+- The E2E runner drafts `ux-patterns.md` on a project's first browser run (draft mode).
+- Build Step 11 and the one-pass build run the affected tests once more, right before the commit.
+- The nightly and weekly workflows run as two jobs: a read-only `readings` job, and a `record`
+  job that is the only one with write rights.
+- A config file ignite finds (coverage, Dependabot, a linter) no longer removes a quality
+  dimension from the proposal; it is shown beside it. `readability-complexity` is framed as
+  context cost: is each file small enough to read in one go.
+- B5 asks for a `REVIEW: learned rules` line on every learned-rule change; `rules-index.sh` exits 1
+  on a learned rule with no globs, paths or topics.
+- The context status line reads Claude Code's JSON on stdin, so it no longer starts a forked
+  `claude` session every 30 seconds.
+- Prompt files state each rule plainly with its reason, with no shouting and no roadmap history;
+  "feature branch" is "task branch" throughout. `git-operations.md` is 144 lines, not 630.
+- README is a short front door; the user guide, technical guide, guiding principles and field
+  guide are rewritten to the writing guide and checked against the code. CLAUDE.md is 262 lines,
+  not 660. `ROADMAP.md` is about 1,100 lines shorter.
+
+### Fixed
+
+- The E2E agent called a `take_screenshot` tool the Chrome extension does not have, so no
+  screenshot was ever saved. It now uses the `computer` tool, and the synthesizer checks that
+  each saved file exists.
+- Ignite's quality step no longer hides `supply-chain`, `tech-debt-freshness`, `flake-detection`
+  and `accessibility`; each says what it needs.
+- `/sparkle:spec`'s rules-index check compared commit times; it now compares hashes. The
+  one-pass build runs the rule and lens selectors from the task's worktree, not the repo root.
+- `output-token-discipline.md` agrees that Haiku agents take `effort`.
+
+### Removed
+
+- Agents: `build-documentation-agent`, `e2e-spec-writer-agent`, `ux-walker-agent`,
+  `reflection-agent`, `c4-context-agent`, the four `design-*` agents, and nine research agents
+  (`research-academic-research`, `research-adversarial-agent`, `research-codebase`,
+  `research-deep-research-agent`, `research-docs`, `research-first-principles-review`,
+  `research-framing-agent`, `research-oss-production`, `research-practitioner-discourse`).
+- `templates/claude_hook_session_end.sh`, `templates/claude_transcript_to_md.py` and the
+  telemetry-writing half of `claude_telemetry.py` (`--usage` stays).
+- `tools/context-status-line/context-poller.sh`.
+- `scripts/quality-profile-svg.sh`, `scripts/lib/profile-svg.awk`, `docs/research-prompt.md`,
+  `docs/quality-dimensions-coverage.html`, `docs/sparkle-and-story-complete-guide.md` (folded
+  into the user guide).
+- The task PR's `REVIEW: mutating change` callout and its learning label.
+
 ## [22.0.0] - 2026-11-12
 
 A task's branch is now named for what the task is: `fix/<slug>`, `refactor/<slug>`,

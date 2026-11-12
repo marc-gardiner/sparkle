@@ -59,7 +59,7 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | # | Phase | Why here | Waits on |
 |---:|---|---|---|
 | | **First: prove it, price it, make it honest** | | |
-| 1 | 15 — Prove it works (+ 17) | Every claim in the repo is design confidence until this run finishes, and about 15 items in 12 phases wait on it. The run is on Story Complete, from a fresh ignite on 21.0.0. | — |
+| 1 | 15 — Prove it works (+ 17) | Every claim in the repo is design confidence until this run finishes, and about 15 items in 12 phases wait on it. The run is on Story Complete, from a fresh ignite on 23.0.0. | — |
 | 2 | 105 — The cost of a run (+ 43's harness cap) | $7.39 and 18 minutes for a ten-line flag is the first number a new team sees. The Sonnet baseline, a clean benchmark config, a cost beside each kept step and the harness's spend cap need no real run. | Re-measure on 15 |
 | 3 | 69 — The project profile: prove it | Built in 21.0.0. Proven by Phase 15's ignite rerun on Story Complete, then two more repos. | 15 |
 | 4 | 70 — The Iron Law on bug fixes | A bug fix through `/sparkle:build` gets a checked root cause. A Scout field marks a bug, so it does not wait on Phase 60. | — |
@@ -91,7 +91,7 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | 26 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
 | 27 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
 | 28 | 91 — API spec-versus-code drift | Code-first projects only. | — |
-| 29 | 46 — Grilling | Fewer round-trips when `/sparkle:spec` shapes an idea. Measure before keeping it. | 14 |
+| 29 | 46 — Grilling: measure it | The rounds shipped in 23.0.0; measure the round-trips they save. | 14 |
 | 30 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
 
 ---
@@ -502,9 +502,8 @@ gate at all. It's written once, at commit time, and nothing ever asks later whet
 describes has since moved. Re-grounding every such claim on every change isn't viable at any
 scale; re-grounding *none* of them until a human happens to notice is what Sparkle does today.
 
-**The gap, verified on disk.** `agents/build-documentation-agent.md` writes memory-doc updates
-scoped to the task's own diff, at commit time — push-based grounding on the way in, with no
-pass that later checks whether those claims are still true. `/sparkle:c4` is the closest thing
+**The gap, verified on disk.** `/sparkle:build` Step 10 writes doc updates scoped to the task's
+own diff, at commit time — push-based grounding on the way in, with no pass that later checks whether those claims are still true. `/sparkle:c4` is the closest thing
 to a staleness check Sparkle has, and it works by full regenerate-and-diff (bottom-up from
 code), on demand only — not incremental, not triggered by drift, and not something a comment or
 a `standards.md` claim participates in at all.
@@ -834,30 +833,19 @@ The field's advice on subagents reads as contradictory because two different mov
 
 - [ ] **Adopt the metric: does a subagent remove more parent turns than it adds?** Prefix size is nearly free (~96% `cache_read` at 0.1×); turn count is the cost driver. A dispatch replacing eight parent turns wins even with a fat cold start; one replacing a single turn is pure loss. Phase 105 measures it (turns removed per dispatch, moved there from Phase 14), and it is the honest answer to "is this agent worth it."
 - [ ] **Audit the roster against it** once the harness exists. Clear passes today:
-      `build-verifier-agent`, the research lanes, `c4-code-agent`, the E2E walkers.
-      `build-documentation-agent` costs $0.01 a phase on Haiku (both fold 3 runs, 16.4.0), so no
-      fold can save money; whether a build phase should write docs the no-spec path never writes
-      is a product question, not a cost one.
+      `build-verifier-agent`, the research lanes, `c4-code-agent`, the E2E runner.
 - [ ] **Evaluate `/sparkle:close` as a decomposition candidate once the metric exists.**
       `commands/close.md` (check its current length before acting) is a mechanical, well-defined
       pipeline that dispatches no subagent at all. Its § Rule extraction extracts learnings from
       the capture (and a reflection, when there is one), merges overlapping rule files, expires
       stale bullets, promotes validated rules, prunes long files and reindexes, entirely inline in
       the main conversation. That is the same shape of work already isolated elsewhere
-      (`c4-glossary-aggregator-agent` for file-merging, `build-documentation-agent` for doc
-      updates). A real candidate by the metric above (batch text-processing, easy to summarize on
+      (`c4-glossary-aggregator-agent` for file-merging). A real candidate by the metric above (batch text-processing, easy to summarize on
       return), but **do not build it without the measurement** — same discipline as the line
       below. Noted as a candidate only; not decomposed.
-- [ ] **Measure `spec-writer-agent` and the four `design-*` agents** (moved from Phase 96;
-      `CHANGELOG.md` 16.5.0). Both need a fixture whose Scout graph has a task that keeps `spec`
-      or `design`, or the first real project (Phase 15). Since 22.0.0 the Hello World task keeps
-      `spec`, so its next baseline (after the roadmap is cleared) measures `spec-writer-agent`;
-      `design` still needs a fixture or Phase 15.
-- [ ] **Decide whether to fold `reflection-agent` into `/sparkle:reflect`.** Measured in Phase 96
-      on the three `hello-world-9.3.1` baseline runs: $0.15-$0.18 a dispatch (7-9% of the run),
-      `delegation_margin_usd` -$0.05 to -$0.09, and the same work priced inline at Opus rates
-      $0.10-$0.16. It buys no cost either way, so the case to keep it is the clean context it
-      gives a look-back, not money.
+- [ ] **Measure `spec-writer-agent`.** Since 22.0.0 the Hello World task keeps `spec`, so its
+      next baseline (after the roadmap is cleared) measures it. The options stage's design lenses
+      run in the spec session and need a fixture with an open design question, or Phase 15.
 - [ ] **Do not decompose further** without a measurement. Adding specialists is the move the evidence is against; adding tiers is the move it supports.
 - [ ] **Benchmark any new tier before shipping it, never after.** The precedent is `/sparkle:auto-build`, removed in Phase 52 without ever being measured: its tier extension was labelled *"projected, not yet benchmarked"* and added a **fourth** layer of agents (command → auto-build orchestrator → build orchestrator → workers, all since removed) on an argument by analogy from the single-phase result. The single-phase −52% to −61% was measured; the extension never was, and it shipped anyway. A tier justified by analogy, running where no human looks until the end, is the most expensive place to be wrong — so this audit gates *additions*, not just the existing roster.
 
@@ -895,9 +883,8 @@ Worked shape for the rewrite:
       execution order (document order — nothing jumps around except where stated) with none of a
       number's fragility: renumbering it caused a stale doctor.md cross-reference and five stale
       internal jump targets, one of which silently skipped init's own mandatory git commit on the
-      most common path through the command (`CHANGELOG.md` [7.5.3]). `build-documentation-agent`
-      at 36 numbered steps for what is largely writing files is still the suspicious one on the
-      other axis: scripting a judgment task over-constrains it, and over-prescriptive scaffolding
+      most common path through the command (`CHANGELOG.md` [7.5.3]). On the
+      other axis, scripting a judgment task over-constrains it, and over-prescriptive scaffolding
       is documented to *reduce* output quality on the current models. Check each remaining file
       against two questions now, not one: would the task break if the steps ran in a different
       order (keep the sequencing), and does the step's own number carry any information a name
@@ -982,8 +969,8 @@ project's checks grow, and what is left in it is the judgment that checks cannot
 
 **Today's gap.** `commands/close.md` § Promote Validated Rules does one thing at
 `evidence_count >= 3`: it raises `priority` from `low` to `medium`, so a rule that keeps proving
-useful gets *louder* in the prompt rather than *replaced by code*. `agents/reflection-agent.md`
-(§ Memory Corrections, and its guard-FAIL root-cause section) traces a guard failure to its cause
+useful gets *louder* in the prompt rather than *replaced by code*. `/sparkle:reflect`
+(its memory corrections, and its guard-FAIL root-cause step) traces a guard failure to its cause
 and then proposes an edit to a memory file — the lesson ends as prose again.
 
 **Constraint: this must replace surface area, not add it.** The measure of success is the
@@ -1012,7 +999,7 @@ never retires a rule has failed.
 **Needs a spike before the proposal flow is built.** No project has run Sparkle long enough to
 build up a real history, so there is no `_learned/`
 corpus to classify. If that is still true when this phase is taken up, build only the `kind`
-field and the reflection-agent route (cheap, and they produce the corpus), and leave the
+field and the reflect route (cheap, and they produce the corpus), and leave the
 proposal and retirement flow until a project has at least a few dozen rules to sort. Report the
 spike as blocked rather than classifying invented rules.
 
@@ -1078,7 +1065,7 @@ runaway signature.
 - [ ] **Declare an advisory turn budget per agent in its frontmatter** (beside `tools:` and
       `model:`). An agent that reliably overruns its own budget is itself a finding (Phase 27).
 - [ ] **Ground `/sparkle:reflect`'s efficiency rating in measured usage, not a self-report.**
-      `agents/reflection-agent.md` rates "Workflow Efficiency" from its own impression of the
+      `/sparkle:reflect` rates "Workflow Efficiency" from its own impression of the
       session. Once per-agent usage is reachable by a script, compare this task's use against the
       norm for tasks of its shape instead. Efficiency signal only.
 
@@ -1170,9 +1157,6 @@ grounded signal arrives at maximum blast radius.
 - [ ] **Let `verify` run between build phases.** Today `/sparkle:verify` runs after the last
       phase. Add an optional, budget-bounded per-slice checkpoint after a phase's approval, so a
       finished slice can be walked before the next one starts — not a second mandatory gate.
-- [ ] **Grow the E2E spec incrementally.** `e2e-spec-writer-agent` (`context/verify/e2e.md`) runs
-      once, PASS-only, at the end of a verify run. With per-slice verify, each slice's walker
-      telemetry can extend the spec as it lands.
 
 Product framing (Sparkle is a maturity system, not a factory): this is not about shipping
 faster. It shrinks the distance between a decision and the evidence that it was wrong.
@@ -1208,7 +1192,7 @@ faster. It shrinks the distance between a decision and the evidence that it was 
 Moved here 2026-11-10 from the old UX-ingest design notes, since deleted. None of these is
 scheduled; they sit under this phase because they are about what evidence the browser walk
 and its patterns file rest on.
-Verify's first browser walk drafts it today, through `ux-walker-agent`
+Verify's first browser run drafts it today, through `e2e-runner-agent`'s draft mode
 (`context/verify/ux-ingest.md`); `/sparkle:close` already warns when a UI-touching task leaves
 `ux-patterns.md` old (`context/close/ux-patterns-freshness.md`).
 
@@ -1229,7 +1213,7 @@ Verify's first browser walk drafts it today, through `ux-walker-agent`
       Playwright, instead of the TDD agent writing the tests from scratch. Needs detection of an
       installed Playwright Test Agents setup and a fallback to today's path.
 - [ ] **Visual diff against a baseline** (furthest out). A `--baseline <run-id>` option on
-      `/sparkle:verify` that compares the walker's screenshots step by step, filters noise with a
+      `/sparkle:verify` that compares the runner's screenshots step by step, filters noise with a
       model, and reports at `Major` severity, `medium` confidence.
 - [ ] **Headless E2E in CI.** Needs a login strategy that takes CI-secret credentials and a `ci`
       environment in `e2e-config.md`.
@@ -1259,7 +1243,7 @@ Audited against [Set up Claude Code in a monorepo or large codebase](https://cod
 - [ ] **Handle cross-package access.** Nothing in Sparkle references `additionalDirectories` or `--add-dir`, so a task spanning two packages in a consumer monorepo hits a permission wall the workflow has no answer for.
 
 - [ ] **Evaluate `agent-rules/_learned/` against native path-scoped rules.** Native `.claude/rules/` files carry a `paths:` glob and load automatically when Claude touches a matching file. Sparkle's learned rules load only because `context/agent-rules-loading.md` instructs an agent to read them — prose-driven where the native mechanism is conditional and free. Not a pure duplicate: Sparkle's carry `evidence_count` and `superseded_by`, which native rules don't. The likely answer is a hybrid — keep the evidence frontmatter, emit them as path-scoped rules — not wholesale replacement.
-- [ ] **Add a `SessionStart` hook.** Sparkle has `PermissionRequest` and `SessionEnd` hooks but nothing at session start. Anything a `SessionStart` hook prints enters context before the first prompt — the natural place for `/sparkle:go`'s orientation line, which currently costs a command invocation.
+- [ ] **Add a `SessionStart` hook.** Sparkle has `PreToolUse`, `PostToolUse` and `PermissionRequest` hooks but nothing at session start. Anything a `SessionStart` hook prints enters context before the first prompt — the natural place for `/sparkle:go`'s orientation line, which currently costs a command invocation.
 - [ ] **Consider a `Stop` hook for rule capture.** The guidance describes a Stop hook that reviews the session transcript and proposes CLAUDE.md updates while the gap is fresh. That is Sparkle's reflection-to-learned-rules loop, done natively and without waiting for an explicit `/sparkle:reflect`.
 
 Recording so the ground isn't re-covered. Sparkle already follows four of the guidance's core recommendations, two of them unusually well:
@@ -1358,8 +1342,7 @@ test, and was fixed by removing the model from the decision entirely
 already promise (`model-selection-strategy.md`'s "eval-gate before lowering any agent") is
 unmet infrastructure — Phase 14's harness has "produced no trustworthy number" — and even once
 trustworthy, its Hello World fixture never reaches most of the Haiku roster (c4-code,
-c4-annotator, c4-backlink, c4-verifier, the two aggregators, build-documentation-agent and
-e2e-spec-writer aren't on the `/sparkle:build → /sparkle:verify → /sparkle:close` path it
+c4-backlink, c4-verifier and c4-glossary-aggregator aren't on the `/sparkle:build → /sparkle:verify → /sparkle:close` path it
 drives).
 
 **Demoted 2026-11-10.** This is confidence for Sparkle itself, not something a user sees, and
@@ -1401,8 +1384,7 @@ substitute for the real dispatch, which is still open below.
       code doc, an unmapped component, and a marker-repair/marker-error path, none of which
       this fixture exercises yet.
 - [ ] **Build the same pattern for the rest of the "pure mechanical" roster**, in the order
-      `benchmark/agent-evals/README.md` lays out: the two aggregators next (`c4-entity-aggregator`,
-      `c4-glossary-aggregator`), then `build-documentation-agent`, then `e2e-spec-writer`.
+      `benchmark/agent-evals/README.md` lays out: `c4-glossary-aggregator` next.
       Deliberately one fixture + `EXPECTED_*` dict + `grade()` per agent, not a shared abstraction
       yet — generalize once there are enough of them that the duplication actually hurts (three
       exist now, each with its own copy of the stage, dispatch and re-run code; the README names
@@ -1618,19 +1600,10 @@ every question is a separate round-trip. The source pattern asks every currently
 question in one numbered round, each with a recommended default, waits for the user, recomputes
 what's newly answerable from the answers, and repeats until nothing is left unsettled.
 
-- [ ] **Author `context/grilling.md`**: the round/frontier primitive as its own reusable context
-      file. A question belongs to the current round only if every fact it depends on is already
-      known; recompute the frontier after each round's answers land; the session is done when the
-      frontier is empty. Modeled directly on the source skill's round format and recommended-
-      answer convention.
-- [ ] **Rewire `commands/brainstorm.md`'s clarifying-question step** to load `context/grilling.md`
-      and batch by round instead of one question at a time. Preserve the existing "multiple-choice
-      preferred, grounded in the knowledge just loaded" framing — that constraint is unrelated to
-      the frontier pattern and stays as-is.
-- [ ] **Route fact-finding, not decisions, to a subagent**, per the source skill's own division of
-      labor: *"finding facts is your job, never the user's."* If a frontier question needs
-      something only discoverable by reading the repo, `brainstorm.md` should dispatch rather than
-      ask the user something Sparkle could look up itself.
+23.0.0 built the rounds into `context/spec/feature-spec.md` (every settled question in one
+numbered round with a recommended answer; facts are looked up, only decisions are asked). What is
+left is the measurement.
+
 - [ ] **Benchmark before/after via Phase 14's harness once it's baselined.** This is a behavioral
       change to the main conversational entrypoint, not a pure content addition — it earns the
       same "measure, don't assert" discipline as any other lossy change: turns-to-

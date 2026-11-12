@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 22.0.0 (Claude Code plugin)
+**Covers:** Sparkle 23.0.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
