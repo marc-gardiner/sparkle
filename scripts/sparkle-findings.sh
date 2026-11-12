@@ -5,7 +5,7 @@
 # Every lesson a task teaches lands in the project (agent-rules/_learned/). This is the one that
 # is about Sparkle: a step re-run, a fix loop, a guard that failed, a Scout estimate that missed,
 # a kept step with no agent on record. /sparkle:close runs it on every task and commits what it
-# prints beside the close-out. Nothing is sent anywhere; a human decides whether it reaches the
+# prints on the rolling learning PR (context/learning.md § 5). Nothing is sent anywhere; a human decides whether it reaches the
 # Sparkle repo. No model writes or rates a line: every finding is read from a record a script
 # or a hook wrote, through the readers the other scripts already use.
 #
@@ -28,7 +28,7 @@
 #                 `Trigger:` lines name.
 #   re-dispatch   an agent dispatched for the task more often than it is expected to be: the four
 #                 build workers once per phase built (the Trust Ledger's phases; a task with no
-#                 ledger ran them once), spec-writer-agent and reflection-agent once. Agents that
+#                 ledger ran them once), spec-writer-agent once. Agents that
 #                 fan out (design, research, E2E, C4) have no expected count and are not judged.
 #                 Why it ran again (a fix loop, the standards report check, a lost file) is not
 #                 recorded, so no line says why.
@@ -145,7 +145,6 @@ step_of() {
     build-standards-agent)            printf 'build Step 8a (agents/build-standards-agent.md)' ;;
     build-adversarial-verifier-agent) printf 'build Step 8b (agents/build-adversarial-verifier-agent.md)' ;;
     spec-writer-agent)                printf '/sparkle:spec (agents/spec-writer-agent.md)' ;;
-    reflection-agent)                 printf '/sparkle:reflect (agents/reflection-agent.md)' ;;
   esac
 }
 
@@ -157,7 +156,7 @@ else
     [ "$n" -gt "$per_task" ] || continue
     finding "$(step_of "$agent")" re-dispatch "$agent dispatched $n times for $per_task phase(s): $((n - per_task)) more than once per phase"
   done
-  for agent in spec-writer-agent reflection-agent; do
+  for agent in spec-writer-agent; do
     n=$(count "$agent")
     [ "$n" -gt 1 ] || continue
     finding "$(step_of "$agent")" re-dispatch "$agent dispatched $n times: $((n - 1)) more than once per task"

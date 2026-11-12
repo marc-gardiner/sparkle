@@ -10,7 +10,7 @@ route what survives to `.sparkle/roadmap/` as `status: proposed`.
 
 The Futures Ledger step (just before this one in the close-out) records the measurable half of what this change cost the
 structure and fires a threshold when a *trend* crosses a leverage point. It cannot see
-**why** a seam is missing, and no scanner can. That half is written by the Reflection Agent
+**why** a seam is missing, and no scanner can. That half is written by `/sparkle:reflect`
 and, until now, was read by nothing — one file wrote the section and no file consumed it.
 This step consumes it.
 

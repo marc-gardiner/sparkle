@@ -82,10 +82,10 @@ first place that has them: the working tree, the `chore/sparkle-admin` tip, then
 **Never touches:**
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
 - `agent-rules/_learned/` — this command writes only its own report; a well-evidenced
-  finding reaches `_learned/` through `/sparkle:reflect` reading the report back
-  (`commands/reflect.md` § Sparkle Integration, `agents/reflection-agent.md` §
-  Extractable Learnings), the same path every other learning takes, not a
-  direct write from here (ROADMAP.md Phase 22)
+  finding reaches `_learned/` through the capture or `/sparkle:reflect` reading the report
+  back (`commands/reflect.md` § Sparkle Integration, `context/stages/reflection.md` §
+  Extractable Learnings) and the learning PR (`context/learning.md`), the same path every
+  other learning takes, not a direct write from here
 
 ## Critical Rules
 

@@ -22,7 +22,7 @@ behind it costs more trust than an honest gap (Lens 4 § Prove).
 | Capture | `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run) | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
 | Sparkle profile | `scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE"` (below) | where the project stands on every quality dimension it chose: the latest reading from every task file on `<metadata_branch>`, with this task's file laid over them as the newest (`docs/quality-programme-design.md` § 22) |
 
-The Trust Ledger and capture reads are the same ones rule extraction and the
+The Trust Ledger and capture reads are the same ones the learning step and the
 close-out already make — no extra fetch.
 
 ---

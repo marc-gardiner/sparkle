@@ -5,22 +5,21 @@ argument-hint: <slug> [--offline]
 
 # CLOSE Command - Close Out a Task (Close-Out + PR)
 
-Creates the close-out document, folds the task's learnings into `agent-rules/_learned/`, marks the task COMPLETE, and **opens or extends the feature branch's PR to `pr_target`**. Close is where in-flight work becomes a reviewable PR — nothing is ever merged directly into a protected branch. It is the last of the four stages (`spec -> build -> verify -> close`), and the close-out document it writes is what the plan view reads as "done".
+Creates the close-out document, marks the task COMPLETE, **opens or extends the task branch's PR to `pr_target`**, and **proposes what the task taught as learned rules on the rolling learning PR** (`chore/sparkle-learning`, never the task PR). Close is where in-flight work becomes a reviewable PR — nothing is ever merged directly into a protected branch. It is the last of the four stages (`spec -> build -> verify -> close`), and the close-out document it writes is what the plan view reads as "done".
 
 > **Naming note**: this command was `/sparkle:archive` through ROADMAP Phase 23 and `/sparkle:ship` from Phase 24 to Phase 101. It is `close` because it writes the close-out document and opens the PR but never merges, and because a stage and its command now share a name. Its `/sparkle:ship` redirect stub was removed in 17.0.0. The `.sparkle/` vocabulary is unaffected: `.sparkle/completed/`, "close-out doc", and "Phase Close-Out"/"Task Close-Out" mode names all stay.
 
-**Dual-target routing (taxonomy split).** Close writes touch both taxonomy buckets (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):
-- **Work-Specific** (`tasks/<slug>.md` COMPLETE marker + the `design/` / `reflection/` docs already on the branch): rides the active `<type>/<slug>` branch → **feature PR to `pr_target`**, alongside the code.
-- **Core State** (`completed/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status): flows to **`metadata_branch`**.
-
-When `pr_target == metadata_branch` (collapsed — the default), both land on the single feature PR exactly as before. When they differ (a distinct `dev`), the Core State bookkeeping is routed to the rolling **`chore/sparkle-admin`** PR instead, so global truth reaches `metadata_branch` and the code reaches `dev` — **two PRs**.
+**Where close's writes land** (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):
+- **Work-Specific** (`tasks/<slug>.md` COMPLETE marker + the `design/` / `reflection/` docs already on the branch): rides the active `<type>/<slug>` branch → **task PR to `pr_target`**, alongside the code.
+- **Core State bookkeeping** (`completed/<slug>-closeout.md`, `futures-ledger.md`, `roadmap/<feat>` status): flows to **`metadata_branch`**. Collapsed (`pr_target == metadata_branch`, the default), it rides the task PR. Split (a distinct `dev`), it goes on the rolling **`chore/sparkle-admin`** PR.
+- **Learning** (`_learned/**`, `agent-rules-index.md`, `completed/<slug>-sparkle-findings.md`): always the rolling **`chore/sparkle-learning`** PR to `metadata_branch`, collapsed or split (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`). A rule takes effect only when that PR merges.
 
 ---
 
 ## Entry
 
 **Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then
-run rule extraction, the close-out and the PR, in that order.
+run the close-out, the PR and the learning step, in that order.
 Deltas for this command:
 
 - Slug resolution requires a slug: `Usage: /sparkle:close <slug>`. The
@@ -34,7 +33,7 @@ Deltas for this command:
   `WARNING: cached refs only` banner.
 
 **Mode A does not finish the task.** A phase close-out is bookkeeping inside the
-phase loop; only Mode B runs rule extraction, the close-out and the PR.
+phase loop; only Mode B runs the close-out, the PR and the learning step.
 
 ---
 
@@ -86,9 +85,8 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 **Updates — routed by taxonomy bucket:**
 - `.sparkle/tasks/<slug>.md` (Work-Specific) — header status to COMPLETE → rides the feature branch → feature PR to `pr_target`
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) — Feature status update (if linked) → `metadata_branch` (via `chore/sparkle-admin` when split; rides the feature branch when collapsed)
-- `.sparkle/agent-rules/_learned/*.md` (Core State) — Learning consolidation → `metadata_branch` (same routing)
 
-**Then:** push the feature branch and **open or extend the PR to `pr_target`**; when split, also commit the Core State bookkeeping onto `chore/sparkle-admin` (the close-out § Route Bookkeeping by Taxonomy Bucket).
+**Then:** push the task branch and **open or extend the PR to `pr_target`**; when split, also commit the Core State bookkeeping onto `chore/sparkle-admin` (the close-out § Route Bookkeeping by Taxonomy Bucket). Last, the learning step proposes the capture's learnings as `_learned/` rules, and commits `.sparkle/completed/<slug>-sparkle-findings.md`, on the rolling `chore/sparkle-learning` PR (§ The learning step).
 
 ---
 
@@ -96,15 +94,14 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show <type>/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
-- `git show <type>/<slug>:.sparkle/reflection/<slug>-capture.md` - The capture `/sparkle:verify` wrote, incl. Extractable Learnings (rule extraction) and Technical Debt & Future Work (§ Promote Structural Observations) — one read serves both (for task close-out)
-- `git show <type>/<slug>:.sparkle/reflection/<slug>-reflection.md` - The reflection, only if `/sparkle:reflect` was run (`git ls-tree` first; absence is not an error). Same two sections, read the same way, in addition to the capture's
+- `git show <type>/<slug>:.sparkle/reflection/<slug>-capture.md` - The capture `/sparkle:verify` wrote, incl. Extractable Learnings (the learning step) and Technical Debt & Future Work (§ Promote Structural Observations) (for task close-out)
+- `git show <type>/<slug>:.sparkle/reflection/<slug>-reflection.md` - The reflection, only if `/sparkle:reflect` was run (`git ls-tree` first; absence is not an error). Its Technical Debt & Future Work, in addition to the capture's. Not its Extractable Learnings: `/sparkle:reflect` proposed those on the learning PR itself
 - `git show <type>/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
 - `git show <type>/<slug>:.sparkle/design/<slug>-*.md` - Design decision documents (list via `git ls-tree <type>/<slug> .sparkle/design/`)
 - `git log <pr_target>..<type>/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..<type>/<slug>`)
-- `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`
 
-**Branch routing (R5)**: Work-Specific writes ride the active `<type>/<slug>` branch → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
+**Branch routing (R5)**: Work-Specific writes ride the active `<type>/<slug>` branch → task PR to `pr_target`; Core State bookkeeping routes to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else it rides the task branch); learning goes on `chore/sparkle-learning` either way. Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
 
 ## Prerequisites
 
@@ -192,162 +189,11 @@ Does not finish the task — bookkeeping inside the phase loop.
 
 1. **Verify Prerequisites** — all implementation phases complete, the capture exists on the branch tip. If not, return an error with guidance.
 2. **Load Close-Out Context** — `context/stages/closeout.md`.
-3. **Rule extraction** — consolidate this task's learnings into `agent-rules/_learned/`. See below.
-4. **The close-out** — write the close-out doc, run the freshness/futures-ledger/structural-observation checks, mark the task COMPLETE, update the roadmap, and route Core State bookkeeping by taxonomy bucket. See below.
-5. **The PR** — the mandatory safety gate, then push and open/extend the PR (or local-merge, for non-protected solo targets). See below.
+3. **The close-out** — write the close-out doc, run the freshness/futures-ledger/structural-observation checks, mark the task COMPLETE, update the roadmap, and route Core State bookkeeping by taxonomy bucket. See below.
+4. **The PR** — the mandatory safety gate, then push and open/extend the PR (or local-merge, for non-protected solo targets). See below.
+5. **The learning step** — propose the capture's learnings as rules, with the Sparkle findings file, on the rolling learning PR. See below.
 6. **Cleanup** — runs on its own, with no prompt in the common case: the worktree is kept for the open PR, or removed in local-merge mode. See below.
 7. **Report** — see below; ends with `Next likely:`.
-
----
-
-### Rule extraction — Consolidate Learned Rules (TASK CLOSE-OUT ONLY - Continuous Learning)
-
-**Purpose**: Fold this task's learnings into `.sparkle/agent-rules/_learned/` and prevent rule bloat by merging, retiring, and promoting rules. This is a lightweight inline operation — no subagent needed. **`/sparkle:close` is the only command that mutates `_learned/`.**
-
-`_learned/**` is **Core State**, so consolidation edits are written in the Core State target checkout (the close-out § Route Bookkeeping by Taxonomy Bucket). When collapsed, that's the active feature-branch checkout — they ride the feature PR, as in spec §17, with no separate learning PR. When `pr_target != metadata_branch`, that's `chore/sparkle-admin` instead — they reach `metadata_branch` on the admin PR. Either way it remains per-close consolidation in a single commit; `/sparkle:close` is still the only command that mutates `_learned/`.
-
-**Baseline reads**: list rules via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/` and read each via `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md`. If the feature branch tip already carries `_learned/` edits (e.g., a rebase brought them in), prefer the branch-tip version.
-
-**Skip if**: `_learned/` is empty on both `metadata_branch` and the branch tip AND neither the capture nor a reflection document (if one exists) has any Extractable Learnings.
-
-#### Enriched frontmatter (spec §2)
-
-Each `_learned/*.md` rule file carries the metadata that previously lived in the v1 learning log/metrics files:
-
-```yaml
----
-derived_from: [task-slug-a, task-slug-b]   # which tasks contributed evidence
-evidence_count: 5                          # total times this pattern has been confirmed
-last_validated: 2026-04-15                 # most recent confirmation date
-superseded_by: <slug>                      # set when this rule was merged into another (rule retired, not deleted)
-kind: checkable                            # checkable | judgment — § Classify each rule
-kind_reason: reads the diff for a raw SQL string in src/db/   # checkable only: what a script would read
----
-```
-
-(plus the existing fields: topics, globs, priority, auto_generated). Read these fields when deciding whether to merge, retire, or promote a rule. `git log -- .sparkle/agent-rules/_learned/` provides the full audit trail — there is no separate learning log to write.
-
-#### Extract Learnings from the Capture (and the Reflection, if there is one)
-
-Read the **Extractable Learnings** section from `git show <task_branch>:.sparkle/reflection/<slug>-capture.md`, and from `<slug>-reflection.md` too when `/sparkle:reflect` was run. A capture item that reads `None — …` is an empty answer, not a learning. For each learning:
-
-```
-IF it confirms an existing rule (same pattern, same topic):
-    → Append a bullet/evidence to that rule file (if it adds nuance),
-      carrying the bullet's own `high-stakes` marker forward verbatim if the
-      reflection agent set one
-    → APPEND <slug> to derived_from
-    → INCREMENT evidence_count
-    → SET last_validated to today
-    → IF the new evidence is marked high-stakes and the file's priority isn't
-      already high/critical: RAISE priority to high (never lower it)
-    → IF a bullet was appended (the rule's text changed): classify it again
-      (§ Classify each rule)
-ELSE (new pattern):
-    → Create a new rule file with frontmatter:
-      derived_from: [<slug>], evidence_count: 1, last_validated: <today>,
-      priority: <high if the reflection marked this learning high-stakes, else low>,
-      auto_generated: true,
-      kind: <checkable | judgment>, plus kind_reason for checkable (§ Classify each rule)
-```
-
-#### Classify each rule
-
-Each rule this step writes gets `kind:`, decided by the placement test (`ROADMAP.md` § The
-organizing principle): **if two competent reviewers would always agree on whether the rule was
-followed, it is `checkable`** — a check nobody has written yet. If following it needs taste, or
-the rule records *why* a decision was made, it is `judgment`.
-
-- A `checkable` rule also gets `kind_reason:`, one line naming the thing a script would read to
-  decide it: a file, a diff, a git fact or a test result. If you cannot name one, the rule is
-  `judgment`.
-- **When it is set** (`ROADMAP.md` Phase 88, decision D3): when the rule is written, and again
-  only when its own text changes (a bullet appended, a merge into it). A higher
-  `evidence_count` does not change what the rule says, so it does not re-open `kind`.
-- A rule with no `kind` (written before this field) reads as `judgment`. Leave old rules this
-  task did not touch as they are.
-- `kind` changes no other step yet: merge, expiry, promotion and pruning treat both kinds alike.
-  It is what will later let a `checkable` rule be proposed as a check and retired with
-  `superseded_by: check:<path>`. That flow is not built; `scripts/learned-rules-ratio.sh`
-  counts the kinds for the close-out (§ Create Task Close-Out).
-
-A learning's `high-stakes` marker (`agents/reflection-agent.md` § Extractable Learnings) travels
-with its bullet into the rule file, and is what § Expire Stale Bullets and § Prune Long Files
-check — not the frontmatter `priority` alone, since a merged file (§ Merge Overlapping Files) can
-hold both high-stakes and routine bullets under one `priority` value.
-
-Skip rule files whose `superseded_by` is set — they are retired; route new evidence to the superseding rule instead.
-
-#### Merge Overlapping Files
-
-```
-FOR each pair of active (not superseded) learned rule files:
-    IF >50% topic/glob overlap:
-        → MERGE into the file with higher evidence_count
-        → Union all bullets, globs, paths, topics; union derived_from
-        → Sum evidence_counts; last_validated = max of the two
-        → Classify the surviving rule again: its text changed (§ Classify each rule)
-        → On the absorbed file: SET superseded_by: <surviving-rule-slug>
-          (the merged-away rule is retired, NOT deleted — git history + the
-          frontmatter pointer preserve the trail)
-```
-
-#### Expire Stale Bullets
-
-**Recurrence is not importance.** A bullet marked `high-stakes` at extraction is exempt from this
-step entirely, no matter how long it goes unreinforced — a lesson from a real incident doesn't
-stop mattering because nobody hit that exact path again, and expiring it on a schedule would
-silently delete the one thing most worth keeping. A high-stakes bullet is removed only by the
-merge step above (genuinely absorbed into a surviving rule) or by an explicit human edit — never
-by elapsed time or an evidence count.
-
-```
-FOR each active learned rule file:
-    FOR each bullet in the rule body:
-        IF the bullet is marked high-stakes:
-            → SKIP — never expire on time/reinforcement grounds
-        IF the bullet's source task (derived_from) was closed out >90 days ago
-        AND that specific bullet was never reinforced (single evidence):
-            → Remove the bullet
-            (close-out dates: git log on metadata_branch for the task file / close-out doc)
-
-    IF every remaining bullet in a file has been expired (none were high-stakes,
-       and none survived the check above):
-        → Retire the file: set superseded_by to "expired" — or delete it if it
-          never accumulated evidence (evidence_count == 1); git history retains it
-```
-
-#### Promote Validated Rules
-
-```
-FOR each active learned rule file:
-    IF evidence_count >= promotion threshold (default: 3)
-    AND priority is still "low":
-        → Update priority to "medium" in frontmatter
-```
-
-#### Prune Long Files
-
-**Same principle as expiry: evidence count ranks recurrence, not importance.** Protect
-`high-stakes` bullets from this ranking the same way § Expire Stale Bullets does, or a
-frequently-reinforced routine bullet crowds out a rare-but-critical one on count alone.
-
-```
-FOR each active learned rule file:
-    IF bullet count > max bullets per file (default: 15):
-        → Keep every high-stakes bullet, regardless of evidence count
-        → Fill the remaining slots (up to 10 total) with the non-high-stakes
-          bullets with the most evidence
-        → Remove the rest
-```
-
-#### Reindex
-
-If any files were changed, run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle` to update the agent-rules index. `agent-rules-index.md` is Core State, so the index update lands wherever the `_learned/` edits did (the feature branch when collapsed; `chore/sparkle-admin` when split — see the close-out § Route Bookkeeping by Taxonomy Bucket).
-
-**An unsafe learned rule is never committed.** The index leaves a rule `scripts/rules-safety-guard.sh` rejects out of the index, and that is all it does. The commit is what `hooks/learned-rules-guard.sh` stops: it runs the same guard on every `_learned/` rule a `git commit` could take in, staged or in the working tree, and blocks the commit when one fails. So if the index summary lists a `_learned/` rule as `REJECTED`, reword that rule so it no longer matches the category it names, or drop it, before you commit. There is no flag to get past it.
-
-**Note for the PR**: if consolidation merged, retired, expired, or pruned anything (a **mutating** change, vs. purely additive new evidence), the PR body must carry a line starting `REVIEW: mutating change` and the PR the `sparkle:learning-consolidation` label. The line is checked: `scripts/pr-body-guard.sh` B5 reads the branch's diff of `_learned/` and fails the body when a rule file was deleted or renamed, `superseded_by` was set, a bullet or other body line is gone, or a frontmatter line other than `derived_from`, `evidence_count`, `last_validated`, `priority`, `kind` or `kind_reason` changed, and the line is missing. A new rule, or new evidence on one, needs no line. The label is not checked.
 
 ---
 
@@ -358,10 +204,8 @@ If any files were changed, run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.s
 - Follow the close-out template in `context/stages/closeout.md`
 - Include ALL phases from Implementation Roadmap
 - Run `scripts/closeout-usage.sh` as `context/stages/closeout.md` § 2 shows and paste its six lines into `## Metadata` unchanged (models, tokens used, peak context, Scout's estimate and measurement, and which sessions were counted)
-- Run `scripts/learned-rules-ratio.sh` as the same section shows, after rule extraction, and paste its one `- Learned rules:` line into `## Metadata` unchanged: active rules by `kind`, checks landed and rules retired for a check this task, counted from the files, never by you
 - Run `scripts/scout-misses.sh` on it as the same section shows, and keep its `Overrun check:` lines for § Report. It warns and the close carries on
 - Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the feature branch when collapsed, else `chore/sparkle-admin`
-- Then write the Sparkle findings file, `.sparkle/completed/<slug>-sparkle-findings.md`, with `scripts/sparkle-findings.sh` as `context/stages/closeout.md` § 2 shows, beside the close-out (Core State, same checkout). It is what this task says about Sparkle itself, read from records; keep its stderr line for § Report. Commit what it prints unchanged, including a `- none` file. It is sent nowhere
 
 #### ux-patterns.md Freshness Check (soft warning)
 
@@ -450,34 +294,27 @@ This decides **where** the artifacts produced above are committed. Read `metadat
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):**
 - **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker. The `design/` and `reflection/` docs are already on the branch from earlier commands.
-- **Core State** → `metadata_branch`: `completed/<slug>-closeout.md` and `completed/<slug>-sparkle-findings.md`, `_learned/**` consolidation, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
+- **Core State** → `metadata_branch`: `completed/<slug>-closeout.md`, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
+- Not here: `_learned/**`, `agent-rules-index.md` and `completed/<slug>-sparkle-findings.md` go on `chore/sparkle-learning` in § The learning step, collapsed or split.
 
 ```
 IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
-    → Write ALL of the above in the active feature-branch checkout.
-      Everything rides the one feature PR to pr_target (== metadata_branch).
-      This is the legacy behavior — proceed to the PR step unchanged.
+    → Write ALL of the above in the active task-branch checkout.
+      It rides the one task PR to pr_target (== metadata_branch); proceed to the PR step.
 
 ELSE  (SPLIT — distinct pr_target such as dev):
     1. Work-Specific: ensure the tasks/<slug>.md COMPLETE marker is committed on
        the feature branch (it is pushed + PR'd in the PR step).
-    2. Core State: write completed/<slug>-closeout.md (and its -sparkle-findings.md),
-       the _learned/** consolidation,
+    2. Core State: write completed/<slug>-closeout.md,
        the futures-ledger.md row (and any roadmap item a threshold crossing or a
        promoted structural observation opened or appended to),
        and the roadmap/<feat>.md status change onto chore/sparkle-admin using the
        Chore Branches and Worktrees flow (stash-around-checkout) in
        branch-routing.md. Baseline each Core State file from
        git show <metadata_branch>:.sparkle/... ; commit as one admin commit
-       (e.g. "<slug>: close-out bookkeeping (status COMPLETE, learning consolidation)");
+       (e.g. "<slug>: close-out bookkeeping (status COMPLETE)");
        push and open-or-extend the chore/sparkle-admin PR per the rolling-PR rules.
-    3. If consolidation was mutating (merged/retired/expired/pruned _learned rules),
-       carry the REVIEW callout + sparkle:learning-consolidation label on the ADMIN PR
-       (that is the PR touching _learned/), not the feature PR. The admin PR's body
-       is not run through pr-body-guard.sh, so nothing checks the callout there.
 ```
-
-**Reindex routing**: when the rules-index step runs `scripts/rules-index.sh`, the index (`agent-rules-index.md`) is Core State — it lands wherever the `_learned/` edits did (feature branch when collapsed, `chore/sparkle-admin` when split).
 
 ---
 
@@ -506,8 +343,8 @@ Please ensure /sparkle:build <slug> and /sparkle:verify <slug> completed success
 This file contains the mandatory safety gate: comprehensive checking for uncommitted changes (Case B), untracked files (Case C), stashed changes (Case D), and the worktree status display template. Closing will NOT proceed until all work is either committed or explicitly discarded.
 
 After the gate passes, **commit the Work-Specific edits to the feature branch** with a conventional message:
-- **Collapsed** (`pr_target == metadata_branch`): commit the full close-out-doc/`_learned/`-consolidation/task-COMPLETE/roadmap-update set to the feature branch, e.g. `<slug>: close out task (status COMPLETE, learning consolidation)`.
-- **Split**: the Core State edits (close-out doc, `_learned/`, roadmap status) were already committed + pushed to `chore/sparkle-admin` in the close-out § Route Bookkeeping by Taxonomy Bucket; here commit only the Work-Specific `tasks/<slug>.md` COMPLETE marker to the feature branch, e.g. `<slug>: mark task COMPLETE`.
+- **Collapsed** (`pr_target == metadata_branch`): commit the full close-out-doc/futures-ledger/task-COMPLETE/roadmap-update set to the task branch, e.g. `<slug>: close out task (status COMPLETE)`. No `_learned/` file is in it: rules go on the learning PR.
+- **Split**: the Core State edits (close-out doc, futures ledger, roadmap status) were already committed + pushed to `chore/sparkle-admin` in the close-out § Route Bookkeeping by Taxonomy Bucket; here commit only the Work-Specific `tasks/<slug>.md` COMPLETE marker to the task branch, e.g. `<slug>: mark task COMPLETE`.
 
 #### Strategy Selection, then Push & PR OR Local Merge
 
@@ -527,10 +364,21 @@ This file determines the close strategy from `sparkle-config.md` (or asks the us
 Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`. For this command specifically:
 
 - **Title**: the project's own commit style, per `pr-conventions.md` § 2.3 (e.g. `fix(fix-auth-null-pointer): <task description>` in a Conventional Commits project)
-- **Labels**: `sparkle:feature`; add `sparkle:learning-consolidation` if rules consolidation changed `_learned/` files
+- **Labels**: `sparkle:feature`
 - **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
-- **Mutating callout**: add the `REVIEW: mutating change` line if rules consolidation merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations. `pr-body-guard.sh` B5 fails the body without it when the branch's `_learned/` diff shows such a change (§ Rule extraction, Note for the PR)
 - **The body is gated, not trusted**: `context/close/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh --require-trust-package` over the composed body (the flag adds the B4 trust-package check — it is mode selection, not an override) and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
+
+---
+
+### The learning step — Propose Learned Rules (TASK CLOSE-OUT ONLY)
+
+Read and run `${CLAUDE_PLUGIN_ROOT}/context/learning.md` with the **capture** as its document. It
+runs after § The PR, once the task branch is committed and pushed (whether or not `gh` could open
+the PR), so the checkout it switches is clean. It turns the capture's Extractable Learnings into
+proposed `_learned/` rules, rebuilds the rules index, writes the Sparkle findings file
+(`.sparkle/completed/<slug>-sparkle-findings.md`), and commits all three on the rolling
+`chore/sparkle-learning` PR to `metadata_branch`, never on the task PR. A rule takes effect only
+when that PR merges. Keep the lines § 8 of that file hands back for § Report.
 
 ---
 
@@ -561,14 +409,14 @@ TASK CLOSED
 
 Task: <slug>                            Status: COMPLETE (on PR)
 Close-out: .sparkle/completed/<slug>-closeout.md
-Learning consolidation: [N] rules updated / [M] merged or retired
-Sparkle findings: .sparkle/completed/<slug>-sparkle-findings.md — [the sparkle-findings.sh stderr line, verbatim]
 Futures ledger: [N] reading(s), [K] threshold(s) crossed
-Feature PR: [PR URL]  →  [pr_target]   (code + work-specific docs)
+Task PR: [PR URL]  →  [pr_target]   (code + work-specific docs)
 [SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)
+[The lines the learning step handed back, verbatim: the learning PR, when its rules reach
+other tasks, and the Sparkle findings line]
 Worktree: preserved; auto-removed at next discovery after merge
 
-(Omit the Admin PR line when collapsed — everything rode the feature PR.)
+(Omit the Admin PR line when collapsed — the bookkeeping rode the task PR.)
 
 [The Overrun check lines from scripts/scout-misses.sh, verbatim. A miss is a finding for the human,
 who decides whether to re-plan or re-scout; the close has already succeeded.]
@@ -597,8 +445,8 @@ Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next 
 ```
 Task <slug> Closed Out Successfully
 Close-out: .sparkle/completed/<slug>-closeout.md
-Sparkle findings: .sparkle/completed/<slug>-sparkle-findings.md — [the sparkle-findings.sh stderr line, verbatim]
 Merged into [target branch] locally; worktree cleaned up.
+[The lines the learning step handed back, verbatim]
 [The Overrun check lines from scripts/scout-misses.sh, verbatim.]
 
 Next likely: /sparkle:build or /sparkle:spec for the next item

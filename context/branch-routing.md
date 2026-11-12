@@ -12,10 +12,10 @@ Every Sparkle path falls into **exactly one** bucket. This is the authoritative 
 
 | Bucket | Files | Base ref / lives on → flows to | Why |
 |---|---|---|---|
-| **Core State** (global, cross-task truth) | `sparkle-config.md`, `profile.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `completed/**`, `c4/**`, `ux-patterns.md`, `e2e-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` (or `chore/sparkle-init`) | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
+| **Core State** (global, cross-task truth) | `sparkle-config.md`, `profile.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `completed/**`, `c4/**`, `ux-patterns.md`, `e2e-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` (or `chore/sparkle-init`); learned rules, the rules index and `completed/<slug>-sparkle-findings.md` via `chore/sparkle-learning` | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
 | **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `design/<slug>-*.md`, `reflection/<slug>-*.md` | base `origin/<pr_target>` → `pr_target` riding `<type>/<slug>` with the code diff | Only meaningful for this task; belongs with the code diff it describes, reviewed in the same PR |
 
-**Collapse rule (single-branch projects):** when `pr_target == metadata_branch` (the `/sparkle:ignite` default — no separate `dev`), both buckets resolve to the same branch and target. Every split below collapses to today's single-PR behavior with **zero** regression. The split only materializes when a project promotes through a distinct `pr_target` (e.g. `dev`).
+**Collapse rule (single-branch projects):** when `pr_target == metadata_branch` (the `/sparkle:ignite` default — no separate `dev`), both buckets resolve to the same branch and target. Every split below collapses to today's single-PR behavior with **zero** regression. The split only materializes when a project promotes through a distinct `pr_target` (e.g. `dev`). Learned rules are the exception: they ride the rolling `chore/sparkle-learning` PR in both setups, never a task PR (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`).
 
 ### Base Ref by Bucket
 
@@ -24,7 +24,7 @@ The base ref a branch is cut from — and therefore the baseline for every "what
 | Branch | Base ref | Rationale |
 |---|---|---|
 | `<type>/<slug>`, a task branch: `<type>` is the task's `type` in Scout's graph (`feat`, `fix`, `refactor`, ... `taxonomy://SCOUT_TASK_FIELDS` TYPE VALUES) | `origin/<pr_target>` | Work-Specific + code; keeps the branch current with the code line it merges into, so the diff is meaningful |
-| `chore/sparkle-admin`, `chore/sparkle-init`, by exact name | `origin/<metadata_branch>` | Pure Core State. These two names are the admin bucket; every other `chore/<slug>` is a task branch (a `chore` task), and its slug can never be `sparkle-admin` or `sparkle-init` (`context/slug-rules.md`) |
+| `chore/sparkle-admin`, `chore/sparkle-init`, `chore/sparkle-learning`, by exact name | `origin/<metadata_branch>` | Pure Core State. These three names are Sparkle's own branches; every other `chore/<slug>` is a task branch (a `chore` task), and its slug can never be `sparkle-admin`, `sparkle-init` or `sparkle-learning` (`context/slug-rules.md`) |
 | `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md` § 46) |
 
 Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard C6-C9 run on every task branch, whatever its type), and a model never keeps a second list.
@@ -42,13 +42,14 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | `/sparkle:spec <task-slug>` | `<type>/<slug>` (created at spec time off `origin/<pr_target>`, holds the spec and plan, then the implementation) | `pr_target` |
 | `/sparkle:spec`, `build`, `reflect` | the active `<type>/<slug>` branch | (no PR yet) |
 | `/sparkle:close` (Work-Specific: code, `tasks/<slug>.md` COMPLETE marker, `design/`, `reflection/`) | the active `<type>/<slug>` branch | `pr_target` (PR opened or extended) |
-| `/sparkle:close` (Core State bookkeeping: `completed/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the feature branch when collapsed | `metadata_branch` (admin PR) when split |
+| `/sparkle:close` (Core State bookkeeping: `completed/<slug>-closeout.md`, `futures-ledger.md`, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the feature branch when collapsed | `metadata_branch` (admin PR) when split |
+| The learning step, from `/sparkle:close` and `/sparkle:reflect` (`_learned/**`, `agent-rules-index.md`, `completed/<slug>-sparkle-findings.md`; `context/learning.md`) | **`chore/sparkle-learning`** (long-lived rolling, off `origin/<metadata_branch>`), collapsed or split | `metadata_branch` (learning PR) |
 | `/sparkle:roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling, off `origin/<metadata_branch>`) | `metadata_branch` |
 | Scout's graph (`roadmap/<feat-slug>.md` `tasks:`, plus `design/<feat-slug>-design.md` from `/sparkle:spec`) — whichever command ran Scout | **`chore/sparkle-admin`** | `metadata_branch` |
 | `/sparkle:verify`'s first-walk setup (`e2e-config.md`, the `## E2E` section of `sparkle-config.md`, the `ux-patterns.md` draft: `context/verify/e2e-init.md`, `context/verify/ux-ingest.md`), committed from the primary checkout while the task's worktree carries on | **`chore/sparkle-admin`**, never the task's branch | `metadata_branch` |
 | Other Sparkle-writing commands (`/sparkle:c4`, E2E artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
 
-> **Close-out splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/close.md` § Route Bookkeeping by Taxonomy Bucket.
+> **Close-out bookkeeping splits into two PRs only when `pr_target != metadata_branch`.** The task PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, the bookkeeping rides the task PR. Either way, the task's learned rules and Sparkle findings go on the rolling learning PR. See `${CLAUDE_PLUGIN_ROOT}/commands/close.md` § Route Bookkeeping by Taxonomy Bucket.
 
 ---
 
@@ -111,11 +112,21 @@ A single long-lived branch absorbs every admin operation (roadmap edits, version
 
   The opened-PR check is keyed on the remote branch, so the second writer finds the just-created PR and extends it rather than opening a duplicate.
 
+## Rolling `chore/sparkle-learning` PR
+
+The learning step (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`) writes proposed learned rules, the
+rules index and each task's Sparkle findings file here, so they never ride a task PR. It follows
+every rule of the rolling admin PR above: append-only commits (the same own-commits recovery),
+the same post-merge re-creation, keyed on `chore/sparkle-learning`. Two things differ: its PR body
+follows `pr-conventions.md` § 1.2, so `scripts/pr-body-guard.sh` checks it (B5 needs the
+`REVIEW: learned rules` line), and its label is `sparkle:learning-consolidation`. A rule in it
+takes effect only when the PR merges.
+
 ---
 
 ## Chore Branches and Worktrees
 
-Spinning a worktree for a one-file admin edit is heavyweight. Chore operations (`chore/sparkle-admin`, `chore/sparkle-init`) skip worktrees and use stash-around-checkout in the primary checkout:
+Spinning a worktree for a one-file admin edit is heavyweight. Chore operations (`chore/sparkle-admin`, `chore/sparkle-init`, `chore/sparkle-learning`) skip worktrees and use stash-around-checkout in the primary checkout:
 
 ```
 1. git stash push --include-untracked   (only if the working tree is dirty with NON-Sparkle changes;

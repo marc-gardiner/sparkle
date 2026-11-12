@@ -167,8 +167,8 @@ for something the tools answer directly.
 
 1. Glob `.sparkle/agent-rules/**/*.md`. No matches → **skip the check**;
    agent rules are optional. The glob
-   is recursive on purpose — `_learned/` rules (written by `/sparkle:close`'s
-   rule extraction) count, and a project can have those with no
+   is recursive on purpose — `_learned/` rules (written by the learning step,
+   `context/learning.md`, and merged from its PR) count, and a project can have those with no
    hand-authored rule file at the top level. A non-recursive `*.md` here would
    skip the check and silently drop every learned rule.
 2. Glob `.sparkle/agent-rules-index.md`. No match → rules exist but are not
@@ -182,6 +182,11 @@ for something the tools answer directly.
    clone or checkout sets them all, so they gave different answers on different
    machines for the same commit, and an index this step called current could still
    be refused by the selector (`docs/quality-programme-design.md` § 55).
+4. A rebuild (steps 2 and 3) that exits 1 has still written the index: a learned rule
+   declares no `globs`, `paths` or `topics`, so no task selects it (its `UNMATCHED` line names
+   it). Print those lines and carry on; the fix is a change to that rule on the learning PR
+   (`context/learning.md` § Matching fields). The learning step itself does not commit until
+   the script exits 0.
 
 ## Wiring a Dispatch
 

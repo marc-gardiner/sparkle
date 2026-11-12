@@ -87,7 +87,6 @@ design-algorithm-agent            author
 design-architecture-agent         author
 design-uiux-agent                 author
 design-user-journey-agent         author
-reflection-agent                  author
 research-academic-research        extract
 research-adversarial-agent        verify
 research-codebase                 extract

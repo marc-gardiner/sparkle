@@ -402,7 +402,7 @@ The `globs` field says which files this rule applies to (here: any TypeScript fi
 
 Sparkle rebuilds the rules index by itself at the start of the next command when it is out of date. From then on, any AI helper touching a matching file automatically follows your rule — no need to repeat it.
 
-**Sparkle also learns on its own.** At `/sparkle:close` (from the note `/sparkle:verify` wrote, and from `/sparkle:reflect` too if you ran it), it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix") and writes them into `.sparkle/agent-rules/_learned/` as low-priority rules. A rule that three tasks confirm moves up to medium. A lesson that is never seen again is removed after 90 days (unless it was marked high-stakes), and you can always inspect, edit, or delete them like any other file. The PR says when a close merged, expired or removed a learned rule, so you can review it.
+**Sparkle also learns on its own.** At `/sparkle:close` (from the note `/sparkle:verify` wrote), and at `/sparkle:reflect` if you run it, it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix"). It proposes them as low-priority rules for `.sparkle/agent-rules/_learned/` on one rolling pull request, `chore/sparkle-learning`, never on the task's own PR. Read the rules there. A rule takes effect when you merge that PR, and each task picks it up at its next Sparkle command. A rule that three tasks confirm moves up to medium. A lesson that is never seen again is removed after 90 days (unless it was marked high-stakes), and you can always inspect, edit, or delete them like any other file. The learning PR names every rule added, changed, merged or removed, so you can review it.
 
 ---
 

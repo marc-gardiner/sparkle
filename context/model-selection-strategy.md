@@ -83,7 +83,7 @@ the rows carry different tiers.
 | `/sparkle:ignite` | **Sonnet** | Reads the repository, asks the setup questions and orchestrates the explorer subagents, which run at `sonnet` / `medium` too. Not Haiku: it writes the project profile files and judges what it found |
 | `/sparkle:spec` | **Opus** | The feature spec, then each task's acceptance criteria and phase breakdown, needing deep strategic thinking. Its stages dispatch the research agents (`context/spec/research.md`) and the design agents (`context/spec/design-options.md`), which keep the tiers in their own rows below |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents); a new request runs Scout first |
-| `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
+| `/sparkle:reflect` | **Sonnet** | Writes the reflection itself, from templates (no agent: measured cheaper than handing it the same records), then runs the learning step |
 | `/sparkle:close` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
@@ -166,17 +166,6 @@ for the assignment, which is what goes stale slowly.
 - Pure read-only verification: file existence checks and hash recomputation.
 - No content generation, no judgment, no synthesis.
 - Dispatched on every `/sparkle:c4` run (post-manifest sanity check) — keeping it on the cheapest model is critical given dispatch frequency.
-
-### Reflect Phase Subagents
-
-| Subagent | Rationale |
-|-----------|-----------|
-| **Reflection Agent** | Task analysis, and guardrail misses traced to their cause |
-
-**Why a mid tier:**
-- Reflection requires structured analysis but follows templates
-- Evaluates both task quality and Claude Code ecosystem
-- Creates documentation with specific formats
 
 ## Implementation Guidelines
 
@@ -278,7 +267,6 @@ reduction, fine for mechanical work, risky for hard reasoning):
 | build-tdd-agent | agentic coding default |
 | build-standards-agent | conformance judgment, bounded by criteria |
 | build-adversarial-verifier-agent | hostile reasoning about test-coverage gaps; procedurally independent |
-| reflection-agent | structured analysis |
 | design-uiux-agent | structured design exploration |
 | scout-agent | read-only trace of a request through the code, then a judgment on where to split it |
 | spec-writer-agent | planning / strategy |

@@ -11,7 +11,7 @@ This plugin provides a complete development workflow system for Claude Code with
 - **TDD enforcement**, then one run of the affected tests
 - **Progressive context loading** to minimize token usage
 - **A plan view** — which tasks are done, in progress (and by whom), ready or blocked, read from git
-- **Continuous learning** — verify writes a short capture of each task, and close turns it (and any reflection) into reusable agent rules
+- **Continuous learning** — verify writes a short capture of each task; close (and reflect, from its reflection) proposes reusable agent rules on a rolling learning PR, and a rule takes effect when that PR merges
 - **Spec Writer Agent** — generates feature specifications from the project profile and codebase
 
 ## Installation
@@ -88,7 +88,6 @@ sparkle/
 │   ├── design-uiux-agent.md
 │   ├── design-algorithm-agent.md
 │   ├── design-user-journey-agent.md
-│   ├── reflection-agent.md
 │   ├── scout-agent.md                # Scout's model half: read-only trace of a request, proposes the task split (Phase 89)
 │   ├── research-academic-research.md
 │   ├── research-adversarial-agent.md
@@ -120,6 +119,7 @@ sparkle/
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── ci-repair.md             # Repairing a failing pull-request check: Step 7's fix loop on the failing CI log, three attempts per PR (Phase 93)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
+│   ├── learning.md              # The learning step close and reflect run: learnings → proposed _learned/ rules (each with globs, paths or topics), the rules index and the Sparkle findings file, on the rolling chore/sparkle-learning PR
 │   ├── pr-conventions.md        # PR titles, bodies, labels
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
@@ -206,8 +206,8 @@ sparkle/
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
 │   ├── outcome-git.sh           # the git outcome questions: was a closed task reverted, or its files fixed again, within --days N of its merge, judged --as-of <date>; scout-ready.sh --outcomes shows it (Phase 22)
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
-│   ├── sparkle-findings.sh      # what a task says about Sparkle itself, from records, stamped with the version; close commits it beside the close-out, sends nothing (Phase 55)
-│   ├── learned-rules-ratio.sh   # the close-out's learned-rules line: rules by kind, checks landed, rules retired for a check (Phase 88)
+│   ├── sparkle-findings.sh      # what a task says about Sparkle itself, from records, stamped with the version; close commits it on the learning PR, sends nothing (Phase 55)
+│   ├── learned-rules-ratio.sh   # the learning step's learned-rules line: rules by kind, checks landed, rules retired for a check (Phase 88)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and the one-pass build of a task that drops spec; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its kept report agrees with itself, C9 the TDD and standards dispatches carried every selected agent rule
 │   ├── standards-report-check.sh # does the standards report agree with itself: each lens's Lens results value against its tagged findings, by mode; tags, keys, headings; naming against glossary-lint (Step 8a, commit-guard C8)
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
@@ -215,9 +215,9 @@ sparkle/
 │   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The loader loads the llm-security lens on yes
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── worktree-root.sh         # THE worktree root: .sparkle/.local/worktree_root (one person's override), then sparkle-config.md's worktree_root, then ~/sparkle-wt/<repo-slug>/; every command that needs it asks this
-│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: a learned-rule merge, expiry or prune in the diff needs the REVIEW line; also run by `tests/pr-checks.sh --body`
+│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1, and B5: any learned-rule change in the diff, a new rule too, needs the `REVIEW: learned rules` line (the learning PR); also run by `tests/pr-checks.sh --body`
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
-│   ├── rules-index.sh           # builds agent-rules-index.md — run by every preflight and by `/sparkle:close`
+│   ├── rules-index.sh           # builds agent-rules-index.md — run by every preflight and by the learning step; exits 1 on a learned rule with no globs, paths or topics
 │   ├── agent-rules-select.sh    # which agent rules a dispatch carries, by glob, path and the task's topics, from agent-rules-index.md (refuses a stale one); --inject prints them hashed for the dispatch; the TDD and standards dispatches paste it, and commit-guard C9 runs it again
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, no agent .md in a subfolder, and A4: each dispatch description starts with its model + effort letters (`SM · …`); --map prints the capability map
@@ -279,7 +279,7 @@ sparkle/
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
-│   ├── learned-rules-guard.sh        # blocks a commit while a learned rule fails rules-safety-guard.sh (Phase 22)
+│   ├── learned-rules-guard.sh        # blocks a commit while a learned rule fails rules-safety-guard.sh, on the learning branch or anywhere (Phase 22)
 │   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses and rules it carried (C6, C7, C9 read it); keeps the standards report under .git/sparkle-reports/ (C8 checks it)
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── tools/                  # Opt-in developer tooling (context-status-line)
@@ -400,7 +400,6 @@ Dispatched by `/sparkle:c4`, bottom-up: code → component → container → con
 ### Other Agents
 - **Scout** - Traces a request through the code and proposes its split into session-sized tasks, for `/sparkle:spec`, `/sparkle:build` and `/sparkle:roadmap` (read-only; the scripts measure and gate)
 - **Spec Writer** - Authors the `## Specification` for `/sparkle:spec` — the single owner of the spec standard
-- **Reflection Agent** - Task evaluation, and guardrail misses traced to corrections
 
 ## Sparkle Structure
 
@@ -421,12 +420,12 @@ When initialized, the plugin creates:
 ├── futures-ledger.md     # Generated: one structural reading per closed task, written by /sparkle:close
 ├── agent-rules-index.md  # Generated by scripts/rules-index.sh from agent-rules/
 ├── agent-rules/          # Your rule files (<topic>.md); _learned/ below holds the auto-learned ones
-├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by, kind: checkable | judgment)
+├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by, kind: checkable | judgment, and globs, paths or topics); proposed on the rolling chore/sparkle-learning PR, in effect once it merges
 ├── c4/                   # C4 docs + c4-manifest.md, written by /sparkle:c4 (C4 projects only)
 ├── design/               # Design decision documents (<slug>-feature-type.md), written by `/sparkle:spec`'s options stage
 ├── research/             # `/sparkle:spec` research options analyses (<work-slug>-*)
 ├── reflection/           # Captures (<slug>-capture.md, from verify) and reflections (<slug>-reflection.md)
-├── completed/            # Completed task close-out docs (<slug>-*.md), and each task's <slug>-sparkle-findings.md
+├── completed/            # Completed task close-out docs (<slug>-*.md), and each task's <slug>-sparkle-findings.md (that one via the learning PR)
 └── .local/               # Gitignored advisory cache (never a truth source): worktree_root override, profile pictures
 ```
 

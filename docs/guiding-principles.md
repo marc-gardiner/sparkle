@@ -357,7 +357,7 @@ wired up or removed, not left standing as evidence of a loop that does not close
 
 **Why**: `context/observability-requirements.md` is a large context file loaded across the
 plugin, and `commands/spec.md`'s checklist makes a task name its Observable Location — the exact
-dashboard or log, not "in metrics" — yet nothing reads that field back (Phase 22). `agents/reflection-agent.md`
+dashboard or log, not "in metrics" — yet nothing reads that field back (Phase 22). The reflection agent
 used to rate Claude Code ecosystem effectiveness on every task (its "Dimension 2") and that
 rating flowed nowhere, while the task learnings beside it flowed to `_learned/` (Phase 55).
 Each looks like a working feedback loop until the reader is traced, and each costs load on
@@ -365,7 +365,7 @@ every run to maintain a connection that was never made. The rating was removed i
 with the reflection's "Learned Rules Applied" section and the capture's satisfaction
 question, after a grep found no reader for any of them. (Phase 22's own worked example of this
 principle — the E2E learning exclusion — is fixed: `commands/reflect.md` now reads the
-E2E report back and `agents/reflection-agent.md` treats its findings as eligible
+E2E report back and `context/stages/reflection.md` treats its findings as eligible
 Extractable Learnings source material.)
 
 **How to check it holds**: For any artifact or signal a command emits, grep for what
@@ -379,13 +379,13 @@ the system's own outputs are decorative, which discounts the outputs that are no
 that following it produced a better result. How often the rule was mentioned, and that it
 has not yet expired, are not that evidence.
 
-**Why**: `commands/close.md` increments a rule's `evidence_count` when an extracted learning
+**Why**: the learning step (`context/learning.md`) increments a rule's `evidence_count` when an extracted learning
 confirms an existing rule — an agent's report that the rule was in play, a measure of salience
 rather than validity. A rule that is wrong but conspicuous outscores one that is right but quiet,
 and the merge on higher `evidence_count` keeps the louder rule. The 90-day expiry of unreinforced
 bullets compounds it: it selects for *unused*, not *wrong*, so a wrong-but-followed rule never
 expires. (A `high-stakes` bullet is exempt from expiry and pruning, which guards the rare lesson,
-not the count.) `commands/close.md` then raises a rule with `evidence_count` of 3 or more from
+not the count.) The learning step then raises a rule with `evidence_count` of 3 or more from
 `low` to `medium` priority, and `ROADMAP.md` Phase 19 plans to turn such a rule into an enforced
 check — the harness enforcing its own guesses. Phase 22 states the sequencing constraint this
 principle generalizes: do not wire rule promotion to the validator until `evidence_count` has an
