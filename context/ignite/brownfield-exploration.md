@@ -127,7 +127,7 @@ Paste the probe's whole output into each prompt.
 `CLAUDE.md`, `docs/`, a CONTRIBUTING file) says something the code disagrees with, such as a wrong count
 ("all 94 fixtures must pass" when there are 133) or a command that no longer exists, the explorer adds a
 `DOC MISMATCH:` line to its output: the file, what it says, and what the code shows. Do not fix it and do
-not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`, the PR body step).
+not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`, the PR body step), and keeps them in `.sparkle/roadmap/doc-drift.md` (Step 4b), so they outlive the PR.
 
 **E1: Code facts**
 Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore code facts"`
@@ -225,7 +225,7 @@ Sparkle profile - found
   layout, testing, stack, commands                  read from the code (pyproject.toml, tests/, validate.yml)
 Not found - looked in README*, docs/ (2 levels), CONTRIBUTING*, ARCHITECTURE*, ADR folders, AGENTS.md, CLAUDE.md
   personas, external systems
-Doc mismatches: 15 (they go in the PR as Found beats)
+Doc mismatches: 15 (they go in the PR as Found beats, and into .sparkle/roadmap/doc-drift.md)
 ```
 
 Then ask once, as one batched block: use `AskUserQuestion` with several questions in one call, and
@@ -291,6 +291,32 @@ The item closes when a re-run of ignite answers its last bullet (it then removes
 a dismissed bullet into a `none` row and drops the bullet. `scripts/profile-check.sh` (P6) keeps the
 file and the `gap` rows in step.
 
+#### Step 4b: Doc mismatches become one tracked item
+
+The `DOC MISMATCH:` lines of Step 2 would end with the init PR, so they are kept in one more item.
+It is written only when there is at least one mismatch, in the same shape as the gaps item (Step 4):
+`status: proposed`, no `tasks:` graph. It is a note for a human, and no profile row depends on it.
+
+```markdown
+---
+version: next
+status: proposed
+priority: low
+created: <today>
+---
+
+# Fix where the docs disagree with the code
+
+## Why it matters
+- `<doc path>` § <section> — says <what the doc says>; the code shows <what the code shows>
+```
+
+One bullet per mismatch: the doc and the section it is in, what it says, and what the code shows
+(the explorer's own words). Ignite edits none of those documents. A human closes a bullet by writing a
+line `dismissed: <reason>` under it. On a re-run, a bullet whose mismatch is no longer reported goes,
+a dismissed bullet whose mismatch is still reported stays and is not added again, and the file goes
+(`git rm`) when no bullet is left. `/sparkle:roadmap view` already shows a `proposed` item as unassessed.
+
 #### Step 5: Write `.sparkle/profile.md`
 
 Copy `${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md` as the shape (Read and Write tools, not
@@ -298,6 +324,16 @@ Copy `${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md` as the shape (Read an
 and write only the sections whose question ended `value`, `derived` or `owner`. A `gap` or `none`
 question has a row in `## Sources` and no section. Never write a placeholder, `To be determined` or
 `N/A`.
+
+**`CLAUDE.md` first, when it is a source.** The init commit holds `CLAUDE.md` with the Sparkle block
+in it (`context/ignite/ignite-flow.md § CLAUDE.md Setup (IMPORTANT)`), so a blob id taken before
+the block is in is stale on the first commit. When `CLAUDE.md` is among any row's Source paths,
+apply the block now (`context/ignite/ignite-flow.md § Apply the Sparkle block`), before any Checked
+cell is written, and take `CLAUDE.md`'s blob from
+`git hash-object CLAUDE.md` (its first 12 hex digits), not from the probe's `DOCS ===` line, which
+was read before the block. The step does not change the file a second time when it runs again later in
+the flow. Until the commit, `scripts/profile-check.sh` reads `HEAD` and prints a `STALE` line for
+`CLAUDE.md` whose Checked blob is the one `git hash-object` gave: expected, not a moved source.
 
 | Question | Section text | State and Sources row |
 |---|---|---|
@@ -309,20 +345,21 @@ question has a row in `## Sources` and no section. Never write a placeholder, `T
 | commands | E1's COMMANDS block | `value`; Source E1's SOURCES paths; Checked their blobs |
 | known-failures | none yet | `none`; `context/ignite/ignite-flow.md § Known Failures (Greenfield + Brownfield)` sets the row and the section |
 
-Blob ids for a path the probe listed come from its `DOCS ===` line. For any other path, take the
+Blob ids for a path the probe listed come from its `DOCS ===` line (`CLAUDE.md` excepted, above). For any other path, take the
 first 12 hex digits of `git rev-parse HEAD:<path>`. A source must be a tracked file.
 
 Then:
 
-1. Write the gaps file (Step 4) before the profile, because P6 reads it.
+1. Write the gaps file (Step 4) before the profile, because P6 reads it, and the doc-drift file (Step 4b) with it.
 2. Run the check on the draft before showing anything:
    ```bash
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh
    ```
    Exit 1: fix each `FAIL` line, from the explorer's block or the format, and run it again. A
-   `STALE` line on a fresh draft means a source moved while ignite ran: refresh that Checked cell.
+   `STALE` line on a fresh draft means a source moved while ignite ran: refresh that Checked cell
+   (the `CLAUDE.md` line above excepted).
    Never go on with a profile that fails.
-3. Both files join the init commit (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`), and the
+3. The profile, the gaps file and the doc-drift file join the init commit (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`), and the
    PR body says what to check (that step).
 
 Hold E1's SURFACES block and E2's QUALITY block for `context/ignite/quality-topology.md`, which

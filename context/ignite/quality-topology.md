@@ -127,7 +127,21 @@ shown beside the profile in § 5.
 
    **interoperability needs a Spectral ruleset.** Pass `--have interoperability` when the project
    root already has one, or the human says yes to § 3b's offer to write it.
-2. **Entries for the stated targets** (§ 1 b). One per dimension id, and where the
+2. **Entries for the stated targets** (§ 1 b). **First, ask for what each one needs.** A target is
+   read only once its dimension has what its reading runs on, and step 1's output already says which
+   dimensions lack it: its `<id> — needs <X> first` lines (the latency command for a `latency` target,
+   a coverage command and its `Report:` path, an allow-list). Take every stated target whose id is on
+   that list and ask once, one `AskUserQuestion` for all of them. Each question names the target, the
+   doc it came from and the one thing it needs, with three answers:
+   - `Give it now`: the human types it (the command, the `Report:` path, the allow-list). Write it
+     where § 2 step 1 says (profile.md § Commands, or `--allow-list`), then run step 1 again with
+     `--have <id>`; the dimension is now proposed, so the entry below takes the mode of § 3.
+   - `Point me at it`: a path in the repository that holds it (a script, a Makefile target, a report
+     path). Read it, write the command or path it names the same way, and run step 1 again.
+   - `Skip`: the entry stays `off` with the doc's line as its note, and the question in § 3 says so.
+
+   Nobody to ask (a non-interactive run): skip every one. A stated target whose id is not on the list
+   needs nothing and is asked about nowhere. Then, one per dimension id, and where the
    surface step already proposed that id, add to its entry rather than writing a second one:
    - `mode`: the mode the human chose in § 3 when the surface step proposed it, otherwise `off`
      (it has a target, and nothing checks it yet; the check refuses `enforce` with no checker).
@@ -158,8 +172,24 @@ Write .sparkle/quality.md?
   [advise/enforce/N/edit]
 ```
 
-`advise` is the recommended answer: the human can raise one dimension to `enforce` later, once
-the project's numbers show it can meet the target. Re-run the proposal with `--mode enforce` for
+**Each answer's label says the mode it writes**, and the question says what is in the file, so the
+human never reads `advise` and gets `off`. Entries from step 1 are `advise` or `enforce`; an entry from a
+stated target that nothing can read yet (step 2 above, skipped or unanswered) is `off`. When the file
+holds stated targets at `off` only, do not offer `advise` or `enforce`. Name each target and what it
+still needs, and ask:
+
+```
+Write .sparkle/quality.md? It records <each target, with its doc> as off, as a note: nothing is
+checked until <what each needs>.
+  off — record the targets as notes, check nothing (recommended)
+  [off/N/edit]
+```
+
+When the file holds both kinds, the `advise` label names the entries it writes at `advise` and says the
+others stay `off`.
+
+`advise` is the recommended answer when step 1 proposed entries: the human can raise one dimension to
+`enforce` later, once the project's numbers show it can meet the target. Re-run the proposal with `--mode enforce` for
 the `enforce` answer, and show it again before writing.
 
 - **N** → write nothing, change nothing, and go on to § 3b.
@@ -272,6 +302,26 @@ The check passes and no file differs from its preview → it is current: no ques
 final summary says `current`. Otherwise show the check's `FAIL` lines and the differences, and
 ask in e. A `QC3 edited` line means someone changed the file by hand; say that a yes replaces
 their edit.
+
+**d2. When the project's own CI already runs every one of those commands, do not offer it.** Run this
+only when the per-pr workflow is not on disk yet and the preview holds that one file alone (a nightly
+or weekly file is something the project's CI does not run, so it keeps the offer). Take the commands
+`scripts/quality-ci.sh` would run: each line of `## Commands` › Full Suite, Build, Lint and Type
+Check, leaving out an `n/a` or `None:` category. For each, ask the parity script whether any workflow
+runs it, giving that one command as the only one Step 7 ran:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh --ran "<one command>"
+```
+
+Its last line is `ci: <N> of <M> workflow command(s) not run by Step 7`. The project's CI runs the
+command when `<N>` is less than `<M>` (at least one `run:` line matched it exactly, after spaces are
+collapsed). `ci: n/a — ...` means there is no workflow to compare, so go on to e as usual. When every command is
+run by some workflow, write nothing and ask nothing: the file would only repeat the project's CI and
+add the `sparkle-verdict` job. Add to the final summary, in one line:
+`CI workflow: not offered — your CI already runs <the commands>; it would add only the sparkle-verdict job.`
+When a command is not found (CI runs it written another way, or not at all), go on to e as usual:
+a wrong "not found" costs one question, and a fuzzy match could hide a real gap.
 
 **e. Ask.** With no workflow yet, show every file in the preview in full. Then, every time
 before the question, show what its `sparkle-verdict` job needs, because the job fails every pull
