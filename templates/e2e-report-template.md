@@ -115,7 +115,7 @@ web-vitals: [1.00 | 0.66 | 0.33 | 0.00] — [g] of 3 Core Web Vitals good at p75
 ## Next Action
 
 **If Blocker findings > 0**:
-Blocker findings detected. Do NOT proceed to E2E spec generation.
+Blocker findings detected.
 
 Recommended next step:
 ```
@@ -127,13 +127,9 @@ Feed this report path to the build cycle as input:
 ```
 
 **If Blocker findings == 0**:
-E2E PASS. E2E test specification generated at:
-```
-.sparkle/e2e/spec-[<task-slug>]-e2e.md
-```
+E2E PASS.
 
 Recommended next step:
 ```
-/sparkle:build [<task-slug>]
+/sparkle:close
 ```
-This will implement the E2E spec using the project's test framework ([detected framework from profile.md § Testing]).

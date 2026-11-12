@@ -95,10 +95,8 @@ Read this table as **what goes in → what comes back**. That is the contract; t
 | Verifier | A finished phase | Test, build and lint results as one verdict | Haiku, medium |
 | Standards Agent | A phase's diff + the lenses pasted into its prompt | One result per lens (security, architecture, error handling, …), Blockers first | Sonnet, low |
 | Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault (plus fault-injection, contract or characterization tests when the diff calls for them) | Opus, high |
-| E2E Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet, high |
+| E2E Walker | One journey section + a live app (or, on a first walk, the app at large) | What happened, with screenshots, console and axe-core findings (or a first draft of `ux-patterns.md` from what it saw) | Sonnet, high |
 | E2E Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet, high |
-| E2E Spec Writer | A passing run's confirmed selectors and steps | A framework-agnostic E2E test spec | Haiku, medium |
-| UX Walker | A live app URL | A first draft of `ux-patterns.md` from what it saw | Sonnet, high |
 | C4 Code | One source directory | Its functions and classes, with `file:line` references | Haiku, medium |
 | C4 Component | The code-level docs | Those files grouped into logical components | Sonnet, high |
 | C4 Container | The components + any IaC | What actually gets deployed, and its tech stack | Sonnet, high |
@@ -109,7 +107,7 @@ Each agent receives only the context it needs, maximizing the effective use of t
 
 ### Tiered Orchestration — Cheap Glue, Expensive Where It Counts
 
-`/sparkle:build` runs each phase in your session: the session runs the gates and the steps, and dispatches the TDD, verifier, standards, adversarial-verifier and documentation agents, each at its own tier — Haiku for mechanical run-and-report, Opus where the reasoning is hard. The session is routing and gating; the **deep reasoning happens in the specialist agents**. On a multi-phase task, start a fresh session per phase to keep its context small.
+`/sparkle:build` runs each phase in your session: the session runs the gates and the steps, and dispatches the TDD, verifier, standards and adversarial-verifier agents, each at its own tier — Haiku for mechanical run-and-report, Opus where the reasoning is hard. The session is routing and gating; the **deep reasoning happens in the specialist agents**. On a multi-phase task, start a fresh session per phase to keep its context small.
 
 **Where the cost goes.** Orchestrator cost ≈ **turns × cached-prefix size**. An old single-loop orchestrator paid Opus rates while dragging the entire plan→design→build history forward, its re-read prefix re-billed on *every* turn; moving orchestration into a per-phase Sonnet subagent cut a pre-10.0.0 Level-3 build's **total cost by ~55%** (measured on that old setup, in a write-up since deleted; `benchmark/README.md` is how Sparkle measures now). Once the work itself moved into the specialist agents, the first measured full-pipeline run put that orchestrator agent at **14.9%** of the run, so v16.4.0 folded it back into the command for less surface and one orchestration shape instead of two (`CHANGELOG.md` 16.4.0). That gave some of the saving back: on a one-phase task the build cost 19% and 26% more than the 9.3.5 run in the fold's two measured runs, because the session's model now does the routing the Sonnet agent did. A multi-phase build has not been re-measured since.
 
@@ -513,21 +511,19 @@ Human review required between phases for multi-phase tasks.
 The one verify job, and a required stage of every task. It takes a task slug or a journey id; the browser options are `--sections csv`, `--skip-ux-check`, `--max-tabs N` and `--persona-override role=email,...`. Lint, type, build and the tests a phase affects run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Verify owns the **full test suite**, run once before it starts the app. A project with no user-journey document gets its real entry point run instead (the command or request recorded under `### Run` in `profile.md`) and the task's user-visible acceptance criteria checked against what comes back; the same report is written either way. A run that does not FAIL ends by writing a short capture of how the task went (`.sparkle/reflection/<slug>-capture.md`), which `/sparkle:close` needs. For a web app it drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, writes a framework-agnostic E2E test specification; no Sparkle command turns it into tests yet.
 
 **Subagents:**
-- **E2E Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
+- **E2E Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; saves screenshots and records confirmed selectors. On a project's first browser walk, a second dispatch in draft mode walks the app at large and drafts `ux-patterns.md`
 - **E2E Synthesizer** (Sonnet) — applies evidence gate, dedupes, severity rubric (with low-confidence cap), runs UX-pattern conformance pass, writes the report
-- **E2E Spec Writer** (Haiku — structured templating from already-vetted telemetry) — emits framework-agnostic spec on PASS
 
 **Severity rubric:** Blocker (acceptance failure / RBAC bypass / axe critical / native dialog) → FAIL; Major (UX violations / axe serious-or-moderate) → does not gate PASS; Minor (polish / axe minor). Every finding carries mandatory evidence (screenshot, console, network, DOM, or axe violation) — empty-evidence findings are dropped at the synthesizer.
 
 **Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E` (added by verify's first-walk setup; absent until then): `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`.
 
-**Setup:** there is no setup command. The first browser walk in a project with no `.sparkle/e2e-config.md` asks the setup questions itself (base URL, persona map, auth strategy; `context/verify/e2e-init.md`) and writes the file. If there is no `.sparkle/ux-patterns.md`, that walk also sends the UX Walker through the live app and drafts one (`context/verify/ux-ingest.md`) for the UX-conformance pass on the next walk. Hand-write either file first and verify will not ask or draft over it.
+**Setup:** there is no setup command. The first browser walk in a project with no `.sparkle/e2e-config.md` asks the setup questions itself (base URL, persona map, auth strategy; `context/verify/e2e-init.md`) and writes the file. If there is no `.sparkle/ux-patterns.md`, that walk also sends the E2E Walker through the live app in draft mode and drafts one (`context/verify/ux-ingest.md`) for the UX-conformance pass on the next walk. Hand-write either file first and verify will not ask or draft over it.
 
 **Outputs:**
 - `.sparkle/e2e/e2e-<slug>.md` — findings report
-- `.sparkle/e2e/spec-<slug>-e2e.md` — framework-agnostic E2E spec (PASS only)
 - `.sparkle/reflection/<slug>-capture.md` — the capture (not written on FAIL)
-- `.sparkle/e2e/artifacts/<run-id>/` — screenshots, GIFs, walker JSONs
+- `.sparkle/e2e/artifacts/<run-id>/` — walker JSONs and DOM snapshots (screenshots are saved by the Chrome tool at paths it chooses; the walker JSONs record them)
 
 #### `/sparkle:c4`
 Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and design decisions.

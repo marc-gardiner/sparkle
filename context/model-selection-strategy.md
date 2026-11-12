@@ -43,19 +43,15 @@ happened; what is left is templating. This is one principle, and several agents 
 instances of it — stated per-agent below but collected here so a new agent's tier can be
 set by asking "has the judgment been made already?" rather than by copying a sibling:
 
-- **`e2e-spec-writer`** — the Walker confirmed selectors and waits, the Synthesizer
-  vetted findings; spec-writing is render-scenarios + build-a-selector-registry.
 - **`c4-code`** — per-directory signature extraction; component-boundary judgment happens
   in `c4-component`.
 - **`c4-glossary-aggregator`** — merges terms the `c4-code` agents
   already emitted against an inventory the orchestrator already computed.
 - **`c4-backlink`, `c4-verifier`** — block replacement between markers,
   lookups, hash arithmetic.
-- **`build-documentation-agent`** — inline comments + Sparkle doc updates from a finished,
-  reviewed phase.
 
-Corollary: the *first* pass that makes the judgment does not get this discount. Authoring
-a spec from raw requirements is Sonnet; rendering a spec from a vetted walk is Haiku.
+Corollary: the *first* pass that makes the judgment does not get this discount. Reading
+source files for the first time to write the component docs is Sonnet; filling a block between markers from a manifest is Haiku.
 
 ## Command-Level Model Selection
 
@@ -85,7 +81,7 @@ the rows carry different tiers.
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents); a new request runs Scout first |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:close` | **Haiku** | Structured documentation following templates |
-| `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
+| `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to the E2E walker and synthesizer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
 | `/sparkle:c4` | **Sonnet** | Run in its own session, never inside ignite. Orchestration (delegates to c4-code, c4-component, c4-glossary-aggregator, c4-container, c4-context, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
 
@@ -130,23 +126,16 @@ for the assignment, which is what goes stale slowly.
 
 | Subagent | Model | Rationale |
 |-----------|-------|-----------|
-| **E2E Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state |
+| **E2E Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state. Also drafts `ux-patterns.md` on a first walk (draft mode) |
 | **E2E Synthesizer** | **Sonnet** | LLM-as-judge with rubric application, deduplication, conformance scoring |
-| **E2E Spec Writer** | **Haiku** | Structured templating from already-vetted walker telemetry. Same shape as the Documentation Agent — judgment work happened upstream. About 20× cheaper per token than Sonnet on prompts under 100K tokens (prices checked 2026-10-23; was "~5x") with no quality loss |
-| **UX Walker** | **Sonnet** | Single-source live-walk for the ux-patterns.md scaffold; reuses walker plumbing |
-
-**Why Haiku for the E2E spec writer:**
-- The Walker confirmed real selectors and waits; the Synthesizer vetted findings.
-- Spec writing is mechanical: render scenarios, build a selector registry, build a network-waits table, append framework hints.
-- No synthesis, no re-evaluation. Identical pattern to the existing Documentation Agent.
 
 ### C4 Architecture Phase Subagents
 
 | Subagent | Model | Rationale |
 |-----------|-------|-----------|
-| **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. About 20× cheaper per token than Sonnet on prompts under 100K tokens (prices checked 2026-10-23; was "~5x") on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and E2E Spec Writer. |
+| **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. About 20× cheaper per token than Sonnet on prompts under 100K tokens (prices checked 2026-10-23; was "~5x") on the highest-volume agent in the workflow (one dispatch per source directory). Same economic pattern as the other mechanical agents below. |
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
-| **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
+| **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
 | **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
 | **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references profile.md and surfaces existing journey docs. |
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
@@ -155,7 +144,7 @@ for the assignment, which is what goes stale slowly.
 **Why Haiku for c4-code:**
 - The c4-code agent is dispatched once per source directory. On a 200-directory codebase, that's 200 dispatches per refresh — the cost dimension that dominates.
 - The work is extraction, not synthesis: read files, write signatures with file:line refs, list dependencies. Higher-level judgment happens in c4-component.
-- Identical economic pattern to the Documentation Agent and E2E Spec Writer.
+- The same economic pattern as the other mechanical agents above.
 
 **Why Haiku for c4-backlink:**
 - Reads `c4-manifest.md` (which the orchestrator just rewrote), looks up parent/child relationships, and edits a small templated block between AUTO-MANAGED markers in each lower-level doc.
@@ -274,7 +263,6 @@ reduction, fine for mechanical work, risky for hard reasoning):
 
 | Agent | Character of the work |
 |-------|-----------------------|
-| build-documentation-agent | structured templating |
 | build-tdd-agent | agentic coding default |
 | build-standards-agent | conformance judgment, bounded by criteria |
 | build-adversarial-verifier-agent | hostile reasoning about test-coverage gaps; procedurally independent |
@@ -293,7 +281,7 @@ accepts all five levels and defaults to `medium`
 "Recommended effort levels for Claude Haiku 5.5").
 
 **Every agent states its `effort` (21.0.0).** The nine Haiku agents and the six Sonnet agents
-(the C4 component, container and context agents, the E2E synthesizer and walker, the UX walker) had
+(the C4 component, container and context agents, the E2E synthesizer and walker) had
 none, so they ran at the model's default. Each now carries that default as an explicit value:
 `medium` for Haiku, `high` for Sonnet, so nothing runs differently. Lowering any of them (`low` for
 the mechanical C4 and templating agents is the obvious candidate) is a separate decision that needs

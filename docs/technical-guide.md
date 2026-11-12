@@ -202,7 +202,6 @@ flowchart TD
     BO --> W3["Verifier<br/>Haiku — run and report"]
     BO --> W4["Standards Agent<br/>Sonnet — rules + the lenses it is handed"]
     BO --> W6["Adversarial Verifier<br/>Opus — mutation, edge cases and more, evidence not opinion"]
-    BO --> W5["Documentation Agent<br/>Haiku — inline comments, profile updates"]
 
     BO --> Done(["Step 12: the human approves the phase, then runs the next"])
 ```
@@ -227,10 +226,10 @@ specialists:
 | `/sparkle:spec` | Spec Writer, the single owner of the spec standard | Opus |
 | `/sparkle:spec` (an open design decision) | Architecture, User Journey, UI/UX, Algorithm design agents (`context/spec/design-options.md`) | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
 | `/sparkle:spec` (`--topic`, `--mode`) | Framing → lane agents (academic, OSS/production, practitioner discourse, official docs, codebase, plus the deep-research probe) → Synthesis → Adversarial / First-Principles (`context/spec/research.md`; the session writes the spec handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial, first-principles) |
-| `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer, in browser mode only; entry-point mode dispatches nothing | Sonnet (walker, synthesizer) / Haiku (spec writer) |
+| `/sparkle:verify` | Walker (one per journey section) → Synthesizer, in browser mode only; entry-point mode dispatches nothing | Sonnet |
 | `/sparkle:reflect` | Reflection Agent | Sonnet |
 | `/sparkle:c4` | code → component → container → context → backlink → verifier, plus the glossary aggregator | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container, context) |
-| `/sparkle:verify` (first walk) | UX Walker, to draft `ux-patterns.md` from a live app | Sonnet |
+| `/sparkle:verify` (first walk) | Walker in draft mode, to draft `ux-patterns.md` from a live app | Sonnet |
 
 The table names the subagents. `/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their
 frontmatter; every other command runs its session on your model. Each dispatch's description starts with two letters for the model
@@ -279,10 +278,6 @@ Two agents in one shape with the same fingerprint have the same capability and t
 permissions. That is either a merge candidate or a difference the grant should show and does
 not. What the fingerprints show today (checked against each agent's frontmatter):
 
-- **`walk` is two agents that differ only in what they write at the end.** `e2e-walker-agent`
-  and `ux-walker-agent` share a 14-entry tool grant and both drive a browser. One writes journey
-  findings for `/sparkle:verify`, the other drafts `ux-patterns.md` on `/sparkle:verify`'s first walk.
-  One capability reached through two front doors.
 - **Fan-in merging has two cost profiles.** `c4-glossary-aggregator-agent` says
   "mechanical merge, no synthesis" and runs at Haiku;
   `research-synthesis-agent` and `e2e-synthesizer-agent` assign verdicts and run at Opus and

@@ -2,9 +2,7 @@
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/verify.md`, which is all `/sparkle:verify`
 does. Drives a real Chromium instance (via Claude-in-Chrome MCP) through a
-documented user journey under a specific persona. Emits a categorized findings report
-and, on PASS, a framework-agnostic E2E test specification that `/sparkle:build`
-implements.
+documented user journey under a specific persona. Emits a categorized findings report.
 
 This is a validation phase, not a phase-completion milestone. It is required: `/sparkle:close`
 needs its report, or a human-written reason for dropping it (`phase-gates.md` §
@@ -38,13 +36,12 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
     ├─ Step 3.6  Backend latency: scripts/latency-apdex.sh --verify, when the task changed an API
     ├─ Step 4    Spawn Synthesizer agent — strips walker reasoning,
     │            applies evidence gate, dedupes, severity rubric, ux conformance
-    ├─ Step 4.5  First walk with no ux-patterns.md: ux-walker-agent drafts one
+    ├─ Step 4.5  First walk with no ux-patterns.md: e2e-walker-agent drafts one (draft mode)
     │
     ├─ Step 5    Decision gate
     │            ├─ Blocker > 0 → STOP, direct user to /sparkle:build
-    │            └─ Blocker == 0 → proceed to Step 6
+    │            └─ Blocker == 0 → proceed to Step 7
     │
-    ├─ Step 6    Spawn E2E Spec Writer agent — framework-agnostic spec
     ├─ Step 7    Git commit E2E artifacts
     ├─ Step 8    Report completion (do NOT auto-invoke /sparkle:build)
     └─ Step 9    The capture (context/verify/capture.md), unless the result is FAIL
@@ -64,7 +61,7 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
 The three setup files (`e2e-config.md`, the `## E2E` section, `ux-patterns.md`) are read from the
 first place that has them: the working tree, the `chore/sparkle-admin` tip, then `<metadata_branch>`
 (`context/phase-gates/e2e-gate.md`), because setup commits them on the admin PR, not on the task's branch.
-- `.sparkle/profile.md` — its Personas section, and its Testing section for the E2E framework the spec writer uses (printed by `profile-check.sh --print`, Step 1)
+- `.sparkle/profile.md` — its Personas section (printed by `profile-check.sh --print`, Step 1)
 - `.sparkle/e2e/artifacts/<prior-run-id>/walker-<section>.json` — prior-run selector cache
 - `.auth/<persona>.json` — pre-captured auth tokens (token mode)
 
@@ -72,9 +69,7 @@ first place that has them: the working tree, the `chore/sparkle-admin` tip, then
 - `.sparkle/e2e-config.md`, the `## E2E` section and `.sparkle/ux-patterns.md`, on the first walk only, each on the `chore/sparkle-admin` PR (`e2e-init.md`, `ux-ingest.md`)
 - `.sparkle/e2e/e2e-<slug>.md` — E2E report (task-scoped)
 - `.sparkle/e2e/e2e-<journey-id>-<YYYYMMDD-HHMM>.md` — E2E report (journey-scoped)
-- `.sparkle/e2e/spec-<slug>-e2e.md` — E2E spec (on PASS, task-scoped)
-- `.sparkle/e2e/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md` — E2E spec (on PASS, journey-scoped)
-- `.sparkle/e2e/artifacts/<run-id>/*.png` and `*.gif` — screenshots, GIFs
+- `.sparkle/e2e/artifacts/<run-id>/` — each walker's JSON and DOM snapshots. Screenshots and GIFs are saved by the Chrome tools at paths they choose, and the walker JSON records those paths (`agents/e2e-walker-agent.md` Step 4c)
 
 **Updates:**
 - `.sparkle/tasks/<slug>.md` — the report link, committed to the task's feature branch (no separate registry in v2)
@@ -174,7 +169,7 @@ Read into orchestrator context:
 - The resolved journey doc — parse sections (happy / mobile / negatives / errors) and per-section: steps, Verify checklist, Cleanup, Actor (persona role per step)
 - `e2e-config.md` — base URL for the resolved environment (default from `sparkle-config.md` `default_environment`, fallback to first env marked `Default: yes`)
 - `ux-patterns.md` (skip if `--skip-ux-check` or `ux_first_walk`)
-- The profile's Personas and Testing sections, from the metadata branch: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print personas,testing --ref <metadata_branch>`. A section the project has no answer for prints nothing, and a `STALE` line first means a project doc it digests has changed since ignite (a warning; carry on). The E2E framework is the Testing section's E2E line, for the spec writer
+- The profile's Personas section, from the metadata branch: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print personas --ref <metadata_branch>`. A section the project has no answer for prints nothing, and a `STALE` line first means a project doc it digests has changed since ignite (a warning; carry on).
 - All of `.sparkle/e2e/artifacts/<prior-run-id>/walker-*.json` for selector cache (when re-running)
 
 ---
@@ -318,8 +313,8 @@ The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESI
 ### Step 4.5: Draft `ux-patterns.md` (first walk only)
 
 When `ux_first_walk` is set and `--skip-ux-check` is not, load
-`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `ux-walker-agent` walks the app
-and drafts the file, which goes on the `chore/sparkle-admin` PR for a human to correct. This runs
+`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `e2e-walker-agent` walks the app
+in its draft mode and drafts the file, which goes on the `chore/sparkle-admin` PR for a human to correct. This runs
 whether the result is PASS or FAIL. Its hand-review note goes into Step 8's report. A later walk
 finds the file and does not do this.
 
@@ -332,27 +327,15 @@ IF Blocker count > 0:
     ├─> The run FAILS. A journey a user cannot complete is a build problem:
     │     the next step is /sparkle:build (a task that drops `spec` runs it too),
     │     then this command again.
-    ├─> Skip Step 6 (no E2E spec on FAIL)
     └─> Proceed to Step 7 (commit) and Step 8 (report)
 
 IF Blocker count == 0:
-    └─> Proceed to Step 6
+    └─> Proceed to Step 7 (commit) and Step 8 (report)
 ```
 
 ---
 
-### Step 6: Spawn E2E Spec Writer Agent (PASS only)
-
-Use **Task tool** with `subagent_type: "sparkle:e2e-spec-writer-agent"`, `model: "haiku"`, `run_in_background: false` (synchronous), `description: "HM · E2E spec writer for run <run-id>"`. The prompt MUST include:
-
-1. The journey doc path
-2. Paths to all walker output JSONs (you may pass the unstripped originals here — spec writer needs `confirmed_selectors` and `observed_waits`, not findings)
-3. The profile's Testing section (from Step 1, for framework detection)
-4. Run metadata
-5. Output path:
-   - `.sparkle/e2e/spec-<slug>-e2e.md` or `.sparkle/e2e/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`
-
-The dispatch blocks and returns — then verify the spec file exists.
+There is no Step 6.
 
 ---
 
@@ -363,10 +346,10 @@ The dispatch blocks and returns — then verify the spec file exists.
 - Read `sparkle-config.md` `## E2E` `artifact_git_policy` (default: `ignore`)
 
 **Commit composition**:
-- Always include: `.sparkle/e2e/e2e-*.md` (the report), `.sparkle/e2e/spec-*-e2e.md` (the spec, if produced)
+- Always include: `.sparkle/e2e/e2e-*.md` (the report)
 - When `e2e-init.md` added the vault path to `.gitignore`: include `.gitignore`
 - When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) report-link update, committed to the task's feature branch
-- When `artifact_git_policy: commit`: also include `.sparkle/e2e/artifacts/<run-id>/`
+- When `artifact_git_policy: commit`: also include `.sparkle/e2e/artifacts/<run-id>/` (the screenshots are not in it: the Chrome tool saved them elsewhere, and only the paths in the walker JSON travel)
 - When `artifact_git_policy: ignore` (default): exclude artifacts; user keeps them locally
 
 Use the project's standard commit message convention. Suggested format:
@@ -400,7 +383,7 @@ Display to the user:
 Counts: Blocker=N Major=N Minor=N
 Confidence: high=N medium=N low=N
 
-Blocker findings detected. Do NOT proceed to E2E spec generation yet.
+Blocker findings detected.
 
 Report: .sparkle/e2e/e2e-<id>.md
 
@@ -420,12 +403,9 @@ After the build, re-run /sparkle:verify to validate the fixes.
 Counts: Blocker=0 Major=N Minor=N
 
 Report: .sparkle/e2e/e2e-<id>.md
-E2E Spec: .sparkle/e2e/spec-<id>-e2e.md (Target: <framework>)
 
 Recommended next step:
   /sparkle:close
-
-The spec is framework-agnostic; nothing in Sparkle reads it back.
 
 Do NOT auto-invoke /sparkle:build. The user drives the next step.
 ```
@@ -460,7 +440,7 @@ directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills every `pending` 
 
 ## Security Considerations
 
-- **Credentials**: E2E reads `.auth/*.json` and environment variables. The credential vault MUST be in `.gitignore` (verified at Step 7). The spec must never commit token contents — only paths.
+- **Credentials**: E2E reads `.auth/*.json` and environment variables. The credential vault MUST be in `.gitignore` (verified at Step 7). Nothing the run writes may carry token contents — only paths.
 - **Screenshots**: May contain test-account PII. Artifacts are gitignored by default (`artifact_git_policy: ignore`); teams that want them committed opt in explicitly.
 - **Persona override**: When the supplied address doesn't match the project's documented test-account pattern, warn the user before proceeding.
 - **No prod E2E**: refuse environments where `name: prod` is set. There is no override flag.
@@ -474,7 +454,6 @@ Per Sparkle observability standards:
 
 - Each walker emits structured JSON to `.claude-logs/e2e-<run-id>-walker-<section>.log`
 - Synthesizer log: `.claude-logs/e2e-<run-id>-synth.log`
-- E2E Spec Writer log: `.claude-logs/e2e-<run-id>-spec.log`
 - Each entry includes: `runId`, `section`, `stepNumber`, `persona`, `traceId` (W3C)
 - `.claude-logs/` is cleaned at the end of `/sparkle:close` (existing Sparkle behavior)
 
@@ -487,11 +466,11 @@ Recommended placement, by whether the task keeps `spec`:
 | Task | Workflow with E2E                                                                                                                  |
 |-------|------------------------------------------------------------------------------------------------------------------------------------|
 | drops spec | `/sparkle:build <slug>` → `/sparkle:verify` → `/sparkle:close`                                                        |
-| keeps spec | `/sparkle:spec <slug>` → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:close` |
+| keeps spec | `/sparkle:spec <slug>` → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:close` |
 
 **E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify` after build completes.
 
-**E2E PASS → Build (E2E implementation)**: User invokes `/sparkle:build <slug>`. Build reads the spec and implements it as runnable E2E tests using the project's existing test-writer agent + detected framework.
+**E2E PASS → Close**: User invokes `/sparkle:close`.
 
 **Neither path is auto-invoked by `/sparkle:verify`.** Report and exit; user drives next.
 
@@ -520,7 +499,7 @@ There is no E2E-specific status vocabulary in the task file — the run's report
 
 | Report result | Meaning | What comes next |
 |---|---|---|
-| PASS / PASS_WITH_MAJOR_FINDINGS | no Blocker findings; the E2E spec is written | `/sparkle:close` |
+| PASS / PASS_WITH_MAJOR_FINDINGS | no Blocker findings | `/sparkle:close` |
 | FAIL | Blocker findings; the journey does not work | `/sparkle:build` |
 | no report | the run stopped part-way | re-run `/sparkle:verify`; it starts a fresh run |
 

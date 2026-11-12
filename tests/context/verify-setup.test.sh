@@ -6,7 +6,7 @@
 #     itself; when nobody can be asked it writes nothing, names the answers that are missing, and
 #     stops
 #   - no .sparkle/ux-patterns.md: the walk skips its UX-conformance pass and says so, and after the
-#     walk ux-walker-agent drafts the file
+#     walk e2e-walker-agent, in draft mode, drafts the file
 #   - the setup files go on the rolling chore/sparkle-admin PR, not on the task's branch
 #   - /sparkle:ignite no longer has an `e2e` or `ux` word anywhere in the plugin
 #
@@ -147,13 +147,14 @@ t "the synthesizer skips its conformance pass on the first walk, and the report 
   OUTPUT=$(section "$WALK" '^### Step 4: Spawn' '^### Step 4[.]5')
   expect_out 'with `ux_first_walk` also tell it to write `Skipped: no ux-patterns.md yet.'
 
-t "the walk's Step 4.5 loads ux-ingest.md and sends the ux walker"
+t "the walk's Step 4.5 loads ux-ingest.md and sends the walker in draft mode"
   OUTPUT=$(section "$WALK" '^### Step 4[.]5' '^### Step 5')
-  expect_out '`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `ux-walker-agent` walks the app'
+  expect_out '`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `e2e-walker-agent` walks the app'
 
-t "ux-ingest.md dispatches the ux walker agent"
+t "ux-ingest.md dispatches the e2e walker agent in draft mode"
   OUTPUT=$(tr -d '\r' < "$UX")
-  expect_out 'subagent_type: "sparkle:ux-walker-agent"'
+  expect_out 'subagent_type: "sparkle:e2e-walker-agent"'
+  expect_out 'The first line `MODE: draft-ux-patterns`'
 
 t "no draft when the user asked to skip the UX check"
   OUTPUT=$(section "$UX" '^## When it runs' '^## Sparkle Integration')
@@ -163,8 +164,8 @@ t "no draft when the user asked to skip the UX check"
 # The ux map points at the project's own files (ROADMAP.md Phase 69)
 # ---------------------------------------------------------------------------
 
-t "the ux walker's canonical-source map points design tokens at the project's own token file"
-  OUTPUT=$(section "$REPO_ROOT/agents/ux-walker-agent.md" '^[*][*]Canonical-source map' '^[*][*]Authoritative' | flat)
+t "the walker's draft-mode cross-file table points design tokens at the project's own token file"
+  OUTPUT=$(section "$REPO_ROOT/agents/e2e-walker-agent.md" '^[*][*]Cross-file rule' '^This file is the home' | flat)
   expect_out 'the project'"'"'s own token file: `tailwind.config.*`, `tokens.json`'
   expect_no_out 'technology.md'
 
@@ -193,3 +194,23 @@ t "no file names /sparkle:ignite e2e or /sparkle:ignite ux"
     --exclude-dir=.claude --exclude=CHANGELOG.md --exclude=ROADMAP.md --exclude=CLAUDE.md --exclude=README.md \
     . | cut -c1-200)
   [ -z "$OUTPUT" ] && _ok || _no "the old subcommand names are still in the plugin" "$OUTPUT"
+
+# ---------------------------------------------------------------------------
+# The walker's screenshots are real files, and one walker drafts ux-patterns.md
+# ---------------------------------------------------------------------------
+
+WALKER="$REPO_ROOT/agents/e2e-walker-agent.md"
+
+t "the walker's tool grant names no screenshot tool the Chrome extension does not have"
+  OUTPUT=$(tr -d '\r' < "$WALKER" | grep -n 'take_screenshot')
+  [ -z "$OUTPUT" ] && _ok || _no "a take_screenshot tool is named again: $OUTPUT"
+
+t "the walker takes its screenshots with computer and keeps the path the tool returns"
+  OUTPUT=$(section "$WALKER" '^#### 4c[.]' '^#### 4d[.]' | flat)
+  expect_out '`computer`, `action: "screenshot"`, `save_to_disk: true`'
+  expect_out 'Copy the returned path exactly as given'
+
+t "the walker has a draft mode for ux-patterns.md, so no second walker agent exists"
+  OUTPUT=$(tr -d '\r' < "$WALKER" | flat)
+  expect_out '## Draft mode (`MODE: draft-ux-patterns`)'
+  [ ! -e "$REPO_ROOT/agents/ux-walker-agent.md" ] && _ok || _no "agents/ux-walker-agent.md is back"

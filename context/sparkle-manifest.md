@@ -24,7 +24,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 > - **`sparkle-config.md` is machine-config only** (settings sparkle reads); it carries no narrative or reference prose. The name says whose file it is.
 > - **Quality targets live only in `quality.md`** — which dimensions are enforced, their standards and thresholds (`docs/quality-programme-design.md` § 1, § 4); a task file names a dimension id and does not restate its threshold.
 
-**Why the cut falls here:** the boundary is the read boundary, not a doc-type taxonomy. `context/batched-context-loading.md` records that the TDD, Standards, Adversarial Verifier, and Documentation agents receive principles, testing and layout as **one block**, which `scripts/profile-check.sh --print principles,testing,layout` prints from the profile — so those three sections are one file.
+**Why the cut falls here:** the boundary is the read boundary, not a doc-type taxonomy. `context/batched-context-loading.md` records that the TDD, Standards and Adversarial Verifier agents receive principles, testing and layout as **one block**, which `scripts/profile-check.sh --print principles,testing,layout` prints from the profile — so those three sections are one file.
 
 ## Canonical Directories
 

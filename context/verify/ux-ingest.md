@@ -3,7 +3,7 @@
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` (Step 4.5) when the browser walk
 ran with `ux_first_walk` set: the phase gate found no `.sparkle/ux-patterns.md`
 (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`, check 3). Verify sends
-`ux-walker-agent` through the live app and drafts the file, so the next walk's UX-conformance
+`e2e-walker-agent` through the live app in its draft mode and drafts the file, so the next walk's UX-conformance
 pass has something to check against. There is no separate command for it.
 
 > **What ships is a draft, deliberately.** One agent walks one live app and drafts the Dialogs /
@@ -59,14 +59,15 @@ From `e2e-config.md`, pick a representative persona: the role with the broadest 
 (the test is `e2e-init.md` § Who Can Be Asked). When nobody can be asked, take the first persona
 in the map. Resolve its email and auth reference the way the walk does (token path or env var).
 
-### Dispatch the UX walker
+### Dispatch the walker in draft mode
 
 Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
-- `subagent_type: "sparkle:ux-walker-agent"`
+- `subagent_type: "sparkle:e2e-walker-agent"`
 - `model: "sonnet"`
 - `run_in_background: false`   # blocks; consume the agent's return directly (no polling, no notification wait)
-- `description: "SH · UX walker drafting ux-patterns.md from <base-url>"`
-- the prompt MUST include:
+- `description: "SH · E2E walker drafting ux-patterns.md from <base-url>"`
+- the prompt must include:
+  0. The first line `MODE: draft-ux-patterns` (the walker's draft mode; see `agents/e2e-walker-agent.md` § Draft mode)
   1. The base URL the walk used
   2. Resolved persona role + test account email + auth reference
   3. `e2e-config.md` content (auth strategy, login selectors, default timeout)
@@ -74,7 +75,7 @@ Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subage
   5. Output path: `.sparkle/.local/ux-patterns-draft.md` (the gitignored scratch folder: the draft must not dirty the task's tree)
   6. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
 
-The dispatch returns synchronously. Read its `UX WALKER STATUS` line. On `INCOMPLETE` (auth failed,
+The dispatch returns synchronously. Read its `WALKER STATUS` line. On `INCOMPLETE` (auth failed,
 for example), write nothing to Sparkle, say so in one line in the walk's closing report, and stop here: the
 next walk finds no file and tries again.
 

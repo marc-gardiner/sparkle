@@ -4,7 +4,7 @@ verifier-not-dispatched	commands/build.md	- subagent_type: "sparkle:build-verifi
 standards-not-dispatched	context/build-steps/step8a-standards-check.md	- subagent_type: "sparkle:build-standards-agent"	<EMPTY>	tests/quality/default-gates
 adversarial-not-dispatched	context/build-steps/step8b-adversarial-verification.md	- subagent_type: "sparkle:build-adversarial-verifier-agent"	<EMPTY>	tests/quality/default-gates
 c6-spec-drops-tdd	scripts/commit-guard.sh	WORKERS="build-tdd-agent build-verifier-agent	WORKERS="build-verifier-agent	tests/quality/default-gates
-c6-spec-demands-more	scripts/commit-guard.sh	build-standards-agent build-adversarial-verifier-agent"	build-standards-agent build-adversarial-verifier-agent build-documentation-agent"	tests/quality/default-gates
+c6-spec-demands-more	scripts/commit-guard.sh	build-standards-agent build-adversarial-verifier-agent"	build-standards-agent build-adversarial-verifier-agent build-scout-agent"	tests/quality/default-gates
 c6-nospec-drops-tdd	scripts/commit-guard.sh	  case "$excused" in *" tests-first "*) ;; *) echo build-tdd-agent ;; esac	<EMPTY>	tests/quality/default-gates
 c6-nospec-drops-verifier	scripts/commit-guard.sh	  case "$excused" in *" verifier "*) ;; *) echo build-verifier-agent ;; esac	<EMPTY>	tests/quality/default-gates
 c6-nospec-drops-standards	scripts/commit-guard.sh	  case "$excused" in *" standards "*) ;; *) echo build-standards-agent ;; esac	<EMPTY>	tests/quality/default-gates

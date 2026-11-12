@@ -67,7 +67,7 @@ t "a task that keeps spec with no branch is sent to /sparkle:spec"
 t "a task that drops spec loads context/build-steps/spec-dropped.md, one pass"
   OUTPUT=$(section "$BUILD" '^## A task that drops spec: one pass' '^### The spec check' | flat)
   expect_out "Read \`$ROOT/context/build-steps/spec-dropped.md\` and follow it."
-  expect_out 'There is no Step 0.4, Step 1, Step 9, Step 10 tick or Step 12'
+  expect_out 'There is no Step 0.4, Step 1, Step 10 tick or Step 12'
 
 t "a task that drops spec gets its task file at intake, with no Implementation Roadmap"
   OUTPUT=$(section "$BUILD" '^## Step 0.6' '^## Step 1:' | flat)
