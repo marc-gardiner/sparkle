@@ -20,7 +20,7 @@ type checkers, `semgrep` or CodeQL: Step 7 and the standards agent run them. You
 is the one they cannot answer: *are these tests any good?*
 
 This is `docs/guiding-principles.md` Lens 4 (*Prove*: settle a claim before a human reads
-it) applied to the review gate, the same shape as `agents/research-adversarial-agent.md`.
+it) applied to the review gate, the same shape as `agents/research-challenge-agent.md`.
 
 ## Input Context
 

@@ -225,7 +225,7 @@ specialists:
 | `/sparkle:build "<request>"`, `/sparkle:spec` (free text), `/sparkle:roadmap` | Scout (through `context/scout.md`): a read-only trace of the request that proposes the split; scripts measure and gate it. A task that drops `spec` also dispatches build's TDD, verifier, standards and adversarial agents, inside `/sparkle:build` | Opus (Scout) |
 | `/sparkle:spec` | Spec Writer, the single owner of the spec standard | Opus |
 | `/sparkle:spec` (an open design decision) | Architecture, User Journey, UI/UX, Algorithm design agents (`context/spec/design-options.md`) | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
-| `/sparkle:spec` (`--topic`, `--mode`) | Framing → lane agents (academic, OSS/production, practitioner discourse, official docs, codebase, plus the deep-research probe) → Synthesis → Adversarial / First-Principles (`context/spec/research.md`; the session writes the spec handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial, first-principles) |
+| `/sparkle:spec` (`--topic`, `--mode`) | Framing (the session itself) → lane agents (academic, OSS/production, practitioner discourse, official docs, plus the deep-research probe) and `Explore` for the codebase → Synthesis → Challenge (adversarial, first-principles) (`context/spec/research.md`; the session writes the spec handoff itself) | Opus (framing, in the session; synthesis, challenge) / Sonnet (lanes, Explore) |
 | `/sparkle:verify` | Walker (one per journey section) → Synthesizer, in browser mode only; entry-point mode dispatches nothing | Sonnet |
 | `/sparkle:reflect` | Reflection Agent | Sonnet |
 | `/sparkle:c4` | code → component → container → context → backlink → verifier, plus the glossary aggregator | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container, context) |
@@ -284,9 +284,10 @@ not. What the fingerprints show today (checked against each agent's frontmatter)
   Sonnet. All three have the same four-tool grant.
 - **`c4-backlink-agent` is the one marker-scoped editor.** It is filed `mutate` and edits only
   between declared markers, inside `.sparkle/c4/` docs already written.
-- **Five research lanes share one grant** (`research-academic-research`,
-  `research-deep-research-agent`, `research-docs`, `research-oss-production`,
-  `research-practitioner-discourse`). What differs is the corpus each is pointed at.
+- **The web research lanes are one agent** (`research-lane-agent`): the dispatch names the lane
+  (academic, OSS/production, practitioner discourse, official docs) or a deep probe. What differs is
+  the corpus each is pointed at, so they share one grant and one file. The codebase lane is the
+  built-in `Explore` agent, kept apart so the agent that reads fetched web pages never holds Bash.
 - **`build-standards-agent` (Sonnet) and `build-verifier-agent` (Haiku)** are the same shape
   on the same four-tool grant at different tiers. `build-adversarial-verifier-agent` is filed
   `mutate`, not `verify`, because it writes tests and drives a mutation tool over source.

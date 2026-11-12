@@ -89,15 +89,8 @@ sparkle/
 │   ├── design-user-journey-agent.md
 │   ├── reflection-agent.md
 │   ├── scout-agent.md                # Scout's model half: read-only trace of a request, proposes the task split (Phase 89)
-│   ├── research-academic-research.md
-│   ├── research-adversarial-agent.md
-│   ├── research-codebase.md
-│   ├── research-deep-research-agent.md
-│   ├── research-docs.md
-│   ├── research-first-principles-review.md
-│   ├── research-framing-agent.md
-│   ├── research-oss-production.md
-│   ├── research-practitioner-discourse.md
+│   ├── research-challenge-agent.md   # refutes one high-stakes ADOPT, or audits the assumptions under the whole surface
+│   ├── research-lane-agent.md        # one web lane per dispatch (academic, OSS/production, practitioner, docs), or a deep probe
 │   ├── research-synthesis-agent.md
 │   ├── spec-writer-agent.md
 │   ├── e2e-synthesizer-agent.md
@@ -371,10 +364,12 @@ Dispatched by `/sparkle:spec`'s options stage (`context/spec/design-options.md`)
 
 ### Research Agents
 Dispatched by `/sparkle:spec`'s research stage (`context/spec/research.md`).
-- **Research Framing Agent** - Classifies ambiguity and selects research lanes before fan-out
-- **Research Lane Agents** - Academic, OSS/production, practitioner discourse, official docs, and codebase evidence gathering
+- **Research Lane Agent** - One web lane per dispatch (academic, OSS/production, practitioner discourse, official docs), or one deep-research probe at high effort; retrieves and grades, assigns no verdicts
+- **Codebase lane** - The built-in `Explore` agent (Sonnet, medium); read-only, so the session writes its card
 - **Research Synthesis Agent** - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
-- **Research Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
+- **Research Challenge Agent** - Challenges high-stakes ADOPTs one at a time, then audits the assumptions under the whole surface
+
+The session does the framing itself (ambiguity profile, lanes, probes), then shows it at the first human gate.
 
 On option A, `/sparkle:spec`'s research stage (Step 7c of `context/spec/research.md`) writes the short handoff itself; no agent.
 `/sparkle:spec <slug>` pastes it into the Spec Writer's prompt when the slugs match.

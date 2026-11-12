@@ -440,13 +440,13 @@ No task file is written yet; each task's file is written when that task starts. 
 
 Then it writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from the project profile and the codebase, plans the tests and the order of the work, and lints the result against the canonical taxonomy. For each quality dimension `quality.md` raises, the spec needs an acceptance criterion naming what checks it, or `n/a` with a reason. It does not re-scope the task — Scout already sized it to one session. A task that drops `spec` is not specced: run `/sparkle:build <slug>`.
 
-**Research** (a question, or `--topic`) runs a multi-source research run before planning or implementation (`context/spec/research.md`). It frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`. On a task slug it feeds that task's spec.
+**Research** (a question, or `--topic`) runs a multi-source research run before planning or implementation (`context/spec/research.md`). The session frames ambiguity first, then fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`. On a task slug it feeds that task's spec.
 
 **Subagents:**
-- **Research Framing Agent** (Sonnet) — classifies ambiguity and proposes activated lanes before fan-out
-- **Research lane agents** (Sonnet) — academic, OSS/production, practitioner discourse, official docs, and codebase/internal evidence gathering
+- **Research lane agent** (Sonnet) — one lane per dispatch: academic, OSS/production, practitioner discourse, or official docs; a deep-research probe runs the same agent at high effort
+- **Explore** (built-in, Sonnet) — the codebase/internal lane
 - **Research Synthesis Agent** (Opus) — assigns verdicts, Decision Register entries, Known/Unknown maps, and MVEs
-- **Research Adversarial / First-Principles agents** (Opus) — challenge high-stakes ADOPTs and audit assumptions
+- **Research Challenge Agent** (Opus) — challenges high-stakes ADOPTs and audits assumptions
 
 **Outputs:**
 - `.sparkle/research/<work-slug>-<artifact-slug>-options-analysis.md`
