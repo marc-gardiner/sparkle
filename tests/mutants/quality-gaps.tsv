@@ -23,4 +23,4 @@ gaps-verify-cadence-dropped	scripts/quality-topology-check.sh	          per-phas
 gaps-item-not-written	context/ignite/quality-topology.md	4. **Track what is not set up.**	4. **Skip what is not set up.**	tests/context/ignite-quality-gaps
 gaps-dismissed-asked-again	context/ignite/quality-topology.md	the next ignite does not ask about that dimension again	the next ignite asks about that dimension again	tests/context/ignite-quality-gaps
 gaps-only-stated-targets	context/ignite/quality-topology.md	Ask about every one of those lines, not only the ones a stated target names	Ask about the lines a stated target names	tests/context/ignite-quality-gaps
-gaps-pr-beat-dropped	context/ignite/ignite-flow.md	**When a quality check needs something first**	**When x**	tests/context/ignite-quality-gaps
+gaps-pr-beat-dropped	context/ignite/ignite-flow.md	beat naming `.sparkle/roadmap/quality-gaps.md`	beat naming `.sparkle/roadmap/x.md`	tests/context/ignite-quality-gaps
