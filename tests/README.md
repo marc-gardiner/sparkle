@@ -54,7 +54,7 @@ machine (since 2026-11-10, when the free plan's GitHub Actions minutes ran short
 - **A few files, while working**: `--filter <pattern>` runs only `tests/run.sh <pattern>` in
   that container, on a clone of HEAD: no shellcheck, no Windows half. On a failure it prints the
   failing cases. Use it instead of a filtered run under Git Bash, where one slow file
-  (`agent-registry-guard`) took 40 minutes; the container runs it in a fraction of that.
+  (`agent-registry-guard`) took 40 minutes; in the container it took under 2.5 minutes, building the image included (2026-11-12).
 - **Windows: a subset**, under Git Bash: the harness itself (`tests/lib/`), all six hook test
   files (a hook runs inside every session, so a Windows break there breaks every session), the
   three files whose shipped code broke on Windows before (the session-end hook, status-helper,
