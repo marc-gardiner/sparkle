@@ -1,21 +1,15 @@
-# Always-On Context Status Line for Claude Code 2.x
+# Context Status Line for Claude Code
 
-A small helper that gives Claude Code 2.x sessions a persistent footer with
-real context usage, the way 1.x had it built in:
+A status line for Claude Code that keeps what you need to pace a session on screen:
 
 ```
-Context: 18% | 35.5k/200k | Opus
+sparkle (feat/batch-4) | Opus 5.5 (high) | 42% ctx | session: 31% (at 3:45 PM) | weekly: 20% (+9%)
 ```
 
 Claude Code passes the status line command the session's data as JSON on stdin
-([status line docs](https://code.claude.com/docs/en/statusline)), so the helper only
-prints what it is given: the context percentage, tokens used, the window size and the
-model's short name. Each open session gets its own reading, because each session runs
-its own status line command.
-
-> **Why this exists.** Claude Code 1.x showed a live "Context: X% free"
-> indicator under the prompt. 2.x removed it. This installer adds a
-> `statusLine` command back so the information is always on screen.
+([status line docs](https://code.claude.com/docs/en/statusline)), so the helper only prints what
+it is given, plus the folder's git branch. Each open session gets its own line, because each
+session runs its own status line command.
 
 ---
 
@@ -23,6 +17,17 @@ its own status line command.
 
 | Tool      | Why                                              |
 |-----------|--------------------------------------------------|
+| `sh` or `bash` | Runs the helper                             |
+| `jq`      | Reads the JSON Claude Code sends on stdin        |
+| `git`     | Optional: the branch after the folder name       |
+
+**Linux and macOS** need nothing beyond the tools above. **Windows:** with Git for Windows, point the
+command at Git Bash's `bash` and the script's full path, for example
+`"command": "bash C:/Users/<you>/.claude/status-helper.sh"`; this is how it runs on the machine it
+was written on. The installer writes the `~/.claude/status-helper.sh` form, so on Windows edit the
+command after installing, or run the installer under WSL.
+
+-----------|--------------------------------------------------|
 | `bash`    | Runs the helper                                  |
 | `jq`      | Reads the JSON Claude Code sends on stdin        |
 
@@ -71,10 +76,23 @@ an unknown argument exits 2 without installing.
 ## How it works
 
 Claude Code runs the `statusLine` command on each refresh and writes a JSON document to its
-stdin. The helper reads four fields with one `jq` call and prints one line:
+stdin. The helper reads these fields with `jq` and joins the ones present with ` | `:
 
-| Field                                  | Shown as        |
-|----------------------------------------|-----------------|
+| Field                                         | Shown as                         |
+|-----------------------------------------------|----------------------------------|
+| `workspace.current_dir` (or `cwd`)            | `sparkle (feat/batch-4)`: the folder, and its git branch |
+| `model.display_name`, `effort.level`          | `Opus 5.5 (high)`                |
+| `context_window.used_percentage`              | `42% ctx`: green, amber from 70%, red from 90% |
+| `rate_limits.five_hour.used_percentage` and `resets_at` | `session: 31% (at 3:45 PM)`: the reset's clock time when it is under 5 hours away, else a duration like `(2h 11m)` |
+| `rate_limits.seven_day.used_percentage` and `resets_at` | `weekly: 20% (+9%)`: the pace against an even 1/7 a day, credited as each day ends. `+` (green) is under budget, `-` (red) over, `0%` (blue) on budget |
+
+A field that is missing leaves its segment out. Claude Code sends `rate_limits` only to claude.ai
+Pro, Max and Ultra subscribers (or behind a gateway that sets a spend limit), and only after the
+session's first response; `used_percentage` can be null early in a session
+([status line docs](https://code.claude.com/docs/en/statusline), "Available data"). It runs only small shell tools (`jq`, `git`, `date`, `sed`, `awk`), reads no session files and
+keeps no cache.
+
+----------------------------------------|-----------------|
 | `context_window.used_percentage`       | `18%`           |
 | `context_window.total_input_tokens`    | `35.5k`         |
 | `context_window.context_window_size`   | `/200k`         |
@@ -113,5 +131,8 @@ manually is always an option.
 **Status line is empty.** Restart Claude Code after installing. The
 `statusLine` field is only read at session start.
 
-**Every field shows `?`.** The helper got no JSON on stdin, or `jq` is not on the `PATH` of the
-shell Claude Code uses. Check with `jq --version` in that shell.
+**Still empty after a restart.** The helper got no JSON on stdin, or `jq` is not on the `PATH`
+of the shell Claude Code uses. Check with `jq --version` in that shell.
+
+**No `session:` or `weekly:` segment.** Claude Code sends rate limits only on a Pro, Max or
+Ultra plan, and only after the session's first response.

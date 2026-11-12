@@ -1,5 +1,11 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. The status line helper prints from stdin: the field names, the thousands format, the null case, and the CR a Windows jq adds.
-model-keeps-cr	tools/context-status-line/status-helper.sh	MODEL=${MODEL%$'\r'}	<EMPTY>	tests/tools/context-status-line/status-helper
-reads-wrong-percent-field	tools/context-status-line/status-helper.sh	(.context_window.used_percentage | if	(.context_window.remaining_percentage | if	tests/tools/context-status-line/status-helper
-tokens-not-thousands	tools/context-status-line/status-helper.sh	((. / 100 | round) / 10	((. / 1000 | round) / 10	tests/tools/context-status-line/status-helper
-null-percent-prints-zero	tools/context-status-line/status-helper.sh	if . == null then "?" else floor	if . == null then "0" else floor	tests/tools/context-status-line/status-helper
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. The status line helper prints from stdin: the folder and branch, model and effort, the context colors, the reset clock, the weekly pace, and the CR a Windows jq adds.
+crlf-kept	tools/context-status-line/status-helper.sh	jq -r "$1" 2>/dev/null | tr -d '\r'; }	jq -r "$1" 2>/dev/null; }	tests/tools/context-status-line/status-helper	only:linux
+windows-path-kept	tools/context-status-line/status-helper.sh	sed 's|\\|/|g')	cat)	tests/tools/context-status-line/status-helper	only:linux
+branch-gone	tools/context-status-line/status-helper.sh	branch --show-current	branch --show-currentx	tests/tools/context-status-line/status-helper
+effort-dropped	tools/context-status-line/status-helper.sh	model_seg="${COLOR_MODEL}${model} (${effort})${RESET}"	model_seg="${COLOR_MODEL}${model}${RESET}"	tests/tools/context-status-line/status-helper
+amber-later	tools/context-status-line/status-helper.sh	-ge 70 ]	-ge 80 ]	tests/tools/context-status-line/status-helper
+red-later	tools/context-status-line/status-helper.sh	-ge 90 ]	-ge 95 ]	tests/tools/context-status-line/status-helper
+clock-window-shrunk	tools/context-status-line/status-helper.sh	-lt 18000 ]	-lt 3000 ]	tests/tools/context-status-line/status-helper
+past-reset-not-now	tools/context-status-line/status-helper.sh	if [ "$secs" -le 0 ]; then echo "(now)"	if [ "$secs" -lt -100 ]; then echo "(now)"	tests/tools/context-status-line/status-helper
+pace-sign-flipped	tools/context-status-line/status-helper.sh	cls=(diff<0)?"over":"under"	cls=(diff<0)?"under":"over"	tests/tools/context-status-line/status-helper
+zero-pace-signed	tools/context-status-line/status-helper.sh	if(rounded==0){printf "zero 0"}	if(rounded==99){printf "zero 0"}	tests/tools/context-status-line/status-helper

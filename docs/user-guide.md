@@ -744,8 +744,8 @@ Nothing is wrong. Claude Code gives skill descriptions a budget of 1% of the mod
 **Claude never starts `/sparkle:ignite`, `/sparkle:c4` or `/sparkle:doctor` for me.**
 That is on purpose. These three set `disable-model-invocation`, so only you can start them. The model does not see their descriptions. The other seven commands stay available, because `/sparkle:go` runs the next step's command for you.
 
-**My context status line shows `?` for every field.**
-The status line reads the JSON that Claude Code sends it on stdin, with `jq`. `?` means no JSON arrived or `jq` is not on the PATH of the shell Claude Code uses. Check with `jq --version` in that shell. The setup is in `tools/context-status-line/README.md`.
+**My context status line is empty.**
+The status line reads the JSON that Claude Code sends it on stdin, with `jq`. An empty line means no JSON arrived or `jq` is not on the PATH of the shell Claude Code uses. Check with `jq --version` in that shell. The setup is in `tools/context-status-line/README.md`.
 
 **Where do a task's files live on my disk?**
 In a worktree under `~/sparkle-wt/<repo-slug>/`. `git worktree list` shows the path. To keep worktrees elsewhere, put one path in `.sparkle/.local/worktree_root`. That file is gitignored, so it is yours alone. After a PR merges, the next Sparkle command removes the worktree and branch it finds merged.
