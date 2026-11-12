@@ -65,7 +65,7 @@ sparkle/
 │   ├── c4.md              # C4 architecture documentation
 │   ├── close.md           # Close out the finished task + open the pull request (last stage)
 │   ├── doctor.md          # Git/config health check (on-demand)
-│   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
+│   ├── go.md              # Single entrypoint (inference, status)
 │   ├── ignite.md          # Sparkle setup (one flow, no arguments)
 │   ├── reflect.md         # Task reflection
 │   ├── roadmap.md         # Product roadmap management
@@ -307,7 +307,7 @@ sparkle/
 
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
 menu actually renders — this table is a copy, and copies drift.** It had already lost
-`c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
+`c4` entirely before v6.0.1 restored it. Change the frontmatter
 first, then this table and `README.md`'s.
 `scripts/command-table-check.sh` fails (and the PR checks run it, through
 `tests/scripts/command-table-check.test.sh`) when a command file has no row in either,

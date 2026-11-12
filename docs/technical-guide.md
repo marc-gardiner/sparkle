@@ -110,7 +110,7 @@ already exist. `/sparkle:close` needs that capture, and takes its learned rules 
 
 Scout runs once per request, not once per task. Its graph is saved as `tasks:` in
 `.sparkle/roadmap/<feat-slug>.md`, and each task is then run in a session of its own. Each task
-names the steps it keeps and the steps it drops, with a reason for every drop; the human approves
+names its `type` (the kind of change, which is the first word of its branch and PR title), the steps it keeps and the steps it drops, with a reason for every drop; the human approves
 a dropped quality step, or a dropped `verify`, in its own marked row (`context/scout.md` S5).
 `/sparkle:spec` is the front door to the same graph: free text becomes a feature spec (purpose,
 success criteria, design) that Scout splits, each task naming the success criteria it `covers`;
@@ -229,7 +229,7 @@ specialists:
 | `/sparkle:spec` (`--topic`, `--mode`) | Framing → lane agents (academic, OSS/production, practitioner discourse, official docs, codebase, plus the deep-research probe) → Synthesis → Adversarial / First-Principles (`context/spec/research.md`; the session writes the spec handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial, first-principles) |
 | `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer, in browser mode only; entry-point mode dispatches nothing | Sonnet (walker, synthesizer) / Haiku (spec writer) |
 | `/sparkle:reflect` | Reflection Agent | Sonnet |
-| `/sparkle:c4` | code → component → container → context → backlink → verifier, plus entity/glossary aggregators | Haiku (code, aggregators, backlink, verifier) / Sonnet (component, container, context) |
+| `/sparkle:c4` | code → component → container → context → backlink → verifier, plus the glossary aggregator | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container, context) |
 | `/sparkle:verify` (first walk) | UX Walker, to draft `ux-patterns.md` from a live app | Sonnet |
 
 The table names the subagents. `/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their
@@ -343,7 +343,7 @@ Two more mechanics sit beside the routing:
   checkout (`context/git-operations.md` § Worktree Operations,
   `context/branch-routing.md` § Chore Branches and Worktrees).
 - **Close-out follows the buckets.** When `pr_target` and `metadata_branch` differ, `/sparkle:close`
-  opens the feature PR (code and Work-Specific files) and adds a second commit to the rolling
+  opens the task's PR (code and Work-Specific files) and adds a second commit to the rolling
   admin PR for the Core State bookkeeping (`completed/<slug>-*`, learned rules, roadmap status).
   When they are the same branch, it is all one PR.
 
@@ -383,7 +383,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 
 | Gate | Fires at | Checks |
 |---|---|---|
-| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget, every step kept or dropped with a reason, and the project's `quality.md` passing its own check (G1…G17, G17 being that every success criterion is covered by a task's `covers`) |
+| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields (each task's `type` names its `<type>/<slug>` branch), no loops, every task under its context budget, every step kept or dropped with a reason, and the project's `quality.md` passing its own check (G1…G17, G17 being that every success criterion is covered by a task's `covers`) |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
