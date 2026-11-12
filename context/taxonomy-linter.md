@@ -24,7 +24,7 @@ read its own allow-lists has not found the file clean, it has failed to look.
 > context and applied by eye, and `/sparkle:build` was gated on the result. Every rule
 > below is closed-set membership, field presence, or a regex capture; two competent
 > reviewers would always agree on every one. That is the definition of a check nobody
-> had written yet (`ROADMAP.md`, the determinism ladder), and Phase 8 wrote it.
+> had written yet, and the linter is that check.
 
 ---
 
@@ -68,8 +68,7 @@ and does not block** — that split is the shipped behaviour and the script pres
    heading)" — remains incoherent as written and is not what T-009 does: T-009 is
    file-scoped, not Specification-scoped. A section that was removed gets its own hint
    rather than the generic one: a leftover `## Workflow Provenance` or `## Research State`
-   says "Removed by ROADMAP.md Phase 97; safe to delete", so task files written before
-   that phase warn without blocking.
+   says it was removed and is safe to delete, so older task files warn without blocking.
 4. **A malformed `Work Item Type` still classifies the task.**
    `NFR Infrastructure (analytical deliverable)` is a T-002 violation *and* an NFR task,
    so T-005, T-008 and T-010 report in the same run rather than one rerun later. A file

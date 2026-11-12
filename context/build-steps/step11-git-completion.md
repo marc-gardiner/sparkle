@@ -1,6 +1,6 @@
 ### Step 11: Phase Git Completion
 
-**Purpose**: Commit phase changes to the **active feature branch** (`<type>/<slug>`). No phase branches or PRs - one commit per phase (invariant 5) — the PR to `pr_target` is opened by `/sparkle:close`, not by the build.
+**Purpose**: Commit phase changes to the **active task branch** (`<type>/<slug>`). No phase branches or PRs - one commit per phase (invariant 5) — the PR to `pr_target` is opened by `/sparkle:close`, not by the build.
 
 #### Step 11.1: Commit Phase Changes
 
@@ -42,12 +42,12 @@
 
 3. **Run the commit guard** (below) on the commit. Push only once it exits 0.
 
-4. **Push to feature branch:**
+4. **Push to task branch:**
    ```bash
-   git -C [worktree_path] push origin [feature_branch]
+   git -C [worktree_path] push origin [task_branch]
    ```
 
-**Note**: All phases commit directly to the feature branch. No phase branches or phase PRs are created. The single PR to `pr_target` is opened (or extended) by `/sparkle:close` after all phases are complete.
+**Note**: All phases commit directly to the task branch. No phase branches or phase PRs are created. The single PR to `pr_target` is opened (or extended) by `/sparkle:close` after all phases are complete.
 
 #### The commit guard (REQUIRED — the artifact-integrity check)
 
@@ -106,7 +106,7 @@ Act on the **exit code** mechanically:
 
 **Check if more phases remain:**
 
-Read the Implementation Roadmap in `.sparkle/tasks/<slug>.md` (feature-branch checkout — just committed):
+Read the Implementation Roadmap in `.sparkle/tasks/<slug>.md` (task-branch checkout — just committed):
 - Count total phases
 - Count completed phases (including the one just finished)
 - Identify if there are unchecked `[ ]` phases remaining
@@ -127,7 +127,7 @@ Adversarial Verification: [CLEAN] — mutation [K]/[M] killed, [N] edge-case tes
 Trust Ledger: this phase's block written
 
 Git Status:
-  Feature Branch: [feature_branch]
+  Task Branch: [task_branch]
   Commit: "Phase [N]: [phase name]"
 
 Implementation Progress: [N/TOTAL] phases complete
@@ -158,8 +158,8 @@ Total Tests: [count] passing
 Total Files: [count] created/modified
 
 Git Status:
-  Feature Branch: [feature_branch]
-  All phase commits on feature branch
+  Task Branch: [task_branch]
+  All phase commits on task branch
 
 Next Steps:
   1. Run /sparkle:verify to run it the way a user would (/sparkle:reflect is an optional deeper look)

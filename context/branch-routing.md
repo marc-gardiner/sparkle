@@ -42,7 +42,7 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | `/sparkle:spec <task-slug>` | `<type>/<slug>` (created at spec time off `origin/<pr_target>`, holds the spec and plan, then the implementation) | `pr_target` |
 | `/sparkle:spec`, `build`, `reflect` | the active `<type>/<slug>` branch | (no PR yet) |
 | `/sparkle:close` (Work-Specific: code, `tasks/<slug>.md` COMPLETE marker, `design/`, `reflection/`) | the active `<type>/<slug>` branch | `pr_target` (PR opened or extended) |
-| `/sparkle:close` (Core State bookkeeping: `completed/<slug>-closeout.md`, `futures-ledger.md`, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the feature branch when collapsed | `metadata_branch` (admin PR) when split |
+| `/sparkle:close` (Core State bookkeeping: `completed/<slug>-closeout.md`, `futures-ledger.md`, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the task branch when collapsed | `metadata_branch` (admin PR) when split |
 | The learning step, from `/sparkle:close` and `/sparkle:reflect` (`_learned/**`, `agent-rules-index.md`, `completed/<slug>-sparkle-findings.md`; `context/learning.md`) | **`chore/sparkle-learning`** (long-lived rolling, off `origin/<metadata_branch>`), collapsed or split | `metadata_branch` (learning PR) |
 | `/sparkle:roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling, off `origin/<metadata_branch>`) | `metadata_branch` |
 | Scout's graph (`roadmap/<feat-slug>.md` `tasks:`, plus `design/<feat-slug>-design.md` from `/sparkle:spec`) — whichever command ran Scout | **`chore/sparkle-admin`** | `metadata_branch` |

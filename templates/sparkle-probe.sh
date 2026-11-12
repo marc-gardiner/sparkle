@@ -154,8 +154,8 @@ elif [ -n "$(q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | unignor
 fi
 echo "web_surface: $web_surface"
 
-# ---- What the project already covers outside Sparkle (ROADMAP.md Phase 87 Wave 3c;
-# docs/quality-programme-design.md § 26). One `covered: <dimension-id> <path>` line per config
+# ---- What the project already covers outside Sparkle
+# (docs/quality-programme-design.md § 26). One `covered: <dimension-id> <path>` line per config
 # found, so ignite's topology proposal says "covered outside Sparkle by <path>" instead of
 # "nothing checks it yet". A config file says a tool is set up; it is never a reading, so this
 # only prints. File names are the tools' own documented ones (§ 26 cites each).
@@ -227,7 +227,7 @@ if [ -n "$oas" ]; then
 fi
 [ "$qfound" = 0 ] && echo "covered: (none)"
 
-# ---- The project's own docs (ROADMAP.md Phase 69). One `doc: <path> | <lines> | blob <12 hex> |
+# ---- The project's own docs. One `doc: <path> | <lines> | blob <12 hex> |
 # <first H1, or ->` line each, for ignite's doc digests and the profile's Sources table. The list
 # is scripts/lib/profile.sh's profile_docs: tracked files only (git ls-files), so a gitignored
 # path never counts. The blob is the file's id at HEAD (the index, before a first commit), the

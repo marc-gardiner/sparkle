@@ -29,7 +29,7 @@ Security Summary:
 
 Git Operations:
 - [x] Phase committed to <type>/<slug>
-- [x] Feature branch pushed to remote (no PR — /sparkle:close opens it)
+- [x] Task branch pushed to remote (no PR — /sparkle:close opens it)
 
 Sparkle files:
 - [x] tasks/<slug>.md phase marked complete; this phase's Trust Ledger block written (`phase_gate: pending`)
@@ -73,7 +73,7 @@ Security Summary (All Phases):
 
 Git Operations:
 - [x] All phase commits on <type>/<slug>
-- [x] Feature branch pushed to remote (no PR — /sparkle:close opens it)
+- [x] Task branch pushed to remote (no PR — /sparkle:close opens it)
 
 Sparkle files:
 - [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE

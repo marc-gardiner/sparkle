@@ -9,7 +9,7 @@ Files Changed, and Testing — but it must exist, under exactly that name.
 ## Close-out Steps
 
 ### 1. Consolidate Documents
-Gather all related docs (read from the feature branch tip via `git show`):
+Gather all related docs (read from the task branch tip via `git show`):
 - Plan from `tasks/<slug>.md`
 - Design docs: `.sparkle/design/<slug>-*.md`
 - Capture: `.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run)
@@ -20,9 +20,9 @@ Gather all related docs (read from the feature branch tip via `git show`):
 ### 2. Write the Close-out
 Write the close-out below, with links.
 
-**The usage lines record how the task was done** (ROADMAP.md Phase 97): the models that ran, the
+**The usage lines record how the task was done**: the models that ran, the
 tokens used, and Scout's estimate beside them. Run, from the task's worktree or checkout, against
-the feature file as it is on `<metadata_branch>` (the graph lives there; a feature branch may not
+the feature file as it is on `<metadata_branch>` (the graph lives there; a task branch may not
 carry it):
 
 ```bash
@@ -65,11 +65,11 @@ the close-out document does that. Only the feature's `status` changes:
 - Run `scripts/scout-ready.sh` on `.sparkle/roadmap/<feat-slug>.md`, counting this task as done
 - First task to land → set the feature's `status` to `in_progress`; every task done → `complete`
 - `roadmap/**` is **Core State** (see `close.md` § Route Bookkeeping by Taxonomy Bucket):
-  it rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to
+  it rides the task branch + PR when collapsed (`pr_target == metadata_branch`); routes to
   `chore/sparkle-admin` → `metadata_branch` when split
 
 ### 4. Update Sparkle files
-- Mark task COMPLETE in the `tasks/<slug>.md` header — on the feature branch, so COMPLETE lands on `metadata_branch` via the PR
+- Mark task COMPLETE in the `tasks/<slug>.md` header — on the task branch, so COMPLETE lands on `metadata_branch` via the PR
   (no registry file: the registry is `git ls-tree <metadata_branch> .sparkle/tasks/`)
 
 ## Close-out Template
@@ -151,7 +151,7 @@ Reference: `.sparkle/reflection/<slug>-capture.md`
 - Usage lines pasted from scripts/closeout-usage.sh, unchanged? [YES/NO]
 - Overrun check lines from scripts/scout-misses.sh copied to the report? [YES/NO]
 - Feature status updated? [YES/NO]
-- tasks/<slug>.md status COMPLETE (on the feature branch)? [YES/NO]
+- tasks/<slug>.md status COMPLETE (on the task branch)? [YES/NO]
 - PR to pr_target opened or extended? [YES/NO]
 
 → Next likely: merge the PR, then /sparkle:go for the next ready task.

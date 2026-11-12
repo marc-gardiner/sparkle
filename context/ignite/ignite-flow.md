@@ -199,11 +199,11 @@ The `## Git & Branching (v2)` section is added in `§ Git Environment Detection`
   How should completed tasks be delivered?
 
     1. Push & PR (Recommended for teams)
-       Push the feature branch to remote and create a pull request.
+       Push the task branch to remote and create a pull request.
        The branch is NOT merged locally - the PR process handles merging.
 
     2. Local Merge
-       Merge the feature branch into main locally.
+       Merge the task branch into main locally.
        No push to remote, no PR creation.
 
   How would you like to proceed? [1/2]:

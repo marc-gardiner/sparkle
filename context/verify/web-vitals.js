@@ -1,4 +1,4 @@
-// Sparkle's Core Web Vitals snippet (ROADMAP.md Phase 87 Wave 4; docs/quality-programme-design.md
+// Sparkle's Core Web Vitals snippet (docs/quality-programme-design.md
 // § 69). The E2E runner (agents/e2e-runner-agent.md Step 4h) runs this file, unchanged, through
 // mcp__claude-in-chrome__javascript_tool, whose "result of the last expression is returned
 // automatically". It is never written or edited by a model: the runner reads it and passes its

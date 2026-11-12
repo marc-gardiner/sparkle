@@ -361,4 +361,4 @@ If the design step runs, expanded criteria live in: `.sparkle/design/<slug>-{fea
 
 They are tracked in: `.sparkle/tasks/<slug>.md` (linked to implementation tasks)
 
-They are verified in: the task file's `## Trust Ledger` on the feature branch (each phase's verifier, standards and adversarial results, and the human's phase approval; `git log` on the branch is the timeline)
+They are verified in: the task file's `## Trust Ledger` on the task branch (each phase's verifier, standards and adversarial results, and the human's phase approval; `git log` on the branch is the timeline)

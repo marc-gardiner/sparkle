@@ -3,8 +3,7 @@
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/verify.md` as the last step of every verify
 run (`e2e.md` Step 9, `entry-point.md` Step 6), and on its own when the task's verify was
 dropped with a reason. It writes one short record of how the task went, so learning does not
-depend on someone remembering to run `/sparkle:reflect` after the details have gone cold
-(ROADMAP.md Phase 101).
+depend on someone remembering to run `/sparkle:reflect` after the details have gone cold.
 
 The record has two parts, in this order of trust:
 
@@ -14,8 +13,7 @@ The record has two parts, in this order of trust:
    structural observations, answered from those records.
 
 It asks the human nothing. It used to ask for a 1-5 rating of how the task felt; nothing read
-the answer, so the question was removed (ROADMAP.md Phase 66 keeps the idea, for when something
-reads it).
+the answer, so the question was removed.
 
 It is not a reflection. `/sparkle:reflect` stays as the optional deeper look; this is the
 short version that always happens.

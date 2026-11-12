@@ -53,7 +53,7 @@ Write tests and implement: [PHASE NAME]
 WORKTREE (write ALL files here, absolute paths only): [WORKTREE_PATH]  (use `git -C [WORKTREE_PATH]` / tool flags, never `cd ... &&`)
 slug: <slug>
 
-## Context from Task (feature-branch tip of .sparkle/tasks/<slug>.md)
+## Context from Task (task-branch tip of .sparkle/tasks/<slug>.md)
 - Phase description and requirements
 - Done when (the phase's list)
 - Relevant design decisions
@@ -103,5 +103,4 @@ run selects from them). Do NOT poll the agent's output file for a completion mar
 for a background notification — the blocking dispatch already delivered the result.
 
 **Next**: proceed to Step 7 (it opens with the affected-test run, 7.0). There are no
-Steps 4–6: the TDD agent already produced the initial implementation, and the test
-batches that were Steps 5–6 were removed in v16.3.4.
+Steps 4–6: the TDD agent already produces the initial implementation.

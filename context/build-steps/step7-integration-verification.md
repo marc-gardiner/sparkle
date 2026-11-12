@@ -387,7 +387,7 @@ the line at Step 12.
 
 **Check if user journey document exists:**
 ```
-IF .sparkle/design/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout),
+IF .sparkle/design/<slug>-*-user-journey.md exists for this feature (in the task-branch checkout),
    not counting a match that belongs to a longer task slug (${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md § Journey and design files):
     → Load the acceptance criteria section
     → Verify each `MUST` criterion

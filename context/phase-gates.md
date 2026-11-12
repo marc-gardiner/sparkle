@@ -27,7 +27,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks:**
 
-1. **Task file exists on the feature branch tip**
+1. **Task file exists on the task branch tip**
    - Run `git show <branch>:.sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
    - If the file does NOT exist on the branch tip:
      ```

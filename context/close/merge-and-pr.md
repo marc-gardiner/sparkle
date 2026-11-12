@@ -23,17 +23,17 @@ IF the target branch (pr_target) is in protected_branches:
 How would you like to handle completed tasks?
 
   1. Push & PR (Recommended for teams; mandatory for protected branches)
-     Push the feature branch to remote and open a pull request to pr_target.
+     Push the task branch to remote and open a pull request to pr_target.
      The branch is NOT merged locally - the PR review process handles merging.
 
   2. Local Merge (solo projects with a non-protected target only)
-     Merge the feature branch into the target branch locally.
+     Merge the task branch into the target branch locally.
      No push to remote, no PR creation.
 
 How would you like to proceed? [1/2]:
 ```
 
-- Record the user's choice as `close_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this close-out's PR (invariant 5).
+- Record the user's choice as `close_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active task-branch checkout**, so the setting rides this close-out's PR (invariant 5).
 
 - Use the chosen strategy. Continue to Step 5.2.
 
@@ -54,7 +54,7 @@ BRANCH="[the active <type>/<slug> branch from the task file header]"
 
 **DO NOT merge locally. DO NOT push the target branch. DO NOT auto-merge the PR.**
 
-#### 5A.1: Push Feature Branch to Remote
+#### 5A.1: Push Task Branch to Remote
 
 ```bash
 git push origin "${BRANCH}"
@@ -252,7 +252,7 @@ CODEOWNERS routing happens automatically if `.github/CODEOWNERS` declares owners
 
 Store the PR URL returned by the CLI command.
 
-Update `tasks/<slug>.md` header **in the feature-branch checkout** (commit and push so the PR carries it):
+Update `tasks/<slug>.md` header **in the task-branch checkout** (commit and push so the PR carries it):
 ```markdown
 **PR Created**: YES
 **PR URL**: [url]
@@ -260,7 +260,7 @@ Update `tasks/<slug>.md` header **in the feature-branch checkout** (commit and p
 
 #### 5A.6: Done
 
-Continue to **Step 7**. Note: in push-and-pr mode, the worktree and feature branch are preserved for the PR — they are auto-removed at the first discovery after the PR merges (spec §10).
+Continue to **Step 7**. Note: in push-and-pr mode, the worktree and task branch are preserved for the PR — they are auto-removed at the first discovery after the PR merges (spec §10).
 
 ---
 
@@ -308,7 +308,7 @@ Then run /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
-#### 5B.3: Merge Feature Branch
+#### 5B.3: Merge Task Branch
 
 ```bash
 git merge "${BRANCH}" --no-ff --no-edit
@@ -358,7 +358,7 @@ Please resolve conflicts and run /sparkle:close again.
 
 **Ask user:**
 ```
-The feature branch has [N] commits. Would you like to squash them into a single commit?
+The task branch has [N] commits. Would you like to squash them into a single commit?
 
 Current commits:
 [list commits from git log ${TARGET_BRANCH}..${BRANCH} --oneline]
@@ -383,4 +383,4 @@ Update `tasks/<slug>.md` header (now merged into the target branch):
 **Merge Commit**: [new merge commit SHA]
 ```
 
-Continue to **Step 7** (Worktree Cleanup). Note: in local-merge mode, Step 7 deletes the feature branch since it has been merged.
+Continue to **Step 7** (Worktree Cleanup). Note: in local-merge mode, Step 7 deletes the task branch since it has been merged.

@@ -50,7 +50,7 @@ entries in `taxonomy://TASK_SECTIONS` and `taxonomy://DESIGN_TYPE`, read by
 `scripts/taxonomy-lint.sh`, `scripts/lib/task-phases.awk` and `scripts/scout-ready.sh`.
 Renaming the directory alone would have split one vocabulary across two names, so
 the directory, the section, the field, the spec sub-header and the taxonomy anchor
-moved together (ROADMAP.md Phase 102, from the Phase 65 vocabulary audit). Nothing
+moved together. Nothing
 reads the old names.
 
 ---

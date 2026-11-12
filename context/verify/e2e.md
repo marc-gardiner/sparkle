@@ -72,7 +72,7 @@ first place that has them: the working tree, the `chore/sparkle-admin` tip, then
 - `.sparkle/e2e/artifacts/<run-id>/` — each runner's JSON and DOM snapshots. Screenshots and GIFs are saved by the Chrome tools at paths they choose, and the runner JSON records those paths (`agents/e2e-runner-agent.md` Step 4c)
 
 **Updates:**
-- `.sparkle/tasks/<slug>.md` — the report link, committed to the task's feature branch (no separate registry in v2)
+- `.sparkle/tasks/<slug>.md` — the report link, committed to the task's task branch (no separate registry in v2)
 
 **Never touches:**
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
@@ -348,7 +348,7 @@ There is no Step 6.
 **Commit composition**:
 - Always include: `.sparkle/e2e/e2e-*.md` (the report)
 - When `e2e-init.md` added the vault path to `.gitignore`: include `.gitignore`
-- When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) report-link update, committed to the task's feature branch
+- When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) report-link update, committed to the task's task branch
 - When `artifact_git_policy: commit`: also include `.sparkle/e2e/artifacts/<run-id>/` (the screenshots are not in it: the Chrome tool saved them elsewhere, and only the paths in the runner JSON travel)
 - When `artifact_git_policy: ignore` (default): exclude artifacts; user keeps them locally
 

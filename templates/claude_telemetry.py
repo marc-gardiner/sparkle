@@ -2,14 +2,14 @@
 """
 Sum token usage from Claude Code's own session transcripts, for the close-out.
 
-`--usage <slug>` is the only mode (ROADMAP.md Phase 97): it sums the sessions that worked
+`--usage <slug>` is the only mode: it sums the sessions that worked
 on one task and prints the close-out's usage lines. See usage_main().
 
 Token counts come from each message's `usage` block (what the harness recorded), not from
 any model self-report. It also reports `peak_context`: the largest input any single
 response carried (uncached + cache read + cache write). The token totals are sums across
 turns, which is cost; peak_context is how full one context actually got, which is what
-Scout's `est_context_tokens` estimates (ROADMAP.md Phase 89).
+Scout's `est_context_tokens` estimates.
 
 Subagent turns are not in the session's transcript. Claude Code writes each subagent
 to its own `<session_id>/subagents/agent-<id>.jsonl` beside `<session_id>.jsonl`
@@ -44,7 +44,7 @@ def parse_ts(value):
     except Exception:
         return None
     # An offset-less timestamp parses as naive, a "Z" one as aware, and sorting
-    # or subtracting a mix of the two raises TypeError (BUG-55, Phase 85).
+    # or subtracting a mix of the two raises TypeError (BUG-55).
     # Transcript timestamps are UTC, so read a naive one as UTC.
     if ts.tzinfo is None:
         ts = ts.replace(tzinfo=timezone.utc)
@@ -91,7 +91,7 @@ def read_events(path):
             except Exception:
                 continue
             # Valid JSON that is not an object (null, a number, a list)
-            # crashed the aggregation loop's ev.get() (BUG-41, Phase 85).
+            # crashed the aggregation loop's ev.get() (BUG-41).
             if isinstance(ev, dict):
                 events.append(ev)
     return events
@@ -184,7 +184,7 @@ def aggregate(events):
     }
 
 
-# --- --usage <slug>: the close-out's usage lines (ROADMAP.md Phase 97) ---------------
+# --- --usage <slug>: the close-out's usage lines ---------------
 #
 # Which sessions worked on a task comes from the dispatch log hooks/dispatch-record.sh
 # keeps (its fourth field), plus the session running this, which Claude Code names in

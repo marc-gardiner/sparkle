@@ -9,7 +9,7 @@ status: INITIALIZED
 <!-- Status is COARSE and binary: INITIALIZED until /sparkle:close flips it to
      COMPLETE. It is NOT the item's position — the task file records no
      position; git does (scripts/scout-ready.sh, the plan view). Do not
-     reintroduce intermediate tokens here; ROADMAP.md Phase 7 deleted them for
+     reintroduce intermediate tokens here; they were deleted for
      being a second, driftable copy of state kept elsewhere. -->
 **Status**: INITIALIZED
 **Roadmap**: [feat-slug or N/A]
@@ -144,7 +144,7 @@ status: INITIALIZED
   traces to a process that ran (the verifier, the standards agent, the
   adversarial verifier, the human phase gate) — grounded evidence, not a
   self-report. /sparkle:close reads this back to assemble the trust package that
-  makes the human merge decision cheap (ROADMAP.md Phase 62). Absent until the
+  makes the human merge decision cheap. Absent until the
   first phase is built.
   Contract: ${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md § The Trust Ledger block.
 -->
