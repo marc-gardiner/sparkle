@@ -10,9 +10,7 @@
 # scripts/worktree-setup.sh (it makes worktrees for task branches only) and
 # hooks/dispatch-record.sh (the slug from the cwd's branch), hooks/test-run-record.sh (the slug of
 # the work tree a test ran in) and hooks/task-commit-guard.sh (which commits it judges). A copy of the set anywhere else is a
-# check that can stop firing on a prefix it never heard of. (templates/claude_transcript_to_md.py
-# is Python and reads the same block itself; tests/scripts/lib/task-branch.test.sh holds the two
-# to the same set.)
+# check that can stop firing on a prefix it never heard of.
 #
 # `chore/sparkle-admin`, `chore/sparkle-init` and `chore/sparkle-learning` are Sparkle's own
 # branches, never task branches, though `chore` is a type: context/slug-rules.md reserves the

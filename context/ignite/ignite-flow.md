@@ -65,7 +65,6 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:verify` adds them on its first browser walk (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
-- No session-logging scripts or hook are written: the plugin's own hook does that work
 
 **Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
@@ -314,7 +313,7 @@ This step runs for BOTH greenfield and brownfield paths, ensuring the version is
 
 ### Finalize and Display Summary
 
-After Sparkle setup is complete (but before session logging and CLAUDE.md setup below), display
+After Sparkle setup is complete (but before the CLAUDE.md setup below), display
 intermediate summary:
 
 ```
@@ -334,7 +333,7 @@ Sparkle Files Created/Updated:
 - .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
 - (tasks/, roadmap/, design/, reflection/, completed/ and agent-rules/ appear when first written to)
 
-Proceeding to configure session logging and CLAUDE.md...
+Proceeding to configure CLAUDE.md...
 ```
 
 **Say once when the stack is not supported.** Supported stacks are .NET/C#, TypeScript/JavaScript
@@ -345,14 +344,6 @@ the supported stacks, add one line to this summary, above `Proceeding to ...`:
 `Note: <language> is not a supported stack. Sparkle will run, but its rows for <language> (test,
 build and lint commands, mutation and SBOM tools, C4 extraction) are not supported.` Say it here
 only, not again in the final summary. With no language found, say nothing.
-
----
-
-### Session Logging Note
-
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/session-logging.md`
-
-Ignite copies no logging script and writes no hook. The file says how to tell the user to switch logs on (`SPARKLE_SESSION_LOGS=1`, plus the 1.5 second `SessionEnd` budget the plugin's own hook cannot raise).
 
 ---
 
@@ -558,7 +549,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
 
 ### Final Summary and Next Steps
 
-After all setup steps complete (Sparkle, Session Logging, CLAUDE.md), display final summary:
+After all setup steps complete (Sparkle, CLAUDE.md), display final summary:
 
 ```
 SPARKLE INITIALIZED
@@ -590,10 +581,6 @@ Files created/updated:
     - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines step 5 ran>) [or: skipped — no PR CLI]
     - Init PR: [URL]         - sparkle:ignite → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
-  Session Logging:
-    - off; nothing copied into the project. To switch it on: SPARKLE_SESSION_LOGS=1 and
-      CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=30000 under "env" in .claude/settings.local.json
-      (context/ignite/session-logging.md § Session logging: nothing to copy)
   Secrets:
     - [the permissions.deny block from context/ignite/secrets-deny.md, or: already in .claude/settings.json]
 

@@ -1,6 +1,6 @@
 """Tests for benchmark/metrics.py (ROADMAP.md Phase 14).
 
-Same tmp_path/no-mocking convention as test_claude_transcript_to_md.py:
+Same tmp_path/no-mocking convention as the other tests here:
 synthetic JSONL fixtures on disk, no mocking of the module's own logic.
 """
 

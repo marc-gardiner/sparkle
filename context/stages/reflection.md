@@ -43,21 +43,20 @@ reliability and error recovery.
 lines, or `templates/claude_telemetry.py --usage <slug>`). A large miss is worth one line saying
 why; Scout gets the numbers from `scripts/scout-misses.sh`, and only a person reads the why.
 
-## Session Logs (evidence, if they exist)
+## Capture and Transcripts (evidence, if they exist)
 
-Read the task's session logs for what went wrong and how it was recovered — § Challenges
-Encountered and the root-cause analysis below draw on them. Find them in this order:
+Read what the task recorded about itself for what went wrong and how it was recovered; § Challenges
+Encountered and the root-cause analysis below draw on it.
 
-1. **Primary**: `.untracked/agent-logs/claude/by-task/<slug>/`, the task-scoped log directory.
-   Each file is a session log (spec, design, build, or subagent session) for this task: a symlink,
-   or on Windows a hard link, or failing both a one-line pointer file holding the log's relative
-   path (read the file it names). Logs contain a `**Task Slugs**` header field for verification.
-   *(Pre-2026-08-08 projects logged to `.agent-logs/` at the repo root — check there too if the
-   new path is empty.)*
-2. **Fallback** (if the by-task directory is missing or empty): scan `.untracked/agent-logs/claude/`
-   date directories (and, on pre-2026-08-08 projects, `.agent-logs/claude/` at the repo root),
-   filter by task date range, and search log content for the slug. If using this fallback, note in
-   the reflection: "Session logs not task-indexed. Run /sparkle:ignite to upgrade."
+1. **The capture**: `.sparkle/reflection/<slug>-capture.md`, written by `/sparkle:verify` from the
+   Trust Ledger, the fix-loop logs and the usage lines. Read it first.
+2. **Claude Code's own transcripts**: Claude Code stores each session as JSONL at
+   `~/.claude/projects/<project>/<session-id>.jsonl`
+   ([where transcripts are stored](https://code.claude.com/docs/en/sessions#where-transcripts-are-stored)).
+   The task's session ids are in the dispatch log `hooks/dispatch-record.sh` keeps under the git
+   common dir (`sparkle-dispatches.log`, fourth column). Search a transcript for the slug when the
+   capture is not enough. The entry format is internal to Claude Code and changes between
+   versions, so use it for quotes and sequence, not for counts.
 
 Do not tally tool calls or subagent counts: nothing reads a tally.
 

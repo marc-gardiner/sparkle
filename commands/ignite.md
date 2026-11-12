@@ -47,12 +47,11 @@ It will:
 1. Detect and analyze the codebase (brownfield vs greenfield)
 2. Create or refresh the Sparkle files (v2 structure — slug files, no registries)
 3. Set up git integration (detect provider, CLI tools, branching model, rolling admin branch)
-4. Say how to switch session logs on (no script or hook is copied into your project)
-5. **Install or merge CLAUDE.md** (critical for workflow operation)
-6. Propose `.sparkle/quality.md`, the project's quality topology, and write it only on yes
-7. Offer the CI workflow that topology asks for (`.github/workflows/sparkle-quality-per-pr.yml`, running the test, build and lint commands `/sparkle:build` runs), unless your CI already runs them all, and write it only on yes
-8. Commit via `chore/sparkle-init` + PR on protected-branch projects
-9. Display summary and next steps
+4. **Install or merge CLAUDE.md** (critical for workflow operation)
+5. Propose `.sparkle/quality.md`, the project's quality topology, and write it only on yes
+6. Offer the CI workflow that topology asks for (`.github/workflows/sparkle-quality-per-pr.yml`, running the test, build and lint commands `/sparkle:build` runs), unless your CI already runs them all, and write it only on yes
+7. Commit via `chore/sparkle-init` + PR on protected-branch projects
+8. Display summary and next steps
 
 ---
 

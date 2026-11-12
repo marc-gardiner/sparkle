@@ -1,5 +1,4 @@
-# id	file	old	new	filter  -  see tests/mutants.sh. Breaks of batch 3's small items: the SessionEnd hook's off path, and Hello World driving /sparkle:spec first.
-hook-reads-stdin-when-off	templates/claude_hook_session_end.sh	if [ "${SPARKLE_SESSION_LOGS:-}" != "1" ]; then	if [ "${SPARKLE_SESSION_LOGS:-}" != "1" ]; then cat >/dev/null	tests/templates/claude_hook_session_end
+# id	file	old	new	filter  -  see tests/mutants.sh. Breaks of batch 3's small item: Hello World driving /sparkle:spec first.
 smoke-E6-dropped	benchmark/smoke.py	if "## Specification" not in task.stdout or "### Acceptance Criteria" not in task.stdout:	if False:	py:tests/python/test_benchmark_smoke.py fails_E6
 smoke-E7-dropped	benchmark/smoke.py	if approved < PHASES:	if False:	py:tests/python/test_benchmark_smoke.py fails_E7
 harness-default-spec-dropped	benchmark/harness.py	            ("spec", "{slug}"),	            ("build", "{slug}"),	py:tests/python/test_benchmark_harness.py default_sequence

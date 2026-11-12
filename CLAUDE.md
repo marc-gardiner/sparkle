@@ -92,7 +92,7 @@ sparkle/
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, spec-dropped (the quality steps of a task that drops spec, and the commit check after them), step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
-│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, session-logging, Sparkle refresh, quality-topology, secrets-deny)
+│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, Sparkle refresh, quality-topology, secrets-deny)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run), the first-walk setup it runs itself (e2e-init: the E2E config interview; ux-ingest: drafting ux-patterns.md), and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container, step6-context: the context level, written by the c4 session)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
@@ -168,9 +168,7 @@ sparkle/
 │   ├── e2e-config-template.md
 │   ├── e2e-report-template.md
 │   ├── ux-patterns-template.md
-│   ├── claude_hook_session_end.sh    # Session logging hook (run in place by hooks/hooks.json's SessionEnd entry; never copied into a project; does nothing unless SPARKLE_SESSION_LOGS=1)
-│   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (run by the hook above, from the plugin)
-│   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts), also run by the hook above; `--usage <slug>` for the close-out
+│   ├── claude_telemetry.py               # `--usage <slug>`: the close-out's token sums, read from Claude Code's own session and subagent transcripts
 │   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once, in place, by /sparkle:ignite discovery; never copied into a project); its DOCS section lists the project's own docs (tracked files, with a blob id each) and its QUALITY section lists config files that already cover a dimension
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
@@ -263,7 +261,7 @@ sparkle/
 │   ├── lib/rules-freshness.sh   # the agent-rules index's Freshness line: hashes of the rule files, the indexer and the index's text; rules-index.sh writes it, agent-rules-select.sh and rules-index.sh --check recompute it
 │   ├── lib/metadata-branch.sh   # the metadata branch: its name in HEAD's sparkle-config.md, the commit to read it from, a config key; approved-graph.sh and quality-evidence.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; citations.awk, THE `path:N` / `path:N-M` citation grammar; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
-├── hooks/                  # PreToolUse / PostToolUse / PostToolUseFailure / PermissionRequest / SessionEnd hooks
+├── hooks/                  # PreToolUse / PostToolUse / PostToolUseFailure / PermissionRequest hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher; every PreToolUse guard sets onFailure block
 │   ├── lib/hook-common.sh            # shared payload read (one jq; without jq it blocks git commit/push) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
@@ -510,8 +508,8 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
   `context/` (526 references across 97 files, per a 2026-11-10 `git grep -o '${CLAUDE_PLUGIN_ROOT}' -- commands agents context`); there is no
   documented fallback or equivalent for a host without that loader convention.
-- **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
-  `SessionEnd` events are Claude Code's own hook system
+- **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PostToolUseFailure` and
+  `PermissionRequest` events are Claude Code's own hook system
   ([docs](https://code.claude.com/docs/en/hooks#hook-lifecycle)). No other harness is known to expose an
   equivalent contract.
 - **The marketplace install flow** (`claude plugin marketplace add` / `install` /
@@ -532,7 +530,7 @@ Claude-Code-plugin-distribution trade, not a dispatch-layer one.
 ### Project Tech Stack
 - **Markdown** — every command, agent, and context file. This is the product; the code exists to gate it
 - **Bash** — the Tier 0 gates in `scripts/`, the `hooks/` backstops, and the test runner
-- **Python** — the `benchmark/` harness and the session telemetry/transcript tooling in `templates/`
+- **Python** — the `benchmark/` harness and the usage tooling in `templates/`
 - **pytest** — the one installed dependency, and only for `tests/python/`
 
 ### Running the Tests

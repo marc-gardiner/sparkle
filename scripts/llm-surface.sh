@@ -99,8 +99,7 @@ LLM_ENDPOINT=(
 
 # Code that drives a model's tool calls: offering tools, reading the model's stop reason, or
 # sending a tool result back. Not a bare `tool_use` or `tool_calls` word: code that only
-# reads a saved transcript (templates/claude_transcript_to_md.py) is full of those and calls
-# no model.
+# reads a saved transcript is full of those and calls no model.
 TOOL_LOOP=(
   "stop_reason.{0,40}['\"]tool_use['\"]"
   "finish_reason.{0,40}['\"]tool_calls['\"]"

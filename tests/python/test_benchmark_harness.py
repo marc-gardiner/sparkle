@@ -1,7 +1,7 @@
 """Tests for benchmark/harness.py (ROADMAP.md Phase 14).
 
 stage()/teardown() run against a real throwaway git repo (no mocking, same
-convention as test_claude_transcript_to_md.py's subprocess-backed tests).
+convention as the other tests here).
 run_lifecycle() stubs the `execute` (subprocess) call deliberately — a real
 `claude -p` invocation costs API money and isn't reproducible in a unit
 test; harness.py's own docstring calls this the one legitimate mocking case.

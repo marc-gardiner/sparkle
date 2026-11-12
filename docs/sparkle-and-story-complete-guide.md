@@ -487,7 +487,7 @@ Every finding must carry evidence (screenshot, console, network, DOM, or axe vio
 
 Optional, and run after all build phases. It evaluates the implementation and how well the Claude Code setup worked, summarises session metrics and lists learnings. The session writes it; no agent is dispatched. Output: `.sparkle/reflection/<slug>-reflection.md`. Then it proposes the reflection's learnings as rules on the rolling learning PR (section 10).
 
-Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set (for example under `env` in `settings.json`; ignite copies no logging script into your project, the plugin's own hook runs it). Also set `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (for example `30000`): Claude Code gives a session-end hook 1.5 seconds, and a timeout set on a plugin's hook does not raise that ([hooks reference](https://code.claude.com/docs/en/hooks#sessionend)). Turn it on **before** the work you want reflected on: a log is written when each session ends. `/sparkle:reflect` is the only reader.
+Reflect reads verify's capture and Claude Code's own session transcripts ([where they are stored](https://code.claude.com/docs/en/sessions#where-transcripts-are-stored)); Sparkle writes no session logs of its own.
 
 ### `/sparkle:close` — close out and open the PR
 
@@ -751,7 +751,6 @@ A **gate script** answers a question with an exit code, never an LLM's opinion. 
 | After a shell command | `test-run-record.sh` | Records each test run's pass or fail and the code it ran on, so `commit-guard.sh` can show the tests failed before they passed. Never blocks |
 | After a subagent runs | `dispatch-record.sh` | Records the dispatch, and which lenses and rules it carried, so `commit-guard.sh` can show each kept quality step's agent ran and the standards agent got every lens. Never blocks |
 | Permission request (reads) | `auto-approve-plugin-reads.sh` | Skips permission prompts for the plugin's own files |
-| Session end | session-end log hook | Writes a transcript log and telemetry, **only** when `SPARKLE_SESSION_LOGS=1` |
 
 These are backstops, not replacements for GitHub's own branch protection or secret scanning. Without `jq` installed, the guards block every `git commit` and `git push`, because they cannot read the command to check it. They deliberately do not hook file reads, because a hook on the hottest path costs more than it catches and gets disabled.
 
@@ -854,7 +853,6 @@ Project-wide defaults for the browser walk in `/sparkle:verify`. All optional. T
 
 | Setting | Effect |
 |---|---|
-| `SPARKLE_SESSION_LOGS=1` | Turns on session logs and telemetry (off by default since 9.3.0). Set it before the work you want `/sparkle:reflect` to read |
 | `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` | Plugin install clones over HTTPS, not SSH |
 
 ---
@@ -1070,7 +1068,7 @@ For anything else in the validator's output, see the checks in [docs/BUSINESS-RU
 | `SPARKLE VERSION MISMATCH` | The project's Sparkle files are from an older major version. Run `/sparkle:ignite` |
 | I don't know what to run next | `/sparkle:go` |
 | Claude crashed or I closed the terminal | Run the command again, or `/sparkle:go` to see where each task stands. `/sparkle:build` picks up at the first unchecked phase |
-| `/sparkle:reflect` has no session data | Session logs are off by default. Set `SPARKLE_SESSION_LOGS=1` before the work you want reflected on |
+| `/sparkle:reflect` finds no transcript | Claude Code deletes transcripts after 30 days by default (`cleanupPeriodDays`, [sessions](https://code.claude.com/docs/en/sessions#where-transcripts-are-stored)). Reflect on a task soon after it closes |
 | Something feels off with branches or PRs | `/sparkle:doctor`. Add `--normalize` to fix structural drift via a PR |
 | Leftover folders and branches | `git worktree prune`, then `git branch -d <branch>` |
 | E2E run fails to start | Run `/sparkle:verify` and answer its setup questions once to record URLs, logins, and test accounts (headless runs print SETUP NEEDED) |

@@ -568,7 +568,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 Optional deeper look after all build phases complete. `/sparkle:verify` already writes a short capture of how the task went; reflect goes further:
 - Task implementation quality evaluation
 - Each guardrail miss traced to its cause and a proposed correction (Sparkle Corrections)
-- Learnings and structural observations, read from the task file, the E2E report and task-scoped agent logs (`.untracked/agent-logs/claude/by-task/<slug>/`)
+- Learnings and structural observations, read from the task file, the E2E report, verify's capture and Claude Code's own session transcripts
 
 Output: `.sparkle/reflection/<slug>-reflection.md`, on the task branch. Then reflect proposes the reflection's learnings as rules on the rolling learning PR, the same one `/sparkle:close` adds to. You can run it before or after close.
 
@@ -635,7 +635,7 @@ needs no clean-tree check) is simply not run.
 ### Prerequisites
 
 - Claude Code CLI installed
-- Python 3.x (for the optional session logging hook and the close-out's usage lines)
+- Python 3.x (for the close-out's usage lines)
 - Git initialized in your project
 - `gh` CLI, authenticated (`gh auth login`) — `/sparkle:ignite` and `/sparkle:close` open PRs with it and stop without it
 - `jq` and bash — the hooks read their input with `jq`. Without it, every `git commit` and `git push` you make from Claude Code is blocked until you install it (`/sparkle:doctor` C20 says how)
@@ -750,7 +750,7 @@ sparkle/
 ├── agents/       # Subagent methodologies dispatched by commands
 ├── context/      # Progressive context, loaded on demand — see docs/technical-guide.md §5
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
-├── hooks/        # PreToolUse / PostToolUse / PostToolUseFailure / PermissionRequest / SessionEnd hooks (hooks.json)
+├── hooks/        # PreToolUse / PostToolUse / PostToolUseFailure / PermissionRequest hooks (hooks.json)
 ├── templates/    # Sparkle document templates, scaffolded by /sparkle:ignite
 ├── tools/        # Opt-in developer tooling (e.g. the context-status-line status line)
 ├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py` (driven by the repo's own `.claude/skills/benchmark-compare/` skill, not shipped)
