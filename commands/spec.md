@@ -230,8 +230,9 @@ service, an area this project has never touched — and research has not run in 
 ask once: "Research it first (Step 1.3), or lay out the options now?"
 
 Read `${CLAUDE_PLUGIN_ROOT}/context/spec/design-options.md` and follow it for this task: it
-dispatches the design agents (user journey, architecture, UI/UX, algorithm), records the option
-chosen and why in `.sparkle/design/`, and marks the decision done in the task file. The
+works through each open decision itself, with one lens file per kind (user journey, architecture,
+UI/UX, algorithm), records the option chosen and why in `.sparkle/design/`, and marks the decision
+done in the task file. The
 user-journey record keeps its path, `.sparkle/design/<slug>-*-user-journey.md`, because
 `/sparkle:verify`'s walk reads it there.
 
@@ -474,7 +475,7 @@ Based on the Spec Writer Agent's confidence assessment AND human review:
 | All HIGH confidence, human approved | No decision open, proceed |
 | Any LOW confidence field, or human picked (C) | Record the decision the field needs, run Step 2, then re-dispatch the spec writer — and say plainly that Scout missed a design question, so the reflection can record it |
 
-**Decisions that may be recorded** (the design agent that answers each runs in Step 2):
+**Decisions that may be recorded** (the lens that answers each runs in Step 2):
 - `User Journey` — when invocation or the done-when conditions need exploring
 - `Architecture` — when system design decisions are needed
 - `Algorithm` — when the algorithmic approach needs exploring

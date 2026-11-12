@@ -289,15 +289,15 @@ value. Reliability (an SLO) and backend performance (an Apdex target) are declar
 ## `taxonomy://DESIGN_TYPE` — Design Types
 
 The value in a task file's `## Design Decisions` entry and in `**Design Required**:`.
-This set is a **dispatch table**, not a label: the value selects which agent `/sparkle:spec`
-runs when a decision is open, so a token outside the set is a routing failure, not a naming preference.
+This set is a **dispatch table**, not a label: the value selects which lens file `/sparkle:spec`'s
+options stage reads when a decision is open, so a token outside the set is a routing failure, not a naming preference.
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
-  Architecture     → agents/design-architecture-agent.md
-  User Journey     → agents/design-user-journey-agent.md
-  UI/UX            → agents/design-uiux-agent.md
-  Algorithm        → agents/design-algorithm-agent.md
+  Architecture     → context/spec/design-lenses/architecture.md
+  User Journey     → context/spec/design-lenses/user-journey.md
+  UI/UX            → context/spec/design-lenses/uiux.md
+  Algorithm        → context/spec/design-lenses/algorithm.md
 ```
 
 Written in a task file as `[Type] design`, e.g. `- [ ] User Journey design → pending`.

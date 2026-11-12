@@ -432,7 +432,7 @@ On approval — and only on approval — it writes two things through the rollin
 
 No task file is written yet; each task's file is written when that task starts. Ends with the next ready task.
 
-**The task spec** (`/sparkle:spec <slug>`) is the first stage of a task that keeps `spec`. When the task has an open decision, an options stage (`context/spec/design-options.md`) runs first: it spawns specialized design agents, shows the options, and records the one you chose in `.sparkle/design/<slug>-<feature>-<type>.md`.
+**The task spec** (`/sparkle:spec <slug>`) is the first stage of a task that keeps `spec`. When the task has an open decision, an options stage (`context/spec/design-options.md`) runs first: it works through each kind of decision (architecture, user journey, UI/UX, algorithm) in the spec session, shows the options, and records the one you chose in `.sparkle/design/<slug>-<feature>-<type>.md`.
 - **Architecture Agent** (Opus) - System design, component boundaries
 - **User Journey Agent** (Opus) - End-to-end user experience design
 - **UI/UX Agent** (Sonnet) - Interface design, user flows
@@ -526,13 +526,12 @@ The one verify job, and a required stage of every task. It takes a task slug or 
 - `.sparkle/e2e/artifacts/<run-id>/` — walker JSONs and DOM snapshots (screenshots are saved by the Chrome tool at paths it chooses; the walker JSONs record them)
 
 #### `/sparkle:c4`
-Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and design decisions.
+Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level, written by the `/sparkle:c4` session itself from the container docs: top-level personas and external systems, with `profile.md` as the canonical persona source). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and design decisions.
 
 **Subagents:**
 - **c4-code** (Haiku) — per-directory function/class extraction with file:line refs (parallel batches of 5)
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units (Dockerfile / k8s / terraform / serverless), captures tech stacks and links to canonical API specs
-- **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `profile.md`)
 - **c4-glossary-aggregator** (Haiku) — merges the terms the code-level docs extracted into `c4-glossary.md`
 - **c4-backlink** (Haiku) — writes the parent/child cross-references between the docs
 - **c4-verifier** (Haiku) — independent sanity check with six modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run.

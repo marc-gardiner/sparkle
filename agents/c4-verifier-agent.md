@@ -30,7 +30,7 @@ Independent confirmation that the C4 docs match reality. You are the safety net 
 - **UNTRACEABLE_IMAGE** — a compute container's image string cannot be traced to a Dockerfile in the repo, and is not a recognizable external public-registry image
 - **UNCLASSIFIED_RESOURCE** — an IaC resource type encountered that is not listed in `c4-iac-adapters.md` (need to extend the adapter file)
 
-You do **NOT** generate or refresh any C4 docs (those are the c4-code / c4-component / c4-container / c4-context agents' jobs). You produce one verification report and a one-line status to your dispatcher.
+You do **NOT** generate or refresh any C4 docs (those are the c4-code / c4-component / c4-container agents' jobs and `/sparkle:c4`'s context step). You produce one verification report and a one-line status to your dispatcher.
 
 ## Architecture Position
 
