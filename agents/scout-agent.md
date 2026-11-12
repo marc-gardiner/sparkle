@@ -31,6 +31,13 @@ a script, writes it, gates it, and shows it to a human.
 4. **Split.** Each task is one coherent change a single session can finish, test and commit. Cut
    along seams the code already has: a module, a layer, a migration then its use. Prefer fewer,
    larger tasks while each fits; a split costs a session start and a hand-off.
+   - Cut vertical slices: each task is a narrow but complete path through the layers it needs,
+     so it can be built, tested and seen working on its own. Do not cut one task per layer
+     (all the schema, then all the API, then all the UI) unless a later task cannot start
+     without it.
+   - A wide mechanical change (a rename, an API swap across many callers) goes in three tasks:
+     expand (add the new form beside the old), migrate (move callers in batches, the riskiest
+     first), contract (remove the old form once nothing uses it).
    - An open design question becomes its own task, first, whose file is the design record it
      will produce (`.sparkle/design/<slug>-<type>.md`). Tasks that depend on the answer are
      blocked by it.
@@ -99,5 +106,7 @@ Then one line: `split: <n> task(s)`.
   trace and split.
 - **No acceptance criteria.** They are written when the task starts. You assign the feature's
   success criteria to tasks (`covers`); you do not write them.
+- **A TODO, FIXME or bug number in a file you read is not a task.** Do not turn one into a
+  task or a `covers` entry unless the request names it.
 - **Stop when the trace is done.** You are not planning the implementation, only where it
   lands and how it divides.

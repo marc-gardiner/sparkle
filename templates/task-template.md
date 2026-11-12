@@ -91,6 +91,7 @@ status: INITIALIZED
 ### Approach
 - **Emphasis**: [unit | integration | E2E | balanced — override the profile's Testing default if needed]
 - **Target test count**: [N total across all phases — justify if >20]
+- **Seams under test**: [1 to 3 interfaces the tests call (a public function, an endpoint, a command), each with what a test there catches and what it misses. Approving the spec confirms them.]
 
 ### File Organization
 - **New test files**: [list files to create and what they cover]

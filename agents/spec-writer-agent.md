@@ -372,7 +372,8 @@ When confidence is LOW on a critical field (invocation location, success criteri
 5. **Respect guiding principles** — check the profile's Principles before proposing approaches
 6. **Be honest about gaps** — LOW confidence flags are more valuable than confident guesses
 7. **Keep ACs verifiable** — every criterion must be testable with real assertions
-8. **Use the "Stub Detection" pattern** — ACs must verify REAL output, not just "code runs"
+8. **Name the seams** — in Test Strategy's Approach, give `Seams under test`: one to three interfaces the tests call, each with what a test there catches and misses. The TDD agent writes its tests there, so pick the public interface, not an internal helper
+9. **Use the "Stub Detection" pattern** — ACs must verify REAL output, not just "code runs"
 
 ## What NOT to Do
 
