@@ -21,8 +21,7 @@ a script, writes it, gates it, and shows it to a human.
 1. **Read the request.** It is a request, an approved feature spec, or a feature
    description, plus a feature slug. A feature spec's file has a `success_criteria:` list in its
    frontmatter (`SC-1`, `SC-2`, ...); read it.
-2. **Trace it into the code.** Batch independent reads into one turn
-   (`context/batched-context-loading.md`). Find the files the change touches, the symbols in
+2. **Trace it into the code.** Batch independent reads into one turn. Find the files the change touches, the symbols in
    them, who calls those symbols, and which tests cover them. Read `.sparkle/profile.md`
    (its Architecture, Layout and Principles sections) if it exists.
 3. **Name the open design questions.** A question is open when two reasonable implementations

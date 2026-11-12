@@ -209,7 +209,7 @@ without this ordering can *regress* TTFT (P0-3).
 
 Wall-clock is dominated by the COUNT of sequential model turns, not tokens. Every
 dispatch and every agent follows `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`:
-subagents batch independent reads into one parallel turn (Rule 1), and the
+subagents batch independent reads into one parallel turn, and the
 orchestrator reads shared stable docs (the profile sections, the glossary excerpt)
 **once per command** and injects them into the cacheable prefix of the agents that
 need them rather than having each agent cold-read the same file (Rule 2). Orchestrators

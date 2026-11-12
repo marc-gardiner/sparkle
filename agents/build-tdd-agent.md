@@ -79,10 +79,9 @@ You will be provided with:
 ## System Patterns Context (MANDATORY)
 
 The session that dispatches you injects a **SYSTEM PATTERNS** block into your dispatch prompt
-(read once per build, per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`
-Rule 2). **Use that inline block — do NOT read `.sparkle/profile.md`
+(read once per build, per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`). **Use that inline block — do NOT read `.sparkle/profile.md`
 yourself.** Only if the block is absent from your prompt should you read the file
-directly (batched with your other startup reads — Rule 1).
+directly (batched with your other startup reads).
 
 From the SYSTEM PATTERNS block, apply:
 - **Principles** — write tests and code that validate architectural constraints.
@@ -210,7 +209,7 @@ implementation structure.
    `.env` (see `${CLAUDE_PLUGIN_ROOT}/context/environment-management.md`).
 7. **Observability (only when the phase adds/modifies observability)** — logger
    trace context, tracing propagation (W3C traceparent), metrics, context
-   propagation. (See `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`.)
+   propagation. (See `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md`.)
 
 ## Tests that prove something
 
@@ -332,7 +331,7 @@ validation alone · exposing stack traces · default/weak credentials
 ## Observability Requirements (MANDATORY for services)
 
 Apply when implementing HTTP/GraphQL/gRPC handlers, background workers, or code
-making external calls. Load `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`.
+making external calls. Load `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md`.
 
 - Use the common logger library with trace context (traceId/spanId); NEVER
   `console.log`/`console.error` in production; structured logging.

@@ -60,12 +60,11 @@ t "missing .claude directory dies with a clear message (exit 1)"
   expect_exit 1
   expect_out ".claude not found"
 
-t "fresh install: places both scripts, merges statusLine, creates settings.json"
+t "fresh install: places the script, merges statusLine, creates settings.json"
   home=$(mk_home_with_claude_dir); bin=$(mk_claude_dir_stub)
   run_install "$home" "$bin"
   expect_exit 0
   [ -x "$home/.claude/status-helper.sh" ]  && _ok || _no "status-helper.sh missing or not executable"
-  [ -x "$home/.claude/context-poller.sh" ] && _ok || _no "context-poller.sh missing or not executable"
   # shellcheck disable=SC2088  # install.sh writes a literal ~ into settings.json
   [ "$(jq -r '.statusLine.command' "$home/.claude/settings.json" 2>/dev/null)" = "~/.claude/status-helper.sh" ] \
     && _ok || _no "statusLine.command not merged into settings.json"
@@ -84,14 +83,13 @@ t "existing settings.json is backed up and its other keys survive the merge"
   [ "$(jq -r '.statusLine.command' "$home/.claude/settings.json" 2>/dev/null)" = "~/.claude/status-helper.sh" ] \
     && _ok || _no "statusLine.command not merged alongside the pre-existing setting"
 
-t "--uninstall after install removes both scripts and the statusLine key, keeps other settings"
+t "--uninstall after install removes the script and the statusLine key, keeps other settings"
   home=$(mk_home_with_claude_dir); bin=$(mk_claude_dir_stub)
   printf '{"otherSetting":"keep-me"}' > "$home/.claude/settings.json"
   run_install "$home" "$bin"
   run_install "$home" "$bin" --uninstall
   expect_exit 0
   [ -f "$home/.claude/status-helper.sh" ]  && _no "status-helper.sh still present after uninstall" || _ok
-  [ -f "$home/.claude/context-poller.sh" ] && _no "context-poller.sh still present after uninstall" || _ok
   [ "$(jq -r 'has("statusLine")' "$home/.claude/settings.json" 2>/dev/null)" = "false" ] \
     && _ok || _no "statusLine key survived uninstall"
   [ "$(jq -r '.otherSetting' "$home/.claude/settings.json" 2>/dev/null)" = "keep-me" ] \
@@ -139,7 +137,6 @@ mk_csl_env() {
 
 run_install_csl() { # run_install_csl <home> <stub-bin-dir> <args...> — sets STATUS/OUTPUT
   local home="$1" stub="$2"; shift 2
-  # TMPDIR too: --uninstall deletes claude-ctx-* cache files from $TMPDIR.
   OUTPUT=$(HOME="$home" TMPDIR="$home" PATH="$stub:$(dirname "$JQ_BIN"):$PATH" \
     bash "$CSL_INSTALL" "$@" </dev/null 2>&1)
   STATUS=$?

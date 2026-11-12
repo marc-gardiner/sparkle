@@ -37,8 +37,7 @@ Your dispatch prompt provides:
 
 ## Startup reads (one wave)
 
-Batch these into a single parallel turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`
-Rule 1): the phase diff, the phase's test file(s), `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
+Batch these into a single parallel turn: the phase diff, the phase's test file(s), `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
 (you re-run its record shape when you find a defect), and — only if `TECHNIQUES` names `contract` —
 `${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md` / `api-graphql-requirements.md`.
 

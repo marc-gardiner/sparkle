@@ -118,8 +118,7 @@ this session, from it: what to evaluate, the guardrail-miss analysis, and the do
 with its Extractable Learnings and Technical Debt & Future Work sections. Reading the task's
 records once here costs less than handing them to an agent, which would read them all again.
 
-Gather the evidence in one parallel turn
-(`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1): the task file, the commit
+Gather the evidence in one parallel turn: the task file, the commit
 history (`git log --oneline <pr_target>..<task_branch>`), the design docs, the E2E report if one
 exists, the capture, and the session transcripts if available.
 

@@ -4,16 +4,14 @@ A small helper that gives Claude Code 2.x sessions a persistent footer with
 real context usage, the way 1.x had it built in:
 
 ```
-Context: 18% | 35.5k/200k | Sonnet 4 🎯
+Context: 18% | 35.5k/200k | Opus
 ```
 
-The model name comes from `model` in `~/.claude/settings.json`, not from the
-running session. Sonnet 4.6, Sonnet 4, Opus and Haiku ids get a short name
-(`Sonnet 4.6`, `Sonnet 4`, `Opus`, `Haiku`); others are shown as written.
-
-The status line refreshes about every 30 seconds and updates per-terminal —
-each open Claude Code session gets its own reading, even when several are
-running at once.
+Claude Code passes the status line command the session's data as JSON on stdin
+([status line docs](https://code.claude.com/docs/en/statusline)), so the helper only
+prints what it is given: the context percentage, tokens used, the window size and the
+model's short name. Each open session gets its own reading, because each session runs
+its own status line command.
 
 > **Why this exists.** Claude Code 1.x showed a live "Context: X% free"
 > indicator under the prompt. 2.x removed it. This installer adds a
@@ -25,19 +23,11 @@ running at once.
 
 | Tool      | Why                                              |
 |-----------|--------------------------------------------------|
-| `bash`    | Runs the helpers                                 |
-| `jq`      | Reads `~/.claude/settings.json` and writes cache |
-| `claude`  | Used to query real context via `--fork-session`  |
+| `bash`    | Runs the helper                                  |
+| `jq`      | Reads the JSON Claude Code sends on stdin        |
 
-**Linux and macOS** are both fully supported with nothing beyond the tools
-above — `/context` is parsed with POSIX `sed`, and temp paths honor `$TMPDIR`.
-
-**Windows:** run this under **WSL**. Native Windows (cmd/PowerShell) is not
-supported — these are bash scripts relying on `ps`, `find`, and `$TMPDIR`. Note
-that even under WSL, per-terminal detection can be unreliable: the PIDs WSL's
-`ps` reports may not match the Windows-host PIDs Claude Code writes into
-`~/.claude/sessions/*.json`. If the indicator shows ⏱️ and never flips to 🎯,
-that mismatch is the cause.
+**Linux and macOS** need nothing beyond the tools above. **Windows:** run it under **WSL**; native
+Windows (cmd/PowerShell) is not supported, because this is a bash script.
 
 ---
 
@@ -53,7 +43,7 @@ What it does:
 
 1. Backs up `~/.claude/settings.json` to `settings.json.bak`. On a re-install it keeps
    the existing `.bak`, so it still holds your pre-install settings.
-2. Copies `status-helper.sh` and `context-poller.sh` to `~/.claude/`.
+2. Copies `status-helper.sh` to `~/.claude/`.
 3. Merges this entry into `~/.claude/settings.json` (other settings are kept):
 
    ```json
@@ -71,58 +61,27 @@ Restart Claude Code for the new status line to take effect.
 bash tools/context-status-line/install.sh --uninstall
 ```
 
-Removes the two helper scripts, deletes `.statusLine` from `settings.json` only if it
-points at `status-helper.sh` (a status line you set yourself is left in place), and
-cleans up the `claude-ctx-*.json` caches, `claude-session-*` files and the poller lock
-under `$TMPDIR` (default `/tmp`). `install.sh --help` prints the script's header;
+Removes the helper script and deletes `.statusLine` from `settings.json` only if it
+points at `status-helper.sh` (a status line you set yourself is left in place).
+`install.sh --help` prints the script's header;
 an unknown argument exits 2 without installing.
-
----
-
-## What the indicator means
-
-| Glyph | Meaning                                            |
-|-------|----------------------------------------------------|
-| 🎯    | Fresh data from your session (under 45 s old)      |
-| 📍    | Slightly stale data (under 90 s old), or a reading that did not come from your session |
-| ⏱️    | Older than 90 s, or a time-based estimate (no cached reading yet or older than 5 min) |
-
-You'll see ⏱️ for the first few seconds of a new session. Once the poller
-finishes its first `/context` call, it flips to 🎯.
 
 ---
 
 ## How it works
 
-1. **Per-terminal identity.** When Claude Code 2.x starts a session it writes
-   `~/.claude/sessions/{PID}.json` keyed by the Claude process PID. The
-   status helper walks up its own parent process tree (`$PPID`, then
-   `ps -p $WALK -o ppid=`), matches the first PID it finds against those
-   session files, and reads the `.sessionId` field. That's how each open
-   terminal gets its own correct reading.
+Claude Code runs the `statusLine` command on each refresh and writes a JSON document to its
+stdin. The helper reads four fields with one `jq` call and prints one line:
 
-2. **Cheap reads, fresh data.** The status helper itself never calls the
-   `claude` CLI. It reads a per-session cache at
-   `$TMPDIR/claude-ctx-<SESSION_ID>.json` (`$TMPDIR` defaults to `/tmp`). If
-   the cache is older than ~30 s and no poller holds the lock,
-   it spawns `context-poller.sh` in the background. The poller calls
-   `echo "/context" | claude --resume <SESSION_ID> --fork-session --print`,
-   which forks a throwaway copy of the session to read context without
-   touching the live one, then parses the `Tokens: …` line and writes the
-   cache. If the fork returns nothing, it falls back to a plain `claude --print`
-   and marks the reading `approximate`, which never shows 🎯.
+| Field                                  | Shown as        |
+|----------------------------------------|-----------------|
+| `context_window.used_percentage`       | `18%`           |
+| `context_window.total_input_tokens`    | `35.5k`         |
+| `context_window.context_window_size`   | `/200k`         |
+| `model.display_name`                   | `Opus`          |
 
-3. **Cross-terminal safety.** A single `$TMPDIR/claude-context-poller.lock`
-   prevents more than one poller running at a time. Each session has its
-   own cache file, so opening five terminals does not cause five concurrent
-   `claude` invocations. The status helper checks the lock age on every
-   refresh and removes a lock older than 25 s before spawning a new poller, so a
-   killed poller cannot freeze future updates.
-
-4. **Self-cleanup.** Every poller pass deletes `claude-ctx-*` and
-   `claude-context-*` files (under `$TMPDIR`) older than two hours, and
-   `claude-session-*` files (the estimate's start time) older than 24 hours. Both
-   the helper and the poller recover stale `claude-context-poller.lock` files.
+The percentage can be null early in a session; a missing field prints as `?`. The helper starts no
+other process, reads no session files and keeps no cache.
 
 ---
 
@@ -130,7 +89,7 @@ finishes its first `/context` call, it flips to 🎯.
 
 The three things students need to know:
 
-1. They must have `jq` and the `claude` CLI on `PATH`.
+1. They must have `jq` on `PATH`.
 2. Run the installer once.
 3. Restart Claude Code.
 
@@ -144,9 +103,8 @@ manually is always an option.
 
 | File                  | Where it ends up                  | What it does                                     |
 |-----------------------|-----------------------------------|--------------------------------------------------|
-| `install.sh`          | runs once                         | Copies the scripts, merges settings.json, prints next-steps |
-| `status-helper.sh`    | `~/.claude/status-helper.sh`      | Invoked by Claude Code on every status refresh   |
-| `context-poller.sh`   | `~/.claude/context-poller.sh`     | Background refresher that updates the cache     |
+| `install.sh`          | runs once                         | Copies the script, merges settings.json, prints next-steps |
+| `status-helper.sh`    | `~/.claude/status-helper.sh`      | Run by Claude Code on every status refresh       |
 
 ---
 
@@ -155,19 +113,5 @@ manually is always an option.
 **Status line is empty.** Restart Claude Code after installing. The
 `statusLine` field is only read at session start.
 
-**Status line shows ⏱️ forever.** The poller never finished a real read.
-Most common cause: `claude` is not on `PATH` for the non-interactive
-subshell that the status line runs in. Test by hand:
-
-```bash
-SESSION_ID=$(ls -t ~/.claude/sessions/ | head -1 | sed 's/.json//')
-bash ~/.claude/context-poller.sh "$SESSION_ID"
-cat "${TMPDIR:-/tmp}/claude-ctx-$SESSION_ID.json"
-```
-
-If that succeeds, restart Claude Code and the indicator should switch to 🎯.
-
-**Wrong terminal shows the other session's number.** Check that
-`~/.claude/sessions/` contains one JSON file per running Claude Code
-process. If you see stale entries, delete them — Claude Code rewrites
-them on the next session start.
+**Every field shows `?`.** The helper got no JSON on stdin, or `jq` is not on the `PATH` of the
+shell Claude Code uses. Check with `jq --version` in that shell.
