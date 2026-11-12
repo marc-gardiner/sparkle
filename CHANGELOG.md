@@ -94,8 +94,11 @@ the batch 4 review of Sparkle against its own principles.
   context cost: is each file small enough to read in one go.
 - B5 asks for a `REVIEW: learned rules` line on every learned-rule change; `rules-index.sh` exits 1
   on a learned rule with no globs, paths or topics.
-- The context status line reads Claude Code's JSON on stdin, so it no longer starts a forked
-  `claude` session every 30 seconds.
+- The opt-in context status line (`tools/context-status-line/`) is a new one: the folder and its
+  git branch, model and effort, context used (green, amber from 70%, red from 90%), 5-hour session
+  use with its reset time, and weekly use with its pace against an even daily budget. It reads
+  only the JSON Claude Code sends on stdin, so it no longer starts a forked `claude` session every
+  30 seconds. The token counts it used to show are gone.
 - Prompt files state each rule plainly with its reason, with no shouting and no roadmap history;
   "feature branch" is "task branch" throughout. `git-operations.md` is 144 lines, not 630.
 - README is a short front door; the user guide, technical guide, guiding principles and field
