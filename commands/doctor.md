@@ -1,6 +1,7 @@
 ---
 description: Check git and config health, with a one-line fix for each problem found
 argument-hint: [--normalize] [--dry-run]
+disable-model-invocation: true
 ---
 
 # SPARKLE-DOCTOR Command - Git/Config Health Check

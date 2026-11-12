@@ -304,6 +304,13 @@ a row names no command file, or a Purpose differs from its `description:` (backt
 subcommand row (a command's own subcommand, none today) needs only its command's file. The Tasks column has no
 home in the frontmatter and is not checked.
 
+`ignite`, `c4` and `doctor` carry `disable-model-invocation: true`: only a person starts them, so
+their descriptions stay out of the skill listing the model sees and the model cannot run them on
+its own ([docs](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill); probed on
+Claude Code 2.1.322 with a throwaway plugin, and typing the command still runs it). The other seven
+stay invocable because `/sparkle:go` runs the next step's command itself.
+`tests/context/model-invocation.test.sh` holds that line.
+
 ## Scout and Steps
 
 There are no complexity levels (removed in v10.0.0, ROADMAP.md Phase 89). Every request
