@@ -556,7 +556,7 @@ already carries before dispatching, so work already committed is not redone.
 
 When the verifier ran, it ran this check already (`spec:` line in its return, decided per
 Step 7.4) — do not run it twice. When the task dropped `verifier`, run it here yourself, after
-the affected tests pass and before the commit (ROADMAP.md Phase 18a):
+the affected tests pass and before the commit:
 
 ```bash
 CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
@@ -659,7 +659,7 @@ reports; the decision is yours.
 - prompt: [verify commands + `suite:` + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + `skip:` (if any) + task file path + what Step 7 requires]
 ```
 
-**The spec gate is yours, not the verifier's** (ROADMAP.md Phase 18a). Before dispatching,
+**The spec gate is yours, not the verifier's.** Before dispatching,
 materialize the config the spec check reads —
 `CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX"); git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"`
 — and pass that path (the one `mktemp` printed or `$CFG`). The verifier returns a `spec:` line beside its `verdict`, never inside

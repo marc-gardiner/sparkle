@@ -1,6 +1,6 @@
 ---
 name: scout-agent
-description: Scout's model half (Phase 89) — traces a request through the real code to the files, callers and tests it touches, names open design questions, and proposes a split into session-sized tasks. Read-only. Dispatched by sparkle commands — not for general use.
+description: Scout's model half — traces a request through the real code to the files, callers and tests it touches, names open design questions, and proposes a split into session-sized tasks. Read-only. Dispatched by sparkle commands — not for general use.
 model: opus
 effort: medium
 tools: Read, Glob, Grep, Bash

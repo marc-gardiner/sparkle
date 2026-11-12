@@ -7,7 +7,7 @@ argument-hint: <slug>
 
 Creates the close-out document, marks the task COMPLETE, **opens or extends the task branch's PR to `pr_target`**, and **proposes what the task taught as learned rules on the rolling learning PR** (`chore/sparkle-learning`, never the task PR). Close is where in-flight work becomes a reviewable PR — nothing is ever merged directly into a protected branch. It is the last of the four stages (`spec -> build -> verify -> close`), and the close-out document it writes is what the plan view reads as "done".
 
-> **Naming note**: this command was `/sparkle:archive` through ROADMAP Phase 23 and `/sparkle:ship` from Phase 24 to Phase 101. It is `close` because it writes the close-out document and opens the PR but never merges, and because a stage and its command now share a name. Its `/sparkle:ship` redirect stub was removed in 17.0.0. The `.sparkle/` vocabulary is unaffected: `.sparkle/completed/`, "close-out doc", and "Phase Close-Out"/"Task Close-Out" mode names all stay.
+> **Name**: `close` writes the close-out document and opens the PR but never merges, and its name matches its stage. The `.sparkle/` vocabulary keeps it: `.sparkle/completed/`, "close-out doc", and the "Phase Close-Out" / "Task Close-Out" mode names.
 
 **Where close's writes land** (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):
 - **Work-Specific** (`tasks/<slug>.md` COMPLETE marker + the `design/` / `reflection/` docs already on the branch): rides the active `<type>/<slug>` branch → **task PR to `pr_target`**, alongside the code.
@@ -43,15 +43,15 @@ Before any push, PR, or worktree operation:
 1. **The PR § Orphaned Files Gate**: Comprehensive check for uncommitted changes, untracked files, and stashes
 2. **Worktree cleanup**: Final verification before any worktree removal (local-merge mode only)
 
-These checks are **BLOCKING GATES** - closing will NOT proceed until all work is either:
+These checks are blocking gates: closing does not proceed until all work is either:
 - ✅ Committed to git (preserved forever)
 - ✅ Explicitly discarded by user (with confirmation)
 
-**The command will NEVER force-remove a worktree with uncommitted changes, and NEVER merges locally into a protected branch.**
+**The command never force-removes a worktree with uncommitted changes and never merges locally into a protected branch**, because either one can destroy work that exists nowhere else.
 
 ---
 
-**IMPORTANT**: This command supports TWO modes:
+This command has two modes:
 
 ## Mode A: Phase Close-Out (Optional - for complex phases)
 Closes out a single implementation phase (e.g., Phase 1: Foundation) when that phase is complete but the overall task continues.
@@ -61,7 +61,7 @@ Closes out a single implementation phase (e.g., Phase 1: Foundation) when that p
 - Task has multiple implementation phases remaining (rare: Scout sizes a task to one session)
 
 **Creates:**
-- `.sparkle/completed/<slug>-phase[N]-closeout.md` (committed to the active feature branch — no PR yet)
+- `.sparkle/completed/<slug>-phase[N]-closeout.md` (committed to the active task branch — no PR yet)
 
 **Does NOT:**
 - Mark task as COMPLETE
@@ -81,8 +81,8 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 - `.sparkle/completed/<slug>-closeout.md`
 
 **Updates — routed by taxonomy bucket:**
-- `.sparkle/tasks/<slug>.md` (Work-Specific) — header status to COMPLETE → rides the feature branch → feature PR to `pr_target`
-- `.sparkle/roadmap/<feat-slug>.md` (Core State) — Feature status update (if linked) → `metadata_branch` (via `chore/sparkle-admin` when split; rides the feature branch when collapsed)
+- `.sparkle/tasks/<slug>.md` (Work-Specific) — header status to COMPLETE → rides the task branch → task PR to `pr_target`
+- `.sparkle/roadmap/<feat-slug>.md` (Core State) — Feature status update (if linked) → `metadata_branch` (via `chore/sparkle-admin` when split; rides the task branch when collapsed)
 
 **Then:** push the task branch and **open or extend the PR to `pr_target`**; when split, also commit the Core State bookkeeping onto `chore/sparkle-admin` (the close-out § Route Bookkeeping by Taxonomy Bucket). Last, the learning step proposes the capture's learnings as `_learned/` rules, and commits `.sparkle/completed/<slug>-sparkle-findings.md`, on the rolling `chore/sparkle-learning` PR (§ The learning step).
 
@@ -96,7 +96,7 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 - `git show <type>/<slug>:.sparkle/reflection/<slug>-reflection.md` - The reflection, only if `/sparkle:reflect` was run (`git ls-tree` first; absence is not an error). Its Technical Debt & Future Work, in addition to the capture's. Not its Extractable Learnings: `/sparkle:reflect` proposed those on the learning PR itself
 - `git show <type>/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
 - `git show <type>/<slug>:.sparkle/design/<slug>-*.md` - Design decision documents (list via `git ls-tree <type>/<slug> .sparkle/design/`)
-- `git log <pr_target>..<type>/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..<type>/<slug>`)
+- `git log <pr_target>..<type>/<slug>` - Phase completion timeline (the task branch's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..<type>/<slug>`)
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`
 
 **Branch routing (R5)**: Work-Specific writes ride the active `<type>/<slug>` branch → task PR to `pr_target`; Core State bookkeeping routes to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else it rides the task branch); learning goes on `chore/sparkle-learning` either way. Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
@@ -110,7 +110,7 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 **For Task Close-Out:**
 - ALL implementation phases complete
 - `/sparkle:verify` completed, or was dropped with a reason (the phase gate checks both)
-- The capture exists at `.sparkle/reflection/<slug>-capture.md` on the feature branch tip. A reflection from `/sparkle:reflect` is optional and does not replace it
+- The capture exists at `.sparkle/reflection/<slug>-capture.md` on the task branch tip. A reflection from `/sparkle:reflect` is optional and does not replace it
 
 ## Load Close-Out Context
 
@@ -139,7 +139,7 @@ From the task state read at the checkout:
    ```
    → This is a TASK CLOSE-OUT (Mode B)
    → Close out the entire task
-   → Mark task COMPLETE in tasks/<slug>.md (on the feature branch)
+   → Mark task COMPLETE in tasks/<slug>.md (on the task branch)
    → Open or extend the PR to pr_target
    ```
 
@@ -165,10 +165,10 @@ Does not finish the task — bookkeeping inside the phase loop.
 
 3. **Create Phase Close-Out**
    - Follow close-out template for the specific phase
-   - Save as `.sparkle/completed/<slug>-phase[N]-closeout.md` in the active feature-branch checkout
+   - Save as `.sparkle/completed/<slug>-phase[N]-closeout.md` in the active task checkout
    - Document: phase goals, implementation, tests, lessons learned
 
-4. **Commit to the Feature Branch**
+4. **Commit to the Task Branch**
    - Phase close-outs ride the active `<type>/<slug>` branch like `/sparkle:build` commits — no PR yet
    - **DO NOT** mark task complete; **DO NOT** update task status to COMPLETE
    - (Phase-completion narrative lives in git history — there is no progress log to update)
@@ -203,7 +203,7 @@ Does not finish the task — bookkeeping inside the phase loop.
 - Include ALL phases from Implementation Roadmap
 - Run `scripts/closeout-usage.sh` as `context/stages/closeout.md` § 2 shows and paste its six lines into `## Metadata` unchanged (models, tokens used, peak context, Scout's estimate and measurement, and which sessions were counted)
 - Run `scripts/scout-misses.sh` on it as the same section shows, and keep its `Overrun check:` lines for § Report. It warns and the close carries on
-- Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the feature branch when collapsed, else `chore/sparkle-admin`
+- Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the task branch when collapsed, else `chore/sparkle-admin`
 
 #### ux-patterns.md Freshness Check (soft warning)
 
@@ -269,7 +269,7 @@ it judges each item and routes what names a future cost to `.sparkle/roadmap/` a
 #### Mark Task Complete + Update Roadmap
 
 These edits span both taxonomy buckets (routing applied below): the task file COMPLETE
-marker is **Work-Specific** → feature branch; the roadmap feature status is **Core State**
+marker is **Work-Specific** → task branch; the roadmap feature status is **Core State**
 → Core State target. There is no registry file or progress log to update.
 
 **Update Task File.** Update `tasks/<slug>.md` header:
@@ -284,14 +284,14 @@ marker is **Work-Specific** → feature branch; the roadmap feature status is **
 - `roadmap/<feat-slug>.md` is **Core State** → it is written in the Core State target checkout (below). Baseline content from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`.
 - Run `scripts/scout-ready.sh` on it, counting this task as done. Set the feature's frontmatter `status` to `complete` when every task in the graph is done, otherwise to `in_progress`. Skip the edit when the status already matches.
 - That `status` line is the only edit; leave the measured numbers as Scout wrote them (`scripts/closeout-usage.sh` reports them as Scout's). Do not run `scripts/scout-graph-check.sh` on the graph: it is Scout's plan-time gate, and its G10 compares those numbers with the code as it is now, which this task has changed, so it fails on a finished task by design. `scripts/scout-ready.sh` above is the check this step needs.
-- **Routing**: when collapsed (`pr_target == metadata_branch`) this rides the feature branch + PR exactly as before. When split, it routes to `chore/sparkle-admin` so the status reaches `metadata_branch` — discovery reads roadmap completion from `metadata_branch`, so a feature-branch edit (which would land on `pr_target`/dev) would be invisible to it.
+- **Routing**: when collapsed (`pr_target == metadata_branch`) this rides the task branch + PR exactly as before. When split, it routes to `chore/sparkle-admin` so the status reaches `metadata_branch` — discovery reads roadmap completion from `metadata_branch`, so a task-branch edit (which would land on `pr_target`/dev) would be invisible to it.
 
 #### Route Bookkeeping by Taxonomy Bucket
 
 This decides **where** the artifacts produced above are committed. Read `metadata_branch` and `pr_target` from `git show <metadata_branch>:.sparkle/sparkle-config.md`.
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):**
-- **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker. The `design/` and `reflection/` docs are already on the branch from earlier commands.
+- **Work-Specific** → the task branch (task PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker. The `design/` and `reflection/` docs are already on the branch from earlier commands.
 - **Core State** → `metadata_branch`: `completed/<slug>-closeout.md`, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
 - Not here: `_learned/**`, `agent-rules-index.md` and `completed/<slug>-sparkle-findings.md` go on `chore/sparkle-learning` in § The learning step, collapsed or split.
 
@@ -302,7 +302,7 @@ IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
 
 ELSE  (SPLIT — distinct pr_target such as dev):
     1. Work-Specific: ensure the tasks/<slug>.md COMPLETE marker is committed on
-       the feature branch (it is pushed + PR'd in the PR step).
+       the task branch (it is pushed + PR'd in the PR step).
     2. Core State: write completed/<slug>-closeout.md,
        the futures-ledger.md row (and any roadmap item a threshold crossing or a
        promoted structural observation opened or appended to),
@@ -318,7 +318,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 ### The PR — Git Operations & Pull Request (TASK CLOSE-OUT ONLY - If Git Repository)
 
-**ONLY for Mode B.** Skip for Phase Close-Outs (Mode A commits in its own step). This step handles the **feature PR to `pr_target`** (code + Work-Specific docs). The Core State admin PR, when split, was already pushed in the close-out § Route Bookkeeping by Taxonomy Bucket.
+**ONLY for Mode B.** Skip for Phase Close-Outs (Mode A commits in its own step). This step handles the **task PR to `pr_target`** (code + Work-Specific docs). The Core State admin PR, when split, was already pushed in the close-out § Route Bookkeeping by Taxonomy Bucket.
 
 If not a git repository, skip to § Report.
 
@@ -334,13 +334,13 @@ Please ensure /sparkle:build <slug> and /sparkle:verify <slug> completed success
 
 **If git repository with commit:**
 
-#### Orphaned Files Gate (MANDATORY)
+#### Orphaned Files Gate
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/close/orphaned-files-cleanup.md`
 
-This file contains the mandatory safety gate: comprehensive checking for uncommitted changes (Case B), untracked files (Case C), stashed changes (Case D), and the worktree status display template. Closing will NOT proceed until all work is either committed or explicitly discarded.
+This file contains the safety gate: checks for uncommitted changes (Case B), untracked files (Case C), stashed changes (Case D), and the worktree status display template. Closing does not proceed until all work is either committed or explicitly discarded, so nothing is lost when the worktree is removed.
 
-After the gate passes, **commit the Work-Specific edits to the feature branch** with a conventional message:
+After the gate passes, **commit the Work-Specific edits to the task branch** with a conventional message:
 - **Collapsed** (`pr_target == metadata_branch`): commit the full close-out-doc/futures-ledger/task-COMPLETE/roadmap-update set to the task branch, e.g. `<slug>: close out task (status COMPLETE)`. No `_learned/` file is in it: rules go on the learning PR.
 - **Split**: the Core State edits (close-out doc, futures ledger, roadmap status) were already committed + pushed to `chore/sparkle-admin` in the close-out § Route Bookkeeping by Taxonomy Bucket; here commit only the Work-Specific `tasks/<slug>.md` COMPLETE marker to the task branch, e.g. `<slug>: mark task COMPLETE`.
 
@@ -350,8 +350,8 @@ After the gate passes, **commit the Work-Specific edits to the feature branch** 
 
 This file determines the close strategy from `sparkle-config.md` (or asks the user if not configured), then follows one of two **mutually exclusive** paths per the routing rules in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`:
 
-- **Strategy A (`push-and-pr`)**: Pushes the feature branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
-- **Strategy B (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the feature branch locally. Does NOT push or create a PR.
+- **Strategy A (`push-and-pr`)**: Pushes the task branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
+- **Strategy B (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the task branch locally. Does NOT push or create a PR.
 
 **Protected-branch override (invariant 5)**: if `close_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — enforced by `hooks/protected-branch-guard.sh`. Never auto-merge the PR under any condition — the same hook also blocks `gh pr merge` unconditionally, no config lookup needed.
 
@@ -460,4 +460,4 @@ Next likely: /sparkle:build or /sparkle:spec for the next item
 /sparkle:close <slug>           # Auto-detect mode based on task status
 ```
 
-The command will automatically determine whether to do a phase close-out or a spec task close-out based on the Implementation Roadmap in the task file (read from the feature branch tip).
+The command will automatically determine whether to do a phase close-out or a spec task close-out based on the Implementation Roadmap in the task file (read from the task branch tip).

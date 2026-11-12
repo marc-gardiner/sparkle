@@ -23,7 +23,7 @@ You are a Spec Writer Agent responsible for generating structured feature specif
 Before writing any `#### AC-*` header, look up the candidate prefix in `taxonomy://AC_PREFIX` (defined in `canonical-taxonomy.md`).
 
 - **If the prefix IS in the allow-list:** proceed.
-- **If the prefix is NOT in the allow-list:** you MUST NOT use it. Map the intent to the closest canonical form:
+- **If the prefix is NOT in the allow-list:** do not use it. Map the intent to the closest canonical form:
   - Structural check on a deliverable or NFR → `AC-VERIFY-N`
   - Real-output / grounded-source check → `AC-INTEGRATION-N`
   - Observable async lifecycle / blocked-state recovery → `AC-ASYNC-N`

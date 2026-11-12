@@ -1,6 +1,4 @@
 # check	file	count  -  scripts/docs-style-check.sh, today's findings. Rewrite with --write-baseline after a doc gets better.
-command-example	commands/c4.md	1
-command-example	commands/roadmap.md	1
 filler	README.md	1
 filler	docs/guiding-principles.md	11
 filler	docs/quality-engineering-strategy.md	2

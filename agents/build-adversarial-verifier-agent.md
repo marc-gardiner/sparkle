@@ -106,7 +106,6 @@ code) and assert the code rejects it loudly or tolerates it by design. 2a's rule
 
 - A contract file (OpenAPI, AsyncAPI, `.proto`, GraphQL schema) is the oracle: validate the
   payload against it with the project's own validator, as a plain test against the file.
-  Phase 91's spec-versus-code drift test builds on it.
 - If this phase's diff touches no boundary, write no candidate; leave `contract` out of `techniques_run`.
 - The step 3 variant is the validation or mapping removed. Log `Technique: contract`.
 
@@ -126,7 +125,7 @@ a candidate proves parity, not correctness.
 - If the base ref will not build (old dependencies no longer install), write no candidate and
   return `characterization: n/a — <reason>`. That is not a failure.
 
-### 3. Prove each candidate discriminates (the bound — ROADMAP.md Phase 61)
+### 3. Prove each candidate discriminates (the bound)
 
 **A test you write earns its place only by failing against a mutant or a deliberately
 broken variant. Otherwise it is discarded, not committed.** An agent rewarded for finding
@@ -134,9 +133,9 @@ gaps will manufacture them, so the proof is mechanical:
 
 ```
 FOR each candidate test:
-    a. Run it against the unmodified code — it MUST pass.
+    a. Run it against the unmodified code — it must pass.
     b. Run it against at least one mutant from step 1 OR a variant you break by hand
-       (revert one line of the phase diff, flip one branch) — it MUST fail.
+       (revert one line of the phase diff, flip one branch) — it must fail.
     c. IF (a) passes AND (b) fails  → KEEP. Record the mutant/variant it killed and the file:line.
        ELSE                          → DISCARD. Count it; do not write it into the tree.
 ```
@@ -202,8 +201,7 @@ log: .sparkle/.test-logs/adversarial-<phase-slug>.md
 2. **The bound is not negotiable.** A kept test without a recorded clean-pass / variant-fail
    pair is a contract violation — discard it or prove it.
 3. **Scope to the diff.** Mutate only the phase's changed production lines; run only the
-   phase's tests (2c: the affected ones). A full-codebase sweep is a weekly CI job
-   (ROADMAP.md Phase 87, Wave 4).
+   phase's tests (2c: the affected ones). A full-codebase sweep is a weekly CI job.
 4. **Leave the tree clean.** Kept adversarial tests plus `HEAD` — nothing else. Every
    hand-broken variant restored, every mutant reverted by the tool.
 5. **Never fix.** A real defect returns as `DEFECT_FOUND`; the fix loop diagnoses and

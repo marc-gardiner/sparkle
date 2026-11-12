@@ -90,8 +90,8 @@ one, is already consumed).
 
 ## Step 0.3: Run the full suite
 
-The full suite runs once per task, here, so build does not pay for it in every phase
-(ROADMAP.md Phase 111). Run it **before** the browser run or the entry-point run, in the modes that
+The full suite runs once per task, here, so build does not pay for it in every phase.
+Run it **before** the browser run or the entry-point run, in the modes that
 load `e2e.md` or `entry-point.md` for a task slug. A journey id has no task and no code change to
 test, and a dropped verify ran the full suite in build's last phase (`step7-integration-verification.md`
 § Step 7), so neither runs it here.

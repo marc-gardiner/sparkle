@@ -361,6 +361,13 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | `/sparkle:verify <slug>` | Run the finished work the way a user would, and write the short note of how it went that `/sparkle:close` needs: a real browser for a web app (checking functionality and accessibility), the project's real command or request for anything else. Required for every task. |
 | `/sparkle:c4` | Builds a detailed, navigable map of a codebase's structure — useful mainly for large, pre-existing projects so planning has accurate ground truth to work from. |
 
+To map a codebase, run it with no argument. Run it again later and it re-walks only what changed:
+
+```
+/sparkle:c4
+/sparkle:c4 --scope apps/api    # map one folder only
+```
+
 ### Wrapping up
 
 | Command | What it does |

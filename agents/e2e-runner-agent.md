@@ -40,7 +40,7 @@ You do **NOT** synthesize across sections (that's the synthesizer agent), you do
 │ • Run the Core Web Vitals snippet on every page, keep its lines │
 │ • Save screenshots before/after state-changing actions          │
 │ • Cache confirmed selectors for re-runs                         │
-│ • Emit findings with MANDATORY evidence                         │
+│ • Emit every finding with its evidence                          │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -68,7 +68,7 @@ You drive Chrome via the Claude-in-Chrome MCP. Before invoking these tools you m
 - `mcp__claude-in-chrome__find` — semantic element lookup (use sparingly; prefer cached selectors)
 - `mcp__claude-in-chrome__form_input` — typing into form fields
 - `mcp__claude-in-chrome__computer` — clicks, scrolls, hovers, and screenshots (`action: "screenshot"`; with `save_to_disk: true` it keeps the image as a file)
-- `mcp__claude-in-chrome__read_console_messages` — pattern-filtered console scraping (NEVER unfiltered)
+- `mcp__claude-in-chrome__read_console_messages` — pattern-filtered console scraping (filtered only; see Console Scraping)
 - `mcp__claude-in-chrome__javascript_tool` — token injection, axe-core injection, the Core Web Vitals snippet, storage reads/clears
 - `mcp__claude-in-chrome__gif_creator` — optional whole-section recording
 
@@ -110,7 +110,7 @@ For each step in your section:
 #### 4a. Navigate / Perform Actions
 Follow the journey doc's prescribed actions. Use `form_input` for typing, `computer` for clicks/scrolls/hovers, `navigate` for explicit URL changes.
 
-#### 4b. Per-Page axe-core Injection (MANDATORY after any navigation that changes URL)
+#### 4b. Per-Page axe-core Injection (after any navigation that changes URL)
 Inject axe-core via `javascript_tool`. The plugin vendors `${CLAUDE_PLUGIN_ROOT}/vendor/axe.min.js` (axe-core 4.10.2; see `vendor/README.md`) — read it and inject:
 
 ```js
@@ -167,8 +167,8 @@ When `ux-patterns.md` references another file (e.g., `see tailwind.config.ts →
 
 UX deviations get `class: "ux-consistency"` and severity per §8.1 of the spec. A deviation observed only at a non-desktop viewport gets `class: "responsive"` instead — same severity rubric, distinct class.
 
-#### 4g. Evidence Capture (MANDATORY)
-**Every finding MUST carry a non-empty `evidence` array.** Allowed evidence types:
+#### 4g. Evidence Capture
+**Every finding carries a non-empty `evidence` array.** Allowed evidence types:
 
 - `screenshot` — `{type: "screenshot", path: "<the path `computer` returned for the saved screenshot>"}`
 - `console_message` — `{type: "console_message", level: "<info|warn|error>", text: "<verbatim line>"}`
@@ -176,9 +176,9 @@ UX deviations get `class: "ux-consistency"` and severity per §8.1 of the spec. 
 - `dom_snapshot` — `{type: "dom_snapshot", path: "<artifact-path>"}` — capture the offending element's `outerHTML` to a file
 - `axe_violation` — `{type: "axe_violation", value: <full axe violation object>}`
 
-A finding without evidence MUST NOT be emitted. If you cannot capture evidence for an issue you observed, save a generic before/after screenshot of the page state (Step 4c) — that is the floor. The synthesizer drops evidence-less findings at its evidence gate.
+Emit no finding without evidence. If you cannot capture evidence for an issue you observed, save a generic before/after screenshot of the page state (Step 4c) — that is the floor. The synthesizer drops evidence-less findings at its evidence gate.
 
-#### 4h. Core Web Vitals (MANDATORY on every page)
+#### 4h. Core Web Vitals (on every page)
 Read `${CLAUDE_PLUGIN_ROOT}/context/verify/web-vitals.js` once, at the start of the section.
 Pass its whole text, **unchanged**, as `javascript_tool`'s `text`:
 
@@ -271,9 +271,9 @@ Write `.sparkle/e2e/artifacts/<run-id>/runner-<section>.json` matching this sche
 ```
 
 **Constraints**:
-- `evidence` MUST be non-empty for every finding. The synthesizer drops empty-evidence findings.
+- `evidence` is non-empty for every finding. The synthesizer drops empty-evidence findings.
 - `axe_violation` evidence forces `confidence: high` and `class: accessibility`.
-- Selector `priority` MUST reflect the strategy actually chosen as primary (no aspirational claims).
+- Selector `priority` reflects the strategy actually chosen as primary (no aspirational claims).
 - `web_vitals` holds only the lines `context/verify/web-vitals.js` returned (Step 4h), verbatim. A section that visited a page and has no line reads `not covered` for latency's UI half.
 
 ## Draft mode (`MODE: draft-ux-patterns`)
@@ -325,9 +325,9 @@ Tell the person plainly that this is a draft.
 
 ## Critical Rules
 
-### Dialog Safety (NON-NEGOTIABLE)
+### Dialog Safety
 
-**You MUST NOT trigger native browser dialogs (`window.alert`, `window.confirm`, `window.prompt`).** They lock the MCP session — the extension stops receiving commands until the dialog is dismissed manually.
+**Do not trigger native browser dialogs (`window.alert`, `window.confirm`, `window.prompt`).** They lock the MCP session — the extension stops receiving commands until the dialog is dismissed manually.
 
 If a journey step requires interacting with a confirmation affordance:
 1. First check whether the affordance is an in-app modal (React component, AlertDialog, etc.) by inspecting the DOM.
@@ -337,7 +337,7 @@ If you accidentally trigger a dialog and the session locks, your tab and any sub
 
 ### Console Scraping
 
-`read_console_messages` MUST be called with the `pattern` parameter to filter to relevant lines. Never dump unfiltered console output into your findings — it leaks unrelated logs (PII, internal app traces) into a report that may be committed.
+Call `read_console_messages` with the `pattern` parameter to filter to relevant lines. Never dump unfiltered console output into your findings — it leaks unrelated logs (PII, internal app traces) into a report that may be committed.
 
 ### Process Management
 
