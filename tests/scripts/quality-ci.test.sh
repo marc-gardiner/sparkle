@@ -790,6 +790,7 @@ t "pins: QC13 fails a scheduled file with an action pinned by tag"
   cp "$TEST_TMP/nightly.pins.keep" "$f"
 
 t "issues: the last step runs scheduled-issues.sh after the record step, unless the run was cancelled"
+  OUTPUT=$(cat "$P/$NIGHTLY")
   expect_out $'      - name: issues\n        if: ${{ !cancelled() }}\n        working-directory: project\n        env:\n          GH_TOKEN: ${{ github.token }}\n          GH_REPO: ${{ github.repository }}'
   expect_out 'RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
   expect_out 'run: bash ../.sparkle-plugin/scripts/scheduled-issues.sh --cadence nightly --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --url "$RUN_URL" --from ../dependency-audit.out --from ../flake-scan.out supply-chain flake-detection'
