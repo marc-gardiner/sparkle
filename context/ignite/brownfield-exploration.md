@@ -293,7 +293,7 @@ file and the `gap` rows in step.
 
 #### Step 4b: Doc mismatches become one tracked item
 
-The `DOC MISMATCH:` lines of Step 2 would end with the init PR, so they are kept in one more item.
+The `DOC MISMATCH:` lines of Step 2 would end with the init PR, so they are kept in one more item, `.sparkle/roadmap/doc-drift.md`.
 It is written only when there is at least one mismatch, in the same shape as the gaps item (Step 4):
 `status: proposed`, no `tasks:` graph. It is a note for a human, and no profile row depends on it.
 
