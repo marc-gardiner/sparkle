@@ -174,7 +174,7 @@ For each source above, the agents do the following on every run:
 
 ## Hand-Authored Content Preservation
 
-Users may hand-add external integrations directly to C4 docs (most commonly `c4-context.md` and `c4-container-relationships.md`). The agents MUST preserve these additions.
+Users may hand-add external integrations directly to C4 docs (most commonly `c4-context.md` and `c4-container-relationships.md`). The agents preserve these additions, because they are the only record of an integration the code does not show.
 
 Two mechanisms work together:
 

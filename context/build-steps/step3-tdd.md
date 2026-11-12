@@ -58,9 +58,9 @@ slug: <slug>
 - Done when (the phase's list)
 - Relevant design decisions
 
-## User Journey Document (CRITICAL for a task with a spec)
+## User Journey Document (for a task with a spec)
 [IF exists]: .sparkle/design/<slug>-[feature]-user-journey.md (not one that belongs to a longer task slug: ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md § Journey and design files)
-You MUST create E2E tests for ALL "MUST" acceptance criteria.
+Create E2E tests for every `MUST` acceptance criterion: the feature is incomplete without them.
 
 ## Discovery (minimal projection per ${CLAUDE_PLUGIN_ROOT}/context/discovery.md)
 - worktree_path, active branch

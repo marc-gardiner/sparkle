@@ -2,14 +2,14 @@
 
 Single source of truth for 12-Factor App environment handling across all agents.
 
-## Critical Rules
+## The Core Rule
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ NEVER OVERWRITE .env FILES                                       │
+│ Do not overwrite .env files                                      │
 │                                                                   │
 │ The .env file contains developer credentials, API keys, and      │
-│ local configuration that MUST NOT be modified or replaced.       │
+│ local configuration that no agent modifies or replaces.          │
 │                                                                   │
 │ Overwriting .env = destroying working credentials = blocking     │
 │ developer workflow.                                              │
@@ -19,7 +19,7 @@ Single source of truth for 12-Factor App environment handling across all agents.
 ### Forbidden Actions
 
 ```
-❌ NEVER DO:
+❌ Do not:
 - cp .env.example .env           # Overwrites developer credentials
 - echo "..." > .env              # Destroys existing config
 - Modify .env directly           # Contains secrets not in git
@@ -30,7 +30,7 @@ Single source of truth for 12-Factor App environment handling across all agents.
 ### Required Actions
 
 ```
-✅ ALWAYS DO:
+✅ Do:
 - Use .env.test or .env.local.test for test configuration
 - Use environment variables in test commands (inline)
 - Check if .env exists before any env file operations
@@ -42,7 +42,7 @@ Single source of truth for 12-Factor App environment handling across all agents.
 
 ```
 .env.example     → Template with placeholder values (COMMITTED to git)
-.env             → Developer's local config (NEVER committed, NEVER overwritten)
+.env             → Developer's local config (not committed, not overwritten)
 .env.test        → Test-specific overrides (optional, gitignored)
 .env.local       → Local overrides (optional, gitignored)
 .env.development → Development defaults (optional)
@@ -135,7 +135,7 @@ If tests require different configuration from development:
 ## Agent-Specific Guidance
 
 ### TDD Agent
-- NEVER modify .env to make tests pass, including in the fix loop
+- Do not modify .env to make tests pass, including in the fix loop: it holds the developer's real credentials
 - Use inline environment variables for test commands
 - If tests need specific config, create .env.test (not .env)
 - Check `package.json` scripts for existing test env patterns

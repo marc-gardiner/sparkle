@@ -45,7 +45,7 @@ verify
 mutate
 ```
 
-The review that opened this work (`ROADMAP.md` Phase 58, now in `CHANGELOG.md`) proposed five
+The review that opened this work proposed five
 candidates — walk, extract, aggregate, author, verify — and asked for them to be confirmed
 against the real roster rather than assumed. Confirming them added two: `mutate` and
 `orchestrate`. Ten agents then wrote to the repository or dispatched other agents (today five

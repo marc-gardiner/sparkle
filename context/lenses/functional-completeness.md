@@ -3,7 +3,7 @@
 > *Is every behaviour the spec asks for built, not only the ones that got a test?* This lens
 > checks the part the standards agent always checked: that a user-facing feature with a
 > journey design can be used from its entry point to its success state.
-> One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6c). It is loaded
+> One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it. Under `enforce`, findings take the severity
 > below. Under `advise`, report them at Major at most: advise never blocks.
 

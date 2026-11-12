@@ -32,7 +32,7 @@ Function-name built-ins (always skip): `__init__`, `__new__`, `__del__`, `__str_
 
 Single-letter or pure stop-word terms: `a`, `the`, `of`, `to`, `from`, `for`, `by`, `in`, `at`, `on`
 
-Markdown / parsing artifacts (NEVER admitted as terms regardless of source): `---`, `...`, `(none)`, `n/a`, `tbd`, empty / whitespace-only cells. These usually come from table separator rows or placeholder bodies being mis-parsed — the parser MUST reject them before any other rule fires.
+Markdown / parsing artifacts (never admitted as terms, whatever the source): `---`, `...`, `(none)`, `n/a`, `tbd`, empty / whitespace-only cells. These usually come from table separator rows or placeholder bodies being mis-parsed — the parser rejects them before any other rule fires.
 
 ### Layer 2 — Pattern stoplist (regex on the raw surface form)
 

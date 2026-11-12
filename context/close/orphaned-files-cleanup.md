@@ -1,8 +1,8 @@
-#### 5.0: CRITICAL - Check for Orphaned Files (MANDATORY GATE)
+#### 5.0: Check for Orphaned Files
 
-**⚠️ THIS STEP IS A BLOCKING GATE** - Close-out CANNOT proceed until the worktree is clean.
+**This step is a blocking gate.** Close-out does not proceed until the worktree is clean, because a merge or cleanup would lose whatever is left behind.
 
-Before ANY merge or cleanup operations, thoroughly check for uncommitted or untracked files that could be permanently lost.
+Before any merge or cleanup operation, thoroughly check for uncommitted or untracked files that could be permanently lost.
 
 ```bash
 WORKTREE=[from tasks/<slug>.md header]
@@ -26,7 +26,7 @@ echo "=== UNPUSHED COMMITS ==="
 git log origin/$(git rev-parse --abbrev-ref HEAD)..HEAD --oneline 2>/dev/null || echo "No remote tracking branch"
 ```
 
-**ALWAYS display the full status to the user:**
+**Display the full status to the user every time**, so they see what would be lost:
 ```
 WORKTREE STATUS CHECK - CLOSE-OUT GATE
 

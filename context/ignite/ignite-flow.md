@@ -355,7 +355,7 @@ Ignite writes no settings file. The file holds the `permissions.deny` block to p
 
 ---
 
-### CLAUDE.md Setup (IMPORTANT)
+### CLAUDE.md Setup
 
 **Purpose**: Install or update the project's `CLAUDE.md` file with Sparkle guidance.
 

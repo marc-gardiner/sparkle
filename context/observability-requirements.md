@@ -16,7 +16,7 @@ This document defines the **mandatory observability standards** for all applicat
 
 ### 1.1 Required Signals
 
-All services MUST implement these three pillars:
+All services implement these three pillars:
 
 | Signal | Purpose | OpenTelemetry Component |
 |--------|---------|------------------------|
@@ -35,7 +35,7 @@ Follow OpenTelemetry Semantic Conventions for:
 
 ### 1.3 Resource Attributes
 
-Every service MUST set these resource attributes:
+Every service sets these resource attributes:
 
 ```typescript
 // Required resource attributes
@@ -53,7 +53,7 @@ const resource = new Resource({
 
 ### 2.1 Transaction ID Requirements
 
-**MANDATORY**: Every operation MUST have a unique, persistent transaction ID that:
+Every operation has a unique, persistent transaction ID, so one request can be followed across services. The ID:
 
 1. **Persists** across the entire request lifecycle
 2. **Propagates** across service boundaries (APIs, queues, events)
@@ -105,7 +105,7 @@ Follow these patterns for span names:
 
 ### 3.1 Structured Logging
 
-ALL logs MUST be structured JSON with these fields:
+All logs are structured JSON with these fields:
 
 ```typescript
 interface LogEntry {
@@ -114,7 +114,7 @@ interface LogEntry {
   level: LogLevel;          // trace, debug, info, warn, error, fatal
   message: string;          // Human-readable message
 
-  // Trace correlation (MANDATORY when in request context)
+  // Trace correlation (required when in request context)
   traceId?: string;         // OpenTelemetry trace ID
   spanId?: string;          // OpenTelemetry span ID
   transactionId?: string;   // Business transaction ID (if different)
@@ -157,7 +157,7 @@ interface LogEntry {
 
 ### 4.1 Environment Variables
 
-All observability behavior MUST be configurable via environment variables:
+All observability behavior is configurable via environment variables:
 
 ```bash
 # Log Configuration
@@ -247,7 +247,7 @@ function validateObservabilityConfig(config: ObservabilityConfig): void {
 
 ### 5.1 Logger Interface
 
-All services MUST use a common logger abstraction:
+All services use a common logger abstraction:
 
 ```typescript
 interface Logger {
@@ -311,7 +311,7 @@ The common logger library SHOULD be:
 
 ### 6.1 Standard Metrics
 
-All services MUST expose these metrics:
+All services expose these metrics:
 
 **HTTP Server Metrics:**
 ```
@@ -459,7 +459,7 @@ function runScheduledJob(jobName: string, handler: () => Promise<void>) {
 
 ### 8.1 Exception Recording
 
-All caught exceptions MUST be recorded in the active span:
+All caught exceptions are recorded in the active span:
 
 ```typescript
 try {
@@ -493,7 +493,7 @@ logger.error('Database query failed', error, {
 
 ### 9.1 Observability Tests
 
-The TDD Agent MUST include tests for:
+The TDD Agent includes tests for:
 
 ```typescript
 describe('Observability', () => {

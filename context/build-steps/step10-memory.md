@@ -1,4 +1,4 @@
-### Step 10: Update Sparkle files (YOUR ACTION - CRITICAL)
+### Step 10: Update Sparkle files (your action)
 
 **Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline.
 
@@ -58,7 +58,7 @@ separate pass for inline comments.
 - Fix the missing update before proceeding
 - Proceed to Step 11 (git operations) only after all validations above pass
 
-#### The Trust Ledger block (one per phase, ROADMAP.md Phase 62)
+#### The Trust Ledger block (one per phase)
 
 The evidence a build phase produces — the verifier verdict, the standards result, the
 adversarial verifier's mutation score / survivors / kept tests — lives only in those
@@ -98,7 +98,7 @@ it. Every field traces to a process that ran — grounded evidence, not a self-r
 (`docs/guiding-principles.md` Lens 6). `scripts/phase-approval-check.sh` reads it before the
 next phase starts.
 
-#### The evidence lines (ROADMAP.md Phase 87, Wave 2 item 4)
+#### The evidence lines
 
 Once the block is written, run the script; it inserts the `quality:` lines just above
 `phase_gate`. Pass the project's `quality.md` from the metadata branch when there is one;

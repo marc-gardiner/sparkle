@@ -101,7 +101,7 @@ synchronous fetch every invocation.
 - `--fresh` forces a fetch regardless of TTL.
 - **HARD GUARD (non-negotiable):** before ANY write (branch checkout, commit,
   push, PR), re-validate the LIVE branch tip with a targeted
-  `git ls-remote origin <branch>` / `git rev-parse`. A stale cache must NEVER
+  `git ls-remote origin <branch>` / `git rev-parse`. A stale cache must not
   route a write to the wrong branch. The TTL governs only the read-side index;
   it never authorizes a write against unverified state.
 

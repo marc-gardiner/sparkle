@@ -43,7 +43,7 @@ so in the review; that is how the list gets corrected.
 
 ## Documentation Requirements
 
-### LLM Integration Notes (MANDATORY)
+### LLM Integration Notes
 
 Each LLM integration the phase adds or changes is described in one place the project already
 uses for design notes (the task file, the project's architecture doc, or a README beside the code):

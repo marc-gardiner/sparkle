@@ -1,10 +1,10 @@
 # The quality registry: every quality dimension Sparkle knows, one entry each.
-# ROADMAP.md Phase 87, Wave 2 item 2. Decided in docs/quality-programme-design.md § 2 (the 53
+# Decided in docs/quality-programme-design.md § 2 (the 53
 # ids) and § 3 (the entry's fields). The closed sets every field is checked against are
 # taxonomy://QUALITY_DIMENSIONS in context/canonical-taxonomy.md.
 #
 # Checked by scripts/quality-registry-check.sh (run by tests/scripts/quality-registry-check.test.sh
-# in CI). Its first reader is scripts/quality-topology-check.sh (Wave 2 item 3), which checks a
+# in CI). Its first reader is scripts/quality-topology-check.sh, which checks a
 # project's own choices, .sparkle/quality.md, against it and proposes entries for /sparkle:ignite.
 #
 # What an unmodified project gets is default_mode: what the build already checks, so nothing
@@ -17,14 +17,14 @@
 # `advise` on three: readability-complexity and code-smells, whose section only ever raised
 # Major, and naming-glossary, whose RENAME was only info under the default of the naming setting
 # sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
-# Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
+# Five dimensions (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
 # `off`; eleven (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
 # and tech-debt-freshness since § 38, interoperability and api-compatibility since § 45,
 # flake-detection since § 51, output-accuracy-evals and grounding since § 64, and testability,
 # read by scripts/testability-scan.sh) name a
 # checker, the rest have none yet.
-# latency, one of Phase 64's five, names two (scripts/latency-apdex.sh, an API's Apdex; and
+# latency, one of those five, names two (scripts/latency-apdex.sh, an API's Apdex; and
 # scripts/web-vitals.sh, a UI's Core Web Vitals from /sparkle:verify's run, § 69) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
@@ -299,7 +299,7 @@ dimensions:
     threshold: "0"
     direction: lower
 
-  # Wave 1b's checklists, lenses since Wave 2 item 6b (18.14.0). Enforced by default because the
+  # Checklists that are lenses. Enforced by default because the
   # standards agent always applied them on API and LLM work; scripts/quality-lenses.sh loads each
   # only when scripts/api-surface.sh or scripts/llm-surface.sh says the change has that surface.
   - id: api-security
@@ -331,7 +331,7 @@ dimensions:
   # Read by scripts/dependency-audit.sh from one OSV-Scanner run over the project's lockfiles
   # (docs/quality-programme-design.md § 38): the vulnerability groups at or above the standard's
   # min-severity=<low|medium|high|critical>. Nightly, and nothing stores a scheduled reading
-  # until Wave 3b item 1b, so QT11 refuses enforce; advise reports it. Run by hand until then.
+  # unless a generated scheduled workflow runs it, so QT11 refuses enforce without one; advise reports it.
   - id: supply-chain
     family: protects-people-and-data
     asks: "Are its dependencies free of known vulnerabilities?"
@@ -483,7 +483,7 @@ dimensions:
 
   # --- 6. fits-surroundings ---------------------------------------------------------------
 
-  # Phase 91 (§ 45): the API's OpenAPI documents, read per phase at Step 7 and again at Step 10,
+  # The API's OpenAPI documents (§ 45), read per phase at Step 7 and again at Step 10,
   # and by the generated CI on every pull request. interoperability is Spectral's lint against the
   # project's own .spectral.yaml (its error count); api-compatibility is oasdiff's breaking
   # changes against HEAD's documents (its ERR count).
@@ -543,7 +543,7 @@ dimensions:
 
   # The lenses of readability-complexity, structure-drift, code-smells and documentation-accuracy
   # below, and of functional-completeness, resource-use, fault-tolerance and operability above,
-  # are the standards agent's code-quality sections, cut out in Wave 2 item 6c (18.14.0). Each
+  # are the standards agent's code-quality sections, cut out into lenses. Each
   # default is what its section could raise: enforce where it could block, advise where it only
   # raised Major (docs/quality-programme-design.md § 16). readability-complexity's reading is
   # scripts/structure-scan.sh's own count, run by scripts/quality-evidence.sh (§ 33); its lens
@@ -609,8 +609,8 @@ dimensions:
   # scripts/quality-evidence.sh: the paths, anchors and package scripts the project's README,
   # CONTRIBUTING and docs/ name that do not resolve after the change. The lens is the half a
   # script cannot judge, whether the prose still describes the code, on API work only; its value
-  # on the report is no longer the reading. Citation staleness (Phase 82) and API spec against code
-  # (Phase 91) have no checker yet; a "covers X.Y.Z" stamp is read by scripts/doc-accuracy.sh (§ 61).
+  # on the report is no longer the reading. Citation staleness and API spec against code
+  # have no checker yet; a "covers X.Y.Z" stamp is read by scripts/doc-accuracy.sh (§ 61).
   - id: documentation-accuracy
     family: easy-to-change
     asks: "Do the project's docs still match what the code does?"
@@ -673,7 +673,7 @@ dimensions:
 
   # --- 8. evidence-quality ----------------------------------------------------------------
 
-  # The per-phase mutation check. The weekly mutation sweep (Wave 4, scripts/mutation-sweep.sh,
+  # The per-phase mutation check. The weekly mutation sweep (scripts/mutation-sweep.sh,
   # docs/quality-programme-design.md § 59) is a second checker of this same dimension at another
   # cadence. An entry has one cadence, so the sweep's `weekly` is not here: scripts/quality-ci.sh
   # schedules it when this dimension is enforce or advise and the project keeps
@@ -720,7 +720,7 @@ dimensions:
     threshold: "0"
     direction: lower
 
-  # scripts/adversarial-techniques.sh chooses the techniques Step 8b runs (Wave 1a); the techniques
+  # scripts/adversarial-techniques.sh chooses the techniques Step 8b runs; the techniques
   # themselves run inside test-effectiveness's checker.
   - id: technique-breadth
     family: evidence-quality

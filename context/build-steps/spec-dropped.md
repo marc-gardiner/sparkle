@@ -1,13 +1,13 @@
 # A task that drops spec: the quality steps
 
 `/sparkle:build` loads this page for a task whose graph drops `spec`. It is that task's version of
-build Steps 3, 7, 8a and 8b (ROADMAP.md Phase 100, Phase 110). It does not restate those steps. It
+build Steps 3, 7, 8a and 8b It does not restate those steps. It
 names the agent each one dispatches, the page that owns the prompt and the gate, and what differs
 because the task has no phases and no human phase approval. It runs in the task's worktree, on
 `<type>/<slug>`, like every build.
 
 **The agents are the build agents, dispatched the same way.** Each runs with its own contract
-(Phase 59: the verifier only runs and reports; Phase 61: the adversarial verifier returns evidence,
+(the verifier only runs and reports; the adversarial verifier returns evidence,
 not an opinion), at its own model tier (the TDD agent at the task's, below), synchronously
 (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). `/sparkle:build` owns the gate decisions, as the
 `/sparkle:build` session does. Nothing here is a lighter copy of an agent, because a copy is a second

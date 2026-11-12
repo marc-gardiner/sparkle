@@ -36,7 +36,7 @@ Skip the rest of this step.
 
 ---
 
-#### 7.0: FINAL SAFETY CHECK (`local-merge` only — MANDATORY)
+#### 7.0: Final safety check (`local-merge` only)
 
 **Before removing the worktree, perform one final check to ensure nothing is lost.**
 
@@ -68,8 +68,8 @@ OPTIONS:
 How would you like to proceed? [1/2]:
 ```
 
-**CRITICAL**: Do NOT proceed with worktree removal until this check passes.
-Never use `--force` to bypass uncommitted changes.
+Do not remove the worktree until this check passes: removal deletes any uncommitted work for good.
+Do not use `--force` to bypass uncommitted changes.
 
 **If worktree is clean:**
 ```

@@ -1,6 +1,6 @@
 # Phase Gate: /sparkle:verify
 
-Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11): the `/sparkle:verify`
+Extracted from `context/phase-gates.md`: the `/sparkle:verify`
 gate is the single largest section of that file and only one invocation ever needs it,
 so it loads on its own. `context/phase-gates.md` § How to Use This File still governs —
 each command loads only the gate its invocation runs.
@@ -91,7 +91,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
        - Upgrade Claude-in-Chrome if a newer release adds incognito support
      ```
      **STOP** — do not proceed.
-   - **Note**: `isolation_strategy: auto` NEVER fails this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
+   - **Note**: `isolation_strategy: auto` does not fail this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
    - The same check as the reflect gate (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md`

@@ -7,7 +7,7 @@ matches build ∥ lint actually running concurrently, not sequentially.
 
 It starts with one run of the affected tests (Step 7.0), then the verifier runs the tests, build and lint. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
 
-**Which suite runs (ROADMAP.md Phase 111).** Every phase runs the **affected tests**, per
+**Which suite runs.** Every phase runs the **affected tests**, per
 `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. The **full suite** runs once per task, at
 `/sparkle:verify` (before its browser run or entry-point run), so build does not pay for it in every
 phase. The one exception is a task that drops `verify`: nothing later would run it, so Step 7 runs the
@@ -263,7 +263,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 
 #### Step 7.4: Spec Validation (opt-in — projects with a Story Complete universe)
 
-ROADMAP.md Phase 18a. A project that set `universe_path` in `.sparkle/sparkle-config.md`
+A project that set `universe_path` in `.sparkle/sparkle-config.md`
 keeps its specification as a Story Complete universe, and this step runs Story Complete's
 validator over it. **The verifier runs it; you decide.**
 
@@ -300,8 +300,7 @@ and the install command when that is the cause.
 
 **What a PASS does not mean.** `nsm-validate` checks that the universe is present and
 internally valid — schema, references, graph, universe assertions. It does **not** check
-that this phase's tests exercise the universe's scenes; that is Test Continuity, ROADMAP.md
-Phase 18b. Known validator gaps are listed in the trust package's `### Not covered`
+that this phase's tests exercise the universe's scenes; that is Test Continuity, which Sparkle does not check yet. Known validator gaps are listed in the trust package's `### Not covered`
 (`${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md`).
 
 #### Step 7.4a: CI parity (report-only)
@@ -314,7 +313,7 @@ this step did not run, with its file and line. **`ci:` is report-only.** It neve
 verdict, never starts a fix loop, and spends none of the loop's budget. Show the `ci_not_run:`
 lines to the human with the phase's evidence (`commands/build.md` Step 12), so a check CI runs and
 this step does not can be added to `profile.md` § Commands. A failure on the pull
-request itself is ROADMAP.md Phase 93's.
+request itself is repaired through `${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md`.
 
 #### Step 7.4b: The SBOM (licence-compliance only, report-only)
 
@@ -335,7 +334,7 @@ each ecosystem and folder not read; show the human the why at Step 12.
 
 #### Step 7.4c: Latency (not run in build)
 
-Latency is not measured in build (ROADMAP.md Phase 111). Its cadence is `verify`: a backend's Apdex
+Latency is not measured in build. Its cadence is `verify`: a backend's Apdex
 and a UI's Core Web Vitals are read at `/sparkle:verify`, against the app it starts, where there is a
 running service to measure instead of a phase's half-built one. The verifier runs no latency step
 and returns no latency line; Step 10 writes latency's evidence line `pending`, and the verify capture
@@ -344,7 +343,7 @@ fills it (`docs/quality-programme-design.md` §§ 35 and 69).
 #### Step 7.4d: API design and breaking changes (report-only)
 
 A project that turns `interoperability` or `api-compatibility` on has its OpenAPI documents
-checked here (ROADMAP.md Phase 91; `docs/quality-programme-design.md` § 45). The verifier gets
+checked here. The verifier gets
 the same materialized `quality.md` and task file as Step 7.4b, and after build and lint runs:
 
 - `scripts/api-spec-lint.sh`: Spectral lints every OpenAPI document in the repository against
@@ -391,7 +390,7 @@ the line at Step 12.
 IF .sparkle/design/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout),
    not counting a match that belongs to a longer task slug (${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md § Journey and design files):
     → Load the acceptance criteria section
-    → Verify each "MUST" criterion
+    → Verify each `MUST` criterion
     → Report which criteria pass/fail
 ```
 
@@ -431,7 +430,7 @@ Source: [Playwright for .NET](https://playwright.dev/dotnet/docs/running-tests) 
 Missing E2E coverage for:
 - AC-ENTRY-1: User can find the feature
 - AC-HAPPY-1: User completes the primary journey
-- [List all MUST criteria without tests]
+- [List all `MUST` criteria without tests]
 
 The TDD Agent should have created E2E tests for these.
 Spawning TDD Agent to add missing E2E tests...
@@ -449,7 +448,7 @@ These must pass for the feature to work for users.
 Spawning TDD Agent to fix acceptance criteria failures...
 ```
 
-**CRITICAL**: Proceed to the Step 8a standards check only once all "MUST" acceptance criteria pass — passing unit tests alone does not make a feature complete.
+Proceed to the Step 8a standards check only once all `MUST` acceptance criteria pass. Passing unit tests alone does not make a feature complete, so a later step would be judging a phase that is not done.
 
 #### Step 7.6: Verification Summary
 

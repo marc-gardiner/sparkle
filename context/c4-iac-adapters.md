@@ -179,7 +179,7 @@ Map class names to CFN resource families using the same compute/stateful/messagi
 
 ## Inventory Output Schema
 
-Each inventoried resource MUST be emitted with:
+Emit each inventoried resource with:
 
 ```yaml
 resource_id: aws_ecs_service.api               # Stable, IaC-derived
@@ -231,7 +231,7 @@ When walking the repo, apply adapters in this order (later adapters refine earli
 11. Bicep → ARM / Azure resources
 12. Terraform / OpenTofu → cloud resources
 
-Conflicting declarations (same resource defined in two adapters) MUST surface as a `DOUBLE_DECLARED` warning in the manifest's Inventory; the c4-container agent picks the most specific declaration as primary and lists the rest in the per-container detail.
+Conflicting declarations (same resource defined in two adapters) surface as a `DOUBLE_DECLARED` warning in the manifest's Inventory; the c4-container agent picks the most specific declaration as primary and lists the rest in the per-container detail.
 
 ## When NO IaC Is Found
 

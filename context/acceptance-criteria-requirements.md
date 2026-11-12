@@ -13,9 +13,9 @@ Features can pass all technical checks (unit tests, integration tests, build, li
 - Features work but users can't find or navigate to them
 - Async operations complete but users aren't notified
 
-## Solution: Mandatory Acceptance Criteria
+## Solution: Required Acceptance Criteria
 
-Every feature with a spec MUST have explicit acceptance criteria defined in the user journey document. These criteria become **mandatory test cases** that must pass before the feature is considered complete.
+Every feature with a spec has explicit acceptance criteria defined in the user journey document. Without them, nobody can tell when the feature is complete. These criteria become test cases that must pass before the feature is considered complete.
 
 ---
 
@@ -45,7 +45,7 @@ Use the **Given/When/Then** format for each criterion:
 
 > **Closed-set rule (ENFORCEMENT):** The canonical set of AC prefixes is defined in
 > `context/canonical-taxonomy.md` (anchor: `taxonomy://AC_PREFIX`) and is **CLOSED**.
-> The Spec Writer Agent MUST NOT emit any AC prefix outside this set.
+> The Spec Writer Agent emits only AC prefixes from this set, because the linter rejects any other.
 > New categories require amending `canonical-taxonomy.md` § Project Extension Block first —
 > they must never be invented directly in a task file. Enforcement is
 > `scripts/taxonomy-lint.sh` rule T-001, which reads that block at run time.
@@ -53,7 +53,7 @@ Use the **Given/When/Then** format for each criterion:
 > See `taxonomy://AC_PREFIX` for the complete allow-list, forbidden patterns, and
 > canonical mapping table.
 
-Every user-facing feature MUST include acceptance criteria in these categories:
+Every user-facing feature includes acceptance criteria in these categories:
 
 ### 1. Entry Point Discovery
 ```markdown
@@ -162,19 +162,19 @@ When design exploration is needed, the options stage's user-journey lens (`conte
 
 ### During /sparkle:build (Build Phase)
 
-**TDD Agent MUST**:
+**The TDD Agent**:
 1. Load the user journey document
 2. Create tests for EVERY acceptance criterion, except a quality dimension's criterion whose
    `**Verified by**` names another checker or says `n/a — <reason>` (`canonical-taxonomy.md`
    § `taxonomy://AC_PREFIX`): that checker covers it
 3. Include E2E tests for UI-based criteria
 
-**Standards Agent MUST**:
+**The Standards Agent**:
 1. Verify implementation matches acceptance criteria
 2. Confirm entry points exist and are discoverable
 3. Verify navigation and state management work
 
-**E2E Verification Step MUST**:
+**The E2E verification step**:
 1. Execute each acceptance criterion as a test
 2. Verify user can complete the happy path
 3. Verify error recovery works
@@ -261,7 +261,7 @@ When design exploration is needed, the options stage's user-journey lens (`conte
 
 ---
 
-## CRITICAL: Verify REAL Output, Not Just "Code Runs"
+## Verify Real Output, Not Just "Code Runs"
 
 **Common Mistake**: Writing acceptance criteria that pass even when integrations are broken.
 

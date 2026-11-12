@@ -7,7 +7,7 @@ This document defines how user-supplied rules from Sparkle reach a subagent.
 Users can supply project-specific instructions in `.sparkle/agent-rules/`. These rules are indexed
 in `.sparkle/agent-rules-index.md` and matched to the work by file pattern, path or topic. **A
 script picks them and the session pastes them into the dispatch; the agent opens no rule file
-itself** (ROADMAP.md Phase 56, `docs/quality-programme-design.md` §§ 47, 56).
+itself** (reasoning in `docs/quality-programme-design.md` §§ 47, 56).
 
 ## How rules reach an agent: pasted, by script
 
@@ -158,8 +158,8 @@ agent reports.
 
 The preflight's rules-index check (`preflight.md`) runs this before any command
 dispatches an agent, in the active work item checkout (a regenerated index is a file the
-command writes, so it rides the work branch). It was restated in four places
-before Phase 7; this is the only copy.
+command writes, so it rides the work branch). It is written here once and
+not restated elsewhere.
 
 **Use Glob and Read for every existence check below.** Not `ls`, `find`, or
 `test -d` — a Bash existence check costs a subprocess and a permission prompt

@@ -103,7 +103,7 @@
     [ ] bounded                       — split by component (specify mapping)
     [ ] reject                        — terms are unrelated; treat as separate canonicals
 
-  Markers MUST be preserved verbatim across rewrites.
+  Keep these markers verbatim across rewrites: later passes find them by their text.
 -->
 
 <!-- USER-MANAGED: ambiguity-customer-subscriber-client -->
@@ -165,7 +165,7 @@ Rationale:
   acronyms here so they survive Layer 2 stoplisting.
 
   Format: one acronym per line, uppercase, no quotes.
-  Markers MUST be preserved verbatim across rewrites.
+  Keep these markers verbatim across rewrites: later passes find them by their text.
 -->
 
 <!-- USER-MANAGED: acronym-allowlist -->
@@ -206,7 +206,7 @@ OLTP
   Implementation Identifiers to Canonical on every run.
 
   Format: one term per line, exact case as it appears in source.
-  Markers MUST be preserved verbatim across rewrites.
+  Keep these markers verbatim across rewrites: later passes find them by their text.
 -->
 
 <!-- USER-MANAGED: term-includes -->

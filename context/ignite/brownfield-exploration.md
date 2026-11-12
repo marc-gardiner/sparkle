@@ -326,7 +326,7 @@ question has a row in `## Sources` and no section. Never write a placeholder, `T
 `N/A`.
 
 **`CLAUDE.md` first, when it is a source.** The init commit holds `CLAUDE.md` with the Sparkle block
-in it (`context/ignite/ignite-flow.md § CLAUDE.md Setup (IMPORTANT)`), so a blob id taken before
+in it (`context/ignite/ignite-flow.md § CLAUDE.md Setup`), so a blob id taken before
 the block is in is stale on the first commit. When `CLAUDE.md` is among any row's Source paths,
 apply the block now (`context/ignite/ignite-flow.md § Apply the Sparkle block`), before any Checked
 cell is written, and take `CLAUDE.md`'s blob from

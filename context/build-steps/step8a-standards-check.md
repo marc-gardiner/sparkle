@@ -4,7 +4,7 @@ The standards check. A Blocker verdict routes to the standards fix loop (fix →
 again; ceiling 2, counted by `scripts/investigation-guard.sh` I9, escalates to a
 human); a clean verdict goes on to Step 8b (adversarial verification).
 
-> ROADMAP.md Phase 61 split the old code reviewer. This step runs the **conformance
+> This step runs the **conformance
 > and security half** — `build-standards-agent`. The *"are the tests any good?"* half
 > is Step 8b (`build-adversarial-verifier-agent`), which runs after this one.
 
@@ -55,7 +55,7 @@ do), into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
 ## Agent Rules
 [the whole output of agent-rules-select.sh --inject, pasted unedited — see The Rules block below]
 
-Your output MUST include:
+Your output includes these, because `standards-report-check.sh` reads them:
 1. Standards findings, each opening with its heading line:
    `### <Blocker|Major|Minor> · <lens id, agent-rules or other> · <file>:<line> — <title>`
 2. The `Lenses:` list (the load/skip lines at the top of the Lenses block)

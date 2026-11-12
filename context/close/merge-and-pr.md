@@ -7,8 +7,8 @@ Read `close_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` 
 ```
 IF the target branch (pr_target) is in protected_branches:
     → Strategy is push-and-pr, regardless of what close_strategy says.
-    → NEVER merge locally into a protected branch.
-    → NEVER auto-merge the PR under any condition.
+    → Do not merge locally into a protected branch: the merge belongs to the human, on the PR.
+    → Do not auto-merge the PR under any condition, for the same reason.
 ```
 
 **IF close_strategy is set** (either `push-and-pr` or `local-merge`):
@@ -133,8 +133,8 @@ and will then require a version bump to appear in the diff.]
 
 [Where the work departed from the approved plan, and why. Source: the plan vs.
 execution state in `tasks/<slug>.md`.
-MANDATORY — including when nothing deviated, which is stated ("No deviations —
-all N phases built as planned"), never omitted.]
+Always present, including when nothing deviated: then it says so ("No deviations —
+all N phases built as planned"), so a reviewer can tell "none" from "forgot".]
 
 ## Story
 
@@ -187,7 +187,7 @@ the `REVIEW: learned rules` line B5 asks for.
 **No session URL.** § 1.6 — a `claude.ai/code/session_...` link is account-gated, so it is
 dead for every reviewer but the author. B2 blocks it.
 
-#### 5A.3b: Check the Body Before Publishing It (MANDATORY GATE)
+#### 5A.3b: Check the Body Before Publishing It
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" --require-trust-package "$BODY_FILE" "origin/${TARGET_BRANCH}"
