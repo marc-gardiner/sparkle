@@ -30,6 +30,15 @@
 #       (Explore, ...) has no frontmatter of ours and takes both from its own lines (the
 #       lint, model-tier-lint.sh L5, fails one that names neither). The letters let the person
 #       watching a run see, in the dispatch line, what each subagent costs.
+#   A5  A dispatch site does not pin `run_in_background: false` (context/subagent-dispatch.md
+#       rule 1). A site is the window A4 reads: a `subagent_type:` line and the lines under it up
+#       to a blank line, a code fence, the next `subagent_type:` or six lines; a table row or a
+#       one-line `Dispatch:` carries the pin on its own line. A placeholder type
+#       (`sparkle:design-<phase>-agent`, `sparkle:<agent-name>`) and a mention with no colon
+#       after the word are not sites. Left out, Claude Code may run the agent in the background;
+#       its hand-back then starts a new turn, and a command's `model:` frontmatter, which holds
+#       only for the turn it started in, no longer does: a Sonnet session fell back to Opus and
+#       cost twice as much.
 #
 # This was written ad hoc during the agent rename and caught nothing that time. It is kept
 # as a script precisely because nothing else checks the pairing — the failure mode is an
@@ -245,6 +254,31 @@ for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/
         if (mo == "" && match($0, /model:[[:space:]]*"?(haiku|sonnet|opus)/)) { mo = substr($0, RSTART, RLENGTH); sub(/^model:[[:space:]]*"?/, "", mo) }
         if (ef == "" && match($0, /effort:[[:space:]]*"?(low|medium|high)/)) { ef = substr($0, RSTART, RLENGTH); sub(/^effort:[[:space:]]*"?/, "", ef) }
         if (de == "" && match($0, /description:[[:space:]]*"[^"]*"/)) { de = substr($0, RSTART, RLENGTH); sub(/^description:[[:space:]]*"/, "", de); sub(/"$/, "", de) }
+        if (left-- <= 0) flush()
+      }
+    }
+    END { flush() }')
+
+  # A5: every dispatch pins `run_in_background: false` (context/subagent-dispatch.md rule 1).
+  # A dispatch site is the same window A4 reads: a `subagent_type:` line plus the lines under
+  # it up to a blank line, a code fence, the next `subagent_type:` or six lines; the pin must
+  # sit in that window (a table row or a one-line "Dispatch:" carries it on its own line). A
+  # placeholder type (`sparkle:design-<phase>-agent` reads as `design-`) is a documentation
+  # example, not a site. Without the pin Claude Code may run the agent in the background, its
+  # hand-back then starts a new turn, and a command's `model:` frontmatter no longer holds.
+  while IFS=$'\t' read -r at agent pinned; do
+    [ -n "$at" ] || continue
+    [ "$pinned" = yes ] || report "A5 $cmd:$at: dispatch of $agent does not pin run_in_background: false (context/subagent-dispatch.md rule 1)"
+  done < <(tr -d '\r' < "$f" | awk '
+    function flush() { if (cur != "") printf "%d\t%s\t%s\n", at, cur, (pin ? "yes" : "no"); cur = "" }
+    {
+      if (match($0, /subagent_type:[[:space:]]*"?(sparkle:[a-z0-9-]+|[A-Za-z][A-Za-z0-9_-]*)/)) {
+        s = substr($0, RSTART, RLENGTH); sub(/^subagent_type:[[:space:]]*"?/, "", s); sub(/^sparkle:/, "", s)
+        flush()
+        if (s != "sparkle" && s !~ /-$/) { cur = s; at = NR; left = 6; pin = 0 }
+      } else if (cur != "" && ($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]*```/)) { flush(); next }
+      if (cur != "") {
+        if ($0 ~ /run_in_background[`"]?:?[[:space:]]*`?false/) pin = 1
         if (left-- <= 0) flush()
       }
     }

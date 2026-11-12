@@ -84,6 +84,7 @@ Otherwise dispatch via Task tool. This single dispatch produces TWO files (lean 
 - `subagent_type: "sparkle:c4-container-agent"`
 - `model: "sonnet"`
 - `description: "SH · C4 container master synthesis"`
+- `run_in_background: false`
 - prompt MUST include:
   1. **IaC adapter rules**: read `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md` (REQUIRED — defines recognition rules, resource taxonomy, image-cross-reference rules)
   2. **External-integration discovery rules**: read `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (REQUIRED — discovery sources including profile.md § External systems and § Architecture, plus non-API patterns: message bus, webhooks, event sources, OAuth/OIDC, file transfer; Material-Change Taxonomy; USER-MANAGED markers spec)
@@ -131,6 +132,7 @@ Otherwise dispatch ONE c4-entity-aggregator agent via Task tool:
 - `subagent_type: "sparkle:c4-entity-aggregator-agent"`
 - `model: "haiku"`
 - `description: "HM · C4 entity aggregation"`
+- `run_in_background: false`
 - prompt MUST include:
   1. All `.sparkle/c4/code/c4-code-*.md` paths (orchestrator pre-globs)
   2. Component map (from Step 4's manifest `component-entries`)
@@ -181,6 +183,7 @@ Dispatch ONE c4-glossary-aggregator agent via Task tool:
 - `subagent_type: "sparkle:c4-glossary-aggregator-agent"`
 - `model: "haiku"`
 - `description: "HM · C4 glossary aggregation"`
+- `run_in_background: false`
 - prompt MUST include:
   1. Run metadata: `run_id`, plugin version, ISO 8601 timestamp
   2. c4-code doc paths — pre-globbed by the orchestrator
@@ -233,7 +236,7 @@ For `[D]Defer`: the file remains in `PENDING_AMBIGUITY_REVIEW` status; Step 9's 
 
 For **every** container in the inventory (including managed/external resources with no source code AND inferred containers), dispatch a per-container c4-container agent in `per-container` mode. There is no minimum-component threshold — even zero-component containers (managed databases, queues, caches) get their own detail file.
 
-Dispatch in parallel batches within a single assistant message (cap at 8 concurrent dispatches), each with `subagent_type: "sparkle:c4-container-agent"`, `model: "sonnet"` and `description: "SH · C4 container detail: <name>"`. Each dispatch's prompt MUST include:
+Dispatch in parallel batches within a single assistant message (cap at 8 concurrent dispatches), each with `subagent_type: "sparkle:c4-container-agent"`, `model: "sonnet"`, `run_in_background: false` and `description: "SH · C4 container detail: <name>"`. Each dispatch's prompt MUST include:
 1. **External-integration discovery rules**: `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (used by per-container Step 3.6 approval gate logic — Material-Change Taxonomy + USER-MANAGED markers spec)
 2. Mode: `per-container`
 3. Container name (humanized from inventory `resource_id`)
