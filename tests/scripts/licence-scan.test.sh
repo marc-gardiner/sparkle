@@ -935,17 +935,20 @@ t "propose: an entry written with a blank allow-list is caught by QT9; filled, i
   run_cmd bash "$TOPO" "$P"
   expect_exit 0
 
-t "propose: one that fits with no checker is listed as not yet checkable, never proposed"
+t "propose: one that fits and has a checker but needs setup is listed with its need; one with no checker is only counted"
   run_cmd bash "$TOPO" --propose ""
-  expect_out "  # Not yet checkable: these fit this project, but nothing measures them against a target yet, so they stay off:"
-  expect_out "  #   supply-chain"
+  expect_out "  # Needs setup first: these fit this project and Sparkle can check each"
+  expect_out "  #   supply-chain — needs the nightly CI workflow"
+  expect_out "  # Sparkle cannot check "
   expect_no_out "id: supply-chain"
 
-t "propose: a covered dimension is excluded, even when it fits and has a checker"
+t "propose: a covered dimension keeps its bucket: licence-compliance still needs its allow-list, with the config as a hint"
   run_cmd bash "$TOPO" --propose dependencies --covered licence-compliance=.licensee.json,technique-breadth=x.cfg
   expect_exit 0
   expect_no_out "id: licence-compliance"
   expect_no_out "id: technique-breadth"
+  expect_out "#   licence-compliance — needs an allow-list of the licences the project accepts first"
+  expect_out "(found outside Sparkle: .licensee.json; a config file is not a reading)"
   expect_out "#   licence-compliance — covered outside Sparkle by .licensee.json"
 
 t "propose: a dimension on by default is never re-proposed, enforce or advise"
@@ -959,7 +962,8 @@ t "propose: --covered alone recommends nothing"
   run_cmd bash "$TOPO" --covered supply-chain=renovate.json
   expect_exit 0
   expect_no_out "  - id:"
-  expect_no_out "Not yet checkable"
+  expect_no_out "Needs setup first"
+  expect_no_out "Sparkle cannot check"
 
 # ---------------------------------------------------------------------------
 # The evidence line (scripts/quality-evidence.sh runs the scan itself)
