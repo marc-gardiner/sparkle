@@ -34,6 +34,7 @@ In `auto` mode this call runs without a prompt; otherwise it prompts once, same 
 - Not a git repository → probe reports `is_git_repo: false`; continue with init (git workflow features are skipped later in `§ Git Environment Detection`).
 - Git repo with no remote → probe skips the fetch and remote-branch listing; run the local steps only. No warning banner needed — this is a normal solo/fresh-repo state.
 - Fetch fails (network, auth) → probe reports `fetched: false`; continue with local + cached refs, prefix subsequent output with `WARNING: cached refs only`.
+- Probe reports `jq: missing` → tell the human now, before anything is written: Sparkle's hooks read their input with `jq`, so until it is installed every `git commit` and `git push` made from Claude Code is blocked, this command's own commit included. Give the install command from the probe's line for their system (`winget install jqlang.jq`, `brew install jq` or `sudo apt-get install jq`; https://jqlang.org/download/), and continue once they say it is installed.
 
 ### Clean-Tree Gate
 

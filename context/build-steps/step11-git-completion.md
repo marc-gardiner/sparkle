@@ -11,6 +11,10 @@
    git -C [worktree_path] add -A
    ```
 
+   Then run the affected tests once more, with Step 7.0's command on its own (no pipe, `;` or
+   `||` after it). Step 9 and the adversarial verifier change files after Step 7's run, and C10
+   (below) needs the last run to have passed on the code being committed.
+
 2. **Create commit with phase-labeled message:**
    ```bash
    git -C [worktree_path] commit -m "$(cat <<'EOF'
@@ -65,6 +69,17 @@ Filename-only git checks (no content reads); it prints the offending files and
   whatever the task file says. Dispatch the worker.
 - **C3 reported-present** — write the files the workers reported for this phase to a temp file
   (newline-separated) and pass `--expect <file>`; each must appear in the commit.
+- **C10 tests-proven** — `hooks/test-run-record.sh` records every test run's pass or fail and the
+  code it ran on. Where the task keeps `tests-first`, this phase needs a failing run before a
+  passing one (RED, then GREEN), and the last run before the commit must have passed on exactly
+  the code the commit holds (`.sparkle/` aside). A run piped into another command is not recorded.
+
+**The guard also runs before the commit.** `hooks/task-commit-guard.sh` runs it on every
+`git commit` of code to a task branch, on the commit about to be made, and blocks the commit when
+it fails ([hooks: exit code 2](https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event)).
+A blocked commit was never made: fix what the guard names and commit again, without `--amend`.
+You still run the guard after the commit, as below: it adds C3, and its exit code is what the
+Trust Ledger records.
 
 **Note (2026-08-08, Marc):** the guard does not check that production code has a paired test,
 and never classifies files by type. That is a deliberate trust decision, not a gap — see the

@@ -1,0 +1,26 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4 T8 (hooks as proof): each break switches off one part of scripts/commit-guard.sh C10 tests-proven and --pending, the no-jq block in hooks/lib/hook-common.sh, hooks/task-commit-guard.sh or hooks/test-run-record.sh, and the named tests must go red.
+c10-spec-not-run	scripts/commit-guard.sh	      c10_check_runs "$c6_slug" "$c6_common"	<EMPTY>	tests/scripts/commit-guard
+c10-nospec-not-run	scripts/commit-guard.sh	*" build-tdd-agent "*) c10_check_runs "$c6_slug" "$c6_common" ;;	*" build-tdd-agent "*) : ;;	tests/scripts/commit-guard
+c10-no-log-passes	scripts/commit-guard.sh	    add_fail "C10 tests-proven: no test-run log at $log	    : "C10 tests-proven: no test-run log at $log	tests/scripts/commit-guard
+c10-no-red-passes	scripts/commit-guard.sh	  [ "${red:-0}" -eq 1 ] || add_fail	  true || add_fail	tests/scripts/commit-guard
+c10-last-fail-passes	scripts/commit-guard.sh	  if [ "$last" = fail ]; then	  if false; then	tests/scripts/commit-guard
+c10-any-hash-passes	scripts/commit-guard.sh	  elif [ "$hash" != "$want" ]; then	  elif false; then	tests/scripts/commit-guard
+c10-boundary-ignored	scripts/commit-guard.sh	$3 == s && $1+0 >= t+0 && ($4 == "pass"	$3 == s && ($4 == "pass"	tests/scripts/commit-guard
+c10-sparkle-is-code	scripts/lib/code-hash.sh	if ($2 ~ /^\.sparkle\//) next; 	<EMPTY>	tests/scripts/commit-guard
+pending-c1-waived	scripts/commit-guard.sh	  [ "$wt_tree" = "$ref_tree" ] || add_fail "C1 clean-tree: --pending	  true || add_fail "C1 clean-tree: --pending	tests/scripts/commit-guard
+nojq-allows-commit	hooks/lib/hook-common.sh	  [[ $one =~ $_HOOK_NOJQ_GIT ]] || return 0	  return 0	tests/hooks/hook-common
+nojq-not-called	hooks/lib/hook-common.sh	  command -v jq >/dev/null 2>&1 || { hook_no_jq; return 0; }	  command -v jq >/dev/null 2>&1 || return 0	tests/hooks/task-commit-guard
+nojq-blocks-every-event	hooks/lib/hook-common.sh	  case $one in *'"PreToolUse"'*) ;; *) return 0 ;; esac	<EMPTY>	tests/hooks/hook-common
+tcg-never-blocks	hooks/task-commit-guard.sh	  [ "$rc" -eq 0 ] && return 0	  return 0	tests/hooks/task-commit-guard
+tcg-amend-on-head	hooks/task-commit-guard.sh	"HEAD${amend:+^1}"	HEAD	tests/hooks/task-commit-guard
+tcg-sparkle-only-judged	hooks/task-commit-guard.sh	| awk '$0 !~ /^\.sparkle\// && $0 != ".gitignore" { code = 1 }	| awk '{ code = 1 }	tests/hooks/task-commit-guard
+tcg-merge-judged	hooks/task-commit-guard.sh	    [ -e "$p" ] && return 0	    :	tests/hooks/task-commit-guard
+tcg-ci-repair-judged	hooks/task-commit-guard.sh	  case "$HOOK_COMMAND" in *"Sparkle-CI-Repair:"*) return 0 ;; esac	<EMPTY>	tests/hooks/task-commit-guard
+tcg-checkout-allowed	hooks/task-commit-guard.sh	  [ "$branch" = "$now" ] || block	  true || block	tests/hooks/task-commit-guard
+trr-pipe-recorded	hooks/test-run-record.sh	case "$shape" in *'|'*|*';'*|*'&'*|*$'\n'*) exit 0 ;; esac	:	tests/hooks/test-run-record
+trr-fail-as-pass	hooks/test-run-record.sh	    case "$HOOK_ERROR" in "Exit code "[1-9]*) result=fail ;; *) exit 0 ;; esac ;;	    result=pass ;;	tests/hooks/test-run-record
+trr-path-word-ignored	hooks/test-run-record.sh	  [ -e "$w" ] || continue	  continue	tests/hooks/test-run-record
+trr-runners-unknown	hooks/test-run-record.sh	if ! trr_builtin; then	if true; then	tests/hooks/test-run-record
+trr-agent-lost	hooks/test-run-record.sh	agent="${HOOK_AGENT_TYPE#sparkle:}"	agent=""	tests/hooks/test-run-record
+trr-background-recorded	hooks/test-run-record.sh	[ -z "$HOOK_BACKGROUND" ] && [ -z "$HOOK_INTERRUPT" ] || exit 0	:	tests/hooks/test-run-record
+trr-profile-unread	hooks/test-run-record.sh	  [ -n "$TRR_PREFIXES" ] || exit 0	  exit 0	tests/hooks/test-run-record

@@ -114,6 +114,11 @@ else echo "gh: absent"; fi
 command -v glab >/dev/null 2>&1 && echo "glab: present" || echo "glab: absent"
 command -v bb   >/dev/null 2>&1 && echo "bb: present"   || echo "bb: absent"
 
+# ---- jq: Sparkle's hooks read their input with it, and without it they block git commit and push ----
+echo "=== HOOKS ==="
+if command -v jq >/dev/null 2>&1; then echo "jq: present"
+else echo "jq: missing (install: winget install jqlang.jq | brew install jq | sudo apt-get install jq -- https://jqlang.org/download/)"; fi
+
 # ---- Ecosystem manifests (for dev-tool permission patterns) ----
 echo "=== ECOSYSTEM ==="
 for m in package.json tsconfig.json pyproject.toml setup.py requirements.txt go.mod Cargo.toml pom.xml build.gradle Gemfile composer.json; do

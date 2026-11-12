@@ -314,6 +314,11 @@ for mode in spec spec-dropped; do
       elif [ "$w" = build-tdd-agent ]; then
         # The standards and TDD dispatches carry the empty rules block: no agent rules (C9).
         printf '%s\t%s\t%s\t\trules=none\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"
+        # ...and the TDD agent's tests failed, then passed on the commit's code, as
+        # hooks/test-run-record.sh logs them (commit-guard C10).
+        h=$(. "$REPO_ROOT/scripts/lib/code-hash.sh"; code_hash_tree "$repo" HEAD)
+        printf '%s\tbuild-tdd-agent\tdemo\tfail\t%s\tnpm test\n%s\tmain\tdemo\tpass\t%s\tnpm test\n' \
+          "$(date +%s)" "$h" "$(date +%s)" "$h" >> "$repo/.git/sparkle-test-runs.log"
       else
         printf '%s\t%s\t%s\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"
       fi

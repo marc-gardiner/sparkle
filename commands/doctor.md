@@ -294,6 +294,21 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/line-cite-check.sh
   plus the function, heading or section it points at`.
 - Exit 2 → **YELLOW**, `could not run the line-citation check — <its message>`.
 
+### C20: jq installed
+
+Sparkle's hooks read their input with `jq`. Without it they cannot check a command, so they
+block every `git commit` and `git push` made from Claude Code (`hooks/lib/hook-common.sh`
+`hook_no_jq`), and the test-run and dispatch records are not written.
+
+```bash
+command -v jq
+```
+
+- Found → **GREEN**.
+- Not found → **RED**, `jq: missing`, fix: `install jq (https://jqlang.org/download/): winget install
+  jqlang.jq (Windows), brew install jq (macOS), sudo apt-get install jq (Debian, Ubuntu); until then
+  git commit and git push from Claude Code are blocked`.
+
 ---
 
 ## Output Format
@@ -317,6 +332,7 @@ SPARKLE DOCTOR
   C17 quality topology ............... ℹ INFO  (no quality.md — the registry's defaults apply: 14 enforced, 3 advised)
   C18 generated CI ................... ℹ INFO  (no generated CI yet — /sparkle:ignite offers it)
   C19 line numbers in docs ........... ℹ INFO  3 line citations (docs/setup.md:12 cites src/app.py:40 …) — name the function, heading or section instead
+  C20 jq installed ................... GREEN
 
 DOCTOR: 6 green, 2 yellow, 1 red
 ```

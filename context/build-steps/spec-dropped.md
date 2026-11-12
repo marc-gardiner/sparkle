@@ -140,6 +140,13 @@ the graph did not drop reads `not covered — <step> was not run and Scout did n
 
 ## Then the commit is checked
 
+When the task keeps `tests-first`, run the affected tests once more right before the commit, with
+Step 7.0's command on its own (no pipe, `;` or `||` after it): the guard's C10 needs a failing run
+before a passing one in this pass, and the last run passed on exactly the code being committed,
+and the adversarial verifier changes files after the earlier runs. `hooks/task-commit-guard.sh`
+runs the same guard on the commit before it is made and blocks it on a FAIL; a blocked commit was
+never made, so fix what it names and commit again, without `--amend`.
+
 Commit, then run the guard before anything else uses the commit:
 
 ```bash
@@ -158,5 +165,7 @@ Exit 1: the guard names each step with no recorded dispatch. The
 commit does not count. Do not push it and do not print `Next likely`. Run each named step
 (a dropped step with no reason in `dropped` is demanded, so either run it or have the human
 approve the drop by editing the graph), amend the commit, and run the guard again. A C7, C8 or C9
-line names the standards (or, for C9, the TDD) dispatch instead: dispatch that agent again, as its line says. Exit 2: fix
+line names the standards (or, for C9, the TDD) dispatch instead: dispatch that agent again, as its line says. A C10 line
+about the last run: run the affected tests again, then amend. A C10 line saying no failing run came
+before a passing one is not fixed by running the tests again: show it to the human. Exit 2: fix
 the invocation. There is no override.

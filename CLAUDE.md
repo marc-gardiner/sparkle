@@ -192,7 +192,7 @@ sparkle/
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── sparkle-findings.sh      # what a task says about Sparkle itself, from records, stamped with the version; close commits it on the learning PR, sends nothing (Phase 55)
 │   ├── learned-rules-ratio.sh   # the learning step's learned-rules line: rules by kind, checks landed, rules retired for a check (Phase 88)
-│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and the one-pass build of a task that drops spec; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its kept report agrees with itself, C9 the TDD and standards dispatches carried every selected agent rule
+│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and the one-pass build of a task that drops spec; C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its kept report agrees with itself, C9 the TDD and standards dispatches carried every selected agent rule, C10 where the task keeps tests-first, a recorded failing test run before a passing one and the last run passed on the code committed; `--pending` judges a commit not yet made (hooks/task-commit-guard.sh)
 │   ├── standards-report-check.sh # does the standards report agree with itself: each lens's Lens results value against its tagged findings, by mode; tags, keys, headings; naming against glossary-lint (Step 8a, commit-guard C8)
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
 │   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
@@ -254,17 +254,20 @@ sparkle/
 │   ├── lib/rules-block.sh       # the rules block format and record, on lens-block.sh's hash; agent-rules-select.sh and dispatch-record.sh share it
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   ├── lib/task-branch.sh       # which branches are task branches, <type>/<slug>: the TYPE VALUES of taxonomy://SCOUT_TASK_FIELDS, the two reserved admin branches, a task's branch found locally or on origin, the tasks whose branches hold a commit; commit-guard, scout-graph-check, scout-ready, worktree-setup and dispatch-record share it
+│   ├── lib/code-hash.sh         # one hash of the code a commit or the work tree holds, `.sparkle/` left out; test-run-record.sh writes it beside each test run, commit-guard C10 compares it
 │   ├── lib/task-records.sh      # a task's Trust Ledger, Guard & Recovery Log and fix-loop logs; capture-facts.sh and sparkle-findings.sh share it
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
 │   ├── lib/rules-freshness.sh   # the agent-rules index's Freshness line: hashes of the rule files, the indexer and the index's text; rules-index.sh writes it, agent-rules-select.sh and rules-index.sh --check recompute it
 │   ├── lib/metadata-branch.sh   # the metadata branch: its name in HEAD's sparkle-config.md, the commit to read it from, a config key; approved-graph.sh and quality-evidence.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; citations.awk, THE `path:N` / `path:N-M` citation grammar; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
-├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
-│   ├── hooks.json                    # which script runs on which event and tool matcher
-│   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
+├── hooks/                  # PreToolUse / PostToolUse / PostToolUseFailure / PermissionRequest / SessionEnd hooks
+│   ├── hooks.json                    # which script runs on which event and tool matcher; every PreToolUse guard sets onFailure block
+│   ├── lib/hook-common.sh            # shared payload read (one jq; without jq it blocks git commit/push) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
 │   ├── learned-rules-guard.sh        # blocks a commit while a learned rule fails rules-safety-guard.sh, on the learning branch or anywhere (Phase 22)
+│   ├── task-commit-guard.sh          # runs scripts/commit-guard.sh --pending on a git commit of code to a task branch, before it is made; blocks on a FAIL
+│   ├── test-run-record.sh            # logs each test run (agent, pass/fail, code hash) to .git/sparkle-test-runs.log on PostToolUse/PostToolUseFailure; commit-guard C10 reads it; never runs a test, never blocks
 │   ├── dispatch-record.sh            # logs each subagent dispatch that ran and the lenses and rules it carried (C6, C7, C9 read it); keeps the standards report under .git/sparkle-reports/ (C8 checks it)
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── tools/                  # Opt-in developer tooling (context-status-line)
@@ -418,7 +421,7 @@ Commands load only the context files needed for the current task, minimizing tok
 
 ### TDD Enforcement
 Tests are written before implementation. The build workflow enforces:
-1. TDD Agent writes tests first and confirms they fail (RED), then implements to pass them (GREEN) — RED gates GREEN inside the agent
+1. TDD Agent writes tests first and confirms they fail (RED), then implements to pass them (GREEN) — RED gates GREEN inside the agent. The proof is not the agent's word: `hooks/test-run-record.sh` records every test run's pass or fail, and `scripts/commit-guard.sh` C10 refuses the commit unless a failing run came before a passing one and the last run passed on the code committed. `hooks/task-commit-guard.sh` runs the guard before the commit is made
 2. One run of the affected tests each phase; a failure goes back to the TDD Agent's fix loop, inside Step 7's ceiling. The full suite runs once, at `/sparkle:verify` before it starts the app (or in build's last phase when the task drops `verify`)
 3. Standards Agent (Step 8a) checks conformance and security; Adversarial Verifier (Step 8b) attacks the tests — mutation, edge cases, and the other techniques the diff calls for — before commit
 

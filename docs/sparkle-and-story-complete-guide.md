@@ -747,11 +747,13 @@ A **gate script** answers a question with an exit code, never an LLM's opinion. 
 | Before a shell command | `protected-branch-guard.sh` | Blocks a commit on a protected branch, and anything else that lands one there (merge, revert, cherry-pick, `am`, a pull that would merge) |
 | Before a shell command | `secrets-scan-guard.sh` | Blocks a commit or push whose added lines look like a credential |
 | Before a shell command | `learned-rules-guard.sh` | Blocks a commit while a learned rule in `.sparkle/agent-rules/_learned/` fails `rules-safety-guard.sh`, staged or in the working tree. The index rebuild only leaves such a rule out of the index; this stops it being committed |
+| Before a shell command | `task-commit-guard.sh` | Runs `commit-guard.sh` on a commit of code to a task branch before it is made, and blocks the commit when it fails |
+| After a shell command | `test-run-record.sh` | Records each test run's pass or fail and the code it ran on, so `commit-guard.sh` can show the tests failed before they passed. Never blocks |
 | After a subagent runs | `dispatch-record.sh` | Records the dispatch, and which lenses and rules it carried, so `commit-guard.sh` can show each kept quality step's agent ran and the standards agent got every lens. Never blocks |
 | Permission request (reads) | `auto-approve-plugin-reads.sh` | Skips permission prompts for the plugin's own files |
 | Session end | session-end log hook | Writes a transcript log and telemetry, **only** when `SPARKLE_SESSION_LOGS=1` |
 
-These are backstops, not replacements for GitHub's own branch protection or secret scanning. They deliberately do not hook file reads, because a hook on the hottest path costs more than it catches and gets disabled.
+These are backstops, not replacements for GitHub's own branch protection or secret scanning. Without `jq` installed, the guards block every `git commit` and `git push`, because they cannot read the command to check it. They deliberately do not hook file reads, because a hook on the hottest path costs more than it catches and gets disabled.
 
 ### Gate scripts (`scripts/`)
 
