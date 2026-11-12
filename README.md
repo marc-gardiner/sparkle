@@ -639,6 +639,8 @@ needs no clean-tree check) is simply not run.
 - `gh` CLI, authenticated (`gh auth login`) — `/sparkle:ignite` and `/sparkle:close` open PRs with it and stop without it
 - `jq` and bash — the hooks read their input with `jq`; without it they allow everything
 
+Sparkle's scripts make a few outbound calls (your git remote, GitHub, and package and vulnerability data). [docs/network-calls.md](docs/network-calls.md) lists each one, what it sends and where.
+
 ### Option 1: From GitHub (Recommended)
 
 Install the plugin using the Claude Code CLI:

@@ -93,7 +93,7 @@ sparkle/
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, spec-dropped (the quality steps of a task that drops spec, and the commit check after them), step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
-│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, session-logging, Sparkle refresh, quality-topology)
+│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, session-logging, Sparkle refresh, quality-topology, secrets-deny)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run), the first-walk setup it runs itself (e2e-init: the E2E config interview; ux-ingest: drafting ux-patterns.md), and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container, step6-context: the context level, written by the c4 session)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
@@ -212,7 +212,7 @@ sparkle/
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q10 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback; Q10 the stale_after block
 │   ├── quality-topology-check.sh # QT1…QT11 over a project's .sparkle/quality.md against the registry (QT9: licence-compliance's allow-list; QT10: latency's Apdex T; QT11: a nightly, weekly or release dimension is enforced only when a generated scheduled workflow runs it and records its reading; release has none, so never); --propose for ignite (every off-by-default dimension with a checker that fits), --covered to leave out what the probe found covered; --effective for quality-evidence.sh, taxonomy-lint.sh and quality-ci.sh; --standard for licence-scan.sh and latency-apdex.sh; doctor C17
-│   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one OSV-Scanner run over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default plus the debt added since the reading 30 days before --as-of (tech-debt-freshness's two halves, one line); prints evidence lines and a counts line, stores nothing
+│   ├── dependency-audit.sh      # supply-chain and tech-debt-freshness (both nightly, run by the generated nightly workflow): one run of the pinned OSV-Scanner (lib/pins.sh) over the lockfiles, counting vulnerabilities at or above the standard's min-severity, and npm/NuGet packages a major version behind deps.dev's default plus the debt added since the reading 30 days before --as-of (tech-debt-freshness's two halves, one line); prints evidence lines and a counts line, stores nothing
 │   ├── mutation-sweep.sh        # test-effectiveness's weekly second checker (run by the generated weekly workflow when .sparkle/mutation.md exists): one suspect module, the most fix: commits in 28 days, mutation-tested by StrykerJS, Stryker.NET or mutmut; prints survivors, a score per file and an always-advise evidence line; --report writes the CI artifact
 │   ├── flake-scan.sh            # flake-detection (nightly, run by the generated nightly workflow): the Full Suite command from profile.md run 5 times; the reading is how many runs' exit codes disagreed with the rest; a hung run or a command that cannot run is not covered; prints an evidence line, stores nothing
 │   ├── recorded-install.sh      # the scheduled workflow's install: runs the Install block of profile.md once (timeout 1800s) before flake-scan.sh, refusing while the per-pr file installs something else; its last line is install: ok / none / failed, which flake-scan.sh --install reads (§ 53)
@@ -242,6 +242,7 @@ sparkle/
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
 │   ├── lib/api-spec.sh          # finds OpenAPI documents by their root field (the probe's pattern), the ruleset, and the pinned Spectral and oasdiff versions; the two API scripts and quality-ci.sh share it
+│   ├── lib/pins.sh              # the commit SHAs the generated workflows pin their actions to, and the pinned OSV-Scanner version; quality-ci.sh and dependency-audit.sh share it (QC13 refuses a tag pin)
 │   ├── lib/licence.sh           # context/licence-sbom-tools.md's table of dependency files and their ecosystems, and the allow-list parser; licence-scan.sh and quality-topology-check.sh (QT9) share it
 │   ├── lib/apdex.sh             # reads Apdex's T (`T=<n>ms`) from latency's standard; latency-apdex.sh and quality-topology-check.sh (QT10) share it
 │   ├── lib/eval-grounding.sh    # grounding's checker: the eval run's cases tagged grounding, passed over total; eval-run.sh sources it
@@ -270,7 +271,7 @@ sparkle/
 ├── vendor/                 # Vendored third-party assets (axe-core — see vendor/README.md)
 ├── benchmark/              # Cost/quality harness — `python benchmark/harness.py` (see benchmark/README.md); the repo's own `.claude/skills/benchmark-compare/` skill drives it and is not shipped
 ├── tests/                  # `bash tests/run.sh` — shell suite + a pytest step; `tests/pr-checks.sh` — the PR checks, run locally (Linux suite in Docker from `tests/ci/`, the Windows subset); `tests/mutants.sh` breaks each check to prove its test goes red (see tests/README.md)
-├── docs/                   # User guide, technical guide, guiding principles, design records
+├── docs/                   # User guide, technical guide, guiding principles, design records, network-calls.md (every outbound call)
 └── README.md
 ```
 
