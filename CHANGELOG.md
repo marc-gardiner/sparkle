@@ -15,7 +15,7 @@ same word. Every subagent dispatch runs in the foreground, so a command's model 
 the whole run (the Phase 15 ignite rerun cost twice what it should have when it did not). Sparkle
 also sheds surface nobody used: `/sparkle:rules-index`, three of `/sparkle:go`'s modes, the C4
 entity roll-up and the C4 check in every build phase. From the second Phase 15 ignite rerun on
-Story Complete and Marc's batch 3 questions (`.untracked/batch-3/`).
+Story Complete and Marc's batch 3 questions.
 
 ### Breaking
 
