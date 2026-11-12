@@ -681,7 +681,7 @@ g16_repo() {
     git -C "$RQ" add .sparkle/quality.md && git -C "$RQ" commit -qm "quality"
   fi
   set_origin_head "$RQ" "$(git -C "$RQ" symbolic-ref --short HEAD)"
-  git -C "$RQ" checkout -qb feature/login
+  git -C "$RQ" checkout -qb feat/login
   GQ=$(graph "$RQ" "$(task login-form '[]' '[src/login.ts]' "$RQ")
 ")
 }
@@ -795,7 +795,7 @@ t "§ 49: a real clone of a bare origin: origin/HEAD's copy is read, not the wor
   git clone -q "$bare/project.git" "$rcl/work"
   rcl="$rcl/work"
   mkdir -p "$rcl/.sparkle/roadmap"
-  git -C "$rcl" checkout -qb feature/login
+  git -C "$rcl" checkout -qb feat/login
   qyaml "$OFF" > "$rcl/.sparkle/quality.md"
   run_guard --root "$rcl" "$(graph "$rcl" "$(task login-form '[]' '[src/login.ts]' "$rcl")
 ")"
@@ -982,7 +982,7 @@ b38() {
 t "§ 39: a task branch that raises its own budget does not raise it"
   b38 300000
   origin_cfg "$R38" '- **context_budget_sonnet**: 200000'
-  git -C "$R38" checkout -qb feature/login
+  git -C "$R38" checkout -qb feat/login
   printf -- '- **context_budget_sonnet**: 900000\n' > "$R38/.sparkle/sparkle-config.md"
   git -C "$R38" commit -qam "raise my own budget"
   printf -- '- **context_budget_sonnet**: 950000\n' > "$R38/.sparkle/sparkle-config.md"
@@ -996,7 +996,7 @@ t "§ 39: a task branch that raises its own budget does not raise it"
 t "§ 39: with no config on origin/HEAD, a branch's raised budget is still the default"
   b38 500000
   set_origin_head "$R38" "$(git -C "$R38" symbolic-ref --short HEAD)"
-  git -C "$R38" checkout -qb feature/login
+  git -C "$R38" checkout -qb feat/login
   mkdir -p "$R38/.sparkle"
   printf -- '- **context_budget_sonnet**: 900000\n' > "$R38/.sparkle/sparkle-config.md"
   git -C "$R38" add .sparkle/sparkle-config.md && git -C "$R38" commit -qm "raise my own budget"

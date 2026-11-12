@@ -28,7 +28,7 @@ fi
 WT="$1"; slug="$2"; REF="${3:-HEAD}"
 case "$slug" in ""|*[!a-z0-9-]*) echo "task-model: '$slug' is not a task slug (a-z, 0-9 and -)" >&2; exit 2 ;; esac
 case "$REF" in -*) echo "task-model: '$REF' is not a ref (this script has no flags)" >&2; exit 2 ;; esac
-# A commit id, because Git Bash rewrites an argument like `feature/x:path` before git sees it.
+# A commit id, because Git Bash rewrites an argument like `fix/x:path` before git sees it.
 REF=$(git -C "$WT" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) \
   || { echo "task-model: '${3:-HEAD}' is not a commit in '$WT'" >&2; exit 2; }
 

@@ -29,7 +29,8 @@
 #                          an admin branch, a prefix outside the set, or no slug after it
 #   tb_find <repo> <slug>  the task's branch: `<type>/<slug>` when it is local, `origin/<type>/<slug>`
 #                          when it is only a remote-tracking ref (this does not fetch). Exit 1 when
-#                          there is none, exit 2 when two types hold the slug (TB_WHY names them):
+#                          there is none, exit 2 when two types hold the slug (TB_WHY names them,
+#                          and it is printed on stderr, since a caller often runs this in a $(...)):
 #                          never a silent pick
 #   tb_containing <repo> <commit>  the slugs of the task branches, local or on origin, whose tip
 #                          has <commit> in its history, one per line, each once (exit 0 when
@@ -100,6 +101,7 @@ tb_find() {
   [ "$n" -gt 0 ] || return 1
   if [ "$n" -gt 1 ]; then
     TB_WHY="task $slug is on more than one branch ($found): keep one, and delete or rename the others"
+    printf 'task-branch: %s\n' "$TB_WHY" >&2
     return 2
   fi
   printf '%s\n' "$found"

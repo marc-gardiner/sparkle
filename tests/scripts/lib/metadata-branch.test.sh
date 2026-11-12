@@ -107,14 +107,14 @@ t "BUG-202 control: no budget line, or an empty one, is the default"
 
 t "§ 29: the checked-out branch's own config does not name the metadata branch"
   name_of 'metadata_branch: main'
-  git -C "$NR" checkout -qb feature/x
-  printf 'metadata_branch: feature/x\n' > "$NR/.sparkle/sparkle-config.md"
+  git -C "$NR" checkout -qb feat/x
+  printf 'metadata_branch: feat/x\n' > "$NR/.sparkle/sparkle-config.md"
   git -C "$NR" commit -qam repoint
   # shellcheck source=/dev/null
   OUTPUT=$(. "$LIB"; mb_name "$NR" 2>&1); STATUS=$?
   expect_exit 0
   expect_out "main"
-  expect_no_out "feature/x"
+  expect_no_out "feat/x"
 
 t "§ 29: no origin/HEAD is no name, and mb_why gives the fix"
   name_of 'metadata_branch: main'
@@ -177,7 +177,7 @@ budget_in() {
 
 t "§ 39: the budget is origin/HEAD's, not the checked-out branch's"
   name_of 'context_budget_sonnet: 200000'
-  git -C "$NR" checkout -qb feature/x
+  git -C "$NR" checkout -qb feat/x
   printf 'context_budget_sonnet: 900000\n' > "$NR/.sparkle/sparkle-config.md"
   git -C "$NR" commit -qam raise
   budget_in "$NR"

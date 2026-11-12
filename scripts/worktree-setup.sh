@@ -18,10 +18,11 @@
 #     <worktree-root> directory worktrees live under; created if missing. A
 #                      leading `~` is expanded and a relative root is taken
 #                      from the caller's directory
-#     <branch>        branch to check out into the new worktree
+#     <branch>        branch to check out into the new worktree: a task branch,
+#                      <type>/<slug> (scripts/lib/task-branch.sh), or exit 2
 #     <base-ref>      only used if <branch> exists nowhere yet (new branch).
 #                      MUST start with "origin/" — branch-routing.md is
-#                      explicit that a new feature/task branch is cut from
+#                      explicit that a new task branch is cut from
 #                      origin/<pr_target>, never from local main. Omit this
 #                      argument when <branch> already exists (local or remote).
 #
@@ -33,7 +34,7 @@
 #
 # On success: prints `WORKTREE_PATH=<path>` and `BRANCH=<branch>` to stdout,
 # exit 0. On a `git worktree add` failure: prints git's own error, exit 1.
-# On a usage error (missing args, non-origin base-ref, branch nowhere and no
+# On a usage error (missing args, not a task branch, non-origin base-ref, branch nowhere and no
 # base-ref given): exit 2.
 #
 # There is deliberately NO override — same no-override convention as the
@@ -56,6 +57,18 @@ usage() {
 case "$BRANCH" in
   -*) echo "worktree-setup.sh: branch '$BRANCH' looks like a flag, not a branch name" >&2; exit 2 ;;
 esac
+
+# Worktrees are for task branches only (context/branch-routing.md § Chore Branches and Worktrees):
+# `<type>/<slug>`, the types scripts/lib/task-branch.sh reads. A branch outside the set would be
+# built on with commit-guard C6-C9 never firing, since they run on task branches only, so a
+# mistyped `feature/<slug>` is refused here, before any work starts.
+# shellcheck source=lib/task-branch.sh
+. "$(dirname "$0")/lib/task-branch.sh"
+tb_load || { echo "worktree-setup.sh: cannot read the task-branch types: $TB_WHY" >&2; exit 2; }
+if ! tb_slug_of "$BRANCH" >/dev/null; then
+  echo "worktree-setup.sh: '$BRANCH' is not a task branch: a task's branch is <type>/<slug>, <type> one of $(printf '%s' "$TB_TYPES" | tr '\n' ' ')(the task's type in Scout's graph); chore/sparkle-admin and chore/sparkle-init take no worktree" >&2
+  exit 2
+fi
 
 git -C "$REPO" rev-parse --show-toplevel >/dev/null 2>&1 || { echo "worktree-setup.sh: not a git repository: $REPO" >&2; exit 2; }
 
@@ -85,8 +98,8 @@ if [ -n "$BASE_REF" ]; then
 fi
 
 # The readable path is the branch with `/` flattened to `-`. That mapping is
-# NOT injective: `feature/add-auth` and `feature-add-auth` both flatten to
-# `feature-add-auth`, so the second branch landed on the first one's directory
+# NOT injective: `feat/add-auth` and `feat-add-auth` both flatten to
+# `feat-add-auth`, so the second branch landed on the first one's directory
 # and failed with git's opaque `fatal: '...' already exists`, naming neither
 # branch (BUG-06, ROADMAP.md Phase 54).
 #

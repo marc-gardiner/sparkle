@@ -64,9 +64,9 @@ def make_sut(tmp_path, *, branch=True, task_file=True, specification=True,
     _git(repo, "commit", "-qm", "baseline")
     if not branch:
         return repo
-    # Every build works in a worktree on feature/<slug>; main stays checked out.
+    # Every build works in a worktree on feat/<slug>; main stays checked out.
     wt = tmp_path / "wt"
-    _git(repo, "worktree", "add", "-q", "-b", f"feature/{SLUG}", str(wt), "main")
+    _git(repo, "worktree", "add", "-q", "-b", f"feat/{SLUG}", str(wt), "main")
     main_repo, repo = repo, wt
     if task_file:
         # The task file as spec leaves it, then build's phase gate fills in the verdict.
@@ -92,7 +92,7 @@ def make_sut(tmp_path, *, branch=True, task_file=True, specification=True,
         _write(repo, f".sparkle/completed/{SLUG}-closeout.md", "# close-out\n")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "close out")
-        _git(repo, "checkout", "-q", f"feature/{SLUG}")
+        _git(repo, "checkout", "-q", f"feat/{SLUG}")
     return main_repo
 
 
@@ -198,7 +198,7 @@ def test_run_smoke_fails_when_every_step_returns_but_the_work_is_missing(monkeyp
     kept = []
     monkeypatch.setattr(smoke, "run_lifecycle", lambda config: [])
     monkeypatch.setattr(smoke, "check_end_state",
-                        lambda sut, slug: ["E4 no capture on feature/x"])
+                        lambda sut, slug: ["E4 no capture on feat/x"])
     monkeypatch.setattr(smoke, "teardown", lambda config, keep: kept.append(keep))
     assert smoke.run_smoke(label="t") is False
     assert kept == [True]
@@ -220,10 +220,10 @@ def test_a_missing_fixture_repository_is_a_failure_not_a_crash(tmp_path):
 
 
 def test_the_work_is_found_on_feature_slug_in_its_worktree(tmp_path):
-    """The branch is feature/<slug>, checked out in a worktree beside main; the
+    """The branch is feat/<slug>, checked out in a worktree beside main; the
     check finds that worktree and passes from there."""
     sut = make_sut(tmp_path)
-    wt = smoke._worktree_for(sut, f"feature/{SLUG}")
+    wt = smoke._worktree_for(sut, f"feat/{SLUG}")
     assert wt.resolve() == (tmp_path / "wt").resolve()
     assert smoke.check_end_state(sut, SLUG) == []
 

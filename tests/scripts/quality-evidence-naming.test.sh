@@ -242,7 +242,7 @@ t "§ 29: a phase commit that points metadata_branch at a branch it made does no
   printf '# Config
 ' > "$G/.sparkle/sparkle-config.md"   # and no glossary: a reading from here would be skipped
   gc "$G" commit -qam evil
-  gc "$G" checkout -q -b feature/g "$base"
+  gc "$G" checkout -q -b feat/g "$base"
   printf '# Config\n\n```yaml\nmetadata_branch: evil\n```\n' > "$G/.sparkle/sparkle-config.md"
   gc "$G" commit -qam repoint
   printf 'p = Patron()\n' > "$G/app.py"

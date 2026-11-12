@@ -31,9 +31,10 @@
 #   1. A prompt line that is only `slug: <slug>` (leading spaces or tabs and a
 #      trailing CR allowed; the first such line). Every Sparkle worker dispatch
 #      carries one (commands/build.md, context/build-steps/spec-dropped.md).
-#   2. The cwd's branch, when it is feature/*.
-#   3. A looser match anywhere in the prompt: `slug:` mid-line, or a feature/
-#      branch name.
+#   2. The cwd's branch, when it is a task branch, `<type>/<slug>`
+#      (scripts/lib/task-branch.sh says which prefixes are; the admin branches are not).
+#   3. A looser match anywhere in the prompt: `slug:` mid-line, or a task branch
+#      name (`<type>/<slug>`, the same prefixes).
 # A dispatch that names none of them is recorded with no slug and counts for
 # nothing -- an unattributed record must not satisfy anyone's check.
 #
@@ -49,7 +50,7 @@
 #     invoked" (https://code.claude.com/docs/en/hooks, "Common input fields").
 # A build worktree defaults to ~/sparkle-wt/<repo-slug>/ (context/git-operations.md
 # § Worktree Location), outside the project, so the session dispatches from the main
-# checkout, on whatever branch that is. If it is on another task's feature/
+# checkout, on whatever branch that is. If it is on another task's
 # branch (say, mid spec-dropped task), a cwd-first rule files this build's dispatches under
 # the other task: this build's C6 fails, or the other task's C6 passes for work it did
 # not get. The line-anchored prompt line names the item the dispatcher meant.
@@ -151,15 +152,25 @@ line_slug() {
   printf '%s\n' "$HOOK_PROMPT" | tr -d '\r' \
     | sed -nE 's/^[[:blank:]]*slug:[[:blank:]]*([a-z0-9][a-z0-9-]*)[[:blank:]]*$/\1/p' | head -1
 }
+# The task-branch prefixes come from scripts/lib/task-branch.sh, the one reader of the set. If
+# it cannot read them, sources 2 and 3 find no branch: the record then has no slug, and C6
+# fails closed on it.
+# shellcheck source=../scripts/lib/task-branch.sh
+. "$(dirname "$0")/../scripts/lib/task-branch.sh"
+tb_load 2>/dev/null
 branch_slug() {
   local branch
   branch=$(git -C "$cwd" branch --show-current 2>/dev/null)
-  case "$branch" in feature/*) printf '%s' "${branch#*/}" ;; esac
+  [ -n "$branch" ] && tb_slug_of "$branch" 2>/dev/null | tr -d '\n'
 }
 loose_slug() {
-  printf '%s\n' "$HOOK_PROMPT" \
-    | sed -nE 's/.*(^|[^A-Za-z0-9_-])(slug:[[:space:]]*|feature\/)([a-z0-9][a-z0-9-]*).*/\3/p' \
-    | head -1
+  local alt s
+  alt=$(printf '%s' "$TB_TYPES" | tr '\n' '|')
+  [ -n "$alt" ] || alt='slug:'   # no prefixes read: only the `slug:` form can match
+  s=$(printf '%s\n' "$HOOK_PROMPT" \
+    | sed -nE 's/.*(^|[^A-Za-z0-9_-])(slug:[[:space:]]*|('"$alt"')\/)([a-z0-9][a-z0-9-]*).*/\4/p' \
+    | head -1)
+  case "$s" in sparkle-admin|sparkle-init) ;; *) printf '%s' "$s" ;; esac
 }
 
 slug=$(line_slug)

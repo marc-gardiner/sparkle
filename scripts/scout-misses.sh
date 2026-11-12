@@ -76,7 +76,7 @@ done
 if [ -z "$ROOT" ]; then
   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository; pass --root"
 fi
-# A commit id, because Git Bash rewrites an argument like `feature/x:path` before git sees it.
+# A commit id, because Git Bash rewrites an argument like `fix/x:path` before git sees it.
 REF=$(git -C "$ROOT" rev-parse --verify --quiet "$REF_ARG^{commit}" 2>/dev/null) \
   || die "not a commit in $ROOT: $REF_ARG"
 # shellcheck disable=SC2034  # read by lib/approved-graph.sh, sourced below

@@ -183,7 +183,7 @@ t "override: found from a linked worktree, which has no .sparkle/.local of its o
   repo=$(mk_named_repo linked)
   write_override "$repo" '/home/me/from-main
 '
-  git -C "$repo" worktree add -q -b feature/x "$TEST_TMP/linked-wt" >/dev/null 2>&1
+  git -C "$repo" worktree add -q -b feat/x "$TEST_TMP/linked-wt" >/dev/null 2>&1
   run_root "$TEST_TMP/linked-wt"
   [ "$OUTPUT" = "/home/me/from-main" ] && _ok || _no "got: $OUTPUT"
 

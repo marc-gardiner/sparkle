@@ -53,7 +53,7 @@ def _git(sut_dir: Path, *args: str) -> subprocess.CompletedProcess:
 def _worktree_for(sut_dir: Path, branch: str) -> Path:
     """The worktree that has `branch` checked out (`git worktree list`), or
     sut_dir itself when none does. Every build works in a worktree on
-    `feature/<slug>` (scripts/worktree-setup.sh); git history is shared, so
+    `feat/<slug>` (the fixture task's type is feat; scripts/worktree-setup.sh); git history is shared, so
     the main checkout can read it too, but the worktree is where the work was
     done and is what we look in."""
     listing = _git(sut_dir, "worktree", "list", "--porcelain").stdout
@@ -72,7 +72,7 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     Returns one line per missing fact, each led by its check id; [] is a pass.
 
       E0  the fixture repository exists at all
-      E1  the task's branch, feature/<slug>, exists                (spec created it)
+      E1  the task's branch, feat/<slug>, exists                   (spec created it)
       E2  the task file is on it
       E6  the task file has a `## Specification` and its `### Acceptance Criteria`
                                                                    (spec did its job)
@@ -87,7 +87,7 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     """
     if not Path(sut_dir).is_dir():
         return [f"E0 no fixture repository at {sut_dir}"]
-    branch = f"feature/{slug}"
+    branch = f"feat/{slug}"
     if _git(sut_dir, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode != 0:
         return [f"E1 no branch {branch} — /sparkle:build did not create it"]
     sut_dir = _worktree_for(sut_dir, branch)

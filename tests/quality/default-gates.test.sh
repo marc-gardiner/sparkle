@@ -112,11 +112,11 @@ c6_named() {
   mkdir -p "$repo/.sparkle/tasks"
   if [ "$mode" = spec ]; then
     # A spec task: its task file has an Implementation Roadmap (what /sparkle:build works through).
-    git -C "$repo" checkout -qb feature/demo
+    git -C "$repo" checkout -qb feat/demo
     printf '# t\n\n## Implementation Roadmap\n\n- [ ] Phase 1: greet\n' > "$repo/.sparkle/tasks/demo.md"
   else
     # A task that drops spec (no Implementation Roadmap) with no graph entry, so it owes every quality step.
-    git -C "$repo" checkout -qb feature/demo
+    git -C "$repo" checkout -qb feat/demo
     printf -- '---\nslug: demo\nstatus: INITIALIZED\n---\n\n# t\n\n## Task Description\n\nGreet by name.\n' > "$repo/.sparkle/tasks/demo.md"
   fi
   git -C "$repo" add -A

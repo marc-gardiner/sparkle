@@ -9,10 +9,12 @@
 #                <ref>. That is what /sparkle:close writes when the task lands. The name
 #                is matched exactly: a prefix match would count `login` done the moment
 #                `login-form` closed out. Done wins over a branch that lingers.
-#   in-progress  not done, and a feature/<slug> branch exists, local or on origin (a
+#   in-progress  not done, and a <type>/<slug> branch exists, local or on origin (a
 #                remote-tracking ref: this script does not fetch; the caller's discovery
-#                step has). Every task branches as feature/<slug>; no other prefix is
-#                looked at. Local before origin.
+#                step has). The types are scripts/lib/task-branch.sh's (tb_find); a branch
+#                with any other prefix is not looked at. Local before origin. A slug on
+#                two types' branches (feat/x and fix/x) is exit 2, naming both: never a
+#                silent pick.
 #   ready        not done, no branch, and every task in its blocked_by is done.
 #   blocked      not done, no branch, and some task in its blocked_by is not done.
 #
@@ -196,6 +198,9 @@ fi
 git -C "$ROOT" rev-parse --verify --quiet "$REF^{commit}" >/dev/null || die "not a commit in $ROOT: $REF"
 [ -n "$BASE" ] || BASE="$REF"
 git -C "$ROOT" rev-parse --verify --quiet "$BASE^{commit}" >/dev/null || die "not a commit in $ROOT: $BASE"
+# shellcheck source=lib/task-branch.sh
+. "$SCRIPT_DIR/lib/task-branch.sh"
+tb_load || die "$TB_WHY"
 
 declare -A VAL
 N=0
@@ -247,7 +252,7 @@ outcome_of() {
 
 # show_at <ref> <path> — the file's text at <ref>; exit 1 when it is not there.
 # Not `git show <ref>:<path>`: Git Bash rewrites an argument shaped like
-# `feature/x:.sparkle/y` as a Windows path list, and git then finds no such revision.
+# `fix/x:.sparkle/y` as a Windows path list, and git then finds no such revision.
 show_at() {
   local oid
   oid=$(git -C "$ROOT" ls-tree "$1" -- "$2" 2>/dev/null | awk '$2 == "blob" { print $3 }')
@@ -272,14 +277,13 @@ dropped_of() {
 # is_dropped <csv> <step> — whether <step> is among the comma-separated names.
 is_dropped() { case ",$1," in *",$2,"*) return 0 ;; esac; return 1; }
 
-# branch_of <slug> — the task's branch, as a short ref name, or nothing. Local before origin.
+# branch_of <slug> — the task's branch, as a short ref name (`fix/x`, or `origin/fix/x` when it
+# is only on origin), or nothing. Exit 2, the reason on stderr, when two types hold the slug.
 branch_of() {
-  if git -C "$ROOT" rev-parse --verify --quiet "refs/heads/feature/$1" >/dev/null; then
-    printf 'feature/%s' "$1"; return
-  fi
-  if git -C "$ROOT" rev-parse --verify --quiet "refs/remotes/origin/feature/$1" >/dev/null; then
-    printf 'origin/feature/%s' "$1"; return
-  fi
+  local b rc
+  b=$(tb_find "$ROOT" "$1"); rc=$?
+  [ "$rc" -le 1 ] || return 2
+  printf '%s' "$b"
 }
 
 # owner_of <branch>
@@ -455,7 +459,7 @@ for ((i = 1; i <= N; i++)); do
     [ -n "$dep" ] || continue
     [ -n "${DONE[$dep]+x}" ] || waiting="${waiting:+$waiting,}$dep"
   done
-  branch=$(branch_of "$s")
+  branch=$(branch_of "$s") || exit 2
   if [ -n "$branch" ]; then
     printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
       "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$entry" "$branch" "$dropped")" "$dropped" \

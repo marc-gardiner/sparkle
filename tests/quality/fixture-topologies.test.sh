@@ -178,7 +178,7 @@ plan_refuses() {
   t "$name: with an origin, the topology on origin/HEAD is checked, even when the branch has none"
     r=$(mk_sut "$Q")
     set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
-    git -C "$r" checkout -qb feature/hello
+    git -C "$r" checkout -qb feat/hello
     git -C "$r" rm -q .sparkle/quality.md && git -C "$r" commit -qm "no topology on my branch"
     f=$(mk_graph "$r")
     run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"

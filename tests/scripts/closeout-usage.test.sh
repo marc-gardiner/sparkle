@@ -43,7 +43,7 @@ expect_out "- Tokens used: 2000 ("
 expect_out "- Models: claude-opus-5-5"
 
 t "U2: the log is found from a worktree too, through the git common dir"
-git -C "$r" worktree add -q "$TEST_TMP/wt" -b feature/login >/dev/null 2>&1
+git -C "$r" worktree add -q "$TEST_TMP/wt" -b feat/login >/dev/null 2>&1
 CLAUDE_CONFIG_DIR="$CFG" CLAUDE_CODE_SESSION_ID="" run_guard --root "$TEST_TMP/wt" login "$F"
 expect_exit 0
 expect_out "- Tokens used: 2000 ("

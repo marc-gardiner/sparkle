@@ -40,53 +40,75 @@ on_branch() {
 # --- what is recorded ----------------------------------------------------------
 
 t "a dispatch is recorded: agent and the branch's slug"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "write the tests")"
   expect_exit 0
   OUTPUT=$(dispatch_log "$repo"); STATUS=$?
   expect_out "	build-tdd-agent	fix-auth"
 
-t "a task/ branch is no longer special: its slug is not filed (one prefix, feature/)"
-  repo=$(on_branch task/fix-auth)
+t "a branch outside scripts/lib/task-branch.sh's prefixes is not a task's: task/, wip/, the old feature/"
+  for b in task/fix-auth wip/fix-auth feature/fix-auth; do
+    repo=$(on_branch "$b")
+    fire "$repo" "$(agent_call sparkle:build-tdd-agent "write the tests")"
+    expect_exit 0
+    OUTPUT=$(dispatch_log "$repo" | awk -F'	' '{print "slug=[" $3 "]"}'); STATUS=$?
+    expect_out "slug=[]"
+  done
+
+t "the admin branch is not a task's either, though chore is a type"
+  repo=$(on_branch chore/sparkle-admin)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "write the tests")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'	' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[]"
+
+t "every task-branch prefix gives its slug: fix/, refactor/, docs/, chore/"
+  for p in fix refactor docs chore; do
+    repo=$(on_branch "$p/fix-auth")
+    fire "$repo" "$(agent_call sparkle:build-tdd-agent "write the tests")"
+    OUTPUT=$(dispatch_log "$repo" | awk -F'	' '{print "slug=[" $3 "]"}'); STATUS=$?
+    expect_out "slug=[fix-auth]"
+  done
+
+t "a task/<slug> or feature/<slug> name in the prompt is not a slug either"
+  repo=$(on_branch main-work)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "branch: task/fix-auth, was feature/fix-auth")"
   expect_exit 0
   OUTPUT=$(dispatch_log "$repo" | awk -F'	' '{print "slug=[" $3 "]"}'); STATUS=$?
   expect_out "slug=[]"
 
-t "a task/<slug> name in the prompt is not a slug either"
+t "a fix/<slug> name in the prompt is the loose match's slug (control)"
   repo=$(on_branch main-work)
-  fire "$repo" "$(agent_call sparkle:build-tdd-agent "branch: task/fix-auth")"
-  expect_exit 0
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "branch: fix/fix-auth")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'	' '{print "slug=[" $3 "]"}'); STATUS=$?
-  expect_out "slug=[]"
+  expect_out "slug=[fix-auth]"
 
 t "the record's first field is a clock reading the hook took, not text from the call"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '$1 ~ /^[0-9]+$/ {print "numeric"}'); STATUS=$?
   expect_out "numeric"
 
 t "the record's fourth field is the session that dispatched, for the close-out's token count"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   json=$(agent_call sparkle:build-tdd-agent "x" | jq -c '. + {session_id:"8a41bace-7639-4a25"}')
   fire "$repo" "$json"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $3 "|" $4}'); STATUS=$?
   expect_out "4|fix-auth|8a41bace-7639-4a25"
 
 t "a session id that could forge a log line is left out, and the line stays one line"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   json=$(agent_call sparkle:build-tdd-agent "x" | jq -c --arg s "$(printf 'a\nb\tc')" '. + {session_id:$s}')
   fire "$repo" "$json"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NR "|" NF "|[" $4 "]"}'); STATUS=$?
   expect_out "1|4|[]"
   expect_no_out "2|"
 
-t "a feature/ branch gives its slug the same way"
-  repo=$(on_branch feature/fix-auth)
+t "a feat/ branch gives its slug the same way"
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-standards-agent "check it")"
   OUTPUT=$(dispatch_log "$repo"); STATUS=$?
   expect_out "	build-standards-agent	fix-auth"
 
 t "the old tool name, Task, is recorded like Agent"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-verifier-agent "run it" Task)"
   OUTPUT=$(dispatch_log "$repo"); STATUS=$?
   expect_out "	build-verifier-agent	fix-auth"
@@ -94,7 +116,7 @@ t "the old tool name, Task, is recorded like Agent"
 t "a dispatch from a cwd that is not on the item's branch takes its slug from the prompt"
   repo=$(mk_repo)
   fire "$repo" "$(agent_call sparkle:build-verifier-agent "slug: fix-auth
-branch: feature/fix-auth")"
+branch: feat/fix-auth")"
   expect_exit 0
   OUTPUT=$(dispatch_log "$repo"); STATUS=$?
   expect_out "	build-verifier-agent	fix-auth"
@@ -105,8 +127,8 @@ branch: feature/fix-auth")"
 # the dispatcher meant, so it beats the cwd's branch.
 
 t "a 'slug:' line beats the cwd's branch: a build dispatched from another task's checkout is filed under the build"
-  repo=$(on_branch feature/other)
-  fire "$repo" "$(agent_call sparkle:build-tdd-agent "WORKTREE (write ALL files here, absolute paths only): /wt/feature-build-slug
+  repo=$(on_branch feat/other)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "WORKTREE (write ALL files here, absolute paths only): /wt/feat-build-slug
 slug: build-slug
 Write the tests.")"
   expect_exit 0
@@ -115,19 +137,19 @@ Write the tests.")"
   expect_no_out "slug=[other]"
 
 t "with no 'slug:' line, the cwd's task branch still names the item"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "write the tests")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
   expect_out "slug=[fix-auth]"
 
 t "a loose mention in the prompt does not beat the cwd's task branch"
-  repo=$(on_branch feature/fix-auth)
-  fire "$repo" "$(agent_call sparkle:build-tdd-agent "compare with feature/other and its slug: other")"
+  repo=$(on_branch feat/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "compare with feat/other and its slug: other")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
   expect_out "slug=[fix-auth]"
 
 t "a YAML list item '- slug: x' is not the slug line; the line that is only 'slug: <slug>' wins"
-  repo=$(on_branch feature/other)
+  repo=$(on_branch feat/other)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "earlier tasks:
 - slug: not-this-one
   slug: build-slug")"
@@ -135,7 +157,7 @@ t "a YAML list item '- slug: x' is not the slug line; the line that is only 'slu
   expect_out "slug=[build-slug]"
 
 t "an indented 'slug:' line counts; 'slug:' inside a sentence does not"
-  repo=$(on_branch feature/other)
+  repo=$(on_branch feat/other)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "the old slug: stale-one was renamed
 	slug: build-slug")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
@@ -145,13 +167,13 @@ t "an indented 'slug:' line counts; 'slug:' inside a sentence does not"
 # passes with or without the hook's `tr -d '\r'`; on Linux the `tr` is what passes it
 # (tests/mutants/fold3-orchestrator.tsv marks that break only:linux).
 t "a CRLF prompt still matches the 'slug:' line"
-  repo=$(on_branch feature/other)
+  repo=$(on_branch feat/other)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(printf 'slug: build-slug\r\nWrite the tests.\r\n')")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
   expect_out "slug=[build-slug]"
 
 t "the first 'slug:' line wins over a later one"
-  repo=$(on_branch feature/other)
+  repo=$(on_branch feat/other)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "slug: build-slug
 context from an earlier dispatch:
 slug: later-slug")"
@@ -165,7 +187,7 @@ t "a dispatch that names no item is recorded with no slug"
   expect_out "slug=[]"
 
 t "a record is shared by every worktree of the repo"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   git -C "$repo" worktree add -q "$TEST_TMP/wt-dispatch" -b scratch/other >/dev/null 2>&1
   fire "$TEST_TMP/wt-dispatch" "$(agent_call sparkle:build-tdd-agent "slug: fix-auth")"
   expect_exit 0
@@ -173,7 +195,7 @@ t "a record is shared by every worktree of the repo"
   expect_out "	build-tdd-agent	fix-auth"
 
 t "the payload's cwd wins over the directory the hook process starts in"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   elsewhere=$(mk_repo)
   json=$(jq -cn --arg c "$repo" '{tool_name:"Agent", tool_input:{subagent_type:"sparkle:build-tdd-agent", prompt:"x"}, cwd:$c}')
   fire "$elsewhere" "$json"
@@ -185,7 +207,7 @@ t "the payload's cwd wins over the directory the hook process starts in"
 # --- what is not recorded --------------------------------------------------------
 
 t "a Bash call or a write leaves no dispatch record"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
   expect_exit 0
   fire "$repo" '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
@@ -194,7 +216,7 @@ t "a Bash call or a write leaves no dispatch record"
   expect_no_out "fix-auth"
 
 t "a dispatch with no agent type leaves no record"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call "" "do something")"
   expect_exit 0
   OUTPUT=$(dispatch_log "$repo"); STATUS=$?
@@ -204,7 +226,7 @@ t "an agent name that could forge a log line is not recorded"
   # A tab in the name would let one dispatch write a second, made-up record
   # (`x<TAB>build-tdd-agent<TAB>fix-auth`). Agent names are [a-z0-9-] by convention
   # (scripts/agent-registry-guard.sh A1), so anything else is not a Sparkle agent.
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call "$(printf 'x\tbuild-tdd-agent')" "slug: fix-auth")"
   expect_exit 0
   OUTPUT=$(dispatch_log "$repo"); STATUS=$?
@@ -218,13 +240,13 @@ t "outside a git repository it allows and writes nothing"
   expect_exit 0
 
 t "an unwritable log does not block the call"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   mkdir -p "$repo/.git/sparkle-dispatches.log"   # a directory where the file should be
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "x")"
   expect_exit 0
 
 t "a payload jq cannot parse is allowed"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" 'not json'
   expect_exit 0
 
@@ -243,14 +265,14 @@ LH=$(printf '%s\n' "$LT" | sha)
 lens_prompt() { printf 'slug: fix-auth\n\nCheck it.\n\n=== LENS demo sha256:%s ===\n%s\n=== END LENS demo ===\n' "$1" "$2"; }
 
 t "lenses: a pasted lens block is recorded as a fifth field, with the hash of the text that was sent"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-standards-agent "$(lens_prompt "$LH" "$LT")")"
   expect_exit 0
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $2 "|" $5}'); STATUS=$?
   expect_out "5|build-standards-agent|lenses=demo:$LH:ok"
 
 t "lenses: text changed after the header was printed is recorded as altered, with the new text's hash"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   edited=$(printf '# Lens: demo\n\nCheck nothing.\n')
   fire "$repo" "$(agent_call sparkle:build-standards-agent "$(lens_prompt "$LH" "$edited")")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $5}'); STATUS=$?
@@ -258,7 +280,7 @@ t "lenses: text changed after the header was printed is recorded as altered, wit
   expect_no_out ":ok"
 
 t "lenses: CRLF line endings and trailing spaces in the paste do not change the hash"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   crlf=$(printf '# Lens: demo   \r\n\r\nCheck the thing.\r\n')
   fire "$repo" "$(agent_call sparkle:build-standards-agent "$(lens_prompt "$LH" "$crlf")")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $5}'); STATUS=$?
@@ -267,7 +289,7 @@ t "lenses: CRLF line endings and trailing spaces in the paste do not change the 
 t "lenses: a lens file checked out with CRLF line endings injects a block that records as ok"
   # A Windows checkout can give the lens file CRLF endings. The header hash --inject prints
   # must be the hash of the text without the CRs, or the pasted block is called altered.
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   printf '# Lens: demo\r\n\r\nCheck the thing.\r\n' > "$repo/demo-crlf.md"
   block=$(bash -c '. "$1"; lens_print_block demo "$2"' _ "$ROOT/scripts/lib/lens-block.sh" "$repo/demo-crlf.md")
   fire "$repo" "$(agent_call sparkle:build-standards-agent "$(printf 'slug: fix-auth\n\n%s\n' "$block")")"
@@ -276,14 +298,14 @@ t "lenses: a lens file checked out with CRLF line endings injects a block that r
   expect_no_out "altered"
 
 t "lenses: a block with no END line is not counted"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-standards-agent "$(printf 'slug: fix-auth\n=== LENS demo sha256:%s ===\n%s\n' "$LH" "$LT")")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF}'); STATUS=$?
   expect_out "4"
   expect_no_out "5"
 
 t "lenses: two blocks are both recorded, in the order they were pasted"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   two="$(lens_prompt "$LH" "$LT")
 === LENS other sha256:$LH ===
 $LT
@@ -294,7 +316,7 @@ $LT
   expect_out "lenses=demo:$LH:ok,other:$LH:ok"
 
 t "lenses: the real loader's --inject output, pasted whole, records every lens as ok"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   { printf 'slug: fix-auth\n'; (cd "$repo" && bash "$ROOT/scripts/quality-lenses.sh" --inject 2>/dev/null); } > "$repo/prompt.txt"
   # --rawfile, not --arg: 30 KB of lens text is past Windows' command-line limit.
   fire "$repo" "$(jq -cn --rawfile p "$repo/prompt.txt" \
@@ -336,7 +358,7 @@ report_of() { cat "$1/.git/sparkle-reports/$2/$3.md" 2>/dev/null; }
 NOTE="This agent's report was delivered to you as a message from \"a1b2c3\" (its SubagentHandback call). Read it there; it is not repeated here."
 
 t "report: a standards report in tool_response.content is kept under its slug and agentId"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
   expect_exit 0
   OUTPUT=$(report_of "$repo" fix-auth a1b2c3); STATUS=$?
@@ -347,13 +369,13 @@ t "report: the log line names it in a report= field"
   expect_out "5|fix-auth|report=a1b2c3"
 
 t "report: several text blocks are kept, in order"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "part one" "part two")"
   OUTPUT=$(report_of "$repo" fix-auth a1b2c3 | tr '\n' '|'); STATUS=$?
   expect_out "part one|part two|"
 
 t "report: on the hand-back path the SubagentHandback message is kept, not the note in content"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(handback sparkle:build-standards-agent a1b2c3 "STANDARDS CHECK: CHANGES REQUIRED")"
   expect_exit 0
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "$NOTE")"
@@ -366,13 +388,13 @@ t "report: the hand-back is moved, not copied: nothing is left waiting"
   expect_out "0"
 
 t "report: a hand-back writes no log line of its own; the dispatch does"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(handback sparkle:build-standards-agent a1b2c3 "the report")"
   OUTPUT=$(dispatch_log "$repo" | wc -l | tr -d ' '); STATUS=$?
   expect_out "0"
 
 t "report: a hand-back is taken only by the dispatch with its agentId"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(handback sparkle:build-standards-agent a9f9f9 "SOMEONE ELSE'S REPORT")"
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "MY REPORT")"
   OUTPUT=$(report_of "$repo" fix-auth a1b2c3); STATUS=$?
@@ -384,21 +406,21 @@ t "report: the hand-back with the other agentId is still waiting for its own dis
   expect_out "SOMEONE ELSE'S REPORT"
 
 t "report: another agent's hand-back is not kept"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(handback sparkle:build-tdd-agent a1b2c3 "tdd report")"
   expect_exit 0
   OUTPUT=$(ls -A "$repo/.git/sparkle-reports/.pending" 2>/dev/null | wc -l | tr -d ' '); STATUS=$?
   expect_out "0"
 
 t "report: another agent's dispatch keeps no report and gets no report field"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(std_done sparkle:build-tdd-agent "slug: fix-auth" a1b2c3 "TDD COMPLETE")"
   OUTPUT=$( { [ -e "$repo/.git/sparkle-reports" ] && echo "kept"; dispatch_log "$repo" | awk -F'\t' '{print "NF=" NF}'; } ); STATUS=$?
   expect_out "NF=4"
   expect_no_out "kept"
 
 t "report: an agentId that could leave the folder is refused, on both paths"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(handback sparkle:build-standards-agent "../../escape" "x")"
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" "../../escape" "y")"
   expect_exit 0
@@ -414,7 +436,7 @@ t "report: a dispatch with no slug keeps no report; it counts for nothing"
   expect_no_out "kept"
 
 t "report: a background launch carries no report, and none is kept"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(jq -cn '{hook_event_name:"PostToolUse", tool_name:"Agent",
     tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:"slug: fix-auth"},
     tool_response:{status:"async_launched", agentId:"a1b2c3"}}')"
@@ -423,7 +445,7 @@ t "report: a background launch carries no report, and none is kept"
   expect_no_out "kept"
 
 t "report: with lens blocks too, lenses= is the fifth field and report= the sixth"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(std_done sparkle:build-standards-agent "$(lens_prompt "$LH" "$LT")" a1b2c3 "STANDARDS CHECK: PASS")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5 "|" $6}'); STATUS=$?
   expect_out "6|lenses=demo:$LH:ok|report=a1b2c3"
@@ -449,67 +471,67 @@ RH=$(printf '%s\n' "$RT" | sha)
 rules_prompt() { printf 'slug: fix-auth\n\nBuild it.\n\n=== RULES 1 ===\n=== RULE _learned/naming.md sha256:%s ===\n%s\n=== END RULE _learned/naming.md ===\n=== END RULES ===\n' "$1" "$2"; }
 
 t "rules: a pasted rules block is recorded as a rules= field, with the hash of the text that was sent"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT")")"
   expect_exit 0
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $2 "|" $5}'); STATUS=$?
   expect_out "5|build-tdd-agent|rules=_learned/naming.md:$RH:ok"
 
 t "rules: a rule's text changed after its header was printed is recorded as altered"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "Name nothing.")")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $5}'); STATUS=$?
   expect_out "rules=_learned/naming.md:$(printf 'Name nothing.\n' | sha):altered"
   expect_no_out ":ok"
 
 t "rules: an empty block is recorded as rules=none"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(printf 'slug: fix-auth\n=== RULES 0 ===\n=== END RULES ===\n')")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5}'); STATUS=$?
   expect_out "5|rules=none"
 
 t "rules: control -- a dispatch with no rules block gets no rules field"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "slug: fix-auth")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF}'); STATUS=$?
   expect_out "4"
   expect_no_out "rules="
 
 t "rules: a block with no END RULES line is not counted"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT" | sed '/^=== END RULES ===$/d')")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF}'); STATUS=$?
   expect_out "4"
 
 t "rules: a block holding fewer rules than its header declares is not counted"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT" | sed 's/^=== RULES 1 ===$/=== RULES 2 ===/')")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF}'); STATUS=$?
   expect_out "4"
 
 t "rules: a rule block outside a RULES block is not counted, even with an empty block after it"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT" | sed '/^=== RULES 1 ===$/d; /^=== END RULES ===$/d'; printf '=== RULES 0 ===\n=== END RULES ===\n')")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5}'); STATUS=$?
   expect_out "5|rules=none"
   expect_no_out "naming.md"
 
 t "rules: a rule name that could forge a log entry is not counted"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(rules_prompt "$RH" "$RT" | sed 's/_learned\/naming.md/a,b:c.md/g')")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5}'); STATUS=$?
   expect_out "4|"
   expect_no_out "a,b"
 
 t "rules: with lens blocks and a report too, the lens and report fields stay as they were and rules= comes last"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(std_done sparkle:build-standards-agent "$(lens_prompt "$LH" "$LT")
 $(rules_prompt "$RH" "$RT")" a1b2c3 "STANDARDS CHECK: PASS")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $5 "|" $6 "|" $7}'); STATUS=$?
   expect_out "7|lenses=demo:$LH:ok|report=a1b2c3|rules=_learned/naming.md:$RH:ok"
 
 t "rules: the real selector's --inject output, pasted whole, records every rule as ok"
-  repo=$(on_branch feature/fix-auth)
+  repo=$(on_branch feat/fix-auth)
   mkdir -p "$repo/.sparkle/agent-rules/_learned"
   printf -- '---\nname: a\npriority: high\nglobs: ["*.ts"]\n---\n\nUse four spaces.   \r\n' > "$repo/.sparkle/agent-rules/a.md"
   printf -- '---\nname: b\npriority: low\nglobs: ["src/**"]\n---\n\nKeep files short.\n' > "$repo/.sparkle/agent-rules/_learned/b.md"

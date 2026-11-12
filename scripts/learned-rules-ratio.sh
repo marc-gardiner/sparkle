@@ -54,7 +54,7 @@ if [ ! -d "$DIR" ]; then
   exit 0
 fi
 git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git repository: $DIR"
-# A commit id, because Git Bash rewrites an argument like `feature/x:path` before git sees it.
+# A commit id, because Git Bash rewrites an argument like `fix/x:path` before git sees it.
 BASE_ID=$(git -C "$DIR" rev-parse --verify --quiet "$BASE^{commit}" 2>/dev/null) || die "not a commit: $BASE"
 
 # frontmatter -- stdin: a file. Prints its frontmatter without the `---` lines; exit 1 when the
