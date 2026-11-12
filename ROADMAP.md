@@ -857,7 +857,9 @@ The field's advice on subagents reads as contradictory because two different mov
       below. Noted as a candidate only; not decomposed.
 - [ ] **Measure `spec-writer-agent` and the four `design-*` agents** (moved from Phase 96;
       `CHANGELOG.md` 16.5.0). Both need a fixture whose Scout graph has a task that keeps `spec`
-      or `design`, or the first real project (Phase 15): the Hello World task drops both.
+      or `design`, or the first real project (Phase 15). Since 22.0.0 the Hello World task keeps
+      `spec`, so its next baseline (after the roadmap is cleared) measures `spec-writer-agent`;
+      `design` still needs a fixture or Phase 15.
 - [ ] **Decide whether to fold `reflection-agent` into `/sparkle:reflect`.** Measured in Phase 96
       on the three `hello-world-9.3.1` baseline runs: $0.15-$0.18 a dispatch (7-9% of the run),
       `delegation_margin_usd` -$0.05 to -$0.09, and the same work priced inline at Opus rates
@@ -1005,7 +1007,7 @@ never retires a rule has failed.
       example from the rule's evidence and must go red. A check that passes on the thing it was
       written to catch is not evidence.
 - [ ] **Retire the prose rule only after the check exists.** On landing, set
-      `superseded_by: check:<path>` and let `/sparkle:rules-index` drop the file from the index. A
+      `superseded_by: check:<path>` and let `scripts/rules-index.sh` drop the file from the index. A
       Tier 0 guard, in the same class as `scripts/reference-guard.sh`, fails when a `check:` target
       does not exist or the proof above was not recorded. Until the guard passes, the rule keeps
       loading, so there is never a window with neither. Git history keeps the retired rule.
