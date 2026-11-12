@@ -165,6 +165,11 @@
 #   next  <slug of the first ready task, or ->
 # An in-progress task is never `next`: somebody has started it.
 #
+# Advisory, on stderr: one `warning:` line for each pair of tasks not yet done that share a
+# file in their `files` and that no `blocked_by` chain orders, so two sessions could run them
+# at once and collide at merge. It names both tasks and the shared files. Never a block: the
+# rows and the exit code do not change.
+#
 # A query, not a gate: it does not validate the graph (scripts/scout-graph-check.sh
 # does that). Exit 0 = answered, 2 = usage/error.
 
@@ -468,4 +473,47 @@ for ((i = 1; i <= N; i++)); do
   fi
 done
 printf 'next\t%s\n' "$next"
+
+# --- file-overlap warning (advisory, stderr) ---------------------------------
+# list_of <inline [a, b] list> — one item per line, outer quotes and blanks off.
+list_of() {
+  local v="${1#[}" item
+  v="${v%]}"
+  while IFS= read -r item; do
+    item="${item#"${item%%[![:space:]]*}"}"; item="${item%"${item##*[![:space:]]}"}"
+    case "$item" in \"*\"|\'*\') item="${item#?}"; item="${item%?}" ;; esac
+    [ -n "$item" ] && printf '%s\n' "$item"
+  done < <(printf '%s' "$v" | tr ',' '\n')
+  return 0
+}
+declare -A IDX
+for ((i = 1; i <= N; i++)); do IDX[${VAL[$i:slug]:-task-$i}]=$i; done
+# reaches <from-index> <to-slug> — 0 when <to-slug> is in <from>'s blocked_by chain, at any depth.
+reaches() {
+  local seen=" $1 " queue="$1" cur dep k
+  while [ -n "$queue" ]; do
+    cur="${queue%% *}"; queue="${queue#"$cur"}"; queue="${queue# }"
+    while IFS= read -r dep; do
+      [ "$dep" = "$2" ] && return 0
+      k="${IDX[$dep]:-}"
+      [ -n "$k" ] || continue
+      case "$seen" in *" $k "*) continue ;; esac
+      seen="$seen$k "; queue="${queue:+$queue }$k"
+    done < <(list_of "${VAL[$cur:blocked_by]:-[]}")
+  done
+  return 1
+}
+for ((i = 1; i <= N; i++)); do
+  si="${VAL[$i:slug]:-task-$i}"
+  [ -n "${DONE[$si]+x}" ] && continue
+  for ((j = i + 1; j <= N; j++)); do
+    sj="${VAL[$j:slug]:-task-$j}"
+    [ -n "${DONE[$sj]+x}" ] && continue
+    shared=$(comm -12 <(list_of "${VAL[$i:files]:-[]}" | sort -u) <(list_of "${VAL[$j:files]:-[]}" | sort -u) | paste -sd, -)
+    [ -n "$shared" ] || continue
+    reaches "$i" "$sj" && continue
+    reaches "$j" "$si" && continue
+    printf 'scout-ready: warning: %s and %s share %s and no blocked_by orders them; run one after the other, or they collide when merged\n' "$si" "$sj" "${shared//,/, }" >&2
+  done
+done
 exit 0
