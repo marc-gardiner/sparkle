@@ -29,7 +29,7 @@ command's slug resolution; which later preflight steps run depends on the stage 
 |---|---|
 | Feature spec | No work item exists until the spec is approved, so the branch sync, the checkout, the phase gate and the rules-index check do not run (the rules-index check commits; `context/spec/feature-spec.md` reads the rules directly instead). The clean-tree check covers **the current checkout only**: other worktrees are other people's in-flight branches. |
 | Research on a topic | Research runs before a plan exists: the branch sync, the checkout and the phase gate do not run. |
-| Task spec (research on a task slug included) | Every step. The phase gate runs the **Phase Gate: /sparkle:spec** section of `phase-gates.md`, after Step 1.1 has written the task file. The rules-index check reads the metadata branch, not the working tree, because the feature checkout may not be populated yet: compare `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules/` against the same for `agent-rules-index.md`. |
+| Task spec (research on a task slug included) | Every step. The phase gate runs the **Phase Gate: /sparkle:spec** section of `phase-gates.md`, after Step 1.1 has written the task file. The rules-index check is `context/agent-rules-loading.md` § Index Freshness, run in the task's checkout once Step 1.1 has made it: the index's hashes against the rule files, never commit or file times, which give different answers on different machines for the same commit (`docs/quality-programme-design.md` § 55). |
 
 `--offline` skips discovery's fetch with a `WARNING: cached refs only` banner. Hold the discovery
 index in memory and pass it to every subagent dispatched below.

@@ -16,7 +16,7 @@ containing-any-prefix	scripts/lib/task-branch.sh	          refs/heads/*) b="${re
 worktree-any-branch	scripts/worktree-setup.sh	if ! tb_slug_of "$BRANCH" >/dev/null; then	if false; then	tests/scripts/worktree-setup
 g4-type-unchecked	scripts/scout-graph-check.sh	  if [ -n "${LINE_OF[$i:type]+x}" ] && ! tb_is_type "${VAL[$i:type]}"; then	  if false; then	tests/scripts/scout-graph-check
 g3-type-not-required	context/canonical-taxonomy.md	  type                 see TYPE VALUES: the kind of change, which names the task's branch and PR title	<EMPTY>	tests/scripts/scout-graph-check
-g4-admin-slug-allowed	scripts/scout-graph-check.sh	    sparkle-admin|sparkle-init) fail "G4 values	    sparkle-admin-never|sparkle-init-never) fail "G4 values	tests/scripts/scout-graph-check
+g4-admin-slug-allowed	scripts/scout-graph-check.sh	    sparkle-admin|sparkle-init|sparkle-learning) fail "G4 values	    sparkle-admin-never|sparkle-init-never|sparkle-learning-never) fail "G4 values	tests/scripts/scout-graph-check
 graph-crlf-no-frontmatter	scripts/lib/scout-graph-parse.awk	{ sub(/\r$/, "") }                               # a CRLF graph reads as an LF one	<EMPTY>	tests/scripts/scout-graph-check	only:linux
 # INFO-3: commit-guard on a detached HEAD. The first break is the bug as it was: no branch, no C6.
 detached-skips-c6	scripts/commit-guard.sh	if [ -n "$c6_branch" ]; then	if true; then	tests/scripts/commit-guard

@@ -133,7 +133,7 @@ for ty in feat fix refactor perf docs test build ci chore; do
 done
 
 t "G4: the admin slugs are reserved (chore/sparkle-admin is not a task branch)"
-for sl in sparkle-admin sparkle-init; do
+for sl in sparkle-admin sparkle-init sparkle-learning; do
   f=$(graph "$r" "$(printf '%s' "$GOOD" | sed "s/slug: login-form/slug: $sl/; s/\[login-form\]/[$sl]/")
 ")
   run_guard --root "$r" "$f"

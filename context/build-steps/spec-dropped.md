@@ -50,11 +50,12 @@ Substitutions in every prompt template on those pages:
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `<type>/<slug>`.
 - **The standards prompt's Lenses block**: run `quality-lenses.sh --inject` as
-  `build-steps/step8a-standards-check.md` § The Lenses block says, from the repo root, with the
+  `build-steps/step8a-standards-check.md` § The Lenses block says, from the task's worktree, with the
   same files as the diff above, and paste its whole output. `scripts/commit-guard.sh` C7 checks
   the task commit for it, as it checks a build phase.
 - **The Rules block** in every TDD and standards prompt: run `agent-rules-select.sh --inject` as
-  `build-steps/step3-tdd.md` § The Rules block says, from the repo root, with the same task file,
+  `build-steps/step3-tdd.md` § The Rules block says, from the task's worktree (where commit-guard
+  C9 runs it again, so a run from another checkout pastes a rule set C9 refuses), with the same task file,
   and paste its whole output. The files: at the first TDD dispatch, the `files` of the task's
   graph entry; at every later dispatch, the same files as the diff above. A refusal is handled
   there too: rebuild the index once and run it again; a second refusal stops the step, with the

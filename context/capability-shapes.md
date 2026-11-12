@@ -81,7 +81,6 @@ c4-component-agent                aggregate
 c4-container-agent                aggregate
 c4-glossary-aggregator-agent      aggregate
 c4-verifier-agent                 verify
-reflection-agent                  author
 research-challenge-agent          verify
 research-lane-agent               extract
 research-synthesis-agent          aggregate

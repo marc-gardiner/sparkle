@@ -13,8 +13,9 @@
 # is Python and reads the same block itself; tests/scripts/lib/task-branch.test.sh holds the two
 # to the same set.)
 #
-# `chore/sparkle-admin` and `chore/sparkle-init` are admin branches, never task branches, though
-# `chore` is a type: context/slug-rules.md reserves the two slugs, and G4 refuses them.
+# `chore/sparkle-admin`, `chore/sparkle-init` and `chore/sparkle-learning` are Sparkle's own
+# branches, never task branches, though `chore` is a type: context/slug-rules.md reserves the
+# three slugs, and G4 refuses them.
 #
 # Runs under bash 3.2 (macOS), like scripts/commit-guard.sh, which sources it: no `declare -A`, no
 # `mapfile`.
@@ -37,7 +38,7 @@
 #                          none)
 
 TB_TAXONOMY="${TB_TAXONOMY:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/context/canonical-taxonomy.md}"
-TB_ADMIN_BRANCHES="chore/sparkle-admin chore/sparkle-init"
+TB_ADMIN_BRANCHES="chore/sparkle-admin chore/sparkle-init chore/sparkle-learning"
 TB_TYPES=""
 TB_WHY=""
 

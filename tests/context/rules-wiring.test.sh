@@ -155,6 +155,10 @@ t "step 8a: the startup reads tell the agent not to open the rules itself"
 t "spec-dropped page: every TDD and standards prompt carries the Rules block, refusal included"
   OUTPUT=$(section "$TQS" '^- [*][*]The Rules block' '^- [*][*]The standards report check' | tr '\n' ' ' | tr -s ' ')
   expect_out 'in every TDD and standards prompt: run `agent-rules-select.sh --inject` as `build-steps/step3-tdd.md` § The Rules block says'
+  # From the worktree, as step3 and step8a say and as commit-guard C9 re-runs it: "the repo root"
+  # could be the main checkout, whose rules can be older than the task branch's.
+  expect_out 'says, from the task'"'"'s worktree (where commit-guard C9 runs it again'
+  expect_no_out 'from the repo root'
   expect_out 'at the first TDD dispatch, the `files` of the task'"'"'s graph entry'
   expect_out 'a second refusal stops the step'
   expect_out 'the dispatch does not go out'

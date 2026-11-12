@@ -1,0 +1,7 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4, the learning PR: rules-index fails a learned rule that matches nothing, and chore/sparkle-learning is a reserved rolling branch (never a task, never force-pushed). B5 rows are in pr-body-guard.tsv.
+ri-unmatched-learned-only-warns	scripts/rules-index.sh	"$rel" >> "$UNMATCHED" ;;	"$rel" > /dev/null ;;	tests/scripts/rules-index
+ri-unmatched-exits-zero	scripts/rules-index.sh	if [ "$n_unmatched" -gt 0 ]; then	if false; then	tests/scripts/rules-index
+pbg-learning-branch-not-rolling	hooks/protected-branch-guard.sh	ROLLING_BRANCHES="chore/sparkle-admin chore/sparkle-learning"	ROLLING_BRANCHES="chore/sparkle-admin"	tests/hooks/protected-branch-guard
+tb-learning-branch-a-task	scripts/lib/task-branch.sh	TB_ADMIN_BRANCHES="chore/sparkle-admin chore/sparkle-init chore/sparkle-learning"	TB_ADMIN_BRANCHES="chore/sparkle-admin chore/sparkle-init"	tests/scripts/lib/task-branch
+g4-learning-slug-allowed	scripts/scout-graph-check.sh	    sparkle-admin|sparkle-init|sparkle-learning) fail "G4 values	    sparkle-admin|sparkle-init) fail "G4 values	tests/scripts/scout-graph-check
+dr-learning-slug-from-prompt	hooks/dispatch-record.sh	case "$s" in sparkle-admin|sparkle-init|sparkle-learning) ;;	case "$s" in sparkle-admin|sparkle-init) ;;	tests/hooks/dispatch-record

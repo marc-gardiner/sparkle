@@ -485,7 +485,7 @@ Every finding must carry evidence (screenshot, console, network, DOM, or axe vio
 /sparkle:reflect <slug> [--offline]
 ```
 
-Optional, and run after all build phases. It evaluates the implementation and how well the Claude Code setup worked, summarises session metrics and lists learnings. It does not write rules: `/sparkle:close` turns the capture (and this reflection, when there is one) into terse, topic-scoped rules in `.sparkle/agent-rules/_learned/` (section 10). Output: `.sparkle/reflection/<slug>-reflection.md`.
+Optional, and run after all build phases. It evaluates the implementation and how well the Claude Code setup worked, summarises session metrics and lists learnings. The session writes it; no agent is dispatched. Output: `.sparkle/reflection/<slug>-reflection.md`. Then it proposes the reflection's learnings as rules on the rolling learning PR (section 10).
 
 Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set (for example under `env` in `settings.json`; ignite copies no logging script into your project, the plugin's own hook runs it). Also set `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (for example `30000`): Claude Code gives a session-end hook 1.5 seconds, and a timeout set on a plugin's hook does not raise that ([hooks reference](https://code.claude.com/docs/en/hooks#sessionend)). Turn it on **before** the work you want reflected on: a log is written when each session ends. `/sparkle:reflect` is the only reader.
 
@@ -495,7 +495,7 @@ Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set
 /sparkle:close <slug> [--offline]
 ```
 
-Needs the capture from `/sparkle:verify` on the branch (written even when the graph dropped verify). Does six things: writes a close-out document to `.sparkle/completed/`; consolidates learnings into `_learned/`; marks the task COMPLETE; routes bookkeeping; opens (or extends) the task branch's PR to the target branch, titled `<type>(<slug>): …` when the project uses Conventional Commits; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 8). A script checks the body shape. Read the PR link it prints, and merge when happy.
+Needs the capture from `/sparkle:verify` on the branch (written even when the graph dropped verify). Does six things: writes a close-out document to `.sparkle/completed/`; proposes the capture's learnings as rules on the rolling `chore/sparkle-learning` PR, never the task PR; marks the task COMPLETE; routes bookkeeping; opens (or extends) the task branch's PR to the target branch, titled `<type>(<slug>): …` when the project uses Conventional Commits; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 8). A script checks the body shape. Read the PR link it prints, and merge when happy.
 
 ### `/sparkle:c4` — map a codebase
 
@@ -716,7 +716,7 @@ Every command's opening steps rebuild the index when it is stale (`scripts/rules
 
 ### Learned rules
 
-At `/sparkle:close` (from the verify capture, and the reflection when there is one), Sparkle extracts patterns into `.sparkle/agent-rules/_learned/`:
+At `/sparkle:close` (from the verify capture) and `/sparkle:reflect` (from the reflection), Sparkle proposes patterns as rules for `.sparkle/agent-rules/_learned/`. They go on one rolling PR, `chore/sparkle-learning`, and take effect when you merge it. Each needs a glob, path or topic, or `scripts/rules-index.sh` fails:
 
 ```
 .sparkle/agent-rules/_learned/
@@ -792,7 +792,6 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | C4 Component, Container, Context | Lower-level docs | Layered architecture docs | Sonnet (high) |
 | Research framing, lanes | A research question | Ambiguity map, graded evidence | Sonnet (medium; the deep-research probe high) |
 | Research synthesis, adversarial, first-principles | The evidence | Verdicts, challenges, assumption audit | Opus (high) |
-| Reflection Agent | A finished task | Retrospective and extractable lessons | Sonnet (medium) |
 
 The commands themselves run on your session's model, except `/sparkle:ignite` and `/sparkle:c4`, which set their own (Sonnet, medium effort). Every dispatch names the model and effort it runs at, in the first two letters of its description (for example `SM · …`). Tier choices for the agents, and their reasons, are in `context/model-selection-strategy.md`.
 

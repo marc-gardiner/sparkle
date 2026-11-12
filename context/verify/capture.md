@@ -10,7 +10,7 @@ The record has two parts, in this order of trust:
 
 1. **Numbers** — printed by `scripts/capture-facts.sh` from records that already exist.
    Pasted unchanged.
-2. **Questions** — the ones `agents/reflection-agent.md` asks that feed learned rules and
+2. **Questions** — the ones `context/stages/reflection.md` asks that feed learned rules and
    structural observations, answered from those records.
 
 It asks the human nothing. It used to ask for a 1-5 rating of how the task felt; nothing read
@@ -79,10 +79,10 @@ gap by hand: `none recorded` and `unknown` are answers.
 Answer from the records, not from memory of the session. This session ran verify, not the
 build, so its evidence is: the Guard & Recovery Log and the `## Trust Ledger` in the task
 file, the iteration logs under `.sparkle/.test-logs/` (their `Root Cause:` lines), and the
-verify report. Read the format for each answer in `agents/reflection-agent.md`, section
-only, not the whole file:
+verify report. Read the format for each answer in `${CLAUDE_PLUGIN_ROOT}/context/stages/reflection.md`,
+section only, not the whole file:
 
-| Heading in the capture | Format and test, from `reflection-agent.md` | Source here |
+| Heading in the capture | Format and test, from `reflection.md` | Source here |
 |---|---|---|
 | `### Sparkle Corrections` | § Guardrail Misses & Root-Cause Analysis, and the Sparkle Corrections table | the Guard & Recovery Log entries, read for their cause: one row per cause with its route (`propose a check` when the cause is a missing or too-weak check, else `edit a prose rule`), the exact file + section, the root cause and the correction. Do not list the entries themselves: `/sparkle:close` lists each one from the record (`scripts/sparkle-findings.sh`) |
 | `### Extractable Learnings` | § Extractable Learnings — the one-line `- **[category]** ([scope])[ high-stakes]: directive` format. At most 3. | a root cause from an iteration log, a surviving mutant, a verify finding |
@@ -97,8 +97,9 @@ Two rules that keep this honest:
   passed every phase first try`). Do not invent a lesson to fill the heading. A capture that
   is mostly `None` on a clean task is correct.
 
-`/sparkle:close` reads the last two headings the same way it reads a reflection's, so the
-format has to match.
+`/sparkle:close` reads the last two headings the same way `/sparkle:reflect` reads a reflection's:
+the learnings become proposed rules on the learning PR (`context/learning.md`), so the format has to
+match, scope hint included.
 
 ## Step 3: Write and commit
 

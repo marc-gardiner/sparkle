@@ -32,8 +32,8 @@
 #    only quotes: a commit message or a grep that mentions the words is not a
 #    merge (BUG-117).
 #
-# 3. Never rebase or force-push the shared rolling branch -- a fixed name
-#    (chore/sparkle-admin; see context/branch-routing.md), not read from
+# 3. Never rebase or force-push a shared rolling branch -- fixed names
+#    (chore/sparkle-admin, chore/sparkle-learning; see context/branch-routing.md), not read from
 #    config: multiple writers may already have pushed to it, so rewriting its
 #    history (rebase while checked out on it) or force-pushing over
 #    it (--force/-f/--force-with-lease -- "safer" force-with-lease still
@@ -66,7 +66,7 @@
 
 set -o pipefail
 
-ROLLING_BRANCHES="chore/sparkle-admin"
+ROLLING_BRANCHES="chore/sparkle-admin chore/sparkle-learning"
 
 # shellcheck source=lib/hook-common.sh
 . "$(dirname "$0")/lib/hook-common.sh"

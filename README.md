@@ -206,7 +206,7 @@ Model routing follows Scout's graph: each task carries the `model` it was assign
 
 Every task teaches something. Sparkle's **continuous learning system** automatically extracts actionable patterns from what each task recorded and stores them as agent rules that improve future work.
 
-At `/sparkle:close`, the rule-extraction step reads the capture that `/sparkle:verify` wrote (and the reflection too, if `/sparkle:reflect` was run) and writes terse, topic-scoped rules to `.sparkle/agent-rules/_learned/`. These rules flow through the same pipeline that human-authored rules use — no special handling needed. Every subagent picks them up automatically.
+At `/sparkle:close`, the learning step reads the capture that `/sparkle:verify` wrote and proposes terse, scoped rules for `.sparkle/agent-rules/_learned/`. `/sparkle:reflect` does the same with its reflection. The rules go on one rolling pull request, `chore/sparkle-learning`, never on the task's own PR. You read them there. A rule takes effect when you merge that PR. After that, it flows through the same pipeline as your own rules: each task picks it up at its next Sparkle command, when the rule's globs, paths or topics match the task.
 
 ```
 .sparkle/agent-rules/_learned/
@@ -218,7 +218,8 @@ At `/sparkle:close`, the rule-extraction step reads the capture that `/sparkle:v
 **Design principles:**
 - **Concise**: Each rule is a 1-line directive. Context links to the reflection document.
 - **Consolidate-first**: New learnings amend existing topic files, and overlapping files are merged. A file over 15 bullets is pruned back to 10.
-- **Safe**: Auto-generated rules start at `low` priority, so your own rules win a conflict. A learning marked high-stakes starts at `high`.
+- **Safe**: Auto-generated rules start at `low` priority, so your own rules win a conflict. A learning marked high-stakes starts at `high`. Every rule is reviewed in the learning PR before it reaches an agent.
+- **Matched**: every learned rule has a glob, path or topic. `scripts/rules-index.sh` fails on one that has none, because no task would ever get it.
 - **Self-pruning**: A bullet seen only once is removed 90 days after its task closed, unless it is marked high-stakes. A rule confirmed 3 times is promoted to `medium`.
 
 ### Multi-Phase Implementation with Human Gates
@@ -569,12 +570,12 @@ Optional deeper look after all build phases complete. `/sparkle:verify` already 
 - Each guardrail miss traced to its cause and a proposed correction (Sparkle Corrections)
 - Learnings and structural observations, read from the task file, the E2E report and task-scoped agent logs (`.untracked/agent-logs/claude/by-task/<slug>/`)
 
-Output: `.sparkle/reflection/<slug>-reflection.md`. It does not touch the learned rules; `/sparkle:close` reads the reflection (when there is one) alongside the capture and turns both into rules.
+Output: `.sparkle/reflection/<slug>-reflection.md`, on the task branch. Then reflect proposes the reflection's learnings as rules on the rolling learning PR, the same one `/sparkle:close` adds to. You can run it before or after close.
 
 #### `/sparkle:close`
 Closes out completed tasks. Needs `/sparkle:verify` to have run (its capture is on the branch), or Scout's graph to have dropped `verify` with a reason a human approved:
 - Writes a close-out document to `.sparkle/completed/`
-- Consolidates the task's learnings (from the capture, and the reflection when there is one) into `agent-rules/_learned/`
+- Proposes the capture's learnings as rules on the rolling `chore/sparkle-learning` PR, with the task's Sparkle findings file, and says when they reach other tasks
 - Marks the task COMPLETE
 - Opens or extends the task branch's PR to `pr_target` (never merges locally into a protected branch), titled `<type>(<slug>): …`, with the trust package and the sparkle profile in its body
 
@@ -700,7 +701,7 @@ your-project/
 │   ├── profile.md          # The project profile: what it is and how it is built, tested and run
 │   ├── quality.md          # Optional: the quality dimensions you hold the project to
 │   ├── agent-rules/        # User-supplied + auto-learned rules
-│   │   └── _learned/       # Auto-generated rules from captures and reflections (frontmatter carries effectiveness metadata)
+│   │   └── _learned/       # Auto-generated rules from captures and reflections, merged from the learning PR (frontmatter carries effectiveness metadata)
 │   ├── design/             # Design decision documents (/sparkle:spec)
 │   ├── research/           # Options analyses (/sparkle:spec research)
 │   ├── reflection/         # Captures (/sparkle:verify) and reflections (/sparkle:reflect)

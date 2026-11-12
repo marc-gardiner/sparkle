@@ -32,11 +32,11 @@
 #   B4 trust-package   (only with --require-trust-package) a non-empty
 #                      "## Trust package" section carrying a non-empty
 #                      "### Not covered" subsection
-#   B5 learned-review  a branch that merges, retires, expires or prunes a
-#                      learned rule (.sparkle/agent-rules/_learned/) carries a
-#                      line starting "REVIEW: mutating change". Read from the
-#                      branch's diff, never from what the body or the model says
-#                      happened. A new rule, or new evidence on one, needs no line
+#   B5 learned-review  a branch whose diff adds, changes or deletes a learned rule
+#                      (.sparkle/agent-rules/_learned/) carries a line starting
+#                      "REVIEW: learned rules". Read from the branch's diff, never
+#                      from what the body or the model says happened. New rules
+#                      count too: each one reaches every matching task once merged
 #   B6 reference-docs  .sparkle/profile.md, when the branch ADDS it, is named in the
 #                      Verification section (read from the
 #                      diff; what it was built from and the claims to check are prose)
@@ -238,65 +238,17 @@ if [[ $TEXT =~ $B3_RE ]]; then
   fi
 fi
 
-# --- B5 a learned-rule merge, expiry or prune carries the review line ---------
-# commands/close.md § Rule extraction: when consolidation merges, retires, expires
-# or prunes a rule in .sparkle/agent-rules/_learned/, the PR body must carry a
-# `REVIEW: mutating change` line, so a reviewer knows a lesson already reviewed is
-# being changed or dropped -- a removed bullet is easy to miss in a diff. That was
-# an instruction nothing checked. The facts come from the branch's diff against
-# the base, never from what the body or the model says happened:
-#   - a rule file deleted (or renamed: --no-renames shows it as a delete)
-#   - superseded_by set or changed (a merge or a retirement, expiry included)
-#   - a body line of the old file gone (an expired or pruned bullet, an edit)
-#   - a frontmatter line gone, other than the fields close updates when it adds
-#     evidence: derived_from, evidence_count, last_validated, priority, kind,
-#     kind_reason
-# A new rule file, or evidence appended to one, needs no line: nothing a reviewer
-# already approved is lost, and a line demanded on nearly every close teaches
-# reviewers to skip it. Anything this cannot read stops the gate (exit 2).
+# --- B5 every learned-rule change carries the review line ---------------------
+# Learned rules reach every later task's agents once their PR merges, so a reviewer reads each
+# one: the rolling learning PR (context/learning.md) carries a `REVIEW: learned rules` line
+# whenever its diff touches .sparkle/agent-rules/_learned/ at all. A new rule counts as much as a
+# merged, retired or pruned one: it is new text every matching dispatch will carry. The facts
+# come from the branch's diff against the base, never from what the body or the model says
+# happened. Anything this cannot read stops the gate (exit 2).
 #
 # The line counts only in VISIBLE (a commented-out line is not in the body a
 # reviewer reads) and only at the start of a line.
 LEARNED_DIR='.sparkle/agent-rules/_learned/'
-
-# learned_rule_change -- reads LR_OLD and LR_NEW (one rule file, before and after)
-# from the environment; prints why the change is not purely additive, or nothing.
-# ENVIRON, not -v: -v would read backslashes in the rule text as escapes.
-learned_rule_change() {
-  awk '
-    function parse(text, fm, body, sup,    n, lines, i, line, infm, key, v) {
-      n = split(text, lines, "\n"); infm = 0; key = ""
-      for (i = 1; i <= n; i++) {
-        line = lines[i]; sub(/\r$/, "", line)
-        if (i == 1 && line == "---") { infm = 1; continue }
-        if (infm == 1 && line == "---") { infm = 2; continue }
-        if (infm == 1) {
-          if (line ~ /^[A-Za-z_][A-Za-z0-9_-]*[ \t]*:/) {
-            key = line; sub(/[ \t]*:.*/, "", key)
-            if (key == "superseded_by") {
-              v = line; sub(/^[^:]*:[ \t]*/, "", v); sub(/[ \t]+$/, "", v)
-              if (v == "null" || v == "~" || v == "\"\"" || v == "\047\047") v = ""
-              sup[1] = v
-            }
-          }
-          fm[key SUBSEP line]++
-        } else if (line !~ /^[ \t]*$/) body[line]++
-      }
-    }
-    BEGIN {
-      additive["derived_from"]; additive["evidence_count"]; additive["last_validated"]
-      additive["priority"]; additive["kind"]; additive["kind_reason"]
-      parse(ENVIRON["LR_OLD"], ofm, obody, osup)
-      parse(ENVIRON["LR_NEW"], nfm, nbody, nsup)
-      if (nsup[1] != "" && nsup[1] != osup[1]) { print "retired (superseded_by: " nsup[1] ")"; exit }
-      for (b in obody) if (nbody[b] < obody[b]) { print "lost a body line"; exit }
-      for (e in ofm) {
-        split(e, kv, SUBSEP)
-        if (kv[1] in additive) continue
-        if (nfm[e] < ofm[e]) { print "changed frontmatter " (kv[1] == "" ? "line" : kv[1]); exit }
-      }
-    }'
-}
 
 # The merge base is found first and the diff taken from it. "$BASE...HEAD" with no shared
 # history is an error on some git versions and a whole-tree diff on others (the cloud's Linux
@@ -306,29 +258,22 @@ lr_base=$(git merge-base "$BASE" HEAD 2>/dev/null) \
 lr_list=$(git -c core.quotepath=off diff --no-color --no-ext-diff --no-renames --name-status \
   "$lr_base" HEAD -- "$LEARNED_DIR" 2>/dev/null) \
   || die "B5 cannot read the branch's diff of $LEARNED_DIR against $BASE"
-if [ -n "$lr_list" ]; then
-  lr_added=0; lr_evidence=0; lr_mutating=""
-  while IFS=$'\t' read -r lr_status lr_path; do
-    [ -n "$lr_status" ] || continue
-    case "$lr_status" in
-      A) lr_added=$((lr_added + 1)) ;;
-      D) lr_mutating+="${lr_path##*/} deleted; " ;;
-      M)
-        lr_old=$(git show "$lr_base:$lr_path" 2>/dev/null) || die "B5 cannot read $lr_path at $lr_base"
-        lr_new=$(git show "HEAD:$lr_path" 2>/dev/null) || die "B5 cannot read $lr_path at HEAD"
-        lr_why=$(LR_OLD="$lr_old" LR_NEW="$lr_new" learned_rule_change)
-        if [ -n "$lr_why" ]; then lr_mutating+="${lr_path##*/} $lr_why; "; else lr_evidence=$((lr_evidence + 1)); fi ;;
-      *) lr_mutating+="${lr_path##*/} changed (git status $lr_status); " ;;
-    esac
-  done <<< "$lr_list"
+lr_changes=""
+while IFS=$'\t' read -r lr_status lr_path; do
+  [ -n "$lr_status" ] || continue
+  case "$lr_status" in
+    A) lr_changes+="${lr_path##*/} added; " ;;
+    D) lr_changes+="${lr_path##*/} deleted; " ;;
+    *) lr_changes+="${lr_path##*/} changed; " ;;
+  esac
+done <<< "$lr_list"
+if [ -n "$lr_changes" ]; then
   lr_review=0
-  while IFS= read -r line; do [[ $line == "REVIEW: mutating change"* ]] && { lr_review=1; break; }; done <<< "$VISIBLE"
-  if [ -z "$lr_mutating" ]; then
-    pass B5 "learned rules: $lr_added added, $lr_evidence given new evidence, none merged, retired, expired or pruned"
-  elif [ "$lr_review" -eq 1 ]; then
-    pass B5 "learned rules merged, retired, expired or pruned (${lr_mutating%; }); the body carries 'REVIEW: mutating change'"
+  while IFS= read -r line; do [[ $line == "REVIEW: learned rules"* ]] && { lr_review=1; break; }; done <<< "$VISIBLE"
+  if [ "$lr_review" -eq 1 ]; then
+    pass B5 "learned rules changed (${lr_changes%; }); the body carries 'REVIEW: learned rules'"
   else
-    fail B5 "learned rules merged, retired, expired or pruned (${lr_mutating%; }), but no line starts 'REVIEW: mutating change' (commands/close.md § Rule extraction)"
+    fail B5 "learned rules changed (${lr_changes%; }), but no line starts 'REVIEW: learned rules' (context/learning.md § The learning PR)"
   fi
 fi
 

@@ -95,7 +95,7 @@ Do not add a glyph without retiring one — the vocabulary earns its keep by sta
 
 `scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
 
-- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff; a branch whose diff merges, retires, expires or prunes a learned rule (`.sparkle/agent-rules/_learned/`) carries a line starting `REVIEW: mutating change` (B5 — read from the diff, so a new rule or new evidence needs no line; `commands/close.md` § Rule extraction). With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
+- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff; a branch whose diff adds, changes or deletes a learned rule (`.sparkle/agent-rules/_learned/`), new rules included, carries a line starting `REVIEW: learned rules` (B5 — read from the diff; in practice the rolling learning PR, `context/learning.md` § 7). With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
 - **Also blocking (B6)** — `.sparkle/profile.md`, when the branch's diff adds it, is named in `Verification` (§ 1.3).
 - **Warning** — a heading with nothing under it; an unfilled template placeholder left in.
 
@@ -151,6 +151,8 @@ The `sparkle:*` label (2.5) is what marks a PR as Sparkle's and says its categor
 
 The body is **regenerated on every push** — the operation list is append-only, newest last, so the description always reflects the full pending change set. Never rewrite or reorder prior entries, matching the branch's append-only commit policy (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling).
 
+The rolling **learning** PR (`chore/sparkle-learning`) is not an exception: its rules reach every later task's agents, so its body follows § 1.2 and passes `scripts/pr-body-guard.sh`, B5's `REVIEW: learned rules` line included. Its Story is append-only in the same way, one beat per run. The shape is in `${CLAUDE_PLUGIN_ROOT}/context/learning.md` § 7.
+
 ## 2.5 Labels
 
 Every sparkle PR carries exactly one `sparkle:*` category label so teams can route review and filter the queue by label. Anything that looks for Sparkle PRs searches by label (`gh pr list --label sparkle:feature`), never by title text.
@@ -159,7 +161,7 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 |---|---|---|---|
 | `sparkle:feature` | `0e8a16` (green) | Feature/task work | `/sparkle:close` |
 | `sparkle:chore-admin` | `1d76db` (blue) | Rolling admin operations | `/sparkle:roadmap` + admin writers |
-| `sparkle:learning-consolidation` | `5319e7` (purple) | Learned-rule consolidation | `/sparkle:close` |
+| `sparkle:learning-consolidation` | `5319e7` (purple) | The rolling learning PR: proposed learned rules | the learning step (`/sparkle:close`, `/sparkle:reflect`) |
 | `sparkle:ignite` | `c5def5` (light blue) | Sparkle setup | `/sparkle:ignite` |
 | `sparkle:migration` | `d93f0b` (orange) | Structural migration | `/sparkle:doctor --normalize` |
 

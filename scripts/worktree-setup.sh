@@ -66,7 +66,7 @@ esac
 . "$(dirname "$0")/lib/task-branch.sh"
 tb_load || { echo "worktree-setup.sh: cannot read the task-branch types: $TB_WHY" >&2; exit 2; }
 if ! tb_slug_of "$BRANCH" >/dev/null; then
-  echo "worktree-setup.sh: '$BRANCH' is not a task branch: a task's branch is <type>/<slug>, <type> one of $(printf '%s' "$TB_TYPES" | tr '\n' ' ')(the task's type in Scout's graph); chore/sparkle-admin and chore/sparkle-init take no worktree" >&2
+  echo "worktree-setup.sh: '$BRANCH' is not a task branch: a task's branch is <type>/<slug>, <type> one of $(printf '%s' "$TB_TYPES" | tr '\n' ' ')(the task's type in Scout's graph); chore/sparkle-admin, chore/sparkle-init and chore/sparkle-learning take no worktree" >&2
   exit 2
 fi
 
