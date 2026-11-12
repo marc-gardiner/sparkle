@@ -20,7 +20,7 @@ S25="one two three four five six seven eight nine ten eleven twelve thirteen fou
 # code block, and one command file with a ## Usage block. Committed.
 mk_docs() {
   local d
-  d=$(mk_repo "${1:-style}")
+  d=$(mk_repo style)
   mkdir -p "$d/docs" "$d/commands"
   printf '# App\n\nYou run the tool. It checks your files.\n\n## Install it\n\nRun the installer.\n' > "$d/README.md"
   printf '# Guide\n\nTry it:\n\n```\n/sparkle:go\n```\n' > "$d/docs/user-guide.md"
