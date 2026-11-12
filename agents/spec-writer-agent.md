@@ -339,17 +339,17 @@ A project's `quality.md` turns a dimension on; this is where that bites
 - **UI work while `latency` is `enforce` or `advise`:** one `AC-PERF` block for `latency`
   with a Core Web Vitals budget. Name the standard's bands, not numbers: "LCP, INP and CLS are
   in the 'good' band at the 75th percentile ([web.dev](https://web.dev/articles/vitals))".
-  `**Verified by**: scripts/web-vitals.sh, over /sparkle:verify's browser walk` (it reads the
-  Core Web Vitals the E2E walker records on each page; `docs/quality-programme-design.md` § 69).
+  `**Verified by**: scripts/web-vitals.sh, over /sparkle:verify's browser run` (it reads the
+  Core Web Vitals the E2E runner records on each page; `docs/quality-programme-design.md` § 69).
   Write no `AC-PERF` block while `latency` is `off`.
 
 ```markdown
 #### AC-VERIFY-2: The settings page holds to the accessibility standard
 **Priority**: MUST
 **Dimension**: accessibility
-**Verified by**: agents/e2e-walker-agent.md, its axe pass during /sparkle:verify
+**Verified by**: agents/e2e-runner-agent.md, its axe pass during /sparkle:verify
 **Given** the new settings page is rendered
-**When** the E2E walk runs its accessibility pass
+**When** the E2E run runs its accessibility pass
 **Then** it meets the accessibility threshold in the quality topology (WCAG 2.2 AA)
 ```
 

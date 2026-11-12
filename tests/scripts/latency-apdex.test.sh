@@ -175,12 +175,12 @@ t "latency off (the default) is skipped, and the command is not run"
   expect_out "latency: skipped — latency is off in quality.md"
   [ ! -e "$L/ran.flag" ] && _ok || _no "the command ran"
 
-t "a UI-only phase is pending: its Core Web Vitals are read from /sparkle:verify's walk (§ 69)"
+t "a UI-only phase is pending: its Core Web Vitals are read from /sparkle:verify's run (§ 69)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf 'export const A = 1\n' > "$L/page.tsx"
   run_la
   expect_exit 0
-  expect_out "latency: pending — a UI file changed (page.tsx) and no API surface did: its Core Web Vitals are read from /sparkle:verify's browser walk (scripts/web-vitals.sh)"
+  expect_out "latency: pending — a UI file changed (page.tsx) and no API surface did: its Core Web Vitals are read from /sparkle:verify's browser run (scripts/web-vitals.sh)"
 
 t "a phase with no API surface and no UI file is skipped"
   mk_q "$Q_ON"; API=no mk_l "10"
@@ -276,14 +276,14 @@ t "--standard prints the file's standard, else the registry's"
   run_cmd bash "$TOPO" --standard latency
   expect_out "Apdex Technical Specification 1.1 (service, T=300ms)"
 
-t "propose: latency needs its command (API) or a browser walk (UI alone, § 69) first; with that, it is proposed"
+t "propose: latency needs its command (API) or a browser run (UI alone, § 69) first; with that, it is proposed"
   run_cmd bash "$TOPO" --propose api
   expect_no_out "  - id: latency"
   expect_out "  #   latency — needs the latency command"
   run_cmd bash "$TOPO" --propose api --have latency
   expect_out "  - id: latency"
   run_cmd bash "$TOPO" --propose ui
-  expect_out "  #   latency — needs a /sparkle:verify browser walk"
+  expect_out "  #   latency — needs a /sparkle:verify browser run"
   run_cmd bash "$TOPO" --propose ui --have latency
   expect_out "  - id: latency"
   run_cmd bash "$TOPO" --propose llm
@@ -353,7 +353,7 @@ t "evidence: no Step 7 run is not covered, never a pass"
   run_qe
   expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
 
-t "evidence: a UI-only phase reads pending, for /sparkle:verify's walk to fill (§ 69)"
+t "evidence: a UI-only phase reads pending, for /sparkle:verify's run to fill (§ 69)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf '<p>hi</p>\n' > "$L/index.html"
   run_qe
@@ -449,7 +449,7 @@ t "the per-phase --read stays strict: a .sparkle/-only commit after the run stil
   expect_exit 1
   expect_out "not HEAD"
 
-t "--verify, a UI file only: surface ui, and the line waits for the walk"
+t "--verify, a UI file only: surface ui, and the line waits for the run"
   mk_q "$Q_ON"; API=no mk_l "10"; mk_v
   printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
   run_vrun
@@ -553,7 +553,7 @@ t "fill: a task that did both is read by the lower half (Apdex 0.60, Core Web Vi
   run_fv "$FIX/run-good"
   expect_lat "    - latency | enforce | scripts/latency-apdex.sh, scripts/web-vitals.sh | 0.60 | 0.85 | fail"
 
-t "fill: both halves, the walk the lower (Apdex 1.00, Core Web Vitals 0.66)"
+t "fill: both halves, the run the lower (Apdex 1.00, Core Web Vitals 0.66)"
   mk_q "$Q_ON"; mk_l "$(times 10 20)"; mk_v; add_pending
   printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
   run_vrun
@@ -561,7 +561,7 @@ t "fill: both halves, the walk the lower (Apdex 1.00, Core Web Vitals 0.66)"
   run_fv "$FIX/run-mixed"
   expect_lat "    - latency | enforce | scripts/latency-apdex.sh, scripts/web-vitals.sh | 0.66 | 0.85 | fail"
 
-t "fill: both halves owed and the Apdex run missing is not covered, whatever the walk read"
+t "fill: both halves owed and the Apdex run missing is not covered, whatever the run read"
   mk_q "$Q_ON"; mk_l "10"; mk_v; add_pending
   printf 'export const A = 1\n' > "$L/page.tsx"; gc "$L" add -A; gc "$L" commit -qm ui
   report_v browser run-good
@@ -571,7 +571,7 @@ t "fill: both halves owed and the Apdex run missing is not covered, whatever the
     *) _no "not covered, one half owed and missing" "$LAT" ;;
   esac
 
-t "fill: an API-only task that was walked anyway is read by the Apdex score; the walk is not owed"
+t "fill: an API-only task that was browser-tested anyway is read by the Apdex score; the run is not owed"
   mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"; mk_v; add_pending
   run_vrun
   D=$(mktemp -d "$TEST_TMP/run.XXXXXX"); report_v browser "$(basename "$D")"

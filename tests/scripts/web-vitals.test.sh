@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Tests for latency's UI half, Core Web Vitals (ROADMAP.md Phase 87 Wave 4;
 # docs/quality-programme-design.md § 69): scripts/web-vitals.sh reads the sealed lines the E2E
-# walker copied from context/verify/web-vitals.js into its walker-<section>.json, and
+# runner copied from context/verify/web-vitals.js into its runner-<section>.json, and
 # scripts/quality-evidence.sh --verify turns that reading into latency's pending evidence lines.
 #
-# Recorded walker telemetry only: no browser, no network, no live app. The fixtures in
+# Recorded runner telemetry only: no browser, no network, no live app. The fixtures in
 # tests/fixtures/web-vitals/ hold lines the real snippet returned under a mocked browser, so
 # their seals were computed by the snippet's own JavaScript; a case that needs a line no fixture
 # has seals it here, with seal_line, a second FNV-1a written for the tests.
@@ -37,13 +37,13 @@ seal_line() {
 # vline <doc> <lcp> <cls> <inp> <interactions> -- a sealed line.
 vline() { seal_line "sparkle-web-vitals/1 doc=$1 lcp=$2 cls=$3 inp=$4 interactions=$5"; }
 
-# mk_run <section> <line>... -- a fresh run directory D with one walker file holding <line>s.
-mk_run() { D=$(mktemp -d "$TEST_TMP/run.XXXXXX"); add_walker "$@"; }
-add_walker() {
+# mk_run <section> <line>... -- a fresh run directory D with one runner file holding <line>s.
+mk_run() { D=$(mktemp -d "$TEST_TMP/run.XXXXXX"); add_runner "$@"; }
+add_runner() {
   local sec="$1" first=1 l; shift
   { printf '{"run_id":"r1","section":"%s","step_results":[],"web_vitals":[' "$sec"
     for l in "$@"; do [ "$first" = 1 ] || printf ','; first=0; printf '"%s"' "$l"; done
-    printf '],"findings":[],"gif_path":null}\n'; } > "$D/walker-$sec.json"
+    printf '],"findings":[],"gif_path":null}\n'; } > "$D/runner-$sec.json"
 }
 
 GA=$(fixture_line good-a) GB=$(fixture_line good-b)
@@ -58,7 +58,7 @@ t "recorded run: each metric at p75 against its good threshold, and the share th
   expect_out "web-vitals: LCP p75 2600 ms (good <= 2500 ms): needs improvement, 4 page load(s)"
   expect_out "web-vitals: INP p75 176 ms (good <= 200 ms): good, 4 page load(s)"
   expect_out "web-vitals: CLS p75 0.0900 (good <= 0.1): good, 5 page load(s)"
-  expect_out "web-vitals: 0.66 — 2 of 3 Core Web Vitals good at p75, 5 page load(s) from 2 walker file(s)"
+  expect_out "web-vitals: 0.66 — 2 of 3 Core Web Vitals good at p75, 5 page load(s) from 2 runner file(s)"
   expect_no_out "under 4 page loads"
 
 t "recorded run: under four page loads p75 is the worst, marked; 200 ms is still good"
@@ -66,14 +66,14 @@ t "recorded run: under four page loads p75 is the worst, marked; 200 ms is still
   expect_exit 0
   expect_out "web-vitals: LCP p75 1200 ms (good <= 2500 ms): good, 2 page load(s)*"
   expect_out "web-vitals: INP p75 200 ms (good <= 200 ms): good, 2 page load(s)*"
-  expect_out "web-vitals: 1.00 — 3 of 3 Core Web Vitals good at p75, 2 page load(s) from 1 walker file(s); * under 4 page loads, p75 is the worst"
+  expect_out "web-vitals: 1.00 — 3 of 3 Core Web Vitals good at p75, 2 page load(s) from 1 runner file(s); * under 4 page loads, p75 is the worst"
 
 t "a document measured twice keeps its last line (the arrival reading is not a page load)"
   # One document (one doc=): the arrival line has lcp=800 and no interaction; the later one 1840.
   mk_run happy "$(fixture_line arrival)" "$(fixture_line leave)"
   run_wv "$D"
   expect_out "LCP p75 1840 ms"
-  expect_out "1 page load(s) from 1 walker file(s)"
+  expect_out "1 page load(s) from 1 runner file(s)"
 
 t "p75 is the nearest rank: the 6th of 8, unmarked from four page loads up"
   mk_run happy "$(vline 1.000 100 0.0100 10 1)" "$(vline 2.000 200 0.0200 20 1)" "$(vline 3.000 300 0.0300 30 1)" \
@@ -122,12 +122,12 @@ t "a hidden page and a page with no interaction give no sample for that metric o
 
 t "the orchestrator's stripped copy and a partial file are not read"
   D=$(mktemp -d "$TEST_TMP/run.XXXXXX")
-  add_walker happy "$GA"
-  printf '{"web_vitals":["sparkle-web-vitals/1 doc=1.000 lcp=9999 cls=0.0000 inp=1 interactions=1 seal=00000000"]}\n' > "$D/walker-happy.stripped.json"
-  cp "$D/walker-happy.stripped.json" "$D/walker-happy.partial.json"
+  add_runner happy "$GA"
+  printf '{"web_vitals":["sparkle-web-vitals/1 doc=1.000 lcp=9999 cls=0.0000 inp=1 interactions=1 seal=00000000"]}\n' > "$D/runner-happy.stripped.json"
+  cp "$D/runner-happy.stripped.json" "$D/runner-happy.partial.json"
   run_wv "$D"
   expect_exit 0
-  expect_out "1 page load(s) from 1 walker file(s)"
+  expect_out "1 page load(s) from 1 runner file(s)"
 
 # ---------------------------------------------------------------------------
 # Never a pass: not covered, exit 1
@@ -136,61 +136,61 @@ t "the orchestrator's stripped copy and a partial file are not read"
 t "no run directory is not covered"
   run_wv "$TEST_TMP/no-such-run"
   expect_exit 1
-  expect_out "web-vitals: not covered — no walk directory at $TEST_TMP/no-such-run"
+  expect_out "web-vitals: not covered — no run directory at $TEST_TMP/no-such-run"
 
-t "a directory with no walker file is not covered (a stripped copy alone does not count)"
+t "a directory with no runner file is not covered (a stripped copy alone does not count)"
   D=$(mktemp -d "$TEST_TMP/run.XXXXXX")
-  printf '{"web_vitals":["%s"]}\n' "$GA" > "$D/walker-happy.stripped.json"
+  printf '{"web_vitals":["%s"]}\n' "$GA" > "$D/runner-happy.stripped.json"
   run_wv "$D"
   expect_exit 1
-  expect_out "web-vitals: not covered — no walker telemetry (walker-<section>.json) in"
+  expect_out "web-vitals: not covered — no runner telemetry (runner-<section>.json) in"
 
 t "a changed number breaks the seal: not covered"
   D=$(mktemp -d "$TEST_TMP/run.XXXXXX")
-  sed 's/lcp=2600 cls=0.0000/lcp=2400 cls=0.0000/' "$FIX/run-mixed/walker-happy.json" > "$D/walker-happy.json"
+  sed 's/lcp=2600 cls=0.0000/lcp=2400 cls=0.0000/' "$FIX/run-mixed/runner-happy.json" > "$D/runner-happy.json"
   run_wv "$D"
   expect_exit 1
-  expect_out "web-vitals: not covered — walker-happy.json line 4: its seal does not match the line"
+  expect_out "web-vitals: not covered — runner-happy.json line 4: its seal does not match the line"
 
 t "an unsupported metric is not covered, never left out"
   mk_run happy "$GA" "$(fixture_line lcp-unsupported)"
   run_wv "$D"
   expect_exit 1
-  expect_out "web-vitals: not covered — walker-happy.json line 2: the browser does not support lcp (lcp=unsupported)"
+  expect_out "web-vitals: not covered — runner-happy.json line 2: the browser does not support lcp (lcp=unsupported)"
   mk_run happy "$(fixture_line all-unsupported)"
   run_wv "$D"
   expect_exit 1
   expect_out "the browser does not support lcp"
 
-t "every walker file must carry lines: one with none is not covered"
+t "every runner file must carry lines: one with none is not covered"
   mk_run happy "$GA"
-  printf '{"run_id":"r1","section":"mobile","step_results":[],"findings":[]}\n' > "$D/walker-mobile.json"
+  printf '{"run_id":"r1","section":"mobile","step_results":[],"findings":[]}\n' > "$D/runner-mobile.json"
   run_wv "$D"
   expect_exit 1
-  expect_out "web-vitals: not covered — walker-mobile.json has no web_vitals array"
+  expect_out "web-vitals: not covered — runner-mobile.json has no web_vitals array"
 
 t "an empty array is not covered"
   mk_run happy
   run_wv "$D"
   expect_exit 1
-  expect_out "walker-happy.json's web_vitals array is empty"
+  expect_out "runner-happy.json's web_vitals array is empty"
 
 t "two arrays, or one holding a number, are not covered"
   D=$(mktemp -d "$TEST_TMP/run.XXXXXX")
-  printf '{"web_vitals":["%s"],"x":{"web_vitals":["%s"]}}\n' "$GA" "$GB" > "$D/walker-happy.json"
+  printf '{"web_vitals":["%s"],"x":{"web_vitals":["%s"]}}\n' "$GA" "$GB" > "$D/runner-happy.json"
   run_wv "$D"
   expect_exit 1
-  expect_out "walker-happy.json has 2 web_vitals arrays"
-  printf '{"web_vitals":["%s", 42]}\n' "$GA" > "$D/walker-happy.json"
+  expect_out "runner-happy.json has 2 web_vitals arrays"
+  printf '{"web_vitals":["%s", 42]}\n' "$GA" > "$D/runner-happy.json"
   run_wv "$D"
   expect_exit 1
-  expect_out "walker-happy.json's web_vitals array holds something that is not a string"
+  expect_out "runner-happy.json's web_vitals array holds something that is not a string"
 
 t "a line in another shape is not covered, even sealed"
   mk_run happy "$(seal_line "sparkle-web-vitals/1 doc=1.000 lcp=1.5 cls=0.0000 inp=10 interactions=1")"
   run_wv "$D"
   expect_exit 1
-  expect_out "walker-happy.json line 1 is not a sparkle-web-vitals/1 line"
+  expect_out "runner-happy.json line 1 is not a sparkle-web-vitals/1 line"
   mk_run happy "$(seal_line "sparkle-web-vitals/2 doc=1.000 lcp=10 cls=0.0000 inp=10 interactions=1")"
   run_wv "$D"
   expect_exit 1
@@ -218,13 +218,13 @@ t "no INP sample at all (no interaction) is not covered"
   expect_exit 1
   expect_out "web-vitals: not covered — no page load gave an INP"
 
-t "a walker file that cannot be read is not covered"
+t "a runner file that cannot be read is not covered"
   D=$(mktemp -d "$TEST_TMP/run.XXXXXX")
-  add_walker happy "$GA"
-  mkdir "$D/walker-mobile.json"
+  add_runner happy "$GA"
+  mkdir "$D/runner-mobile.json"
   run_wv "$D"
   expect_exit 1
-  expect_out "web-vitals: not covered — cannot read walker-mobile.json"
+  expect_out "web-vitals: not covered — cannot read runner-mobile.json"
 
 t "usage: no argument, two, or a flag exits 2"
   run_wv
@@ -277,13 +277,13 @@ got:  $(lat "$1")
 $OUTPUT"
 }
 # report <mode> [<run-id>] -- the verify report the task's verify wrote: its Mode and the Run ID
-# the capture ties a walk's directory to.
+# the capture ties a run's directory to.
 report() {
   mkdir -p "$R/.sparkle/e2e"
   printf '# E2E Report: x\n\n**Mode**: %s\n**Run ID**: %s\n**Result**: PASS\n' "$1" "${2:-none}" > "$R/.sparkle/e2e/e2e-${SLUG:-vt}.md"
 }
 
-t "evidence: the walk's reading fills every pending latency line, and only those"
+t "evidence: the run's reading fills every pending latency line, and only those"
   mk_task; report browser run-mixed
   run_fill "$FIX/run-mixed"
   expect_exit 0
@@ -303,12 +303,12 @@ t "evidence: the line's own threshold is the one compared (0.6 passes two of thr
   run_fill "$FIX/run-mixed"
   expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | 0.66 | 0.6 | pass"
 
-t "evidence: a walk that recorded nothing is not covered, never a pass"
+t "evidence: a run that recorded nothing is not covered, never a pass"
   mk_task
   D=$(mktemp -d "$TEST_TMP/run.XXXXXX"); report browser "$(basename "$D")"
   run_fill "$D"
   expect_exit 0
-  expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — no walker telemetry (walker-<section>.json) in $D"
+  expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — no runner telemetry (runner-<section>.json) in $D"
 
 t "evidence: a filled line is filled once; a second run changes nothing"
   mk_task; report browser run-good
@@ -328,7 +328,7 @@ t "evidence: --web-vitals is gone: an unknown flag, and nothing is written"
   expect_out "unknown flag '--web-vitals'"
   [ "$(cat "$TK")" = "$before" ] && _ok || _no "the task file did not change" "$(cat "$TK")"
 
-t "evidence: a walk of another task's run is refused, and nothing is written"
+t "evidence: a run of another task's run is refused, and nothing is written"
   # The verify report names this task's run (run-good); a directory of another run is not it.
   mk_task; report browser run-good
   before=$(cat "$TK")
@@ -348,17 +348,17 @@ t "evidence: a run directory with no verify report to tie it to is refused"
 t "evidence: an entry-point run, by its report's Mode, reads skipped"
   mk_task; report entry-point
   run_fill
-  expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | skipped — /sparkle:verify ran the entry point, not a browser walk: no page to read Core Web Vitals from"
+  expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | skipped — /sparkle:verify ran the entry point, not a browser run: no page to read Core Web Vitals from"
 
-t "evidence: a browser walk's report with no run directory is not covered"
+t "evidence: a browser run's report with no run directory is not covered"
   mk_task; report browser run-good
   run_fill
-  expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — the verify report (.sparkle/e2e/e2e-vt.md) is a browser walk, but no walk directory was given"
+  expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — the verify report (.sparkle/e2e/e2e-vt.md) is a browser run, but no run directory was given"
 
 t "evidence: no report and no run directory is not covered"
   mk_task
   run_fill
-  expect_lat 3 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — no verify report (.sparkle/e2e/e2e-vt.md) says which mode ran, and no walk directory was given"
+  expect_lat 3 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — no verify report (.sparkle/e2e/e2e-vt.md) says which mode ran, and no run directory was given"
 
 t "evidence: verify dropped in Scout's approved graph reads skipped, with its reason"
   mk_task
@@ -375,9 +375,9 @@ t "evidence: a dropped verify written only in the task file is not a drop"
   mk_task; report browser run-good
   sed -i 's/^feature: feat-x$/feature: feat-x\ndropped: [verify: I would rather not]/' "$TK"
   run_fill
-  expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — the verify report (.sparkle/e2e/e2e-vt.md) is a browser walk, but no walk directory was given"
+  expect_lat 1 "    - latency | enforce | scripts/web-vitals.sh | - | 0.85 | not covered — the verify report (.sparkle/e2e/e2e-vt.md) is a browser run, but no run directory was given"
 
-t "evidence: a task that changed no UI file and no API owes no walk: skipped, and the walk's failure is nobody's debt"
+t "evidence: a task that changed no UI file and no API owes no run: skipped, and the run's failure is nobody's debt"
   mk_task; report browser run-good
   git -C "$R" rm -q page.tsx; printf 'x = 1\n' > "$R/lib.py"; gc "$R" add -A; gc "$R" commit -qm "no ui"
   D=$(mktemp -d "$TEST_TMP/run.XXXXXX"); report browser "$(basename "$D")"
@@ -419,7 +419,7 @@ t "evidence: --render passes the filled lines, and names a pending one as owed b
   expect_exit 0
   expect_out "phase 1: 0.66 vs 0.85: fail"
 
-t "evidence, end to end: a UI task writes pending at Step 10, and the walk fills it"
+t "evidence, end to end: a UI task writes pending at Step 10, and the run fills it"
   L=$(mktemp -d "$TEST_TMP/l.XXXXXX")
   git -C "$L" init -q; git -C "$L" config core.autocrlf false
   mkdir -p "$L/.sparkle/tasks"; : > "$L/.base"
@@ -444,7 +444,7 @@ $OUTPUT"
   R="$L" SLUG=ui; report browser run-good
   run_cmd bash "$QE" --verify --quality "$Q" "$TK" "$FIX/run-good"
   got=$(grep 'latency |' "$TK" | tr -d '\r')
-  [ "$got" = "    - latency | enforce | scripts/web-vitals.sh | 1.00 | 0.85 | pass" ] && _ok || _no "the walk fills it" "$got
+  [ "$got" = "    - latency | enforce | scripts/web-vitals.sh | 1.00 | 0.85 | pass" ] && _ok || _no "the run fills it" "$got
 $OUTPUT"
 
 t "registry: latency lists both checkers, and the check passes"

@@ -9,7 +9,7 @@ It starts with one run of the affected tests (Step 7.0), then the verifier runs 
 
 **Which suite runs (ROADMAP.md Phase 111).** Every phase runs the **affected tests**, per
 `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. The **full suite** runs once per task, at
-`/sparkle:verify` (before its browser walk or entry-point run), so build does not pay for it in every
+`/sparkle:verify` (before its browser run or entry-point run), so build does not pay for it in every
 phase. The one exception is a task that drops `verify`: nothing later would run it, so Step 7 runs the
 full suite in the task's **last phase** instead (for a task that drops `spec`, its one pass is its last
 phase). Ask the script, never the task file:

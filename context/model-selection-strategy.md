@@ -81,7 +81,7 @@ the rows carry different tiers.
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents); a new request runs Scout first |
 | `/sparkle:reflect` | **Sonnet** | Writes the reflection itself, from templates (no agent: measured cheaper than handing it the same records), then runs the learning step |
 | `/sparkle:close` | **Haiku** | Structured documentation following templates |
-| `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to the E2E walker and synthesizer) |
+| `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to the E2E runner and synthesizer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
 | `/sparkle:c4` | **Sonnet** | Run in its own session, never inside ignite. Orchestration (delegates to c4-code, c4-component, c4-glossary-aggregator, c4-container, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis, and writes the context level itself |
 
@@ -131,7 +131,7 @@ Framing is not an agent: the `/sparkle:spec` session frames the question itself,
 
 | Subagent | Model | Rationale |
 |-----------|-------|-----------|
-| **E2E Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state. Also drafts `ux-patterns.md` on a first walk (draft mode) |
+| **E2E Runner** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state. Also drafts `ux-patterns.md` on a first run (draft mode) |
 | **E2E Synthesizer** | **Sonnet** | LLM-as-judge with rubric application, deduplication, conformance scoring |
 
 ### C4 Architecture Phase Subagents
@@ -269,7 +269,7 @@ accepts all five levels and defaults to `medium`
 "Recommended effort levels for Claude Haiku 5.5").
 
 **Every agent states its `effort` (21.0.0).** The nine Haiku agents and the six Sonnet agents
-(the C4 component, container and context agents, the E2E synthesizer and walker) had
+(the C4 component, container and context agents, the E2E synthesizer and runner) had
 none, so they ran at the model's default. Each now carries that default as an explicit value:
 `medium` for Haiku, `high` for Sonnet, so nothing runs differently. Lowering any of them (`low` for
 the mechanical C4 and templating agents is the obvious candidate) is a separate decision that needs

@@ -132,7 +132,7 @@ t "T-005 dims: a raised dimension with no criterion is an ERROR naming it"
 
 t "T-005 dims: a criterion naming it, with what checks it, makes it CLEAN"
   mk_quality "$RAISE_A11Y"
-  mk_task "q-ok.md" "$(clean_enduser; crit AC-VERIFY-1 accessibility '**Verified by**: agents/e2e-walker-agent.md')"
+  mk_task "q-ok.md" "$(clean_enduser; crit AC-VERIFY-1 accessibility '**Verified by**: agents/e2e-runner-agent.md')"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 0
   expect_out "TAXONOMY LINT CLEAN"
@@ -220,7 +220,7 @@ t "T-005 dims: a Dimension line outside an AC block does not count as a criterio
   mk_task "q-outside.md" "$(clean_enduser)
 ### Scope Boundaries
 **Dimension**: accessibility
-**Verified by**: agents/e2e-walker-agent.md"
+**Verified by**: agents/e2e-runner-agent.md"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 1
   expect_out "no criterion for accessibility"
@@ -282,7 +282,7 @@ t "BUG-155 control: a bare lowercase n/a fails T-005"
   expect_out "T-005"
 
 t "BUG-155 control: a named checker passes T-005"
-  run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "agents/e2e-walker-agent.md, its axe pass during /sparkle:verify")"
+  run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "agents/e2e-runner-agent.md, its axe pass during /sparkle:verify")"
   expect_exit 0
 
 t "BUG-155 control: 'N/A — <reason>' passes T-005, in capitals"

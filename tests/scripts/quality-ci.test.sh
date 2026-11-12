@@ -374,7 +374,7 @@ t "generate: an enforce dimension at a CI cadence is listed as not covered, with
   expect_exit 0
   OUTPUT=$(file_text)
   expect_out "#   not covered: accessibility (enforce, per-pr)"
-  expect_out "#     checker: agents/e2e-walker-agent.md"
+  expect_out "#     checker: agents/e2e-runner-agent.md"
   expect_out "#     checker: context/wcag-criteria.md"
   expect_out "# source: .sparkle/quality.md"
 

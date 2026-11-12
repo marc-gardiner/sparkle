@@ -9,7 +9,7 @@
 # from the W3C Recommendation (https://www.w3.org/TR/WCAG22/); no offline test can re-check the
 # titles, only their shape.
 #
-# The last cases check the wiring: the walker carries axe's tags, the synthesizer reads this
+# The last cases check the wiring: the runner carries axe's tags, the synthesizer reads this
 # table, and the report template has a line to put the answer in.
 
 # shellcheck source=../lib/assert.sh
@@ -120,14 +120,14 @@ t "the table pins WCAG 2.2 AA and links the W3C Recommendation"
   expect_out "(https://www.w3.org/TR/WCAG22/)"
   expect_out "**Scanner: axe-core 4.10.2**"
 
-t "the walker carries axe's tags on each accessibility finding"
-  run_cmd cat "$REPO_ROOT/agents/e2e-walker-agent.md"
+t "the runner carries axe's tags on each accessibility finding"
+  run_cmd cat "$REPO_ROOT/agents/e2e-runner-agent.md"
   expect_out '"axe_tags"'
 
 # axe ships target-size (2.5.8, its only WCAG 2.2 AA rule) switched off. Without this
 # option the report claims a 2.2 AA target that one of its criteria is never checked for.
-t "the walker turns on target-size, which axe ships switched off"
-  run_cmd cat "$REPO_ROOT/agents/e2e-walker-agent.md"
+t "the runner turns on target-size, which axe ships switched off"
+  run_cmd cat "$REPO_ROOT/agents/e2e-runner-agent.md"
   expect_out "'target-size': { enabled: true }"
 
 t "the synthesizer reads this table to name the criterion"

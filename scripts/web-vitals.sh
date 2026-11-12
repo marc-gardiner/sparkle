@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# latency's UI half: Core Web Vitals, read from /sparkle:verify's browser walk (ROADMAP.md
+# latency's UI half: Core Web Vitals, read from /sparkle:verify's browser run (ROADMAP.md
 # Phase 87, Wave 4; docs/quality-programme-design.md § 69, after § 11 D2: "UI Core Web Vitals
-# are measured during /sparkle:verify's E2E walk, which already has the live page").
+# are measured during /sparkle:verify's E2E run, which already has the live page").
 #
-# The E2E walker runs context/verify/web-vitals.js, unchanged, on every page it walks, and copies
-# each line it returns into its walker-<section>.json, in a `web_vitals` array of strings:
+# The E2E runner runs context/verify/web-vitals.js, unchanged, on every page it visits, and copies
+# each line it returns into its runner-<section>.json, in a `web_vitals` array of strings:
 #
 #   sparkle-web-vitals/1 doc=<timeOrigin> lcp=<ms|none|hidden|unsupported> cls=<score|unsupported> inp=<ms|none|unsupported> interactions=<n> seal=<8 hex>
 #
@@ -26,27 +26,27 @@
 # sample. CLS always gives one: 0 is a real reading.
 #
 # p75 is the nearest rank: sort the samples, take the ceil(0.75 x n)-th. With fewer than four
-# samples that is the largest, so a short walk is judged by its worst page (§ 69, my call): there
+# samples that is the largest, so a short run is judged by its worst page (§ 69, my call): there
 # is no minimum count, and a metric read from under four page loads is marked `*`.
 #
 # Never a pass (the whole reading is `not covered — <why>`, exit 1):
-#   no run directory, no walker-<section>.json in it, a file that cannot be read, a file with no
+#   no run directory, no runner-<section>.json in it, a file that cannot be read, a file with no
 #   `web_vitals` array (or two, or one that holds anything but strings), an empty array, a line
 #   that is not the shape above, a seal that does not match its line (FNV-1a, 32-bit, over the
 #   text before " seal="), `unsupported` for any metric on any line, an `inp=none` with
 #   interactions above 0 (or the reverse), and a metric with no sample at all.
-# The files read are the walkers' own: names `walker-<section>.json`, where a section is letters,
-# digits, `-` and `_`. The orchestrator's `walker-<section>.stripped.json` copies and a partial
+# The files read are the runners' own: names `runner-<section>.json`, where a section is letters,
+# digits, `-` and `_`. The orchestrator's `runner-<section>.stripped.json` copies and a partial
 # file saved under another name are not read.
 #
 # Usage:
-#   web-vitals.sh <run-dir>     .sparkle/e2e/artifacts/<run-id>/ of one /sparkle:verify walk
+#   web-vitals.sh <run-dir>     .sparkle/e2e/artifacts/<run-id>/ of one /sparkle:verify run
 #
 # Output: one line per metric, then the reading as the last line:
 #   web-vitals: LCP p75 <ms> ms (good <= 2500 ms): <good|needs improvement|poor>, <n> page load(s)[*]
 #   web-vitals: INP p75 <ms> ms (good <= 200 ms): ...
 #   web-vitals: CLS p75 <score> (good <= 0.1): ...
-#   web-vitals: <1.00|0.66|0.33|0.00> — <g> of 3 Core Web Vitals good at p75, <N> page load(s) from <F> walker file(s)[; * under 4 page loads, p75 is the worst]
+#   web-vitals: <1.00|0.66|0.33|0.00> — <g> of 3 Core Web Vitals good at p75, <N> page load(s) from <F> runner file(s)[; * under 4 page loads, p75 is the worst]
 #   web-vitals: not covered — <why>
 # The number on the last line is the share of the three metrics that are good, cut (never
 # rounded) to two places. scripts/quality-evidence.sh --verify reads it as latency's measured
@@ -66,7 +66,7 @@ USAGE="usage: web-vitals.sh <run-dir>"
 [ $# -eq 1 ] || die "$USAGE"
 case "$1" in -*) die "unknown flag '$1' — there are no flags; $USAGE" ;; esac
 DIR="${1%/}"
-[ -d "$DIR" ] || uncovered "no walk directory at $DIR: no browser walk recorded a page"
+[ -d "$DIR" ] || uncovered "no run directory at $DIR: no browser run recorded a page"
 
 # fnv1a <text> -- FNV-1a, 32-bit, over the text's bytes (the line is ASCII, checked before), as
 # hex: the same sum web-vitals.js computes over its UTF-16 code units.
@@ -80,11 +80,11 @@ fnv1a() {
 }
 
 FILES=()
-for f in "$DIR"/walker-*.json; do
+for f in "$DIR"/runner-*.json; do
   [ -e "$f" ] || continue
-  [[ "${f##*/}" =~ ^walker-[A-Za-z0-9_-]+\.json$ ]] && FILES+=("$f")
+  [[ "${f##*/}" =~ ^runner-[A-Za-z0-9_-]+\.json$ ]] && FILES+=("$f")
 done
-[ "${#FILES[@]}" -gt 0 ] || uncovered "no walker telemetry (walker-<section>.json) in $DIR"
+[ "${#FILES[@]}" -gt 0 ] || uncovered "no runner telemetry (runner-<section>.json) in $DIR"
 
 LINE_RE='^sparkle-web-vitals/1 doc=([0-9]+\.[0-9]{3}) lcp=([0-9]+|none|hidden|unsupported) cls=([0-9]+\.[0-9]{4}|unsupported) inp=([0-9]+|none|unsupported) interactions=([0-9]+) seal=([0-9a-f]{8})$'
 
@@ -98,8 +98,8 @@ for f in "${FILES[@]}"; do
   text=$(tr '\r\n\t' '   ' < "$f" 2>/dev/null) || uncovered "cannot read $name"
   arrays=$(printf '%s' "$text" | grep -o '"web_vitals"[[:space:]]*:[[:space:]]*\[[^]]*\]')
   n=$(printf '%s' "$arrays" | grep -c .)
-  [ "$n" -gt 0 ] || uncovered "$name has no web_vitals array: the walker did not record context/verify/web-vitals.js's lines"
-  [ "$n" -eq 1 ] || uncovered "$name has $n web_vitals arrays: which one is the walk's cannot be told"
+  [ "$n" -gt 0 ] || uncovered "$name has no web_vitals array: the runner did not record context/verify/web-vitals.js's lines"
+  [ "$n" -eq 1 ] || uncovered "$name has $n web_vitals arrays: which one is the run's cannot be told"
   body="${arrays#*\[}"; body="${body%]}"
   rest=$(printf '%s' "$body" | sed 's/"[^"]*"//g')
   [[ "$rest" =~ ^[[:space:],]*$ ]] || uncovered "$name's web_vitals array holds something that is not a string"
@@ -141,7 +141,7 @@ p75() {
 }
 
 [ "${#LCP[@]}" -gt 0 ] || uncovered "no page load gave an LCP: every page was hidden before it painted, or recorded none"
-[ "${#INP[@]}" -gt 0 ] || uncovered "no page load gave an INP: the walk recorded no click, tap or key press"
+[ "${#INP[@]}" -gt 0 ] || uncovered "no page load gave an INP: the run recorded no click, tap or key press"
 
 GOOD=0 FEW=0
 # judge <name> <p75 shown> <p75 as a number> <good> <poor> <good shown> <n>
@@ -159,6 +159,6 @@ v=$(p75 "${CLS[@]}"); judge CLS "$(printf '%d.%04d' $((v / 10000)) $((v % 10000)
 
 case "$GOOD" in 3) share=1.00 ;; 2) share=0.66 ;; 1) share=0.33 ;; *) share=0.00 ;; esac
 tail=""; [ "$FEW" = 0 ] || tail="; * under 4 page loads, p75 is the worst"
-printf 'web-vitals: %s — %s of 3 Core Web Vitals good at p75, %s page load(s) from %s walker file(s)%s\n' \
+printf 'web-vitals: %s — %s of 3 Core Web Vitals good at p75, %s page load(s) from %s runner file(s)%s\n' \
   "$share" "$GOOD" "${#KEYS[@]}" "${#FILES[@]}" "$tail"
 exit 0

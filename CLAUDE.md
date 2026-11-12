@@ -88,12 +88,12 @@ sparkle/
 │   ├── research-synthesis-agent.md
 │   ├── spec-writer-agent.md
 │   ├── e2e-synthesizer-agent.md
-│   └── e2e-walker-agent.md
+│   └── e2e-runner-agent.md
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, spec-dropped (the quality steps of a task that drops spec, and the commit check after them), step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, Sparkle refresh, quality-topology, secrets-deny)
-│   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run), the first-walk setup it runs itself (e2e-init: the E2E config interview; ux-ingest: drafting ux-patterns.md), and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
+│   ├── verify/                  # /sparkle:verify's two modes (e2e browser run, entry-point run), the first-run setup it runs itself (e2e-init: the E2E config interview; ux-ingest: drafting ux-patterns.md), and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the runer runs on each page
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container, step6-context: the context level, written by the c4 session)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
 │   ├── lenses/                  # One standards-agent lens per quality dimension it checks (14 files); scripts/quality-lenses.sh says which load (Phase 87)
@@ -216,7 +216,7 @@ sparkle/
 │   ├── flake-scan.sh            # flake-detection (nightly, run by the generated nightly workflow): the Full Suite command from profile.md run 5 times; the reading is how many runs' exit codes disagreed with the rest; a hung run or a command that cannot run is not covered; prints an evidence line, stores nothing
 │   ├── recorded-install.sh      # the scheduled workflow's install: runs the Install block of profile.md once (timeout 1800s) before flake-scan.sh, refusing while the per-pr file installs something else; its last line is install: ok / none / failed, which flake-scan.sh --install reads (§ 53)
 │   ├── latency-apdex.sh         # latency's reading: runs the command profile.md § Latency declares (300s timeout) and scores its response times by Apdex 1.1; latency's cadence is `verify`, so `--verify` runs it once for the whole task at /sparkle:verify (build runs no latency check) and quality-evidence.sh reads its record with `--verify --read`
-│   ├── web-vitals.sh            # latency's UI half: Core Web Vitals (LCP, INP, CLS) at p75 against web.dev's good thresholds, from the sealed lines the E2E walker kept from context/verify/web-vitals.js; a bad seal, an unsupported metric or no sample is not covered; quality-evidence.sh --verify fills the task's pending latency lines from it at the verify capture
+│   ├── web-vitals.sh            # latency's UI half: Core Web Vitals (LCP, INP, CLS) at p75 against web.dev's good thresholds, from the sealed lines the E2E runner kept from context/verify/web-vitals.js; a bad seal, an unsupported metric or no sample is not covered; quality-evidence.sh --verify fills the task's pending latency lines from it at the verify capture
 │   ├── eval-run.sh              # output-accuracy-evals' reading: runs the eval command profile.md § Evals declares (600s timeout) on an LLM phase and reads its `pass|fail <case-id> [tags] [key=value]` lines, the pass ratio; the verifier runs it at Step 7 with `--tag phase` (only the cases tagged `phase`; the full set when none is), quality-evidence.sh reads its record with --read <dimension>
 │   ├── eval-nightly.sh          # the nightly full eval run for output-accuracy-evals and grounding (every case, not just `phase`-tagged ones): the generated nightly workflow runs it when either is enforced or advised, then readings-record.sh stores its lines; it needs no task file and keeps a copy of eval-run.sh's case parser, so the two change together
 │   ├── doc-accuracy.sh          # documentation-accuracy's reading: paths, links, anchors and package scripts a project's README, CONTRIBUTING and docs/ name that the change leaves unresolved; quality-evidence.sh runs it; URLs are not fetched
@@ -378,7 +378,7 @@ Dispatched by `/sparkle:c4`, bottom-up: code → component → container; the se
 - **C4 Verifier** - Independent re-walk: coverage, manifest-vs-disk drift, IaC re-discovery
 
 ### E2E Agents
-- **E2E Walker** - Walks one journey section against the live app in a browser; on a project's first browser walk it also drafts `ux-patterns.md` from what it observed (draft mode)
+- **E2E Runner** - Runs one journey section against the live app in a browser; on a project's first browser run it also drafts `ux-patterns.md` from what it observed (draft mode)
 - **E2E Synthesizer** - Dedupes findings, classifies severity, runs the UX-conformance pass, writes the report
 
 ### Other Agents
@@ -399,8 +399,8 @@ When initialized, the plugin creates:
 ├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, close_strategy, worktree_root), plus the optional E2E defaults, `universe_path` and Scout's per-model context budgets
 ├── profile.md            # The one project profile: purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures, and a Sources table (where each answer came from; a derived one carries its doc's blob id). Written by /sparkle:ignite from the project's own docs (two explorers) and its code; checked by scripts/profile-check.sh
 ├── quality.md            # Optional quality topology: per dimension enforce / advise / off / n/a — <reason>, with its standard; absent = the registry's defaults
-├── e2e-config.md         # Optional: /sparkle:verify's E2E configuration, written on its first browser walk
-├── ux-patterns.md        # Optional: component-usage and behavioral-UI rules, drafted on that first walk
+├── e2e-config.md         # Optional: /sparkle:verify's E2E configuration, written on its first browser run
+├── ux-patterns.md        # Optional: component-usage and behavioral-UI rules, drafted on that first run
 ├── futures-ledger.md     # Generated: one structural reading per closed task, written by /sparkle:close
 ├── agent-rules-index.md  # Generated by scripts/rules-index.sh from agent-rules/
 ├── agent-rules/          # Your rule files (<topic>.md); _learned/ below holds the auto-learned ones
@@ -459,7 +459,7 @@ Every release is tagged `v<version>` on its merge to main (`.github/workflows/re
 project is and writes it only on yes: it recommends, as `advise` unless the human picks `enforce`, every dimension that is off by default, has a
 checker and a target, fits the project and can be read now (it applies to every project, or to a surface ignite found: a UI, an
 API, a model call, a data store, package dependencies). Each one that fits and has a checker but needs something first (a command, an
-allow-list, a ruleset, a browser walk, a scheduled workflow) is asked about once, and one the human skips becomes a bullet in
+allow-list, a ruleset, a browser run, a scheduled workflow) is asked about once, and one the human skips becomes a bullet in
 `.sparkle/roadmap/quality-gaps.md`; the ones with no checker are only counted. A config file the probe found (a coverage config,
 Dependabot, a linter) never removes a dimension from the proposal; ignite shows it as a hint, then shows the first
 profile with that covered list beside it. licence-compliance is recommended with an empty

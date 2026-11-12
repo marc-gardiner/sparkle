@@ -1,6 +1,6 @@
 # E2E Configuration
 
-This file is created by the setup interview `/sparkle:verify` runs on a project's first browser walk (`context/verify/e2e-init.md`), and edited by hand after that. It carries project-specific E2E infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
+This file is created by the setup interview `/sparkle:verify` runs on a project's first browser run (`context/verify/e2e-init.md`), and edited by hand after that. It carries project-specific E2E infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
 
 **Companion file**: `.sparkle/sparkle-config.md` `## E2E` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
 
@@ -53,7 +53,7 @@ Each row maps a persona role discovered in the profile's Personas section → a 
 - **max_parallel_tabs**: 4
 - **isolation_strategy**: auto          # auto | same-persona-only | incognito
   - `auto` (default) — probes incognito support at run start; falls back to `same-persona-only` if unavailable. Today this always falls back; the Claude-in-Chrome MCP does not yet expose incognito tab creation.
-  - `same-persona-only` — explicit conservative. Walkers with the same resolved persona run in parallel; walkers with different personas serialize.
+  - `same-persona-only` — explicit conservative. Runners with the same resolved persona run in parallel; runners with different personas serialize.
   - `incognito` — reserved for a future Claude-in-Chrome release. Selecting today errors at the phase gate.
 - **auth_cookies_to_clear**:            # cookie names to scrub between persona groups
     # - CognitoIdentityServiceProvider.<clientId>.LastAuthUser

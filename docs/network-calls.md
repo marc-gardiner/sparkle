@@ -48,7 +48,7 @@ Each is pinned to an exact version. Sparkle does not fetch anything unpinned.
 | What | When | What it sends | Where |
 |---|---|---|---|
 | `WebSearch` and `WebFetch` by the research lane agents (`agents/research-lane-agent.md`) | `/sparkle:spec`'s research stage | Search text built from your research question, and the pages it opens | The web, through Claude Code's tools or the connector you chose |
-| The browser walker | `/sparkle:verify`'s browser mode | Page requests to your own running app | The app URL you gave, in your Chrome |
+| The browser runner | `/sparkle:verify`'s browser mode | Page requests to your own running app | The app URL you gave, in your Chrome |
 
 ## What makes no network call
 

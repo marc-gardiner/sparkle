@@ -226,10 +226,10 @@ specialists:
 | `/sparkle:spec` | Spec Writer, the single owner of the spec standard | Opus |
 | `/sparkle:spec` (an open design decision) | None: the spec session runs the Architecture, User Journey, UI/UX and Algorithm lenses itself (`context/spec/design-options.md`) | Opus (the spec session) |
 | `/sparkle:spec` (`--topic`, `--mode`) | Framing (the session itself) → lane agents (academic, OSS/production, practitioner discourse, official docs, plus the deep-research probe) and `Explore` for the codebase → Synthesis → Challenge (adversarial, first-principles) (`context/spec/research.md`; the session writes the spec handoff itself) | Opus (framing, in the session; synthesis, challenge) / Sonnet (lanes, Explore) |
-| `/sparkle:verify` | Walker (one per journey section) → Synthesizer, in browser mode only; entry-point mode dispatches nothing | Sonnet |
+| `/sparkle:verify` | Runner (one per journey section) → Synthesizer, in browser mode only; entry-point mode dispatches nothing | Sonnet |
 | `/sparkle:reflect` | none: the session writes the reflection itself | the session's model |
 | `/sparkle:c4` | code → component → container → backlink → verifier, plus the glossary aggregator; the session writes the context level itself | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container) |
-| `/sparkle:verify` (first walk) | Walker in draft mode, to draft `ux-patterns.md` from a live app | Sonnet |
+| `/sparkle:verify` (first run) | Runner in draft mode, to draft `ux-patterns.md` from a live app | Sonnet |
 
 The table names the subagents. `/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their
 frontmatter; every other command runs its session on your model. Each dispatch's description starts with two letters for the model
@@ -246,7 +246,7 @@ sibling agent it happened to be copied from.
 
 §3 answers *who dispatches whom*. It cannot answer *do any two of these do the same job*,
 because agents are named after the command that first needed them: an agent is `e2e-`something
-because `/sparkle:verify` needed it first, not because walking a live app is an E2E-specific act.
+because `/sparkle:verify` needed it first, not because running a live app is an E2E-specific act.
 
 So the map is keyed on **capability shape**, with the owning command as a column. Six shapes,
 closed, defined in [`context/capability-shapes.md`](../context/capability-shapes.md), which also
@@ -477,7 +477,7 @@ per-pr and per-push ones. `latency` has the cadence `verify`: build writes its e
 `pending`, and `/sparkle:verify` measures it and fills it in with
 `quality-evidence.sh --verify` (the backend's Apdex score from `scripts/latency-apdex.sh --verify`,
 which runs the command `profile.md` § Commands › Latency declares; a UI's Core Web Vitals from
-`scripts/web-vitals.sh`, fed by the lines the browser walk keeps). A line still `pending` when
+`scripts/web-vitals.sh`, fed by the lines the browser run keeps). A line still `pending` when
 the task closes reads "not covered". A dimension that runs nightly, weekly or at release reads
 `skipped — runs <cadence>, not per phase` in build; its reading lives on the `sparkle-readings`
 branch. When `output-accuracy-evals` or `grounding` is on and the phase has an LLM surface, the

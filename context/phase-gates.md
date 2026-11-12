@@ -247,7 +247,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 2. **Verify ran, or Scout's approved graph dropped it with a reason** *(ROADMAP.md Phase 101)*
    - Read the report: `git show <branch>:.sparkle/e2e/e2e-<slug>.md`, and its `**Result**` field.
-     It is the same path for a browser walk and an entry-point run.
+     It is the same path for a browser run and an entry-point run.
    - `Result` is `PASS` or `PASS_WITH_MAJOR_FINDINGS` → the check passes.
    - `Result` is `FAIL`:
      ```

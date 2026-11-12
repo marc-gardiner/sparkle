@@ -62,7 +62,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
 - `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (each appears when its first file is written)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
-- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:verify` adds them on its first browser walk (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
+- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:verify` adds them on its first browser run (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
 
@@ -94,7 +94,7 @@ Check whether `.sparkle/profile.md` exists.
 ├── .local/           ← gitignored advisory cache (never a truth source)
 ├── profile.md        ← the project profile: what the project is and how it is built, tested and run
 ├── quality.md        ← quality topology: which dimensions are enforced (optional; § Quality Topology)
-├── sparkle-config.md ← machine-config only (version, git keys; E2E defaults only after `/sparkle:verify`'s first browser walk)
+├── sparkle-config.md ← machine-config only (version, git keys; E2E defaults only after `/sparkle:verify`'s first browser run)
 └── (other files as needed)
 ```
 
@@ -473,7 +473,7 @@ was written before this step ran:
 
 ### Optional E2E Setup (Greenfield + Brownfield)
 
-Ignite sets up no browser E2E. `/sparkle:verify` asks its own setup questions (base URLs, persona map, auth strategy, UX patterns) on its first browser walk, so there is nothing to ask here and nothing to run first.
+Ignite sets up no browser E2E. `/sparkle:verify` asks its own setup questions (base URLs, persona map, auth strategy, UX patterns) on its first browser run, so there is nothing to ask here and nothing to run first.
 
 This heading stays because `§ Quality Topology` reads the project's web/UI heuristic from it: a `package.json`, a `tsconfig.json` or an `.html` file in the repo.
 
@@ -572,7 +572,7 @@ Files created/updated:
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
     - design/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
-    - sparkle-config.md      - Machine-config: version, git (E2E defaults after /sparkle:verify's first browser walk)
+    - sparkle-config.md      - Machine-config: version, git (E2E defaults after /sparkle:verify's first browser run)
     - agent-rules/ + _learned/ - appear when a rule is first written
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added

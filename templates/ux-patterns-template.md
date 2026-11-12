@@ -34,7 +34,7 @@
 -->
 
 **Last Updated**: [YYYY-MM-DD]
-**Source(s)**: [hand-written | live-walk | (full ingest: figma + storybook + design-doc)]
+**Source(s)**: [hand-written | live-run | (full ingest: figma + storybook + design-doc)]
 **Source hashes**: { }
 
 ---
@@ -124,7 +124,7 @@
   Example:
   ### CONFLICT: Confirmation dialog type
   - Storybook: `Dialog`
-  - Live-walk: `AlertDialog` on destructive actions
+  - Live-run: `AlertDialog` on destructive actions
   - Design doc: silent
   - Human decision: <empty until resolved>
 -->
