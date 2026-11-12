@@ -57,14 +57,19 @@ if [ "$run_linux" = 1 ]; then
   fi
   docker build -q -t sparkle-pr-checks tests/ci >"$LOGS/linux-build.log" 2>&1 || {
     echo "pr-checks: the Docker image did not build; see $LOGS/linux-build.log" >&2; exit 2; }
+  # The container clones HEAD from a git bundle, not from this folder: in a git worktree the
+  # folder's .git is a pointer to the main checkout's path on this machine, which the container
+  # cannot follow ("not a git repository: /src/D:/...").
+  git bundle create -q "$LOGS/head.bundle" HEAD 2>"$LOGS/bundle.log" || {
+    echo "pr-checks: could not bundle HEAD; see $LOGS/bundle.log" >&2; exit 2; }
   # Git Bash rewrites /src-style arguments into C:/ paths; MSYS_NO_PATHCONV stops that, and
-  # `pwd -W` gives Docker the Windows form of this folder. On Linux or macOS plain pwd is right.
-  src=$(pwd -W 2>/dev/null || pwd)
+  # `pwd -W` gives Docker the Windows form of the folder. On Linux or macOS plain pwd is right.
+  logs_dir=$(cd "$LOGS" && { pwd -W 2>/dev/null || pwd; })
   # The filter goes in as $1 of the container's script: with one, run only the matching test
   # files and stop; without one (an empty $1), the whole suite and then shellcheck.
   (
-    MSYS_NO_PATHCONV=1 docker run --rm -v "$src:/src:ro" sparkle-pr-checks bash -c '
-      git clone -q /src work && cd work || exit 2
+    MSYS_NO_PATHCONV=1 docker run --rm -v "$logs_dir:/bundle:ro" sparkle-pr-checks bash -c '
+      git clone -q /bundle/head.bundle work && cd work || exit 2
       echo "== tests (HEAD $(git rev-parse --short HEAD))${1:+, filter $1}"
       bash tests/run.sh "$1"; t=$?
       if [ -n "$1" ]; then echo "tests exit $t"; exit "$t"; fi
@@ -102,7 +107,7 @@ if [ -n "$linux_pid" ]; then
     results+=("ok    $label ($(grep -E '^all [0-9]+ passed' "$LOGS/linux.log" | tail -1))")
   else
     # A filtered run is read while working: show the failing cases, not just the log's name.
-    [ -n "$filter" ] && grep -E '^  FAIL|failed, [0-9]+ passed|^failing files:|^no test files matched' "$LOGS/linux.log"
+    [ -n "$filter" ] && grep -E '^  FAIL|failed, [0-9]+ passed|^failing files:|^no test files matched|^fatal:' "$LOGS/linux.log"
     results+=("FAIL  $label ($LOGS/linux.log)"); fail=1
   fi
 fi
