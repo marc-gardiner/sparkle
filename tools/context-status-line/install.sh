@@ -90,9 +90,7 @@ fi
 echo -e "\n${BOLD}Claude Code Context Status Line — Installer${RESET}\n"
 check_deps
 
-for f in status-helper.sh; do
-    [ -f "$SCRIPT_DIR/$f" ] || die "Expected sibling file not found: $SCRIPT_DIR/$f"
-done
+[ -f "$SCRIPT_DIR/status-helper.sh" ] || die "Expected sibling file not found: $SCRIPT_DIR/status-helper.sh"
 
 if [ -f "$SETTINGS" ]; then
     # A re-install finds settings.json already carrying the .statusLine this
