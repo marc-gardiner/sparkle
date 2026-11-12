@@ -45,7 +45,8 @@ t "a missing field leaves its segment out"
 
 t "a Windows path gives its last folder"
   run_helper '{"workspace":{"current_dir":"D:\\work\\myproj"},"model":{"display_name":"Opus"}}'
-  expect_out "myproj | Opus"
+  run_cmd test "$OUTPUT" = "myproj | Opus"
+  expect_exit 0
 
 t "the folder's git branch shows after its name"
   repo=$(mktemp -d "$TEST_TMP/repo.XXXXXX")
