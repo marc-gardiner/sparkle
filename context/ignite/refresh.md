@@ -65,7 +65,9 @@ whole, because it is never edited by hand.
    ```
    E1's SURFACES block and E2's QUALITY block, when either ran, are held for
    `context/ignite/quality-topology.md`, which runs later in the flow. When neither ran, the
-   quality step works from what the profile and the probe say.
+   quality step works from what the profile and the probe say. That step also keeps
+   `.sparkle/roadmap/quality-gaps.md` up to date (`§ 2` step 4 there): a check that now has what
+   it needed loses its bullet.
 
 #### Step 4: Go on
 

@@ -297,8 +297,12 @@ if [ "$PROPOSING" = 1 ]; then
       if [ -n "$need" ] && [[ "$HAVE" != *",$id,"* ]]; then NEEDS+=("$id|$need|${REG_ASKS[$id]}$hint"); continue; fi
       std="${REG_STANDARD[$id]}"
       [ "$id" != licence-compliance ] || [ -z "$ALLOW" ] || std="allow-list: $ALLOW"
+      # A scheduled dimension is advise whatever --mode says: QT11 refuses enforce for it until its
+      # workflow exists and has recorded a reading, and the workflow is written after this proposal.
+      emode="$PMODE"
+      case "${REG_CAD[$id]}" in nightly|weekly) emode=advise ;; esac
       printf '  # %s: recommended, because %s%s\n' "$id" "$fits" "$hint"
-      printf '  - id: %s\n    mode: %s\n    standard: "%s"\n' "$id" "$PMODE" "$std"
+      printf '  - id: %s\n    mode: %s\n    standard: "%s"\n' "$id" "$emode" "$std"
     else
       CANNOT=$((CANNOT + 1))
     fi

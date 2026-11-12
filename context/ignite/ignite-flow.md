@@ -55,6 +55,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/profile.md` - The one project profile: purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures, and a `## Sources` table saying where each answer came from (format: `${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md`, checked by `scripts/profile-check.sh`)
 - `.sparkle/roadmap/profile-gaps.md` - Only when a profile question went unanswered: one `proposed` item, one bullet per open question
 - `.sparkle/roadmap/doc-drift.md` - Only when the explorers found a doc that disagrees with the code: one `proposed` item, one bullet per mismatch
+- `.sparkle/roadmap/quality-gaps.md` - Only when a quality check that fits the project needs something first and was not set up: one `proposed` item, one bullet per dimension (`context/ignite/quality-topology.md § 2`)
 - `.sparkle/quality.md` - The quality topology, only when the human says yes to a proposal (`§ Quality Topology`); with none, the registry's defaults apply
 - `.sparkle/tasks/` - Per-task slug files (the folder appears when the first task is written; there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
@@ -327,6 +328,7 @@ Sparkle Files Created/Updated:
 - .sparkle/profile.md
 - .sparkle/roadmap/profile-gaps.md  (only when a profile question is open)
 - .sparkle/roadmap/doc-drift.md  (only when a doc disagrees with the code)
+- .sparkle/roadmap/quality-gaps.md  (only when a quality check needs something first and was not set up)
 - .sparkle/.local/           (gitignored advisory cache)
 - .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
 - (tasks/, roadmap/, design/, reflection/, completed/ and agent-rules/ appear when first written to)
@@ -535,6 +537,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
    - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Step 2: Two explorers, in parallel`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
    - **When a profile question is open**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/profile-gaps.md`, where it is tracked.
    - **When the explorers reported doc mismatches**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/doc-drift.md`, where they are kept after this PR merges (the `🔍 **Found**` beats above stay).
+   - **When a quality check needs something first**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/quality-gaps.md`, where each one is tracked with what it needs.
    Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh <body-file>` and publish that same file with `--body-file`.
 7. Print the PR URL, then switch back to the previous branch.
 
@@ -563,6 +566,7 @@ Files created/updated:
     - profile.md             - Project profile: purpose, principles, layout, testing, commands, and where each came from
     - roadmap/profile-gaps.md - Open profile questions, one bullet each [only when there are any]
     - roadmap/doc-drift.md   - Docs that disagree with the code, one bullet each [only when there are any]
+    - roadmap/quality-gaps.md - Quality checks that need something first, one bullet each [only when there are any]
     - quality.md             - Quality topology [written / not proposed / declined]
     - tasks/                 - Per-task slug files (git ls-tree = registry)
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
