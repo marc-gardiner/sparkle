@@ -88,15 +88,8 @@ design-architecture-agent         author
 design-uiux-agent                 author
 design-user-journey-agent         author
 reflection-agent                  author
-research-academic-research        extract
-research-adversarial-agent        verify
-research-codebase                 extract
-research-deep-research-agent      extract
-research-docs                     extract
-research-first-principles-review  verify
-research-framing-agent            author
-research-oss-production           extract
-research-practitioner-discourse   extract
+research-challenge-agent          verify
+research-lane-agent               extract
 research-synthesis-agent          aggregate
 scout-agent                       extract
 spec-writer-agent                 author
@@ -111,16 +104,12 @@ e2e-walker-agent                  walk
 ## Half-fits
 
 An agent that half-fits a shape is a finding about the vocabulary, recorded rather than
-rounded off. Five, as classified above:
+rounded off. As classified above:
 
 - **`build-documentation-agent` — filed `mutate`, half `author`.** It writes inline comments
   into source *and* authors Sparkle docs. Filed under the wider capability: writing to source
   is what constrains its tool grant, and a reader checking "which agents can touch code" must
   find it.
-- **`research-framing-agent` — filed `author`, but a router.** Its artifact is a routing
-  decision (which lanes activate), not a document about the problem. It is the only agent
-  whose output changes which other agents run without itself dispatching them. (It was
-  "half `orchestrate`" until that shape was dropped in v16.4.0.)
 - **`c4-backlink-agent` — filed `mutate`, but the narrowest kind.**
   It edits only between declared markers, only in `.sparkle/` docs, and never touches source —
   the one agent in `mutate` that the shape's own distinguishing clause ("writes outside
