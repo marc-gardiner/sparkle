@@ -47,13 +47,15 @@ not restate them, so they cannot drift apart.
    `chore/sparkle-admin` tip for a graph pending merge):
 
    ```bash
-   git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
+   GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")
+   git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "$GRAPH"
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> \
      --base origin/<pr_target> --checks --outcomes --as-of "$(date -u +%F)" \
-     "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
+     "$GRAPH"
    ```
 
-   Print the task's row. Its seventh column is the step (columns are only ever
+   Print the task's row, and any `warning:` line the script printed (two tasks that share a file with no
+   order between them): say it in one sentence. Its seventh column is the step (columns are only ever
    appended, so count from the left), and the step's first word is the command: run `/sparkle:<first word> <slug>`, announcing it and why. Two steps
    are not dispatched as they stand:
    - `build missing-evidence <n>` — phase `n` was ticked built with no Trust Ledger

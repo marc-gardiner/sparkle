@@ -95,7 +95,8 @@ suspect — re-check the sources below before shipping a green-only package>
 from the task branch:
 
 ```bash
-TASK_FILE="${TMPDIR:-/tmp}/<slug>.md"
+TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-task.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
+TASK_FILE="$TASKDIR/<slug>.md"
 git show <task_branch>:.sparkle/tasks/<slug>.md > "$TASK_FILE"
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --render "$TASK_FILE"
 ```

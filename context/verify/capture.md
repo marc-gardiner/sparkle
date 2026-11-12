@@ -61,11 +61,14 @@ changed task file goes into the commit in Step 3.
 Materialize what the script reads, then run it from the task's worktree (or the checkout):
 
 ```bash
-git show <task-branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.capture.md"
+TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-capture.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
+TASK="$TASKDIR/<slug>.md"
+git show <task-branch>:.sparkle/tasks/<slug>.md > "$TASK"
 # Scout's graph lives on the metadata branch; skip --graph when the task has no feature:
-git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
+GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")
+git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "$GRAPH"
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/capture-facts.sh --root <working_directory> \
-     --graph "${TMPDIR:-/tmp}/<feat-slug>.graph.md" <slug> "${TMPDIR:-/tmp}/<slug>.capture.md"
+     --graph "$GRAPH" <slug> "$TASK"
 ```
 
 Paste its lines under `## Numbers` exactly as printed. Do not round, add to them or fill a

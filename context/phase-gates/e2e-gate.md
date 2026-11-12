@@ -98,8 +98,10 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
      § Phase Gate: /sparkle:reflect, check 1): for a spec task, every phase built with
      its evidence and an approved gate —
      ```bash
-     git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.e2e.md"
-     bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<slug>.e2e.md" --all-built
+     TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-e2e.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
+     TASK="$TASKDIR/<slug>.md"
+     git show <branch>:.sparkle/tasks/<slug>.md > "$TASK"
+     bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "$TASK" --all-built
      ```
      and for a task that drops `spec` (no Implementation Roadmap), a commit on `<branch>` that
      changes something outside `.sparkle/`.

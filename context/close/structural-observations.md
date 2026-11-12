@@ -46,7 +46,7 @@ is not a check. They cannot disagree about whether a sentence names one at all â
 find yourself arguing the item's merits, you have already passed the test and should promote.
 
 **Reuse the scan â€” do not re-derive it.** The facts are already measured. **Read
-`/tmp/sparkle-scan-<slug>.txt` from the Futures Ledger step**; never re-run
+the scan file from the Futures Ledger step** (`$SCAN`, the path its `mktemp` printed; a variable does not last between Bash calls); never re-run
 `structure-scan.sh`, and never count lines, imports, or files by hand.
 
 If the item names a production file that appears in the scan's `HOTSPOTS`, `LARGE_LIST`, or

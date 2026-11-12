@@ -357,7 +357,7 @@ and apply the rules yourself; that is the model-judgment step this script replac
 Phase 8).
 
 ```bash
-Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
 git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
 ```
@@ -577,7 +577,7 @@ T-009 check those, so lint the whole file once more before it is committed. This
 check `/sparkle:build` runs again at its phase gate.
 
 ```bash
-Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
 git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
 ```

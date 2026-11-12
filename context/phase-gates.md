@@ -69,11 +69,15 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      `<metadata_branch>`, the copy `/sparkle:spec` linted against (T-005: a criterion for
      every dimension it raises to `enforce`; none there means the registry's defaults):
      ```bash
-     git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.lint.md"
-     Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+     TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-lint.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
+     LINT="$TASKDIR/<slug>.md"
+     git show <branch>:.sparkle/tasks/<slug>.md > "$LINT"
+     Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
      git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-     bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} "${TMPDIR:-/tmp}/<slug>.lint.md"
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} "$LINT"
      ```
+     A variable does not last between Bash calls: when a later check needs the task file, use the
+     path `mktemp` printed here.
    - Contract: `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`. Obey the exit code;
      do not apply the rules by reading them.
    - Exit `2` blocks exactly as exit `1` does — a linter that could not read its
@@ -133,9 +137,10 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      no-op. Materialize the config from the metadata branch tip, then run the script in
      `--presence` mode against the work item's checkout:
      ```bash
-     git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
+     CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
+     git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence \
-       --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" <worktree path>
+       --config "$CFG" <worktree path>
      ```
    - `--presence` confirms the universe directory exists, holds at least one node file,
      and that `nsm-validate` is installed. It does not validate the spec — Step 7.4 does
@@ -157,7 +162,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 4. **Every phase already built has its evidence and a human's approval** *(HARD — a script, ROADMAP.md Phase 97)*
    - Use the task file materialized for check 0:
      ```bash
-     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "${TMPDIR:-/tmp}/<slug>.lint.md"
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "$LINT"   # the path check 0's mktemp printed
      ```
    - It fails when a ticked phase has no `## Trust Ledger` block (no record that its
      verifier, standards and adversarial steps ran), or when a block's `phase_gate` is
@@ -189,8 +194,10 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 1. **Task has been through build phase** *(HARD — a script, ROADMAP.md Phase 97)*
    - Every phase built, each with its Trust Ledger evidence and an approved gate:
      ```bash
-     git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.reflect.md"
-     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "${TMPDIR:-/tmp}/<slug>.reflect.md" --all-built
+     TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-reflect.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
+     TASK="$TASKDIR/<slug>.md"
+     git show <branch>:.sparkle/tasks/<slug>.md > "$TASK"
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "$TASK" --all-built
      ```
    - A task that dropped `spec` has no Implementation Roadmap, so the script passes it and says so.
      For such a task, the evidence that its change was made is a commit on the branch

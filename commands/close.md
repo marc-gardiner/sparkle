@@ -387,12 +387,13 @@ crossing is a finding, not a failure.
 ```bash
 # 1. Measure. --touched makes this task's production files the row's Hotspots, which is
 #    what later makes "the same file, K close-outs running" answerable.
+SCAN=$(mktemp "${TMPDIR:-/tmp}/sparkle-scan.XXXXXX")   # keep this path: the structural-observations step reads it
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/structure-scan.sh <repoPath> \
-     --touched "origin/<pr_target>...HEAD" > /tmp/sparkle-scan-<slug>.txt
+     --touched "origin/<pr_target>...HEAD" > "$SCAN"
 
 # 2. Append + evaluate. Creates the ledger with its header on first use.
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/futures-ledger.sh \
-     <coreStateCheckout>/.sparkle/futures-ledger.md append <slug> /tmp/sparkle-scan-<slug>.txt
+     <coreStateCheckout>/.sparkle/futures-ledger.md append <slug> "$SCAN"
 ```
 
 **Routing**: `futures-ledger.md` is **Core State** → it is written in the Core State target
