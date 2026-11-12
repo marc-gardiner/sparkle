@@ -83,7 +83,6 @@ sparkle/
 │   ├── c4-component-agent.md
 │   ├── c4-container-agent.md
 │   ├── c4-context-agent.md
-│   ├── c4-entity-aggregator-agent.md
 │   ├── c4-glossary-aggregator-agent.md
 │   ├── c4-verifier-agent.md
 │   ├── design-architecture-agent.md
@@ -170,7 +169,6 @@ sparkle/
 │   ├── c4-container-relationships-template.md
 │   ├── c4-container-template.md
 │   ├── c4-context-template.md
-│   ├── c4-entities-template.md
 │   ├── c4-glossary-template.md
 │   ├── c4-index-template.md
 │   ├── c4-manifest-template.md
@@ -390,7 +388,7 @@ On option A, `/sparkle:spec`'s research stage (Step 7c of `context/spec/research
 ### C4 Agents
 Dispatched by `/sparkle:c4`, bottom-up: code → component → container → context.
 - **C4 Code / Component / Container / Context** - One level each; the code agent walks a single source directory, the rest synthesize upward
-- **Entity + Glossary Aggregators** - Mechanical merge of entities and extracted terms across code-level docs
+- **Glossary Aggregator** - Mechanical merge of extracted terms across code-level docs
 - **Backlink** - Writes the parent/child cross-references between docs, inside AUTO-MANAGED blocks
 - **C4 Verifier** - Independent re-walk: coverage, manifest-vs-disk drift, IaC re-discovery
 

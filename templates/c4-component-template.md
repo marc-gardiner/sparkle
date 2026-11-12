@@ -84,7 +84,6 @@ This component is composed of the following code-level docs:
 ### `EntityName` — Human Name
 
 - **Ownership**: OWNS | CONTRIBUTES | CONSUMES
-- **ERD row**: [`EntityName`](../c4-entities.md#entityname) (or `(entity not present in c4-entities.md — declared in <c4-code-doc>)`)
 - **State field(s)**: `status`, `account_state`
 - **State-machine framework**: `none | transitions | django-fsm | AASM | XState | <other>`
 - **Mutation sources** (constituent c4-code docs that contribute writes):

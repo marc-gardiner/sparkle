@@ -76,7 +76,6 @@ The orchestrator provides:
    - **Backing IaC declarations** — the rows from the master pass's Infrastructure Inventory that map to this container (primary + secondary)
    - **Output path** — `.sparkle/c4/containers/c4-container-<name>.md`
    - **Inferred-flag** — boolean indicating whether the container was synthesized without backing IaC (no-IaC fallback per master Step 8). Used in the Overview rendering.
-   - **Entity list for this container** — array of `{ entity_name, attribute_count, aggregate_root, compliance_scope, source_doc_path }` filtered from `.sparkle/c4/c4-entities.md` (the orchestrator extracts the rows whose container_hint resolves to this container's resource_id). May be an empty list when the container is stateless or has no entities resolved to it.
 4. **Run metadata** — `run_id`, plugin version, timestamp
 5. **Methodology / template paths**:
    - **`${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`** — IaC adapter rules (REQUIRED in master mode; load this first before touching any IaC file)
@@ -446,7 +445,6 @@ Fill each section of the per-container template:
 - Overview (description, type, technology with versions, deployment, inferred-flag)
 - Purpose (2-4 sentences on what runs here at runtime)
 - Components Deployed Here (links into `../components/`)
-- Entities Backed Here (stateful containers only; linked into `../c4-entities.md` — see Step 3.4.5)
 - Interfaces (per-API/topic/port: protocol, description, spec path, endpoints)
 - Dependencies (other containers + external systems)
 - **Infrastructure Resources** (NEW — multi-row table; see Step 3 below)
@@ -490,34 +488,6 @@ Every entry in the Components Deployed Here section MUST link to the sibling per
 ```
 
 This is the canonical down-link from a container to its components. The c4-backlink agent relies on the symmetric up-link in each component doc (which it populates from the manifest), but this down-link is yours to emit.
-
-### Step 3.4.5: Render Entities Backed Here (per-container mode)
-
-When entity list is non-empty AND the container is stateful:
-
-Render the `## Entities Backed Here` section per the container template, one bullet per entity:
-
-```
-- [`<EntityName>`](../c4-entities.md#<lowercase-entity-name>) — <N> attributes, [aggregate root | child], scope: <CSV compliance scope>
-```
-
-End the section with the boilerplate link:
-
-```
-See [`c4-entities.md`](../c4-entities.md) for the full attribute schema, ERD, and Data Classification Inventory.
-```
-
-When entity list is empty AND the container is stateful:
-
-Render the section with the placeholder:
-
-```
-(no entities resolved to this container — see c4-entities.md for orphans)
-```
-
-When the container is stateless (compute-class with no embedded storage):
-
-OMIT the `## Entities Backed Here` section entirely. Stateless containers do not host entities.
 
 ### Step 3.5: Preserve Parent-Context AUTO-MANAGED Block
 

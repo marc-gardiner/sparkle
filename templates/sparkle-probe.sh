@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # sparkle-probe.sh — Sparkle consolidated environment probe.
 #
-# Read-only. Runs the entire init/discovery gather in ONE invocation so the
+# Read-only on the repo (it fetches with --prune). Runs the entire init/discovery gather in ONE invocation so the
 # whole sequence costs at most a single permission prompt instead of one per
 # compound command. /sparkle:ignite runs this after pre-provisioning permission
 # patterns (see commands/ignite.md Step 0); it runs with no prompt when the
 # session is in auto mode, and otherwise prompts once like any other bash call.
 #
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never
-# writes to the repo and never exits non-zero — every probe is best-effort and
+# writes to the working tree and never exits non-zero — every probe is best-effort and
 # failures degrade to an empty/`(none)` value so the caller can always parse it.
 # `=== QUALITY ===` lists the quality configs the project already has
 # (`covered: <dimension-id> <path>`), for ignite's topology step; the last section, `=== DOCS ===`,

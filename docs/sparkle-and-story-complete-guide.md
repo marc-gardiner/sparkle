@@ -593,7 +593,7 @@ It also fails fast when a path the plugin's own files point at is missing.
  │ 9   DOCUMENTATION   inline comments; the profile's commands, layout,      │
  │                     testing, stack and personas, if the phase changed them│
  │ 10  RECORD          tick the phase; Trust Ledger block + quality evidence │
- │                     lines; C4 drift check if C4 docs exist                │
+ │                     lines                                                 │
  │ 11  COMMIT          atomic commit, guarded by a script; pushed, no PR     │
  │ 12  PHASE GATE      show the evidence, ask the human, record the verdict  │
  └──────────────────────────────────────────────────────────────────────────┘
@@ -796,7 +796,7 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | E2E Walker, Synthesizer | A journey and a live app | Findings, then one deduped report | Sonnet (high) |
 | E2E Spec Writer | A passing run's vetted telemetry | A framework-agnostic test spec | Haiku (medium) |
 | UX Walker | A live app URL | A first draft of `ux-patterns.md` | Sonnet (high) |
-| C4 Code, Entity and Glossary aggregators, Backlink, Verifier | Source folders or finished docs | Per-folder docs, merged lists, cross-references, drift report | Haiku (medium) |
+| C4 Code, Glossary aggregator, Backlink, Verifier | Source folders or finished docs | Per-folder docs, merged lists, cross-references, drift report | Haiku (medium) |
 | C4 Component, Container, Context | Lower-level docs | Layered architecture docs | Sonnet (high) |
 | Research framing, lanes | A research question | Ambiguity map, graded evidence | Sonnet (medium; the deep-research probe high) |
 | Research synthesis, adversarial, first-principles | The evidence | Verdicts, challenges, assumption audit | Opus (high) |

@@ -138,17 +138,9 @@ The claim is **local-knowledge-only**. Cross-component reconciliation happens in
 
 When evidence is ambiguous (e.g., a constituent doc has neither mutation sites nor reads-only sites but the entity name appears in its Entities section), default to **CONSUMES** and add a one-line note in the agent's status output. Do NOT default to OWNS without write evidence.
 
-#### 5.5.3 Cross-reference the ERD row
+#### 5.5.3 Preserve USER-MANAGED notes blocks
 
-For each entity, construct a link to `.sparkle/c4/c4-entities.md` using a Mermaid-style anchor: lowercase the entity name and replace non-word chars with hyphens (e.g., `OrderItem` → `#orderitem`, `Order_Item` → `#order-item`).
-
-If `c4-entities.md` does not yet exist (Step 5b.5 in the orchestrator produces it AFTER per-component dispatches — so per-component dispatches always run before the ERD), render the link optimistically. The verifier's entities + lifecycle passes will validate post-run.
-
-If the entity name does not appear in any constituent c4-code Entities section (i.e., the entity exists only as a foreign reference whose authoritative declaration lives in another component's constituent docs), set ERD row to `(entity not present in this component's constituent c4-code docs — declared elsewhere; see c4-entities.md)`.
-
-#### 5.5.4 Preserve USER-MANAGED notes blocks
-
-For each per-entity lifecycle entry, the template includes a `<!-- USER-MANAGED-START: lifecycle-notes-<entity-slug> -->` / `<!-- USER-MANAGED-END: lifecycle-notes-<entity-slug> -->` marker pair. The `<entity-slug>` is the lowercased entity name with non-word chars replaced by hyphens (matches the ERD anchor convention).
+For each per-entity lifecycle entry, the template includes a `<!-- USER-MANAGED-START: lifecycle-notes-<entity-slug> -->` / `<!-- USER-MANAGED-END: lifecycle-notes-<entity-slug> -->` marker pair. The `<entity-slug>` is the lowercased entity name with non-word chars replaced by hyphens.
 
 If a prior per-component doc exists at the output path:
 
@@ -164,7 +156,7 @@ For entities present in the prior doc but NOT in the new run (entity no longer d
 <!-- Dropped notes blocks (entity no longer detected this run): <slug1>, <slug2> -->
 ```
 
-#### 5.5.5 Preserve AUTO-MANAGED cross-component-conflicts blocks
+#### 5.5.4 Preserve AUTO-MANAGED cross-component-conflicts blocks
 
 For each per-entity lifecycle entry, the template includes an `<!-- AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` / `<!-- /AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` marker pair. In per-component mode, emit it with the placeholder body:
 
@@ -177,7 +169,7 @@ For each per-entity lifecycle entry, the template includes an `<!-- AUTO-MANAGED
 
 Do NOT attempt to populate the block — the per-component agent does not have cross-component visibility at synthesis time. The master-index pass owns this block and fills it after all per-component docs are written.
 
-#### 5.5.6 Render
+#### 5.5.5 Render
 
 Emit the `## Entity Lifecycles` section per the template. Place it between `## Dependencies` and `## Component Diagram`.
 
@@ -414,7 +406,7 @@ Include one row per entity where severity is `SHARED` or `CONFLICT`. Skip `OK` e
 
 For each row:
 
-- **Entity** — backticked entity name; link to its ERD row in `c4-entities.md` when present (`[`Entity`](./c4-entities.md#entityslug)`)
+- **Entity** — backticked entity name
 - **Owner(s) (OWNS)** — comma-separated list of component names with the OWNS claim, or `(none)`
 - **Contributors (CONTRIBUTES)** — comma-separated list, or `—`
 - **Severity** — `SHARED` or `CONFLICT`
@@ -498,7 +490,6 @@ Your return status line stays terse, structured, mechanical — per
 - [ ] Every Code Elements entry links to its sibling c4-code doc (`../code/c4-code-<sanitized>.md`)
 - [ ] If any constituent c4-code doc has Lifecycle Signals, the `## Entity Lifecycles` section is present with one block per affected entity
 - [ ] Each lifecycle block has an Ownership claim (OWNS | CONTRIBUTES | CONSUMES)
-- [ ] Each lifecycle block has a markdown-linked ERD row reference (or notes its absence)
 - [ ] Each lifecycle block has at least one Transitions table (or a one-line note when no axis is detectable, e.g., framework-only with a single declared state)
 - [ ] Each lifecycle block has matching `USER-MANAGED-START: lifecycle-notes-<entity-slug>` and `USER-MANAGED-END: lifecycle-notes-<entity-slug>` markers
 - [ ] Each lifecycle block has matching `AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug>` / `/AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug>` markers containing the placeholder body

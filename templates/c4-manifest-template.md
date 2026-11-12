@@ -50,9 +50,6 @@
 | IaC messaging resources | [N] |
 | IaC inferred containers (no backing) | [N] |
 | Boundary resource types | [N] |
-| Entities total | [N] |
-| Entities persisted | [N] |
-| Entities orphan (no container) | [N] |
 | Lifecycle entries total | [N] |
 | Lifecycle OWNS claims | [N] |
 | Lifecycle CONTRIBUTES claims | [N] |
@@ -123,29 +120,6 @@ vendor/
 | (no entries yet) | | | | | | | |
 
 <!-- /AUTO-MANAGED: container-entries -->
-
-## Entity-Aggregation Entry
-
-<!--
-  AUTO-MANAGED by the orchestrator after Step 5b.5 (entity aggregation).
-  Records the last run of the c4-entity-aggregator agent and the input
-  hash that gates re-dispatch. When the input_hash matches the prior
-  run's value AND c4-entities.md exists, Step 5b.5 is skipped.
-
-  input_hash = sha256(
-    sorted(c4-code Entities sections) ⊕
-    sorted(container inventory rows: resource_id + class) ⊕
-    sorted(USER-MANAGED data-classification-overrides blocks)
-  )
--->
-
-<!-- AUTO-MANAGED: entity-aggregation-entry -->
-
-| Last Run | Input Hash | Entities Total | Persisted | Orphan | Compliance Scope | Status | Doc |
-|----------|-----------|---------------:|----------:|-------:|------------------|--------|-----|
-| (not yet aggregated) | | | | | | | |
-
-<!-- /AUTO-MANAGED: entity-aggregation-entry -->
 
 ## Glossary Entry
 
@@ -256,7 +230,5 @@ When any of the following inputs change, the orchestrator marks the correspondin
 | `.sparkle/profile.md` (layout) | Container | Tech-stack mapping |
 | Any constituent code-level entry | Component | Component is a synthesis of its code docs |
 | Any constituent component | Container | Container groups components (and their per-component "Likely deployment" hints feed inferred-container detection) |
-| Any constituent c4-code Entities section | Entity-Aggregation Entry | Entity rollup is regenerated when any source entity changes |
-| Container inventory (resource_ids) | Entity-Aggregation Entry | Container_hint resolution depends on canonical inventory |
 | Any constituent c4-code Lifecycle Signals subsection | Component (Entity Lifecycles) | Per-component lifecycle synthesis is regenerated when any source lifecycle signal changes |
 | Any per-component Entity Lifecycles claim | Component master-index (cross-component-lifecycle-conflicts blocks) + verifier (lifecycle pass) | Cross-component reconciliation depends on the union of all per-component claims |

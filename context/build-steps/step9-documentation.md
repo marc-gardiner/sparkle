@@ -65,39 +65,3 @@ Document the implementation now.
 
 **The dispatch blocks and returns the agent's result** — consume it directly (no
 agent ID to capture, no polling, no notification wait).
-
-### C4 drift check (after the documentation agent returns)
-
-Run it only when the agent's `C4 Documentation Drift Check` block says the manifest is
-present and lists at least one affected directory. Otherwise skip it and say nothing.
-
-**Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
-```
-- subagent_type: "sparkle:c4-verifier-agent"  # methodology = system prompt (cached)
-- model: "haiku"
-- run_in_background: false      # blocks; consume the verifier's return directly
-- description: "HM · C4 drift check for phase <phase_name>"
-```
-
-The prompt carries, in this order:
-1. `WORKTREE (read here, absolute paths only): [WORKTREE_PATH]` and `slug: <slug>`
-2. Mode: `drift` (check only whether existing entries' hashes drifted; faster than `full`)
-3. Plugin version, a build-scoped run_id (`build-<slug>-<phase_name>-<ISO8601>`) and an ISO 8601 timestamp
-4. Manifest path: `.sparkle/c4/c4-manifest.md`
-5. Source include patterns, exclusions and hash strategy: copied from the agent's block
-6. **Scope**: the affected directories from the agent's block. The verifier limits its drift
-   pass to them.
-7. Output path: `.sparkle/c4/c4-verification-<slug>-<phase_name>.md` (build-scoped, so it does
-   not overwrite the report from the last `/sparkle:c4` run)
-
-Read the `C4-VERIFIER STATUS` line and carry one line into the phase summary at Step 12. The
-check never fails the phase:
-
-| Status | Line in the phase summary |
-|---|---|
-| `CLEAN` | C4 docs unaffected by this build. |
-| `DRIFT_DETECTED` | ⚠ C4 docs may be stale: <count> drifted code-level entries. Run `/sparkle:c4` (incremental; only the drifted subtrees re-walk). See `<report path>`. |
-| `COVERAGE_GAP` | ⚠ C4 verification gap, unrelated to this build: <details>. Run `/sparkle:c4` to repair. See `<report path>`. |
-| `ABORTED` | C4 drift check could not run: <reason>. Non-fatal; check the manifest with `/sparkle:c4 --dry-run`. |
-
-Never run `/sparkle:c4` from inside the build; the refresh is the user's call.

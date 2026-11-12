@@ -65,8 +65,7 @@
   schema definitions, or persistence-bearing classes. Skip the section entirely
   if no entities are detected — do not emit an empty stub.
 
-  This section is aggregated into .sparkle/c4/c4-entities.md by the
-  c4-entity-aggregator agent. Render each entity using the structure below.
+  Render each entity using the structure below.
 
   Classification vocabulary (multi-tag, drawn from the controlled vocabulary in
   the c4-code-agent methodology):
@@ -122,9 +121,7 @@
   Format: <EntityName>.<attribute> → [<tag>, <tag>, ...]
   An empty array [] suppresses auto-classification for that attribute.
 
-  Markers MUST be preserved verbatim across rewrites. The aggregator applies
-  these overrides when computing compliance_scope and the Data Classification
-  Inventory in c4-entities.md.
+  Markers MUST be preserved verbatim across rewrites.
 -->
 
 <!-- USER-MANAGED: data-classification-overrides -->

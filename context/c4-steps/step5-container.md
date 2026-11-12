@@ -120,46 +120,6 @@ When status is `APPROVAL_DEFERRED` (set by `--reject-all`): the orchestrator doe
 
 When status is `WROTE_WITH_OVERRIDES` (set by `--accept-all`): log to the run report; no prompting.
 
-#### Step 5b.5: Entity Aggregation
-
-Skip if:
-- No code-level changes (no Entities-section content changed across c4-code-*.md) AND
-- No container-level changes (container inventory rows unchanged from prior manifest) AND
-- `--refresh-from` is not `code` | `component` | `container`.
-
-Otherwise dispatch ONE c4-entity-aggregator agent via Task tool:
-
-- `subagent_type: "sparkle:c4-entity-aggregator-agent"`
-- `model: "haiku"`
-- `description: "HM · C4 entity aggregation"`
-- `run_in_background: false`
-- prompt MUST include:
-  1. All `.sparkle/c4/code/c4-code-*.md` paths (orchestrator pre-globs)
-  2. Component map (from Step 4's manifest `component-entries`)
-  3. Canonical container inventory (from Step 5b's structured return — list of `{resource_id, type, class, maps_to_container}` rows for Compute / Stateful / Messaging classes)
-  4. Output path: `.sparkle/c4/c4-entities.md`
-  5. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/c4-entities-template.md`
-  6. Manifest path: `.sparkle/c4/c4-manifest.md`
-  7. Run metadata: `run_id`, plugin version, ISO 8601 timestamp
-
-The dispatch returns synchronously — parse the `C4-ENTITY-AGGREGATOR STATUS` line for:
-- Status: `COMPLETE | ABORTED`
-- Input hash (used to gate next-run dispatch)
-- Entity counts (total / persisted / orphan)
-- Aggregate-root count
-- Cross-container reference count
-- PII / sensitive attribute counts
-- Overrides applied count
-- Detected compliance scope
-
-The orchestrator persists these counters to the manifest's entity-aggregation-entry block in Step 8a. If status is `ABORTED`, log the reason in the run report; the per-container detail dispatches in Step 5c proceed with empty entity lists per container.
-
-Verify `.sparkle/c4/c4-entities.md` exists on disk before proceeding.
-
-**Failure handling**:
-
-- If the agent times out: mark the run's entity-aggregation status as `failed` in the manifest; per-container dispatches proceed with empty entity lists; surface the failure in Step 9's report so the user can rerun `/sparkle:c4 --levels container` to retry.
-
 #### Step 5b.7: Glossary Aggregation
 
 Pre-dispatch:
@@ -246,11 +206,10 @@ Dispatch in parallel batches within a single assistant message (cap at 8 concurr
    - Primary row: `{resource_id, type, class, iac_source.file, iac_source.line, image.string, image.trace, ports, runtime, replicas}`
    - Secondary rows: `{role: dockerfile|helm|kustomize|ci, file, ...}` — Dockerfile path (if image traced), Helm/Kustomize overlay paths (if any), CI workflow line (if image-emitter found)
 7. Inferred-flag: `true | false` (carried through from inventory)
-8. **Entity list for this container** — array of `{ entity_name, attribute_count, aggregate_root, compliance_scope, source_doc_path }` extracted by the orchestrator from `.sparkle/c4/c4-entities.md` for entities whose canonical container_hint resolves to this container's `resource_id`. May be `[]` when none. The orchestrator pre-extracts; do NOT pass the full c4-entities.md content.
-9. Approval flags: `accept_all = <bool>`, `reject_all = <bool>`
-10. Output path: `.sparkle/c4/containers/c4-container-<sanitized-name>.md`
-11. Run metadata
-12. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-template.md`
+8. Approval flags: `accept_all = <bool>`, `reject_all = <bool>`
+9. Output path: `.sparkle/c4/containers/c4-container-<sanitized-name>.md`
+10. Run metadata
+11. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-template.md`
 
 All per-container dispatches were issued `run_in_background: false` in one message, so they all return together in that turn — verify each final output exists (either at the canonical path or as `.proposed.md` for any container with `APPROVAL_REQUIRED`).
 
