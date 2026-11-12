@@ -901,7 +901,7 @@ t "O9 control: the same repo without --outcomes shows - on the ready row"
 run_guard --root "$o2" "$FO2"
 expect_outcome a-task "-"
 
-# --- W: unordered tasks that share a file (advisory warning) ---------------------
+# --- Y: unordered tasks that share a file (advisory warning) ---------------------
 
 mk_files_repo() { # mk_files_repo <slug:blocked_by:files>... — a graph with files lists
   local r spec slug dep files
@@ -919,30 +919,30 @@ mk_files_repo() { # mk_files_repo <slug:blocked_by:files>... — a graph with fi
   printf '%s' "$r"
 }
 
-t "W1: two unordered tasks that share a file warn, naming both and the file"
+t "Y1: two unordered tasks that share a file warn, naming both and the file"
 w=$(mk_files_repo 'a-task:[]:[x.md, y.md]' 'b-task:[]:[y.md, z.md]')
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
 expect_exit 0
 expect_out "warning: a-task and b-task share y.md and no blocked_by orders them"
-t "W1: the rows are unchanged and next is still printed"
+t "Y1: the rows are unchanged and next is still printed"
 expect_out "next	a-task"
 
-t "W2: the same overlap, ordered by a direct blocked_by, does not warn"
+t "Y2: the same overlap, ordered by a direct blocked_by, does not warn"
 w=$(mk_files_repo 'a-task:[]:[y.md]' 'b-task:[a-task]:[y.md]')
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
 expect_no_out "warning:"
 
-t "W3: ordered through a chain (c-task -> b-task -> a-task) does not warn"
+t "Y3: ordered through a chain (c-task -> b-task -> a-task) does not warn"
 w=$(mk_files_repo 'a-task:[]:[y.md]' 'b-task:[a-task]:[q.md]' 'c-task:[b-task]:[y.md]')
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
 expect_no_out "warning:"
 
-t "W4: no shared file does not warn"
+t "Y4: no shared file does not warn"
 w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]')
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
 expect_no_out "warning:"
 
-t "W5: a done task no longer warns"
+t "Y5: a done task no longer warns"
 w=$(mk_files_repo 'a-task:[]:[y.md]' 'b-task:[]:[y.md]')
 close_out "$w" a-task
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"

@@ -268,8 +268,9 @@ keeps its specification as a Story Complete universe, and this step runs Story C
 validator over it. **The verifier runs it; you decide.**
 
 ```bash
-git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" [WORKTREE_PATH]
+CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
+git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config "$CFG" [WORKTREE_PATH]
 ```
 
 You materialize the config (invariant 6 — config is read from the
@@ -321,8 +322,8 @@ A project that turns licence-compliance on (enforce or advise in `quality.md`), 
 `per-phase` (Step 7 runs only a check whose effective cadence is `per-phase`), has its
 dependencies' licences read against its allow-list at Step 10, from the CycloneDX SBOMs this step
 builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` §§ 31 and 42). Materialize the topology beside the config —
-`git show <metadata_branch>:.sparkle/quality.md > "${TMPDIR:-/tmp}/<slug>.quality.md"`, or
-`none` when the branch has no `quality.md` — and pass that path to the verifier. It runs
+`Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX"); git show <metadata_branch>:.sparkle/quality.md > "$Q"`, or
+`none` when the branch has no `quality.md` — and pass that path to the verifier (the one `mktemp` printed). It runs
 `scripts/licence-scan.sh --needs-sbom`, which says whether SBOMs are needed (the dimension is on
 and the phase changed a manifest or lockfile) and lists each one and where it goes: one per
 folder of each ecosystem (`node.cdx.json` for the repo root, `node/e2e.cdx.json` for `e2e/`), one

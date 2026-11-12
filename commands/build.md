@@ -264,8 +264,10 @@ Setting up the worktree on feature/<slug>...
 evidence and a human's approval. Read the task file off the item's branch and run the check:
 
 ```bash
-git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.gate.md"
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<slug>.gate.md"
+TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-gate.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
+GATE="$TASKDIR/<slug>.md"
+git show <branch>:.sparkle/tasks/<slug>.md > "$GATE"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "$GATE"
 ```
 
 - **Exit 0** → the phase gate.
@@ -559,9 +561,10 @@ Step 7.4) — do not run it twice. When the task dropped `verifier`, run it here
 the affected tests pass and before the commit (ROADMAP.md Phase 18a):
 
 ```bash
-git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
+CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
+git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh \
-  --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" <worktreePath>
+  --config "$CFG" <worktreePath>
 ```
 
 Print its last line (`spec: …`) and obey its exit code — the script owns every
@@ -661,8 +664,8 @@ reports; the decision is yours.
 
 **The spec gate is yours, not the verifier's** (ROADMAP.md Phase 18a). Before dispatching,
 materialize the config the spec check reads —
-`git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"`
-— and pass that path. The verifier returns a `spec:` line beside its `verdict`, never inside
+`CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX"); git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"`
+— and pass that path (the one `mktemp` printed or `$CFG`). The verifier returns a `spec:` line beside its `verdict`, never inside
 it. Per Step 7.4:
 
 - `spec: n/a` or `spec: PASS…` — no effect; gate on `verdict`.

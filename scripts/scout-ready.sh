@@ -483,7 +483,7 @@ list_of() {
     item="${item#"${item%%[![:space:]]*}"}"; item="${item%"${item##*[![:space:]]}"}"
     case "$item" in \"*\"|\'*\') item="${item#?}"; item="${item%?}" ;; esac
     [ -n "$item" ] && printf '%s\n' "$item"
-  done < <(printf '%s' "$v" | tr ',' '\n')
+  done < <(printf '%s\n' "$v" | tr ',' '\n')
   return 0
 }
 declare -A IDX

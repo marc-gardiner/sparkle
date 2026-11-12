@@ -151,7 +151,7 @@ Before drafting, read these files in order:
 4. **Project profile** (`.sparkle/profile.md`, read from `<metadata_branch>`) — purpose, personas, principles, architecture, layout (where new files go, with what extension), testing, stack, external systems. A section the project has no answer for is absent; its `## Sources` table says why
 4b. **Quality topology** (`.sparkle/quality.md`, read from `<metadata_branch>`; absent is normal) — which quality dimensions the project enforces, only reports, turns off, or marks `n/a — <reason>`, with each one's standard and any threshold, plus free-text `## Notes`. A dimension it does not list keeps its `default_mode` in `${CLAUDE_PLUGIN_ROOT}/context/quality-registry.yaml`; with no file, that is the seven Sparkle has always enforced (`functional-correctness`, `regression-safety`, `observability`, `code-security`, `naming-glossary`, `test-effectiveness`, `process-integrity`) and every other dimension is `off`. To list the dimensions your criteria must cover, run the topology check on that same copy rather than reading the 759-line registry:
    ```bash
-   Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+   Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
    git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective ${Q:+"$Q"} | awk -F'\t' '$2 == "enforce" || $2 == "advise"'
    ```

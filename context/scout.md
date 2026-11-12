@@ -310,6 +310,11 @@ step it is at. Otherwise it is `ready` when every task it is blocked by is done,
 when one is not. Git answers all of it; nothing records it. The script's header lists the rules
 for the step.
 
+The script also warns, on stderr, when two tasks that are not done share a file in their `files` and
+no `blocked_by` chain orders them: run in parallel, they would collide when merged. The warning
+names both tasks and the shared files. It never blocks; add a `blocked_by` between them, or run one
+after the other.
+
 ## What Scout does not do
 
 - **Write success or acceptance criteria.** The feature spec writes the success criteria; a

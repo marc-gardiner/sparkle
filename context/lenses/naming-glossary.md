@@ -15,14 +15,17 @@ before writing any `naming-glossary` finding by hand:
 1. Materialize the glossary to a real file — the script needs a path, not the inline
    NAMING CONVENTIONS text block:
    ```bash
-   git show <metadata_branch>:.sparkle/c4/c4-glossary.md > /tmp/glossary-lint-<slug>.md 2>/dev/null
+   GLOSSARY=$(mktemp "${TMPDIR:-/tmp}/sparkle-glossary.XXXXXX")
+   git show <metadata_branch>:.sparkle/c4/c4-glossary.md > "$GLOSSARY" 2>/dev/null
    ```
+   Note the path `mktemp` printed: a variable does not last between Bash calls, so step 2 uses
+   that path if it runs in a later call.
    A non-zero exit (glossary not yet built on the metadata branch) means skip the rest of
    this step — "Soft — Skippable when missing" (ROADMAP.md Phase 16 item 4), the same as every
    other glossary consumer.
 2. Run it against the Files Changed list:
    ```bash
-   bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-lint.sh /tmp/glossary-lint-<slug>.md <changed-file-1> [<changed-file-2> ...]
+   bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-lint.sh "$GLOSSARY" <changed-file-1> [<changed-file-2> ...]
    ```
 3. Translate every line the script reports into one `naming-glossary` finding (its heading's tag, per the report format), citing the script's
    own `<file>:<line>` and its stated fix — do NOT re-derive these yourself:
