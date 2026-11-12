@@ -94,7 +94,7 @@ t "what is out of scope is written down"
   expect_out '**No autonomous polling or watching.**'
   expect_out '**No repair of a check that failed before the pull request existed.**'
   expect_out '**No spend accounting.**'
-  expect_out 'Phase 43'
+  expect_out 'circuit breaker yet'
 
 t "the TDD agent lists the CI repair trigger"
   OUTPUT=$(tr -d '\r' < "$TDD")
