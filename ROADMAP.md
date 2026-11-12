@@ -1702,6 +1702,16 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
 - **E2E screenshot retention.** Screenshots now stay where Chrome's `computer` tool saves them, so
   `context/verify/e2e-init.md` Q12 and `artifact_git_policy: commit` no longer cover them. Decide
   where they live.
+- **Pin Sparkle's own workflows by SHA.** The workflows Sparkle generates for a project are pinned
+  (QC13); the ones in this repo's `.github/workflows/` still pin actions by tag.
+- **A per-phase `accessibility` reading.** The dimension now shows in ignite's proposal, but a
+  phase's evidence entry for it reads `not covered`.
+- **Reflect after close promotes nothing to the roadmap.** A reflection written after
+  `/sparkle:close` proposes rules on the learning PR, but its Technical Debt items reach no roadmap
+  item.
+- **Split mode needs a hand merge for learned rules.** With `metadata_branch` apart from
+  `pr_target`, a merged learning PR reaches task branches only once someone merges
+  `metadata_branch` into `pr_target`.
 
 ---
 
