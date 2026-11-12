@@ -193,54 +193,6 @@ requirements this documents.
 **Read**: `${CLAUDE_PLUGIN_ROOT}/context/build-steps/documentation-templates.md` § API
 Documentation — execute the REST or GraphQL sub-section matching this phase's API type.
 
-### Step 8: C4 Documentation Drift Check (if C4 docs exist)
-
-**Purpose**: When this project has C4 architecture documentation (built by `/sparkle:c4`), the build's source-file changes may have invalidated parts of it. This step detects which C4 docs have gone stale so the user can refresh them with a targeted `/sparkle:c4` run.
-
-You do NOT auto-refresh C4 docs from inside the build — refresh requires re-walking source directories with the c4-code agent (potentially many dispatches), which would slow the build. The right pattern is **detect drift, surface a recommendation, leave the refresh to the user.**
-
-You find the inputs; the build session runs the check. You have no Agent tool, so you cannot
-dispatch `c4-verifier-agent` yourself: no Sparkle agent can dispatch another
-(`context/capability-shapes.md`).
-
-#### Step 8.1: Check for C4 Documentation
-
-Use **Glob** to check if `.sparkle/c4/c4-manifest.md` exists.
-
-- If NOT found → C4 documentation is not configured for this project. **Skip Step 8 entirely.**
-- If found → continue to Step 8.2.
-
-#### Step 8.2: Determine Affected Directories
-
-From the input "Files Changed" list, extract the unique parent directories of every modified or added file. These are the directories whose code-level C4 docs (if any) may now be drifted.
-
-Skip directories that are clearly outside the C4 walk scope (e.g., `.sparkle/`, `.claude/`, `.github/`, top-level config files at repo root). C4 only documents source code.
-
-If the affected-directory list is empty (e.g., the build only changed config or docs), **skip to Step 8.4** and report `none` as the affected directories. The build session then dispatches nothing.
-
-#### Step 8.3: Read Manifest Settings
-
-**Read** `.sparkle/c4/c4-manifest.md` to extract:
-- `Hash Strategy` (from `## Run Metadata`)
-- `## Excluded Patterns` block (verbatim)
-
-These MUST match what the verifier uses or it will produce false positives.
-
-#### Step 8.4: Hand the Drift Check to the Build Session
-
-Put what the verifier needs in the completion signal's `C4 Documentation Drift Check` block
-(below). The build session dispatches `c4-verifier-agent` in `drift` mode from it, and shows
-the human the result (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` §
-C4 drift check):
-
-- the affected source directories from Step 8.2
-- `Hash Strategy` and the `## Excluded Patterns` block from Step 8.3, verbatim (they must
-  match what `/sparkle:c4` used, or the verifier reports false drift)
-- the source include patterns: from `.sparkle/profile.md` § Layout if it
-  lists them, else `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift,scala,clj,ex,erl,c,cpp,h,hpp}`
-
-**DO NOT** invoke `/sparkle:c4` from inside the build. Always defer to the user.
-
 ## Documentation Quality Checklist
 
 Before completing:
@@ -350,13 +302,6 @@ Observability Documentation (if service code):
 - Metrics documented: [YES / N/A]
 - Custom patterns: [Documented / None / N/A]
 - OR: No observability documentation needed (utility/library code)
-
-C4 Documentation Drift Check:
-- C4 manifest present: [YES / NO — skipped Step 8]
-- Affected source directories: [comma-separated list / none (build did not touch source)]
-- Hash strategy: [from the manifest / N/A]
-- Excluded patterns: [the manifest's block, verbatim / N/A]
-- Source include patterns: [from profile.md § Layout / the default list / N/A]
 
 Documentation complete for Phase [X].
 ```

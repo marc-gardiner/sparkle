@@ -538,9 +538,9 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units (Dockerfile / k8s / terraform / serverless), captures tech stacks and links to canonical API specs
 - **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `profile.md`)
-- **c4-entity-aggregator**, **c4-glossary-aggregator** (Haiku) — merge the domain entities and terms the code-level docs extracted into `c4-entities.md` and `c4-glossary.md`
+- **c4-glossary-aggregator** (Haiku) — merges the terms the code-level docs extracted into `c4-glossary.md`
 - **c4-backlink** (Haiku) — writes the parent/child cross-references between the docs
-- **c4-verifier** (Haiku) — independent sanity check with seven modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `entities`, `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run, and in `drift` mode by the `/sparkle:build` session after Step 9 for build-time drift detection
+- **c4-verifier** (Haiku) — independent sanity check with six modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable), `lifecycle`, `glossary`, and `full` (all of them). Dispatched in `full` mode at the end of every `/sparkle:c4` run,
 
 **Flags**: `--refresh`, `--refresh-from <level>`, `--scope <path>`, `--levels csv`, `--exclude <pattern>`, `--max-parallel-walkers N`, `--no-glossary`, `--no-backlink`, `--dry-run`, `--accept-all`, `--reject-all` (`commands/c4.md` § Step 0).
 
@@ -554,7 +554,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 
 **Hand-authored content preservation**: each generated C4 doc reserves USER-MANAGED marker blocks (e.g., `<!-- USER-MANAGED-START: additional-external-integrations -->`) where hand-curated entries are preserved verbatim across regenerations. For content outside marker blocks, an approval gate detects when regeneration would remove or materially alter existing entries (per the Material-Change Taxonomy: name, type, class, integration type, direction, critical-path are material; description and source attribution are minor). Agents write proposed content to `<file>.proposed.md` + a structured diff to `<file>.pending-approval.md` and return `APPROVAL_REQUIRED`; the orchestrator prompts the user with options (accept all / reject all / inspect / per-file / defer). `--accept-all` overwrites without asking; `--reject-all` never overwrites and leaves the `.proposed.md` and `.pending-approval.md` files for you to reconcile (both skip the prompt, for CI).
 
-**Build integration**: when C4 docs exist, `/sparkle:build`'s Documentation Agent finds the changed source directories and the build session runs the c4-verifier in `drift` mode (scoped to the changed directories) and surfaces a recommendation in the build's completion signal. The build never auto-runs `/sparkle:c4`; refresh stays a user-driven decision.
+**Build integration**: none. `/sparkle:build` does not check C4 docs for drift; re-run `/sparkle:c4` when you want them refreshed.
 
 **Run on its own.** `/sparkle:ignite` never runs it. For a large brownfield project (3 or more rows in the profile's `## Layout` table, or 50 or more source files) ignite's summary names it as an optional next step. Run it anytime with `/sparkle:c4` (incremental refresh, default); it runs at Sonnet, medium effort.
 
@@ -565,7 +565,7 @@ Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkl
 - `.sparkle/c4/components/c4-component-<name>.md` — per-component
 - `.sparkle/c4/code/c4-code-<sanitized-dir>.md` — per-source-directory (the foundation)
 - `.sparkle/c4/c4-container-relationships.md`, `c4-component-relationships.md` — the system-wide diagrams, kept out of the master indexes
-- `.sparkle/c4/c4-glossary.md` — ubiquitous-language glossary; `c4-entities.md` — domain entities rolled up from the code docs
+- `.sparkle/c4/c4-glossary.md` — ubiquitous-language glossary
 - `.sparkle/c4/c4-manifest.md` — idempotency manifest
 - `.sparkle/c4/archive/<run-id>/` — old docs for directories no longer in source
 

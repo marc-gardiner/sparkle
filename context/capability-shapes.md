@@ -81,7 +81,6 @@ c4-code-agent                     extract
 c4-component-agent                aggregate
 c4-container-agent                aggregate
 c4-context-agent                  aggregate
-c4-entity-aggregator-agent        aggregate
 c4-glossary-aggregator-agent      aggregate
 c4-verifier-agent                 verify
 design-algorithm-agent            author

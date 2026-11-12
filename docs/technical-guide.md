@@ -283,10 +283,10 @@ not. What the fingerprints show today (checked against each agent's frontmatter)
   and `ux-walker-agent` share a 14-entry tool grant and both drive a browser. One writes journey
   findings for `/sparkle:verify`, the other drafts `ux-patterns.md` on `/sparkle:verify`'s first walk.
   One capability reached through two front doors.
-- **Fan-in merging has two cost profiles.** `c4-entity-aggregator-agent` and
-  `c4-glossary-aggregator-agent` say "mechanical merge, no synthesis" and run at Haiku;
+- **Fan-in merging has two cost profiles.** `c4-glossary-aggregator-agent` says
+  "mechanical merge, no synthesis" and runs at Haiku;
   `research-synthesis-agent` and `e2e-synthesizer-agent` assign verdicts and run at Opus and
-  Sonnet. All four have the same four-tool grant.
+  Sonnet. All three have the same four-tool grant.
 - **`c4-backlink-agent` is the one marker-scoped editor.** It is filed `mutate` and edits only
   between declared markers, inside `.sparkle/c4/` docs already written.
 - **Five research lanes share one grant** (`research-academic-research`,

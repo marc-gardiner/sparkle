@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Finds model tiers that have drifted apart. A drift detector in the agent-registry-guard.sh
 # family, not a lookup at run time: an agent's tier is typed in several places, and nothing
-# else notices when they disagree (ROADMAP.md Phase 34: c4-entity-aggregator's table row said
+# else notices when they disagree (ROADMAP.md Phase 34: an agent's table row said
 # Sonnet while its dispatch said Haiku, and nobody saw it until registration forced the issue).
 #
 # Every agent's frontmatter `model` is the value. It is checked against:

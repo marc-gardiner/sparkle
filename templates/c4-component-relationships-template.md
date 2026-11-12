@@ -123,4 +123,3 @@ C4Component
 - **Master Index**: [`c4-component.md`](./c4-component.md)
 - **Per-component detail**: [`components/`](./components/)
 - **Container topology**: [`c4-container-relationships.md`](./c4-container-relationships.md)
-- **Entity ERD + classification inventory**: [`c4-entities.md`](./c4-entities.md)

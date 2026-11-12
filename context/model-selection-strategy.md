@@ -47,7 +47,7 @@ set by asking "has the judgment been made already?" rather than by copying a sib
   vetted findings; spec-writing is render-scenarios + build-a-selector-registry.
 - **`c4-code`** — per-directory signature extraction; component-boundary judgment happens
   in `c4-component`.
-- **`c4-entity-aggregator`, `c4-glossary-aggregator`** — merge fields the `c4-code` agents
+- **`c4-glossary-aggregator`** — merges terms the `c4-code` agents
   already emitted against an inventory the orchestrator already computed.
 - **`c4-backlink`, `c4-verifier`** — block replacement between markers,
   lookups, hash arithmetic.
@@ -87,7 +87,7 @@ the rows carry different tiers.
 | `/sparkle:close` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
-| `/sparkle:c4` | **Sonnet** | Run in its own session, never inside ignite. Orchestration (delegates to c4-code, c4-component, c4-entity-aggregator, c4-glossary-aggregator, c4-container, c4-context, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
+| `/sparkle:c4` | **Sonnet** | Run in its own session, never inside ignite. Orchestration (delegates to c4-code, c4-component, c4-glossary-aggregator, c4-container, c4-context, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
 
 ## Subagent Model Selection
 
@@ -146,20 +146,11 @@ for the assignment, which is what goes stale slowly.
 |-----------|-------|-----------|
 | **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. About 20× cheaper per token than Sonnet on prompts under 100K tokens (prices checked 2026-10-23; was "~5x") on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and E2E Spec Writer. |
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
-| **c4-entity-aggregator** | **Haiku** | Mechanical merge of the `## Entities` sections the `c4-code` agents already emitted into `.sparkle/c4/c4-entities.md`: apply string-match USER-MANAGED overrides, canonicalize each `container_hint` against the container inventory the orchestrator passes in, look up `compliance_scope` in a fixed tag table, render a Mermaid ERD from a template. It reads `aggregate_root` as an emitted field — it does not identify one — and groups by the given inventory, not by a domain-boundary call of its own. Its own frontmatter and `commands/c4.md` both say `haiku`; instance of the judgment-upstream rule above. Dispatched once per `/sparkle:c4` run (Step 5b.5). (Added in 1.8.3.) |
 | **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
 | **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
 | **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references profile.md and surfaces existing journey docs. |
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
-| **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at end of every `/sparkle:c4` run and from the `/sparkle:build` session's Step 9 (drift detection after source changes; the build session dispatches it, not the Documentation Agent). |
-
-> **Resolved 2026-09-08: c4-entity-aggregator stays Haiku.** The old row here argued
-> **Sonnet** on a judgment rationale; a read of `agents/c4-entity-aggregator-agent.md`
-> settled it the other way. The agent's workflow is parse → string-match overrides →
-> canonicalize against a supplied inventory → table lookup → template render, and every
-> one of its Critical Rules is "no synthesis." The "requires judgment" claim did not
-> match the spec. The row above is rewritten to describe the mechanical work; frontmatter
-> and dispatch site were already `haiku` and are unchanged.
+| **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at the end of every `/sparkle:c4` run. |
 
 **Why Haiku for c4-code:**
 - The c4-code agent is dispatched once per source directory. On a 200-directory codebase, that's 200 dispatches per refresh — the cost dimension that dominates.
@@ -174,7 +165,7 @@ for the assignment, which is what goes stale slowly.
 **Why Haiku for c4-verifier:**
 - Pure read-only verification: file existence checks and hash recomputation.
 - No content generation, no judgment, no synthesis.
-- Dispatched on every `/sparkle:c4` run (post-manifest sanity check) and on every `/sparkle:build` phase (drift detection) — keeping it on the cheapest model is critical given dispatch frequency.
+- Dispatched on every `/sparkle:c4` run (post-manifest sanity check) — keeping it on the cheapest model is critical given dispatch frequency.
 
 ### Reflect Phase Subagents
 

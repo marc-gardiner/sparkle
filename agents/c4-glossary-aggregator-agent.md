@@ -25,7 +25,7 @@ You do **NOT** modify source code. You do **NOT** modify c4-code or c4-component
 ┌────────────────────────────────────────────────────────────────┐
 │ /sparkle:c4 ORCHESTRATOR                                        │
 │ └── Dispatches you in Step 5b.7 after per-component glossary   │
-│     synthesis and entity aggregation are complete              │
+│     synthesis is complete                                         │
 └────────────────────────────────────────────────────────────────┘
         │
         ▼

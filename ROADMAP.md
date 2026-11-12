@@ -1680,6 +1680,9 @@ The first real run of 18a moved to Phase 15 (2026-11-03); it runs on Story Compl
       decides anything (Phase 15's rerun, 2026-11-11, measures which C4 files later sessions
       open). Design the link's home first (a field on the C4 component doc, or a manifest beside
       Continuity's), after 18b's first real run.
+      Left for later (batch 3, item 18): the rest of C4 (component, container, context, backlink,
+      verifier agents and their templates) stays as an opt-in command until this or Phase 99 gives
+      those docs a reader; batch 3 only dropped the per-phase drift check and the entity roll-up.
 - [ ] **Raise with Story Complete: a crash reads as a spec failure.** Found by hand while
       building 18a: a node whose `"id"` is a number crashes Pass 1
       (`nsm/_pass1.py` `_p1_check_id_prefix`, `AttributeError`), and an uncaught Python exception
