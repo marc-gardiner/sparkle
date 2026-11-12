@@ -1,6 +1,6 @@
 ---
 description: Close out the finished task, promote what it taught, and open the PR
-argument-hint: <slug> [--offline]
+argument-hint: <slug>
 ---
 
 # CLOSE Command - Close Out a Task (Close-Out + PR)
@@ -29,8 +29,6 @@ Deltas for this command:
   `phase-gates.md` plus any Reference Integrity Checks
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`). For a
   Task Close-Out (Mode B) that includes verifying the capture exists and verify ran (or was dropped with a reason).
-- `--offline` skips discovery's fetch with a
-  `WARNING: cached refs only` banner.
 
 **Mode A does not finish the task.** A phase close-out is bookkeeping inside the
 phase loop; only Mode B runs the close-out, the PR and the learning step.
@@ -415,6 +413,8 @@ Task PR: [PR URL]  →  [pr_target]   (code + work-specific docs)
 [The lines the learning step handed back, verbatim: the learning PR, when its rules reach
 other tasks, and the Sparkle findings line]
 Worktree: preserved; auto-removed at next discovery after merge
+[Waiting on this merge: <slugs of the tasks in the feature's graph whose blocked_by lists this task and
+that are not done; they stay blocked until the PR merges. Omit the line when there are none.]
 
 (Omit the Admin PR line when collapsed — the bookkeeping rode the task PR.)
 

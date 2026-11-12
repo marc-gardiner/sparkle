@@ -1,6 +1,6 @@
 ---
 description: Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first
-argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair] [--offline] [--fresh]
+argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair] [--fresh]
 ---
 
 # SPARKLE-BUILD Command — Code Implementation
@@ -115,8 +115,7 @@ place of its slug resolution and Step 0.5 as its checkout. Deltas:
 
 - **Discovery** may serve from the short-TTL cache (`discovery.md` § Async / Cached
   Discovery); `--fresh` forces a fetch, and **the live branch tip is re-validated before any
-  write regardless of cache** (P2-3). `--offline` skips the fetch with a
-  `WARNING: cached refs only` banner. The index supplies the in-flight slugs Step 0.3's
+  write regardless of cache** (P2-3). The index supplies the in-flight slugs Step 0.3's
   collision check needs.
 - **Slug resolution** is Steps 0.1–0.3: the argument may be a request, not a slug, and a task
   that drops `spec` has no branch until its first build. Intake is where its work item comes
@@ -163,7 +162,7 @@ Parse $ARGUMENTS:
         Extract the value as slug_override
         Validate against ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md
         (charset [a-z0-9-], ≤ 60 chars); invalid → reject with a corrected suggestion
-    `--offline` and `--fresh` belong to discovery (Entry). The remainder is the argument.
+    `--fresh` belongs to discovery (Entry). The remainder is the argument.
     IF it contains `--ci-repair`:
         The argument must be the slug of a task that has a branch and an open pull request
         (otherwise STOP: "--ci-repair repairs the failing checks of a task's open pull
@@ -800,8 +799,8 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
 ## Usage
 
 ```
-/sparkle:build "<request>" [--slug <slug>] [--offline] [--fresh]
-/sparkle:build <task-slug> [--offline] [--fresh]
+/sparkle:build "<request>" [--slug <slug>] [--fresh]
+/sparkle:build <task-slug> [--fresh]
 /sparkle:build <task-slug> --ci-repair
 ```
 

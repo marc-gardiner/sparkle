@@ -309,7 +309,9 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh --ref <metadata_branch> .spark
 A task is `done` when its close-out document (`.sparkle/completed/<task-slug>-closeout.md`) is on the
 metadata branch — that is what `/sparkle:close` writes. It is `in-progress` when a
 `<type>/<slug>` branch exists for it; that row also names the branch, its owner and the
-step it is at. Otherwise it is `ready` when every task it is blocked by is done, and `blocked`
+step it is at. It is `closed` when that branch also holds the task's close-out: `/sparkle:close` has run
+and the task's pull request is open, so the task waits only on the merge (it is not `done`, and the
+tasks it blocks stay `blocked`). Otherwise it is `ready` when every task it is blocked by is done, and `blocked`
 when one is not. Git answers all of it; nothing records it. The script's header lists the rules
 for the step.
 
@@ -317,6 +319,10 @@ The script also warns, on stderr, when two tasks that are not done share a file 
 no `blocked_by` chain orders them: run in parallel, they would collide when merged. The warning
 names both tasks and the shared files. It never blocks; add a `blocked_by` between them, or run one
 after the other.
+
+It also prints a `together` line for each set of `ready` tasks whose `files` share nothing, so those
+tasks can be built at the same time. Building them one at a time is always allowed;
+`docs/user-guide.md` § Running Scout's plan says how to run them in parallel and what that costs.
 
 ## What Scout does not do
 

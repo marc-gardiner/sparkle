@@ -371,7 +371,7 @@ If the project opted in to the Story Complete gate, the verifier runs it on this
 ### `/sparkle:spec <idea>` — talk an idea into a plan
 
 ```
-/sparkle:spec I want users to reset their password by email   [--offline]
+/sparkle:spec I want users to reset their password by email  
 ```
 
 Free text gets a one-question-at-a-time conversation (if it is unclear whether you want to build something or settle a question, it asks that first, as one multiple-choice question). It loads what Sparkle already knows (the project profile, rules including learned ones, the roadmap, the C4 glossary, earlier tasks) and grounds each question in it. It proposes approaches with trade-offs and walks the design section by section. **Nothing is written until you approve the whole design.** Scout then splits the design into tasks.
@@ -392,7 +392,7 @@ On approval it writes the feature spec, `.sparkle/design/<feat-slug>-design.md` 
 /sparkle:roadmap version release [name]                # mark shipped (permanently locked)
 ```
 
-Flags: `--slug`, `--priority high|medium|low`, `--yes`, `--offline`. Changes land as a commit on the long-lived `chore/sparkle-admin` branch and reach the metadata branch through one rolling admin PR.
+Flags: `--slug`, `--priority high|medium|low`, `--yes`. Changes land as a commit on the long-lived `chore/sparkle-admin` branch and reach the metadata branch through one rolling admin PR.
 
 ### `/sparkle:spec --topic` and `--mode` — settle a question with evidence
 
@@ -422,7 +422,7 @@ Output: `.sparkle/research/<work-slug>-<artifact>-options-analysis.md`, and a `-
 ### `/sparkle:spec <task-slug>` — break a task into phases (tasks that keep spec)
 
 ```
-/sparkle:spec <task-slug> [--mode <mode>] [--offline]
+/sparkle:spec <task-slug> [--mode <mode>]
 ```
 
 Give it a task slug from Scout's graph; given a feature slug, it stops and names that feature's next ready task. The Spec Writer Agent reads the project profile and the codebase and drafts a specification: how the feature is invoked, what success looks like, acceptance criteria, and scope boundaries. **Each field gets a confidence rating (HIGH / MEDIUM / LOW).** Low confidence flags exactly what needs a design decision. You approve, change, or flag it. Then Sparkle writes the implementation plan (its phases).
@@ -438,10 +438,10 @@ There is no design command. When a task's file lists an open design decision (or
 ### `/sparkle:build` — one phase, tests first
 
 ```
-/sparkle:build <slug> [--offline] [--fresh]
+/sparkle:build <slug> [--fresh]
 ```
 
-For a task that keeps `spec`, builds **exactly one phase**, then stops for your approval. Run it again for the next phase until every phase is built. (A task that drops `spec` runs in one pass, above.) `--offline` skips the fetch and shows a "cached refs only" warning. `--fresh` forces a fetch. Section 7 covers the whole pipeline.
+For a task that keeps `spec`, builds **exactly one phase**, then stops for your approval. Run it again for the next phase until every phase is built. (A task that drops `spec` runs in one pass, above.) `--fresh` forces a fetch. Section 7 covers the whole pipeline.
 
 One phase at a time is the only mode for a task with phases. Each phase runs the affected tests; the full test suite runs once, at `/sparkle:verify`, or in the last phase when the task drops verify.
 
@@ -482,7 +482,7 @@ Every finding must carry evidence (screenshot, console, network, DOM, or axe vio
 ### `/sparkle:reflect` — an optional deeper look back
 
 ```
-/sparkle:reflect <slug> [--offline]
+/sparkle:reflect <slug>
 ```
 
 Optional, and run after all build phases. It evaluates the implementation and how well the Claude Code setup worked, summarises session metrics and lists learnings. The session writes it; no agent is dispatched. Output: `.sparkle/reflection/<slug>-reflection.md`. Then it proposes the reflection's learnings as rules on the rolling learning PR (section 10).
@@ -492,7 +492,7 @@ Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set
 ### `/sparkle:close` — close out and open the PR
 
 ```
-/sparkle:close <slug> [--offline]
+/sparkle:close <slug>
 ```
 
 Needs the capture from `/sparkle:verify` on the branch (written even when the graph dropped verify). Does six things: writes a close-out document to `.sparkle/completed/`; proposes the capture's learnings as rules on the rolling `chore/sparkle-learning` PR, never the task PR; marks the task COMPLETE; routes bookkeeping; opens (or extends) the task branch's PR to the target branch, titled `<type>(<slug>): …` when the project uses Conventional Commits; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 8). A script checks the body shape. Read the PR link it prints, and merge when happy.

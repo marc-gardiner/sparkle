@@ -15,10 +15,17 @@
 #                with any other prefix is not looked at. Local before origin. A slug on
 #                two types' branches (feat/x and fix/x) is exit 2, naming both: never a
 #                silent pick.
+#   closed       not done, a branch exists, and the branch tip holds the task's close-out
+#                document: /sparkle:close has run and opened the task's pull request, and
+#                the work waits only on that PR's merge ("closed, PR open"). It is not done,
+#                so a task it blocks stays blocked until the merge lands the close-out on
+#                <ref>. Git only: no gh call is needed to say it. When close routes its
+#                close-out to the admin branch instead (a split setup), the task branch
+#                has none and the row stays in-progress at step close.
 #   ready        not done, no branch, and every task in its blocked_by is done.
 #   blocked      not done, no branch, and some task in its blocked_by is not done.
 #
-# For an in-progress task it also says who owns it and which step it is at.
+# For an in-progress or closed task it also says who owns it and which step it is at.
 #
 #   owner  the author of the branch's latest commit that is not on <base>
 #          (context/discovery.md § Owner Attribution), shown by its git author name.
@@ -73,7 +80,7 @@
 # Both come from scripts/closeout-usage.sh, which /sparkle:close runs. A close-out
 # written before those lines, or one that says `unknown`, shows -.
 #
-# With --checks, for an in-progress task it also says what its pull request's checks say
+# With --checks, for an in-progress or closed task it also says what its pull request's checks say
 # (ROADMAP.md Phase 93). Two calls: `gh pr view <branch> --json number,state` finds the
 # PR, then `gh pr checks <number> --json name,bucket` reads it
 # (https://cli.github.com/manual/gh_pr_checks: each check's bucket is pass, fail,
@@ -165,7 +172,15 @@
 # Columns are only ever appended, so a reader of the first ones keeps working.
 # then one line:
 #   next  <slug of the first ready task, or ->
-# An in-progress task is never `next`: somebody has started it.
+# An in-progress or closed task is never `next`: somebody has started it.
+# then, for the ready tasks that can be built at the same time, one line per group:
+#   together  <slug,slug,...>
+# The rule: ready tasks are already unordered (each one's blocked_by is all done), so two of them
+# can run together when their `files` lists share no file. Groups are built in file order: a task
+# joins the first group none of whose members it shares a file with, else starts a new group. Only
+# a group of two or more is printed. A task with no `files` shares nothing, so it joins the first
+# group. It is a hint for anyone who runs builders in parallel; it never blocks, and running one
+# task at a time is always allowed.
 #
 # Advisory, on stderr: one `warning:` line for each pair of tasks not yet done that share a
 # file in their `files` and that no `blocked_by` chain orders, so two sessions could run them
@@ -444,6 +459,7 @@ checks_of() {
 }
 
 next="-"
+READY=()
 for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
   dropped=$(dropped_of "$i")
@@ -465,13 +481,17 @@ for ((i = 1; i <= N; i++)); do
     [ -n "${DONE[$dep]+x}" ] || waiting="${waiting:+$waiting,}$dep"
   done
   branch=$(branch_of "$s") || exit 2
-  if [ -n "$branch" ]; then
+  if [ -n "$branch" ] && show_at "$branch" ".sparkle/completed/$s-closeout.md" >/dev/null; then
+    printf '%s\tclosed\t%s\t%s\t%s\t%s\t-\t-\t-\t%s\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
+      "$branch" "$(owner_of "$branch")" "$dropped" "$(checks_of "$branch")" "$outcome"
+  elif [ -n "$branch" ]; then
     printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
       "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$entry" "$branch" "$dropped")" "$dropped" \
       "$(checks_of "$branch")" "$outcome"
   elif [ -z "$waiting" ]; then
     printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\t%s\t-\t%s\n' "$s" "$entry" "$dropped" "$outcome"
     [ "$next" = "-" ] && next="$s"
+    READY+=("$i")
   else
     printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\t%s\t-\t%s\n' "$s" "$entry" "$waiting" "$dropped" "$outcome"
   fi
@@ -519,5 +539,25 @@ for ((i = 1; i <= N; i++)); do
     reaches "$j" "$si" && continue
     printf 'scout-ready: warning: %s and %s share %s and no blocked_by orders them; run one after the other, or they collide when merged\n' "$si" "$sj" "${shared//,/, }" >&2
   done
+done
+
+# --- the ready tasks that can run together ----------------------------------
+# Groups in file order; the rule is in the header.
+GROUP_SLUGS=(); GROUP_FILES=()
+for i in "${READY[@]}"; do
+  si="${VAL[$i:slug]:-task-$i}"
+  my_files=$(list_of "${VAL[$i:files]:-[]}" | sort -u)
+  placed=0
+  for g in "${!GROUP_SLUGS[@]}"; do
+    if [ -z "$(comm -12 <(printf '%s\n' "$my_files") <(printf '%s\n' "${GROUP_FILES[$g]}") | head -n 1)" ]; then
+      GROUP_SLUGS[g]="${GROUP_SLUGS[$g]},$si"
+      GROUP_FILES[g]=$(printf '%s\n%s\n' "${GROUP_FILES[$g]}" "$my_files" | sed '/^$/d' | sort -u)
+      placed=1; break
+    fi
+  done
+  if [ "$placed" = 0 ]; then GROUP_SLUGS+=("$si"); GROUP_FILES+=("$my_files"); fi
+done
+for g in "${!GROUP_SLUGS[@]}"; do
+  case "${GROUP_SLUGS[$g]}" in *,*) printf 'together\t%s\n' "${GROUP_SLUGS[$g]}" ;; esac
 done
 exit 0
