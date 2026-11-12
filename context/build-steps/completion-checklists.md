@@ -28,14 +28,14 @@ Security Summary:
 - [x] DEDICATED-TASK upgrades: [N] deferred to the security-debt roadmap item (or "None")
 
 Git Operations:
-- [x] Phase committed to feature/<slug>
+- [x] Phase committed to <type>/<slug>
 - [x] Feature branch pushed to remote (no PR — /sparkle:close opens it)
 
 Sparkle files:
 - [x] tasks/<slug>.md phase marked complete; this phase's Trust Ledger block written (`phase_gate: pending`)
 - [x] profile.md updated (if a command, the layout, a test pattern or the stack changed)
 - [x] security-debt roadmap item updated (if any upgrade deferred)
-- [x] All Sparkle file updates committed on feature/<slug>
+- [x] All Sparkle file updates committed on <type>/<slug>
 
 Status: PHASE_COMPLETE
 Next: Review commit → /sparkle:build for next phase
@@ -72,13 +72,13 @@ Security Summary (All Phases):
 - [x] DEDICATED-TASK upgrades deferred: [count] (see the security-debt roadmap item)
 
 Git Operations:
-- [x] All phase commits on feature/<slug>
+- [x] All phase commits on <type>/<slug>
 - [x] Feature branch pushed to remote (no PR — /sparkle:close opens it)
 
 Sparkle files:
 - [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE
 - [x] security-debt roadmap item: deferred upgrades documented (if any)
-- [x] All Sparkle file updates committed on feature/<slug>
+- [x] All Sparkle file updates committed on <type>/<slug>
 
 Status: BUILD_COMPLETE
 Next: /sparkle:verify to run it the way a user would, then /sparkle:close

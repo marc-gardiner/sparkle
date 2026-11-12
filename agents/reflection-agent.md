@@ -21,7 +21,7 @@ own commands, agents or tools served the task: nothing reads such a rating. What
 this task (re-runs, guard failures, fix loops, Scout misses) is listed from records by
 `scripts/sparkle-findings.sh` at `/sparkle:close`.
 
-**Task state reads**: read the task file from the feature branch tip — `git show feature/<slug>:.sparkle/tasks/<slug>.md` — never from a local working-tree copy (invariant 6). The dispatch context carries the slug and branch from discovery.
+**Task state reads**: read the task file from the feature branch tip — `git show <type>/<slug>:.sparkle/tasks/<slug>.md` — never from a local working-tree copy (invariant 6). The dispatch context carries the slug and branch from discovery.
 
 **Phase-gate verdicts are grounded evidence — cite them, don't re-derive them.** The task file's `## Trust Ledger` carries one `phase_gate: {verdict: approved|changes-requested, by: human, at: ..., note: ...}` per phase, recorded by `commands/build.md` from the human's own answer at the time — not a self-report (`docs/guiding-principles.md` Lens 6). Read every phase's verdict as part of the task state read above; **Overall Task Success** (§ Conclusion) must be consistent with them, or say plainly why your assessment differs.
 

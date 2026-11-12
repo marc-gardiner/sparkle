@@ -140,7 +140,7 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 
 A Sparkle PR's title follows the project's own commit style, not a Sparkle prefix. Read the last ~20 commit subjects on the target branch (`git log --format=%s -20 origin/<target>`):
 
-- If most use Conventional Commits (`type(scope): …` or `type: …`), use that: `chore(sparkle): initialize sparkle`, `feat(<slug>): <task description>`, `chore(sparkle): <admin operation>`.
+- If most use Conventional Commits (`type(scope): …` or `type: …`), use that: `chore(sparkle): initialize sparkle`, `<type>(<slug>): <task description>`, `chore(sparkle): <admin operation>`. A task PR's `<type>` is the task's `type` in Scout's graph, the first word of its branch `<type>/<slug>`: `fix(login-form): …` from `fix/login-form`, never `feat` for every task.
 - Otherwise, a plain sentence: `Initialize Sparkle`, `Fix null pointer in auth`.
 
 The `sparkle:*` label (2.5) is what marks a PR as Sparkle's and says its category. The title never carries it. Every command that opens a PR (`/sparkle:close`, `/sparkle:roadmap`, `/sparkle:ignite`, `/sparkle:doctor --normalize`) reads this section and writes no title of its own. A PR opened by hand follows the same rule.

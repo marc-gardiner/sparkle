@@ -4,7 +4,7 @@
 
 ## Entry
 
-`/sparkle:spec` has already run the preflight, resolved the slug, checked out `feature/<slug>`
+`/sparkle:spec` has already run the preflight, resolved the slug, checked out `<type>/<slug>`
 and run the phase gate; this stage does not run them again.
 
 `/sparkle:spec` hands this stage a task slug whose task file has an open design decision. Hold the
@@ -35,17 +35,17 @@ Which task a design file belongs to when one slug prefixes another (`login`, `lo
 
 ## Prerequisites
 
-- Scout has split the feature — the `feature/<slug>` branch exists and carries the task file
-- Design decisions identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
+- Scout has split the feature — the `<type>/<slug>` branch exists and carries the task file
+- Design decisions identified in `.sparkle/tasks/<slug>.md` (read from the `<type>/<slug>` branch tip)
 - At least one design decision in the task file is still pending. The phase gate
   is what checks this.
 
 ## Branch Routing
 
-Design work rides **the active `feature/<slug>` branch — no PR yet** (see
+Design work rides **the active `<type>/<slug>` branch — no PR yet** (see
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (design
 documents, task-file updates) happen in the feature-branch checkout and are
-committed to `feature/<slug>`; the PR to `pr_target` opens later at
+committed to `<type>/<slug>`; the PR to `pr_target` opens later at
 `/sparkle:close`.
 
 ## Orchestration Workflow
@@ -86,7 +86,7 @@ Use the **Task tool** with the native `subagent_type: "sparkle:design-<phase>-ag
 **CRITICAL**: Each Task agent call's `prompt` carries ONLY the variable task context:
 1. The relevant task context from `.sparkle/tasks/<slug>.md` (the branch-tip content already in hand — paste it; agents must not re-read Sparkle files from arbitrary working trees)
 2. The specific component to design
-3. The discovery result (in-flight index + `metadata_branch`) and the path of the active `feature/<slug>` checkout, where output files must be written
+3. The discovery result (in-flight index + `metadata_branch`) and the path of the active `<type>/<slug>` checkout, where output files must be written
 
 (The methodology is NOT included — it is the agent's system prompt, eliminating the former read round-trip per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`.)
 
@@ -170,7 +170,7 @@ That is what moves the item on: once no design decision is pending, the plan vie
 (`scripts/scout-ready.sh`, which `/sparkle:go` reads) shows the decision recorded.
 
 **Commit and push** the design documents and task-file updates on
-`feature/<slug>` per the Auto-Branching Sequence in
+`<type>/<slug>` per the Auto-Branching Sequence in
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (write → conventional
 commit → push). **No PR is opened by this stage** — design rides the
 feature branch; the PR opens at `/sparkle:close`.
@@ -178,7 +178,7 @@ feature branch; the PR opens at `/sparkle:close`.
 ```
 git add .sparkle/design/ .sparkle/tasks/<slug>.md
 git commit -m "design(<slug>): design decisions — [types]"
-git push origin feature/<slug>
+git push origin <type>/<slug>
 ```
 
 ---
@@ -338,8 +338,8 @@ For most tasks, run all design decisions in parallel using multiple Task tool ca
 ## Example Orchestration Flow
 
 ```
-1. Read feature/report-generation-system tip:
-   git show feature/report-generation-system:.sparkle/tasks/report-generation-system.md
+1. Read docs/report-generation-system tip:
+   git show docs/report-generation-system:.sparkle/tasks/report-generation-system.md
    → Found: User Journey, Architecture, UI/UX design needed
    → Feature: "Report Generation System"
    → Components: "Report Builder", "Report Dashboard"
@@ -360,7 +360,7 @@ For most tasks, run all design decisions in parallel using multiple Task tool ca
 
 6. Update .sparkle/tasks/report-generation-system.md:
    → Mark design decisions complete
-   Commit + push on feature/report-generation-system (no PR)
+   Commit + push on docs/report-generation-system (no PR)
 ```
 
 ---
@@ -383,7 +383,7 @@ Validation:
 - [ ] All decisions documented
 - [ ] User journey defines clear entry → success path
 - [ ] tasks/<slug>.md Design Decisions marked complete
-- [ ] Design docs + task file committed and pushed on feature/<slug>
+- [ ] Design docs + task file committed and pushed on <type>/<slug>
 
 ```
 
@@ -408,4 +408,4 @@ Then return to `/sparkle:spec` in this same run, which carries on:
 
 **Need to revise a decision:**
 - Spawn a new subagent with updated context
-- Or edit the design document directly (in the feature-branch checkout, then commit on feature/<slug>)
+- Or edit the design document directly (in the feature-branch checkout, then commit on <type>/<slug>)

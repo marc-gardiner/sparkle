@@ -13,7 +13,7 @@ These checks are NOT a separate audit step. They are performed **inline** whenev
 
 ### Discovery → Task File
 
-**When**: Discovery lists an in-flight `feature/<slug>` branch and a command needs its task state.
+**When**: Discovery lists an in-flight `<type>/<slug>` branch and a command needs its task state.
 
 **Check**: Verify the task file exists on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> .sparkle/tasks/` — verify there instead.)
 

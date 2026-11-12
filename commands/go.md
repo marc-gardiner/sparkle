@@ -37,7 +37,7 @@ task file says on that branch, and whether its close-out has landed. The rules f
 the step it is at live in that script's header and are tested there; this file does
 not restate them, so they cannot drift apart.
 
-1. **Not on a `feature/<slug>` branch** → show team status
+1. **Not on a task branch (`<type>/<slug>`)** → show team status
    (see `status` below), which ends with the next task to start from Scout's graphs. On `chore/sparkle-admin`, show instead: "Currently editing
    roadmap; commit and push when ready (the rolling admin PR auto-updates)."
 
@@ -121,12 +121,12 @@ Also the default display when there is no in-flight context. Format (spec §8):
 [myrepo · main · 3 in-flight by team]
 
 In-flight features:
-  feature/newsletter-distribution     @Sarah   build phase 2/3   updated 2h ago
-  feature/payment-integration         @Kevin   build gate 1      updated 4h ago   checks: failing: tests, lint
-  feature/fix-auth-null-pointer       @you     close             updated 12m ago  checks: passing
+  feat/newsletter-distribution        @Sarah   build phase 2/3   updated 2h ago
+  feat/payment-integration            @Kevin   build gate 1      updated 4h ago   checks: failing: tests, lint
+  fix/fix-auth-null-pointer           @you     close             updated 12m ago  checks: passing
 
 Pending review:
-  sparkle:feature     feature/payment-integration #234   awaiting review
+  sparkle:feature     feat/payment-integration #234      awaiting review
   sparkle:chore-admin chore/sparkle-admin #240           12 changes since last review
 
 Admin branch: merged & deleted — will recreate fresh off main on the next admin op
@@ -141,7 +141,7 @@ Sparkle profile:
 Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
 ```
 
-- **In-flight features**: from the discovery index — every `feature/*` branch (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
+- **In-flight features**: from the discovery index — every task branch, `<type>/<slug>` (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
 - **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
@@ -175,7 +175,7 @@ A session that stopped partway leaves its branch as it was, and the step is read
 Print the worktree path for the slug so the user can jump there:
 
 1. Take `<slug>` from the argument.
-2. Find the worktree via `git worktree list --porcelain` (branch `feature/<slug>`).
+2. Find the worktree via `git worktree list --porcelain` (the task's branch, `<type>/<slug>`).
 3. Found → print:
    ```
    cd <worktree-path>
@@ -191,14 +191,14 @@ Print the worktree path for the slug so the user can jump there:
 Remove orphans left behind by merged/abandoned work. **Never touches branches listed in `protected_branches`.**
 
 1. **Worktree without a branch** (branch deleted): `git worktree remove <path>` then `git worktree prune`.
-2. **Branch without a worktree, fully merged into `metadata_branch`** (`git branch --merged <metadata_branch>` among `feature/*`/`chore/sparkle-*`): offer to delete (`git branch -d`); list-and-confirm before deleting, never force-delete unmerged branches.
+2. **Branch without a worktree, fully merged into `metadata_branch`** (`git branch --merged <metadata_branch>` among the task branches and the two admin branches): offer to delete (`git branch -d`); list-and-confirm before deleting, never force-delete unmerged branches.
 3. **Stale remote refs**: `git fetch origin --prune` (already done by discovery).
 4. Report what was removed and what was kept (and why), e.g.:
    ```
    CLEANUP COMPLETE
-   - Removed worktree ~/sparkle-wt/myrepo/feature-old-thing (branch gone)
-   - Deleted branch feature/shipped-feature (merged into main via PR #231)
-   - Kept feature/payment-integration (unmerged — in flight)
+   - Removed worktree ~/sparkle-wt/myrepo/fix-old-thing (branch gone)
+   - Deleted branch feat/shipped-feature (merged into main via PR #231)
+   - Kept feat/payment-integration (unmerged — in flight)
    ```
 
 ---

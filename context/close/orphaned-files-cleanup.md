@@ -327,8 +327,8 @@ Run /sparkle:close again when ready.
 
 The following stashes exist and may contain work you want to keep:
 
-  stash@{0}: WIP on feature/fix-auth-null-pointer: abc123 Some commit message
-  stash@{1}: On feature/fix-auth-null-pointer: Experimental changes
+  stash@{0}: WIP on fix/fix-auth-null-pointer: abc123 Some commit message
+  stash@{1}: On fix/fix-auth-null-pointer: Experimental changes
 
 These stashes will remain in the repository but may be forgotten.
 

@@ -48,7 +48,7 @@ You don't need to become a developer to use Sparkle, but five words will come up
 
 **Git** is the tool that keeps a history of every change ever made to your project — like an infinite "undo" log with checkpoints. Each checkpoint is called a **commit**.
 
-A **branch** is a separate, safe copy of the project where changes can be made without touching the version everyone else is using. Think of it as a sandbox: you can experiment, break things, and fix them, and the "real" version (usually called `main`) is untouched until you deliberately bring your changes back in. Sparkle creates a new branch automatically for every task, named after the task and always with the same prefix: `feature/fix-login-button`, `feature/reset-request-form`.
+A **branch** is a separate, safe copy of the project where changes can be made without touching the version everyone else is using. Think of it as a sandbox: you can experiment, break things, and fix them, and the "real" version (usually called `main`) is untouched until you deliberately bring your changes back in. Sparkle creates a new branch automatically for every task, named after the task, with a first word that says what kind of change it is: `fix/fix-login-button` for a bug fix, `feat/reset-request-form` for something new, `docs/...` for documentation. Scout picks that word for each task (its *type*), and the pull request's title starts with the same word.
 
 ### Pull Requests (PRs)
 
@@ -188,7 +188,7 @@ Let's walk through the simplest possible case — a quick fix — end to end.
 
 Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, with the step it skips (the specification) and why. Because it's a single task and every check stays in, there is nothing for you to approve: Sparkle saves it without asking, shows you that table so you can see what will run, and carries straight on (say so if you want a step changed):
 
-- Creates a branch and a worktree for it: `feature/fix-typo-welcome-email-subject`
+- Creates a branch and a worktree for it: `fix/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done
 - Writes a test proving the correct subject line, fixes the code, and confirms the test now passes
 - Then runs the same checks a bigger task gets: a verifier (the affected tests, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in a marked row you approve (a task that skips one is not saved silently). Verify works the same way: Scout can drop it for a task with nothing to run, such as a docs-only change, only with a reason you approve. A task that skips the specification also skips the phase-by-phase approval, not the checks. It runs once, in one pass, inside `/sparkle:build`
@@ -477,7 +477,7 @@ The second setting is needed because Claude Code gives a session-end hook only 1
 Nothing is wrong with the command. Claude Code gives the list of skill descriptions a budget of 1% of the model's context window, and when your skills overflow it, it drops the descriptions of the ones you use least ([Claude Code docs](https://code.claude.com/docs/en/skills), "Skill descriptions are cut short"). The command still works when you type it. To keep more descriptions, raise the budget with the `skillListingBudgetFraction` setting or the `SLASH_COMMAND_TOOL_CHAR_BUDGET` environment variable, or turn skills you do not use down to name-only in `skillOverrides`.
 
 **Where do a task's files live on my disk?**
-A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-slug>/`, so it does not touch the files you have open. `/sparkle:go cd <slug>` prints the path. To keep worktrees somewhere else, put one path in `.sparkle/.local/worktree_root`; that file is gitignored, so it is yours alone. Every task, small ones too, is built on its own `feature/<slug>` branch in a worktree. After a PR is merged, `/sparkle:go cleanup` removes the worktree and branch.
+A task is built in a separate folder (a *worktree*) under `~/sparkle-wt/<repo-slug>/`, so it does not touch the files you have open. `/sparkle:go cd <slug>` prints the path. To keep worktrees somewhere else, put one path in `.sparkle/.local/worktree_root`; that file is gitignored, so it is yours alone. Every task, small ones too, is built on its own `<type>/<slug>` branch in a worktree. After a PR is merged, `/sparkle:go cleanup` removes the worktree and branch.
 
 **Do I have to use the step-by-step commands, or can I always just talk to it?**
 `/sparkle:spec <idea>` works for anything — it settles the design with you, then Scout splits it into tasks, the same as the manual route does. Use the explicit commands when you want more direct control over any one stage.

@@ -271,6 +271,7 @@ sparkle/
 │   ├── lib/lens-block.sh        # the lens block format and hash shared by quality-lenses.sh, dispatch-record.sh, commit-guard C7, quality-evidence.sh and standards-report-check.sh
 │   ├── lib/rules-block.sh       # the rules block format and record, on lens-block.sh's hash; agent-rules-select.sh and dispatch-record.sh share it
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
+│   ├── lib/task-branch.sh       # which branches are task branches, <type>/<slug>: the TYPE VALUES of taxonomy://SCOUT_TASK_FIELDS, the two reserved admin branches, a task's branch found locally or on origin, the tasks whose branches hold a commit; commit-guard, scout-graph-check, scout-ready, worktree-setup and dispatch-record share it
 │   ├── lib/task-records.sh      # a task's Trust Ledger, Guard & Recovery Log and fix-loop logs; capture-facts.sh and sparkle-findings.sh share it
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
 │   ├── lib/rules-freshness.sh   # the agent-rules index's Freshness line: hashes of the rule files, the indexer and the index's text; rules-index.sh writes it, agent-rules-select.sh and rules-index.sh --check recompute it
@@ -326,7 +327,7 @@ proposes a split, `scripts/scout-measure.sh` measures each task's files, and
 `scripts/scout-graph-check.sh` gates the graph — fields, no loops, every task under its
 context budget (40% of the window by default). A human approves the graph, unless it is one task
 that drops no quality step and keeps `verify`: the gate prints `approval  silent` for that, and it is
-saved without a question and shown. It is saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task also lists the steps it
+saved without a question and shown. It is saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task has a `type`, the kind of change (`feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`), which names its branch `<type>/<slug>` and its PR title (`scripts/lib/task-branch.sh` reads the set). Each task also lists the steps it
 keeps (`steps`) and the steps it drops, each with a one-line reason (`dropped`); the closed set is
 `spec`, `build`, `verify`, `close` and build's quality steps (`tests-first`, `verifier`,
 `standards`, `adversarial`). A dropped quality step, or a dropped `verify`, is shown to the human in its
@@ -433,7 +434,7 @@ When initialized, the plugin creates:
 └── .local/               # Gitignored advisory cache (never a truth source): worktree_root override, profile pictures
 ```
 
-There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `feature/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All Sparkle writes reach protected branches via PR only (see `context/branch-routing.md`).
+There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `<type>/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All Sparkle writes reach protected branches via PR only (see `context/branch-routing.md`).
 
 ## Key Features
 
@@ -500,13 +501,13 @@ not apply (a read-only command needs no clean-tree check) is simply not run.
 ### The Plan Is the Tracker
 Sparkle keeps no record of where a half-finished task stopped (removed in ROADMAP.md Phase
 97). What a user tracks is Scout's plan: `scripts/scout-ready.sh` reads from git which tasks
-are done (a close-out on the metadata branch), in progress (a `feature/<slug>` branch, with its owner and step), ready, or blocked. Order between tasks is
+are done (a close-out on the metadata branch), in progress (a `<type>/<slug>` branch, with its owner and step), ready, or blocked. Order between tasks is
 Scout's `blocked_by`; order inside a task is `/sparkle:build`'s step sequence, and a
 phase starts only once the previous one is approved (`scripts/phase-approval-check.sh`). A
 command that dies is run again, or the session is picked up with Claude Code's `/resume`.
 
 ### Protected-Branch Hygiene (v2)
-Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted Sparkle edits, reads Sparkle state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
+Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted Sparkle edits, reads Sparkle state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `<type>/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
 
 ### Model Selection Strategy
 Different models are used for different tasks:

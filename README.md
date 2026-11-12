@@ -248,7 +248,7 @@ per task (columns abridged here):
 
 ```
 add-auth-login     done          model and tokens from its close-out
-add-auth-session   in-progress   feature/add-auth-session · its owner · build phase 2/3
+add-auth-session   in-progress   feat/add-auth-session · its owner · build phase 2/3
 add-auth-reset     ready
 add-auth-lockout   blocked       blocked_by add-auth-session
 ```
@@ -473,7 +473,7 @@ It runs at Sonnet, medium effort whatever model your session uses, and its explo
 └── .local/            # Gitignored advisory cache
 ```
 
-There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*` branches.
+There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `<type>/*` branches.
 
 #### `/sparkle:roadmap [subcommand]`
 Manages the product roadmap with versions and features.

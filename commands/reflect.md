@@ -13,7 +13,7 @@ Creates a reflection document analyzing the completed task implementation. Run t
 reflect. Deltas for this command:
 
 - Slug resolution requires a slug: `Usage: /sparkle:reflect <slug>`. The
-  branch is `feature/<slug>`.
+  branch is `<type>/<slug>`.
 - The branch sync runs — reflection works on an existing branch.
 - The phase gate executes the **Phase Gate: /sparkle:reflect** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
@@ -66,10 +66,10 @@ reflect. Deltas for this command:
 ## Sparkle Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, git workspace info (post-rebase tip)
-- `git show feature/<slug>:.sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree feature/<slug> .sparkle/design/`)
-- `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
-- `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
+- `git show <type>/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, git workspace info (post-rebase tip)
+- `git show <type>/<slug>:.sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree <type>/<slug> .sparkle/design/`)
+- `git log <pr_target>..<type>/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..<type>/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
+- `git show <type>/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree <type>/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
 - `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs: what went wrong and how it was recovered (local logs, not Sparkle files; if available)
 
 **Creates (in the active feature-branch checkout):**
@@ -78,7 +78,7 @@ reflect. Deltas for this command:
 **Updates (in the active feature-branch checkout):**
 - `.sparkle/tasks/<slug>.md` - the `**Reflection**:` header line
 
-**Branch routing (R5)**: All writes ride the active `feature/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:close`.
+**Branch routing (R5)**: All writes ride the active `<type>/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:close`.
 
 ---
 
@@ -229,7 +229,7 @@ log to update, and nothing to write down about the dispatch.
 
 ### Step 4: Git Commit
 
-**Purpose**: Commit the reflection document to the active feature branch. Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, reflect rides the active `feature/<slug>` branch — no PR yet; `/sparkle:close` opens or extends the PR to `pr_target`.
+**Purpose**: Commit the reflection document to the active feature branch. Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, reflect rides the active `<type>/<slug>` branch — no PR yet; `/sparkle:close` opens or extends the PR to `pr_target`.
 
 Read the task file header for **Worktree** path and **Branch** info.
 
