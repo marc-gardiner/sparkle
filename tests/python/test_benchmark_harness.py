@@ -501,7 +501,7 @@ def _exit_code(fn):
 
 # ---------------------------------------------------------------------------
 # BUG-250  benchmark/harness.py main() lines 742-757; benchmark/README.md
-# "Procedure (cost comparison)" step 2; skills/benchmark-compare/SKILL.md
+# "Procedure (cost comparison)" step 2; `.claude/skills/benchmark-compare/SKILL.md`
 # "Procedure" step 1.
 #
 # main() calls teardown(config, keep=args.keep or failed). A run that succeeds
@@ -522,7 +522,7 @@ def _exit_code(fn):
 def _documented_invocations():
     found = []
     for doc in (REPO_ROOT / "benchmark" / "README.md",
-                REPO_ROOT / "skills" / "benchmark-compare" / "SKILL.md"):
+                REPO_ROOT / ".claude" / "skills" / "benchmark-compare" / "SKILL.md"):
         for m in re.finditer(r"python benchmark/harness\.py ([^`\n]*)", doc.read_text(encoding="utf-8")):
             found.append((doc.relative_to(REPO_ROOT).as_posix(), m.group(1).strip()))
     return found

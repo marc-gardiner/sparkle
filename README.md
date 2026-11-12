@@ -764,9 +764,8 @@ sparkle/
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
 ├── hooks/        # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks (hooks.json)
 ├── templates/    # Sparkle document templates, scaffolded by /sparkle:ignite
-├── skills/       # Claude Code skills this plugin ships (e.g. benchmark-compare)
 ├── tools/        # Opt-in developer tooling (e.g. the context-status-line status line)
-├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py`
+├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py` (driven by the repo's own `.claude/skills/benchmark-compare/` skill, not shipped)
 ├── tests/        # `bash tests/run.sh` — shell suite (bash + git), then a pytest step
 ├── docs/         # This guide, the technical guide, the user guide, design records
 ├── vendor/       # Vendored third-party assets (axe-core, see License below)

@@ -577,6 +577,19 @@ t "write: an unreadable verifier tests value fails"
   expect_exit 1
   expect_out "verifier.tests"
 
+t "write: more tests passing than ran fails (INFO-B3)"
+  reset_fields; VER='{tests: 13/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
+  mk_task "$(blk 1)"
+  run_qe "$T" 1
+  expect_exit 1
+  expect_out "verifier.tests is '13/12' — more tests passing than ran"
+
+t "write: control — every test passing (12/12) is read, not refused"
+  reset_fields; VER='{tests: 12/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
+  mk_task "$(blk 1)"
+  run_qe "$T" 1
+  expect_exit 0
+
 # ---------------------------------------------------------------------------
 # Writing: a project's own quality.md
 # ---------------------------------------------------------------------------

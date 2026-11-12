@@ -5,6 +5,11 @@ Implements ROADMAP.md Phase 14. Answers one question:
 quality of what it builds?** — and a cheaper adjacent question, **do the
 command → agent → worktree → commit → PR-gate handoffs still work at all?**
 
+The repo's own project skill, `.claude/skills/benchmark-compare/SKILL.md`, walks
+through running this; Claude Code loads project skills from `.claude/skills/`
+([Skills](https://code.claude.com/docs/en/skills)). It is not part of the
+shipped plugin, because its paths only exist inside this repo.
+
 ## Why Hello World, not the original FEAT-013/`ai-portal` anchor
 
 The original harness (never actually built — see ROADMAP.md Phase 14 for the

@@ -6,7 +6,7 @@ Cost/turns only, same as the original design's split: `--quality-gate` runs
 the deterministic checks separately (Tier 0/2 per CLAUDE.md's determinism
 ladder — a test-suite exit code and a config-driven LOC-delta check, no
 model judgment) rather than the manual checklist the surviving
-`skills/benchmark-compare/SKILL.md` currently describes.
+`.claude/skills/benchmark-compare/SKILL.md` currently describes.
 """
 
 from __future__ import annotations

@@ -10,7 +10,7 @@
 # Three reference kinds, all resolved against the repo root this script ships in:
 #
 #   R1  ${CLAUDE_PLUGIN_ROOT}/<path>  — the plugin-root form used across commands/,
-#       agents/, context/, templates/ and skills/. A trailing glob segment (build-*.md)
+#       agents/, context/ and templates/. A trailing glob segment (build-*.md)
 #       passes when at least one file matches; a bare directory must exist as one.
 #   R2  scripts/<name>.sh, hooks/<name>.sh, templates/<name>  — repo-relative paths
 #       named in backticks. Same failure, written a different way.
@@ -205,7 +205,7 @@ if [ "${#SCAN[@]}" -gt 0 ]; then
         line = substr(line, RSTART + RLENGTH)
       }
       line = $0
-      while (match(line, /`(scripts|hooks|templates|skills|agents|commands|benchmark|graph|context)\/[A-Za-z0-9._*\/-]*`/)) {
+      while (match(line, /`(scripts|hooks|templates|agents|commands|benchmark|graph|context)\/[A-Za-z0-9._*\/-]*`/)) {
         print idx "\t2\t" substr(line, RSTART + 1, RLENGTH - 2)
         line = substr(line, RSTART + RLENGTH)
       }
