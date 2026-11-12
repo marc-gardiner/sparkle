@@ -176,6 +176,7 @@ sparkle/
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── profile-check.sh         # the one check of .sparkle/profile.md: P1…P9, `--print <id>` for the sections a dispatch carries, `--provenance` for copies and template text (Phase 69)
 │   ├── line-cite-check.sh       # every `path:N` line citation in lasting docs (READMEs, docs/, the lasting .sparkle/ files, or the paths named): name the function, heading or section instead; advisory, doctor C19 (Phase 82)
+│   ├── docs-style-check.sh     # the human-facing docs against docs/writing-guide.md: sentence length, unexplained jargon (docs/style-jargon.txt), filler words, command usage examples, walls of text, Title Case headings; advisory, counted against docs/style-baseline.tsv
 │   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 7, 8a, 8b
 │   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
@@ -233,7 +234,6 @@ sparkle/
 │   ├── diff-coverage.sh         # diff coverage: an LCOV or Cobertura report against the phase's changed lines; --run is Step 7's coverage run (and keeps the reading), --kept is what the evidence line reads
 │   ├── quality-profile.sh       # the sparkle profile: per family and chosen dimension, the latest reading's distance from target, fresh or hollow, from the metadata branch's task files and, for a nightly or weekly one, the sparkle-readings branch, judged against --as-of <date>; --rows for the radar; --verdict exits 1, naming each enforced dimension below target or hollow (Wave 3c)
 │   ├── release-rollup.sh        # the release rollup: for one version, per quality dimension how many of its closed tasks met, missed, skipped or did not cover it, and which missed, as a markdown table from the metadata branch's evidence lines; read-only, stores nothing; /sparkle:roadmap view and version release print it (Wave 4)
-│   ├── quality-profile-svg.sh   # the profile's pictures: a radar of the nine families and a drill-down per family, drawn only from quality-profile.sh --rows, into .sparkle/.local/profile/ (Wave 3c)
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger; --per-file: the phase's files it took over the line or import limit
 │   ├── testability-scan.sh      # testability's reading: the phase's changed source files that no test file names (scout-measure's stem match); quality-evidence.sh reads its UNTESTED_FILES
 │   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends
@@ -260,7 +260,7 @@ sparkle/
 │   ├── lib/rule-frontmatter.sh  # a rule file's frontmatter fields; rules-index.sh and learned-rules-ratio.sh share it
 │   ├── lib/rules-freshness.sh   # the agent-rules index's Freshness line: hashes of the rule files, the indexer and the index's text; rules-index.sh writes it, agent-rules-select.sh and rules-index.sh --check recompute it
 │   ├── lib/metadata-branch.sh   # the metadata branch: its name in HEAD's sparkle-config.md, the commit to read it from, a config key; approved-graph.sh and quality-evidence.sh share it
-│   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; citations.awk, THE `path:N` / `path:N-M` citation grammar; and profile-svg.awk, which draws quality-profile-svg.sh's SVGs
+│   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, its evidence lines, the quality registry; citations.awk, THE `path:N` / `path:N-M` citation grammar
 ├── hooks/                  # PreToolUse / PostToolUse / PostToolUseFailure / PermissionRequest hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher; every PreToolUse guard sets onFailure block
 │   ├── lib/hook-common.sh            # shared payload read (one jq; without jq it blocks git commit/push) + per-segment git-command walker
@@ -275,7 +275,7 @@ sparkle/
 ├── vendor/                 # Vendored third-party assets (axe-core — see vendor/README.md)
 ├── benchmark/              # Cost/quality harness — `python benchmark/harness.py` (see benchmark/README.md); the repo's own `.claude/skills/benchmark-compare/` skill drives it and is not shipped
 ├── tests/                  # `bash tests/run.sh` — shell suite + a pytest step; `tests/pr-checks.sh` — the PR checks, run locally (Linux suite in Docker from `tests/ci/`, the Windows subset); `tests/mutants.sh` breaks each check to prove its test goes red (see tests/README.md)
-├── docs/                   # User guide, technical guide, guiding principles, design records, network-calls.md (every outbound call)
+├── docs/                   # User guide (with the Story Complete section), technical guide, guiding principles, writing-guide.md (how to write them), not-doing.md (ideas turned down), design records, network-calls.md (every outbound call)
 └── README.md
 ```
 
@@ -410,7 +410,7 @@ When initialized, the plugin creates:
 ├── research/             # `/sparkle:spec` research options analyses (<work-slug>-*)
 ├── reflection/           # Captures (<slug>-capture.md, from verify) and reflections (<slug>-reflection.md)
 ├── completed/            # Completed task close-out docs (<slug>-*.md), and each task's <slug>-sparkle-findings.md (that one via the learning PR)
-└── .local/               # Gitignored advisory cache (never a truth source): worktree_root override, profile pictures
+└── .local/               # Gitignored advisory cache (never a truth source): worktree_root override
 ```
 
 There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `<type>/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All Sparkle writes reach protected branches via PR only (see `context/branch-routing.md`).
@@ -448,7 +448,6 @@ registry + quality.md ─► quality-topology-check.sh --effective
   │              then scheduled-issues.sh ─► a GitHub issue per failing dimension, closed on a pass
   └─ report  quality-profile.sh --as-of <date> ─► the sparkle profile in the trust package and
              /sparkle:go status, task files plus sparkle-readings, stale per the registry's stale_after
-             (quality-profile-svg.sh draws it; no command shows the pictures yet);
              --verdict exits 1 if an enforced dimension is below target or has no fresh reading
 ```
 
@@ -613,6 +612,10 @@ drives the Hello World fixture through `/sparkle:spec` → `/sparkle:build` → 
 3. Add its row to `context/capability-shapes.md` — `scripts/agent-registry-guard.sh` fails (M1) on an agent with no shape
 4. Add its row to the tier table in `context/model-selection-strategy.md` — `scripts/model-tier-lint.sh` checks the agent's `model:` frontmatter against it and fails an agent with no `effort:`; start each dispatch description with its model and effort letters (`SM · …`, `agent-registry-guard.sh` A4)
 5. Add it to the Plugin Structure tree above
+
+### Writing the docs
+
+`README.md` and `docs/` follow [`docs/writing-guide.md`](docs/writing-guide.md): "you", active voice, sentences of 25 words or fewer, a worked example per command. `bash scripts/docs-style-check.sh` reports where they do not, against the counts in `docs/style-baseline.tsv`; it never fails the build. Ideas already turned down are in [`docs/not-doing.md`](docs/not-doing.md).
 
 ### Citing External Documentation
 

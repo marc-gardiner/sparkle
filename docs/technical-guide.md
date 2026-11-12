@@ -452,7 +452,6 @@ flowchart LR
     Ev --> Prof["quality-profile.sh<br/>the sparkle profile"]
     Prof --> TP
     Prof --> Go["/sparkle:go status"]
-    Prof --> Svg["quality-profile-svg.sh<br/>radar + per-family pictures"]
     Prof --> Verd["--verdict<br/>exit 0 sparkles / exit 1 names what falls short"]
     Prof --> Base["ignite's last step<br/>the first profile, covered list beside it"]
 ```
@@ -488,9 +487,6 @@ each phase (no tagged case means the full set runs). Step 10 reads the pass rati
 of the cases tagged `grounding`, from that run's record. A nightly job in the generated workflow
 runs the full set through `scripts/eval-nightly.sh`; it is given no API key yet, so an eval
 command that calls a model reads "not covered" there.
-`quality-profile-svg.sh`
-writes its pictures to
-`.sparkle/.local/profile/`; no command shows them yet.
 
 On an existing codebase the probe's
 `=== QUALITY ===` section lists config files that already cover a dimension (a coverage config,
