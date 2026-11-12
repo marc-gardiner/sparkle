@@ -382,7 +382,7 @@ The `story-complete-quiz` skill spot-checks a *human's* mental model against ten
 It cannot double as the scene-coverage test:
 
 - Pointed at a live system instead of a human, the same predict-then-grade shape becomes
-  Continuity's own runtime layer, or an `e2e-walker-agent` run driven by a scene's expected
+  Continuity's own runtime layer, or an `e2e-runner-agent` run driven by a scene's expected
   outcomes. That is not a new mechanism.
 - Kept pointed at a human, it measures whether a person's understanding matches the spec, which
   is orthogonal to whether an implementation does. Its one new, cheap signal is cumulative

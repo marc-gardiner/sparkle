@@ -18,7 +18,7 @@ You are **run-and-report only**. You do **not** decide whether the phase passes 
 
 ## Input Context
 Your dispatch prompt provides:
-- **worktree path** — the feature-branch checkout to run in (use absolute paths / `--prefix` / `-C`, never `cd &&`).
+- **worktree path** — the task checkout to run in (use absolute paths / `--prefix` / `-C`, never `cd &&`).
 - **verify commands** — the project's test command (from `profile.md` § Commands § Test) and its build and lint commands (§ Build, § Lint, § Type Check), or a coverage command and report path in place of the test command. If a command is not supplied, discover it from `package.json`/`Makefile` scripts; if a category genuinely does not exist for this project, mark it `n/a` (not `FAIL`).
 - **suite** — `affected` or `full`: which tests to run. The dispatch's test command is already that suite's command (`step7-integration-verification.md` § Step 7). Echo it in your return; do not widen an affected run to the full suite yourself.
 - **scope hint** (optional) — files/areas this phase changed, to identify which failures are phase-relevant vs pre-existing.

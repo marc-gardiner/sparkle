@@ -29,4 +29,4 @@ BUG-271-pr-copy-first	scripts/quality-ci-verdict.sh	mb_quality_at . "$base_id" "
 CR-1-c7-working-tree	scripts/commit-guard.sh	    0) qopt=(--quality "$BASE_QUALITY") ;;	    0) ;;	tests/scripts/commit-guard
 CR-1-sr-working-tree	scripts/standards-report-check.sh	  0) QOPT=(--quality "$TMPD/base-quality.md") ;;	  0) ;;	tests/scripts/standards-report-check
 CR-1-no-head-reads-tree	scripts/lib/metadata-branch.sh	    MB_WHY="origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto"	    return 1	tests/scripts/commit-guard
-BUG-272-no-vue	scripts/structure-scan.sh	    *.vue|*.mts|*.cts) return 0 ;;	<EMPTY>	tests/scripts/structure-scan
+BUG-272-no-vue	scripts/lib/source-files.sh	    *.vue|*.mts|*.cts) return 0 ;;	<EMPTY>	tests/scripts/structure-scan

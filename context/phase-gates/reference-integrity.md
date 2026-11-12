@@ -1,6 +1,6 @@
 # Reference Integrity Checks (Fail-Fast)
 
-Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11). These checks are shared by
+Extracted from `context/phase-gates.md`. These checks are shared by
 several commands (`/sparkle:spec`, `/sparkle:reflect`, `/sparkle:close`,
 and `/sparkle:build`), so they load on their own rather than dragging the whole
 phase-gates file in behind them.

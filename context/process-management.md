@@ -6,7 +6,7 @@ When several processes or agents run at once (e.g., build ∥ lint, or a dev ser
 
 ## Solution: PID-Based Process Control
 
-**ALWAYS capture the PID of background processes and kill by PID, not by pattern.**
+**Capture the PID of every background process and kill by PID, not by pattern.** A pattern kill can stop another session's processes.
 
 ---
 
@@ -137,7 +137,7 @@ kill -- -$TEST_PID 2>/dev/null || true
 
 ## Summary for Agents
 
-1. **ALWAYS** use `&` and capture `$!` when running background processes
-2. **ALWAYS** kill by specific PID: `kill $PID`
-3. **NEVER** use `pkill -f`, `killall`, or pattern matching in parallel contexts
-4. **ALWAYS** clean up your processes, even on error (use `|| true` to ignore already-dead processes)
+1. Use `&` and capture `$!` when running background processes
+2. Kill by specific PID: `kill $PID`
+3. Do not use `pkill -f`, `killall`, or pattern matching in parallel contexts: they can kill another agent's processes
+4. Clean up your processes, even on error (use `|| true` to ignore already-dead processes)

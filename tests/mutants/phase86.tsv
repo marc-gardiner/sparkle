@@ -39,8 +39,6 @@ BUG-77-dquote	scripts/agent-registry-guard.sh	s/[[:space:]]+$//; s/^"(.*)"$/\1/;
 BUG-79-revert-telemetry	templates/claude_telemetry.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug79 and telemetry
 BUG-79-revert-metrics	benchmark/metrics.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug79 and metrics
 BUG-79-nodedupe	templates/claude_telemetry.py	                if key in seen_responses:	                if False:	py:tests/python/test_bughunt_phase86.py bug79 and telemetry
-BUG-80-revert	templates/claude_transcript_to_md.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug80
-BUG-80-notrim	templates/claude_transcript_to_md.py	trimmed, was_trimmed = trim_long_output(result_content_text)	trimmed, was_trimmed = result_content_text, False	py:tests/python/test_bughunt_phase86.py bug80
 BUG-81-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug81
 BUG-81-fixture	benchmark/harness.py	            kwargs["fixture_dir"] = _resolve(data["fixture_dir"])	            kwargs["fixture_dir"] = Path(data["fixture_dir"])	py:tests/python/test_bughunt_phase86.py bug81
 BUG-82-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug82
@@ -55,7 +53,6 @@ ENH-05-alwayssafe	scripts/rules-safety-guard.sh	if ! printf '%s\n' "$TEXT" | gre
 ENH-06-nrcount	scripts/structure-scan.sh	nl += gsub(/\n/, "&", rec)	nl += split(rec, X, "\n")	tests/scripts/structure-scan
 ENH-06-rejoin	scripts/structure-scan.sh	if (ok > 1) L[1] = part "\001" L[1]	if (ok > 1) L[1] = part L[1]	tests/scripts/structure-scan
 ENH-07-unnormalized	scripts/agent-registry-guard.sh	    GRANT_OF[$a]="$g"	    GRANT_OF[$a]="${AGENT_TOOLS[$a]}"	tests/scripts/agent-registry-guard
-ENH-08-order	tools/context-status-line/status-helper.sh	'[.percent, .tokens_used, .tokens_total, .source]	'[.percent, .tokens_total, .tokens_used, .source]	tests/tools/context-status-line/status-helper
 ENH-09-lastvalue	scripts/investigation-guard.sh	        if (i in val) continue	        if (0) continue	tests/scripts/investigation-guard
 ENH-10-nodedupe	scripts/reference-guard.sh	-k1,1n -k2,2n -k3 -u >	-k1,1n -k2,2n -k3 >	tests/scripts/reference-guard
 # Follow-ups settled in CHANGELOG.md 9.1.6: decisions 7, 8 and 11.

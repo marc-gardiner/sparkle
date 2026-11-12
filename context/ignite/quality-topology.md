@@ -1,10 +1,10 @@
 # Quality Topology — propose `.sparkle/quality.md`, offer the CI it asks for, and show the first picture
 
 Loaded by `context/ignite/ignite-flow.md § Quality Topology`, on every path (greenfield,
-brownfield, refresh). ROADMAP.md Phase 87, Wave 2 item 3; decided in
+brownfield, refresh). Decided in
 `docs/quality-programme-design.md` § 4. § 4 below then offers the CI workflow the topology asks
-for (Wave 3b item 1c, design record § 18), and § 5 shows the sparkle profile beside what the
-project already covers outside Sparkle (Wave 3c, design record § 26).
+for (design record § 18), and § 5 shows the sparkle profile beside what the
+project already covers outside Sparkle (design record § 26).
 
 `.sparkle/quality.md` says which quality dimensions the project enforces, only reports, turns
 off, or marks `n/a — <reason>`. A dimension it does not list keeps the registry's default
@@ -12,7 +12,8 @@ off, or marks `n/a — <reason>`. A dimension it does not list keeps the registr
 gets exactly what it always got**: fourteen enforced dimensions (api-security and llm-security
 only on API and LLM work), three advised (readability-complexity, code-smells, naming-glossary), every other one
 off. This step
-only ever proposes. **Nothing is written until the human says yes.**
+only ever proposes. **Nothing goes into `quality.md` until the human says yes.** The one other
+write is the tracked item of § 2 step 4, which records what was asked and not answered.
 
 ## 1. What there is to propose
 
@@ -64,33 +65,43 @@ the first one needs).
 
 **A config file never counts as a reading.** It says a tool is set up, not what the tool
 found: it never makes a spoke met, never writes an evidence line, and never changes a mode on
-its own. It only stops the proposal offering a dimension the project already covers, and is
-shown beside the profile in § 5.
+its own. It also removes nothing from the proposal: a dependency bot is not a nightly
+vulnerability count, and an overall coverage threshold is not diff coverage. The proposal shows
+the file as a hint beside the dimension, and § 5 shows it beside the profile.
 
 ## 2. Build the proposal
 
-1. **What can be checked, recommended**, from the registry, by script
+1. **What can be checked, sorted**, from the registry, by script
    (`docs/quality-programme-design.md` § 31):
    ```bash
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --propose <surface>[,<surface>...] --covered "<id>=<path>[,<id>=<path>...]" [--mode enforce] [--have <id>[,<id>...]] [--allow-list "<ids>"]
    ```
-   It prints, ready to paste under `dimensions:`, every dimension that is off by default, has
-   a checker, a target and a per-phase reading, fits the project, **and can be read on it now**, as
-   `advise` (reported, never blocks) with its pinned standard, each
-   under a comment saying why it fits: it applies to every project, or to a surface in § 1 a.
-   `--mode enforce` prints the same entries as `enforce`; § 3 asks which the human wants.
-   A dimension whose reading needs something the project must supply is not proposed: it is listed
-   as `<id> — needs <X> first` (an allow-list, a coverage command, an eval command, a latency
-   command or a browser walk, a Spectral ruleset). When the human supplies it (below), run the
-   command again with `--have <id>` (and `--allow-list` for licence-compliance) and it becomes an
-   entry. It lists as comments the ones that fit but that nothing measures against a target yet
-   ("not yet checkable"). A dimension on by default is never proposed. `--covered` carries
-   § 1 d's `covered:` lines, one `<id>=<path>` pair each, and is left out when the probe
-   printed `covered: (none)`.
-   A covered dimension is never proposed: the script lists it as
-   `covered outside Sparkle by <path>` instead, and adds no entry for it. Use its output as it is; do not pick dimensions by reading
-   the registry yourself. No surface detected: run it with `--propose ""`, because the
-   dimensions that apply to every project are still recommended.
+   It sorts every dimension that is off by default and fits the project (it applies to every
+   project, or to a surface in § 1 a) into three buckets:
+   - **Ready**: it has a checker and a target and needs nothing from the project. It is printed
+     ready to paste under `dimensions:`, as `advise` (reported, never blocks) with its pinned
+     standard, under a comment saying why it fits. `--mode enforce` prints the same entries as
+     `enforce`; § 3 asks which the human wants.
+   - **Needs setup**: it has a checker and a target, but its reading needs something first. It is
+     printed as a comment line, `<id> — needs <X> first — would catch: <what the dimension asks>`,
+     and is not an entry. `<X>` is an allow-list, a coverage, eval or latency command, a Spectral
+     ruleset, a `/sparkle:verify` browser run, or, for a nightly or weekly dimension
+     (`supply-chain`, `tech-debt-freshness`, `flake-detection`), the scheduled CI workflow that
+     runs it and records its reading, which § 4 writes. When the human supplies the thing (step 2),
+     run the command again with `--have <id>` (and `--allow-list` for licence-compliance) and it
+     becomes an entry. A scheduled entry is always `advise`, even with `--mode enforce`: the check
+     refuses `enforce` for it until its workflow exists and has recorded a reading.
+   - **Cannot check yet**: no checker, or no target to measure against. It is one comment line
+     with a count. Do not list them: that is Sparkle's own backlog, and the project cannot act on
+     it.
+
+   A dimension on by default is never proposed. `--covered` carries § 1 d's `covered:` lines, one
+   `<id>=<path>` pair each, and is left out when the probe printed `covered: (none)`. A covered
+   dimension stays in its bucket: the script names the config file beside it as a hint (your
+   `jest.config.js` already measures coverage, so record its command as the Coverage command), and
+   also lists the files as `covered outside Sparkle by <path>`. Use the output as it is; do not
+   pick dimensions by reading the registry yourself. No surface detected: run it with
+   `--propose ""`, because the dimensions that apply to every project still fit.
 
    **licence-compliance needs an allow-list**, so for the `dependencies` surface it is listed as
    needing one. Ask the human which licences the project accepts (SPDX ids, e.g. `MIT,
@@ -104,9 +115,9 @@ shown beside the profile in § 5.
    one response time in ms per line. When an `api` surface was detected, ask the human for that
    command (when the profile has none) and write it there with the rest of the yes, then pass `--have latency`. No command: leave
    latency out of `quality.md`, because without one every API phase reads `not covered`. A UI's reading is its Core Web Vitals, measured by `/sparkle:verify`'s
-   browser walk (`docs/quality-programme-design.md` § 69), and needs no command: for a `ui`
-   surface alone, keep latency when the project has a browser walk (`/sparkle:verify` sets it up on its first one), or
-   the human says it will (then pass `--have latency`). A task verified without a walk reads `skipped`, never a pass.
+   browser run (`docs/quality-programme-design.md` § 69), and needs no command: for a `ui`
+   surface alone, keep latency when the project has a browser run (`/sparkle:verify` sets it up on its first one), or
+   the human says it will (then pass `--have latency`). A task verified without a run reads `skipped`, never a pass.
 
    **output-accuracy-evals and grounding need the eval command**, and are listed for an `llm`
    surface only, each as needing it (`docs/quality-programme-design.md` § 64). Their
@@ -119,26 +130,34 @@ shown beside the profile in § 5.
    run calls the project's model, so it costs model calls and needs the API key where Step 7 and
    CI run.
 
-   **diff-coverage needs a coverage command too.** It applies to every project, so it is
-   recommended unless the probe found a coverage config. Its reading comes from the command and
+   **diff-coverage needs a coverage command too.** It applies to every project, so it is listed as
+   needing one; a coverage config the probe found is a hint, not an answer: record the command it
+   runs. Its reading comes from the command and
    `Report:` path in `.sparkle/profile.md` § Commands › `### Coverage`, which runs the whole
    suite with coverage at Step 7. When the profile has none, ask the human for both and write them there with the yes, then
    pass `--have diff-coverage`. No command: leave diff-coverage out of `quality.md`, for the same reason as latency.
 
    **interoperability needs a Spectral ruleset.** Pass `--have interoperability` when the project
    root already has one, or the human says yes to § 3b's offer to write it.
-2. **Entries for the stated targets** (§ 1 b). **First, ask for what each one needs.** A target is
-   read only once its dimension has what its reading runs on, and step 1's output already says which
-   dimensions lack it: its `<id> — needs <X> first` lines (the latency command for a `latency` target,
-   a coverage command and its `Report:` path, an allow-list). Take every stated target whose id is on
-   that list and ask once, one `AskUserQuestion` for all of them. Each question names the target, the
-   doc it came from and the one thing it needs, with three answers:
+2. **Ask about what needs setup, then enter the stated targets** (§ 1 b).
+   **First, ask for what each one needs.** A dimension is read only once it has what its reading
+   runs on, and step 1's output already says which lack it: its `<id> — needs <X> first` lines (the latency command, a coverage
+   command and its `Report:` path, an allow-list, a ruleset, a browser run, a scheduled workflow).
+   Ask about every one of those lines, not only the ones a stated target names, at most four to an
+   `AskUserQuestion`. Skip a line whose bullet in `.sparkle/roadmap/quality-gaps.md` carries a
+   `dismissed:` line: the human already said no. Each question names the dimension, what it would
+   catch, the doc it came from when a stated target names it, and the one thing it needs, with
+   these answers:
    - `Give it now`: the human types it (the command, the `Report:` path, the allow-list). Write it
      where § 2 step 1 says (profile.md § Commands, or `--allow-list`), then run step 1 again with
      `--have <id>`; the dimension is now proposed, so the entry below takes the mode of § 3.
    - `Point me at it`: a path in the repository that holds it (a script, a Makefile target, a report
      path). Read it, write the command or path it names the same way, and run step 1 again.
-   - `Skip`: the entry stays `off` with the doc's line as its note, and the question in § 3 says so.
+   - `Add it`: only for a need that is not typed, a browser run or a scheduled workflow. The
+     human says yes; run step 1 again with `--have <id>`. For a scheduled dimension § 4 then offers
+     the workflow that reads it.
+   - `Skip`: the dimension stays off, and step 4 tracks it. A stated target's entry stays `off`
+     with the doc's line as its note, and the question in § 3 says so.
 
    Nobody to ask (a non-interactive run): skip every one. A stated target whose id is not on the list
    needs nothing and is asked about nowhere. Then, one per dimension id, and where the
@@ -156,14 +175,43 @@ shown beside the profile in § 5.
 3. **When `.sparkle/quality.md` already exists**, keep every entry it has. Propose only ids it
    does not list. Run the check on it first and show its result.
 
-Nothing to propose (no recommendation and no stated quality target) → go straight to § 4,
-silently, and § 5 after it. No file is the right state: the defaults apply. A covered list alone is not a
-proposal: it adds no entry, so it waits for § 5.
+4. **Track what is not set up.** Every `needs setup` line still on step 1's last run, because the
+   human skipped it or nobody was there to ask, becomes a bullet in one tracked item,
+   `.sparkle/roadmap/quality-gaps.md`, in the shape of `profile-gaps.md`
+   (`context/ignite/brownfield-exploration.md § Step 4: Gaps become one tracked item`): no `tasks:`
+   graph, because Scout splits an item only when a human schedules it. Write it with the Write
+   tool; it joins the init commit.
+
+   ```markdown
+   ---
+   version: next
+   status: proposed
+   priority: low
+   created: <today>
+   ---
+
+   # Set up the quality checks that need something first
+
+   ## Why it matters
+   - `<dimension id>` — needs <X>; would catch: <the line's would-catch text>
+   ```
+
+   One bullet per dimension, copied from the line step 1 printed. `/sparkle:roadmap view` already
+   shows a `proposed` item as unassessed. A re-run of ignite closes a bullet by getting the thing:
+   when step 1 no longer prints the line (the human gave it, or `--have <id>` moved it to an
+   entry), the bullet goes. A human closes one by writing a line `dismissed: <reason>` under it;
+   the next ignite does not ask about that dimension again and does not add its bullet a second
+   time. The file goes (`git rm`) when no bullet is left. Nothing to track (no `needs setup` line):
+   write no file, and remove one an earlier run left.
+
+Nothing to propose (no ready entry and no stated quality target) → write the item of step 4 when
+it has bullets, then go straight to § 4, silently, and § 5 after it. No file is the right state:
+the defaults apply. A covered list alone is not a proposal: it adds no entry, so it waits for § 5.
 
 ## 3. Ask, then write
 
 Show the whole `quality.md` that would be written (the `advise` entries from § 2, with the
-"needs X first" list under it). Then ask once:
+"needs X first" list under it, and say it is tracked in `.sparkle/roadmap/quality-gaps.md`). Then ask once:
 
 ```
 Write .sparkle/quality.md?
@@ -363,8 +411,7 @@ Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
 
 ## 5. Show the first picture, beside what the project already covers
 
-This runs last, every time this file runs, whatever the answers above were (ROADMAP.md Phase
-87 Wave 3c, the baseline; design record § 26). It draws the project's first sparkle profile, so
+This runs last, every time this file runs, whatever the answers above were (the baseline; design record § 26). It draws the project's first sparkle profile, so
 a brownfield project sees where it stands before its first task, and puts § 1 d's covered list
 next to it.
 

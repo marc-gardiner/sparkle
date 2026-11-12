@@ -213,9 +213,9 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
     section_name="$(trim_ws "${line#\#\# }")"
     if ! taxonomy_in_list "$section_name" TASK_SECTIONS; then
       if [ "$section_name" = "Execution State" ]; then
-        hint="Deleted by ROADMAP.md Phase 7 — a task file records no position; git does (scripts/scout-ready.sh). Guard & Recovery Log is the part of it that was not position."
+        hint="No longer used — a task file records no position; git does (scripts/scout-ready.sh). Guard & Recovery Log is the part of it that was not position."
       elif [ "$section_name" = "Workflow Provenance" ] || [ "$section_name" = "Research State" ]; then
-        hint="Removed by ROADMAP.md Phase 97; safe to delete."
+        hint="No longer used; safe to delete."
       else
         hint="Use an existing section, or add the new one to taxonomy://TASK_SECTIONS first."
       fi

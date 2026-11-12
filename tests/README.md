@@ -31,7 +31,7 @@ those directories into consumer projects.
 **Python** lives in `tests/python/` under pytest — the one dependency the suite
 has, needed because the code under test is itself Python with real logic worth
 unit testing, not a shell wrapper. It covers two sources: `templates/*.py`
-(`claude_transcript_to_md.py`, ROADMAP Phase 13, and `claude_telemetry.py`) and the `benchmark/` harness
+(`claude_telemetry.py`) and the `benchmark/` harness
 (`harness.py`, `metrics.py`, `compare.py`, `smoke.py` — Phase 14) and its `agent-evals/` scripts, plus the bug-hunt repros
 in `test_bughunt_*.py` described below. `run.sh` invokes it as a second step, gated
 behind the same filter argument as the shell loop; the entry point stays
@@ -57,7 +57,7 @@ machine (since 2026-11-10, when the free plan's GitHub Actions minutes ran short
   (`agent-registry-guard`) took 40 minutes; in the container it took under 2.5 minutes, building the image included (2026-11-12).
 - **Windows: a subset**, under Git Bash: the harness itself (`tests/lib/`), all six hook test
   files (a hook runs inside every session, so a Windows break there breaks every session), the
-  three files whose shipped code broke on Windows before (the session-end hook, status-helper,
+  two files whose shipped code broke on Windows before (status-helper,
   closeout-usage), and pytest. The list, with the reason for each file, is
   `tests/ci/windows-subset.txt`. A line that names a file which no longer exists fails, so a
   rename cannot drop a file from it unseen. Locally the first list took about 11 minutes, all

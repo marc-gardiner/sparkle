@@ -16,7 +16,7 @@ is a query — it reports where work is, it does not move it. Deltas:
 
 - Discovery fetches in the **background** and shows a "syncing…"
   indicator, displaying cached results immediately (`discovery.md` § Fetch
-  Policy). `--offline` skips it with a `WARNING: cached refs only` banner.
+  Policy).
 - The clean-tree check does not apply — bare `go` and `status` write nothing.
 
 When inference dispatches to a mutating command (build/reflect/close), that
@@ -65,6 +65,10 @@ not restate them, so they cannot drift apart.
      (`phase-gates.md` § build, check 4).
    - `build changes-requested <n>` — the human said no at phase `n`'s gate. Say so
      and ask what they want changed before running `/sparkle:build`.
+
+   A row whose state is `closed` is a task whose close has run and whose pull request is open: say
+   "closed, PR open — waiting on the merge" and run no command. Its dependents stay `blocked` until
+   the merge lands.
 
    The row's eleventh column (filled because of `--checks`, which asks GitHub through `gh`,
    twice per in-progress task) is what the branch's pull request checks say: `passing`,
@@ -144,7 +148,7 @@ Sparkle profile:
 Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
 ```
 
-- **In-flight features**: from the discovery index — every task branch, `<type>/<slug>` (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
+- **In-flight features**: from the discovery index — every task branch, `<type>/<slug>` (local + remote). Owner and step come from the task's `in-progress` row (a `closed` row shows "closed, PR open" in place of a step) in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
 - **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
@@ -155,7 +159,7 @@ Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
   ```bash
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> --base origin/<pr_target> <feature-file>
   ```
-  and list each `ready` task, with the command that starts it (`spec` or `build`, the plan view's third column) and the feature's done count. A task with a branch is `in-progress`, never `ready`, so the in-flight list and this one do not overlap. Git answers this; nothing records it. Omit the section when there are none.
+  and list each `ready` task, with the command that starts it (`spec` or `build`, the plan view's third column) and the feature's done count. A task with a branch is `in-progress` (or `closed`, once its close-out is on that branch and its pull request is open), never `ready`, so the in-flight list and this one do not overlap. When the script prints `together <slug,slug,...>` lines, add one line under the list: those ready tasks share no file, so they can be built at the same time (one at a time is always fine; `docs/user-guide.md` § Running Scout's plan). Git answers this; nothing records it. Omit the section when there are none.
 - **Sparkle profile** (`/sparkle:go status` only): run, from the project root,
   ```bash
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh" --ref <metadata_branch> --as-of "$(date -u +%Y-%m-%d)" 2>&1

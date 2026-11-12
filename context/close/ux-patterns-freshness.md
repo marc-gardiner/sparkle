@@ -46,7 +46,7 @@ If this task introduced or shifted any of the following:
 regressions accurately:
 
   hand-edit .sparkle/ux-patterns.md directly
-  (or delete it: the next /sparkle:verify browser walk drafts a new one from the live app)
+  (or delete it: the next /sparkle:verify browser run drafts a new one from the live app)
 
 This is advisory — the close proceeds either way.
 ─────────────────────────────────────────────────────────────────────────

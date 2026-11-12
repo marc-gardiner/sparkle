@@ -60,7 +60,7 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | 21 | Lenses decide their own n/a (decided 2026-11-05) | The loader, not the agent, skips functional-completeness without a journey design and documentation-accuracy without an API surface (§ 21) |
 | 22 | The sparkle profile, first part: the rows (Wave 3c item 1a, decided 2026-11-05) | `scripts/quality-profile.sh` works out the rows from the metadata branch and prints them as a text table. The radar and where it shows are 1b and 1c (§ 22) |
 | 23 | The sparkle profile, wired in (Wave 3c item 1c, decided 2026-11-05) | The trust package pastes the profile's table, with the task being closed laid on top, and `/sparkle:go status` pastes it for the whole project; a failure is shown in its place, never hidden |
-| 24 | The sparkle profile, second part: the pictures (Wave 3c item 1b, decided 2026-11-05) | `scripts/quality-profile-svg.sh` draws a radar and a drill-down per family from the rows only, never recomputing; no command shows them yet |
+| 24 | The sparkle profile, second part: the pictures (Wave 3c item 1b, decided 2026-11-05; removed in batch 4, no command ever showed them) | `scripts/quality-profile-svg.sh` draws a radar and a drill-down per family from the rows only, never recomputing; no command shows them yet |
 | 25 | The sparkle verdict (Wave 3c item 2a, decided 2026-11-05) | `quality-profile.sh --verdict` exits 0 when every enforced dimension that applies is met and fresh, 1 otherwise, naming each that is not; advise is never counted |
 | 26 | The baseline: what a project already covers (Wave 3c item 2b, decided 2026-11-05) | The probe lists a project's coverage, dependency-update, lint and OpenAPI configs; `--propose` never offers those dimensions; ignite ends by showing the first profile. A config file is never a reading |
 | 27 | naming-glossary is read from the script (Wave 3a, decided 2026-11-05) | `quality-evidence.sh` runs `glossary-lint.sh` itself over the phase's changed files, with the glossary from the metadata branch, and records its RENAME count; the agent's own naming count is no longer a reading |
@@ -5815,3 +5815,59 @@ one file, `.sparkle/profile.md`, of at most 250 lines.
 against failed), `tests/scripts/profile-lib.test.sh` (the `## Commands` scope, the doc list), the
 probe's DOCS cases, and the six readers' own tests moved to the new file.
 `tests/mutants/profile.tsv` breaks each rule.
+
+## 71. Ignite sorts what is missing; readability becomes context cost; testability gets a checker (batch 4, decided 2026-11-12)
+
+**Why.** Ignite's quality step recommended almost nothing new. A dimension became an entry only if
+it needed nothing from the project, which left one dimension, or none, for a typical project. All
+the rest went into a comment and then nowhere. A config file the probe found (a coverage config,
+Dependabot) also removed its dimension from the proposal, against the rule stated three times in
+`context/ignite/quality-topology.md`: a config file is not a reading. And four dimensions with a
+checker (`supply-chain`, `tech-debt-freshness`, `flake-detection`, `accessibility`) sat under "nothing
+measures them yet" because the cadence filter had not been updated when the scheduled workflows
+landed.
+
+**Ignite's proposal has three buckets**, printed by `scripts/quality-topology-check.sh --propose`:
+
+- **Ready**: a checker, a target (a unit), and nothing the project must supply. An entry, `advise` by
+  default.
+- **Needs setup**: a checker and a target, but the reading needs something first. One comment line,
+  `<id> — needs <X> first — would catch: <the registry's asks>`. `<X>` is an allow-list, a coverage,
+  eval or latency command, a Spectral ruleset, a `/sparkle:verify` browser walk, or, for a nightly
+  or weekly dimension, the scheduled CI workflow that runs and records it. `--have <id>` moves it to
+  ready. A scheduled entry is always `advise`: QT11 refuses `enforce` until its workflow exists and
+  has recorded a reading, and the workflow is written after the proposal.
+- **Cannot check yet**: no checker or no target. One counted line, not a list. That list is Sparkle's
+  own backlog and the project cannot act on it.
+
+A config file the probe found never moves a dimension out of its bucket. It is shown as a hint beside
+the dimension, and the files are still listed at the end for § 5's picture. Ignite asks about every
+needs-setup line once (give it, point at it, add it, skip), and each one left open becomes a bullet
+in one tracked item, `.sparkle/roadmap/quality-gaps.md`, in the shape of `profile-gaps.md`: `proposed`,
+no `tasks:` graph. A re-run drops a bullet when the thing exists; a human writes `dismissed: <reason>`
+to stop being asked. This weakens no check: nothing is enforced that was not, and new entries start
+at `advise`.
+
+`accessibility` is listed as needing a browser walk, but no per-phase evidence line reads the walk's
+accessibility findings yet, so an entry for it reads `not covered`. The line says so.
+
+**`readability-complexity` is context cost.** Its `asks:` is now "Does this change keep each file small
+enough to read in one go?". The reading is unchanged: `scripts/structure-scan.sh --per-file`, lines
+and imports. File size is a context budget in Sparkle (Scout refuses a task over 40% of the window)
+and big files collide between branches. The lens drops function length, nesting depth and cyclomatic
+complexity: they are proxies for a person's working memory, they fed no reading and gated nothing,
+and `test-effectiveness` already checks the real risk, a defect the tests miss. The id stays.
+
+**`testability` has a checker.** `scripts/testability-scan.sh` counts the phase's changed source files
+that no test file names, using `scripts/scout-measure.sh`'s whole-word stem match (now
+`scripts/lib/stem-match.sh`) and `structure-scan.sh`'s source and test rules (now
+`scripts/lib/source-files.sh`), so the three scripts agree on what a test is. A test the phase has
+just written, not yet committed, counts. Unit `count`, threshold 0, direction lower, cadence
+per-phase, off by default, and `scripts/quality-evidence.sh` reads it the way it reads
+`readability-complexity`. It does not say a test is good or that the file runs alone: `test-effectiveness`
+and `diff-coverage` answer that. Together the three are the verifiability profile; "can it run alone"
+(the affected-test selector for one file) is left out because it costs a test run per file.
+
+**Tests.** `tests/scripts/testability-scan.test.sh`, `tests/scripts/quality-evidence-testability.test.sh`,
+the `--propose` cases of `tests/scripts/quality-topology-check.test.sh` and
+`tests/context/ignite-quality-gaps.test.sh`. `tests/mutants/quality-gaps.tsv` breaks each rule.

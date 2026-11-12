@@ -1,8 +1,8 @@
 # The Preflight — the prologue, authored once
 
 **Canonical source for what every `/sparkle:*` command does before it does
-anything.** Commands reference this file; they do not restate it. Until Phase 7
-each command carried its own copy under its own numbering — `Step 0.01`,
+anything.** Commands reference this file; they do not restate it. A copy in
+each command drifts, and each once carried its own under its own numbering — `Step 0.01`,
 `0.02`, `0.03`, `0.05`, `0.1`, `0.5` in `design.md` alone — and the same
 operation had a different number in every file.
 
@@ -30,6 +30,13 @@ runs the phase gate section written for it, not its parent command's.
 
 A failed phase gate stops the command. The work item has not moved, and the next
 attempt starts the steps again from the top.
+
+**Unknown flags stop the command.** Before step one, check every argument that starts with `--`.
+It must be `--fresh` (discovery's, taken by every command) or a flag in the command's
+`argument-hint:` frontmatter. A command with no `argument-hint:` takes no flags. If one is
+not, stop with `Unknown flag <flag>. Usage: <the argument-hint>` and run nothing else. A
+misspelled flag would otherwise be read as part of the request, and the command would do
+something other than what was asked.
 
 **Computing the context line must never block the command.** On any error print
 the short form `[<repo> · <branch>]` and carry on. It is a road sign, not a gate.

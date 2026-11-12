@@ -34,3 +34,5 @@ Affected-test selection is a fast-path optimizer, NOT a correctness guarantee
   FULL suite once to catch what selection missed.
 
 Report which mode ran; in the build that is the phase result's `summary` (Step 7.0). It is per-step state inside one phase's build, so it is held in working context, not written to the task file.
+
+**No hook runs tests.** A test run after each edit would show the TDD agent failing tests while it is meant to see them fail (RED), and would fire in every subagent; `hooks/test-run-record.sh` only records the runs that happen, for `scripts/commit-guard.sh` C10.

@@ -29,8 +29,8 @@
 #                    the TYPE VALUES, read through scripts/lib/task-branch.sh, the
 #                    one reader of the task-branch prefixes, so a type the gate
 #                    passes is a branch commit-guard C6 runs on; slug
-#                    follows context/slug-rules.md and is not sparkle-admin or
-#                    sparkle-init (a `chore` task would land on an admin
+#                    follows context/slug-rules.md and is not sparkle-admin,
+#                    sparkle-init or sparkle-learning (a `chore` task would land on an admin
 #                    branch); the numeric fields are
 #                    whole numbers; blocked_by and files are inline [lists]
 #                    and files is not empty
@@ -317,7 +317,7 @@ for ((i = 1; i <= N; i++)); do
     fail "G4 values     task $i: slug '$v' must be [a-z0-9-], at most 60 characters (context/slug-rules.md)"
   fi
   case "$v" in
-    sparkle-admin|sparkle-init) fail "G4 values     task $i: slug '$v' is reserved: chore/$v is an admin branch, not a task branch (context/slug-rules.md)" ;;
+    sparkle-admin|sparkle-init|sparkle-learning) fail "G4 values     task $i: slug '$v' is reserved: chore/$v is an admin branch, not a task branch (context/slug-rules.md)" ;;
   esac
   if [ -n "${LINE_OF[$i:type]+x}" ] && ! tb_is_type "${VAL[$i:type]}"; then
     fail "G4 values     $s: type '${VAL[$i:type]}' is not one of: $(printf '%s' "$TB_TYPES" | tr '\n' ' ' | sed 's/ $//; s/ /, /g') (it names the branch, <type>/<slug>)"

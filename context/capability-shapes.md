@@ -45,7 +45,7 @@ verify
 mutate
 ```
 
-The review that opened this work (`ROADMAP.md` Phase 58, now in `CHANGELOG.md`) proposed five
+The review that opened this work proposed five
 candidates — walk, extract, aggregate, author, verify — and asked for them to be confirmed
 against the real roster rather than assumed. Confirming them added two: `mutate` and
 `orchestrate`. Ten agents then wrote to the repository or dispatched other agents (today five
@@ -53,11 +53,11 @@ write to it and none dispatch), and neither of
 those is *authoring an artifact from evidence*; filing them under `author` would have hidden
 the one distinction with a security consequence, which is the shape that touches source code.
 
-`orchestrate` was dropped in v16.4.0, when its last member, `build-orchestrator-agent`, was
-folded into `/sparkle:build` (`CHANGELOG.md` 16.4.0). **With
+There is no `orchestrate` shape: its last member, `build-orchestrator-agent`, was
+folded into `/sparkle:build`. **With
 it gone, no Sparkle agent holds `Task` (or `Agent`), so no agent can dispatch another: only a
-command's session dispatches** — for the research and design agents, `/sparkle:spec`'s stages
-(`context/spec/research.md`, `context/spec/design-options.md`). `tests/scripts/agent-registry-guard.test.sh` pins both halves:
+command's session dispatches** — for the research agents, `/sparkle:spec`'s research stage
+(`context/spec/research.md`). `tests/scripts/agent-registry-guard.test.sh` pins both halves:
 the shipped map has no `orchestrate` heading, and every agent lists its tools without `Task` or
 `Agent`. Bringing the shape back means reopening that property on purpose.
 
@@ -72,7 +72,6 @@ AGENT SHAPES (agent -> shape):
 
 ```
 build-adversarial-verifier-agent  mutate
-build-documentation-agent         mutate
 build-standards-agent             verify
 build-tdd-agent                   mutate
 build-verifier-agent              verify
@@ -80,30 +79,15 @@ c4-backlink-agent                 mutate
 c4-code-agent                     extract
 c4-component-agent                aggregate
 c4-container-agent                aggregate
-c4-context-agent                  aggregate
 c4-glossary-aggregator-agent      aggregate
 c4-verifier-agent                 verify
-design-algorithm-agent            author
-design-architecture-agent         author
-design-uiux-agent                 author
-design-user-journey-agent         author
-reflection-agent                  author
-research-academic-research        extract
-research-adversarial-agent        verify
-research-codebase                 extract
-research-deep-research-agent      extract
-research-docs                     extract
-research-first-principles-review  verify
-research-framing-agent            author
-research-oss-production           extract
-research-practitioner-discourse   extract
+research-challenge-agent          verify
+research-lane-agent               extract
 research-synthesis-agent          aggregate
 scout-agent                       extract
 spec-writer-agent                 author
-e2e-spec-writer-agent         author
 e2e-synthesizer-agent             aggregate
-ux-walker-agent               walk
-e2e-walker-agent                  walk
+e2e-runner-agent                  walk
 ```
 
 ---
@@ -111,16 +95,8 @@ e2e-walker-agent                  walk
 ## Half-fits
 
 An agent that half-fits a shape is a finding about the vocabulary, recorded rather than
-rounded off. Five, as classified above:
+rounded off. As classified above:
 
-- **`build-documentation-agent` — filed `mutate`, half `author`.** It writes inline comments
-  into source *and* authors Sparkle docs. Filed under the wider capability: writing to source
-  is what constrains its tool grant, and a reader checking "which agents can touch code" must
-  find it.
-- **`research-framing-agent` — filed `author`, but a router.** Its artifact is a routing
-  decision (which lanes activate), not a document about the problem. It is the only agent
-  whose output changes which other agents run without itself dispatching them. (It was
-  "half `orchestrate`" until that shape was dropped in v16.4.0.)
 - **`c4-backlink-agent` — filed `mutate`, but the narrowest kind.**
   It edits only between declared markers, only in `.sparkle/` docs, and never touches source —
   the one agent in `mutate` that the shape's own distinguishing clause ("writes outside
@@ -129,9 +105,5 @@ rounded off. Five, as classified above:
   evidence bundle a gate consumes (adversarial verification's check, build Step 8b), which is `verify`'s job. But it
   executes code, drives a mutation tool over source, and writes adversarial tests into the
   tree to get there — so it needs `Write`/`Edit`/`Bash` on source, the grant `mutate` exists
-  to keep visible. Filing it `verify` beside `research-adversarial-agent` (which only writes
+  to keep visible. Filing it `verify` beside `research-challenge-agent` (which only writes
   its own report) would hide that.
-- **`e2e-spec-writer-agent` — filed `author`, but declares itself "structured templating".**
-  Shape-wise it authors; economically it fills in a form, which is why it runs at Haiku beside
-  Opus-tier siblings in the same shape. `author` does not distinguish generation from
-  templating, and the model column in `--map` is currently the only place that shows.

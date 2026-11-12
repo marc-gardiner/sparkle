@@ -73,33 +73,10 @@ git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 || die "not a git repository:
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/scout-measure.XXXXXX") || die "cannot create a temp directory"
 trap 'rm -rf "$WORK"' EXIT
 
-# is_test_path <path> — 0 when the path is a test file by the rule in the header.
-is_test_path() {
-  local p="$1" base="${1##*/}"
-  case "/$p" in
-    */test/*|*/tests/*|*/spec/*|*/__tests__/*) return 0 ;;
-  esac
-  case "$base" in
-    test_*|*_test.*|*.test.*|*.spec.*|*Test.*|*Tests.*) return 0 ;;
-  esac
-  return 1
-}
-
-# stem_of <path> — the name a dependent would use to refer to this file.
-stem_of() {
-  local p="$1" base stem dir
-  base="${p##*/}"
-  stem="${base%.*}"
-  [ -n "$stem" ] || stem="$base"     # a dotfile such as .env
-  case "$stem" in
-    index|main|mod|__init__|init)
-      dir="${p%/*}"
-      if [ "$dir" != "$p" ] && [ -n "$dir" ]; then
-        stem="${dir##*/}"
-      fi ;;
-  esac
-  printf '%s' "$stem"
-}
+# is_test_path, stem_of and stem_hits: the name-stem rule described in the header, shared with
+# scripts/testability-scan.sh so the two agree on what "has a test" means.
+# shellcheck source=lib/stem-match.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/stem-match.sh"
 
 : > "$WORK/all-deps"
 : > "$WORK/all-tests"
@@ -134,7 +111,7 @@ for f in "${FILES[@]}"; do
     else
       printf '%s\n' "$hit" >> "$WORK/deps"
     fi
-  done < <(git -C "$ROOT" grep -z -l -w -F -I -e "$stem" -- . 2>/dev/null)
+  done < <(stem_hits "$ROOT" "$stem")
 
   deps=$(sort -u "$WORK/deps" | grep -c . || true)
   tests=$(sort -u "$WORK/tests" | grep -c . || true)

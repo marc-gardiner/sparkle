@@ -11,7 +11,7 @@
 # a reviewer could disagree about (which operations are "sensitive" or "critical") are `warn`;
 # context/api-rest-requirements.md § API design rules says how to decide them.
 #
-# The ten rules (ROADMAP.md Phase 91), and where each one is checked:
+# The ten rules, and where each one is checked:
 #   1 Predictable endpoints        sparkle-path-kebab-case, plus spectral:oas's
 #                                  path-keys-no-trailing-slash and path-not-include-query
 #   2 Version your APIs            sparkle-api-version

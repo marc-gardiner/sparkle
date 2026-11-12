@@ -2,7 +2,7 @@
 # Tests that /sparkle:ignite keeps one flow (ROADMAP.md Phase 108): no `e2e` or `ux` subcommand,
 # no mode list in the argument hint, no dispatch row, no pointer at the E2E sub-flow files, and a
 # plain usage error (then STOP) for any argument at all. /sparkle:verify asks its own setup
-# questions on its first browser walk, so ignite has nothing to say about them.
+# questions on its first browser run, so ignite has nothing to say about them.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"

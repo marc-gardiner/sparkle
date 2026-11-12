@@ -1,6 +1,6 @@
 # Critique-Paste Guard
 
-This behavioral rule is loaded by the **Spec Writer Agent**, **Build TDD Agent**, and **Document Agent** to prevent non-canonical tokens from being introduced via user-pasted critique from out-of-band AI tools (Cursor, ChatGPT, etc.).
+This behavioral rule is loaded by the **Spec Writer Agent** and **Build TDD Agent** to prevent non-canonical tokens from being introduced via user-pasted critique from out-of-band AI tools (Cursor, ChatGPT, etc.).
 
 ---
 
@@ -48,7 +48,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/critique-paste-guard.sh <temp-file>
 
 This is a **Tier 0 check, not a judgment call** — exit 0 means every `AC-*` prefix, `Work Item Type:` value, and `## `/`### ` heading in the paste is canonical; exit 1 prints the exact list of non-canonical tokens found (never a suggested fix — that stays a model job, see Step 2); exit 2 is a usage error. There is no override flag. The script reads its allow-lists from `context/canonical-taxonomy.md` at run time **through `scripts/lib/taxonomy-sets.sh`, the same reader `scripts/taxonomy-lint.sh` uses**, so the paste scan and the lint gate cannot drift into disagreeing about the same token — which they did until 2026-08-16, when a `Work Item Type` carrying a trailing parenthetical passed this scan while failing the gate's T-002.
 
-Do not re-implement this scan by reading `context/taxonomy-linter.md` and applying the rules yourself — that is exactly the model-judgment step this script replaces (ROADMAP.md Phase 2). For a whole task file, rather than a paste, the fuller gate is `scripts/taxonomy-lint.sh` (ROADMAP.md Phase 8).
+Do not re-implement this scan by reading `context/taxonomy-linter.md` and applying the rules yourself — that is exactly the model-judgment step this script replaces. For a whole task file, rather than a paste, the fuller gate is `scripts/taxonomy-lint.sh`.
 
 **Step 2 — Handle findings**
 
@@ -98,7 +98,7 @@ Apply verbatim. Immediately run the linter and output the full violation report 
 Agents that load this rule should include the following in their prompt or context:
 
 ```
-## Critique-Paste Guard (MANDATORY)
+## Critique-Paste Guard
 Load and follow: ${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md
 
 When a user message contains AC-* identifiers, Work Item Type values, or spec section
@@ -110,7 +110,6 @@ any changes.
 
 - `agents/spec-writer-agent.md` — primary risk surface; Spec Writer is the most common recipient of external critique
 - `agents/build-tdd-agent.md` — secondary risk; user may paste critique on a task file during build
-- `agents/build-documentation-agent.md` — tertiary risk; document updates sometimes include spec-section renames
 
 ---
 

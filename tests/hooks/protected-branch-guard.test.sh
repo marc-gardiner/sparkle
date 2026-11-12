@@ -284,6 +284,15 @@ t "BUG-58 control: a plain (non-forcing) refspec onto chore/sparkle-admin is all
   run_hook "git push origin HEAD:chore/sparkle-admin" "$R58"
   expect_exit 0
 
+t "the rolling learning branch: a force-push onto chore/sparkle-learning is blocked"
+  run_hook "git push --force origin chore/sparkle-learning" "$R58"
+  expect_exit 2
+  expect_out "force-push on 'chore/sparkle-learning'"
+
+t "the rolling learning branch control: a plain push onto chore/sparkle-learning is allowed"
+  run_hook "git push origin HEAD:chore/sparkle-learning" "$R58"
+  expect_exit 0
+
 t "BUG-58 control: a '+refspec' onto a non-rolling branch is allowed"
   run_hook "git push origin +HEAD:feat/mine" "$R58"
   expect_exit 0

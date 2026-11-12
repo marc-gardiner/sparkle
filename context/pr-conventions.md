@@ -70,10 +70,11 @@ presented as proven is worse than admitting it wasn't checked.>
 - **All three sections are mandatory: `Intent`, `Story`, `Verification`.** A heading with nothing under it is worse than no heading — it looks like the work was skipped.
 - **Intent is always first, Verification is always last.** A reader's first question is "what is this," their last is "how do I know it's true." Don't make them hunt.
 - **`Story` is not collapsed and not length-capped.** It is the point of the body. Compressing a real narrative into three bullets to hit a target length defeats the reason it exists.
+- **Summarise with the smallest visual that makes the point.** Under `Intent`, before the first Story beat, a change whose shape is hard to see in words gets one small picture: pseudocode for new logic, a call tree for control flow, a shallow file tree for a refactor, a `diff` sketch (`+`/`-` lines) for a change to an existing shape, a short sequence diagram for an interaction. Use the smallest one that carries the point, and put it next to the sentence it supports. A change that reads clearly in words needs none. (Prose rule; nothing checks it.)
 - **No engineering-review scaffolding beyond these three** — no separate `Scrutinize`/`Decisions`/`Proof`/`Limits`/`Rollout` sections, no header-line risk declaration, no per-item character bounds. If something needs calling out (a risky file, a real alternative considered, a breaking change), it goes in `Story` as a beat or in `Intent`'s breaking-change sentence — narrated, not tabulated.
 - **Checkboxes are the reviewer's, never the author's.** `- [ ] Tested manually` written by the author is unverifiable self-attestation that rots. `Verification`'s bullets are completed facts stated by the author (`✅ Tests pass — 99 passed`), which is a different thing from an open checkbox assigned to someone else.
 - **Agent-written reference documents are named in `Verification`.** When a PR adds or rewrites a document an agent wrote and a later command will treat as fact (ignite's `.sparkle/profile.md`, or any other Sparkle-generated reference document), `Verification` has one bullet per document: its name, what it was built from (the files, configs and docs the agent read), and the 3-5 claims most worth a human checking (counts, commands, versions, names). There is no "unreviewed" state: the reviewer is pointed at the claims. `pr-body-guard.sh` B6 checks that an added `.sparkle/profile.md` is named there.
-- **Never name another repository's internal plans without a link.** "Sparkle ROADMAP Phase 15" or "the Phase 15 run plan" means nothing to a reader of the project, and there is nothing to click. Say what the plan decided, in the body's own words, or link to it. Phase numbers, roadmap items and task slugs from a repository the reader may not have are plans in this sense. (Prose rule; nothing checks it.)
+- **Never name another repository's internal plans without a link.** `Sparkle ROADMAP Phase NN` or `the Phase NN run plan` means nothing to a reader of the project, and there is nothing to click. Say what the plan decided, in the body's own words, or link to it. Phase numbers, roadmap items and task slugs from a repository the reader may not have are plans in this sense. (Prose rule; nothing checks it.)
 - **Plain language throughout.** `Intent` already requires it; `Verification` and `Architecture Impact` (2.6) carry the same requirement — state what was checked, or what changed, in language a reviewer without deep context on the tooling involved can follow. A tool's internal jargon belongs in the linked evidence, not the sentence describing it.
 
 ## 1.4 The beat vocabulary
@@ -95,7 +96,7 @@ Do not add a glyph without retiring one — the vocabulary earns its keep by sta
 
 `scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
 
-- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff; a branch whose diff merges, retires, expires or prunes a learned rule (`.sparkle/agent-rules/_learned/`) carries a line starting `REVIEW: mutating change` (B5 — read from the diff, so a new rule or new evidence needs no line; `commands/close.md` § Rule extraction). With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
+- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff; a branch whose diff adds, changes or deletes a learned rule (`.sparkle/agent-rules/_learned/`), new rules included, carries a line starting `REVIEW: learned rules` (B5 — read from the diff; in practice the rolling learning PR, `context/learning.md` § 7). With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
 - **Also blocking (B6)** — `.sparkle/profile.md`, when the branch's diff adds it, is named in `Verification` (§ 1.3).
 - **Warning** — a heading with nothing under it; an unfilled template placeholder left in.
 
@@ -151,6 +152,8 @@ The `sparkle:*` label (2.5) is what marks a PR as Sparkle's and says its categor
 
 The body is **regenerated on every push** — the operation list is append-only, newest last, so the description always reflects the full pending change set. Never rewrite or reorder prior entries, matching the branch's append-only commit policy (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling).
 
+The rolling **learning** PR (`chore/sparkle-learning`) is not an exception: its rules reach every later task's agents, so its body follows § 1.2 and passes `scripts/pr-body-guard.sh`, B5's `REVIEW: learned rules` line included. Its Story is append-only in the same way, one beat per run. The shape is in `${CLAUDE_PLUGIN_ROOT}/context/learning.md` § 7.
+
 ## 2.5 Labels
 
 Every sparkle PR carries exactly one `sparkle:*` category label so teams can route review and filter the queue by label. Anything that looks for Sparkle PRs searches by label (`gh pr list --label sparkle:feature`), never by title text.
@@ -159,7 +162,7 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 |---|---|---|---|
 | `sparkle:feature` | `0e8a16` (green) | Feature/task work | `/sparkle:close` |
 | `sparkle:chore-admin` | `1d76db` (blue) | Rolling admin operations | `/sparkle:roadmap` + admin writers |
-| `sparkle:learning-consolidation` | `5319e7` (purple) | Learned-rule consolidation | `/sparkle:close` |
+| `sparkle:learning-consolidation` | `5319e7` (purple) | The rolling learning PR: proposed learned rules | the learning step (`/sparkle:close`, `/sparkle:reflect`) |
 | `sparkle:ignite` | `c5def5` (light blue) | Sparkle setup | `/sparkle:ignite` |
 | `sparkle:migration` | `d93f0b` (orange) | Structural migration | `/sparkle:doctor --normalize` |
 
@@ -186,9 +189,9 @@ ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migrat
 
 ## 2.6 Architecture impact (altitude-scaled, C4)
 
-**Renders in the body directly after `Where it deviated` (2.1) and before `Story`** — both are quick-orientation facts a reviewer wants before the narrative, not part of it. Source: the `/sparkle:c4` manifest's before/after content hashes (`ROADMAP.md` Phase 30), never hand-typed — the claim "Container: unchanged" is exactly as falsifiable as any other fact in this body, per § 1.1's trust requirement.
+**Renders in the body directly after `Where it deviated` (2.1) and before `Story`** — both are quick-orientation facts a reviewer wants before the narrative, not part of it. Source: the `/sparkle:c4` manifest's before/after content hashes, never hand-typed — the claim "Container: unchanged" is exactly as falsifiable as any other fact in this body, per § 1.1's trust requirement.
 
-**A C4 level renders only when the change actually reached it — omitted, not stubbed, otherwise**, the same convention `templates/task-template.md` uses for its Feature-Type-conditional blocks ("Keep the two blocks below that do NOT apply to this task's Work Item Type deleted, not emptied"). A routine bugfix that never leaves one directory renders nothing here at all; the section heading itself is absent, not present-and-empty. This is deliberately narrower than the four-heading, always-rendered shape § 1.3 already rejects once (see `ROADMAP.md` Phase 1b's history) — the difference that keeps it from being the same mistake relabeled is that most PRs render zero or one row, never four.
+**A C4 level renders only when the change actually reached it — omitted, not stubbed, otherwise**, the same convention `templates/task-template.md` uses for its Feature-Type-conditional blocks ("Keep the two blocks below that do NOT apply to this task's Work Item Type deleted, not emptied"). A routine bugfix that never leaves one directory renders nothing here at all; the section heading itself is absent, not present-and-empty. This is deliberately narrower than the four-heading, always-rendered shape § 1.3 already rejects once — the difference that keeps it from being the same mistake relabeled is that most PRs render zero or one row, never four.
 
 | Level | Renders when | Minimum content |
 |---|---|---|
@@ -216,7 +219,7 @@ Code-level impact is deliberately excluded from this table — it is what the ex
 - **Context** — new external integration: Stripe Refunds API.
 ```
 
-**Enforcement is staged, same posture as 2.1.** Informational only until Phase 30's C4 gate and the manifest-diff plumbing exist end-to-end. `pr-body-guard.sh` gains a blocking check — a claimed level must match the manifest diff, an omitted level must correspond to an actual unchanged hash — only once that data is reliably derivable. Shipping the block before its check exists would be exactly the self-attested-claim problem § 1.3 already rules out for author-written checkboxes.
+**Enforcement is staged, same posture as 2.1.** Informational only until the C4 gate and the manifest-diff plumbing exist end-to-end. `pr-body-guard.sh` gains a blocking check — a claimed level must match the manifest diff, an omitted level must correspond to an actual unchanged hash — only once that data is reliably derivable. Shipping the block before its check exists would be exactly the self-attested-claim problem § 1.3 already rules out for author-written checkboxes.
 
 ## 2.7 The trust package (generated, mandatory once the Trust Ledger exists)
 

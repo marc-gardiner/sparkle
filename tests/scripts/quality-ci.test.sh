@@ -27,6 +27,8 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 CI_SH="$REPO_ROOT/scripts/quality-ci.sh"
+# shellcheck source=../../scripts/lib/pins.sh
+. "$REPO_ROOT/scripts/lib/pins.sh"
 TOPO_SH="$REPO_ROOT/scripts/quality-topology-check.sh"
 WF=".github/workflows/sparkle-quality-per-pr.yml"
 
@@ -190,7 +192,7 @@ t "generate: no quality.md writes one per-pr file with one job, project-checks"
   expect_out "      - name: tests
         run: |
           npm test"
-  expect_out "      - uses: actions/checkout@v4
+  expect_out "      - uses: $PIN_CHECKOUT
       - name: install
         run: |
           npm ci
@@ -315,7 +317,7 @@ t "verdict job: the project is checked out with full history, so the metadata br
   new_proj; in_proj --test "npm test"
   OUTPUT=$(job_text sparkle-verdict)
   expect_out "  sparkle-verdict:"
-  expect_out "      - uses: actions/checkout@v4
+  expect_out "      - uses: $PIN_CHECKOUT
         with:
           fetch-depth: 0"
 
@@ -324,7 +326,7 @@ t "verdict job: Sparkle is checked out at the tag of the version that wrote the 
   [ -n "$VERSION" ] && _ok || _no "could not read the version from plugin.json"
   OUTPUT=$(job_text sparkle-verdict)
   expect_out "      - name: Sparkle at v$VERSION
-        uses: actions/checkout@v4
+        uses: $PIN_CHECKOUT
         with:
           repository: marc-gardiner/sparkle
           ref: v$VERSION
@@ -372,7 +374,7 @@ t "generate: an enforce dimension at a CI cadence is listed as not covered, with
   expect_exit 0
   OUTPUT=$(file_text)
   expect_out "#   not covered: accessibility (enforce, per-pr)"
-  expect_out "#     checker: agents/e2e-walker-agent.md"
+  expect_out "#     checker: agents/e2e-runner-agent.md"
   expect_out "#     checker: context/wcag-criteria.md"
   expect_out "# source: .sparkle/quality.md"
 
@@ -724,16 +726,71 @@ t "scheduled: QT11 allows enforce on flake-detection once the generated nightly 
 
 # --- the issue step (ROADMAP.md Phase 87 Wave 3b item 1d, docs/quality-programme-design.md § 54)
 
-t "issues: the scheduled file asks for issues: write beside contents: write, and nothing else"
+t "issues: only the record job asks for write rights (contents and issues), and nothing else"
   new_proj; mk_quality '  - id: supply-chain
     mode: enforce
   - id: flake-detection
     mode: advise'
   in_proj --test "npm test"
   OUTPUT=$(cat "$P/$NIGHTLY" 2>/dev/null)
-  expect_out $'permissions:\n  contents: write\n  issues: write\n\njobs:'
+  expect_out $'permissions:\n  contents: read\n\njobs:\n  readings:'
+  expect_out $'  record:\n    name: record the nightly readings on sparkle-readings\n    needs: readings\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n      issues: write\n    steps:'
+  [ "$(grep -c 'write' "$P/$NIGHTLY" | tr -d ' ')" -ge 2 ] && _ok || _no "no write permission in the file"
+  # Everything before the record job holds no write permission.
+  before=$(sed -n '/^  record:$/q;p' "$P/$NIGHTLY" | grep -v '^#' | grep -c ': write')
+  [ "$before" = 0 ] && _ok || _no "a write permission sits outside the record job ($before)"
+
+t "scheduled jobs: project code runs only in the read-only job, the scripts that write only in the record job"
+  rj=$(sed -n '/^  readings:$/,/^  record:$/p' "$P/$NIGHTLY")
+  cj=$(sed -n '/^  record:$/,$p' "$P/$NIGHTLY")
+  OUTPUT=$rj
+  expect_out 'scripts/flake-scan.sh'
+  expect_out $'        with:\n          path: project\n          persist-credentials: false'
+  expect_no_out 'readings-record.sh --date'
+  expect_no_out 'scheduled-issues.sh --cadence'
+  expect_out $'        with:\n          name: scheduled-readings\n          path: |\n            dependency-audit.out\n            flake-scan.out\n          if-no-files-found: error'
+  OUTPUT=$cj
+  expect_out 'readings-record.sh --date'
+  expect_out 'scheduled-issues.sh --cadence'
+  expect_out "uses: $PIN_DOWNLOAD_ARTIFACT"
+  expect_no_out 'flake-scan.sh --'
+  expect_no_out 'recorded-install.sh'
+  expect_out $'      - uses: '"$PIN_CHECKOUT"$'\n        with:\n          path: project\n      - name: Check the'
+
+t "pins: every action in every generated file is a full commit SHA, and OSV-Scanner is not @latest"
+  uses=$(cat "$P/$WF" "$P/$NIGHTLY" | grep -E '^[[:space:]]*(-[[:space:]]+)?uses:' | grep -vcE '@[0-9a-f]{40} # v[0-9]')
+  [ "$uses" = 0 ] && _ok || _no "$uses uses: line(s) are not pinned by SHA with a version comment"
+  OUTPUT=$(cat "$P/$NIGHTLY")
+  expect_out "go install $OSV_SCANNER_MOD"
+  expect_no_out '@latest'
+
+t "pins: QC13 fails a per-pr file with an action pinned by tag, hash recomputed so only the pin is wrong"
+  f="$P/$WF"
+  cp "$f" "$TEST_TMP/perpr.pins.keep"
+  sed -i 's#^      - uses: actions/checkout@[0-9a-f]\{40\} \# v4.4.0$#      - uses: actions/checkout@v4#' "$f"
+  n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
+  body=$(sed -n "$((n + 1)),\$p" "$f" | tr -d '\r' | sha)
+  sed -i "${n}s/.*/# body-sha256: $body/" "$f"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC13 pins"
+  expect_no_out "QC3"
+  cp "$TEST_TMP/perpr.pins.keep" "$f"
+
+t "pins: QC13 fails a scheduled file with an action pinned by tag"
+  f="$P/$NIGHTLY"
+  cp "$f" "$TEST_TMP/nightly.pins.keep"
+  sed -i 's#^        uses: actions/upload-artifact@[0-9a-f]\{40\} \# v[0-9.]*$#        uses: actions/upload-artifact@v7#' "$f"
+  n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
+  body=$(sed -n "$((n + 1)),\$p" "$f" | tr -d '\r' | sha)
+  sed -i "${n}s/.*/# body-sha256: $body/" "$f"
+  in_proj --check
+  expect_exit 1
+  expect_out "QC13 pins"
+  cp "$TEST_TMP/nightly.pins.keep" "$f"
 
 t "issues: the last step runs scheduled-issues.sh after the record step, unless the run was cancelled"
+  OUTPUT=$(cat "$P/$NIGHTLY")
   expect_out $'      - name: issues\n        if: ${{ !cancelled() }}\n        working-directory: project\n        env:\n          GH_TOKEN: ${{ github.token }}\n          GH_REPO: ${{ github.repository }}'
   expect_out 'RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
   expect_out 'run: bash ../.sparkle-plugin/scripts/scheduled-issues.sh --cadence nightly --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --url "$RUN_URL" --from ../dependency-audit.out --from ../flake-scan.out supply-chain flake-detection'
@@ -762,7 +819,7 @@ t "issues: QC11 fails a file whose issue step was taken out, hash recomputed (a 
 
 t "issues: QC11 fails a file with issues: write taken out, hash recomputed"
   cp "$TEST_TMP/nightly.issues.keep" "$f"
-  sed -i '/^  issues: write$/d' "$f"
+  sed -i '/^      issues: write$/d' "$f"
   n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
   body=$(sed -n "$((n + 1)),\$p" "$f" | tr -d '\r' | sha)
   sed -i "${n}s/.*/# body-sha256: $body/" "$f"
@@ -794,7 +851,7 @@ t "sweep: with the config, and test-effectiveness enforced by default, the weekl
   expect_out '#   runs: test-effectiveness (enforce, per-phase; swept weekly, its line advise) with scripts/mutation-sweep.sh'
   expect_out "cron: '17 3 * * 1'"
   expect_out 'bash ../.sparkle-plugin/scripts/mutation-sweep.sh --as-of "$(date -u +%Y-%m-%d)" --install ../recorded-install.out --install-tool --report ../mutation-sweep . > ../mutation-sweep.out || true'
-  expect_out $'      - name: mutation report\n        if: ${{ !cancelled() }}\n        uses: actions/upload-artifact@v7\n        with:\n          name: mutation-sweep-report\n          path: mutation-sweep\n          if-no-files-found: warn'
+  expect_out $'      - name: mutation report\n        if: ${{ !cancelled() }}\n        uses: '"$PIN_UPLOAD_ARTIFACT"$'\n        with:\n          name: mutation-sweep-report\n          path: mutation-sweep\n          if-no-files-found: warn'
   expect_out 'readings-record.sh --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --from ../mutation-sweep.out test-effectiveness'
   expect_out 'scheduled-issues.sh --cadence weekly --date "$(date -u +%Y-%m-%d)" --run "$RUN_ID" --url "$RUN_URL" --from ../mutation-sweep.out test-effectiveness'
 

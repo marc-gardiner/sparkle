@@ -9,7 +9,7 @@ It is the **ratification path** the build-time enforcement (`context/lenses/nami
 `scripts/glossary-lint.sh`) points at for a genuinely new term.
 `NEW_TERMS_INTRODUCED:` is where a new term gets surfaced and, via
 `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, instead of being blocked at
-review time with no way forward (ROADMAP.md Phase 16).
+review time with no way forward.
 
 It never blocks. A missing glossary skips the step; a new term is reported, not refused.
 

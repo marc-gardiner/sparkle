@@ -1,6 +1,7 @@
 ---
 description: Check git and config health, with a one-line fix for each problem found
 argument-hint: [--normalize] [--dry-run]
+disable-model-invocation: true
 ---
 
 # SPARKLE-DOCTOR Command - Git/Config Health Check
@@ -159,11 +160,9 @@ this check holds the file to them.
 
 ### C13: Context weight
 
-**Why this check exists, explicitly:** doctor occupies the name the context-engineering
-research Phase 11 audited against (archived 2026-08-20; see CHANGELOG.md) uses for exactly
-this purpose — rightsizing what loads into context — and every other check here is git/config
-health, not context sizing. This is the deliberate fix for that collision, not a
-coincidence: the check below is real, not a placeholder that leaves the name ambiguous.
+**Why this check exists:** a doctor command is the usual place to rightsize what loads into
+context, and every other check here is git/config health, not context sizing. This check does
+that sizing, so the name has one clear job.
 
 - **CLAUDE.md weight.** Use Glob for the project's root `CLAUDE.md`. Absent → ℹ INFO skip
   (`no CLAUDE.md — run /sparkle:ignite`). Present: count lines (`wc -l`). CLAUDE.md loads on
@@ -184,7 +183,7 @@ coincidence: the check below is real, not a placeholder that leaves the name amb
 Applies only when `.sparkle/c4/c4-glossary.md` exists on the metadata branch
 (`git show <metadata_branch>:.sparkle/c4/c4-glossary.md` succeeds) → else ℹ
 INFO skip (`no glossary yet — run /sparkle:c4`). A missing glossary is
-correctly silent everywhere it's consulted (ROADMAP.md Phase 16 item 4); this
+correctly silent everywhere it's consulted; this
 check is the one place a glossary that **exists but no longer reflects the
 source** stops being silent too.
 
@@ -201,9 +200,9 @@ source** stops being silent too.
   /sparkle:c4 --refresh-from glossary.`
 - Hashes match → GREEN.
 
-### C15: pre-rename E2E config/runtime paths (ROADMAP.md Phase 67)
+### C15: pre-rename E2E config/runtime paths
 
-Phase 67 renamed the `uat` lane to `e2e` — `.sparkle/uat-config.md` → `.sparkle/e2e-config.md`,
+The `uat` lane was renamed to `e2e` — `.sparkle/uat-config.md` → `.sparkle/e2e-config.md`,
 the `## UAT` config section → `## E2E`, and the `.sparkle/uat/` runtime directory (reports,
 specs, `artifacts/`) → `.sparkle/e2e/`. A project that ran `/sparkle:ignite uat` before the
 rename still carries the old names; this check finds them so `--normalize` can migrate.
@@ -236,7 +235,7 @@ without one. A missing config is not a defect, so this check has nothing to fail
 
 ### C17: quality topology
 
-Checks the project's `.sparkle/quality.md` (ROADMAP.md Phase 87, Wave 2 item 3) against the
+Checks the project's `.sparkle/quality.md` against the
 quality registry. Script-backed — run it from the project root and report its output:
 
 ```bash
@@ -254,7 +253,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh
 ### C18: generated CI drift
 
 Checks the CI files Sparkle generates from the topology: the per-pr file, and a nightly or weekly
-one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
+one (the design record's sections 17, 18 and 45,
 `docs/quality-programme-design.md`).
 
 - Use Glob for `.github/workflows/sparkle-quality-*.yml`. None → **ℹ INFO**, `no generated CI
@@ -266,7 +265,7 @@ one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
   ```
   - Exit 0 → **GREEN**.
   - Exit 1 → **YELLOW**: the pull request's CI no longer matches the topology, but no Sparkle
-    command reads the file. Name each `FAIL` line's code (QC1-QC12); fix: `regenerate it —
+    command reads the file. Name each `FAIL` line's code (QC1-QC13); fix: `regenerate it —
     bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh` (it reads the commands from `.sparkle/profile.md`
     § Commands: Full Suite, Build, Lint, Type Check, and the Install block). For a QC12 (the Install block changed), that is all.
     For a QC3 (hand edit), add: `the regenerated file drops the hand edit; move it into the
@@ -280,7 +279,7 @@ one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
 
 Lists every line-number citation (`path:N` or `path:N-M`, the grammar in
 `scripts/lib/citations.awk`) in the project's lasting docs: READMEs, `docs/`, and the lasting
-`.sparkle/` files (ROADMAP.md Phase 82). A line number goes stale as soon as a line is added
+`.sparkle/` files. A line number goes stale as soon as a line is added
 above it; a file plus a function, heading or section name survives edits and can be searched
 for. Script-backed — run it from the project root and report its output:
 
@@ -293,6 +292,21 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/line-cite-check.sh
   them. It never blocks and there is nothing to override. Fix: `replace path:N with the file
   plus the function, heading or section it points at`.
 - Exit 2 → **YELLOW**, `could not run the line-citation check — <its message>`.
+
+### C20: jq installed
+
+Sparkle's hooks read their input with `jq`. Without it they cannot check a command, so they
+block every `git commit` and `git push` made from Claude Code (`hooks/lib/hook-common.sh`
+`hook_no_jq`), and the test-run and dispatch records are not written.
+
+```bash
+command -v jq
+```
+
+- Found → **GREEN**.
+- Not found → **RED**, `jq: missing`, fix: `install jq (https://jqlang.org/download/): winget install
+  jqlang.jq (Windows), brew install jq (macOS), sudo apt-get install jq (Debian, Ubuntu); until then
+  git commit and git push from Claude Code are blocked`.
 
 ---
 
@@ -317,6 +331,7 @@ SPARKLE DOCTOR
   C17 quality topology ............... ℹ INFO  (no quality.md — the registry's defaults apply: 14 enforced, 3 advised)
   C18 generated CI ................... ℹ INFO  (no generated CI yet — /sparkle:ignite offers it)
   C19 line numbers in docs ........... ℹ INFO  3 line citations (docs/setup.md:12 cites src/app.py:40 …) — name the function, heading or section instead
+  C20 jq installed ................... GREEN
 
 DOCTOR: 6 green, 2 yellow, 1 red
 ```

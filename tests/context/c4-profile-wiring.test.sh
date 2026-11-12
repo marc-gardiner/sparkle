@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for /sparkle:c4 reading the one project profile and keeping a pointer line (ROADMAP.md
-# Phase 69, Track D2). The wiring is prose, so these cases read it: c4 hashes profile.md, pastes
-# profile sections into the context and container dispatches, writes one pointer line under
+# Phase 69, Track D2). The wiring is prose, so these cases read it: c4 hashes profile.md, reads
+# profile sections at the context step and pastes them into the container dispatch, writes one pointer line under
 # `## Architecture` itself, and no agent is left to annotate architecture.md or technology.md.
 
 # shellcheck source=../lib/assert.sh
@@ -10,6 +10,7 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 C4="$REPO_ROOT/commands/c4.md"
 STEP5="$REPO_ROOT/context/c4-steps/step5-container.md"
+STEP6="$REPO_ROOT/context/c4-steps/step6-context.md"
 EXTERNAL="$REPO_ROOT/context/c4-external-integrations.md"
 
 # section <file> <start-pattern> <stop-pattern> -- the lines from the first match of start up
@@ -48,8 +49,8 @@ t "the context step is skipped only while profile.md's hash is unchanged"
   OUTPUT=$(section "$C4" '^### Step 6:' '^### Step 7:' | flat)
   expect_out '`profile.md` content hash unchanged from manifest tracked-inputs'
 
-t "the context dispatch pastes profile sections with profile-check --print"
-  OUTPUT=$(section "$C4" '^### Step 6:' '^### Step 7:' | flat)
+t "the context step reads profile sections with profile-check --print"
+  OUTPUT=$(flat < "$STEP6")
   expect_out 'scripts/profile-check.sh --print purpose,personas,external-systems,architecture,stack,layout'
 
 t "the container dispatch pastes profile sections with profile-check --print"

@@ -1,0 +1,16 @@
+# check	file	count  -  scripts/docs-style-check.sh, today's findings. Rewrite with --write-baseline after a doc gets better.
+jargon	docs/quality-dimensions-coverage.md	1
+jargon	docs/quality-engineering-strategy.md	1
+jargon	docs/quality-in-plain-words.md	3
+long-sentence	docs/agent-rules-examples.md	4
+long-sentence	docs/automation-notes.md	2
+long-sentence	docs/quality-dimensions-coverage.md	2
+long-sentence	docs/quality-engineering-strategy.md	4
+long-sentence	docs/quality-in-plain-words.md	5
+title-case	docs/agent-rules-examples.md	5
+title-case	docs/automation-notes.md	1
+title-case	docs/guiding-principles.md	7
+title-case	docs/quality-engineering-strategy.md	1
+title-case	docs/quality-in-plain-words.md	1
+wall	docs/quality-dimensions-coverage.md	1
+wall	docs/quality-engineering-strategy.md	2

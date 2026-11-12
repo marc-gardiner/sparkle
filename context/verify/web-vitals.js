@@ -1,7 +1,7 @@
-// Sparkle's Core Web Vitals snippet (ROADMAP.md Phase 87 Wave 4; docs/quality-programme-design.md
-// § 69). The E2E walker (agents/e2e-walker-agent.md Step 4h) runs this file, unchanged, through
+// Sparkle's Core Web Vitals snippet (docs/quality-programme-design.md
+// § 69). The E2E runner (agents/e2e-runner-agent.md Step 4h) runs this file, unchanged, through
 // mcp__claude-in-chrome__javascript_tool, whose "result of the last expression is returned
-// automatically". It is never written or edited by a model: the walker reads it and passes its
+// automatically". It is never written or edited by a model: the runner reads it and passes its
 // text as it is.
 //
 // Each run, on the page it runs in:
@@ -34,7 +34,7 @@
 //        interaction for every 50 interactions" (web.dev/articles/inp). `none` when no
 //        interaction was recorded: hovering and scrolling are not interactions.
 //   seal FNV-1a (32-bit) over the line before " seal=", so scripts/web-vitals.sh can tell a line
-//        that was changed on its way into the walker's JSON. It proves the copy, not the page:
+//        that was changed on its way into the runner's JSON. It proves the copy, not the page:
 //        anyone who knows FNV-1a can seal a line, so it catches a slip, not a forger.
 // A document run twice gives two lines with one doc=; the script keeps the last (the most input).
 (() => {

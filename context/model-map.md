@@ -8,7 +8,7 @@ which is this page's starting row (`scripts/model-tier-lint.sh` L3b). Every othe
 agent runs at its own frontmatter, whatever the task. The TDD dispatch's description starts with the two
 letters of the model and effort it ends up at (`<me>` in `context/build-steps/step3-tdd.md`, the letters in
 `context/model-selection-strategy.md` § Implementation Guidelines). This rule is a written design, reasoned and
-not measured (ROADMAP.md § Dropped, "Phase 89's model sweep"). The human can edit either field at
+not measured. The human can edit either field at
 the approval gate (S5).
 
 ## The rule

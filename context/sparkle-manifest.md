@@ -10,7 +10,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 
 | File | Purpose | Required |
 |---|---|---|
-| `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys, E2E defaults (written by `/sparkle:verify`'s first browser walk), the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
+| `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys, E2E defaults (written by `/sparkle:verify`'s first browser run), the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
 | `profile.md` | **The project profile**: one section per question a reader asks (purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures) and a `## Sources` table saying where each answer came from. A section exists only when it holds an answer. From `templates/profile-template.md`; checked by `scripts/profile-check.sh` (`/sparkle:doctor` C12) | yes |
 | `quality.md` | **The quality topology**: per quality dimension the project has a view on, its mode (`enforce`, `advise`, `off`, `n/a — <reason>`), standard and any threshold or cadence override, in a `dimensions:` YAML block, plus free-text notes. From `templates/quality-template.md`; checked by `scripts/quality-topology-check.sh` (`/sparkle:doctor` C17). Absent = the registry's defaults | optional (written by `/sparkle:ignite` when the human accepts its proposal) |
 | `e2e-config.md` | `/sparkle:verify` configuration | optional (E2E projects) |
@@ -24,7 +24,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 > - **`sparkle-config.md` is machine-config only** (settings sparkle reads); it carries no narrative or reference prose. The name says whose file it is.
 > - **Quality targets live only in `quality.md`** — which dimensions are enforced, their standards and thresholds (`docs/quality-programme-design.md` § 1, § 4); a task file names a dimension id and does not restate its threshold.
 
-**Why the cut falls here:** the boundary is the read boundary, not a doc-type taxonomy. `context/batched-context-loading.md` records that the TDD, Standards, Adversarial Verifier, and Documentation agents receive principles, testing and layout as **one block**, which `scripts/profile-check.sh --print principles,testing,layout` prints from the profile — so those three sections are one file.
+**Why the cut falls here:** the boundary is the read boundary, not a doc-type taxonomy. `context/batched-context-loading.md` records that the TDD, Standards and Adversarial Verifier agents receive principles, testing and layout as **one block**, which `scripts/profile-check.sh --print principles,testing,layout` prints from the profile — so those three sections are one file.
 
 ## Canonical Directories
 
@@ -42,16 +42,14 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `c4/` | C4 docs + `c4-manifest.md` (optional: C4 projects) |
 | `.local/` | advisory cache — **gitignored**, never tracked |
 
-**`design/` was `creative/` until 18.0.0, and it moved with its whole cluster.**
-The command that writes it was renamed in v6.0.0, leaving the directory
-named after a command that no longer existed. The directory is one member of a
+**`design/` moves with its whole cluster.**
+The directory is one member of a
 task-file *schema* cluster: `## Design Decisions` and `**Design Required**` are
 entries in `taxonomy://TASK_SECTIONS` and `taxonomy://DESIGN_TYPE`, read by
 `scripts/taxonomy-lint.sh`, `scripts/lib/task-phases.awk` and `scripts/scout-ready.sh`.
-Renaming the directory alone would have split one vocabulary across two names, so
+Renaming the directory alone would split one vocabulary across two names, so
 the directory, the section, the field, the spec sub-header and the taxonomy anchor
-moved together (ROADMAP.md Phase 102, from the Phase 65 vocabulary audit). Nothing
-reads the old names.
+change together.
 
 ---
 

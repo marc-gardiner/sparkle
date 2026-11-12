@@ -3,8 +3,7 @@
 #
 # The first real ignite run (Story Complete, PR #193) committed three session-logging scripts
 # (1,165 lines nothing in that project runs), its own one-time probe, and eight empty .gitkeep
-# files. The plugin already ships the one SessionEnd hook (hooks/hooks.json), so ignite copies
-# nothing and writes no second hook; the probe runs from the plugin; each .sparkle/ folder is
+# files. The plugin ships no SessionEnd hook, so ignite copies nothing and writes no hook; the probe runs from the plugin; each .sparkle/ folder is
 # made by whatever first writes into it. Ignite is prose, so these cases read the prose.
 
 # shellcheck source=../lib/assert.sh
@@ -12,7 +11,6 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
-LOGGING="$REPO_ROOT/context/ignite/session-logging.md"
 MANIFEST="$REPO_ROOT/context/sparkle-manifest.md"
 DOCTOR="$REPO_ROOT/commands/doctor.md"
 HOOKS="$REPO_ROOT/hooks/hooks.json"
@@ -40,28 +38,15 @@ t "ignite-flow.md's folder step makes only .sparkle/.local"
   expect_no_out '.sparkle/tasks'
   expect_no_out '.sparkle/agent-rules'
 
-t "session-logging.md copies no script and writes no SessionEnd hook"
-  OUTPUT=$(tr -d '\r' < "$LOGGING")
-  expect_no_out 'bash .agent-logs/claude_hook_session_end.sh'
-  expect_no_out '"SessionEnd": ['
-  expect_no_out 'mkdir -p .agent-logs'
-  expect_no_out 'SCHEMA_VERSION'
-  expect_out 'SPARKLE_SESSION_LOGS=1'
-
-t "session-logging.md records the SessionEnd budget with its source"
-  OUTPUT=$(tr -d '\r' < "$LOGGING")
-  expect_out '1.5 second'
-  expect_out "Timeouts set on plugin-provided hooks don't raise the budget."
-  expect_out 'https://code.claude.com/docs/en/hooks#sessionend'
-
-t "the plugin has exactly one SessionEnd hook, run in place from the plugin"
-  OUTPUT=$(tr -d '\r' < "$HOOKS")
-  n=$(printf '%s\n' "$OUTPUT" | grep -c '"SessionEnd"')
-  if [ "$n" = 1 ]; then _ok; else _no "expected one SessionEnd entry in hooks.json, found $n"; fi
-  expect_out '"command": "bash ${CLAUDE_PLUGIN_ROOT}/templates/claude_hook_session_end.sh"'
+t "ignite loads no session-logging file and the plugin ships no SessionEnd hook"
+  OUTPUT=$(tr -d '' < "$FLOW")
+  expect_no_out 'session-logging'
+  expect_no_out 'SPARKLE_SESSION_LOGS'
+  OUTPUT=$(tr -d '' < "$HOOKS")
+  expect_no_out '"SessionEnd"'
 
 t "the manifest names no .gitkeep and treats an absent canonical folder as not missing"
-  OUTPUT=$(tr -d '\r' < "$MANIFEST" | awk '/^## Canonical Directories/ { on = 1 } on && /^\*\*`design\/` was/ { exit } on')
+  OUTPUT=$(tr -d '\r' < "$MANIFEST" | awk '/^## Canonical Directories/ { on = 1 } on && /^\*\*`design\/` moves/ { exit } on')
   expect_no_out '.gitkeep'
   OUTPUT=$(tr -d '\r' < "$MANIFEST")
   expect_out 'A canonical directory is never MISSING'

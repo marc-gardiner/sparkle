@@ -1,7 +1,7 @@
 # Lens: code-smells
 
 > *Is the code free of dead code, magic numbers and other smells?*
-> One of `build-standards-agent`'s lenses (ROADMAP.md Phase 87, Wave 2 item 6c). It is loaded
+> One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it. Its findings are Major, never Blocker, in either
 > mode: none of these checks ever raised a Blocker, so the dimension defaults to `advise`
 > (`docs/quality-programme-design.md` § 16).

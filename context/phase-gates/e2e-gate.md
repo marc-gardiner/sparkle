@@ -1,6 +1,6 @@
 # Phase Gate: /sparkle:verify
 
-Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11): the `/sparkle:verify`
+Extracted from `context/phase-gates.md`: the `/sparkle:verify`
 gate is the single largest section of that file and only one invocation ever needs it,
 so it loads on its own. `context/phase-gates.md` § How to Use This File still governs —
 each command loads only the gate its invocation runs.
@@ -32,7 +32,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
      ```
      PHASE GATE FAILED: No journey file found for [<slug> | journey-id].
 
-     E2E requires a documented user journey to walk. Searched (in order):
+     E2E requires a documented user journey to run. Searched (in order):
        - .sparkle/design/<slug>-*-user-journey.md
        - .sparkle/e2e-journeys/<feat-slug>.md
 
@@ -57,9 +57,9 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
 3. **`ux-patterns.md` exists** (skipped when `--skip-ux-check` is set, or `default_skip_ux_check` is true)
    - Look it up as above.
    - If found: carry on.
-   - If NOT found: this is the first walk. Do not stop. Set `ux_first_walk`: the UX-conformance
+   - If NOT found: this is the first run. Do not stop. Set `ux_first_run`: the UX-conformance
      pass is skipped this run (there is nothing to conform to yet) and the report says so, and after
-     the walk `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` drafts the file from what the
+     the run `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` drafts the file from what the
      browser saw, for a human to correct. A hand-written file from
      `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` is also fine; it is simply found.
 
@@ -91,7 +91,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
        - Upgrade Claude-in-Chrome if a newer release adds incognito support
      ```
      **STOP** — do not proceed.
-   - **Note**: `isolation_strategy: auto` NEVER fails this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
+   - **Note**: `isolation_strategy: auto` does not fail this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
    - The same check as the reflect gate (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md`
@@ -110,7 +110,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
      ```
      PHASE GATE FAILED: <slug> has not been built yet.
 
-     E2E requires a working implementation to walk.
+     E2E requires a working implementation to run.
 
      Resolution: Run /sparkle:build <slug> first.
      ```

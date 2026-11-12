@@ -5,12 +5,12 @@ only when the capture or a reflection has a non-empty `### Technical Debt & Futu
 section. "§ Report" below is `commands/close.md` § Report.
 
 **Purpose**: give the capture's `### Technical Debt & Future Work` section (and the reflection's, if there is one) the
-same promotion path `### Extractable Learnings` has had since v2 — read it, judge it, and
+same promotion path `### Extractable Learnings` has — read it, judge it, and
 route what survives to `.sparkle/roadmap/` as `status: proposed`.
 
 The Futures Ledger step (just before this one in the close-out) records the measurable half of what this change cost the
 structure and fires a threshold when a *trend* crosses a leverage point. It cannot see
-**why** a seam is missing, and no scanner can. That half is written by the Reflection Agent
+**why** a seam is missing, and no scanner can. That half is written by `/sparkle:reflect`
 and, until now, was read by nothing — one file wrote the section and no file consumed it.
 This step consumes it.
 

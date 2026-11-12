@@ -1,0 +1,5 @@
+# id	file	old	new	filter  -  see tests/mutants.sh. Each row moves one command across the line tests/context/model-invocation.test.sh draws: who may run it without a person typing it.
+ignite-invocable	commands/ignite.md	disable-model-invocation: true	disable-model-invocation: false	tests/context/model-invocation
+c4-invocable	commands/c4.md	disable-model-invocation: true	<EMPTY>	tests/context/model-invocation
+doctor-invocable	commands/doctor.md	disable-model-invocation: true	<EMPTY>	tests/context/model-invocation
+build-hidden	commands/build.md	description: Write the failing tests	disable-model-invocation: true	tests/context/model-invocation

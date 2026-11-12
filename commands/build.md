@@ -1,6 +1,6 @@
 ---
 description: Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first
-argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair] [--offline] [--fresh]
+argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair] [--fresh]
 ---
 
 # SPARKLE-BUILD Command — Code Implementation
@@ -101,7 +101,6 @@ workers do the work.
         ├─ Step 8a   build-standards-agent ................ Blocker → fix loop ⟲ ceiling 2 (I9)
         ├─ Step 8b   scripts/adversarial-techniques.sh → build-adversarial-verifier-agent
         │            + scripts/adversarial-guard.sh
-        ├─ Step 9    build-documentation-agent
         ├─ Step 10   Tick the phase; write its Trust Ledger block (you)
         ├─ Step 11   Commit, scripts/commit-guard.sh, push (no PR — /sparkle:close opens it)
         └─ Step 12   The phase gate: show the evidence, ask the human, record the verdict
@@ -116,8 +115,7 @@ place of its slug resolution and Step 0.5 as its checkout. Deltas:
 
 - **Discovery** may serve from the short-TTL cache (`discovery.md` § Async / Cached
   Discovery); `--fresh` forces a fetch, and **the live branch tip is re-validated before any
-  write regardless of cache** (P2-3). `--offline` skips the fetch with a
-  `WARNING: cached refs only` banner. The index supplies the in-flight slugs Step 0.3's
+  write regardless of cache** (P2-3). The index supplies the in-flight slugs Step 0.3's
   collision check needs.
 - **Slug resolution** is Steps 0.1–0.3: the argument may be a request, not a slug, and a task
   that drops `spec` has no branch until its first build. Intake is where its work item comes
@@ -164,7 +162,7 @@ Parse $ARGUMENTS:
         Extract the value as slug_override
         Validate against ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md
         (charset [a-z0-9-], ≤ 60 chars); invalid → reject with a corrected suggestion
-    `--offline` and `--fresh` belong to discovery (Entry). The remainder is the argument.
+    `--fresh` belongs to discovery (Entry). The remainder is the argument.
     IF it contains `--ci-repair`:
         The argument must be the slug of a task that has a branch and an open pull request
         (otherwise STOP: "--ci-repair repairs the failing checks of a task's open pull
@@ -493,8 +491,7 @@ fix the invocation.
 
 ## Loaders (once per run, before the first dispatch)
 
-*Both routes.* Batch the two reads into one parallel turn
-(`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1). Both blocks go into the
+*Both routes.* Batch the two reads into one parallel turn. Both blocks go into the
 stable prefix of the **TDD, Standards, Adversarial Verifier and Documentation** dispatches,
 so those agents do not each cold-read the same files (Rule 2).
 
@@ -528,8 +525,8 @@ SYSTEM PATTERNS — authoritative; overrides generic agent defaults. Do NOT re-r
 <the output of profile-check.sh --print principles,testing,layout>
 ```
 
-The block is a read-side copy. The Documentation agent still edits `profile.md` in the worktree
-when a command, the layout or a test pattern changed.
+The block is a read-side copy. Step 10 edits `profile.md` in the worktree when a command, the
+layout or a test pattern changed.
 
 ---
 
@@ -541,7 +538,7 @@ verifier, standards and adversarial agents — each dispatched as the step files
 8a and 8b say, in `<worktreePath>`, under § How every worker is dispatched, § Artifact Seam
 Check and § Recovery Ladder below. It writes the task's one `## Trust Ledger` block
 (`phase: -`), commits on `<type>/<slug>` and runs the commit check. There is no Step 0.4,
-Step 1, Step 9, Step 10 tick or Step 12: the task has no phases to approve.
+Step 1, Step 10 tick or Step 12: the task has no phases to approve.
 
 Print what will run before the first dispatch:
 
@@ -559,7 +556,7 @@ already carries before dispatching, so work already committed is not redone.
 
 When the verifier ran, it ran this check already (`spec:` line in its return, decided per
 Step 7.4) — do not run it twice. When the task dropped `verifier`, run it here yourself, after
-the affected tests pass and before the commit (ROADMAP.md Phase 18a):
+the affected tests pass and before the commit:
 
 ```bash
 CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
@@ -616,11 +613,10 @@ you move on.
 | 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Affected tests (7.0), then integration verification; the fix loop |
 | 8a | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8a-standards-check.md` | Standards check (rules, security, architecture) |
 | 8b | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8b-adversarial-verification.md` | Adversarial verification (mutation + edge-case tests) |
-| 9 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` | Documentation |
 | 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Tick the phase; write its Trust Ledger block |
 | 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step11-git-completion.md` | Commit, commit guard, push |
 
-There are no Steps 4–6. An escalation uses the template in
+There are no Steps 4–6 and no Step 9. An escalation uses the template in
 `${CLAUDE_PLUGIN_ROOT}/context/build-steps/error-handling.md` (read only the one triggered),
 shown to the human, and the phase stops there.
 
@@ -663,7 +659,7 @@ reports; the decision is yours.
 - prompt: [verify commands + `suite:` + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + `skip:` (if any) + task file path + what Step 7 requires]
 ```
 
-**The spec gate is yours, not the verifier's** (ROADMAP.md Phase 18a). Before dispatching,
+**The spec gate is yours, not the verifier's.** Before dispatching,
 materialize the config the spec check reads —
 `CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX"); git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"`
 — and pass that path (the one `mktemp` printed or `$CFG`). The verifier returns a `spec:` line beside its `verdict`, never inside
@@ -802,8 +798,8 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
 ## Usage
 
 ```
-/sparkle:build "<request>" [--slug <slug>] [--offline] [--fresh]
-/sparkle:build <task-slug> [--offline] [--fresh]
+/sparkle:build "<request>" [--slug <slug>] [--fresh]
+/sparkle:build <task-slug> [--fresh]
 /sparkle:build <task-slug> --ci-repair
 ```
 

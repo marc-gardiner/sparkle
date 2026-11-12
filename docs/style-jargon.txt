@@ -1,0 +1,26 @@
+# Terms docs/writing-guide.md asks you to explain the first time a doc uses them.
+# scripts/docs-style-check.sh reads this list: one lowercase term per line.
+scout
+slug
+lens
+seam
+ledger
+mutation
+preflight
+frontmatter
+metadata branch
+sbom
+topology
+deterministic
+fail closed
+trust package
+worktree
+subagent
+orchestrator
+idempotent
+cadence
+registry
+tier 0
+iron law
+blast radius
+progressive context

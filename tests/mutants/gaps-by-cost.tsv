@@ -13,9 +13,3 @@ distance-key-dropped	scripts/quality-profile.sh	k=$((100 - 10#${dist/./}))	k=0	t
 met-is-a-gap	scripts/quality-profile.sh	case "$state" in below|hollow) gap_add ;; esac	gap_add	tests/scripts/quality-profile
 gap-rows-not-printed	scripts/quality-profile.sh	printf '%s\n' "${OUTROWS[@]}" "${GAPROWS[@]+"${GAPROWS[@]}"}"	printf '%s\n' "${OUTROWS[@]}"	tests/scripts/quality-profile
 table-says-no-gaps	scripts/quality-profile.sh	if [ "${#GAPROWS[@]}" -eq 0 ]; then	if true; then	tests/scripts/quality-profile
-svg-gap-row-rejected	scripts/lib/profile-svg.awk	} else if ($1 == "gap") {	} else if (0) {	tests/scripts/quality-profile-svg
-svg-gap-fields-unchecked	scripts/lib/profile-svg.awk	if (NF != 8) fail	if (0) fail	tests/scripts/quality-profile-svg
-svg-gap-mode-unchecked	scripts/lib/profile-svg.awk	if ($4 != "enforce" && $4 != "advise") fail	if (0) fail	tests/scripts/quality-profile-svg
-svg-gap-state-unchecked	scripts/lib/profile-svg.awk	if ($5 !~ /^(below|hollow)$/) fail	if (0) fail	tests/scripts/quality-profile-svg
-svg-gap-cost-unchecked	scripts/lib/profile-svg.awk	if ($6 !~ /^(rerun|fix|raise|build)$/) fail	if (0) fail	tests/scripts/quality-profile-svg
-svg-gap-distance-unchecked	scripts/lib/profile-svg.awk	if (!okdist($8)) fail	if (0) fail	tests/scripts/quality-profile-svg

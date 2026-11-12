@@ -28,9 +28,9 @@
 #   latency off or n/a        `latency: skipped — latency is <mode> in quality.md`
 #   scripts/api-surface.sh    yes: the command runs, or its record is read
 #   a UI file changed         `pending — ...`: a UI's latency is Core Web Vitals, which
-#                             /sparkle:verify's browser walk measures (§ 11 D2, § 69), not this
+#                             /sparkle:verify's browser run measures (§ 11 D2, § 69), not this
 #                             command. scripts/quality-evidence.sh --verify fills the line from
-#                             the walk; a task whose verify ran no walk reads `skipped`, so a run
+#                             the run; a task whose verify ran no run reads `skipped`, so a run
 #                             of UI-only tasks with no journey does not make the last API
 #                             reading stale (§ 35, Marc's call)
 #   neither                   `skipped — the phase touches no API surface and no UI file`
@@ -61,7 +61,7 @@
 # The last line is the answer:
 #   latency: <0.00-1.00> [<T in s>][*] Apdex, T=<T>ms, <N> sample(s): <s> satisfied, <t> tolerating, <f> frustrated
 #   latency: skipped — <why>
-#   latency: pending — <why>         (a UI-only change: read from /sparkle:verify's walk, § 69)
+#   latency: pending — <why>         (a UI-only change: read from /sparkle:verify's run, § 69)
 #   latency: not covered — <why>     (no command declared, it failed, timed out, printed a line
 #                                     that is not a time, or printed none; no record for HEAD)
 #
@@ -153,7 +153,7 @@ fi
 case "$src" in
   0) ;;
   1)
-    [ -z "$UI_FILE" ] || answer 0 "pending — a UI file changed ($UI_FILE) and no API surface did: its Core Web Vitals are read from /sparkle:verify's browser walk (scripts/web-vitals.sh)"
+    [ -z "$UI_FILE" ] || answer 0 "pending — a UI file changed ($UI_FILE) and no API surface did: its Core Web Vitals are read from /sparkle:verify's browser run (scripts/web-vitals.sh)"
     unit=phase; [ "$VERIFY" = 0 ] || unit=task
     answer 0 "skipped — the $unit touches no API surface and no UI file (${surf#api-surface: no — })" ;;
   *) uncovered "scripts/api-surface.sh could not answer (exit $src): ${surf:-no output}" ;;

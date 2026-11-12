@@ -23,14 +23,6 @@ t "the types are the taxonomy's TYPE VALUES, in order"
   OUTPUT=$(printf '%s' "$OUTPUT" | tr '\n' ' ')
   expect_out "feat fix refactor perf docs test build ci chore"
 
-t "the transcript tool (Python) reads the same set from the same block"
-  py=$(command -v python3 || command -v python)
-  want=$(. "$LIB"; tb_types | tr '\n' ' ')
-  got=$(cd "$ROOT_DIR/templates" && "$py" -c 'import claude_transcript_to_md as m; print(" ".join(m.task_branch_types()) + " ")' 2>&1 | tr -d '\r')
-  [ -n "$py" ] && [ "$got" = "$want" ]; STATUS=$?
-  OUTPUT="shell: [$want] python: [$got]"
-  expect_exit 0
-
 t "a task branch gives its slug, for every type"
   for ty in feat fix refactor perf docs test build ci chore; do
     tb tb_slug_of "$ty/login-form"
@@ -45,7 +37,7 @@ t "a branch outside the set is not a task branch: feature/, task/, wip/, main, a
   done
 
 t "the admin branches are not task branches, though chore is a type"
-  for b in chore/sparkle-admin chore/sparkle-init; do
+  for b in chore/sparkle-admin chore/sparkle-init chore/sparkle-learning; do
     tb tb_slug_of "$b"
     expect_exit 1
   done

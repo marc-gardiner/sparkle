@@ -91,7 +91,7 @@ t "§ 4 with no test, build or lint command says so and setup goes on"
 
 t "§ 4 runs whatever the topology step answered: nothing to propose, no, and yes"
   OUTPUT=$(tr -d '\r' < "$QT")
-  expect_out '→ go straight to § 4,'
+  expect_out 'then go straight to § 4, silently, and § 5 after it'
   expect_out '- **N** → write nothing, change nothing, and go on to § 3b.'
   expect_out '5. Go on to § 3b, then § 4: the topology just changed'
   # § 3b (the ruleset offer, Phase 91) always hands on to § 4, on yes, no or skip.

@@ -243,12 +243,22 @@ t "QT11: a weekly override is run by the weekly file"
 # The scheduled workflow, and --check
 # ---------------------------------------------------------------------------
 
-t "QC: the nightly file runs the audit, then the record step; contents: write and issues: write are its permissions"
+t "QC: the nightly file runs the audit in a read-only job, then the record step in the one job that can write"
   OUTPUT=$(cat "$P/$NIGHTLY")
   expect_out "#   runs: supply-chain (enforce, nightly) with scripts/dependency-audit.sh"
   expect_out "    - cron: '17 3 * * *'"
   expect_out "  workflow_dispatch:"
-  expect_out $'permissions:\n  contents: write\n  issues: write\n\njobs:'
+  expect_out $'permissions:
+  contents: read
+
+jobs:
+  readings:'
+  expect_out $'    needs: readings
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:'
   expect_no_out "concurrency"
   expect_out "          ref: v$VERSION"
   expect_out "bash ../.sparkle-plugin/scripts/dependency-audit.sh --as-of \"\$(date -u +%Y-%m-%d)\" . > ../dependency-audit.out || true"

@@ -70,7 +70,7 @@ step segment. Omit it rather than guessing — per Graceful Degradation below.
 - If discovery has already run this command (see `${CLAUDE_PLUGIN_ROOT}/context/discovery.md`): use its index size.
 - Otherwise, count from cached refs without fetching:
   ```bash
-  bash -c '. "$1"; tb_types' _ "${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh"     | sed 's#^#origin/#; s#$#/*#' | xargs git branch -r --list     | grep -v -e 'origin/chore/sparkle-admin$' -e 'origin/chore/sparkle-init$' | wc -l
+  bash -c '. "$1"; tb_types' _ "${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh"     | sed 's#^#origin/#; s#$#/*#' | xargs git branch -r --list     | grep -v -e 'origin/chore/sparkle-admin$' -e 'origin/chore/sparkle-init$' -e 'origin/chore/sparkle-learning$' | wc -l
   ```
 - Render as `<N> in-flight by team`.
 

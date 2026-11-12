@@ -2,7 +2,7 @@
 
 <!--
   Human-assist path: paste Claude.ai Deep Research output here, set Status: COMPLETE, signal proceed.
-  Agent path (v1.1b): research-deep-research-agent writes the staging evidence brief directly.
+  Agent path: research-lane-agent (its deep-probe mode) writes the staging evidence brief directly.
   The orchestrator normalizes either into a standard evidence brief (per the shared contract,
   ${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md) before Phase 2 synthesis.
 -->
@@ -11,7 +11,7 @@
 **Artifact slug**: `<artifact-slug>`
 **Probe ID**: `DRP-00N`
 **Run mode**: `human-pasted` | `agent-run`
-**Surface**: `claude.ai-deep-research` | `research-deep-research-agent`
+**Surface**: `claude.ai-deep-research` | `research-lane-agent`
 **Run date**: `<YYYY-MM-DD>`
 **Status**: `PENDING` | `COMPLETE` | `SKIPPED` | `DEGRADED`
 
@@ -26,8 +26,8 @@
 ## Normalized Evidence brief
 
 <!--
-  Orchestrator (human-assist) or research-deep-research-agent (v1.1b) fills this block.
-  It MUST conform to the shared evidence-brief contract (${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md),
+  Orchestrator (human-assist) or research-lane-agent (deep-probe mode) fills this block.
+  It conforms to the shared evidence-brief contract (${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md),
   including the identity header. Synthesis reads ONLY this section, and only when Status=COMPLETE.
 -->
 
@@ -69,6 +69,6 @@
 | `deep_research_probes_run` | `DRP-00N` |
 | `probe_approval_gate` | Phase 0 Gate #1 — approved / narrowed / skipped |
 | `run_mode` | `human-pasted` \| `agent-run` |
-| `surface` | `claude.ai-deep-research` \| `research-deep-research-agent` |
+| `surface` | `claude.ai-deep-research` \| `research-lane-agent` |
 | `human_operator` | `<name or "self">` (human-pasted) |
 | `agent_steps` | `<count>` (agent-run) |

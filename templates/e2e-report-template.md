@@ -3,7 +3,7 @@
 **Journey**: [journey-id]
 **Run Date**: [ISO 8601]
 **Run ID**: [uuid-short]
-<!-- Mode: `browser` for a walker run (context/verify/e2e.md); `entry-point` when
+<!-- Mode: `browser` for a runner run (context/verify/e2e.md); `entry-point` when
      context/verify/entry-point.md wrote the report. -->
 **Mode**: [browser | entry-point]
 **Task**: [<task-slug> or n/a]
@@ -27,7 +27,7 @@
 
 ## Summary
 
-[1-paragraph human-readable summary: what was walked, how it went, the top 1-2 issues if any]
+[1-paragraph human-readable summary: what was covered, how it went, the top 1-2 issues if any]
 
 ---
 
@@ -98,7 +98,7 @@ Checked against `ux-patterns.md` (hash `<commit-sha>`).
 
 ## Core Web Vitals
 
-<!-- What scripts/web-vitals.sh printed over this run's walker files, pasted unchanged
+<!-- What scripts/web-vitals.sh printed over this run's runner files, pasted unchanged
      (docs/quality-programme-design.md § 69): each metric's p75 against web.dev's "good"
      threshold, then the share of the three that are good. A quality reading for `latency`,
      not a finding: it never changes the Result. `n/a` in entry-point mode. -->
@@ -107,7 +107,7 @@ Checked against `ux-patterns.md` (hash `<commit-sha>`).
 web-vitals: LCP p75 [ms] ms (good <= 2500 ms): [good | needs improvement | poor], [n] page load(s)
 web-vitals: INP p75 [ms] ms (good <= 200 ms): [...]
 web-vitals: CLS p75 [score] (good <= 0.1): [...]
-web-vitals: [1.00 | 0.66 | 0.33 | 0.00] — [g] of 3 Core Web Vitals good at p75, [N] page load(s) from [F] walker file(s)
+web-vitals: [1.00 | 0.66 | 0.33 | 0.00] — [g] of 3 Core Web Vitals good at p75, [N] page load(s) from [F] runner file(s)
 ```
 
 ---
@@ -115,7 +115,7 @@ web-vitals: [1.00 | 0.66 | 0.33 | 0.00] — [g] of 3 Core Web Vitals good at p75
 ## Next Action
 
 **If Blocker findings > 0**:
-Blocker findings detected. Do NOT proceed to E2E spec generation.
+Blocker findings detected.
 
 Recommended next step:
 ```
@@ -127,13 +127,9 @@ Feed this report path to the build cycle as input:
 ```
 
 **If Blocker findings == 0**:
-E2E PASS. E2E test specification generated at:
-```
-.sparkle/e2e/spec-[<task-slug>]-e2e.md
-```
+E2E PASS.
 
 Recommended next step:
 ```
-/sparkle:build [<task-slug>]
+/sparkle:close
 ```
-This will implement the E2E spec using the project's test framework ([detected framework from profile.md § Testing]).

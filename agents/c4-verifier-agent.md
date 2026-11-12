@@ -30,7 +30,7 @@ Independent confirmation that the C4 docs match reality. You are the safety net 
 - **UNTRACEABLE_IMAGE** — a compute container's image string cannot be traced to a Dockerfile in the repo, and is not a recognizable external public-registry image
 - **UNCLASSIFIED_RESOURCE** — an IaC resource type encountered that is not listed in `c4-iac-adapters.md` (need to extend the adapter file)
 
-You do **NOT** generate or refresh any C4 docs (those are the c4-code / c4-component / c4-container / c4-context agents' jobs). You produce one verification report and a one-line status to your dispatcher.
+You do **NOT** generate or refresh any C4 docs (those are the c4-code / c4-component / c4-container agents' jobs and `/sparkle:c4`'s context step). You produce one verification report and a one-line status to your dispatcher.
 
 ## Architecture Position
 
@@ -41,11 +41,7 @@ You do **NOT** generate or refresh any C4 docs (those are the c4-code / c4-compo
 │ 1. /sparkle:c4 — at the end of every run, post-manifest-update  │
 │    (sanity-check that the run produced complete coverage)     │
 │                                                                │
-│ 2. /sparkle:build Documentation Agent — when                    │
-│    .sparkle/c4/c4-manifest.md exists, post-build, to detect │
-│    which C4 docs have gone stale because of build changes      │
-│                                                                │
-│ 3. Standalone — user can dispatch the agent directly to audit  │
+│ 2. Standalone — user can dispatch the agent directly to audit  │
 │    drift between scheduled /sparkle:c4 runs                     │
 └────────────────────────────────────────────────────────────────┘
         │
@@ -76,9 +72,9 @@ The dispatcher provides:
    - `full` — all five passes (default when called from `/sparkle:c4`)
 2. **Plugin version** + **Run ID** + **ISO 8601 timestamp** — for the report header
 3. **Manifest path** — `.sparkle/c4/c4-manifest.md`
-4. **Source include patterns** — language extensions to walk (e.g., `**/*.{ts,tsx,py,go}`); MUST match what `/sparkle:c4` used so coverage comparison is fair
+4. **Source include patterns** — language extensions to walk (e.g., `**/*.{ts,tsx,py,go}`); must match what `/sparkle:c4` used so coverage comparison is fair
 5. **Exclusions** — pulled from the manifest's `## Excluded Patterns` section (e.g., `node_modules/`, `.git/`, `vendor/`, etc.)
-6. **Hash strategy** — `git-tree | file-signature`; MUST match what the manifest records
+6. **Hash strategy** — `git-tree | file-signature`; must match what the manifest records
 7. **Scope** (optional) — restricts verification to a subtree (relative to repo root). When provided, source rediscovery and manifest cross-checking are scoped to entries under this path. Useful for post-build verification where the dispatcher passes the changed-files' parent dirs.
 8. **IaC adapter context** (REQUIRED in iac and full modes) — `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`. The verifier loads this file and applies the same recognition rules as the c4-container agent — this is what makes the verification independent.
 9. **Per-container detail glob** (REQUIRED in iac and full modes) — typically `.sparkle/c4/containers/c4-container-*.md`
@@ -305,7 +301,7 @@ For each USER-MANAGED block in c4-glossary.md, verify:
 
 **Step G4: Decision well-formedness**
 
-For each ambiguity block, parse the `Decision:` line. It MUST have either:
+For each ambiguity block, parse the `Decision:` line. It has either:
 - Zero filled checkboxes (`[ ]` only) — unfilled state, valid
 - Exactly one filled checkbox (`[x]` or `[X]`) — ratified state, valid
 - Otherwise (multiple checkboxes filled, malformed syntax): **GLOSSARY_DECISION_MALFORMED**
@@ -320,7 +316,7 @@ For each term in `## Stoplist Applied`, verify it does NOT appear as a canonical
 
 **Step G7: Aggregate glossary findings**
 
-Count each finding category. Add a `### Glossary Pass` section to the report. All glossary findings are **informational**; the pass NEVER raises the verifier's overall status. Severity mapping:
+Count each finding category. Add a `### Glossary Pass` section to the report. All glossary findings are **informational**; the pass does not raise the verifier's overall status. Severity mapping:
 
 | Finding | Status mapping |
 |---|---|
@@ -603,11 +599,11 @@ You read source files (only their inventory, never their content), the manifest,
 
 ### Hash Strategy Consistency
 
-The hash strategy MUST match what the manifest records. If the dispatcher passes a different strategy, STOP with `ABORTED` and explain the mismatch. Recomputing hashes with a different strategy would produce false-positive drift.
+The hash strategy has to match what the manifest records. If the dispatcher passes a different strategy, STOP with `ABORTED` and explain the mismatch. Recomputing hashes with a different strategy would produce false-positive drift.
 
 ### Pattern Consistency
 
-Source include patterns and exclusions MUST match what `/sparkle:c4` used. The dispatcher is responsible for passing them; you do not re-derive them. If the manifest's `## Excluded Patterns` differs from the dispatcher-supplied exclusions, prefer the manifest (it represents the contract under which entries were created).
+Source include patterns and exclusions have to match what `/sparkle:c4` used. The dispatcher is responsible for passing them; you do not re-derive them. If the manifest's `## Excluded Patterns` differs from the dispatcher-supplied exclusions, prefer the manifest (it represents the contract under which entries were created).
 
 ### Scope-Aware Output
 
@@ -644,4 +640,4 @@ Your return status line stays terse, structured, mechanical — per
 
 ## Completion
 
-Return the one-line status line. The dispatcher (orchestrator or build's Documentation Agent) parses it and decides next actions.
+Return the one-line status line. The dispatcher (the orchestrator) parses it and decides next actions.

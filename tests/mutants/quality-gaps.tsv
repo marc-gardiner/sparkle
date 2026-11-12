@@ -1,0 +1,26 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4, quality gaps: each break switches off one rule of ignite's sorted proposal (ready, needs setup, cannot check yet, the tracked quality-gaps.md item), or of testability's checker (scripts/testability-scan.sh, its shared name-stem match, its registry entry and the evidence line scripts/quality-evidence.sh reads from it); the named test must go red.
+ts-untracked-ignored	scripts/testability-scan.sh	stem_hits "$REPO" "$stem" --untracked	stem_hits "$REPO" "$stem"	tests/scripts/testability-scan
+ts-substring-match	scripts/lib/stem-match.sh	grep -z -l -w -F -I	grep -z -l -F -I	tests/scripts/testability-scan
+ts-non-test-counted	scripts/testability-scan.sh	if is_test_path "$hit"; then n=$((n + 1)); fi	n=$((n + 1))	tests/scripts/testability-scan
+ts-test-file-measured	scripts/testability-scan.sh	  is_test "$f" && continue	<EMPTY>	tests/scripts/testability-scan
+ts-deleted-measured	scripts/testability-scan.sh	  [ -f "$REPO/$f" ] || continue          # deleted: nothing to test	<EMPTY>	tests/scripts/testability-scan
+ts-non-source-measured	scripts/testability-scan.sh	  is_source "$f" || continue	<EMPTY>	tests/scripts/testability-scan
+ts-exit-always-zero	scripts/testability-scan.sh	[ "$untested" -eq 0 ] || exit 1	<EMPTY>	tests/scripts/testability-scan
+ts-index-named-index	scripts/lib/stem-match.sh	    index|main|mod|__init__|init)	    __init__|init)	tests/scripts/testability-scan
+ts-registry-no-checker	context/quality-registry.yaml	checker: [scripts/testability-scan.sh]	checker: []	tests/scripts/testability-scan
+tq-reading-not-from-scan	scripts/quality-evidence.sh	testability) C=scripts/testability-scan.sh; testability_reading;	testability) C=scripts/testability-scan.sh; M=0;	tests/scripts/quality-evidence-testability
+tq-files-not-handed	scripts/quality-evidence.sh	testability-scan.sh" "$PHASE_ROOT" -- "${PHASE_KEPT[@]+"${PHASE_KEPT[@]}"}"	testability-scan.sh" "$PHASE_ROOT" --	tests/scripts/quality-evidence-testability
+tq-crash-read	scripts/quality-evidence.sh	if [ "$rc" -gt 1 ] || [ -z "$untested" ] || [ -z "$measured" ]; then	if false; then	tests/scripts/quality-evidence-testability
+tq-mismatch-trusted	scripts/quality-evidence.sh	if { [ "$rc" -eq 0 ] && [ "$untested" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$untested" -eq 0 ]; }; then	if false; then	tests/scripts/quality-evidence-testability
+tq-nothing-measured-passes	scripts/quality-evidence.sh	if [ "$measured" -eq 0 ]; then	if false; then	tests/scripts/quality-evidence-testability
+gaps-scheduled-ready	scripts/quality-topology-check.sh	nightly|weekly) need="the $cad CI workflow that runs it and records its reading (generated at ignite's CI step)" ;;	nightly|weekly) ;;	tests/scripts/quality-topology-check
+gaps-accessibility-hidden	scripts/quality-topology-check.sh	accessibility) need="a /sparkle:verify browser run (set up on its first run; its report lists the findings, but no per-phase line reads them yet)" ;;	<EMPTY>	tests/scripts/quality-topology-check
+gaps-cannot-not-counted	scripts/quality-topology-check.sh	    printf '  # Sparkle cannot check %s more that fit this project yet; they stay off.\n' "$CANNOT"	    :	tests/scripts/quality-topology-check
+gaps-asks-dropped	scripts/quality-topology-check.sh	printf '  #   %s — needs %s first — would catch: %s\n' "$id" "$need" "$rest"	printf '  #   %s — needs %s first\n' "$id" "$need"	tests/scripts/quality-topology-check
+gaps-covered-hint-dropped	scripts/quality-topology-check.sh	[ -z "${COV_BY[$id]+x}" ] || hint=" (found outside Sparkle: ${COV_BY[$id]}; a config file is not a reading)"	:	tests/scripts/quality-topology-check
+gaps-scheduled-follows-mode	scripts/quality-topology-check.sh	case "$cad" in nightly|weekly) emode=advise ;; esac	:	tests/scripts/quality-topology-check
+gaps-verify-cadence-dropped	scripts/quality-topology-check.sh	          per-phase|verify) ;;	          per-phase) ;;	tests/scripts/quality-topology-check
+gaps-item-not-written	context/ignite/quality-topology.md	4. **Track what is not set up.**	4. **Skip what is not set up.**	tests/context/ignite-quality-gaps
+gaps-dismissed-asked-again	context/ignite/quality-topology.md	the next ignite does not ask about that dimension again	the next ignite asks about that dimension again	tests/context/ignite-quality-gaps
+gaps-only-stated-targets	context/ignite/quality-topology.md	Ask about every one of those lines, not only the ones a stated target names	Ask about the lines a stated target names	tests/context/ignite-quality-gaps
+gaps-pr-beat-dropped	context/ignite/ignite-flow.md	beat naming `.sparkle/roadmap/quality-gaps.md`	beat naming `.sparkle/roadmap/x.md`	tests/context/ignite-quality-gaps

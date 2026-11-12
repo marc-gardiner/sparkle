@@ -1,13 +1,13 @@
 # A task that drops spec: the quality steps
 
 `/sparkle:build` loads this page for a task whose graph drops `spec`. It is that task's version of
-build Steps 3, 7, 8a and 8b (ROADMAP.md Phase 100, Phase 110). It does not restate those steps. It
+build Steps 3, 7, 8a and 8b It does not restate those steps. It
 names the agent each one dispatches, the page that owns the prompt and the gate, and what differs
 because the task has no phases and no human phase approval. It runs in the task's worktree, on
 `<type>/<slug>`, like every build.
 
 **The agents are the build agents, dispatched the same way.** Each runs with its own contract
-(Phase 59: the verifier only runs and reports; Phase 61: the adversarial verifier returns evidence,
+(the verifier only runs and reports; the adversarial verifier returns evidence,
 not an opinion), at its own model tier (the TDD agent at the task's, below), synchronously
 (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). `/sparkle:build` owns the gate decisions, as the
 `/sparkle:build` session does. Nothing here is a lighter copy of an agent, because a copy is a second
@@ -50,11 +50,12 @@ Substitutions in every prompt template on those pages:
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `<type>/<slug>`.
 - **The standards prompt's Lenses block**: run `quality-lenses.sh --inject` as
-  `build-steps/step8a-standards-check.md` § The Lenses block says, from the repo root, with the
+  `build-steps/step8a-standards-check.md` § The Lenses block says, from the task's worktree, with the
   same files as the diff above, and paste its whole output. `scripts/commit-guard.sh` C7 checks
   the task commit for it, as it checks a build phase.
 - **The Rules block** in every TDD and standards prompt: run `agent-rules-select.sh --inject` as
-  `build-steps/step3-tdd.md` § The Rules block says, from the repo root, with the same task file,
+  `build-steps/step3-tdd.md` § The Rules block says, from the task's worktree (where commit-guard
+  C9 runs it again, so a run from another checkout pastes a rule set C9 refuses), with the same task file,
   and paste its whole output. The files: at the first TDD dispatch, the `files` of the task's
   graph entry; at every later dispatch, the same files as the diff above. A refusal is handled
   there too: rebuild the index once and run it again; a second refusal stops the step, with the
@@ -139,6 +140,13 @@ the graph did not drop reads `not covered — <step> was not run and Scout did n
 
 ## Then the commit is checked
 
+When the task keeps `tests-first`, run the affected tests once more right before the commit, with
+Step 7.0's command on its own (no pipe, `;` or `||` after it): the guard's C10 needs a failing run
+before a passing one in this pass, and the last run passed on exactly the code being committed,
+and the adversarial verifier changes files after the earlier runs. `hooks/task-commit-guard.sh`
+runs the same guard on the commit before it is made and blocks it on a FAIL; a blocked commit was
+never made, so fix what it names and commit again, without `--amend`.
+
 Commit, then run the guard before anything else uses the commit:
 
 ```bash
@@ -157,5 +165,7 @@ Exit 1: the guard names each step with no recorded dispatch. The
 commit does not count. Do not push it and do not print `Next likely`. Run each named step
 (a dropped step with no reason in `dropped` is demanded, so either run it or have the human
 approve the drop by editing the graph), amend the commit, and run the guard again. A C7, C8 or C9
-line names the standards (or, for C9, the TDD) dispatch instead: dispatch that agent again, as its line says. Exit 2: fix
+line names the standards (or, for C9, the TDD) dispatch instead: dispatch that agent again, as its line says. A C10 line
+about the last run: run the affected tests again, then amend. A C10 line saying no failing run came
+before a passing one is not fixed by running the tests again: show it to the human. Exit 2: fix
 the invocation. There is no override.

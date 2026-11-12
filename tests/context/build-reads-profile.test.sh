@@ -7,7 +7,7 @@
 #   - Step 7, the verifier and /sparkle:verify read the commands from profile.md § Commands and the
 #     failing tests already known from § Known Failures
 #   - Step 8a writes a deferred security upgrade into a `proposed` roadmap item, not into a prose file
-#   - the Documentation agent edits only a profile section whose state is `value`
+#   - build's Step 10 edits only a profile section whose state is `value`
 #
 # The flow is prose, so these cases read the files that carry each rule. Each is paired with a row in
 # tests/mutants/build-reads-profile.tsv that takes the rule out.
@@ -20,7 +20,7 @@ BUILD="$REPO_ROOT/commands/build.md"
 S7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
 S8A="$REPO_ROOT/context/build-steps/step8a-standards-check.md"
 VERIFIER="$REPO_ROOT/agents/build-verifier-agent.md"
-DOCAGENT="$REPO_ROOT/agents/build-documentation-agent.md"
+S10="$REPO_ROOT/context/build-steps/step10-memory.md"
 LOADING="$REPO_ROOT/context/batched-context-loading.md"
 ENTRY="$REPO_ROOT/context/verify/entry-point.md"
 
@@ -62,8 +62,8 @@ t "Step 8a writes a deferred security upgrade as a proposed roadmap item"
   expect_out 'write no `tasks:` graph'
   expect_no_out 'append to `.sparkle/product.md`'
 
-t "the Documentation agent edits a profile section only when it is a value section"
-  OUTPUT=$(flat "$DOCAGENT")
+t "Step 10 edits a profile section only when it is a value section"
+  OUTPUT=$(flat "$S10")
   expect_out 'Only a section whose state in `## Sources` is `value`'
   expect_out 'A `derived` section'
   expect_out 'so never edit it'

@@ -1,6 +1,6 @@
 # Project Configuration Template
 
-`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, E2E defaults (added by `/sparkle:verify` on its first browser walk), glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
+`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, E2E defaults (added by `/sparkle:verify` on its first browser run), glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
 
 > Layout, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/profile.md` (see `context/sparkle-manifest.md`), along with the project's purpose and personas.
 
@@ -31,7 +31,7 @@ promotion is your team's release process; sparkle does not manage it.
 
 ## Story Complete
 
-Opt-in spec gate (ROADMAP.md Phase 18a). Set this when the project keeps its
+Opt-in spec gate. Set this when the project keeps its
 specification as a [Story Complete](https://github.com/marc-gardiner/story-complete)
 universe. Empty or absent means off, and nothing below changes how Sparkle behaves.
 
@@ -47,7 +47,7 @@ universe. Empty or absent means off, and nothing below changes how Sparkle behav
 
 ## Scout
 
-Context budgets for Scout's graph (ROADMAP.md Phase 89). `scripts/scout-graph-check.sh`
+Context budgets for Scout's graph. `scripts/scout-graph-check.sh`
 fails any task whose `est_context_tokens` is over its model's budget, and Scout splits it.
 Absent means 400000: 40% of the 1M-token window every 5.5 model has
 ([models overview](https://platform.claude.com/docs/en/about-claude/models/overview)).

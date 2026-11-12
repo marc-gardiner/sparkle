@@ -196,15 +196,15 @@ t "re-dispatch: the spec writer dispatched twice is a finding"
   run_f t1 "$TASK"
   expect_out "| /sparkle:spec (agents/spec-writer-agent.md) | re-dispatch | spec-writer-agent dispatched 2 times: 1 more than once per task"
 
-t "re-dispatch control: the spec writer and the reflection agent dispatched once are not"
-  meta_repo '[]'; task_file 1; workers; dispatch spec-writer-agent; dispatch reflection-agent
+t "re-dispatch control: the spec writer dispatched once is not"
+  meta_repo '[]'; task_file 1; workers; dispatch spec-writer-agent
   run_f t1 "$TASK"
   expect_no_out "| re-dispatch |"
 
 t "re-dispatch control: a fan-out agent is not judged"
-  meta_repo '[]'; task_file 1; workers; dispatch e2e-walker-agent 5
+  meta_repo '[]'; task_file 1; workers; dispatch e2e-runner-agent 5
   run_f t1 "$TASK"
-  expect_no_out "e2e-walker-agent"
+  expect_no_out "e2e-runner-agent"
 
 t "re-dispatch: no dispatch log is listed as not checked"
   meta_repo '[]'; task_file 1

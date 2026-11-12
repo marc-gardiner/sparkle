@@ -6,17 +6,15 @@
 # the real context usage at the bottom of every session, the way
 # 1.x used to:
 #
-#   Context: 18% | 35.5k/200k | Sonnet 4 🎯
+#   Context: 18% | 35.5k/200k | Opus
 #
 # What it does:
-#   - Copies status-helper.sh and context-poller.sh to ~/.claude/
+#   - Copies status-helper.sh to ~/.claude/
 #   - Merges .statusLine into ~/.claude/settings.json (non-destructive)
 #   - Backs up settings.json → settings.json.bak before touching it
 #
-# Requirements: bash, jq, the Claude Code CLI (`claude`)
-# Tested on:    Linux (Ubuntu 22.04+) and macOS — no extra tooling
-#               (context parsing uses POSIX sed; mtime has a BSD/GNU
-#               shim; temp paths honor $TMPDIR).
+# Requirements: bash, jq
+# Tested on:    Linux (Ubuntu 22.04+) and macOS — no extra tooling.
 # Windows:      run under WSL. Native Windows (cmd/PowerShell) is not
 #               supported — these are bash scripts.
 #
@@ -43,14 +41,13 @@ die()     { printf '%s✗ %s%s\n' "$RED"    "$*"    "$RESET" >&2; exit 1; }
 # ── Preflight ────────────────────────────────────────────────
 check_deps() {
     command -v jq     >/dev/null 2>&1 || die "jq is required. Install with: sudo apt install jq  (or: brew install jq)"
-    command -v claude >/dev/null 2>&1 || die "claude CLI not found. Install Claude Code first."
     [ -d "$CLAUDE_DIR" ]               || die "$CLAUDE_DIR not found. Run 'claude' once to initialize."
 }
 
 # ── Uninstall ────────────────────────────────────────────────
 uninstall() {
     info "Removing context status line scripts..."
-    rm -f "$CLAUDE_DIR/status-helper.sh" "$CLAUDE_DIR/context-poller.sh"
+    rm -f "$CLAUDE_DIR/status-helper.sh"
 
     # Only the .statusLine THIS script wrote. An unconditional del(.statusLine)
     # also deleted a status line the user had configured themselves — one they
@@ -67,9 +64,6 @@ uninstall() {
             warn "settings.json has a .statusLine this installer did not write — left in place"
         fi
     fi
-
-    CACHE_DIR="${TMPDIR:-/tmp}"; CACHE_DIR="${CACHE_DIR%/}"
-    rm -f "$CACHE_DIR"/claude-ctx-*.json "$CACHE_DIR"/claude-session-* "$CACHE_DIR"/claude-context-poller.lock 2>/dev/null || true
 
     success "Uninstall complete. Restart Claude Code to apply."
     exit 0
@@ -96,9 +90,7 @@ fi
 echo -e "\n${BOLD}Claude Code Context Status Line — Installer${RESET}\n"
 check_deps
 
-for f in status-helper.sh context-poller.sh; do
-    [ -f "$SCRIPT_DIR/$f" ] || die "Expected sibling file not found: $SCRIPT_DIR/$f"
-done
+[ -f "$SCRIPT_DIR/status-helper.sh" ] || die "Expected sibling file not found: $SCRIPT_DIR/status-helper.sh"
 
 if [ -f "$SETTINGS" ]; then
     # A re-install finds settings.json already carrying the .statusLine this
@@ -117,9 +109,8 @@ else
     info "Created empty settings.json"
 fi
 
-info "Installing status-helper.sh and context-poller.sh into $CLAUDE_DIR/"
+info "Installing status-helper.sh into $CLAUDE_DIR/"
 install -m 0755 "$SCRIPT_DIR/status-helper.sh"   "$CLAUDE_DIR/status-helper.sh"
-install -m 0755 "$SCRIPT_DIR/context-poller.sh"  "$CLAUDE_DIR/context-poller.sh"
 success "Scripts installed"
 
 info "Merging .statusLine into settings.json..."
@@ -133,7 +124,7 @@ cat <<EOF
 
 ${BOLD}Installation complete.${RESET}
 
-  Status line:  ${BOLD}Context: 18% | 35.5k/200k | Sonnet 4 🎯${RESET}
+  Status line:  ${BOLD}Context: 18% | 35.5k/200k | Opus${RESET}
 
   Indicators:
     🎯  Fresh data from your session (<45s old)

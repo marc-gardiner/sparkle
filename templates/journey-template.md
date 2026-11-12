@@ -2,10 +2,10 @@
 
 **Journey ID**: [journey-id]  <!-- kebab-case, matches this file's name: .sparkle/e2e-journeys/<journey-id>.md -->
 **Feature**: [feat-slug or N/A — links this journey to a roadmap feature]
-**Author**: [who declared this journey worth walking]
+**Author**: [who declared this journey worth running]
 
 Hand-authored, reusable, cross-task. Use this template when a journey through
-the product is worth walking on every E2E run — not tied to one task's
+the product is worth running on every E2E run — not tied to one task's
 lifetime. For a journey scoped to a single task's build, the options stage of `/sparkle:spec`
 generates one under `.sparkle/design/<slug>-*-user-journey.md` instead; this
 template is not that.
@@ -52,7 +52,7 @@ finish.
 
 ### Cleanup
 
-[Data teardown this section requires before another walker or run can reuse
+[Data teardown this section requires before another runner or run can reuse
 the environment — e.g., "archive the workshop created in Step 2", "delete the
 seeded user". Leave "None" if nothing needs teardown.]
 
@@ -63,7 +63,7 @@ seeded user". Leave "None" if nothing needs teardown.]
 [Mobile-specific concern this journey needs covered — a layout, gesture, or
 viewport-dependent behavior the happy path doesn't exercise. Delete this
 section if the journey has no mobile-specific behavior to test; `/sparkle:verify`
-skips dispatching a mobile walker when it's absent.]
+skips dispatching a mobile runner when it's absent.]
 
 **Actor**: [role, if different from Primary Actor above]
 
@@ -84,7 +84,7 @@ skips dispatching a mobile walker when it's absent.]
 ## Negative / Access-Denied Paths
 
 One entry per role that should be denied, or see a restricted view of, this
-journey. `/sparkle:verify` dispatches one walker per entry.
+journey. `/sparkle:verify` dispatches one runner per entry.
 
 ### [role] sees [restriction]
 
@@ -104,9 +104,9 @@ journey. `/sparkle:verify` dispatches one walker per entry.
 
 ## Error Scenarios
 
-One entry per failure mode worth walking deliberately (network failure,
+One entry per failure mode worth running deliberately (network failure,
 validation error, conflict/race condition). `/sparkle:verify` dispatches one
-walker per entry.
+runner per entry.
 
 ### [error condition]
 

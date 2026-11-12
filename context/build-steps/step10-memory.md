@@ -1,6 +1,6 @@
-### Step 10: Update Sparkle files (YOUR ACTION - CRITICAL)
+### Step 10: Update Sparkle files (your action)
 
-**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated profile.md in the worktree during Step 9, if needed.)
+**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline.
 
 **Perform in order:**
 
@@ -32,7 +32,17 @@ Edit the task file in the worktree:
 **Standards Check**: PASS
 ```
 
-#### 10.2: Validation Checkpoint
+#### 10.2: Update `.sparkle/profile.md` if the phase changed it
+
+Do this only when the phase changed a command, the layout, a test pattern or the stack. Edit the
+section yourself, in the worktree: § Commands, § Layout, § Testing or § Stack.
+Only a section whose state in `## Sources` is `value` is edited here.
+A `derived` section is a digest of one of the project's own docs, so never edit it: change that doc,
+and the digest follows on the next ignite refresh. When the phase changed how the project is built
+or run (a new command, a new setup step), update the project's README the same way. Sparkle runs no
+separate pass for inline comments.
+
+#### 10.3: Validation Checkpoint
 
 **BEFORE proceeding to Step 11, VERIFY:**
 
@@ -48,7 +58,7 @@ Edit the task file in the worktree:
 - Fix the missing update before proceeding
 - Proceed to Step 11 (git operations) only after all validations above pass
 
-#### The Trust Ledger block (one per phase, ROADMAP.md Phase 62)
+#### The Trust Ledger block (one per phase)
 
 The evidence a build phase produces — the verifier verdict, the standards result, the
 adversarial verifier's mutation score / survivors / kept tests — lives only in those
@@ -88,7 +98,7 @@ it. Every field traces to a process that ran — grounded evidence, not a self-r
 (`docs/guiding-principles.md` Lens 6). `scripts/phase-approval-check.sh` reads it before the
 next phase starts.
 
-#### The evidence lines (ROADMAP.md Phase 87, Wave 2 item 4)
+#### The evidence lines
 
 Once the block is written, run the script; it inserts the `quality:` lines just above
 `phase_gate`. Pass the project's `quality.md` from the metadata branch when there is one;

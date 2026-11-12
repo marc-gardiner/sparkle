@@ -66,7 +66,7 @@ Do **NOT** use any of these to detect or await a child's completion:
 ## Parallelism — foreground-concurrent only
 
 Some steps genuinely want concurrency — `/sparkle:c4`'s walkers and `/sparkle:spec`'s research
-lane fan-out today; `/sparkle:build` has none since its test batches went in v16.3.4. Get
+lane fan-out today; `/sparkle:build` has none. Get
 it **without** backgrounding:
 
 - Issue **multiple `run_in_background: false` dispatches in ONE assistant message.**
@@ -109,7 +109,7 @@ the original contract and removes every fragile bridge at once.
 
 Every dispatch in `commands/build.md` and every
 `context/build-steps/*.md` worker dispatch (step3 TDD, step7
-verifier, step8 code review, step9 documentation, plus the Recovery-Ladder
+verifier, step8 code review, plus the Recovery-Ladder
 re-dispatches). Step 0.5 dispatches nothing: it runs `scripts/worktree-setup.sh`
 directly. When
 editing or adding any dispatch block, set `run_in_background: false` and consume the

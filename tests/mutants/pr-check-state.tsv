@@ -14,7 +14,7 @@ no-checks-message-read-as-an-error	scripts/scout-ready.sh	*"no checks reported"*
 not-logged-in-not-named	scripts/scout-ready.sh	if [ "$rc" = 4 ]; then printf 'unknown — gh not logged in'; return; fi	:	tests/scripts/scout-ready
 silent-success-reads-passing	scripts/scout-ready.sh	if [ "$rc" = 0 ] && [ -z "$out" ]; then printf 'unknown — no checks reported'; return; fi	if [ "$rc" = 0 ] && [ -z "$out" ]; then printf 'passing'; return; fi	tests/scripts/scout-ready
 gh-error-line-dropped	scripts/scout-ready.sh	printf 'unknown — gh failed (exit %s)%s' "$rc" "${out:+: $out}"	printf 'unknown — gh failed (exit %s)' "$rc"	tests/scripts/scout-ready
-column-never-filled	scripts/scout-ready.sh	"$(checks_of "$branch")"	"-"	tests/scripts/scout-ready
+column-never-filled	scripts/scout-ready.sh	      "$(checks_of "$branch")"	      "-"	tests/scripts/scout-ready
 checks-asked-by-branch	scripts/scout-ready.sh	out=$(gh_ask pr checks "$out" 	out=$(gh_ask pr checks "$b" 	tests/scripts/scout-ready
 closed-pr-not-dash	scripts/scout-ready.sh	  case "$out" in CLOSED|MERGED) printf -- '-'; return ;; esac	  :	tests/scripts/scout-ready
 checks-read-without-open-pr	scripts/scout-ready.sh	if [ "$rc" = 0 ] && printf '%s' "$out" | grep -Eq '^[0-9]+$'; then	if true; then	tests/scripts/scout-ready

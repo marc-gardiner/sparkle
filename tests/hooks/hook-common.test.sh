@@ -39,6 +39,43 @@ t "ENH-02: a payload jq cannot parse leaves every field empty (the hooks then al
   OUTPUT="[$(read_field 'not json' HOOK_TOOL)][$(read_field 'not json' HOOK_COMMAND)]"
   expect_out "[][]"
 
+t "the test-run fields: the event, an error's first line, an interrupt, a background run"
+  J='{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_input":{"command":"npm test","run_in_background":true},"error":"Exit code 1\nFAIL x","is_interrupt":true}'
+  OUTPUT="$(read_field "$J" HOOK_EVENT)|$(read_field "$J" HOOK_ERROR)|$(read_field "$J" HOOK_INTERRUPT)|$(read_field "$J" HOOK_BACKGROUND)"
+  expect_out "PostToolUseFailure|Exit code 1|true|true"
+  J='{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"npm test"},"tool_response":{"interrupted":false}}'
+  OUTPUT="[$(read_field "$J" HOOK_ERROR)][$(read_field "$J" HOOK_INTERRUPT)][$(read_field "$J" HOOK_BACKGROUND)]"
+  expect_out "[][][]"
+  J='{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"npm test"},"tool_response":{"interrupted":true}}'
+  OUTPUT=$(read_field "$J" HOOK_INTERRUPT)
+  expect_out "true"
+
+# no_jq <json> -- hook_read_input with no jq on PATH (only cat), then "read" when it returned.
+NOJQ="$TEST_TMP/nojq-bin"; mkdir -p "$NOJQ"
+printf '#!/bin/sh\nexec %s "$@"\n' "$(command -v cat)" > "$NOJQ/cat"; chmod +x "$NOJQ/cat"
+no_jq() {
+  OUTPUT=$(printf '%s' "$1" | PATH="$NOJQ" "$BASH" -c '. "$1"; hook_read_input; echo read' _ "$LIB" 2>&1)
+  STATUS=$?
+}
+
+t "without jq: a PreToolUse Bash git commit or push is blocked (exit 2) with the install hint"
+  for c in 'git commit -m x' 'git -C /w push -u origin feat/x' 'cd /w && git add -A && git commit -m \"a b\"'; do
+    no_jq "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$c\"}}"
+    expect_exit 2
+    expect_out "jq is not installed"
+    expect_out "https://jqlang.org/download/"
+  done
+
+t "without jq: anything else returns with every field empty -- other Bash commands, other events, other tools"
+  for J in '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git status"}}' \
+           '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"echo committed"}}' \
+           '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' \
+           '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"/w/git commit"}}'; do
+    no_jq "$J"
+    expect_exit 0
+    expect_out "read"
+  done
+
 t "segments: && || ; | and newlines each start a new simple command"
   OUTPUT=$(bash -c '. "$1"; hook_segments "a && b || c; d | e
 f"' _ "$LIB")

@@ -8,13 +8,13 @@
 # on" asks it here: scripts/commit-guard.sh (C6-C9 run on every task branch), scripts/scout-ready.sh
 # (the in-progress lookup), scripts/scout-graph-check.sh (G4: a type in the set),
 # scripts/worktree-setup.sh (it makes worktrees for task branches only) and
-# hooks/dispatch-record.sh (the slug from the cwd's branch). A copy of the set anywhere else is a
-# check that can stop firing on a prefix it never heard of. (templates/claude_transcript_to_md.py
-# is Python and reads the same block itself; tests/scripts/lib/task-branch.test.sh holds the two
-# to the same set.)
+# hooks/dispatch-record.sh (the slug from the cwd's branch), hooks/test-run-record.sh (the slug of
+# the work tree a test ran in) and hooks/task-commit-guard.sh (which commits it judges). A copy of the set anywhere else is a
+# check that can stop firing on a prefix it never heard of.
 #
-# `chore/sparkle-admin` and `chore/sparkle-init` are admin branches, never task branches, though
-# `chore` is a type: context/slug-rules.md reserves the two slugs, and G4 refuses them.
+# `chore/sparkle-admin`, `chore/sparkle-init` and `chore/sparkle-learning` are Sparkle's own
+# branches, never task branches, though `chore` is a type: context/slug-rules.md reserves the
+# three slugs, and G4 refuses them.
 #
 # Runs under bash 3.2 (macOS), like scripts/commit-guard.sh, which sources it: no `declare -A`, no
 # `mapfile`.
@@ -37,7 +37,7 @@
 #                          none)
 
 TB_TAXONOMY="${TB_TAXONOMY:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/context/canonical-taxonomy.md}"
-TB_ADMIN_BRANCHES="chore/sparkle-admin chore/sparkle-init"
+TB_ADMIN_BRANCHES="chore/sparkle-admin chore/sparkle-init chore/sparkle-learning"
 TB_TYPES=""
 TB_WHY=""
 

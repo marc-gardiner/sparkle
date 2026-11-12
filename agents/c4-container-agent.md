@@ -19,7 +19,7 @@ The Container level is where **C4 containers correspond 1:1 to runtime infrastru
 
 This addresses the most common failure mode of "components → containers" mappings: IaC-only resources (managed databases, queues, caches with no source code in the repo) get missed entirely. By inverting the flow, every infrastructure resource shows up as a container — including the ones with empty Components Deployed lists.
 
-You do **NOT** synthesize the system context (that's the c4-context agent), and you do **NOT** redo component-level work.
+You do **NOT** synthesize the system context (that's `/sparkle:c4`'s context step), and you do **NOT** redo component-level work.
 
 ## Architecture Position
 
@@ -252,7 +252,7 @@ Surface entries with `Sources: [inferred only]` (no profile.md backing) as a Rec
 The full external-integration set feeds:
 - The Cross-Container Communication Matrix (only edges that cross system boundary)
 - The External-System Edges table in `c4-container-relationships.md` Step 12d
-- The c4-context agent (passed forward via the relationships file)
+- The `/sparkle:c4` context step (passed forward via the relationships file)
 
 ### Step 10: Aggregate API Specification Pointers
 
@@ -310,7 +310,7 @@ Use **Write** to emit `.sparkle/c4/c4-container-relationships.md`.
 
 ### Step 12.6: User-Edit Detection + Approval Gate
 
-Before writing the proposed `c4-container.md` and `c4-container-relationships.md` outputs, you MUST detect and protect hand-authored content. Do this for BOTH files.
+Before writing the proposed `c4-container.md` and `c4-container-relationships.md` outputs, detect and protect hand-authored content, so a re-run does not overwrite a person's edits. Do this for both files.
 
 #### 12.6a: Read Existing Files (When They Exist)
 
@@ -465,7 +465,7 @@ This is the canonical record of which IaC declarations back this container. Use 
 - **Primary**: the orchestrator-level declaration that creates the container at runtime. Exactly ONE primary per container. (For inferred containers, primary = "inferred — no IaC").
 - **Secondary**: supporting declarations that contribute to the container's lifecycle (image source, alternative environment overlays, CI build steps).
 
-**Link rendering (MANDATORY)** — per-container docs live at `.sparkle/c4/containers/c4-container-<name>.md` (three dirs below repo root). EVERY file reference in the table MUST be a markdown link:
+**Link rendering** — per-container docs live at `.sparkle/c4/containers/c4-container-<name>.md` (three dirs below repo root). Every file reference in the table is a markdown link:
 - File: `` [`<path>`](../../../<path>) ``
 - File with line: `` [`<path>:<line>`](../../../<path>#L<line>) ``
 
@@ -481,7 +481,7 @@ Pull all this from the orchestrator-supplied backing-IaC list — do NOT re-walk
 
 ### Step 3.4: Render Components Deployed Here as Linked Down-Refs
 
-Every entry in the Components Deployed Here section MUST link to the sibling per-component doc:
+Every entry in the Components Deployed Here section links to the sibling per-component doc:
 
 ```
 - [`../components/c4-component-<name>.md`](../components/c4-component-<name>.md) — [one-line component purpose]

@@ -1,11 +1,14 @@
 ---
 description: Look back at finished work and record what the next task should do differently
-argument-hint: <slug> [--offline]
+argument-hint: <slug>
 ---
 
 # REFLECT Command - Task Reflection
 
-Creates a reflection document analyzing the completed task implementation. Run this command after all `/sparkle:build` phases are complete.
+Writes a reflection document on the finished task, then proposes its learnings as rules on the
+rolling learning PR. Run it after all `/sparkle:build` phases are complete, before or after
+`/sparkle:close`. It is optional: `/sparkle:verify`'s capture is the short version that always
+happens.
 
 ## Entry
 
@@ -19,66 +22,63 @@ reflect. Deltas for this command:
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
   file (design-decision references marked complete, for instance —
   `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
-- `--offline` skips discovery's fetch with a
-  `WARNING: cached refs only` banner.
 
 ---
 
 ## Architecture Overview
 
 ```
-/sparkle:reflect <slug> (this session)
+/sparkle:reflect <slug> (this session; no agent is dispatched)
     │
     ├─── Preflight (context-line.md → discovery → clean tree → slug →
     │    sync → branch → phase gate → rules index)   [preflight.md]
     │
-    ├─── Step 1: Verify Prerequisites (session)
-    │    └── Check all implementation phases complete
-    │    └── Verify task status in tasks/<slug>.md
+    ├─── Step 1: Verify Prerequisites
+    │    └── All implementation phases complete; notice a re-run
     │
-    ├─── Step 2: Load Reflection Context (session)
-    │    └── Read context/stages/reflection.md
+    ├─── Step 2: Write the Reflection   [context/stages/reflection.md]
+    │    └── Evaluate the task, trace guardrail misses to corrections,
+    │        Extractable Learnings, Technical Debt & Future Work
     │
-    ├─── Step 3: Reflection Agent
-    │    └── Analyze implementation quality
-    │    └── Trace guardrail misses to Sparkle Corrections
-    │    └── Create reflection document (incl. Extractable Learnings and
-    │        Technical Debt & Future Work — both promoted at /sparkle:close)
+    ├─── Step 3: Commit it to the task branch
     │
-    ├─── Step 4: Git Commit (session)
-    │    └── Commit reflection document to the active feature branch
-    │    └── Update task file status
+    ├─── Step 4: The learning step      [context/learning.md]
+    │    └── Its Extractable Learnings → proposed rules on chore/sparkle-learning
     │
-    └─── Step 5: Report Completion (session)
-         └── Display summary
-         └── Next likely: /sparkle:close <slug>
+    └─── Step 5: Report
 ```
 
-## Critical Rules
+## Rules for this command
 
-**MANDATORY BEHAVIORS:**
-1. **PREREQUISITES** - All implementation phases must be complete before reflection
-2. **DOCUMENTATION** - Reflection document must be created
-3. **NO IMPLEMENTATION** - Do NOT apply the Sparkle Corrections the reflection proposes
-4. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:close` (spec §2)
-5. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:close`'s close-out § Promote Structural Observations. Reflection writes nothing outside its own document.
+1. **All implementation phases are complete** before reflection.
+2. **Corrections are recorded, not applied.** The Sparkle Corrections the reflection proposes are
+   for a person to read in the PR.
+3. **Rules go on the learning PR, never the task branch.** Step 4 writes `_learned/` rules on
+   `chore/sparkle-learning` through `context/learning.md`; nothing else here touches
+   `.sparkle/agent-rules/`.
+4. **No roadmap edits.** Structural observations stay in the reflection's Technical Debt & Future
+   Work section; `/sparkle:close`'s close-out § Promote Structural Observations promotes them when
+   it runs after this reflection.
 
 ## Sparkle Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show <type>/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, git workspace info (post-rebase tip)
+- `git show <type>/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, the `## Trust Ledger` and `## Guard & Recovery Log` (post-rebase tip)
 - `git show <type>/<slug>:.sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree <type>/<slug> .sparkle/design/`)
-- `git log <pr_target>..<type>/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..<type>/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
-- `git show <type>/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree <type>/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
-- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs: what went wrong and how it was recovered (local logs, not Sparkle files; if available)
+- `git log <pr_target>..<type>/<slug>` - Phase completion timeline, commit history (the task's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..<type>/<slug>`)
+- `git show <type>/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree <type>/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the Extractable Learnings can draw on (`context/verify/e2e.md` § Never touches)
+- `.sparkle/reflection/<slug>-capture.md` - Verify's capture of the task (on the task branch, once verify has run), and Claude Code's own session transcripts for what went wrong and how it was recovered (`~/.claude/projects/<project>/<session-id>.jsonl`, [where transcripts are stored](https://code.claude.com/docs/en/sessions#where-transcripts-are-stored); local files, not Sparkle files; if available)
 
-**Creates (in the active feature-branch checkout):**
+**Creates (in the task's checkout):**
 - `.sparkle/reflection/<slug>-reflection.md`
 
-**Updates (in the active feature-branch checkout):**
+**Updates (in the task's checkout):**
 - `.sparkle/tasks/<slug>.md` - the `**Reflection**:` header line
 
-**Branch routing (R5)**: All writes ride the active `<type>/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:close`.
+**Branch routing (R5)**: the reflection rides the active `<type>/<slug>` branch (see
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`); `/sparkle:close` opens or extends its PR, or a
+push extends a PR close already opened. The learning step's rules go on the rolling
+`chore/sparkle-learning` PR to `metadata_branch`.
 
 ---
 
@@ -88,14 +88,11 @@ reflect. Deltas for this command:
 
 From the task state read at the checkout, verify:
 
-1. **Check Implementation Roadmap**
-   - All implementation phases must be marked `[x]` complete
-   - If any phases are `[ ]` incomplete, display error and STOP
-
-2. **Check for an earlier reflection**
-   - The phase gate has already checked that the build is finished; the point here
-     is to notice a re-run — if `.sparkle/reflection/<slug>-reflection.md` already
-     exists on the branch, warn and ask the human to confirm before writing it again.
+1. **Check Implementation Roadmap**: every implementation phase is marked `[x]`. If any is `[ ]`,
+   display the error below and stop.
+2. **Check for an earlier reflection**: the phase gate has already checked that the build is
+   finished; the point here is to notice a re-run. If `.sparkle/reflection/<slug>-reflection.md`
+   already exists on the branch, warn and ask the human to confirm before writing it again.
 
 **If Prerequisites NOT Met:**
 ```
@@ -110,150 +107,44 @@ Incomplete Phases: [list]
 
 Resolution: Run /sparkle:build <slug> to complete remaining implementation phases.
 ```
-**STOP** - Do not proceed.
-
-**If Prerequisites Met:**
-
-Log: "✅ Prerequisites verified - all [N] implementation phases complete"
+Stop here.
 
 ---
 
-### Step 2: Load Reflection Context
+### Step 2: Write the Reflection
 
-Read `${CLAUDE_PLUGIN_ROOT}/context/stages/reflection.md` — the reflection steps and template,
-the same for every task.
+Read `${CLAUDE_PLUGIN_ROOT}/context/stages/reflection.md` and write the reflection yourself, in
+this session, from it: what to evaluate, the guardrail-miss analysis, and the document template
+with its Extractable Learnings and Technical Debt & Future Work sections. Reading the task's
+records once here costs less than handing them to an agent, which would read them all again.
 
----
+Gather the evidence in one parallel turn: the task file, the commit
+history (`git log --oneline <pr_target>..<task_branch>`), the design docs, the E2E report if one
+exists, the capture, and the session transcripts if available.
 
-### Step 3: Spawn Reflection Agent
-
-**Purpose**: Analyze the entire task implementation and create reflection document.
-
-**Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
-```
-- subagent_type: "sparkle:reflection-agent"  # methodology = system prompt (cached)
-- model: "sonnet"
-- run_in_background: false      # blocks; the reflection result returns as the tool result — consume it directly
-- description: "SM · Reflect on task <slug>"
-- prompt: [See Reflection Agent Prompt below — variable task context only]
-```
-
-**Reflection Agent Prompt Template:**
-```
-You are a Reflection Agent analyzing a completed task implementation.
-
-## Your Task
-Reflect on the ENTIRE implementation for: [SLUG] - [TASK_NAME]
-
-## Task Context
-[PASTE from git show <task_branch>:.sparkle/tasks/<slug>.md]:
-- Spec task description
-- All implementation phases
-- Success criteria
-- The steps kept and dropped, and Scout's est_context_tokens from the task's graph entry
-
-## Implementation Artifacts
-[PASTE from the task file's phase completion summaries, plus
-the commit history: git log --oneline <pr_target>..<task_branch>  (the feature base ref; collapsed, == <metadata_branch>)]:
-- All phase completion summaries
-- Test results
-- Issues encountered and resolved
-
-## Design Decisions (if any)
-[LIST all .sparkle/design/<slug>-*.md files via git ls-tree <task_branch> .sparkle/design/]
-- Read each design decision document via git show <task_branch>:<path>
-
-## E2E Report (if one exists)
-[Check via git ls-tree <task_branch> .sparkle/e2e/ for e2e-<slug>.md; absence is
-normal for a task whose verify was dropped with a reason. If present, PASTE from
-git show <task_branch>:.sparkle/e2e/e2e-<slug>.md]:
-- **Result**, the Required/Recommended/Optional counts, Sections Run
-- Any finding worth surfacing as a candidate Extractable Learning — this is the
-  most grounded signal Sparkle produces (real Chromium, real DOM, real
-  axe-core violations); a well-evidenced, high-confidence finding is eligible
-  source material the same as anything else in this prompt (ROADMAP.md Phase 22)
-
-## Session Logs (if available)
-Read task-specific agent logs for what went wrong and how it was recovered, using this priority:
-
-1. **Primary**: Check .untracked/agent-logs/claude/by-task/<slug>/ directory
-   - If this directory exists and contains files, use ONLY these logs
-   - Each file is a session log for this task (spec, design, build, or subagent session)
-
-2. **Fallback**: If by-task directory is missing or empty, scan .untracked/agent-logs/claude/ date directories (and, on pre-2026-08-08 projects, .agent-logs/claude/ at the repo root instead)
-   - Filter logs by task date range (from task file timestamps)
-   - Search log content for the task slug to confirm relevance
-   - Warn: "Note: by-task log index not available. Run /sparkle:ignite to upgrade session logging."
-
-Do not tally tool calls or subagent counts: nothing reads a tally.
-
-## Startup Reads (batch — one parallel turn)
-Your methodology is your **system prompt** (dispatched as `sparkle:reflection-agent`) —
-already loaded; do NOT read it from disk. Batch any independent reads — the
-design docs, build-session logs, the E2E report (if any), and task file — into ONE parallel turn
-(per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1), never one-per-turn.
-
-## What to Evaluate
-- Were all requirements met?
-- Were success criteria achieved?
-- Code quality and maintainability
-- Test coverage and reliability
-- Technical decisions and trade-offs
-- Each guardrail miss traced to its cause and a correction (Sparkle Corrections)
-
-## Output Requirements
-1. Create reflection document: `.sparkle/reflection/<slug>-reflection.md`
-   (write it in the active feature-branch checkout: [worktree_path])
-2. Follow the reflection template structure from your methodology
-3. Provide specific, actionable insights
-4. Include the Extractable Learnings section per your methodology — these
-   learnings stay in the reflection document; /sparkle:close consolidates
-   them into .sparkle/agent-rules/_learned/ later. Do NOT modify
-   _learned/ files yourself.
-5. Include the Technical Debt & Future Work section per your methodology, with
-   every item naming a future cost rather than a code smell — /sparkle:close
-   promotes these to .sparkle/roadmap/ as status: proposed, and drops any item
-   that names no cost. Do NOT write to roadmap/ yourself.
-
-Begin reflection now.
-```
-
-**The dispatch blocks and returns the agent's result** — consume it directly (no
-polling, no notification wait, no agent ID to record).
-
-The reflection document existing is the record that the agent completed.
-Phase-completion narrative lives in git history — there is no separate progress
-log to update, and nothing to write down about the dispatch.
+Write `.sparkle/reflection/<slug>-reflection.md` in the task's checkout (the **Worktree** path in
+the task file header, or the repository root when the task has none).
 
 ---
 
-### Step 4: Git Commit
+### Step 3: Commit the Reflection
 
-**Purpose**: Commit the reflection document to the active feature branch. Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, reflect rides the active `<type>/<slug>` branch — no PR yet; `/sparkle:close` opens or extends the PR to `pr_target`.
+Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, the reflection rides the task branch.
 
-Read the task file header for **Worktree** path and **Branch** info.
-
-**If NOT a git repository:**
-- Skip commit creation
-- Log: "ℹ️  Not a git repository - skipping commit creation"
-- Proceed to Step 5
+**If NOT a git repository:** skip the commit and Step 4, log
+`ℹ️  Not a git repository - skipping commit and the learning step`, and go to Step 5.
 
 **If git repository:**
 
-1. **Navigate to worktree:**
-   ```bash
-   cd [worktree_path]
+1. Update the `tasks/<slug>.md` header:
+   ```markdown
+   **Reflection**: .sparkle/reflection/<slug>-reflection.md
    ```
-
-2. **Stage reflection and task file updates:**
+2. In the task's checkout, stage both files:
    ```bash
-   git add .sparkle/reflection/<slug>-reflection.md
-   git add .sparkle/tasks/<slug>.md
+   git add .sparkle/reflection/<slug>-reflection.md .sparkle/tasks/<slug>.md
    ```
-
-3. **Read the reflection document** and extract key insights for commit message.
-
-4. **Create commit using heredoc:**
+3. Commit, with the key insights from the reflection in the body:
    ```bash
    git commit -m "$(cat <<'EOF'
    <slug>: Add task reflection
@@ -261,128 +152,52 @@ Read the task file header for **Worktree** path and **Branch** info.
    ## Summary
    - [Key insight 1 from reflection]
    - [Key insight 2 from reflection]
-   - [Key insight 3 from reflection]
 
    ## Evaluation
    - Task Quality: [rating from reflection]
 
-   ## Documentation
    Reflection: .sparkle/reflection/<slug>-reflection.md
 
    Co-Authored-By: Claude <executing model name> <noreply@anthropic.com>
    EOF
    )"
    ```
-   Fill `<executing model name>` with whichever model is actually running this
-   session (e.g. `Claude Sonnet 5`) — never hardcode a specific model name here,
-   since this template outlives any one model generation.
+   Fill `<executing model name>` with whichever model is running this session (e.g.
+   `Claude Sonnet 5`); the template outlives any one model generation.
+4. Push: `git push origin <type>/<slug>`. Keep the short commit id for the report.
 
-5. **Push to remote:**
-   ```bash
-   git push origin [current_branch]
-   ```
+If the commit fails, say why and print the manual commands (`git add .sparkle/reflection/`,
+`git commit -m "<slug>: Add task reflection"`), and stop before Step 4: the learning step reads the
+reflection from the task branch.
 
-6. **Capture commit SHA:**
-   ```bash
-   git rev-parse --short HEAD
-   ```
+---
 
-**Update `tasks/<slug>.md` header:**
-```markdown
-**Reflection**: .sparkle/reflection/<slug>-reflection.md
-```
+### Step 4: The Learning Step
 
-(Commit and push the header update with the reflection, in the same commit, or amend
-before pushing.)
+Read and run `${CLAUDE_PLUGIN_ROOT}/context/learning.md` with the **reflection** as its document.
+It turns the reflection's Extractable Learnings into proposed `_learned/` rules and commits them,
+with the rebuilt rules index, on the rolling `chore/sparkle-learning` PR to `metadata_branch`.
+When every learning reads `None — …` it does nothing. Keep the lines its § 8 hands back for the
+report.
 
 ---
 
 ### Step 5: Report Completion
 
-Nothing further needs recording: the reflection document on the branch is the record.
-
-**Output:**
-
-**If git repository:**
 ```
 REFLECTION COMPLETE
 
 Task: <slug>
+Reflection: .sparkle/reflection/<slug>-reflection.md
+Task Quality: [rating]
+Commit: [short sha] on <type>/<slug>
+[The lines the learning step handed back, verbatim: the learning PR, and when its rules reach
+other tasks. Or: "No learnings to propose."]
 
-Reflection Document:
-  .sparkle/reflection/<slug>-reflection.md
-
-Evaluation Summary:
-  Task Quality: [rating]
-
-Git Status:
-  Branch: [current_branch]
-  Commit: [short_sha]
-
-/sparkle:close consolidates learnings and opens the PR to [pr_target]
-
-Next likely: /sparkle:close <slug>
+Next likely: /sparkle:close <slug>   [omit when the task is already closed out]
 ```
 
-**If NOT git repository:**
-```
-REFLECTION COMPLETE
-
-Task: <slug>
-
-Reflection Document:
-  .sparkle/reflection/<slug>-reflection.md
-
-Evaluation Summary:
-  Task Quality: [rating]
-
-Next likely: /sparkle:close <slug>
-```
-
-**STOP HERE** - Do not proceed to /sparkle:close automatically.
-
----
-
-## Error Handling
-
-### Prerequisites Not Met
-If implementation phases are incomplete:
-```
-❌ ERROR: Cannot run reflection yet
-
-Implementation Roadmap Status:
-[List all phases with status]
-
-Resolution: Run /sparkle:build to complete remaining phases, then run /sparkle:reflect.
-```
-**STOP** - Do not proceed.
-
-### Reflection Agent Fails
-If the Reflection Agent encounters errors:
-```
-⚠️ REFLECTION AGENT ERROR
-
-Error: [error message]
-
-Resolution options:
-1. Re-run /sparkle:reflect to retry
-2. Manually create reflection document using template from:
-   ${CLAUDE_PLUGIN_ROOT}/agents/reflection-agent.md
-```
-
-### Git Commit Fails
-If commit cannot be created:
-```
-⚠️ WARNING: Could not create git commit
-
-Reason: [error message]
-Reflection document saved: .sparkle/reflection/<slug>-reflection.md
-
-Manual commit:
-  cd [worktree_path]
-  git add .sparkle/reflection/
-  git commit -m "<slug>: Add task reflection"
-```
+Stop here; do not run `/sparkle:close` automatically.
 
 ---
 
@@ -393,54 +208,9 @@ Manual commit:
 ```
 
 This will:
-1. Run discovery, halt on uncommitted Sparkle edits, and resolve the task slug
-2. Run the preflight (preflight.md) — sync and phase gate included
-3. Verify all implementation phases are complete
-4. Load the reflection context
-5. Spawn Reflection Agent to create reflection document
-6. Commit reflection to the active feature branch (if repository)
-7. Suggest /sparkle:close <slug>
-
----
-
-## Reflection Completion Checklist
-
-```
-✓ REFLECTION COMPLETE
-
-Subagents executed:
-- [x] Reflection Agent: Created reflection document
-
-Evaluation:
-- [x] Task Implementation Quality: Assessed
-- [x] Claude Code Ecosystem: Evaluated
-- [x] Improvement Suggestions: Documented (NOT implemented)
-
-Continuous Learning:
-- [x] Extractable Learnings captured in the reflection document
-      (consolidated into agent-rules/_learned/ at /sparkle:close — not here)
-- [x] Technical Debt & Future Work captured, each item naming a future cost
-      (promoted to roadmap/ as status: proposed at /sparkle:close — not here;
-       an item naming only a code smell is dropped there, so write the cost)
-
-Documentation:
-- [x] Reflection document: .sparkle/reflection/<slug>-reflection.md
-
-Git Operations (if repository):
-- [x] Reflection committed to the active feature branch
-- [x] Branch pushed to remote
-
-Sparkle files:
-- [x] tasks/<slug>.md carries the reflection link
-- [x] Learnings left in the reflection for /sparkle:close to consolidate
-
-Next likely: /sparkle:close <slug>
-```
-
----
-
-## Next Steps
-
-After reflection completes:
-- Proceed to `/sparkle:close <slug>` to consolidate learnings and open or extend the PR to `pr_target`
-- `/sparkle:close` is required: its close-out document is what marks the task done in its feature's graph
+1. Run the preflight (preflight.md): discovery, the clean-tree check, the slug, sync and the phase gate
+2. Verify all implementation phases are complete
+3. Write the reflection from `context/stages/reflection.md`
+4. Commit it to the task branch
+5. Propose its learnings as rules on the learning PR (`context/learning.md`)
+6. Suggest /sparkle:close <slug>, when the task is not closed out yet

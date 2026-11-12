@@ -386,7 +386,7 @@ Build Status: IN_PROGRESS
 "
   run_lint "$TASK_PATH"
   expect_out "T-009"
-  expect_out "Deleted by ROADMAP.md Phase 7"
+  expect_out "No longer used — a task file records no position"
   expect_no_out "Workflow Provenance ledger"
 
 # ROADMAP.md Phase 97 removed the workflow ledger and research's resume record. Task
@@ -400,7 +400,7 @@ t "T-009: a leftover Workflow Provenance section warns that it is safe to delete
   expect_exit 0
   expect_out "T-009"
   expect_out "## Workflow Provenance"
-  expect_out "Removed by ROADMAP.md Phase 97; safe to delete"
+  expect_out "No longer used; safe to delete"
 
 t "T-009: a leftover Research State section warns that it is safe to delete"
   mk_task "t009-rstate.md" "$(clean_nfr)
@@ -410,7 +410,7 @@ t "T-009: a leftover Research State section warns that it is safe to delete"
   expect_exit 0
   expect_out "T-009"
   expect_out "## Research State"
-  expect_out "Removed by ROADMAP.md Phase 97; safe to delete"
+  expect_out "No longer used; safe to delete"
 
 t "T-009: every section the shipped surface writes is accepted"
   # Guard & Recovery Log survived Execution State's deletion and is the one most

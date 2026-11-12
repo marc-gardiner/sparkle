@@ -15,16 +15,16 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
 2. TB="${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh"      # the one reader of the task-branch types
    bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git branch --list   # local candidates
 3. bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git ls-remote origin  # remote candidates
-   (a candidate is a task branch, <type>/<slug>, or one of the two admin branches,
-   chore/sparkle-admin and chore/sparkle-init: chore is a type, so the chore/* pattern
-   lists both)
+   (a candidate is a task branch, <type>/<slug>, or one of Sparkle's own branches,
+   chore/sparkle-admin, chore/sparkle-init and chore/sparkle-learning: chore is a type,
+   so the chore/* pattern lists them)
 4. git worktree list --porcelain                             # local worktree map
 5. Reconcile stale branches (a candidate is STALE, not in-flight, if either holds):
      - its upstream is gone:  git branch -vv shows "[origin/<branch>: gone]"
        (the remote was deleted, e.g. PR merged with --delete-branch)
      - it is fully merged into its base ref (per branch-routing.md § Base Ref
        by Bucket): a task branch → git branch --merged origin/<pr_target>;
-       chore/sparkle-admin and chore/sparkle-init, by exact name →
+       chore/sparkle-admin, chore/sparkle-init and chore/sparkle-learning, by exact name →
        git branch --merged origin/<metadata_branch>. (A task merges into pr_target,
        not metadata_branch, so checking metadata_branch would miss merged-but-undeleted
        task branches. A chore/<slug> task branch is a task's like any other. When
@@ -51,12 +51,12 @@ Notes:
 
 | Question | Source |
 |---|---|
-| Which tasks/features are in-flight? | task branches, `<type>/<slug>` (`scripts/lib/task-branch.sh`), and the two admin branches (local + remote) |
+| Which tasks/features are in-flight? | task branches, `<type>/<slug>` (`scripts/lib/task-branch.sh`), and Sparkle's own three branches (local + remote) |
 | Where is feature `<slug>` checked out? | `git worktree list` |
 | What step is task `<slug>` at, and who owns it? | `scripts/scout-ready.sh` on its feature file — the plan view reads the branch tip for you |
 | What tasks are complete? | Core State on `metadata_branch`: `roadmap/<feat>` feature `status: completed` + the `completed/<slug>-closeout.md` entry. (The live `tasks/<slug>.md` is Work-Specific and rides to `pr_target` with the code, so it is NOT a completion truth-source when `pr_target != metadata_branch`; the COMPLETE marker on it is advisory. When collapsed, the task file lands on `metadata_branch` too and either source agrees.) |
 | Roadmap | `metadata_branch:.sparkle/roadmap/*` |
-| Learned rules | `metadata_branch:.sparkle/agent-rules/_learned/*` |
+| Learned rules | `metadata_branch:.sparkle/agent-rules/_learned/*` (merged); `chore/sparkle-learning`'s tip for the ones proposed and not yet merged (`context/learning.md`) |
 
 `metadata_branch` comes from `.sparkle/sparkle-config.md`.
 
@@ -86,7 +86,6 @@ cacheable prefix stable across dispatches.
 
 - **Mutating commands** (`spec`, `build`, `reflect`, `close`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
 - **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
-- `--offline` flag on any command skips the fetch with a `WARNING: cached refs only` banner.
 
 ---
 
@@ -99,11 +98,10 @@ synchronous fetch every invocation.
   `generated_at`.
 - **Default:** if the cache is younger than the freshness window (TTL = 90s),
   use it without fetching; otherwise fetch and refresh.
-- `--fresh` forces a fetch regardless of TTL. `--offline` uses cache/local refs
-  only with the `WARNING: cached refs only` banner.
+- `--fresh` forces a fetch regardless of TTL.
 - **HARD GUARD (non-negotiable):** before ANY write (branch checkout, commit,
   push, PR), re-validate the LIVE branch tip with a targeted
-  `git ls-remote origin <branch>` / `git rev-parse`. A stale cache must NEVER
+  `git ls-remote origin <branch>` / `git rev-parse`. A stale cache must not
   route a write to the wrong branch. The TTL governs only the read-side index;
   it never authorizes a write against unverified state.
 
@@ -113,20 +111,20 @@ This is advisory cache only (`.local/` is gitignored, never a truth source).
 
 ## Sync-Before-Resume
 
-For commands that continue work on an existing feature branch (`spec`, `build`, `reflect`, `close`), run immediately after discovery:
+For commands that continue work on an existing task branch (`spec`, `build`, `reflect`, `close`), run immediately after discovery:
 
 ```
-1. Compare HEAD of the current feature branch to origin/<pr_target>
-   (the feature branch's base ref — see branch-routing.md § Base Ref by Bucket;
+1. Compare HEAD of the current task branch to origin/<pr_target>
+   (the task branch's base ref — see branch-routing.md § Base Ref by Bucket;
     keeps the feature current with the code line it will merge into.
     When collapsed, pr_target == metadata_branch.)
 2. If behind:
      - If .sparkle/ has no conflicts: auto-rebase, log it, continue
      - If .sparkle/ has conflicts: HALT with rebase instructions
-3. Re-read task state from the feature branch tip (post-rebase)
+3. Re-read task state from the task branch tip (post-rebase)
 ```
 
-Auto-rebase is local to the feature branch — it never writes to a protected branch. (Distinct from auto-merge, which is forbidden under all conditions.)
+Auto-rebase is local to the task branch — it never writes to a protected branch. (Distinct from auto-merge, which is forbidden under all conditions.)
 
 ---
 

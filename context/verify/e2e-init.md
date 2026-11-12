@@ -1,9 +1,9 @@
-# Verify — first-walk setup: the E2E config interview
+# Verify — first-run setup: the E2E config interview
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md` (check 2) when a browser
-walk starts and `.sparkle/e2e-config.md` is missing. Verify asks the questions itself, one at a
+run starts and `.sparkle/e2e-config.md` is missing. Verify asks the questions itself, one at a
 time, writes `.sparkle/e2e-config.md` and the `## E2E` section of `sparkle-config.md`, and then
-walks. There is no separate setup command: nothing here runs unless the walk needs it.
+runs. There is no separate setup command: nothing here runs unless the run needs it.
 
 The interview gathers project-specific E2E infrastructure: base URLs, auth strategy,
 credential vault location, persona-role → test-account map, viewport presets,
@@ -13,7 +13,7 @@ The `## E2E` section (project-wide ergonomics) is added to `sparkle-config.md` o
 not there yet (`§ Add the E2E Section`). Users edit it freely afterwards; nothing overwrites it. A
 project with no E2E has no such section.
 
-`commands/verify.md` has already run the preflight and chosen the browser walk, and the phase
+`commands/verify.md` has already run the preflight and chosen the browser run, and the phase
 gate checked that a journey exists. The interview is part of the gate's check 2; the checks after
 it read the file this writes.
 
@@ -21,10 +21,10 @@ it read the file this writes.
 
 ## When It Runs
 
-- Once per project, the first time a web task reaches the browser walk with no
+- Once per project, the first time a web task reaches the browser run with no
   `.sparkle/e2e-config.md` (looked up as `e2e-gate.md` says: working tree, the
   `chore/sparkle-admin` tip, then `<metadata_branch>`).
-- Never on a later walk: a project that has the file is not asked again. To change the config,
+- Never on a later run: a project that has the file is not asked again. To change the config,
   edit the file by hand; to be asked again, delete it.
 
 ## Who Can Be Asked
@@ -37,13 +37,13 @@ cannot. Everything else can.
 
 Write nothing: no `e2e-config.md`, no `## E2E` section, no `.gitignore` edit. Read
 the profile and the project's own docs as in § Discover Project Context, then print this block, listing
-only the answers that have no default and could not be found, and **STOP** (the walk does not run):
+only the answers that have no default and could not be found, and **STOP** (the run does not run):
 
 ```
 SETUP NEEDED: .sparkle/e2e-config.md is missing and nobody can be asked.
 
-Nothing was written. The browser walk needs these answers:
-  - Q1  the dev URL to walk (none was found in the project's docs or its Run command)
+Nothing was written. The browser run needs these answers:
+  - Q1  the dev URL to run (none was found in the project's docs or its Run command)
   - Q6  a test account email and auth reference for each persona: <roles from the profile's Personas, or admin and user>
 
 Every other question has a default (auth token+fallback, vault .auth/, 4 tabs, and so on).
@@ -53,7 +53,7 @@ or write .sparkle/e2e-config.md by hand from templates/e2e-config-template.md.
 ```
 
 If Q1's URL was found in the project's docs or its Run command, leave Q1 out of the list. The block is printed even
-then: persona accounts are never guessed, and the file is what the walk reads.
+then: persona accounts are never guessed, and the file is what the run reads.
 
 ## Sparkle Integration
 
@@ -68,7 +68,7 @@ then: persona accounts are never guessed, and the file is what the walk reads.
 
 **Does not touch:**
 - `.auth/` — credential vault is the user's job; this setup only records its path
-- `ux-patterns.md` — `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` drafts it, after the walk
+- `ux-patterns.md` — `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` drafts it, after the run
 
 ## Workflow
 
@@ -210,7 +210,7 @@ If y, prompt for breakpoint name + width × height.
 ```
 Q8/12: Maximum parallel browser tabs?
 
-(E2E may run multiple walker agents in parallel. Each opens its own Chrome tab.
+(E2E may run multiple runner agents in parallel. Each opens its own Chrome tab.
  Higher = faster but more memory. Default: 4)
 
 max_parallel_tabs [4]:
@@ -221,12 +221,12 @@ max_parallel_tabs [4]:
 ```
 Q9/12: Isolation strategy across personas
 
-  When walkers under DIFFERENT personas would run in parallel, they collide on
+  When runners under DIFFERENT personas would run in parallel, they collide on
   cookies (same Chrome window = shared cookie jar). Options:
 
   1. auto                — probe for incognito support; fall back to
                            same-persona-only if unavailable. (RECOMMENDED)
-  2. same-persona-only   — explicit conservative. Walkers under the same persona
+  2. same-persona-only   — explicit conservative. Runners under the same persona
                            run in parallel; different personas serialize.
   3. incognito           — reserved for a future Claude-in-Chrome release.
                            Selecting today errors at the phase gate.
@@ -295,7 +295,7 @@ On Y, write the files (§ Write the Setup Files). On n, ask which question to re
 
 Along with the config file, add this section to `.sparkle/sparkle-config.md` unless a `## E2E`
 heading is already there (never overwrite one; the user may have edited it). `sparkle-config-template.md`
-does not carry it, so a project that never walks a browser never has it. Set `default_environment`
+does not carry it, so a project that never runs a browser never has it. Set `default_environment`
 to the `name` of the environment marked Default in the file you just wrote:
 
 ```markdown
@@ -324,13 +324,13 @@ in the primary checkout, one commit, push, create or extend the PR, return to th
   `chore/sparkle-admin` tip when it is there, else from `<metadata_branch>`, add the section, and
   commit that, so no other edit is lost.
 - Add one line to the admin PR's running `## Changes` list: `Set up E2E config (first browser
-  walk of <slug>)`. The PR's title, labels and body follow `context/pr-conventions.md`; this commit is
+  run of <slug>)`. The PR's title, labels and body follow `context/pr-conventions.md`; this commit is
   `additive`.
 - If the PR cannot be opened (no `gh`, not signed in), leave the branch pushed, print its URL, and
-  carry on with the walk: the files are on that branch, so the walk finds them by the lookup in
+  carry on with the run: the files are on that branch, so the run finds them by the lookup in
   `e2e-gate.md`. Never fall back to committing on the task's branch or on a protected branch.
 
-The walk then reads the files by that lookup, from the `chore/sparkle-admin` tip, until the PR
+The run then reads the files by that lookup, from the `chore/sparkle-admin` tip, until the PR
 merges and they reach the task's branch with it.
 
 ### Verify .gitignore
@@ -348,19 +348,19 @@ in the task's worktree and is not part of the admin commit: verify's own commit 
 
 ### Suggest Next Steps
 
-Print this, then go straight on to the walk:
+Print this, then go straight on to the run:
 
 ```
 ✓ .sparkle/e2e-config.md written (on the chore/sparkle-admin PR).
 
 If the strategy is token or token+fallback, capture pre-auth tokens for at least one persona
-before the walk can log in. Typical workflow:
+before the run can log in. Typical workflow:
   - Log in to the app manually
   - Export localStorage + cookies to .auth/<persona>.json
   (Specific tooling varies by app — see your team's runbook.)
 ```
 
-A walk that cannot authenticate says so in its own findings.
+A run that cannot authenticate says so in its own findings.
 
 ---
 
@@ -368,7 +368,7 @@ A walk that cannot authenticate says so in its own findings.
 
 | Situation                                          | Behavior                                                              |
 |----------------------------------------------------|-----------------------------------------------------------------------|
-| User cancels mid-interview                         | Write nothing; do not write a half-built `e2e-config.md`. The walk does not run. The next run starts at Q1 |
+| User cancels mid-interview                         | Write nothing; do not write a half-built `e2e-config.md`. The run does not run. The next run starts at Q1 |
 | Nobody can be asked                                | Write nothing, print the SETUP NEEDED block, stop (§ When nobody can be asked)       |
 | Vault path is not in `.gitignore`                  | Prompt to add; user can decline (warned but not blocked)              |
 | The profile has no Personas section           | Default persona prompt to `admin` + `user`; user can add more         |

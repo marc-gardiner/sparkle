@@ -31,9 +31,9 @@ Nothing here classifies files. Each item runs, reads or attacks the actual work.
 
 Trust earned in a session where someone is present is not evidence it holds unattended (Lens 2, principle 7). For this decision to be sound rather than hopeful:
 
-- **Read the evidence, not just the green build.** A green suite says the tests that exist pass. It says nothing about whether the right ones exist. The trust package shows the evidence lines and the surviving mutants.
+- **Read the evidence, not only the green build.** A green suite says the tests that exist pass. It says nothing about whether the right ones exist. The trust package shows the evidence lines and the surviving mutants.
 - **Weight attention by risk.** A one-line config change and a new payment handler are not the same review (Lens 2, principle 5).
-- **Treat a build that "just works" with thin tests as a finding.** With no file-classifying script, a person's doubt is the check.
+- **Treat a build that seems to work but has thin tests as a finding.** With no file-classifying script, a person's doubt is the check.
 
 ## The gap that is still open
 

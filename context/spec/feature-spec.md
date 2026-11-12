@@ -43,7 +43,13 @@ feature. Scout re-splits it afterwards, and tasks already done stay as they are 
 
 ## Conversation principles
 
-- **One question at a time.** If a topic needs more, take more turns.
+- **Ask in rounds.** Put every question whose prerequisites are settled in one numbered round,
+  each with your recommended answer, worded so that "yes" accepts it. A question that depends on
+  an open one waits for the next round. Count rounds, not questions; there is no cap. The
+  conversation is done when no branch is unvisited and nothing is assumed silently.
+- **Look up facts, ask only decisions.** If the code, the profile or the glossary can answer it,
+  read it. If the user's words disagree with the code or with a glossary term, say so and ask
+  which is right.
 - **Multiple choice** when it fits.
 - **YAGNI ruthlessly** — strip what the purpose does not need.
 - **Incremental validation** — present the design in sections and get each approved.
@@ -60,7 +66,7 @@ feature. Scout re-splits it afterwards, and tasks already done stay as they are 
 2. **Purpose.** One or two sentences: who this is for and what changes for them.
 3. **Success criteria.** Number them `SC-1`, `SC-2`, … Each is one line saying what a user, or a
    check, can observe when the feature works — the outcome, not how it is built. Draw them out
-   one question at a time. When reworking a feature, an unchanged criterion keeps its id, and a
+   in rounds. When reworking a feature, an unchanged criterion keeps its id, and a
    new one takes the next free number; ids are never reused or renumbered, because tasks name them.
 4. **Approaches.** Propose 2–3 with trade-offs; lead with a recommendation and say why, grounded
    in the profile's Principles, Architecture and Stack.
@@ -70,10 +76,10 @@ feature. Scout re-splits it afterwards, and tasks already done stay as they are 
 6. **The whole spec, once more.** Purpose, the numbered success criteria and the design together,
    for one approval.
 
-## HARD GATE
+## Approval gate
 
 Create no branch, write no Sparkle file and commit nothing until the user has explicitly approved
-the whole feature spec — purpose, success criteria and design. This holds for every idea, however
+the whole feature spec — purpose, success criteria and design — so a rejected idea leaves nothing to clean up. This holds for every idea, however
 small: the spec may be short, but it is presented and approved first. There is no visual companion;
 this is text only.
 

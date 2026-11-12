@@ -5,8 +5,8 @@
 
   This file is the canonical source for COMPONENT-USAGE and BEHAVIORAL-UI rules
   (AlertDialog vs Dialog, Drawer vs Modal, Tabs vs Sections, Toast placement,
-  empty-state requirements, mobile adaptation). Anything else MUST live where it
-  belongs and be REFERENCED here, not restated:
+  empty-state requirements, mobile adaptation). Anything else lives where it
+  belongs and is REFERENCED here, not restated:
 
     | Topic                                          | Canonical source       |
     |------------------------------------------------|------------------------|
@@ -34,7 +34,7 @@
 -->
 
 **Last Updated**: [YYYY-MM-DD]
-**Source(s)**: [hand-written | live-walk | (full ingest: figma + storybook + design-doc)]
+**Source(s)**: [hand-written | live-run | (full ingest: figma + storybook + design-doc)]
 **Source hashes**: { }
 
 ---
@@ -124,7 +124,7 @@
   Example:
   ### CONFLICT: Confirmation dialog type
   - Storybook: `Dialog`
-  - Live-walk: `AlertDialog` on destructive actions
+  - Live-run: `AlertDialog` on destructive actions
   - Design doc: silent
   - Human decision: <empty until resolved>
 -->

@@ -7,7 +7,7 @@ This document defines how user-supplied rules from Sparkle reach a subagent.
 Users can supply project-specific instructions in `.sparkle/agent-rules/`. These rules are indexed
 in `.sparkle/agent-rules-index.md` and matched to the work by file pattern, path or topic. **A
 script picks them and the session pastes them into the dispatch; the agent opens no rule file
-itself** (ROADMAP.md Phase 56, `docs/quality-programme-design.md` §§ 47, 56).
+itself** (reasoning in `docs/quality-programme-design.md` §§ 47, 56).
 
 ## How rules reach an agent: pasted, by script
 
@@ -158,8 +158,8 @@ agent reports.
 
 The preflight's rules-index check (`preflight.md`) runs this before any command
 dispatches an agent, in the active work item checkout (a regenerated index is a file the
-command writes, so it rides the work branch). It was restated in four places
-before Phase 7; this is the only copy.
+command writes, so it rides the work branch). It is written here once and
+not restated elsewhere.
 
 **Use Glob and Read for every existence check below.** Not `ls`, `find`, or
 `test -d` — a Bash existence check costs a subprocess and a permission prompt
@@ -167,8 +167,8 @@ for something the tools answer directly.
 
 1. Glob `.sparkle/agent-rules/**/*.md`. No matches → **skip the check**;
    agent rules are optional. The glob
-   is recursive on purpose — `_learned/` rules (written by `/sparkle:close`'s
-   rule extraction) count, and a project can have those with no
+   is recursive on purpose — `_learned/` rules (written by the learning step,
+   `context/learning.md`, and merged from its PR) count, and a project can have those with no
    hand-authored rule file at the top level. A non-recursive `*.md` here would
    skip the check and silently drop every learned rule.
 2. Glob `.sparkle/agent-rules-index.md`. No match → rules exist but are not
@@ -182,6 +182,11 @@ for something the tools answer directly.
    clone or checkout sets them all, so they gave different answers on different
    machines for the same commit, and an index this step called current could still
    be refused by the selector (`docs/quality-programme-design.md` § 55).
+4. A rebuild (steps 2 and 3) that exits 1 has still written the index: a learned rule
+   declares no `globs`, `paths` or `topics`, so no task selects it (its `UNMATCHED` line names
+   it). Print those lines and carry on; the fix is a change to that rule on the learning PR
+   (`context/learning.md` § Matching fields). The learning step itself does not commit until
+   the script exits 0.
 
 ## Wiring a Dispatch
 

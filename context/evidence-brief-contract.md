@@ -1,8 +1,8 @@
 # Evidence brief Contract — shared output schema for the research stage of `/sparkle:spec`, Phase 1 lane agents
 
-All Phase 1 research-lane agents (`research-academic-research`, `research-oss-production`,
-`research-practitioner-discourse`, `research-docs`, `research-codebase`) and the Phase 1b
-deep-research paths emit a **evidence brief** in this exact shape. The Phase 2 synthesis agent
+Every Phase 1 research lane (the web lanes run by `research-lane-agent`: academic, OSS/production,
+practitioner discourse and official docs; the codebase lane run by the built-in `Explore` agent) and
+the Phase 1b deep-research paths emit an **evidence brief** in this exact shape. The Phase 2 synthesis agent
 parses these cards deterministically, so the schema is binding — a lane may *add*
 lane-specific sections but must never rename, drop, or reorder the required ones.
 
@@ -40,7 +40,7 @@ lane-specific sections but must never rename, drop, or reorder the required ones
 <!-- questions this lane raised but could not answer — each becomes a candidate Unknown. "none" if none. -->
 ```
 
-Lane agents append their lane-specific section(s) AFTER `### Open Questions` (e.g. Academic →
+Lanes append their lane-specific section(s) AFTER `### Open Questions` (e.g. Academic →
 `### Papers Found`; OSS → `### Libraries/Repos Evaluated`; Docs → `### API Constraints`;
 Practitioner → `### Operational Pitfalls`; Codebase → `### Existing Patterns` + `### Compatibility Constraints`).
 
@@ -55,8 +55,8 @@ Practitioner → `### Operational Pitfalls`; Codebase → `### Existing Patterns
 | **C** | Practitioner / anecdotal / single-source | HN/Reddit/forum posts, personal blogs, dev.to/Medium/Substack |
 | **D** | Unverified / marketing / hearsay | Vendor marketing, undated/unattributed claims, "various sources" |
 
-Every Findings row MUST carry exactly one grade and a traceable source (name + link or file:line) —
-never "various sources suggest." Grade caps the downstream verdict (Phase 2 enforces: ADOPT needs
+Every Findings row carries exactly one grade and a traceable source (name + link or file:line) —
+never "various sources suggest." Synthesis cannot weigh a claim it cannot trace. Grade caps the downstream verdict (Phase 2 enforces: ADOPT needs
 ≥1 A or ≥2 independent B; C alone never ADOPTs; D never supports a verdict alone).
 
 ### Source verifiability & recency (evidence-integrity guard)
@@ -69,7 +69,7 @@ never "various sources suggest." Grade caps the downstream verdict (Phase 2 enfo
   them `OUT-OF-WINDOW` in Implications and route the dependent claim to `### Open Questions`.
 - **Excluded from the ADOPT gate**: a row flagged `OUT-OF-WINDOW` or `[SOURCE UNVERIFIED]` can **never**
   be one of the A/B sources that satisfies the ADOPT evidence gate, regardless of its nominal grade.
-  Phase 2 synthesis MUST skip such rows when counting A/B sources for the gate.
+  Phase 2 synthesis skips such rows when counting A/B sources for the gate.
 
 ## Status rule
 
@@ -85,7 +85,9 @@ A lane **never hard-fails the research run** — missing tools degrade to fallba
 
 Each lane writes its card to `.sparkle/research/<work_slug>-<lane>-card.md` and returns a
 distilled summary (status, sources_consulted, #TRAP candidates, fallback_used) to the orchestrator —
-not the full card (token efficiency; the orchestrator does not inline card bodies).
+not the full card (token efficiency; the orchestrator does not inline card bodies). The one exception
+is the codebase lane: it runs on the read-only built-in `Explore` agent, which cannot write files, so it
+returns the card and the `/sparkle:spec` session writes it unchanged.
 
 ## Card identity & reuse (interrupted-run safety)
 

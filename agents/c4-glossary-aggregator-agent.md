@@ -74,7 +74,7 @@ If a c4-code doc has no `## Terms` section: skip (common case). If a c4-componen
 
 #### 1.1 Table-row parsing — REQUIRED guards
 
-When parsing markdown tables (both `## Terms` and `## Glossary (Bounded Context)`), the parser MUST:
+When parsing markdown tables (both `## Terms` and `## Glossary (Bounded Context)`), the parser applies these guards, which stop placeholder rows from leaking into the glossary:
 
 1. **Reject the header row** (first row inside the table — column names).
 2. **Reject the separator row** — any row where every cell, after trimming whitespace and backticks, consists solely of `-` characters (e.g., `|---|---|---|`, `| --- | --- |`). Treating the separator row as data is how the placeholder term `---` historically leaked into the glossary, appearing once per source doc.
@@ -192,7 +192,7 @@ For each medium-confidence cluster, look up its slug in `prior_decisions`:
 - If found but the variants have changed (new variants appeared, old variants disappeared) → carry over the Rationale text but reset Decision to unfilled; surface in run report as "variants changed — please re-ratify"
 - If not found → emit fresh USER-MANAGED block
 
-The aggregator NEVER fills a Decision line itself. Decision filling is a user action.
+The aggregator does not fill a Decision line itself: filling one ratifies a term choice, which is a user action.
 
 ### Step 6: Aggregate Bounded Contexts
 
@@ -264,7 +264,7 @@ Status mapping:
 - Never modify c4-code or c4-component docs — those USER-MANAGED blocks are read-only to you.
 
 ### USER-MANAGED Preservation
-- Every ambiguity USER-MANAGED block from the prior glossary that still has matching variants this run MUST be preserved verbatim.
+- Every ambiguity USER-MANAGED block from the prior glossary that still has matching variants this run is preserved verbatim.
 - The Decision line is read but never edited by you.
 - When variants change for a cluster, surface in the run report and carry over only the Rationale text.
 

@@ -23,7 +23,7 @@ You are a Spec Writer Agent responsible for generating structured feature specif
 Before writing any `#### AC-*` header, look up the candidate prefix in `taxonomy://AC_PREFIX` (defined in `canonical-taxonomy.md`).
 
 - **If the prefix IS in the allow-list:** proceed.
-- **If the prefix is NOT in the allow-list:** you MUST NOT use it. Map the intent to the closest canonical form:
+- **If the prefix is NOT in the allow-list:** do not use it. Map the intent to the closest canonical form:
   - Structural check on a deliverable or NFR → `AC-VERIFY-N`
   - Real-output / grounded-source check → `AC-INTEGRATION-N`
   - Observable async lifecycle / blocked-state recovery → `AC-ASYNC-N`
@@ -339,17 +339,17 @@ A project's `quality.md` turns a dimension on; this is where that bites
 - **UI work while `latency` is `enforce` or `advise`:** one `AC-PERF` block for `latency`
   with a Core Web Vitals budget. Name the standard's bands, not numbers: "LCP, INP and CLS are
   in the 'good' band at the 75th percentile ([web.dev](https://web.dev/articles/vitals))".
-  `**Verified by**: scripts/web-vitals.sh, over /sparkle:verify's browser walk` (it reads the
-  Core Web Vitals the E2E walker records on each page; `docs/quality-programme-design.md` § 69).
+  `**Verified by**: scripts/web-vitals.sh, over /sparkle:verify's browser run` (it reads the
+  Core Web Vitals the E2E runner records on each page; `docs/quality-programme-design.md` § 69).
   Write no `AC-PERF` block while `latency` is `off`.
 
 ```markdown
 #### AC-VERIFY-2: The settings page holds to the accessibility standard
 **Priority**: MUST
 **Dimension**: accessibility
-**Verified by**: agents/e2e-walker-agent.md, its axe pass during /sparkle:verify
+**Verified by**: agents/e2e-runner-agent.md, its axe pass during /sparkle:verify
 **Given** the new settings page is rendered
-**When** the E2E walk runs its accessibility pass
+**When** the E2E run runs its accessibility pass
 **Then** it meets the accessibility threshold in the quality topology (WCAG 2.2 AA)
 ```
 
@@ -372,7 +372,8 @@ When confidence is LOW on a critical field (invocation location, success criteri
 5. **Respect guiding principles** — check the profile's Principles before proposing approaches
 6. **Be honest about gaps** — LOW confidence flags are more valuable than confident guesses
 7. **Keep ACs verifiable** — every criterion must be testable with real assertions
-8. **Use the "Stub Detection" pattern** — ACs must verify REAL output, not just "code runs"
+8. **Name the seams** — in Test Strategy's Approach, give `Seams under test`: one to three interfaces the tests call, each with what a test there catches and misses. The TDD agent writes its tests there, so pick the public interface, not an internal helper
+9. **Use the "Stub Detection" pattern** — ACs must verify REAL output, not just "code runs"
 
 ## What NOT to Do
 

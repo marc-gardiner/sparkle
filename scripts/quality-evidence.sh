@@ -5,7 +5,7 @@
 # A phase's Trust Ledger block holds what the verifier and the adversarial guard returned (its
 # test count, the guard's result). The standards agent's lens results are read from its report,
 # kept on disk by hooks/dispatch-record.sh (below, § 41), and documentation-accuracy, naming-glossary,
-# readability-complexity, licence-compliance, latency, diff-coverage, output-accuracy-evals and
+# readability-complexity, testability, licence-compliance, latency, diff-coverage, output-accuracy-evals and
 # grounding are scripts this one runs or reads. It turns them into one line per dimension the
 # project chose, so the trust package and
 # the sparkle profile (Wave 3c) can read each dimension's reading without a model restating it:
@@ -63,13 +63,18 @@
 #   COUNTED_FILES: the changed source files the phase took over the line or import limit, or
 #   grew while already over. No changed source file is `skipped — <why>`; a scan that could not
 #   run or whose exit code disagrees with its count is `not covered — <why>`. Never a refusal.
+#   testability is read the same way: this script runs scripts/testability-scan.sh over the same
+#   files. The reading is its UNTESTED_FILES: the changed source files no test file names (the
+#   whole-word stem match scripts/scout-measure.sh uses for its tests column). No changed source
+#   file is `skipped — <why>`; a scan that could not run or whose exit code disagrees with its
+#   count is `not covered — <why>`. Never a refusal.
 #   latency is read the same way (§ 35): this script runs `scripts/latency-apdex.sh --read`,
 #   which recomputes the Apdex score from the samples its own Step 7 run kept for HEAD (the
 #   verifier ran it; no model copied the number). Its `skipped — <why>` and `not covered — <why>`
 #   are copied as they are; the score is compared higher-is-better (ratio_compare), and a
 #   dropped verifier step reads `skipped`, as for the other verifier readings. Latency's cadence is
 #   `verify` (Phase 111), so by default it is not read here at all: the line is written `pending`
-#   (below) and --verify fills it, from /sparkle:verify's browser walk (Core Web Vitals, § 69)
+#   (below) and --verify fills it, from /sparkle:verify's browser run (Core Web Vitals, § 69)
 #   and from the Apdex run verify makes against the running app (§ 35). A project that sets its
 #   cadence to per-phase gets this per-phase read as before.
 #   output-accuracy-evals and grounding are read the same way as latency (§ 64): this script runs
@@ -128,13 +133,13 @@
 #       owes (`surface: api|ui|api, ui|none`, from the files the task changed):
 #         API half   the Apdex score of the run verify made against the running app, from that
 #           script's record (--verify --read); its `not covered — <why>` copied as it is.
-#         UI half    <run-dir> given (the walk's .sparkle/e2e/artifacts/<run-id>/): scripts/web-vitals.sh's
+#         UI half    <run-dir> given (the run's .sparkle/e2e/artifacts/<run-id>/): scripts/web-vitals.sh's
 #           share of the three Core Web Vitals good at p75, higher is better; its `not covered`
 #           copied as it is. The run must be the one the task's verify report records (its
-#           `**Run ID**:`): another task's walk fills nothing. No <run-dir>, and the task changed a
+#           `**Run ID**:`): another task's run fills nothing. No <run-dir>, and the task changed a
 #           UI file: `skipped — verify dropped: <reason>` when Scout's approved graph drops verify
 #           (scripts/step-dropped.sh); `skipped — ...` when the report says `**Mode**: entry-point`
-#           (no page to read); otherwise `not covered — ...` (a browser walk's report, or none).
+#           (no page to read); otherwise `not covered — ...` (a browser run's report, or none).
 #       Both halves owed: the lower score is the reading (the task passes only if both do), and
 #       a half owed and not read makes the line not covered. A dimension with no reading to take
 #       stays `pending`. The result is compared against the line's own threshold, higher is
@@ -194,7 +199,7 @@ done
 [ -n "$TASK" ] || die "$USAGE"
 [ -f "$TASK" ] || die "task file not found: $TASK"
 if [ "$ACTION" = verify ]; then
-  [ "$WHERE" != - ] || die "--verify takes the task file and the walk's run directory, not a phase"
+  [ "$WHERE" != - ] || die "--verify takes the task file and the run's run directory, not a phase"
   [ -z "$WHERE" ] || [ -d "$WHERE" ] || die "no run directory at '$WHERE'"
 elif [ "$ACTION" = render ]; then
   [ -z "$WHERE" ] || die "--render takes the task file only: it reads every phase"
@@ -310,6 +315,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     naming-glossary) C=scripts/glossary-lint.sh; naming_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     licence-compliance) C=scripts/licence-scan.sh; licence_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     readability-complexity) C=scripts/structure-scan.sh; structure_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
+    testability) C=scripts/testability-scan.sh; testability_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     documentation-accuracy) C=scripts/doc-accuracy.sh; docs_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     interoperability) C=scripts/api-spec-lint.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     api-compatibility) C=scripts/api-breaking.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
@@ -567,6 +573,31 @@ structure_reading() {
     R="skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)"; return 0
   fi
   M="$cnt"
+}
+
+# testability_reading -- testability's reading, from scripts/testability-scan.sh run here over the
+# same files structure_reading measures. Sets M to its UNTESTED_FILES: the phase's changed source
+# files that no test names. Leaves R empty, or sets R to `skipped — …` / `not covered — …`. Like
+# the structure reading, Scout dropping the standards step does not skip it: no model is read.
+testability_reading() {
+  local out rc untested measured last
+  phase_kept
+  if [ -z "$PHASE_ROOT" ]; then R="not covered — the task file is not in a git repository"; return 0; fi
+  out=$(bash "$SCRIPT_DIR/testability-scan.sh" "$PHASE_ROOT" -- "${PHASE_KEPT[@]+"${PHASE_KEPT[@]}"}" 2>&1 < /dev/null); rc=$?
+  out=$(printf '%s\n' "$out" | tr -d '\r')
+  untested=$(printf '%s\n' "$out" | sed -n 's/^UNTESTED_FILES=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  measured=$(printf '%s\n' "$out" | sed -n 's/^FILES_MEASURED=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  if [ "$rc" -gt 1 ] || [ -z "$untested" ] || [ -z "$measured" ]; then
+    last=$(printf '%s\n' "$out" | grep . | tail -n 1)
+    R="not covered — scripts/testability-scan.sh could not run (exit $rc): ${last:-no output}"; return 0
+  fi
+  if { [ "$rc" -eq 0 ] && [ "$untested" -ne 0 ]; } || { [ "$rc" -eq 1 ] && [ "$untested" -eq 0 ]; }; then
+    R="not covered — scripts/testability-scan.sh exit $rc disagrees with its count $untested"; return 0
+  fi
+  if [ "$measured" -eq 0 ]; then
+    R="skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)"; return 0
+  fi
+  M="$untested"
 }
 
 # docs_reading -- documentation-accuracy's reading, from scripts/doc-accuracy.sh run here over the
@@ -903,20 +934,20 @@ verify)
   root=$(git -C "$(cd "$(dirname "$TASK")" && pwd)" rev-parse --show-toplevel 2>/dev/null) || root=""
   rep="$root/.sparkle/e2e/e2e-$slug.md"
 
-  # A walk's run directory is read only when it is this task's walk: the verify report the task's
+  # A run's run directory is read only when it is this task's run: the verify report the task's
   # verify wrote names its run (templates/e2e-report-template.md, **Run ID**), and a directory
   # from another task's run, or an earlier one, is refused. Nothing is written.
   if [ -n "$WHERE" ]; then
     [ -n "$root" ] || fail_now "the task file is not in a git repository, so the run directory cannot be tied to its verify report"
     rid=""
     [ -f "$rep" ] && rid=$(tr -d '\r' < "$rep" | sed -n 's/^\*\*Run ID\*\*:[[:space:]]*\([^[:space:]]*\).*$/\1/p' | head -n 1)
-    [ -n "$rid" ] || fail_now "the verify report (.sparkle/e2e/e2e-$slug.md) is missing or records no Run ID, so '$WHERE' cannot be tied to this task's walk"
+    [ -n "$rid" ] || fail_now "the verify report (.sparkle/e2e/e2e-$slug.md) is missing or records no Run ID, so '$WHERE' cannot be tied to this task's run"
     [ "$rid" = "$(basename "${WHERE%/}")" ] \
-      || fail_now "'$WHERE' is not the run this task's verify report records (Run ID $rid): another task's walk, or an earlier run, fills nothing"
+      || fail_now "'$WHERE' is not the run this task's verify report records (Run ID $rid): another task's run, or an earlier run, fills nothing"
   fi
 
   # vitals_half -- the UI half: sets VM (the share of Core Web Vitals good), VNC (not covered, why)
-  # or VSK (skipped, why). With a run directory, scripts/web-vitals.sh reads the walk's own files,
+  # or VSK (skipped, why). With a run directory, scripts/web-vitals.sh reads the run's own files,
   # so the number is computed by a script here too, and copied by no model.
   vitals_half() {
     local out rc last v
@@ -936,23 +967,23 @@ verify)
       VSK="verify dropped: $(printf '%s' "$why" | tr -d '\r' | head -n 1)"
     else
       # Which mode ran is the verify report's **Mode** line (templates/e2e-report-template.md): only
-      # an entry-point run is a skip. A browser walk owes a reading, so leaving its directory out,
+      # an entry-point run is a skip. A browser run owes a reading, so leaving its directory out,
       # or a report that says neither, is not covered.
       local vmode=""
       [ -f "$rep" ] && vmode=$(tr -d '\r' < "$rep" | sed -n 's/^\*\*Mode\*\*:[[:space:]]*\([a-z-]*\)[[:space:]]*$/\1/p' | head -n 1)
       case "$vmode" in
-        entry-point) VSK="/sparkle:verify ran the entry point, not a browser walk: no page to read Core Web Vitals from" ;;
-        browser) VNC="the verify report (.sparkle/e2e/e2e-$slug.md) is a browser walk, but no walk directory was given" ;;
-        *) VNC="no verify report (.sparkle/e2e/e2e-$slug.md) says which mode ran, and no walk directory was given" ;;
+        entry-point) VSK="/sparkle:verify ran the entry point, not a browser run: no page to read Core Web Vitals from" ;;
+        browser) VNC="the verify report (.sparkle/e2e/e2e-$slug.md) is a browser run, but no run directory was given" ;;
+        *) VNC="no verify report (.sparkle/e2e/e2e-$slug.md) says which mode ran, and no run directory was given" ;;
       esac
     fi
   }
 
   # verify_latency -- sets C, M and R for latency (R empty when M is a reading). Two halves:
   # the Apdex score of the run verify made (scripts/latency-apdex.sh --verify --read) for a task
-  # that changed an API, and the Core Web Vitals of the walk for one that changed a UI file. A
+  # that changed an API, and the Core Web Vitals of the run for one that changed a UI file. A
   # task that owes both is read by the lower of the two; a half it owes and has not got makes the
-  # line not covered, and a half it does not owe is not looked for (a walk's reading is still used
+  # line not covered, and a half it does not owe is not looked for (a run's reading is still used
   # when there is one).
   verify_latency() {
     local out rc last surf api=0 ui=0 am="" anc="" ask="" nc="" chk="" why
@@ -997,7 +1028,7 @@ verify)
       ask="${last#latency: skipped — }"
     fi
     vitals_half
-    [ "$ui" = 1 ] || VNC=""   # a walk's failure is nobody's debt when the task changed no UI file
+    [ "$ui" = 1 ] || VNC=""   # a run's failure is nobody's debt when the task changed no UI file
     [ "$api" = 0 ] || chk="scripts/latency-apdex.sh"
     if [ "$ui" = 1 ] || [ -n "$VM" ]; then chk="${chk:+$chk, }scripts/web-vitals.sh"; fi
     [ -z "$chk" ] || C="$chk"

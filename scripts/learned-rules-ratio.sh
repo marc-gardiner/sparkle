@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The close-out's learned-rules line: rules by `kind`, checks landed, rules retired
+# The learning step's learned-rules line: rules by `kind`, checks landed, rules retired
 # (ROADMAP.md Phase 88, the cheap half).
 #
 # Phase 88's measure of success is learned rules falling while checks rise. This prints the
@@ -9,9 +9,9 @@
 #
 #   active      a rule file under <learned-dir> with frontmatter whose `superseded_by` is empty,
 #               `null` or `~`: the rules scripts/rules-index.sh indexes (it skips the others).
-#   kind        `kind: checkable` or `kind: judgment`, set by /sparkle:close § Rule extraction.
+#   kind        `kind: checkable` or `kind: judgment`, set by the learning step (context/learning.md).
 #               Anything else, or none, is unclassified and counts as judgment: a legacy rule
-#               changes nothing until it is looked at (commands/close.md § Classify each rule).
+#               changes nothing until it is looked at (context/learning.md § Classify each rule).
 #   retired     a rule whose `superseded_by` is `check:<path>` now and was not at --base (the
 #               file was absent there, or named something else).
 #   landed      the distinct `<path>`s those retired rules name.
@@ -22,10 +22,10 @@
 #
 # Usage:
 #   learned-rules-ratio.sh --base <ref> <learned-dir>
-#     --base <ref>   the rules before this task: the metadata branch. Read through git, by
-#                    blob id, never from a working tree.
-#     <learned-dir>  .sparkle/agent-rules/_learned in the checkout /sparkle:close consolidated
-#                    the rules in (after this task's edits). It may not exist: no rules yet.
+#     --base <ref>   the rules before this task: the learning branch's tip before this run's
+#                    commit. Read through git, by blob id, never from a working tree.
+#     <learned-dir>  .sparkle/agent-rules/_learned in the learning checkout (after this task's
+#                    edits). It may not exist: no rules yet.
 #
 # Exit 0 = printed. 2 = usage error.
 

@@ -13,9 +13,9 @@ Load this file when ANY of these conditions apply:
 
 ## Documentation Requirements
 
-### OpenAPI Specification (MANDATORY)
+### OpenAPI Specification
 
-All REST APIs MUST have an OpenAPI (formerly Swagger) specification file.
+Every REST API has an OpenAPI (formerly Swagger) specification file, so clients and linters have one description to read.
 
 #### Specification Location
 
@@ -42,152 +42,52 @@ in the same change as the code it describes:
 | TypeScript / Node (NestJS) | `@nestjs/swagger`'s `SwaggerModule.createDocument()` builds it; the docs say it can be saved "as a JSON or YAML file" ([NestJS docs](https://docs.nestjs.com/openapi/introduction)) | Save the created document to a file from a script |
 | Any stack, spec-first | The document is written by hand and is the source of truth | The document itself |
 
-How each is kept in step with the code is the open half of ROADMAP.md Phase 91 (spec-versus-code
-drift as a test); until then the Standards Agent's checklist line below reads it.
+Nothing yet tests the spec against the code (spec-versus-code drift); until then the Standards Agent's
+checklist line below reads it.
 
 #### Required Specification Elements
 
-Every endpoint MUST include:
+Every operation needs a `summary`, a unique `operationId`, `tags`, typed `parameters` (with an
+`example`), a `requestBody` for POST/PUT/PATCH, a response schema with an `example` for the success
+case, `ErrorResponse` for 400, and the 401, 403, 404 and 500 responses it can return, plus its
+`security` requirement. A response example shows the rule:
 
 ```yaml
-paths:
-  /resource:
-    get:
-      summary: Brief description (required)
-      description: Detailed explanation (required for complex endpoints)
-      operationId: uniqueOperationName (required)
-      tags:
-        - ResourceGroup
-      parameters:
-        - name: paramName
-          in: query|path|header
-          required: true|false
-          description: What this parameter does
-          schema:
-            type: string
-            format: email|uuid|date-time|etc
-            example: "example value"
-      requestBody:  # For POST/PUT/PATCH
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RequestSchema'
-            example:
-              field: "example value"
-      responses:
-        '200':
-          description: Success response description
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ResponseSchema'
-              example:
-                id: "123"
-                name: "Example"
-        '400':
-          description: Bad request - validation errors
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized - authentication required
-        '403':
-          description: Forbidden - insufficient permissions
-        '404':
-          description: Not found
-        '500':
-          description: Internal server error
-      security:
-        - bearerAuth: []
+responses:
+  '400':
+    description: Bad request - validation errors
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorResponse'
 ```
 
 #### Schema Definitions (components/schemas)
 
+Define request and response bodies under `components/schemas`, with `required`, length and format
+limits, and an `example` on every field. Every API uses one error schema, and declares its
+`securitySchemes`:
+
 ```yaml
-components:
-  schemas:
-    # Request/Response schemas
-    ResourceCreate:
-      type: object
-      required:
-        - name
-        - email
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-          description: User's display name
-          example: "John Doe"
-        email:
-          type: string
-          format: email
-          description: User's email address
-          example: "john@example.com"
-
-    # Error response schema (standardized)
-    ErrorResponse:
-      type: object
-      required:
-        - error
-        - message
-      properties:
-        error:
-          type: string
-          description: Error code
-          example: "VALIDATION_ERROR"
-        message:
-          type: string
-          description: Human-readable error message
-          example: "Email format is invalid"
-        details:
-          type: array
-          items:
-            type: object
-            properties:
-              field:
-                type: string
-              message:
-                type: string
-
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
+ErrorResponse:
+  type: object
+  required: [error, message]
+  properties:
+    error:   { type: string, example: "VALIDATION_ERROR" }
+    message: { type: string, example: "Email format is invalid" }
+    details: { type: array, items: { type: object, properties: { field: {type: string}, message: {type: string} } } }
 ```
 
 ### Code-Level Documentation
 
-In addition to OpenAPI, add inline documentation:
-
-```typescript
-/**
- * Creates a new user resource.
- *
- * @route POST /api/users
- * @param {CreateUserRequest} body - User creation payload
- * @returns {User} Created user object
- * @throws {ValidationError} 400 - Invalid input data
- * @throws {ConflictError} 409 - Email already exists
- *
- * @example
- * POST /api/users
- * {
- *   "name": "John Doe",
- *   "email": "john@example.com"
- * }
- */
-async function createUser(req: Request, res: Response) { ... }
-```
+In addition to OpenAPI, each handler carries a doc comment naming its route, its payload, what it
+returns, and each error status it throws (for example `@throws {ConflictError} 409 - Email already exists`).
 
 ## Testing Requirements
 
-### Functional/Integration Tests (MANDATORY)
+### Functional/Integration Tests
 
-REST APIs MUST have tests that actually exercise the endpoints over HTTP. Unit tests of handlers are NOT sufficient.
+REST APIs have tests that actually exercise the endpoints over HTTP. Unit tests of handlers are not enough: they pass even when routing, serialization or auth is broken.
 
 #### Test Categories Required
 
@@ -200,141 +100,19 @@ REST APIs MUST have tests that actually exercise the endpoints over HTTP. Unit t
 
 #### Test Structure Pattern
 
+Group tests by endpoint, then by condition, and send real HTTP requests through the framework's
+test client (Supertest, httpx, `httptest`). For each condition, assert the status and the body shape:
+
 ```typescript
 describe('POST /api/users', () => {
-  // Happy path
-  describe('when valid data is provided', () => {
-    it('should create user and return 201', async () => {
-      const response = await request(app)
-        .post('/api/users')
-        .set('Authorization', `Bearer ${validToken}`)
-        .send({
-          name: 'John Doe',
-          email: 'john@example.com'
-        });
-
-      expect(response.status).toBe(201);
-      expect(response.body).toMatchObject({
-        id: expect.any(String),
-        name: 'John Doe',
-        email: 'john@example.com'
-      });
-    });
+  it('creates the user and returns 201', async () => {
+    const res = await request(app).post('/api/users')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({ name: 'John Doe', email: 'john@example.com' });
+    expect(res.status).toBe(201);
   });
-
-  // Validation tests
-  describe('when invalid data is provided', () => {
-    it('should return 400 with validation errors for missing email', async () => {
-      const response = await request(app)
-        .post('/api/users')
-        .set('Authorization', `Bearer ${validToken}`)
-        .send({ name: 'John Doe' });
-
-      expect(response.status).toBe(400);
-      expect(response.body.error).toBe('VALIDATION_ERROR');
-      expect(response.body.details).toContainEqual({
-        field: 'email',
-        message: expect.any(String)
-      });
-    });
-
-    it('should return 400 for invalid email format', async () => {
-      const response = await request(app)
-        .post('/api/users')
-        .set('Authorization', `Bearer ${validToken}`)
-        .send({
-          name: 'John Doe',
-          email: 'not-an-email'
-        });
-
-      expect(response.status).toBe(400);
-    });
-  });
-
-  // Auth tests
-  describe('when authentication is missing', () => {
-    it('should return 401 Unauthorized', async () => {
-      const response = await request(app)
-        .post('/api/users')
-        .send({ name: 'John Doe', email: 'john@example.com' });
-
-      expect(response.status).toBe(401);
-    });
-  });
-
-  // Authorization tests
-  describe('when user lacks permission', () => {
-    it('should return 403 Forbidden', async () => {
-      const response = await request(app)
-        .post('/api/users')
-        .set('Authorization', `Bearer ${readOnlyToken}`)
-        .send({ name: 'John Doe', email: 'john@example.com' });
-
-      expect(response.status).toBe(403);
-    });
-  });
+  // also: 400 (invalid body), 401 (no token), 403 (read-only token), 404, 409 (duplicate)
 });
-```
-
-#### Test Framework Patterns
-
-**JavaScript/TypeScript (Supertest + Jest/Vitest):**
-```typescript
-import request from 'supertest';
-import { app } from '../app';
-
-describe('API: /api/resource', () => {
-  beforeAll(async () => {
-    // Setup: start server, seed database
-  });
-
-  afterAll(async () => {
-    // Cleanup: close connections
-  });
-
-  it('GET / returns list', async () => {
-    const res = await request(app).get('/api/resource');
-    expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-  });
-});
-```
-
-**Python (pytest + httpx/requests):**
-```python
-import pytest
-from httpx import AsyncClient
-from app.main import app
-
-@pytest.fixture
-async def client():
-    async with AsyncClient(app=app, base_url="http://test") as ac:
-        yield ac
-
-@pytest.mark.asyncio
-async def test_get_resource(client):
-    response = await client.get("/api/resource")
-    assert response.status_code == 200
-    assert isinstance(response.json(), list)
-
-@pytest.mark.asyncio
-async def test_create_resource_validation(client):
-    response = await client.post("/api/resource", json={})
-    assert response.status_code == 400
-    assert "error" in response.json()
-```
-
-**Go (httptest):**
-```go
-func TestGetResource(t *testing.T) {
-    req := httptest.NewRequest("GET", "/api/resource", nil)
-    w := httptest.NewRecorder()
-    router.ServeHTTP(w, req)
-
-    if w.Code != http.StatusOK {
-        t.Errorf("expected 200, got %d", w.Code)
-    }
-}
 ```
 
 ### Minimum Test Coverage
@@ -362,7 +140,7 @@ prism proxy openapi.yaml http://localhost:3000  # Validate against spec
 
 ## API Design Rules
 
-Ten rules (ROADMAP.md Phase 91). Eight can be read from the OpenAPI document, at least in part, so a linter reads
+Ten rules. Eight can be read from the OpenAPI document, at least in part, so a linter reads
 them: `templates/spectral-template.yaml`, which `/sparkle:ignite` writes to the project's
 `.spectral.yaml`, and `scripts/api-spec-lint.sh` runs at build Step 7 and Step 10 when
 `interoperability` is on. This section holds what no linter can read.
@@ -435,7 +213,7 @@ Before completing API implementation:
 - [ ] Tests can run in CI/CD pipeline
 
 ### Standards Check Checklist (for the Standards Agent, build Step 8a)
-- [ ] OpenAPI spec matches implementation (an agent's reading until ROADMAP.md Phase 91's drift test is built)
+- [ ] OpenAPI spec matches implementation (an agent's reading until a drift test exists)
 - [ ] No undocumented endpoints
 - [ ] No undocumented parameters or response fields
 - [ ] Tests exercise actual HTTP layer

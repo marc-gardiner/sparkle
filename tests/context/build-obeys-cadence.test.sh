@@ -4,7 +4,7 @@
 #   - Step 7 runs the affected tests every phase; the full suite runs once, at /sparkle:verify,
 #     and Step 7 runs it only in the last phase of a task that drops verify (asked of
 #     scripts/step-dropped.sh)
-#   - /sparkle:verify runs the full suite before the browser walk or the entry-point run, and a
+#   - /sparkle:verify runs the full suite before the browser run or the entry-point run, and a
 #     failing one stops it
 #   - backend latency is not run in build: no latency step in Step 7, no latency line in the
 #     verifier's return
@@ -85,10 +85,10 @@ t "the verifier does not run a step the dispatch skips"
   expect_out 'The dispatch may carry `skip: <steps>`'
   expect_out 'Do not run a step it names'
 
-t "/sparkle:verify runs the full suite before the walk or the run, and a failing one stops it"
+t "/sparkle:verify runs the full suite before the browser run or the entry-point run, and a failing one stops it"
   OUTPUT=$(flat "$VERIFY")
   expect_out '## Step 0.3: Run the full suite'
-  expect_out 'Run it **before** the browser walk or the entry-point run'
+  expect_out 'Run it **before** the browser run or the entry-point run'
   expect_out 'Any other failing test **stops verify**'
   expect_out 'do not start the app, write no report and no capture'
   expect_out 'For a task slug in either run mode, run the full suite first (§ Step 0.3).'

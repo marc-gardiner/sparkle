@@ -197,7 +197,7 @@ This component is composed of the following code-level docs:
   same-stem terms in other components. The term remains component-bound
   in the system-wide c4-glossary.md § Bounded Contexts section.
 
-  Markers MUST be preserved verbatim across rewrites.
+  Keep these markers verbatim across rewrites: later passes find them by their text.
 -->
 
 <!-- USER-MANAGED: bounded-context-exclusivity -->
