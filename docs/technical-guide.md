@@ -36,7 +36,7 @@ flowchart LR
         Agents["agents/*.md<br/>subagent methodologies"]
         Context["context/*.md<br/>progressive context, loaded on demand"]
         Scripts["scripts/*.sh<br/>deterministic Tier 0 gates"]
-        Hooks["hooks/hooks.json<br/>PreToolUse / PostToolUse backstops,<br/>PermissionRequest, SessionEnd"]
+        Hooks["hooks/hooks.json<br/>PreToolUse / PostToolUse backstops,<br/>PermissionRequest"]
     end
 
     subgraph Project["Consumer project"]
@@ -397,7 +397,6 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `hooks/test-run-record.sh` | `PostToolUse` and `PostToolUseFailure` on `Bash` | Records each test run's pass or fail, the agent that ran it and a hash of the code it ran on; the evidence `commit-guard.sh` C10 checks. Never runs a test, never blocks |
 | `hooks/dispatch-record.sh` | `PostToolUse` on `Task`, `Agent` and `SubagentHandback` | Records each subagent dispatch that ran, and re-hashes each lens and agent-rule block in its prompt, and keeps the standards agent's report; the evidence `commit-guard.sh` C6, C7 and C8 check. Never blocks |
 | `hooks/auto-approve-plugin-reads.sh` | `PermissionRequest` on `Read` | Not a gate: stops the permission prompt for reads of files inside the plugin's own directory |
-| `templates/claude_hook_session_end.sh` | `SessionEnd` | Not a gate: writes a Markdown log of the session for reflection, only when `SPARKLE_SESSION_LOGS=1` |
 
 The same line governs work that *builds* something rather than checking it.
 The rules index used to be built by walking a series of prose steps — scan, parse frontmatter, count

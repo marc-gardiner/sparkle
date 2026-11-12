@@ -131,7 +131,7 @@ This is a one-time setup step per project. It will:
 
 **Merge that setup PR before you start your first task.** Until it is merged, other commands cannot see the `.sparkle/` files, because Sparkle reads them from your main branch.
 
-Ignite copies no scripts or hooks into your project. Session logging is off; see [§12](#12-troubleshooting-and-faq) to switch it on.
+Ignite copies no scripts or hooks into your project.
 
 **What "quality" means for your project.** Passing tests is one kind of quality. Sparkle knows 53 kinds, called *quality dimensions*: security, accessibility, how errors are handled, how fast a page loads, and so on. `/sparkle:ignite` looks at what your project is (does it have a web page? an API? does it call an AI model?) and suggests a short list in `.sparkle/quality.md`, each one marked `enforce` (must pass), `advise` (reported, never blocks), `off`, or `n/a` with a reason. You read it and say yes or no. If you never make the file, Sparkle uses its defaults: 14 dimensions enforced and 3 advised, the checks it has always run.
 
@@ -454,15 +454,6 @@ Yes, if you turn it on. `/sparkle:ignite` offers to: it looks for your universes
 
 **A test already fails on my main branch. Will it block every task?**
 Not if you list it. `.sparkle/profile.md` has a `Known Failures` section: one row per test (its id, what fails, since when, why it is known). `/sparkle:ignite` offers to add rows for tests that fail on your target branch too. The build verifier reports a listed failure as known instead of failing the phase, and tells you when a listed test starts passing, so its row can go. A failure that is not listed still fails the phase.
-
-**How do I switch on session logs?**
-They are off, and Sparkle copies nothing into your project for them. `/sparkle:reflect` reads them if they exist. To turn them on, add this under `env` in `.claude/settings.local.json` (or `settings.json`) before the work you want logged:
-
-```json
-{ "env": { "SPARKLE_SESSION_LOGS": "1", "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS": "30000" } }
-```
-
-The second setting is needed because Claude Code gives a session-end hook only 1.5 seconds, and a timeout set on a plugin's hook does not raise that ([Claude Code docs](https://code.claude.com/docs/en/hooks#sessionend)). Logs go to `.untracked/agent-logs/claude/`, which is gitignored.
 
 **A Sparkle command shows no description in Claude Code's skill list.**
 Nothing is wrong with the command. Claude Code gives the list of skill descriptions a budget of 1% of the model's context window, and when your skills overflow it, it drops the descriptions of the ones you use least ([Claude Code docs](https://code.claude.com/docs/en/skills), "Skill descriptions are cut short"). The command still works when you type it. To keep more descriptions, raise the budget with the `skillListingBudgetFraction` setting or the `SLASH_COMMAND_TOOL_CHAR_BUDGET` environment variable, or turn skills you do not use down to name-only in `skillOverrides`.

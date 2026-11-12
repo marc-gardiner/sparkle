@@ -148,7 +148,7 @@ quiet "control: an identifier that only starts with tool_choice" app/x.py 'tool_
 fires "tool loop: a name that ends in tool_choice" tool-loop app/loop.py 'default_tool_choice = "auto"'
 quiet "control: a camelCase name that only contains toolCall" src/x.ts 'const toolCallable = true;'
 # Code that only reads a saved transcript names tool_use / tool_calls and calls no model
-# (templates/claude_transcript_to_md.py is the real case these two come from).
+# (a transcript reader is the real case these two come from).
 quiet "control: transcript parsing checks a block type"  app/x.py 'if item.get("type") == "tool_use":'
 quiet "control: transcript parsing builds a list"        app/x.py 'tool_calls = []'
 

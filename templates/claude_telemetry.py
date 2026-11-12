@@ -1,21 +1,14 @@
 #!/usr/bin/env python3
 """
-Aggregate token + latency telemetry from a Claude Code session transcript.
+Sum token usage from Claude Code's own session transcripts, for the close-out.
 
-Reads the SessionEnd hook JSON from stdin, parses the transcript JSONL (main loop
-+ inline subagent sidechain messages), and appends one authoritative per-session
-record to .untracked/agent-logs/telemetry.jsonl (gitignored via .untracked/). This is OUT-OF-BAND telemetry:
-token counts come from each message's `usage` block (what the harness recorded),
-NOT from any model self-report — so it is reliable to trend over time.
+`--usage <slug>` is the only mode (ROADMAP.md Phase 97): it sums the sessions that worked
+on one task and prints the close-out's usage lines. See usage_main().
 
-Why this exists: wall-clock here is dominated by the COUNT of sequential turns/hops.
-This record captures turns, subagent dispatch (hop) counts, the cached/uncached
-input + output token split, and per-model usage so a turn-reduction / effort /
-output-discipline change can be measured against a real baseline.
-
-It also records `peak_context`: the largest input any single response carried
-(uncached + cache read + cache write). The token totals are SUMS across turns,
-which is cost; peak_context is how full one context actually got, which is what
+Token counts come from each message's `usage` block (what the harness recorded), not from
+any model self-report. It also reports `peak_context`: the largest input any single
+response carried (uncached + cache read + cache write). The token totals are sums across
+turns, which is cost; peak_context is how full one context actually got, which is what
 Scout's `est_context_tokens` estimates (ROADMAP.md Phase 89).
 
 Subagent turns are not in the session's transcript. Claude Code writes each subagent
@@ -23,23 +16,16 @@ to its own `<session_id>/subagents/agent-<id>.jsonl` beside `<session_id>.jsonl`
 (https://code.claude.com/docs/en/sub-agents), so both are read; reading the session
 file alone counted every subagent token as 0 (benchmark/metrics.py found the same).
 
-`--usage <slug>` is the close-out's mode (ROADMAP.md Phase 97): it sums the sessions
-that worked on one task and prints the close-out's usage lines. See usage_main().
-
 Schema note: the transcript per-message schema is not formally documented. Every
-field is read defensively (missing -> 0 / skipped); the script always exits 0 so it
-never breaks the hook chain.
+field is read defensively (missing -> 0 / skipped); the script always exits 0.
 """
 
 import json
 import os
 import re
 import sys
-import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-
-TELEMETRY_SCHEMA = 3  # 3: subagent transcripts read; 2: peak_context per bucket + peak_context_by_agent
 
 # Claude API usage-field conventions (read defensively — names not formally documented for transcripts)
 USAGE_KEYS = {
@@ -48,17 +34,6 @@ USAGE_KEYS = {
     "cache_creation": "cache_creation_input_tokens",
     "output": "output_tokens",                     # serial decode — the latency driver
 }
-
-
-def repo_root() -> Path:
-    try:
-        r = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel"],
-            capture_output=True, text=True, check=True,
-        )
-        return Path(r.stdout.strip())
-    except Exception:
-        return Path.cwd()
 
 
 def parse_ts(value):
@@ -209,90 +184,13 @@ def aggregate(events):
     }
 
 
-def hook_main():
-    try:
-        hook = json.load(sys.stdin)
-    except Exception:
-        sys.exit(0)
-
-    transcript_path = hook.get("transcript_path")
-    session_id = hook.get("session_id", "unknown")
-    if not transcript_path:
-        sys.exit(0)
-    transcript_path = Path(transcript_path)
-    if not transcript_path.exists():
-        sys.exit(0)
-
-    files = transcript_files(transcript_path)
-    events = []
-    for i, path in enumerate(files):
-        try:
-            events.extend(read_events(path))
-        except Exception:
-            if i == 0:
-                sys.exit(0)
-
-    a = aggregate(events)
-    main_loop, subagents, by_model = a["main_loop"], a["subagents"], a["by_model"]
-    dispatches, peak_by_agent = a["dispatches"], a["peak_by_agent"]
-    wall_seconds, unrecognized_usage = a["wall_seconds"], a["unrecognized_usage"]
-
-    record = {
-        "telemetry_schema": TELEMETRY_SCHEMA,
-        "session_id": session_id,
-        "generated_at": datetime.now().astimezone().isoformat(),
-        # NOTE: wall_seconds spans first->last message timestamp; it INCLUDES tool runs
-        # and human-approval idle gaps, so it is NOT pure inference latency. Trend it,
-        # but compare token/turn counts for the cleaner signal.
-        "wall_seconds_session": wall_seconds,
-        "main_loop": with_total_input(main_loop),
-        "subagents_aggregate": with_total_input(subagents),
-        "by_model": {m: with_total_input(b) for m, b in by_model.items()},
-        "subagent_dispatches": dispatches,
-        "peak_context_by_agent": peak_by_agent,
-        "transcript_files": len(files),
-        "totals": {
-            "turns": main_loop["turns"] + subagents["turns"],
-            "output_tokens": main_loop["output"] + subagents["output"],
-            "sub_agent_dispatch_count": sum(dispatches.values()),
-        },
-        "caveats": {
-            "wall_clock_includes_idle_and_tools": True,
-            "messages_with_unrecognized_usage": unrecognized_usage,
-            "sidechain_attribution": (
-                "main-loop vs subagent split via isSidechain, over the session file "
-                "and its subagents/agent-*.jsonl files; per-dispatch token "
-                "attribution is benchmark/metrics.py's job, not this record's."
-            ),
-        },
-    }
-
-    try:
-        base = repo_root() / ".untracked" / "agent-logs" / "telemetry"
-        base.mkdir(parents=True, exist_ok=True)
-        with open(repo_root() / ".untracked" / "agent-logs" / "telemetry.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps(record) + "\n")
-        (base / f"{session_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
-        t = record["totals"]
-        print(
-            f"Telemetry: {t['turns']} turns · {t['sub_agent_dispatch_count']} subagent dispatches · "
-            f"{t['output_tokens']} output tokens · wall "
-            f"{('%.0fs' % wall_seconds) if wall_seconds is not None else 'n/a'} (incl. idle)",
-            file=sys.stderr,
-        )
-    except Exception as e:
-        print(f"telemetry write skipped: {e}", file=sys.stderr)
-
-    sys.exit(0)
-
-
 # --- --usage <slug>: the close-out's usage lines (ROADMAP.md Phase 97) ---------------
 #
 # Which sessions worked on a task comes from the dispatch log hooks/dispatch-record.sh
 # keeps (its fourth field), plus the session running this, which Claude Code names in
 # CLAUDE_CODE_SESSION_ID (https://code.claude.com/docs/en/env-vars). Each session's
-# tokens are read from its transcript, not from a record written at SessionEnd: the
-# session that ships is still running, and the records are opt-in.
+# tokens are read from Claude Code's own transcript, which is why the session that
+# ships, still running, can be counted.
 
 SESSION_ID = re.compile(r"[A-Za-z0-9_-]+")
 
@@ -399,9 +297,7 @@ def usage_main(argv):
 
 
 def main():
-    if "--usage" in sys.argv[1:]:
-        usage_main(sys.argv[1:])
-    hook_main()
+    usage_main(sys.argv[1:])
 
 
 if __name__ == "__main__":

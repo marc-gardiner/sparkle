@@ -86,26 +86,15 @@ def _line(out, field):
 PROJECTS = "config/projects"
 
 
-# --- the SessionEnd record ----------------------------------------------------------
+# --- subagent transcripts -----------------------------------------------------------
 
-def test_the_session_record_counts_its_subagent_transcripts(tmp_path):
-    main = tmp_path / "proj" / "s.jsonl"
-    _write(main, [_assistant("m1", inp=100)])
-    _write(tmp_path / "proj" / "s" / "subagents" / "agent-a1.jsonl",
+def test_a_session_counts_its_subagent_transcripts(tmp_path):
+    _write(tmp_path / "config" / "projects" / "proj" / "s.jsonl", [_assistant("m1", inp=100)])
+    _write(tmp_path / "config" / "projects" / "proj" / "s" / "subagents" / "agent-a1.jsonl",
            [_assistant("a1", inp=7000, sidechain=True, agent="a1")])
-    result = subprocess.run(
-        [sys.executable, str(TELEMETRY_PY)],
-        input=json.dumps({"transcript_path": str(main), "session_id": "s"}),
-        cwd=tmp_path, capture_output=True, text=True, env=_env(tmp_path),
-    )
-    assert result.returncode == 0, result.stderr
-    record = json.loads((tmp_path / ".untracked" / "agent-logs" / "telemetry" / "s.json")
-                        .read_text(encoding="utf-8"))
-    assert record["telemetry_schema"] == 3
-    assert record["subagents_aggregate"]["turns"] == 1
-    assert record["subagents_aggregate"]["input"] == 7000
-    assert record["peak_context_by_agent"]["a1"] == 7000
-    assert record["main_loop"]["input"] == 100
+    out = _usage(tmp_path, "t", [], session="s")
+    assert _line(out, "Tokens used").startswith("7110 ")
+    assert _line(out, "Peak context") == "7000"
 
 
 # --- --usage <slug> -------------------------------------------------------------------

@@ -1,8 +1,6 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Item 9 (batch 3): a task's branch is <type>/<slug>, and scripts/lib/task-branch.sh is the one reader of the types. Each break lets a branch outside the set (feature/, task/, any prefix) count as a task's, or stops one in the set (fix/, docs/ ...) from counting, and a test must turn red.
 cwd-branch-any-prefix	hooks/dispatch-record.sh	  [ -n "$branch" ] && tb_slug_of "$branch" 2>/dev/null | tr -d '\n'	  case "$branch" in */*) printf '%s' "${branch#*/}" ;; esac	tests/hooks/dispatch-record
 loose-old-prefixes-filed	hooks/dispatch-record.sh	  alt=$(printf '%s' "$TB_TYPES" | tr '\n' '|')	  alt="$(printf '%s' "$TB_TYPES" | tr '\n' '|')|feature|task"	tests/hooks/dispatch-record
-transcript-old-prefixes	templates/claude_transcript_to_md.py	re.compile(r'\b(?:' + '|'.join(map(re.escape, _TYPES)) + r')/('	re.compile(r'\b(?:feature|task|' + '|'.join(map(re.escape, _TYPES)) + r')/('	py:tests/python/test_claude_transcript_to_md.py task_prefix_is_not
-transcript-feat-only	templates/claude_transcript_to_md.py	re.compile(r'\b(?:' + '|'.join(map(re.escape, _TYPES)) + r')/('	re.compile(r'\b(?:feat)/('	py:tests/python/test_claude_transcript_to_md.py every_type_prefix
 c6-feature-back	scripts/commit-guard.sh	  c6_slug=$(tb_slug_of "$c6_branch")	  case "$c6_branch" in feature/*) c6_slug="${c6_branch#*/}" ;; esac	tests/scripts/commit-guard
 c6-feat-only	scripts/commit-guard.sh	  c6_slug=$(tb_slug_of "$c6_branch")	  case "$c6_branch" in feat/*) c6_slug="${c6_branch#*/}" ;; esac	tests/scripts/commit-guard
 helper-any-prefix	scripts/lib/task-branch.sh	  tb_is_type "${b%%/*}"; rc=$?	  rc=0	tests/scripts/lib/task-branch

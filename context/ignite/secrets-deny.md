@@ -1,6 +1,6 @@
 # Ignite — secrets deny rules (text to paste)
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/ignite/ignite-flow.md` after the session logging note, on
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/ignite/ignite-flow.md` after the intermediate summary, on
 every ignite run, greenfield and brownfield.
 
 Ignite does not write `.claude/settings.json`. A plugin cannot ship permission rules

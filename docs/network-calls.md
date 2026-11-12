@@ -54,8 +54,6 @@ Each is pinned to an exact version. Sparkle does not fetch anything unpinned.
 
 - The hooks in `hooks/` read their input from Claude Code and run git locally.
   `hooks/secrets-scan-guard.sh` reads only the lines you are committing, and sends nothing.
-- The session-end hook and its Python helpers write local files, and only when
-  `SPARKLE_SESSION_LOGS=1`.
 - The axe-core scanner is bundled in `vendor/`, so it is not fetched at run time.
 
 ## Turning calls off

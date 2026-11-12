@@ -69,7 +69,7 @@ reflect. Deltas for this command:
 - `git show <type>/<slug>:.sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree <type>/<slug> .sparkle/design/`)
 - `git log <pr_target>..<type>/<slug>` - Phase completion timeline, commit history (the task's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..<type>/<slug>`)
 - `git show <type>/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree <type>/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the Extractable Learnings can draw on (`context/verify/e2e.md` § Never touches)
-- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs: what went wrong and how it was recovered (local logs, not Sparkle files; if available)
+- `.sparkle/reflection/<slug>-capture.md` - Verify's capture of the task (on the task branch, once verify has run), and Claude Code's own session transcripts for what went wrong and how it was recovered (`~/.claude/projects/<project>/<session-id>.jsonl`, [where transcripts are stored](https://code.claude.com/docs/en/sessions#where-transcripts-are-stored); local files, not Sparkle files; if available)
 
 **Creates (in the task's checkout):**
 - `.sparkle/reflection/<slug>-reflection.md`
@@ -123,7 +123,7 @@ records once here costs less than handing them to an agent, which would read the
 Gather the evidence in one parallel turn
 (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1): the task file, the commit
 history (`git log --oneline <pr_target>..<task_branch>`), the design docs, the E2E report if one
-exists, and the session logs if available.
+exists, the capture, and the session transcripts if available.
 
 Write `.sparkle/reflection/<slug>-reflection.md` in the task's checkout (the **Worktree** path in
 the task file header, or the repository root when the task has none).

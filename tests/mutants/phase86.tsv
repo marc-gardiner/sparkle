@@ -39,8 +39,6 @@ BUG-77-dquote	scripts/agent-registry-guard.sh	s/[[:space:]]+$//; s/^"(.*)"$/\1/;
 BUG-79-revert-telemetry	templates/claude_telemetry.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug79 and telemetry
 BUG-79-revert-metrics	benchmark/metrics.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug79 and metrics
 BUG-79-nodedupe	templates/claude_telemetry.py	                if key in seen_responses:	                if False:	py:tests/python/test_bughunt_phase86.py bug79 and telemetry
-BUG-80-revert	templates/claude_transcript_to_md.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug80
-BUG-80-notrim	templates/claude_transcript_to_md.py	trimmed, was_trimmed = trim_long_output(result_content_text)	trimmed, was_trimmed = result_content_text, False	py:tests/python/test_bughunt_phase86.py bug80
 BUG-81-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug81
 BUG-81-fixture	benchmark/harness.py	            kwargs["fixture_dir"] = _resolve(data["fixture_dir"])	            kwargs["fixture_dir"] = Path(data["fixture_dir"])	py:tests/python/test_bughunt_phase86.py bug81
 BUG-82-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug82

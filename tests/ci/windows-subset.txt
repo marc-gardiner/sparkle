@@ -22,12 +22,10 @@ tests/hooks/protected-branch-guard.test.sh
 tests/hooks/learned-rules-guard.test.sh
 tests/hooks/task-commit-guard.test.sh
 tests/hooks/test-run-record.test.sh
-# Files that failed on Windows before. session-end: BUG-256/259/263 (Store
-# python3 alias, hard links without Developer Mode, same-minute rename).
-# status-helper: jq's CRLF output. closeout-usage: BUG-204, the python3 alias.
+# Files that failed on Windows before. status-helper: jq's CRLF output.
+# closeout-usage: BUG-204, the python3 alias.
 # Not here: glossary-hash (its Windows break was in the test's own fixture, not
 # shipped code, and it takes over 4 minutes); the full run covers it.
-tests/templates/claude_hook_session_end.test.sh
 tests/tools/context-status-line/status-helper.test.sh
 tests/scripts/closeout-usage.test.sh
 # pytest: Phase 54's python3 failure and the cp1252 decoding crash.

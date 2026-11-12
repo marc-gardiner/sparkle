@@ -13,17 +13,6 @@ BUG-265	benchmark/compare.py	"core.quotePath=false", "diff", "--numstat", "--no-
 BUG-265	benchmark/compare.py	for record in diff.stdout.split("\0"):	for record in diff.stdout.splitlines():	py:tests/python/test_benchmark_compare.py non_ascii_production
 BUG-268	benchmark/agent-evals/c4_backlink_eval.py	env=bh._clean_subprocess_env())	env=None)	py:tests/python/test_benchmark_harness.py c4_eval_child
 BUG-269	benchmark/agent-evals/c4_backlink_eval.py	    if rerun.get("is_error"):	    if False:	py:tests/python/test_benchmark_harness.py failed_rerun
-BUG-257	templates/claude_transcript_to_md.py	            for m in COMMAND_ARGS_RE.finditer(text):	            for m in []:	py:tests/python/test_claude_transcript_to_md.py slash_command_argument
-BUG-258-ismeta	templates/claude_transcript_to_md.py	        if event.get("isMeta"):	        if False:	py:tests/python/test_claude_transcript_to_md.py is_meta_event
-BUG-258-filter	templates/claude_transcript_to_md.py	        task_slugs = known_task_slugs(extract_task_slugs(events), repo_root)	        task_slugs = extract_task_slugs(events)	py:tests/python/test_claude_transcript_to_md.py example_slugs
-BUG-259-no-hardlink	templates/claude_transcript_to_md.py	        os.link(log_path, entry)	        raise OSError("no hard link")	py:tests/python/test_claude_transcript_to_md.py bug259
-BUG-259-stale-entry	templates/claude_transcript_to_md.py	    if entry.is_symlink() or entry.exists():	    if False:	py:tests/python/test_claude_transcript_to_md.py bug259
-BUG-260	templates/claude_transcript_to_md.py	        counts[label] = counts.get(label, 0) + 1	        errors.append(event)	py:tests/python/test_claude_transcript_to_md.py do_not_dominate
-BUG-261-line	templates/claude_transcript_to_md.py	                    if not isinstance(event, dict):	                    if False:	py:tests/python/test_claude_transcript_to_md.py odd_transcript_line
-BUG-261-message	templates/claude_transcript_to_md.py	                message = {}  # null message: unknown, below (BUG-261)	                pass	py:tests/python/test_claude_transcript_to_md.py odd_transcript_line
-BUG-263	templates/claude_transcript_to_md.py	        os.replace(temp_path, output_path)	        temp_path.rename(output_path)	py:tests/python/test_claude_transcript_to_md.py same_minute	only:windows
-BUG-264	templates/claude_transcript_to_md.py	    return "`" * max(3, longest + 1)	    return "```"	py:tests/python/test_claude_transcript_to_md.py code_fence
 BUG-255-yaml	templates/sparkle-probe.sh	oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"	oas_re="^(openapi|swagger):"	templates/sparkle-probe
 BUG-255-json	templates/sparkle-probe.sh	oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"	oas_re="$oas_re|^[[:space:]]*\{?[[:space:]]*\"(openapi|swagger)\"[[:space:]]*:"	templates/sparkle-probe
-BUG-256	templates/claude_hook_session_end.sh	    "$c" -c 'import sys; assert sys.version_info[0] == 3' </dev/null >/dev/null 2>&1 && { PYTHON=$c; break; }	    command -v "$c" >/dev/null 2>&1 && { PYTHON=$c; break; }	templates/claude_hook_session_end
 BUG-266	tools/context-status-line/context-poller.sh	    \( -name "claude-session-*" -mmin +1440 \) \	    \( -name "claude-session-*" -mmin +120 \) \	context-status-line/context-poller

@@ -7,20 +7,17 @@ fix that turns a control red is too broad.
 """
 
 import json
-import os
 import subprocess
-import sys
 from pathlib import Path
 from unittest import mock
 
 import pytest
 
-import claude_transcript_to_md as ttm
+import claude_telemetry as ct
 import harness
 import metrics
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-TELEMETRY_PY = REPO_ROOT / "templates" / "claude_telemetry.py"
 
 
 # ---------------------------------------------------------------------------
@@ -64,16 +61,15 @@ THREE_BLOCKS = [
 
 def _run_telemetry(tmp_path, events):
     transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
-    env = dict(os.environ, HOME=str(tmp_path))
-    proc = subprocess.run(
-        [sys.executable, str(TELEMETRY_PY)],
-        input=json.dumps({"transcript_path": str(transcript), "session_id": "s86"}),
-        cwd=tmp_path, capture_output=True, text=True, env=env,
-    )
-    assert proc.returncode == 0, proc.stderr
-    record = tmp_path / ".untracked" / "agent-logs" / "telemetry" / "s86.json"
-    return json.loads(record.read_text(encoding="utf-8"))
+    transcript.write_text("
+".join(json.dumps(e) for e in events) + "
+", encoding="utf-8")
+    a = ct.aggregate(ct.read_events(transcript))
+    return {
+        "main_loop": ct.with_total_input(a["main_loop"]),
+        "by_model": a["by_model"],
+        "totals": {"sub_agent_dispatch_count": sum(a["dispatches"].values())},
+    }
 
 
 def test_bug79_telemetry_counts_a_split_response_once(tmp_path):
@@ -134,52 +130,6 @@ def test_bug79_control_metrics_counts_distinct_responses_separately(tmp_path):
     summary = _metrics_summary(tmp_path, events)
     assert summary["main_loop"]["turns"] == 1
     assert summary["subagents_aggregate"]["turns"] == 1
-
-
-# ---------------------------------------------------------------------------
-# BUG-80  templates/claude_transcript_to_md.py
-#
-# A tool_result whose content is a list of blocks was json.dumps'd onto one
-# line, so trim_long_output never saw a line break and nothing was trimmed.
-# ---------------------------------------------------------------------------
-
-def _render(result_content):
-    events = [
-        {"type": "assistant", "message": {"role": "assistant", "content": [
-            {"type": "tool_use", "id": "t1", "name": "Bash", "input": {}}]}},
-        {"type": "user", "message": {"role": "user", "content": [
-            {"type": "tool_result", "tool_use_id": "t1", "content": result_content}]}},
-    ]
-    return ttm.generate_markdown(
-        "s", Path("/x"), Path("/r"), {"branch": "b", "commit": "c", "dirty": False}, events,
-    )
-
-
-def test_bug80_list_shaped_result_is_trimmed_like_a_string():
-    long_text = "\n".join(f"line {i}" for i in range(1000))
-    md = _render([{"type": "text", "text": long_text}])
-    assert "lines omitted" in md
-    assert "*(Output trimmed)*" in md
-    assert "line 0\nline 1\n" in md          # real line breaks, not escaped "\\n"
-
-
-def test_bug80_list_text_blocks_render_as_text_not_json():
-    md = _render([{"type": "text", "text": "hello"}, {"type": "text", "text": "world"}])
-    assert "```\nhello\nworld\n```" in md
-    assert '"type": "text"' not in md
-
-
-def test_bug80_control_a_non_text_block_is_still_rendered_as_json():
-    md = _render([{"type": "text", "text": "caption"},
-                  {"type": "image", "source": {"type": "base64", "data": "AAAA"}}])
-    assert "caption" in md
-    assert '"type": "image"' in md
-
-
-def test_bug80_control_a_string_result_is_unchanged():
-    long_text = "\n".join(f"line {i}" for i in range(1000))
-    md = _render(long_text)
-    assert "lines omitted" in md
 
 
 # ---------------------------------------------------------------------------
