@@ -573,7 +573,20 @@ std_report() {
   printf 'STANDARDS AGENT COMPLETE: PASS\n\n- Lens results: {%s}\n' "$(clean_results $ids)" > "$1/.git/sparkle-reports/$2/$rid.md"
   printf 'report=%s' "$rid"
 }
+# log_tests <repo> <slug> [epoch] -- what hooks/test-run-record.sh writes for a phase whose tests
+# failed and then passed on the code HEAD holds (C10, below): a fail line, then a pass line with
+# HEAD's code hash. log_dispatch writes it with every TDD dispatch, as a real TDD agent's runs come
+# with its dispatch, so the C6-C9 cases are not about C10.
+# shellcheck source=../../scripts/lib/code-hash.sh
+. "$CG_ROOT/scripts/lib/code-hash.sh"
+log_tests() {
+  local t="${3:-$(date +%s)}" h
+  h=$(code_hash_tree "$1" HEAD)
+  printf '%s\tbuild-tdd-agent\t%s\tfail\t%s\tnpm test\n%s\tmain\t%s\tpass\t%s\tnpm test\n' \
+    "$t" "$2" "$h" "$t" "$2" "$h" >> "$1/.git/sparkle-test-runs.log"
+}
 log_dispatch() {
+  [ "$2" != build-tdd-agent ] || log_tests "$1" "$3" "${4:-}"
   if [ "$2" = build-standards-agent ]; then
     printf '%s\t%s\t%s\t\t%s\t%s\trules=none\n' "${4:-$(date +%s)}" "$2" "$3" "$(lens_field_except)" "$(std_report "$1" "$3" "$(lens_field_except)")" >> "$1/.git/sparkle-dispatches.log"
   elif [ "$2" = build-tdd-agent ]; then
@@ -1557,6 +1570,7 @@ rr_field() {
 log_rr() {
   local line
   line="$(date +%s)"$'\t'"$1"$'\tdemo\t'
+  [ "$1" != build-tdd-agent ] || log_tests "$RR" demo
   if [ "$1" = build-standards-agent ]; then
     line="$line"$'\t'"$(lens_field_except)"$'\t'"$(std_report "$RR" demo "$(lens_field_except)")"
   fi
@@ -1822,6 +1836,7 @@ t "C9: the real hook, sent the real selector's --inject output, records what C9 
     jq -cn --rawfile p "$TEST_TMP/r9-prompt.txt" --arg c "$RR" \
       '{hook_event_name:"PostToolUse", tool_name:"Agent", cwd:$c, tool_input:{subagent_type:"sparkle:build-tdd-agent", prompt:$p}, tool_response:{agentId:"r9", content:[{type:"text", text:"TDD AGENT COMPLETE"}]}}' \
       | (cd "$RR" && bash "$CG_ROOT/hooks/dispatch-record.sh")
+    log_tests "$RR" demo
     run_guard "$RR"
     expect_exit 0
     expect_no_out "C9"
@@ -1830,6 +1845,145 @@ t "C9: the real hook, sent the real selector's --inject output, records what C9 
 t "C9: it has no override -- --skip-rules is rejected, not honoured"
   run_guard "$RR" --skip-rules
   expect_exit 2
+
+# === C10 tests-proven ======================================================
+# hooks/test-run-record.sh logs each test run: <epoch> TAB <agent> TAB <slug> TAB pass|fail TAB
+# <code hash> TAB <command>. Where the task keeps tests-first, C10 wants a failing run before a
+# passing one in this phase, and the last run passed on the code the commit holds.
+
+# log_run <repo> <slug> <pass|fail> [hash] [epoch] -- one test-run line; the hash defaults to HEAD's.
+log_run() {
+  local h="${4:-$(code_hash_tree "$1" HEAD)}"
+  printf '%s\tmain\t%s\t%s\t%s\tnpm test\n' "${5:-$(date +%s)}" "$2" "$3" "$h" >> "$1/.git/sparkle-test-runs.log"
+}
+# others4 <repo> -- the verifier, standards and adversarial dispatches, now; the TDD dispatch is
+# logged by hand (log_tests is not written), so each case writes its own test runs.
+others4() {
+  local w
+  for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$1" "$w" demo; done
+  printf '%s\tbuild-tdd-agent\tdemo\t\trules=none\n' "$(date +%s)" >> "$1/.git/sparkle-dispatches.log"
+}
+
+t "C10: every worker dispatched but no test-run log fails, saying the hooks need jq"
+  T10a=$(mk_build feat/demo)
+  others4 "$T10a"
+  run_guard "$T10a"
+  expect_exit 1
+  expect_out "C10 tests-proven: no test-run log at"
+  expect_out "they need jq"
+
+t "C10: passing runs only -- no failing run before a passing one -- fails (RED was never shown)"
+  T10b=$(mk_build feat/demo)
+  others4 "$T10b"
+  log_run "$T10b" demo pass; log_run "$T10b" demo pass
+  run_guard "$T10b"
+  expect_exit 1
+  expect_out "C10 tests-proven: no failing test run is recorded for demo before a passing one"
+
+t "C10: a failing run, then a passing one on the commit's code, passes (control)"
+  T10c=$(mk_build feat/demo)
+  others4 "$T10c"
+  log_run "$T10c" demo fail; log_run "$T10c" demo pass
+  run_guard "$T10c"
+  expect_exit 0
+  expect_no_out "C10"
+
+t "C10: a pass before the failing run does not count as GREEN -- fail then pass is the order"
+  T10d=$(mk_build feat/demo)
+  others4 "$T10d"
+  log_run "$T10d" demo pass; log_run "$T10d" demo fail
+  run_guard "$T10d"
+  expect_exit 1
+  expect_out "no failing test run is recorded for demo before a passing one"
+  expect_out "C10 tests-proven: the last test run recorded for demo before this commit failed (main)"
+
+t "C10: the last passing run on other code than the commit's fails"
+  T10e=$(mk_build feat/demo)
+  others4 "$T10e"
+  log_run "$T10e" demo fail; log_run "$T10e" demo pass
+  printf 'changed after the tests ran\n' > "$T10e/greet.py"
+  git -C "$T10e" add -A && git -C "$T10e" commit -q --amend --no-edit
+  run_guard "$T10e"
+  expect_exit 1
+  expect_out "C10 tests-proven: the last passing test run for demo ran on other code than this commit holds"
+
+t "C10: a change under .sparkle/ after the tests ran is not code -- it still passes"
+  T10f=$(mk_build feat/demo)
+  others4 "$T10f"
+  log_run "$T10f" demo fail; log_run "$T10f" demo pass
+  printf -- '- evidence: x\n' >> "$T10f/.sparkle/tasks/demo.md"
+  git -C "$T10f" add -A && git -C "$T10f" commit -q --amend --no-edit
+  run_guard "$T10f"
+  expect_exit 0
+  expect_no_out "C10"
+
+t "C10: runs before the phase began, or for another task, do not count"
+  T10g=$(mk_phases feat/demo)
+  others4 "$T10g"
+  log_run "$T10g" demo fail "" "$T0"; log_run "$T10g" demo pass "" "$T0"
+  log_run "$T10g" other fail; log_run "$T10g" other pass
+  run_guard "$T10g"
+  expect_exit 1
+  expect_out "C10 tests-proven: no test run is recorded for demo in this phase"
+
+t "C10 spec dropped: tests-first dropped with a reason is not asked, even with no test-run log"
+  T10h=$(mk_fast demo "[spec: touches 1 file; tests-first: a docs-only change]")
+  for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$T10h" "$w" demo; done
+  run_guard "$T10h"
+  expect_exit 0
+  expect_no_out "C10"
+
+t "C10 spec dropped: a task that keeps tests-first is asked"
+  T10i=$(mk_fast demo "[spec: touches 1 file]")
+  others4 "$T10i"
+  run_guard "$T10i"
+  expect_exit 1
+  expect_out "C10 tests-proven: no test-run log at"
+
+# === --pending: the commit the hook builds before `git commit` runs ========
+# hooks/task-commit-guard.sh commits the work tree with `git commit-tree` on top of HEAD and runs
+# the guard on that commit with --pending. C1 then asks whether that commit IS the work tree.
+
+# pending_commit <repo> -- the work tree as `git add -A` would stage it, committed on top of HEAD.
+pending_commit() {
+  local tree
+  tree=$(code_tree_worktree "$1")
+  git -C "$1" commit-tree "$tree" -p HEAD -m pending
+}
+
+t "--pending: a commit that holds the work tree passes C1 though HEAD does not"
+  P1=$(mk_repo)
+  printf 'new\n' > "$P1/greet.py"
+  printf 'changed\n' > "$P1/.baseline"
+  run_guard "$P1" "$(pending_commit "$P1")" --pending
+  expect_exit 0
+  expect_no_out "C1"
+
+t "--pending: a commit that is not the work tree fails C1"
+  P2=$(mk_repo)
+  printf 'new\n' > "$P2/greet.py"
+  pc=$(pending_commit "$P2")
+  printf 'edited after\n' > "$P2/greet.py"
+  run_guard "$P2" "$pc" --pending
+  expect_exit 1
+  expect_out "C1 clean-tree: --pending, but"
+
+t "--pending turns no check off: on HEAD it is stricter than C1 -- an untracked file fails it"
+  P3=$(mk_repo)
+  printf 'scratch\n' > "$P3/scratch.txt"
+  run_guard "$P3" HEAD
+  expect_exit 0
+  run_guard "$P3" HEAD --pending
+  expect_exit 1
+  expect_out "C1 clean-tree: --pending"
+
+t "--pending: a spec task's pending commit is judged by C6 and C10 like the real one"
+  P4=$(mk_build feat/demo)
+  printf 'def greet(): pass\n' > "$P4/greet.py"
+  run_guard "$P4" "$(pending_commit "$P4")" --pending
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+  expect_out "C10 tests-proven"
 
 # === Bug-hunt regression cases ============================================
 # Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a

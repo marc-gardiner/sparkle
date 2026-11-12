@@ -37,6 +37,9 @@ use the inline copies below (Rule 2).
 ## Output contract
 - Emit `RED CONFIRMED: <n> tests failing (no implementation yet)` before any implementation.
 - Emit `GREEN: <n>/<n> passing` after implementing.
+- Run each test command on its own, with nothing piped after it and no `;` or `||`, so its exit
+  code is the command's: a hook records each run's pass or fail, and the commit needs a failing
+  run before a passing one.
 - Report test files, source files, source→test mapping, security/config/observability notes.
 
 [SYSTEM PATTERNS block here — you inject the profile.md excerpt (P3, from `profile-check.sh --print`); agent does NOT re-read the file]
@@ -92,7 +95,9 @@ carry, a task file with no title and no `## Task Description`); stop and show it
 send the dispatch without the block, and never with a block you wrote yourself.
 
 **The dispatch blocks and returns the agent's final message.** From that return,
-**verify it contains both `RED CONFIRMED:` and `GREEN:` lines** (TDD gate evidence).
+**verify it contains both `RED CONFIRMED:` and `GREEN:` lines**. Those lines are the agent's own
+words; the proof is `hooks/test-run-record.sh`'s record of a failing run and then a passing one,
+which `scripts/commit-guard.sh` C10 checks at Step 11.
 Capture test files, source files, and the source→test mapping (Step 7.0's affected-test
 run selects from them). Do NOT poll the agent's output file for a completion marker and do NOT wait
 for a background notification — the blocking dispatch already delivered the result.

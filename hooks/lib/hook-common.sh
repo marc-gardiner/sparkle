@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 # Shared input handling for the tool hooks in hooks/.
 #
-# Sourced by protected-branch-guard.sh, secrets-scan-guard.sh and
-# dispatch-record.sh (which uses only the payload read). The two guards, and
+# Sourced by protected-branch-guard.sh, secrets-scan-guard.sh, learned-rules-guard.sh and
+# task-commit-guard.sh, and by dispatch-record.sh and test-run-record.sh (which use only the
+# payload read). The two guards, and
 # workflow-transition-guard.sh until ROADMAP.md Phase 97 removed it, used to carry
 # their own copy of two pieces of logic, and the copies were wrong in the same ways:
 #
@@ -36,15 +37,27 @@
 # Agent call's tool_response.agentId, and its content's text blocks joined by newlines). A
 # tool_response that is not an object gives both of those empty, never a jq error: an error
 # here would empty every field, and the guards would allow on a payload they could have read.
+# For hooks/test-run-record.sh: HOOK_EVENT (hook_event_name), HOOK_ERROR (the first line of a
+# PostToolUseFailure's `error`, `Exit code N` for a Bash command that exited non-zero),
+# HOOK_INTERRUPT (`true` when is_interrupt or tool_response.interrupted says the run was cut
+# short) and HOOK_BACKGROUND (`true` for a Bash call with run_in_background).
 # One jq process for all of them: @sh emits each value as a single-quoted shell
-# word, so eval assigns it verbatim whatever it contains. Without jq, or on a
-# payload jq cannot parse, every field is empty — the hooks then allow, as they
-# always have: a hook that cannot read its input must not block on a guess.
+# word, so eval assigns it verbatim whatever it contains. On a payload jq cannot
+# parse, every field is empty — the hooks then allow: a hook that cannot read its
+# input must not block on a guess.
+#
+# WITHOUT jq (hook_no_jq). Every field would be empty, so the protected-branch, secrets and
+# commit guards would allow everything, silently. Instead, a PreToolUse Bash call whose command
+# could run `git commit` or `git push` is blocked with an "install jq" message, and every other
+# call goes ahead: a commit or a push is the moment the guards exist for, and blocking every
+# Bash call would stop the session that has to install jq.
 # shellcheck disable=SC2034  # the HOOK_* fields it sets are read by the hooks that source this file
 hook_read_input() {
   HOOK_INPUT=$(cat)
   HOOK_TOOL=""; HOOK_COMMAND=""; HOOK_FILE_PATH=""; HOOK_SUBAGENT=""; HOOK_PROMPT=""; HOOK_CWD=""; HOOK_SESSION=""
   HOOK_MESSAGE=""; HOOK_AGENT_ID=""; HOOK_AGENT_TYPE=""; HOOK_RESP_AGENT_ID=""; HOOK_RESP_TEXT=""
+  HOOK_EVENT=""; HOOK_ERROR=""; HOOK_INTERRUPT=""; HOOK_BACKGROUND=""
+  command -v jq >/dev/null 2>&1 || { hook_no_jq; return 0; }
   local assign
   assign=$(printf '%s' "$HOOK_INPUT" | jq -r '
     @sh "HOOK_TOOL=\(.tool_name // "" | tostring)",
@@ -60,7 +73,11 @@ hook_read_input() {
     @sh "HOOK_RESP_AGENT_ID=\(.tool_response | if type == "object" then (.agentId // "" | tostring) else "" end)",
     @sh "HOOK_RESP_TEXT=\(.tool_response | if type == "object" and (.content | type) == "array"
       then [.content[] | select(type == "object" and .type == "text") | .text | tostring] | join("\n")
-      else "" end)"' 2>/dev/null) || assign=""
+      else "" end)",
+    @sh "HOOK_EVENT=\(.hook_event_name // "" | tostring)",
+    @sh "HOOK_ERROR=\(.error // "" | tostring | split("\n") | .[0] // "")",
+    @sh "HOOK_INTERRUPT=\(if (.is_interrupt == true) or ((.tool_response | type) == "object" and .tool_response.interrupted == true) then "true" else "" end)",
+    @sh "HOOK_BACKGROUND=\(if .tool_input.run_in_background == true then "true" else "" end)"' 2>/dev/null) || assign=""
   [ -n "$assign" ] && eval "$assign"
   # Claude Code on Windows reports a file path with backslashes
   # (C:\Users\x\.sparkle\tasks\y.md). Every path match in the hooks is written
@@ -68,6 +85,26 @@ hook_read_input() {
   # workflow guard waved the write through. Git Bash reads either spelling.
   HOOK_FILE_PATH=${HOOK_FILE_PATH//'\'//}
   return 0
+}
+
+# hook_no_jq — called by hook_read_input when jq is not on PATH. Reads the raw payload with
+# bash alone, so it can only look, not parse: when it is a PreToolUse event for Bash and the
+# text could run `git commit` or `git push` (a superset: `git` then any words then the verb), it
+# prints how to install jq and exits 2, which blocks the call
+# (https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event). Anything else returns,
+# with every field empty, and the hook allows it as before.
+_HOOK_NOJQ_GIT='(^|[^[:alnum:]_.-])git([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|push)([^[:alnum:]_-]|$)'
+hook_no_jq() {
+  local one=${HOOK_INPUT//$'\n'/ }
+  one=${one//$'\r'/ }
+  case $one in *'"PreToolUse"'*) ;; *) return 0 ;; esac
+  case $one in *'"Bash"'*) ;; *) return 0 ;; esac
+  [[ $one =~ $_HOOK_NOJQ_GIT ]] || return 0
+  {
+    echo "Sparkle: blocked a git commit or push -- jq is not installed, so Sparkle's hooks cannot read this command to check it (protected branches, secrets, the commit guard)."
+    echo "Install jq, then run the command again: winget install jqlang.jq (Windows), brew install jq (macOS), sudo apt-get install jq (Debian, Ubuntu) -- https://jqlang.org/download/"
+  } >&2
+  exit 2
 }
 
 # hook_segments <command> — the command's simple commands, one per line: split

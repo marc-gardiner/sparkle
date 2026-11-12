@@ -8,7 +8,8 @@
 # on" asks it here: scripts/commit-guard.sh (C6-C9 run on every task branch), scripts/scout-ready.sh
 # (the in-progress lookup), scripts/scout-graph-check.sh (G4: a type in the set),
 # scripts/worktree-setup.sh (it makes worktrees for task branches only) and
-# hooks/dispatch-record.sh (the slug from the cwd's branch). A copy of the set anywhere else is a
+# hooks/dispatch-record.sh (the slug from the cwd's branch), hooks/test-run-record.sh (the slug of
+# the work tree a test ran in) and hooks/task-commit-guard.sh (which commits it judges). A copy of the set anywhere else is a
 # check that can stop firing on a prefix it never heard of. (templates/claude_transcript_to_md.py
 # is Python and reads the same block itself; tests/scripts/lib/task-branch.test.sh holds the two
 # to the same set.)

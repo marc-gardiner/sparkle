@@ -642,7 +642,7 @@ needs no clean-tree check) is simply not run.
 - Python 3.x (for the optional session logging hook and the close-out's usage lines)
 - Git initialized in your project
 - `gh` CLI, authenticated (`gh auth login`) — `/sparkle:ignite` and `/sparkle:close` open PRs with it and stop without it
-- `jq` and bash — the hooks read their input with `jq`; without it they allow everything
+- `jq` and bash — the hooks read their input with `jq`. Without it, every `git commit` and `git push` you make from Claude Code is blocked until you install it (`/sparkle:doctor` C20 says how)
 
 ### Option 1: From GitHub (Recommended)
 
@@ -752,7 +752,7 @@ sparkle/
 ├── agents/       # Subagent methodologies dispatched by commands
 ├── context/      # Progressive context, loaded on demand — see docs/technical-guide.md §5
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
-├── hooks/        # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks (hooks.json)
+├── hooks/        # PreToolUse / PostToolUse / PostToolUseFailure / PermissionRequest / SessionEnd hooks (hooks.json)
 ├── templates/    # Sparkle document templates, scaffolded by /sparkle:ignite
 ├── tools/        # Opt-in developer tooling (e.g. the context-status-line status line)
 ├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py` (driven by the repo's own `.claude/skills/benchmark-compare/` skill, not shipped)

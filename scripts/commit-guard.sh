@@ -6,10 +6,15 @@
 # this and obeys the exit code; it does not decide.
 #
 # Usage:
-#   commit-guard.sh <worktree> [ref] [--expect <file-with-newline-list>]
+#   commit-guard.sh <worktree> [ref] [--expect <file-with-newline-list>] [--pending]
 #     <worktree>        absolute path to the feature worktree
 #     ref               commit to check (default HEAD)
 #     --expect <file>   newline list of files the phase's subagents reported writing (C3)
+#     --pending         <ref> is a commit hooks/task-commit-guard.sh built from the work tree for a
+#                       `git commit` that has not run yet, so the work tree is not clean against
+#                       HEAD by design. C1 then asks the stricter question: is <ref>'s tree the
+#                       work tree exactly, as `git add -A` would stage it (untracked files
+#                       included)? Every other check runs as without it. It turns no check off.
 #
 # There is deliberately NO override/skip flag: a gate the caller can self-waive is not a gate.
 # That property is only real if every unusable argument is REJECTED rather than absorbed, so
@@ -49,9 +54,9 @@
 #                       REASON is not demanded (ROADMAP.md Phase 100). The branch name is no
 #                       proof of anything: every task is on <type>/<slug>. A task branch is
 #                       one scripts/lib/task-branch.sh names (every type in Scout's closed set,
-#                       not the admin branches), so C6-C9 run on fix/<slug> as on feat/<slug>.
+#                       not the admin branches), so C6-C10 run on fix/<slug> as on feat/<slug>.
 #                       On a detached HEAD (INFO-3, fail closed): when task branches of exactly
-#                       one task hold the commit, C6-C9 run as on that task's branch; when none
+#                       one task hold the commit, C6-C10 run as on that task's branch; when none
 #                       or more than one do, the guard cannot tell which task it is and FAILS,
 #                       saying to check out the task's branch.
 #   C7 lenses-delivered  wherever C6 demands the standards agent and a standards dispatch is
@@ -84,6 +89,15 @@
 #                       block, passes only when the selector selects nothing -- a project with no
 #                       rules still pastes the empty block). A selector that refuses (exit 1: the
 #                       index is missing or stale) or cannot run (exit 2) FAILS, naming the fix.
+#   C10 tests-proven    wherever C6 demands the TDD agent (the task keeps `tests-first`), the test
+#                       runs hooks/test-run-record.sh logged for this item in this phase (since
+#                       the commit it is built on, as C6 counts) show a failing run before a
+#                       passing one (RED, then GREEN), and the LAST run passed on the code this
+#                       commit holds: its code hash (scripts/lib/code-hash.sh, `.sparkle/` left
+#                       out) equals the commit's. A run by the TDD agent or by the session counts
+#                       alike. No log, no run, no failing run before a passing one, a last run
+#                       that failed, or a last pass on other code each FAIL. A task that dropped
+#                       `tests-first` with a reason is not asked.
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -96,9 +110,10 @@
 
 set -o pipefail
 
-WT=""; REF="HEAD"; EXPECT=""; wt_set=0; ref_set=0
+WT=""; REF="HEAD"; EXPECT=""; wt_set=0; ref_set=0; PENDING=0
 while [ $# -gt 0 ]; do
   case "$1" in
+    --pending) PENDING=1 ;;
     --expect)
       # Never absorb the next argument blindly: a flag here is a caller trying to disable C3.
       case "${2:-}" in
@@ -110,16 +125,19 @@ while [ $# -gt 0 ]; do
     *)
       if [ "$wt_set" -eq 0 ]; then WT="$1"; wt_set=1
       elif [ "$ref_set" -eq 0 ]; then REF="$1"; ref_set=1
-      else echo "commit-guard: unexpected extra argument: $1 (usage: <worktree> [ref] [--expect <file>])" >&2; exit 2
+      else echo "commit-guard: unexpected extra argument: $1 (usage: <worktree> [ref] [--expect <file>] [--pending])" >&2; exit 2
       fi ;;
   esac
   shift
 done
-[ -z "$WT" ] && { echo "commit-guard: usage: commit-guard.sh <worktree> [ref] [--expect <file>]" >&2; exit 2; }
+[ -z "$WT" ] && { echo "commit-guard: usage: commit-guard.sh <worktree> [ref] [--expect <file>] [--pending]" >&2; exit 2; }
 
 # The graph lookup C6 uses, shared with scripts/step-dropped.sh (reads $WT and $REF).
 # shellcheck source=lib/approved-graph.sh
 . "$(dirname "$0")/lib/approved-graph.sh"
+# The code hash C1 --pending and C10 compare.
+# shellcheck source=lib/code-hash.sh
+. "$(dirname "$0")/lib/code-hash.sh"
 
 # Parent count first: it validates the ref (a bad one exits 2 here) AND decides how to read the
 # commit. `git diff-tree <merge>` prints NOTHING for a merge commit, so every check downstream
@@ -157,7 +175,15 @@ fail=0; reasons=""
 add_fail() { fail=1; reasons="$reasons
   - $1"; }
 
-[ -n "$dirty" ] && add_fail "C1 clean-tree: uncommitted changes to tracked files remain after the phase commit (modified outside the phase commit?): $(printf '%s' "$dirty" | tr '\n' ' ' | cut -c1-200)"
+if [ "$PENDING" -eq 1 ]; then
+  # The commit has not been made yet, so the work tree differs from HEAD by design; what it must
+  # equal is the commit under check, which stands for it (--pending, above).
+  wt_tree=$(code_tree_worktree "$WT") || { echo "commit-guard: cannot read the work tree of $WT" >&2; exit 2; }
+  ref_tree=$(git -C "$WT" rev-parse --verify --quiet "$REF^{tree}" 2>/dev/null)
+  [ "$wt_tree" = "$ref_tree" ] || add_fail "C1 clean-tree: --pending, but $REF does not hold the work tree as git add -A would stage it (tree ${ref_tree:0:12}, the work tree's ${wt_tree:0:12})"
+else
+  [ -n "$dirty" ] && add_fail "C1 clean-tree: uncommitted changes to tracked files remain after the phase commit (modified outside the phase commit?): $(printf '%s' "$dirty" | tr '\n' ' ' | cut -c1-200)"
+fi
 
 if [ -n "$EXPECT" ]; then
   # A manifest written to the wrong path used to skip C3 silently and print PASS — the check
@@ -512,6 +538,39 @@ c9_check_rules() {
   done
 }
 
+# C10 tests-proven. The TDD agent used to prove RED and GREEN by printing `RED CONFIRMED:` and
+# `GREEN:` lines, which build Step 3 checked for: a number a model wrote. hooks/test-run-record.sh
+# now logs each test run's pass or fail, from Claude Code's own PostToolUse/PostToolUseFailure
+# event, with the code hash of the tree it ran on. The log is read in the order it was written,
+# so a failing run and a passing run in the same second keep their order.
+c10_check_runs() {
+  local slug="$1" common="$2" log want out n red last hash who
+  log="$common/sparkle-test-runs.log"
+  if [ ! -f "$log" ]; then
+    add_fail "C10 tests-proven: no test-run log at $log, so no failing-then-passing test run can be shown for $slug (are the plugin hooks running? they need jq)"
+    return 0
+  fi
+  want=$(code_hash_tree "$WT" "$REF") || { add_fail "C10 tests-proven: cannot read the code of $REF to compare with the last test run"; return 0; }
+  out=$(awk -F'\t' -v s="$slug" -v t="$PHASE_SINCE" '
+    $3 == s && $1+0 >= t+0 && ($4 == "pass" || $4 == "fail") {
+      n++
+      if ($4 == "fail") fail = 1; else if (fail) red = 1
+      last = $4; hash = $5; who = $2
+    }
+    END { printf "%d\t%d\t%s\t%s\t%s\n", n, red, last, hash, who }' "$log")
+  IFS=$'\t' read -r n red last hash who <<< "$out"
+  if [ "${n:-0}" -eq 0 ]; then
+    add_fail "C10 tests-proven: no test run is recorded for $slug in this phase (since $PHASE_BASE) -- run the tests with the project's test command on its own (no pipe, \`;\` or \`||\` after it), so hooks/test-run-record.sh can record its exit code"
+    return 0
+  fi
+  [ "${red:-0}" -eq 1 ] || add_fail "C10 tests-proven: no failing test run is recorded for $slug before a passing one in this phase -- the task keeps tests-first, so the new tests are run and fail (RED) before the code that passes them is written (GREEN)"
+  if [ "$last" = fail ]; then
+    add_fail "C10 tests-proven: the last test run recorded for $slug before this commit failed ($who) -- make the tests pass and run them again, then commit"
+  elif [ "$hash" != "$want" ]; then
+    add_fail "C10 tests-proven: the last passing test run for $slug ran on other code than this commit holds (code hash ${hash:0:12}, the commit's ${want:0:12}) -- a file changed after the tests ran; run the affected tests again, then commit"
+  fi
+}
+
 # Which task this commit is for. The task branches are scripts/lib/task-branch.sh's to name: a
 # second list of prefixes here is how a fix/<slug> build once would have skipped C6-C9.
 # shellcheck source=lib/task-branch.sh
@@ -542,6 +601,7 @@ case "$c6_slug" in
       c7_check_lenses "$c6_slug" "$c6_common"
       c8_check_report "$c6_slug" "$c6_common"
       c9_check_rules "$c6_slug" "$c6_common" build-tdd-agent build-standards-agent
+      c10_check_runs "$c6_slug" "$c6_common"
     elif c6_task_text "$c6_slug" >/dev/null; then
       # No Implementation Roadmap, and the graph does not say the spec is kept: a task that
       # drops `spec`, or one the graph could not clear (workers owed unless the graph, or
@@ -560,6 +620,8 @@ case "$c6_slug" in
       c9_owed=$(c6_demanded_workers "$c6_slug" | grep -x -e build-tdd-agent -e build-standards-agent)
       # shellcheck disable=SC2086  # one agent name per word
       [ -z "$c9_owed" ] || c9_check_rules "$c6_slug" "$c6_common" $c9_owed
+      # C10 asks only a task that keeps tests-first.
+      case " $(printf '%s' "$c9_owed" | tr '\n' ' ') " in *" build-tdd-agent "*) c10_check_runs "$c6_slug" "$c6_common" ;; esac
     fi
     ;;
 esac
