@@ -5,7 +5,7 @@ guard-prose-copied	scripts/sparkle-findings.sh	"$where: an entry in a shape this
 fix-loop-without-a-fix-reported	scripts/sparkle-findings.sh	    [ "$fixes" -gt 0 ] || continue	<EMPTY>	tests/scripts/sparkle-findings
 another-tasks-dispatches-counted	scripts/sparkle-findings.sh	'$2 == a && $3 == s { n++ }	'$2 == a { n++ }	tests/scripts/sparkle-findings
 once-per-phase-dropped	scripts/sparkle-findings.sh	per_task=$(( phases > 0 ? phases : 1 ))	per_task=1	tests/scripts/sparkle-findings
-spec-writer-once-per-task-dropped	scripts/sparkle-findings.sh	    [ "$n" -gt 1 ] || continue	    [ "$n" -gt 9 ] || continue	tests/scripts/sparkle-findings
+spec-writer-once-per-task-dropped	scripts/sparkle-findings.sh	  if [ "$n" -gt 1 ]; then	  if [ "$n" -gt 9 ]; then	tests/scripts/sparkle-findings
 dropped-step-still-owed	scripts/sparkle-findings.sh	          case "$excused" in *" $step "*) continue ;; esac	<EMPTY>	tests/scripts/sparkle-findings
 dropped-build-still-owes-its-steps	scripts/sparkle-findings.sh	      *" build "*) ;;	      *" build-never "*) ;;	tests/scripts/sparkle-findings
 graph-not-read-first	scripts/sparkle-findings.sh	[ "$rc" -eq 0 ] || dropped=$(tr -d	[ "$rc" -eq 9 ] || dropped=$(tr -d	tests/scripts/sparkle-findings
