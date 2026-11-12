@@ -30,7 +30,11 @@
 # Usage: rules-index.sh [sparkle-root]           (default: ./.sparkle)
 #        rules-index.sh --check [sparkle-root]   is the index current? writes nothing
 # Exit 0 = index written (rejections and warnings are recorded IN it, not failures
-#          of the build), 2 = usage error, a missing Sparkle root, or a safety-guard
+#          of the build), 1 = index written, but a learned rule (under _learned/)
+#          declares no globs, paths or topics, so no task would ever select it: one
+#          `UNMATCHED <rule>` line each. The learning step (context/learning.md) gives the
+#          rule a field before it commits. A hand-written rule with none only warns.
+#          2 = usage error, a missing Sparkle root, or a safety-guard
 #          tooling failure — in which case no index is written, because a partial
 #          index that omits an unscanned rule is worse than a stale one.
 # --check: exit 0 = current (`rules-index: current — <index>`), 1 = missing or stale
@@ -123,6 +127,7 @@ prio_value() {
 
 n_indexed=0; n_learned=0; n_human=0; n_rejected=0; n_retired=0
 RETIRED="$TMP/retired.txt"; : > "$RETIRED"
+UNMATCHED="$TMP/unmatched.txt"; : > "$UNMATCHED"
 
 # Sorted so the index is byte-stable across runs and across filesystems: a
 # generated file that reorders itself makes every regeneration a diff.
@@ -210,7 +215,14 @@ while IFS= read -r f; do
 $(fm_list "$fm" "$key")
 EOF
   done
-  [ "$matched" -eq 1 ] || warn "$rel: declares no globs, paths or topics — indexed, but nothing will ever match it"
+  if [ "$matched" -eq 0 ]; then
+    # A learned rule fails here, not just warns: the learning step wrote it from a scope hint,
+    # and a rule with no field is indexed and never selected, which nobody notices.
+    case "$rel" in
+      _learned/*) printf '%s\n' "$rel" >> "$UNMATCHED" ;;
+      *) warn "$rel: declares no globs, paths or topics — indexed, but nothing will ever match it" ;;
+    esac
+  fi
 done <<EOF
 $(find "$RULES_DIR" -type f -name '*.md' | LC_ALL=C sort)
 EOF
@@ -235,6 +247,10 @@ while IFS=$'\t' read -r kind tok count total; do
   [ "$count" -gt 5 ] && warn "$count rules match $kind '$tok' — consider consolidating"
 done < "$LOAD"
 
+n_unmatched=$(grep -c '' < "$UNMATCHED")
+while IFS= read -r rel; do
+  [ -n "$rel" ] && warn "$rel: a learned rule that declares no globs, paths or topics — nothing will ever match it; give it one"
+done < "$UNMATCHED"
 n_warnings=$(grep -c '' < "$WARNINGS")
 max_load=$(awk -F'\t' 'BEGIN{m=0} $4>m{m=$4} END{print m+0}' "$LOAD")
 if   [ "$max_load" -gt 500 ]; then load_verdict=ERROR
@@ -345,4 +361,11 @@ if [ "$n_warnings" -gt 0 ]; then
   sed 's/^/  WARNING /' "$WARNINGS"
 fi
 echo "$PROG: index written to $INDEX"
+if [ "$n_unmatched" -gt 0 ]; then
+  while IFS= read -r rel; do
+    printf '  UNMATCHED %s — a learned rule with no globs, paths or topics; no task would select it\n' "$rel"
+  done < "$UNMATCHED"
+  echo "$PROG: FAIL — $n_unmatched learned rule(s) match nothing: give each a globs, paths or topics field"
+  exit 1
+fi
 exit 0

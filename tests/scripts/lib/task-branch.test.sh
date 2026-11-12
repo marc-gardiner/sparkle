@@ -45,7 +45,7 @@ t "a branch outside the set is not a task branch: feature/, task/, wip/, main, a
   done
 
 t "the admin branches are not task branches, though chore is a type"
-  for b in chore/sparkle-admin chore/sparkle-init; do
+  for b in chore/sparkle-admin chore/sparkle-init chore/sparkle-learning; do
     tb tb_slug_of "$b"
     expect_exit 1
   done

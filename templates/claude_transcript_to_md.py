@@ -53,7 +53,7 @@ def task_branch_types(taxonomy: Optional[Path] = None) -> List[str]:
 
 _TYPES = task_branch_types()
 # The admin branches, never a task's (scripts/lib/task-branch.sh).
-_ADMIN_SLUGS = {"sparkle-admin", "sparkle-init"}
+_ADMIN_SLUGS = {"sparkle-admin", "sparkle-init", "sparkle-learning"}
 # Slugs only appear in unambiguous contexts — a bare kebab-case word is not a task
 # reference. Each pattern captures the slug in group 1.
 #

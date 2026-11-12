@@ -149,6 +149,30 @@ priority: high'
   expect_exit 0
   expect_out "nothing will ever match it"
 
+# A learned rule is written by the learning step from a free-text scope hint, so the quiet
+# failure above is the likely one there: it fails instead, with the index still written.
+t "a learned rule declaring no globs, paths or topics fails (exit 1), naming it, with the index written"
+  mem=$(mk_mem)
+  add_rule "$mem" _learned/orphan.md 'name: Orphan
+auto_generated: true
+priority: low'
+  run_index "$mem"
+  expect_exit 1
+  expect_out "UNMATCHED _learned/orphan.md"
+  expect_out "1 learned rule(s) match nothing"
+  [ -f "$mem/agent-rules-index.md" ] && OUTPUT=$(index_of "$mem")
+  expect_out "_learned/orphan.md: a learned rule that declares no globs, paths or topics"
+
+t "learned-rule control: the same rule with a topics field passes"
+  mem=$(mk_mem)
+  add_rule "$mem" _learned/orphan.md 'name: Orphan
+auto_generated: true
+topics: ["caching"]
+priority: low'
+  run_index "$mem"
+  expect_exit 0
+  expect_no_out "UNMATCHED"
+
 # --- safety, delegated ------------------------------------------------------
 
 # The verdict is rules-safety-guard.sh's exit code and is not re-judged here.

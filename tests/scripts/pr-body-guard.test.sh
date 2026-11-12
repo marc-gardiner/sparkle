@@ -662,13 +662,13 @@ t "BUG-118 control: the same PR passes B3 with default colour settings"
   pr_body "$R" "**Breaking**: existing installs must re-run ignite after this merges."
   expect_exit 0
 
-# --- B5: a learned-rule merge, expiry or prune carries the review line ---------
+# --- B5: every learned-rule change carries the review line ---------------------
 #
-# commands/close.md § Rule extraction says a PR that merges, retires, expires or
-# prunes a learned rule carries a `REVIEW: mutating change` line. B5 reads that
-# from the branch's diff of .sparkle/agent-rules/_learned/, not from the body's
-# word. A new rule, or new evidence on one, needs no line. Each mutating case has
-# a control: the same change with the line passes.
+# context/learning.md § The learning PR: a PR whose diff adds, changes or deletes a
+# learned rule carries a `REVIEW: learned rules` line, because each rule reaches every
+# matching task once it merges. B5 reads that from the branch's diff of
+# .sparkle/agent-rules/_learned/, not from the body's word. New rules count too. Each
+# failing case has a control: the same change with the line passes.
 
 LR_DIR=.sparkle/agent-rules/_learned
 
@@ -728,7 +728,7 @@ lr_body() {
   STATUS=$?
 }
 
-LR_LINE='REVIEW: mutating change — learning consolidation modified/retired existing `_learned/` rules.'
+LR_LINE='REVIEW: learned rules — each rule below reaches every matching task once this PR merges.'
 
 t "B5: a pruned bullet with no REVIEW line fails"
   R=$(lr_repo)
@@ -736,7 +736,7 @@ t "B5: a pruned bullet with no REVIEW line fails"
   lr_body "$R"
   expect_exit 1
   expect_out "FAIL  B5"
-  expect_out "sql.md lost a body line"
+  expect_out "sql.md changed"
 
 t "B5 control: the same prune with the REVIEW line passes"
   R=$(lr_repo)
@@ -744,19 +744,6 @@ t "B5 control: the same prune with the REVIEW line passes"
   lr_body "$R" "$LR_LINE"
   expect_exit 0
   expect_out "ok    B5"
-
-t "B5: a rule retired by a merge (superseded_by set) with no REVIEW line fails"
-  R=$(lr_repo)
-  sed -i 's/^superseded_by: null$/superseded_by: sql-v2/' "$R/$LR_DIR/sql.md"; lr_commit "$R"
-  lr_body "$R"
-  expect_exit 1
-  expect_out "sql.md retired (superseded_by: sql-v2)"
-
-t "B5 control: the same retirement with the REVIEW line passes"
-  R=$(lr_repo)
-  sed -i 's/^superseded_by: null$/superseded_by: sql-v2/' "$R/$LR_DIR/sql.md"; lr_commit "$R"
-  lr_body "$R" "$LR_LINE"
-  expect_exit 0
 
 t "B5: a deleted rule file with no REVIEW line fails"
   R=$(lr_repo)
@@ -771,40 +758,48 @@ t "B5 control: the same deletion with the REVIEW line passes"
   lr_body "$R" "$LR_LINE"
   expect_exit 0
 
-t "B5: a renamed rule file is a deletion, and fails with no REVIEW line"
+t "B5: a renamed rule file fails with no REVIEW line, the old name read as deleted"
   R=$(lr_repo)
   git -C "$R" mv "$LR_DIR/sql.md" "$LR_DIR/sql-queries.md"; lr_commit "$R"
   lr_body "$R"
   expect_exit 1
   expect_out "sql.md deleted"
+  expect_out "sql-queries.md added"
 
-t "B5: a narrowed globs line with no REVIEW line fails"
-  R=$(lr_repo)
-  sed -i 's|^globs: \["src/db/\*\*"\]$|globs: ["src/db/read/**"]|' "$R/$LR_DIR/sql.md"; lr_commit "$R"
-  lr_body "$R"
-  expect_exit 1
-  expect_out "sql.md changed frontmatter globs"
-
-t "B5: new evidence on a rule (a bullet appended, its counts and kind updated) needs no REVIEW line"
+t "B5: new evidence on a rule (a bullet appended, its counts updated) needs the REVIEW line too"
   R=$(lr_repo)
   sed -i -e 's/^derived_from: \[task-a\]$/derived_from: [task-a, task-b]/' \
-         -e 's/^evidence_count: 1$/evidence_count: 2/' \
-         -e 's/^last_validated: 2026-10-01$/last_validated: 2026-11-07/' \
-         -e 's/^priority: low$/priority: high/' \
-         -e 's/^kind: judgment$/kind: checkable\nkind_reason: reads the diff for raw SQL strings/' "$R/$LR_DIR/sql.md"
+         -e 's/^evidence_count: 1$/evidence_count: 2/' "$R/$LR_DIR/sql.md"
   printf -- '- **db** (`src/db/`) high-stakes: Never build SQL from user input\n' >> "$R/$LR_DIR/sql.md"
   lr_commit "$R"
   lr_body "$R"
-  expect_exit 0
-  expect_out "1 given new evidence, none merged"
+  expect_exit 1
+  expect_out "sql.md changed"
 
-t "B5: a new rule file needs no REVIEW line"
+t "B5: a new rule file with no REVIEW line fails: a new rule reaches every matching task once merged"
   R=$(lr_repo)
-  printf -- '---\nderived_from: [task-b]\nevidence_count: 1\n---\n\n- **api** (`src/api/`): Page results\n' > "$R/$LR_DIR/api.md"
+  printf -- '---\nderived_from: [task-b]\nevidence_count: 1\nglobs: ["src/api/**"]\n---\n\n- **api** (`src/api/`): Page results\n' > "$R/$LR_DIR/api.md"
   lr_commit "$R"
   lr_body "$R"
+  expect_exit 1
+  expect_out "FAIL  B5"
+  expect_out "api.md added"
+
+t "B5 control: the same new rule with the REVIEW line passes"
+  R=$(lr_repo)
+  printf -- '---\nderived_from: [task-b]\nevidence_count: 1\nglobs: ["src/api/**"]\n---\n\n- **api** (`src/api/`): Page results\n' > "$R/$LR_DIR/api.md"
+  lr_commit "$R"
+  lr_body "$R" "$LR_LINE"
   expect_exit 0
-  expect_out "learned rules: 1 added, 0 given new evidence"
+  expect_out "ok    B5"
+  expect_out "api.md added"
+
+t "B5: the old review line does not count"
+  R=$(lr_repo)
+  sed -i '/Close cursors/d' "$R/$LR_DIR/sql.md"; lr_commit "$R"
+  lr_body "$R" "REVIEW: mutating change — learning consolidation modified existing rules."
+  expect_exit 1
+  expect_out "FAIL  B5"
 
 t "B5: a REVIEW line inside an HTML comment does not count"
   R=$(lr_repo)
@@ -820,7 +815,7 @@ $LR_LINE
 t "B5: a REVIEW line that does not start the line does not count"
   R=$(lr_repo)
   sed -i '/Close cursors/d' "$R/$LR_DIR/sql.md"; lr_commit "$R"
-  lr_body "$R" "No REVIEW: mutating change line was needed, I think."
+  lr_body "$R" "No REVIEW: learned rules line was needed, I think."
   expect_exit 1
   expect_out "FAIL  B5"
 
