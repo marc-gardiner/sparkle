@@ -160,11 +160,9 @@ this check holds the file to them.
 
 ### C13: Context weight
 
-**Why this check exists, explicitly:** doctor occupies the name the context-engineering
-research Phase 11 audited against (archived 2026-08-20; see CHANGELOG.md) uses for exactly
-this purpose — rightsizing what loads into context — and every other check here is git/config
-health, not context sizing. This is the deliberate fix for that collision, not a
-coincidence: the check below is real, not a placeholder that leaves the name ambiguous.
+**Why this check exists:** a doctor command is the usual place to rightsize what loads into
+context, and every other check here is git/config health, not context sizing. This check does
+that sizing, so the name has one clear job.
 
 - **CLAUDE.md weight.** Use Glob for the project's root `CLAUDE.md`. Absent → ℹ INFO skip
   (`no CLAUDE.md — run /sparkle:ignite`). Present: count lines (`wc -l`). CLAUDE.md loads on
@@ -185,7 +183,7 @@ coincidence: the check below is real, not a placeholder that leaves the name amb
 Applies only when `.sparkle/c4/c4-glossary.md` exists on the metadata branch
 (`git show <metadata_branch>:.sparkle/c4/c4-glossary.md` succeeds) → else ℹ
 INFO skip (`no glossary yet — run /sparkle:c4`). A missing glossary is
-correctly silent everywhere it's consulted (ROADMAP.md Phase 16 item 4); this
+correctly silent everywhere it's consulted; this
 check is the one place a glossary that **exists but no longer reflects the
 source** stops being silent too.
 
@@ -202,9 +200,9 @@ source** stops being silent too.
   /sparkle:c4 --refresh-from glossary.`
 - Hashes match → GREEN.
 
-### C15: pre-rename E2E config/runtime paths (ROADMAP.md Phase 67)
+### C15: pre-rename E2E config/runtime paths
 
-Phase 67 renamed the `uat` lane to `e2e` — `.sparkle/uat-config.md` → `.sparkle/e2e-config.md`,
+The `uat` lane was renamed to `e2e` — `.sparkle/uat-config.md` → `.sparkle/e2e-config.md`,
 the `## UAT` config section → `## E2E`, and the `.sparkle/uat/` runtime directory (reports,
 specs, `artifacts/`) → `.sparkle/e2e/`. A project that ran `/sparkle:ignite uat` before the
 rename still carries the old names; this check finds them so `--normalize` can migrate.
@@ -237,7 +235,7 @@ without one. A missing config is not a defect, so this check has nothing to fail
 
 ### C17: quality topology
 
-Checks the project's `.sparkle/quality.md` (ROADMAP.md Phase 87, Wave 2 item 3) against the
+Checks the project's `.sparkle/quality.md` against the
 quality registry. Script-backed — run it from the project root and report its output:
 
 ```bash
@@ -255,7 +253,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh
 ### C18: generated CI drift
 
 Checks the CI files Sparkle generates from the topology: the per-pr file, and a nightly or weekly
-one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
+one (the design record's sections 17, 18 and 45,
 `docs/quality-programme-design.md`).
 
 - Use Glob for `.github/workflows/sparkle-quality-*.yml`. None → **ℹ INFO**, `no generated CI
@@ -281,7 +279,7 @@ one (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17, 18 and 45,
 
 Lists every line-number citation (`path:N` or `path:N-M`, the grammar in
 `scripts/lib/citations.awk`) in the project's lasting docs: READMEs, `docs/`, and the lasting
-`.sparkle/` files (ROADMAP.md Phase 82). A line number goes stale as soon as a line is added
+`.sparkle/` files. A line number goes stale as soon as a line is added
 above it; a file plus a function, heading or section name survives edits and can be searched
 for. Script-backed — run it from the project root and report its output:
 

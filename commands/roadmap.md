@@ -137,7 +137,7 @@ Every mutating operation in this command writes through this sequence, per `${CL
    roadmap(feature): create newsletter-distribution
    roadmap(feature): move payment-integration to v1.1.0
    roadmap(version): release v1.0.0
-5. Append-only: NEVER rebase or force-push chore/sparkle-admin.
+5. Append-only: do not rebase or force-push chore/sparkle-admin, so commits already on the open PR are not dropped.
 6. Push to origin.
 7. If no PR from chore/sparkle-admin to <metadata_branch> is open: create it
    via gh. If one is open: the push extends it.
@@ -633,6 +633,14 @@ Description...
 ```
 
 ---
+
+## Usage
+
+```
+/sparkle:roadmap view                                    # the whole roadmap
+/sparkle:roadmap feature create Password Reset via Email # add a feature; Scout splits it into tasks
+/sparkle:roadmap version release v1.0.0                  # lock a version once its features ship
+```
 
 ## Quick Reference
 

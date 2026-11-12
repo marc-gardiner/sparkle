@@ -93,7 +93,7 @@ ELSE (free text):
 Load only the file for the stage Step 0 picked:
 
 - **FEATURE SPEC** — read `${CLAUDE_PLUGIN_ROOT}/context/spec/feature-spec.md` and follow it: the
-  conversation, the HARD GATE, the design doc, the numbered success criteria, and Scout.
+  conversation, the approval before any file is written, the design doc, the numbered success criteria, and Scout.
 - **RESEARCH** — read `${CLAUDE_PLUGIN_ROOT}/context/spec/research.md` and follow it from its
   first step after the preflight. Hand it the argument with `--topic` and `--mode` exactly as
   given; for a free-text question, derive a topic slug per
@@ -164,11 +164,11 @@ Write the task file the first time a task from a graph is specified.
 
 2. CREATE the task's branch (Step 1.2 mechanics):
    └─> <type>/<slug>, <type> the graph entry's `type` (feat, fix, docs ...; a design-question
-       task is docs), branched off origin/<pr_target> (the feature base ref —
+       task is docs), branched off origin/<pr_target> (the task branch's base ref —
        branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>),
        switch to it
 
-3. CREATE task file from template (on the feature branch):
+3. CREATE task file from template (on the task branch):
    ├─> Read ${CLAUDE_PLUGIN_ROOT}/templates/task-template.md
    ├─> Fill in:
    │   - Frontmatter: slug: <slug>, feature: <feat_slug>, status: INITIALIZED
@@ -199,7 +199,7 @@ off `origin/<pr_target>`, holds the spec and later the implementation; PR target
 IF <type>/<slug> already exists (discovery index):
     └─> Switch to it (or its worktree, if one exists per git worktree list)
 ELSE:
-    └─> Create it off origin/<pr_target> (the feature base ref — branch-routing.md
+    └─> Create it off origin/<pr_target> (the task branch's base ref — branch-routing.md
         § Base Ref by Bucket; collapsed, == origin/<metadata_branch>) per the
         auto-branching sequence in branch-routing.md, switch to it
 ```
@@ -267,9 +267,9 @@ command:
 
 ---
 
-### Step 3: Generate the Specification (CRITICAL STEP)
+### Step 3: Generate the Specification
 
-**MANDATORY**: Load acceptance criteria requirements:
+Load the acceptance criteria requirements, which say what a testable criterion contains:
 `${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-requirements.md`
 
 **Purpose**: Spawn the **Spec Writer Agent** to draft the specification from product context and
@@ -348,14 +348,13 @@ Be concrete. Reference actual files and patterns from the codebase.
 Be honest about confidence levels — flag LOW confidence where a decision is still open.
 ```
 
-#### 3.2a: Taxonomy Lint Gate (HARD GATE — runs before human review)
+#### 3.2a: Taxonomy Lint Gate (runs before human review)
 
 After the Spec Writer Agent writes the draft, immediately run the taxonomy linter against the
 just-written task file **before** presenting it to the human.
 
 **Linter invocation** — run the script and obey its exit code. Do not read `taxonomy-linter.md`
-and apply the rules yourself; that is the model-judgment step this script replaces (ROADMAP.md
-Phase 8).
+and apply the rules yourself; the script replaces that model-judgment step.
 
 ```bash
 Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
@@ -390,7 +389,7 @@ Retry 1 of 2.
 the original prompt:
 
 ```
-## Taxonomy Lint Violations (MUST FIX)
+## Taxonomy Lint Violations
 
 The draft you wrote contained the following taxonomy errors.
 Fix every ERROR before re-writing the Specification section.
@@ -523,7 +522,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 2. **Structure plan around specification:**
    - Implementation phases must map to the specification's acceptance criteria
    - Each phase should produce testable, demonstrable progress
-   - **Final phase MUST deliver the complete entry-to-success flow defined in the Specification**
+   - **The final phase must deliver the complete entry-to-success flow defined in the Specification**
 
 3. **Map implementation to concrete criteria from Specification:**
    ```
@@ -553,7 +552,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    e. **Plan tests that verify the ACTUAL user journey:**
       - Unit tests for components
       - **E2E test that starts at [Entry Point Location] and ends at [Success Indicator]**
-      - E2E test MUST use the concrete values from Specification (not abstract assertions)
+      - E2E test uses the concrete values from Specification (not abstract assertions)
       - For NFRs: verification tests using exact method defined in Specification
 
 4b. **Pin new source files (REQUIRED — fills the "New Source Files" list in the Implementation Roadmap):**
@@ -570,7 +569,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ---
 
-### Step 6: Taxonomy Lint — the whole file (HARD GATE)
+### Step 6: Taxonomy Lint — the whole file
 
 Step 3.2a linted the draft Specification before a human saw it. The task file now also
 carries a Test Strategy and an Implementation Roadmap (Steps 4–5), and rules T-007 and
@@ -628,7 +627,7 @@ Obey the exit code, as in Step 3.2a:
 3. **Commit and push the spec (invariant 5 — see branch-routing.md):**
    - On `<type>/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md`, and the `.sparkle/design/` records Step 2 wrote, with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
    - Push to origin
-   - **Do NOT open a PR** for the feature branch — the spec rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`
+   - **Do NOT open a PR** for the task branch — the spec rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`
 
 4. **Final display:**
    ```

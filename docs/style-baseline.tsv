@@ -1,5 +1,4 @@
 # check	file	count  -  scripts/docs-style-check.sh, today's findings. Rewrite with --write-baseline after a doc gets better.
-command-example	commands/roadmap.md	1
 jargon	docs/quality-dimensions-coverage.md	1
 jargon	docs/quality-engineering-strategy.md	1
 jargon	docs/quality-in-plain-words.md	3

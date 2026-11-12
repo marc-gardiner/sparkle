@@ -176,6 +176,8 @@ sparkle/
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── profile-check.sh         # the one check of .sparkle/profile.md: P1…P9, `--print <id>` for the sections a dispatch carries, `--provenance` for copies and template text (Phase 69)
 │   ├── line-cite-check.sh       # every `path:N` line citation in lasting docs (READMEs, docs/, the lasting .sparkle/ files, or the paths named): name the function, heading or section instead; advisory, doctor C19 (Phase 82)
+│   ├── prompt-emphasis-lint.sh  # capitalised MUST / NEVER / MANDATORY / CRITICAL / IMPORTANT / ALWAYS, and the HARD GATE and NON-NEGOTIABLE banners, in prompt files (`commands/`, `agents/`, `context/`, `templates/`); code, quoted strings and priority values are skipped; `file:line: WORD`, exit 1 on any
+│   ├── history-ref-guard.sh     # roadmap "Phase N" / "Wave N" references in prompt files: a wave, a number of 10 or more, or a phase beside a ROADMAP, CHANGELOG or design-record pointer; a procedure's own phases pass; `file:line: Phase 89`, exit 1 on any
 │   ├── docs-style-check.sh     # the human-facing docs against docs/writing-guide.md: sentence length, unexplained jargon (docs/style-jargon.txt), filler words, command usage examples, walls of text, Title Case headings; advisory, counted against docs/style-baseline.tsv
 │   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 7, 8a, 8b
 │   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect

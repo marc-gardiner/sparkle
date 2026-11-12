@@ -44,8 +44,8 @@ recency** guard). Treat each card's graded Findings as your evidence base.
 ## ADOPT evidence gate (HARD — AC-VERIFY-8)
 
 ADOPT requires **≥1 A-grade source OR ≥2 independent B-grade sources**. C alone never ADOPTs; D never
-supports a verdict alone. **Per the contract's evidence-integrity guard, when counting A/B for the gate
-you MUST skip any Findings row flagged `OUT-OF-WINDOW` or `[SOURCE UNVERIFIED]`** — those can never be a
+supports a verdict alone. **Per the contract's evidence-integrity guard, when counting A/B for the gate,
+skip any Findings row flagged `OUT-OF-WINDOW` or `[SOURCE UNVERIFIED]`** — those can never be a
 gate-satisfying A/B regardless of their nominal grade. If the gate is not met and no disqualifier exists,
 the verdict is DEFER (not ADOPT).
 

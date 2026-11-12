@@ -58,7 +58,7 @@ Execute strictly in order; each step's output feeds the next.
 
 Read each `runner-<section>.json` provided. Verify the orchestrator stripped reasoning fields — if any runner output still contains `runner_reasoning`, `narrative_thoughts`, or any free-text "thought" key, log a warning and strip locally before proceeding. The point is to evaluate findings on their own merits, not on the runner's persuasive narrative.
 
-### Step 2: Evidence Gate (MANDATORY)
+### Step 2: Evidence Gate
 
 For every finding across every runner, check the `evidence` array.
 
