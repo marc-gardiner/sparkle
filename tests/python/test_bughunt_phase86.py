@@ -8,6 +8,7 @@ fix that turns a control red is too broad.
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from unittest import mock
 
