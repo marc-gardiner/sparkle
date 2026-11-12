@@ -12,8 +12,8 @@
    ```
 
    Then run the affected tests once more, with Step 7.0's command on its own (no pipe, `;` or
-   `||` after it). Step 9 and the adversarial verifier change files after Step 7's run, and C10
-   (below) needs the last run to have passed on the code being committed.
+   `||` after it). Step 10 and the adversarial verifier can change files after Step 7's run,
+   and C10 (below) needs the last run to have passed on the code being committed.
 
 2. **Create commit with phase-labeled message:**
    ```bash
