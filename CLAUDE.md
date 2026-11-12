@@ -80,13 +80,8 @@ sparkle/
 │   ├── c4-code-agent.md
 │   ├── c4-component-agent.md
 │   ├── c4-container-agent.md
-│   ├── c4-context-agent.md
 │   ├── c4-glossary-aggregator-agent.md
 │   ├── c4-verifier-agent.md
-│   ├── design-architecture-agent.md
-│   ├── design-uiux-agent.md
-│   ├── design-algorithm-agent.md
-│   ├── design-user-journey-agent.md
 │   ├── reflection-agent.md
 │   ├── scout-agent.md                # Scout's model half: read-only trace of a request, proposes the task split (Phase 89)
 │   ├── research-academic-research.md
@@ -107,7 +102,7 @@ sparkle/
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, spec-dropped (the quality steps of a task that drops spec, and the commit check after them), step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, session-logging, Sparkle refresh, quality-topology)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run), the first-walk setup it runs itself (e2e-init: the E2E config interview; ux-ingest: drafting ux-patterns.md), and the capture that ends both; web-vitals.js, the fixed Core Web Vitals snippet the walker runs on each page
-│   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
+│   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container, step6-context: the context level, written by the c4 session)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
 │   ├── lenses/                  # One standards-agent lens per quality dimension it checks (14 files); scripts/quality-lenses.sh says which load (Phase 87)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 5 stay in phase-gates.md
@@ -140,7 +135,7 @@ sparkle/
 │   ├── affected-test-selection.md           # Run the tests a change can affect, not the suite
 │   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a subagent
 │   ├── process-management.md    # Long-running process handling
-│   ├── spec/                    # /sparkle:spec's stages, each loaded only when picked: feature-spec (an idea into purpose, success criteria, design), research (graded outside evidence), design-options (the options for a task's open decision)
+│   ├── spec/                    # /sparkle:spec's stages, each loaded only when picked: feature-spec (an idea into purpose, success criteria, design), research (graded outside evidence), design-options (the options for a task's open decision, run in the spec session from one lens file per kind in design-lenses/)
 │   ├── evidence-brief-contract.md   # Evidence brief shape
 │   ├── critique-paste-guard.md  # Handling user-pasted external critique
 │   ├── observability-checklist.md   # What a service change is checked against (standards, architecture)
@@ -362,12 +357,8 @@ The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself a
 - **Standards Agent** - Step 8a: checks the phase diff against the agent rules `scripts/agent-rules-select.sh --inject` and the lenses `scripts/quality-lenses.sh --inject` paste into its prompt: the security checklists (code, API, LLM), the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope. It reads no lens or rule file itself; commit-guard C7 refuses the commit if a lens was not sent, and C8 if its report contradicts itself (`scripts/standards-report-check.sh`, which Step 8a also runs when it returns)
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant, and adds fault-injection, contract or characterization tests when `scripts/adversarial-techniques.sh` says the diff calls for them; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
 
-### Design Agents
-Dispatched by `/sparkle:spec`'s options stage (`context/spec/design-options.md`).
-- **Architecture Design** - System design
-- **User Journey Design** - End-to-end user experience
-- **UI/UX Design** - Design exploration
-- **Algorithm Design** - Algorithmic thinking
+### Design Work (no agents)
+`/sparkle:spec`'s options stage (`context/spec/design-options.md`) runs the design itself, in the spec session. It reads one lens file from `context/spec/design-lenses/` for each kind of decision the task lists: architecture, user journey, UI/UX or algorithm.
 
 ### Research Agents
 Dispatched by `/sparkle:spec`'s research stage (`context/spec/research.md`).
@@ -380,8 +371,8 @@ On option A, `/sparkle:spec`'s research stage (Step 7c of `context/spec/research
 `/sparkle:spec <slug>` pastes it into the Spec Writer's prompt when the slugs match.
 
 ### C4 Agents
-Dispatched by `/sparkle:c4`, bottom-up: code → component → container → context.
-- **C4 Code / Component / Container / Context** - One level each; the code agent walks a single source directory, the rest synthesize upward
+Dispatched by `/sparkle:c4`, bottom-up: code → component → container; the session then writes the context level itself (`context/c4-steps/step6-context.md`).
+- **C4 Code / Component / Container** - One level each; the code agent walks a single source directory, the rest synthesize upward
 - **Glossary Aggregator** - Mechanical merge of extracted terms across code-level docs
 - **Backlink** - Writes the parent/child cross-references between docs, inside AUTO-MANAGED blocks
 - **C4 Verifier** - Independent re-walk: coverage, manifest-vs-disk drift, IaC re-discovery

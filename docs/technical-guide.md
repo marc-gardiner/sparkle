@@ -224,11 +224,11 @@ specialists:
 |---|---|---|
 | `/sparkle:build "<request>"`, `/sparkle:spec` (free text), `/sparkle:roadmap` | Scout (through `context/scout.md`): a read-only trace of the request that proposes the split; scripts measure and gate it. A task that drops `spec` also dispatches build's TDD, verifier, standards and adversarial agents, inside `/sparkle:build` | Opus (Scout) |
 | `/sparkle:spec` | Spec Writer, the single owner of the spec standard | Opus |
-| `/sparkle:spec` (an open design decision) | Architecture, User Journey, UI/UX, Algorithm design agents (`context/spec/design-options.md`) | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
+| `/sparkle:spec` (an open design decision) | None: the spec session runs the Architecture, User Journey, UI/UX and Algorithm lenses itself (`context/spec/design-options.md`) | Opus (the spec session) |
 | `/sparkle:spec` (`--topic`, `--mode`) | Framing → lane agents (academic, OSS/production, practitioner discourse, official docs, codebase, plus the deep-research probe) → Synthesis → Adversarial / First-Principles (`context/spec/research.md`; the session writes the spec handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial, first-principles) |
 | `/sparkle:verify` | Walker (one per journey section) → Synthesizer, in browser mode only; entry-point mode dispatches nothing | Sonnet |
 | `/sparkle:reflect` | Reflection Agent | Sonnet |
-| `/sparkle:c4` | code → component → container → context → backlink → verifier, plus the glossary aggregator | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container, context) |
+| `/sparkle:c4` | code → component → container → backlink → verifier, plus the glossary aggregator; the session writes the context level itself | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container) |
 | `/sparkle:verify` (first walk) | Walker in draft mode, to draft `ux-patterns.md` from a live app | Sonnet |
 
 The table names the subagents. `/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their

@@ -77,32 +77,24 @@ the rows carry different tiers.
 | Command | Model | Rationale |
 |---------|-------|-----------|
 | `/sparkle:ignite` | **Sonnet** | Reads the repository, asks the setup questions and orchestrates the explorer subagents, which run at `sonnet` / `medium` too. Not Haiku: it writes the project profile files and judges what it found |
-| `/sparkle:spec` | **Opus** | The feature spec, then each task's acceptance criteria and phase breakdown, needing deep strategic thinking. Its stages dispatch the research agents (`context/spec/research.md`) and the design agents (`context/spec/design-options.md`), which keep the tiers in their own rows below |
+| `/sparkle:spec` | **Opus** | The feature spec, then each task's acceptance criteria and phase breakdown, needing deep strategic thinking. Its research stage dispatches the research agents (`context/spec/research.md`), which keep the tiers in their own rows below; its options stage (`context/spec/design-options.md`) dispatches nothing and runs the design lenses in this session, so design work runs on Opus |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents); a new request runs Scout first |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:close` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to the E2E walker and synthesizer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
-| `/sparkle:c4` | **Sonnet** | Run in its own session, never inside ignite. Orchestration (delegates to c4-code, c4-component, c4-glossary-aggregator, c4-container, c4-context, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
+| `/sparkle:c4` | **Sonnet** | Run in its own session, never inside ignite. Orchestration (delegates to c4-code, c4-component, c4-glossary-aggregator, c4-container, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis, and writes the context level itself |
 
 ## Subagent Model Selection
 
-### Design Subagents
+### Design work (no subagents)
 
-These are registered agents, dispatched by `/sparkle:spec`'s options stage (`context/spec/design-options.md`); their tier is in their own frontmatter. The rationale:
-
-| Subagent | Rationale |
-|-----------|-----------|
-| **Architecture Design** | Complex system design requiring deep architectural thinking |
-| **User Journey Design** | End-to-end UX reasoning across the whole flow; grounds acceptance criteria and normally runs first in a task whose decision is a journey |
-| **UI/UX Design** | Design exploration but more structured than architecture |
-| **Algorithm Design** | Complex algorithmic thinking, performance analysis |
-
-**Why they differ:** architecture and algorithms involve high complexity, multiple
-trade-offs, and system-wide implications, so they take the strongest tier; UI/UX follows
-established patterns and frameworks and is more structured, so it sits a tier below.
-User Journey Design reasons about the end-to-end flow rather than one design surface,
-closer to Architecture in scope.
+`/sparkle:spec`'s options stage (`context/spec/design-options.md`) runs the four design kinds
+(architecture, user journey, UI/UX, algorithm) in the `/sparkle:spec` session, which is Opus. Each
+kind's method is a lens file under `context/spec/design-lenses/`, read only when that kind is
+picked. No subagent: the split would be by problem type, the session already holds the task and
+the profile, the design needs the session's own tier, and the human reviews the result straight
+away, so a handoff would cost more than the separate context saves.
 
 ### Build Phase Subagents
 
@@ -137,7 +129,6 @@ for the assignment, which is what goes stale slowly.
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
 | **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
 | **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
-| **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references profile.md and surfaces existing journey docs. |
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
 | **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at the end of every `/sparkle:c4` run. |
 
@@ -267,12 +258,8 @@ reduction, fine for mechanical work, risky for hard reasoning):
 | build-standards-agent | conformance judgment, bounded by criteria |
 | build-adversarial-verifier-agent | hostile reasoning about test-coverage gaps; procedurally independent |
 | reflection-agent | structured analysis |
-| design-uiux-agent | structured design exploration |
 | scout-agent | read-only trace of a request through the code, then a judgment on where to split it |
 | spec-writer-agent | planning / strategy |
-| design-architecture-agent | deep system design |
-| design-algorithm-agent | algorithmic trade-offs |
-| design-user-journey-agent | end-to-end UX reasoning |
 
 **Haiku 5.5 takes `effort` (corrected 2026-10-23).** This section used to say Haiku
 takes no `effort`. That was true of Haiku 4.5, which rejects the parameter. Haiku 5.5

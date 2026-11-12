@@ -4,9 +4,9 @@ This file defines what counts as an **external integration** at the C4 Container
 
 Loaded by:
 - **c4-container agent** (master mode) — to assemble the External Systems / Cross-Container Communication Matrix and the External-System Edges table
-- **c4-context agent** — to surface external systems in the System Context Diagram and the External Systems and Dependencies section
+- **`/sparkle:c4`'s context step** (`context/c4-steps/step6-context.md`) — to surface external systems in the System Context Diagram and the External Systems and Dependencies section
 
-Both agents apply the same rules so the Container-level and Context-level views agree.
+Both apply the same rules so the Container-level and Context-level views agree.
 
 ## What Counts As An "External Integration"
 

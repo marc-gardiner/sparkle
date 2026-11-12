@@ -175,7 +175,7 @@ vendor/
 ## Pending Approvals
 
 <!--
-  Files where the c4-container or c4-context agent's regeneration would have
+  Files where the c4-container agent's or the context step's regeneration would have
   removed or materially altered existing entries, and either (a) the user
   deferred a decision, or (b) /sparkle:c4 ran with --reject-all.
 

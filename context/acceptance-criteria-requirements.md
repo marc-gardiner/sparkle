@@ -155,7 +155,7 @@ The **Spec Writer Agent** produces initial acceptance criteria as part of the fe
 
 ### During /sparkle:spec's options stage (User Journey Phase — if flagged)
 
-When design exploration is needed, the User Journey Design Agent:
+When design exploration is needed, the options stage's user-journey lens (`context/spec/design-lenses/user-journey.md`):
 1. Refines and expands acceptance criteria from the Spec Writer's draft
 2. Adds criteria for design decisions that were flagged as LOW confidence
 3. Produces the full set of acceptance criteria with verification checklists

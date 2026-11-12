@@ -4,6 +4,6 @@ pointer-ignores-missing-section	commands/c4.md	When the profile has no `## Archi
 annotator-agent-back	commands/c4.md	No agent. The orchestrator itself, with	Dispatch the agent. The orchestrator itself, with	tests/context/c4-profile-wiring
 manifest-hashes-old-files	commands/c4.md	- Tracked Inputs: hashes of `profile.md` and each IaC file	- Tracked Inputs: hashes of `product.md` and each IaC file	tests/context/c4-profile-wiring
 context-skip-reads-product	commands/c4.md	- `profile.md` content hash unchanged from manifest tracked-inputs	- `product.md` content hash unchanged from manifest tracked-inputs	tests/context/c4-profile-wiring
-context-dispatch-pastes-nothing	commands/c4.md	printed by `scripts/profile-check.sh --print purpose,personas,external-systems,architecture,stack,layout`	read from `.sparkle/product.md`	tests/context/c4-profile-wiring
+context-step-reads-nothing	context/c4-steps/step6-context.md	`scripts/profile-check.sh --print purpose,personas,external-systems,architecture,stack,layout`	`cat .sparkle/product.md`	tests/context/c4-profile-wiring
 container-dispatch-pastes-nothing	context/c4-steps/step5-container.md	printed by `scripts/profile-check.sh --print architecture,layout,commands,personas,external-systems,stack`	read from `.sparkle/technology.md`	tests/context/c4-profile-wiring
 integrations-start-from-product	context/c4-external-integrations.md	### 1. `.sparkle/profile.md` § External systems	### 1. `.sparkle/product.md` § Integration Points	tests/context/c4-profile-wiring

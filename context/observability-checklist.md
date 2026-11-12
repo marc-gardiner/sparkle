@@ -1,7 +1,7 @@
 # Observability checklist
 
 What a change that serves requests, runs background jobs or calls other services is checked
-against. The Standards Agent (build Step 8a) applies it; the Architecture Design Agent designs to
+against. The Standards Agent (build Step 8a) applies it; the options stage's architecture lens designs to
 it. The full requirements, with the reasons and implementation patterns behind each line, are in
 `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md` — read the section you need from
 there, not the whole file.

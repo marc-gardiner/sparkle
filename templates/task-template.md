@@ -120,8 +120,8 @@ status: INITIALIZED
 
 ## Design Decisions
 
-<!-- Type is a closed set — taxonomy://DESIGN_TYPE. It selects which agent
-     /sparkle:spec dispatches, so a token outside the set is a routing failure,
+<!-- Type is a closed set — taxonomy://DESIGN_TYPE. It selects which lens
+     /sparkle:spec's options stage reads, so a token outside the set is a routing failure,
      not a naming preference. -->
 
 - [ ] [Architecture | User Journey | UI/UX | Algorithm] design → pending

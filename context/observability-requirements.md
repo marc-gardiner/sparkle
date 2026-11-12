@@ -676,5 +676,5 @@ In `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md` § Quick reference
 
 ---
 
-*This document is read by the TDD Agent, and by the Standards and
-Architecture Design Agents for a section the checklist points them to.*
+*This document is read by the TDD Agent, and by the Standards Agent and the options
+stage's architecture lens for a section the checklist points them to.*

@@ -433,7 +433,7 @@ The plan is held to the **canonical taxonomy** (a fixed vocabulary for acceptanc
 
 ### Design options — settle a design decision (inside `/sparkle:spec`)
 
-There is no design command. When a task's file lists an open design decision (or Scout split out a decision-only task), `/sparkle:spec <slug>` runs the design stage (`context/spec/design-options.md`) before it writes the phases. It runs focused design agents, each in its own context: **Architecture**, **User Journey**, **UI/UX**, and **Algorithm**. It explores two to four options and records which you chose and why, in `.sparkle/design/<slug>-...md`. You approve before any code. Build refuses to start if a required design phase is not complete.
+There is no design command. When a task's file lists an open design decision (or Scout split out a decision-only task), `/sparkle:spec <slug>` runs the design stage (`context/spec/design-options.md`) before it writes the phases. It works through each open decision in the spec session, with one method per kind: **Architecture**, **User Journey**, **UI/UX**, and **Algorithm**. It explores two to four options and records which you chose and why, in `.sparkle/design/<slug>-...md`. You approve before any code. Build refuses to start if a required design phase is not complete.
 
 ### `/sparkle:build` — one phase, tests first
 

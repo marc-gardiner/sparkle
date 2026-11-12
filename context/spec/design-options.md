@@ -1,179 +1,125 @@
 # Options — a stage of `/sparkle:spec`
 
-`/sparkle:spec` loads this stage when a task has an open design decision. It orchestrates structured design exploration using specialized subagents. Each design decision runs in its own subagent to prevent context window overflow.
+`/sparkle:spec` loads this stage when a task has an open design decision. The `/sparkle:spec`
+session does the design work itself, one decision at a time. There is no subagent: each decision
+is a short exploration, the session already holds the task and the project profile, and the human
+reviews the result straight away. The method for each kind of decision lives in its own lens file,
+read only when that kind is picked.
 
 ## Entry
 
 `/sparkle:spec` has already run the preflight, resolved the slug, checked out `<type>/<slug>`
 and run the phase gate; this stage does not run them again.
 
-`/sparkle:spec` hands this stage a task slug whose task file has an open design decision. Hold the
-discovery index `/sparkle:spec` already built and pass it to every subagent in its dispatch prompt.
+`/sparkle:spec` hands this stage a task slug whose task file has an open design decision. The
+discovery index `/sparkle:spec` already built stays in hand.
 
 ---
 
-## Architecture Overview
+## The four kinds
 
-```
-options stage (inside the /sparkle:spec session)
-    │
-    ├── Task Agent: User Journey Design
-    │   └── Writes: .sparkle/design/<slug>-*-user-journey.md
-    │
-    ├── Task Agent: Architecture Design
-    │   └── Writes: .sparkle/design/<slug>-*-architecture.md
-    │
-    ├── Task Agent: UI/UX Design
-    │   └── Writes: .sparkle/design/<slug>-*-uiux.md
-    │
-    └── Task Agent: Algorithm Design
-        └── Writes: .sparkle/design/<slug>-*-algorithm.md
-```
+| Decision type | Lens (read when the type is picked) | Output |
+|---------------|-------------------------------------|--------|
+| User Journey | `${CLAUDE_PLUGIN_ROOT}/context/spec/design-lenses/user-journey.md` | `.sparkle/design/<slug>-<feature>-user-journey.md` |
+| Architecture | `${CLAUDE_PLUGIN_ROOT}/context/spec/design-lenses/architecture.md` | `.sparkle/design/<slug>-<feature>-architecture.md` |
+| UI/UX | `${CLAUDE_PLUGIN_ROOT}/context/spec/design-lenses/uiux.md` | `.sparkle/design/<slug>-<feature>-uiux.md` |
+| Algorithm | `${CLAUDE_PLUGIN_ROOT}/context/spec/design-lenses/algorithm.md` | `.sparkle/design/<slug>-<feature>-algorithm.md` |
+
+These are the values of `taxonomy://DESIGN_TYPE` (`context/canonical-taxonomy.md`). Read a lens
+only for a type the task file lists as pending; leave the other three unread.
 
 Which task a design file belongs to when one slug prefixes another (`login`, `login-form`):
 `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files.
 
 ## Prerequisites
 
-- Scout has split the feature — the `<type>/<slug>` branch exists and carries the task file
-- Design decisions identified in `.sparkle/tasks/<slug>.md` (read from the `<type>/<slug>` branch tip)
-- At least one design decision in the task file is still pending. The phase gate
-  is what checks this.
+- Scout has split the feature: the `<type>/<slug>` branch exists and carries the task file.
+- The design decisions are in `.sparkle/tasks/<slug>.md` (read from the `<type>/<slug>` branch tip).
+- At least one design decision in the task file is still pending. The phase gate checks this.
 
-## Branch Routing
+## Branch routing
 
-Design work rides **the active `<type>/<slug>` branch — no PR yet** (see
-`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (design
-documents, task-file updates) happen in the feature-branch checkout and are
-committed to `<type>/<slug>`; the PR to `pr_target` opens later at
-`/sparkle:close`.
+Design work rides the active `<type>/<slug>` branch, with no PR yet (see
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (design documents,
+task-file updates) happen in the task-branch checkout and are committed to `<type>/<slug>`; the PR
+to `pr_target` opens later at `/sparkle:close`.
 
-## Orchestration Workflow
+## Workflow
 
-### Step 1: Read Task Context
+### Step 1: Read the task context
 
-From the task-file content read at the checkout, identify:
-1. The current task description
-2. Which design decisions are required (look for "Design Decisions" section)
-3. The specific components needing design
+From the task file at the branch tip, take the task description, the design decisions it lists
+(its "Design Decisions" section), and the components that need design.
 
-### Step 2: Ensure Design-Document Directory Exists
+### Step 2: Make the design directory
 
-In the feature-branch checkout:
+In the task-branch checkout:
 
 ```bash
 mkdir -p .sparkle/design
 ```
 
----
+### Glossary loader (skipped when there is no glossary)
 
-## Glossary Loader (skippable when there is no glossary)
-
-Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before any design-agent dispatch. For this command:
+Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before the first design. For this stage:
 
 - **Scope**: system-wide (design work may span the whole architecture).
-- **Inject into**: each dispatched design agent's prompt (architecture, UX, algorithm, user
-  journey).
-- **New terms**: each agent's output (`.sparkle/design/<slug>-<type>.md`), gathered across all
-  of them and shown at the end of the design phase.
+- **Inject into**: your own working context. There is no subagent to hand it to.
+- **New terms**: each design document (`.sparkle/design/<slug>-<feature>-<type>.md`), gathered
+  across all of them and shown at the end of the stage.
 
----
+### Step 3: Read what every kind needs
 
-### Step 3: For Each Required Design Decision, Spawn a Subagent
+Once, before the first design:
 
-Use the **Task tool** with the native `subagent_type: "sparkle:design-<phase>-agent"` (see each phase below) to spawn specialized design agents. Each agent's methodology is its **system prompt** (framework-loaded and cached) — this session does NOT paste or read it.
-
-**CRITICAL**: Each Task agent call's `prompt` carries ONLY the variable task context:
-1. The relevant task context from `.sparkle/tasks/<slug>.md` (the branch-tip content already in hand — paste it; agents must not re-read Sparkle files from arbitrary working trees)
-2. The specific component to design
-3. The discovery result (in-flight index + `metadata_branch`) and the path of the active `<type>/<slug>` checkout, where output files must be written
-
-(The methodology is NOT included — it is the agent's system prompt, eliminating the former read round-trip per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`.)
-
-**Any independent reads an agent still needs it issues in ONE parallel turn, never one-per-turn (batched-context-loading.md Rule 1).**
-
-**Dispatch discipline (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):** every
-design-agent dispatch below sets **`run_in_background: false`** and blocks; its output
-document + return come back as the tool result. Independent design decisions write
-**different** output files, so you MAY run them concurrently — issue their Task calls
-(each `run_in_background: false`) **in ONE assistant message** and they all return that
-turn. Do NOT background them and rejoin, do NOT poll output files, do NOT hold agent IDs.
-
-Do **not** record dispatches anywhere. Dispatch is synchronous, so an agent
-never outlives the turn that started it: a phase is complete if its output file
-exists and is re-dispatched if it does not. A written-down roster of running
-agents can only ever be wrong after a crash.
-
-#### For User Journey Design:
-
-```
-Task tool call:
-- subagent_type: "sparkle:design-user-journey-agent"  # methodology = system prompt (cached)
-- model: "opus"
-- run_in_background: false      # synchronous — blocks; consume the returned design doc (subagent-dispatch.md)
-- description: "OH · User journey design for [feature]"
-- prompt: [See User Journey Agent Prompt Template below — variable task context only]
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print principles,architecture,layout,stack,personas,purpose,external-systems
 ```
 
-**Note**: User Journey Design should typically run first in a design task with a user-facing flow, as it defines the end-to-end experience that other design decisions must support.
+A question with no section prints nothing: that is a gap in the profile, not an error. Read
+`.sparkle/quality.md` too (it may be absent; every dimension then keeps its registry default).
+Each lens names the sections it leans on. Issue the independent reads in one parallel turn
+(`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
 
-#### For Architecture Design:
+### Step 4: Design each pending decision
 
-```
-Task tool call:
-- subagent_type: "sparkle:design-architecture-agent"  # methodology = system prompt (cached)
-- model: "opus"
-- run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "OH · Architecture design for [component]"
-- prompt: [See Architecture Agent Prompt Template below — variable task context only]
-```
+Take the decisions in dependency order. A User Journey for a user-facing flow goes first, because
+the other decisions have to support it; an Architecture decision goes before an Algorithm that
+depends on it. For each one:
 
-#### For UI/UX Design:
+1. Read its lens file (table above).
+2. Follow the lens: analyse, explore 2-4 real options (not made-up weak alternatives), evaluate
+   them, decide.
+3. Write the design document to the path in the table, from the lens's output template. The file
+   name starts with the task slug: for slug `fix-auth-null-pointer`, feature `payment`, the
+   architecture file is `.sparkle/design/fix-auth-null-pointer-payment-architecture.md`.
+4. The document says which option was **Chosen**, and why, with the trade-offs accepted.
+5. Where a design touches code the project already has, read that code, and follow its patterns.
+   A design that deviates from a profile Principle names the principle and the trade-off.
 
-```
-Task tool call:
-- subagent_type: "sparkle:design-uiux-agent"  # methodology = system prompt (cached)
-- model: "sonnet"
-- run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "SM · UI/UX design for [component]"
-- prompt: [See UI/UX Agent Prompt Template below — variable task context only]
-```
+### Step 5: Check the outputs
 
-#### For Algorithm Design:
+For each document you wrote:
 
-```
-Task tool call:
-- subagent_type: "sparkle:design-algorithm-agent"  # methodology = system prompt (cached)
-- model: "opus"
-- run_in_background: false      # synchronous — blocks; consume the returned design doc
-- description: "OH · Algorithm design for [component]"
-- prompt: [See Algorithm Agent Prompt Template below — variable task context only]
-```
+1. The file exists in `.sparkle/design/` in the task-branch checkout, with the slug prefix.
+2. It contains a decision (`**Chosen**:` or `## Decision`).
+3. It follows its lens's template.
 
-### Step 4: Validate Outputs
+The documents are the progress record: a decision is done when its document exists and carries a
+decision, which can be checked, unlike a status line somebody had to remember to write. `git log`
+on the branch is the timeline. A crash in the middle costs nothing: run `/sparkle:spec <slug>`
+again and it designs the decisions that have no document yet.
 
-After each subagent completes:
-1. Verify the output file exists in `.sparkle/design/` (feature-branch checkout)
-2. Verify it contains a decision (look for "**Chosen**:" or "## Decision")
-3. Report any issues
+### Step 6: Update the task and commit to the task branch
 
-The output files are the progress record. A phase is done iff its document
-exists and carries a decision — which is checkable, unlike a status line
-somebody had to remember to write. `git log` on the branch is the timeline.
+Update `.sparkle/tasks/<slug>.md` (in the task-branch checkout): mark the completed design
+decisions in its Design Decisions section. That is what moves the item on: once no design decision
+is pending, the plan view (`scripts/scout-ready.sh`, which `/sparkle:go` reads) shows the decision
+recorded.
 
-### Step 5: Update Task Status and Commit to the Feature Branch
-
-Update `.sparkle/tasks/<slug>.md` (in the feature-branch checkout):
-- Mark completed design decisions in the Design Decisions section
-
-That is what moves the item on: once no design decision is pending, the plan view
-(`scripts/scout-ready.sh`, which `/sparkle:go` reads) shows the decision recorded.
-
-**Commit and push** the design documents and task-file updates on
-`<type>/<slug>` per the Auto-Branching Sequence in
-`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (write → conventional
-commit → push). **No PR is opened by this stage** — design rides the
-feature branch; the PR opens at `/sparkle:close`.
+Commit and push the design documents and the task-file update on `<type>/<slug>` per the
+Auto-Branching Sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (write, conventional
+commit, push). This stage opens no PR; the PR opens at `/sparkle:close`.
 
 ```
 git add .sparkle/design/ .sparkle/tasks/<slug>.md
@@ -183,211 +129,27 @@ git push origin <type>/<slug>
 
 ---
 
-## Agent Prompt Templates
-
-### User Journey Agent Prompt
-
-When spawning a user journey design subagent, construct this prompt:
+## Completion checklist
 
 ```
-You are a User Journey Design specialist. Design the complete end-to-end journey that delivers value to users.
+DESIGN STAGE COMPLETE
 
-## Your Task
-Design the user journey for: [FEATURE NAME]
+Designs written:
+- [ ] User Journey: [feature] -> [output file] (first, for a user-facing flow)
+- [ ] Architecture: [component] -> [output file]
+- [ ] UI/UX: [component] -> [output file]
+- [ ] Algorithm: [component] -> [output file]
 
-## Context from Task
-[PASTE RELEVANT SECTIONS FROM the feature-branch tip of .sparkle/tasks/<slug>.md]
-- Feature description
-- User Journey Definition (if present)
-- Target personas
-- Entry points and success indicators
-- Sync/async requirements
-- System constraints
-
-## Methodology
-**Your methodology is your system prompt** (dispatched as `sparkle:design-user-journey-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/design-user-journey-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
-
-This file contains the complete journey design framework including:
-- Journey types (sync/async/hybrid)
-- Orchestration patterns (wizard, progressive disclosure, etc.)
-- Distributed system considerations
-- Error handling patterns
-- Evaluation criteria
-
-## Output Requirements
-1. Create file: .sparkle/design/<slug>-[feature]-user-journey.md (in the feature-branch checkout at [CHECKOUT PATH])
-2. Follow the template exactly
-3. Explore 2-4 journey approaches with different orchestration patterns
-4. Consider distributed system boundaries
-5. Design error handling and recovery paths
-6. Make a justified decision optimizing for low-friction, intuitive experience
-
-Begin by reading the methodology file, then read the personas from the metadata branch (`git show <metadata_branch>:.sparkle/profile.md`, its Personas section), then read relevant codebase files to understand existing patterns, then proceed with the journey design process.
-```
-
----
-
-### Architecture Agent Prompt
-
-When spawning an architecture design subagent, construct this prompt:
-
-```
-You are an Architecture Design specialist. Perform structured design exploration and document your decision.
-
-## Your Task
-Design the architecture for: [COMPONENT NAME]
-
-## Context from Task
-[PASTE RELEVANT SECTIONS FROM the feature-branch tip of .sparkle/tasks/<slug>.md]
-- Task description
-- Requirements
-- Constraints
-- Existing architecture decisions (if any)
-
-## Methodology
-**Your methodology is your system prompt** (dispatched as `sparkle:design-architecture-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/design-architecture-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
-
-This file contains the full exploration template, evaluation criteria, and decision-making framework.
-
-## Output Requirements
-1. Create file: .sparkle/design/<slug>-[feature]-architecture.md (in the feature-branch checkout at [CHECKOUT PATH])
-2. Follow the template exactly
-3. Explore 2-4 real options (not artificial alternatives)
-4. Make a justified decision
-
-Begin by reading the methodology file, then read existing patterns from the metadata branch (`git show <metadata_branch>:.sparkle/profile.md`, its Principles, Architecture and Layout sections) and relevant codebase files, then proceed with the design process.
-```
-
-### UI/UX Agent Prompt
-
-When spawning a UI/UX design subagent, construct this prompt:
-
-```
-You are a UI/UX Design specialist. Perform structured design exploration and document your decision.
-
-## Your Task
-Design the user interface for: [COMPONENT NAME]
-
-## Context from Task
-[PASTE RELEVANT SECTIONS FROM the feature-branch tip of .sparkle/tasks/<slug>.md]
-- User requirements
-- UI patterns to follow
-- Accessibility requirements
-
-## Methodology
-**Your methodology is your system prompt** (dispatched as `sparkle:design-uiux-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/design-uiux-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
-
-This file contains the full design exploration template, evaluation criteria, and decision-making framework.
-
-## Output Requirements
-1. Create file: .sparkle/design/<slug>-[feature]-uiux.md (in the feature-branch checkout at [CHECKOUT PATH])
-2. Follow the template exactly
-3. Explore 2-4 real design approaches
-4. Make a justified decision with implementation guidance
-
-Begin by reading the methodology file, then read relevant codebase files to understand existing UI patterns, then proceed with the design process.
-```
-
-### Algorithm Agent Prompt
-
-When spawning an algorithm design subagent, construct this prompt:
-
-```
-You are an Algorithm Design specialist. Perform structured design exploration and document your decision.
-
-## Your Task
-Design the algorithm for: [COMPONENT NAME]
-
-## Context from Task
-[PASTE RELEVANT SECTIONS FROM the feature-branch tip of .sparkle/tasks/<slug>.md]
-- Problem statement
-- Input/output requirements
-- Performance constraints
-- Scale expectations
-
-## Methodology
-**Your methodology is your system prompt** (dispatched as `sparkle:design-algorithm-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/design-algorithm-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
-
-This file contains the full algorithmic exploration template, complexity analysis framework, and decision-making criteria.
-
-## Output Requirements
-1. Create file: .sparkle/design/<slug>-[feature]-algorithm.md (in the feature-branch checkout at [CHECKOUT PATH])
-2. Follow the template exactly
-3. Explore 2-4 algorithmic approaches with complexity analysis
-4. Make a justified decision
-
-Begin by reading the methodology file, then read relevant codebase files to understand existing patterns, then proceed with the design process.
-```
-
----
-
-## Parallel vs Sequential Execution
-
-**Run subagents in parallel when:**
-- Design decisions are independent (most common)
-- No decision depends on another
-
-**Run sequentially when:**
-- One decision informs another (e.g., architecture must be decided before algorithm)
-- Explicitly stated dependencies
-
-For most tasks, run all design decisions in parallel using multiple Task tool calls in a single message.
-
----
-
-## Example Orchestration Flow
-
-```
-1. Read docs/report-generation-system tip:
-   git show docs/report-generation-system:.sparkle/tasks/report-generation-system.md
-   → Found: User Journey, Architecture, UI/UX design needed
-   → Feature: "Report Generation System"
-   → Components: "Report Builder", "Report Dashboard"
-
-2. Spawn User Journey agent FIRST (or concurrently if independent):
-   → Task 1: User journey design for Report Generation
-
-3. Spawn remaining agents (foreground-concurrent — one message, each run_in_background:false):
-   → Task 2: Architecture design for Report Builder
-   → Task 3: UI/UX design for Report Dashboard
-
-4. All dispatches return in that turn — read each design doc from its return (no polling)
-
-5. Validate outputs:
-   → ✓ .sparkle/design/report-generation-system-user-journey.md exists
-   → ✓ .sparkle/design/report-generation-system-report-builder-architecture.md exists
-   → ✓ .sparkle/design/report-generation-system-report-dashboard-uiux.md exists
-
-6. Update .sparkle/tasks/report-generation-system.md:
-   → Mark design decisions complete
-   Commit + push on docs/report-generation-system (no PR)
-```
-
----
-
-## Completion Checklist
-
-After orchestrating all design decisions:
-
-```
-✓ DESIGN ORCHESTRATION COMPLETE
-
-Subagents spawned:
-- [ ] User Journey: [feature] → [output file] (first, for a user-facing flow)
-- [ ] Architecture: [component] → [output file]
-- [ ] UI/UX: [component] → [output file]
-- [ ] Algorithm: [component] → [output file]
-
-Validation:
-- [ ] All output files exist (with <slug> prefix)
-- [ ] All decisions documented
-- [ ] User journey defines clear entry → success path
+Checks:
+- [ ] Every output file exists, with the <slug> prefix
+- [ ] Every decision is documented
+- [ ] A user journey defines a clear entry -> success path
 - [ ] tasks/<slug>.md Design Decisions marked complete
-- [ ] Design docs + task file committed and pushed on <type>/<slug>
-
+- [ ] Design docs and task file committed and pushed on <type>/<slug>
 ```
 
 Then return to `/sparkle:spec` in this same run, which carries on:
+
 - a task that keeps `build` goes on to the Spec Writer (the task-spec stage) with the recorded
   decisions in its context;
 - a design-question task (steps `[spec, close]`, build and verify dropped: "a decision, no code")
@@ -398,14 +160,7 @@ Then return to `/sparkle:spec` in this same run, which carries on:
 
 ## Troubleshooting
 
-**Subagent didn't create output file:**
-- Check if the agent completed successfully
-- Manually create the file with the agent's decision if output was in response
+**A document is incomplete:** finish it from its lens's template, in the same session.
 
-**Subagent created incomplete document:**
-- Re-dispatch a fresh agent (same subagent_type, synchronous — dispatch discipline above)
-  carrying the existing document plus the list of missing sections to complete
-
-**Need to revise a decision:**
-- Spawn a new subagent with updated context
-- Or edit the design document directly (in the feature-branch checkout, then commit on <type>/<slug>)
+**A decision needs revising:** edit the design document in the task-branch checkout, then commit on
+`<type>/<slug>`; or redo the decision from its lens and overwrite the file.

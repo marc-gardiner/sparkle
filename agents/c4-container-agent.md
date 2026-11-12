@@ -19,7 +19,7 @@ The Container level is where **C4 containers correspond 1:1 to runtime infrastru
 
 This addresses the most common failure mode of "components → containers" mappings: IaC-only resources (managed databases, queues, caches with no source code in the repo) get missed entirely. By inverting the flow, every infrastructure resource shows up as a container — including the ones with empty Components Deployed lists.
 
-You do **NOT** synthesize the system context (that's the c4-context agent), and you do **NOT** redo component-level work.
+You do **NOT** synthesize the system context (that's `/sparkle:c4`'s context step), and you do **NOT** redo component-level work.
 
 ## Architecture Position
 
@@ -252,7 +252,7 @@ Surface entries with `Sources: [inferred only]` (no profile.md backing) as a Rec
 The full external-integration set feeds:
 - The Cross-Container Communication Matrix (only edges that cross system boundary)
 - The External-System Edges table in `c4-container-relationships.md` Step 12d
-- The c4-context agent (passed forward via the relationships file)
+- The `/sparkle:c4` context step (passed forward via the relationships file)
 
 ### Step 10: Aggregate API Specification Pointers
 
