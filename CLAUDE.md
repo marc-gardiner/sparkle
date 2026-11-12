@@ -570,7 +570,7 @@ Its flags: `--linux-only` or `--windows-only` runs one half; `--base <ref>` sets
 **While working, run a few test files in the container too:** `bash tests/pr-checks.sh --filter <pattern>`
 runs `tests/run.sh <pattern>` there, on a clone of HEAD (commit first), with no shellcheck and no
 Windows half. Use it instead of `bash tests/run.sh <pattern>` under Git Bash, where one slow file
-(`agent-registry-guard`) took 40 minutes; the container runs it in a fraction of that.
+(`agent-registry-guard`) took 40 minutes; in the container it took under 2.5 minutes, building the image included (2026-11-12).
 
 It needs Docker Desktop running. The Linux half runs the whole suite and `shellcheck -S warning`
 in a container built from `tests/ci/Dockerfile` (Ubuntu 24.04, a non-root user, like
