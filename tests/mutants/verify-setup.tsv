@@ -20,12 +20,17 @@ gate-does-not-hand-over-the-draft	context/phase-gates/e2e-gate.md	`${CLAUDE_PLUG
 gate-brings-back-the-ux-stop-block	context/phase-gates/e2e-gate.md	3.1. **`ux-patterns.md` cross-file duplication soft-warning** (non-blocking)	PHASE GATE FAILED: no ux-patterns.md. 3.1. **`ux-patterns.md` cross-file duplication soft-warning** (non-blocking)	tests/context/verify-setup
 walkers-get-ux-patterns-on-the-first-walk	context/verify/e2e.md	(when neither `--skip-ux-check` nor `ux_first_walk` is set)	(when `--skip-ux-check` is not set)	tests/context/verify-setup
 synthesizer-runs-the-ux-pass-on-the-first-walk	context/verify/e2e.md	; with `ux_first_walk` also tell it to write `Skipped: no ux-patterns.md yet. A draft is on the chore/sparkle-admin PR for review.` in the report's UX Pattern Conformance section	<EMPTY>	tests/context/verify-setup
-walk-never-drafts-ux-patterns	context/verify/e2e.md	`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `ux-walker-agent` walks the app	nothing and run it: the app is walked	tests/context/verify-setup
-ux-walker-not-dispatched	context/verify/ux-ingest.md	- `subagent_type: "sparkle:ux-walker-agent"`	- `subagent_type: "sparkle:e2e-walker-agent"`	tests/context/verify-setup
+walk-never-drafts-ux-patterns	context/verify/e2e.md	`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `e2e-walker-agent` walks the app	nothing and run it: the app is walked	tests/context/verify-setup
+ux-draft-walker-not-dispatched	context/verify/ux-ingest.md	- `subagent_type: "sparkle:e2e-walker-agent"`	- `subagent_type: "sparkle:e2e-synthesizer-agent"`	tests/context/verify-setup
 ux-draft-ignores-skip-flag	context/verify/ux-ingest.md	- `--skip-ux-check` was not passed and `default_skip_ux_check` is not true.	- Nothing else.	tests/context/verify-setup
 phase-gates-ignite-section-back	context/phase-gates.md	## Phase Gate: /sparkle:c4	## Phase Gate: /sparkle:ignite ux	tests/context/verify-setup
 branch-routing-names-ignite-ux-again	context/branch-routing.md	`/sparkle:c4`, E2E artifacts	`/sparkle:c4`, `/sparkle:ignite ux`, E2E artifacts	tests/context/verify-setup
 verify-names-ignite-e2e-again	context/verify/e2e.md	written by the setup interview (`e2e-init.md`)	written by `/sparkle:ignite e2e`	tests/context/verify-setup
-ux-map-tokens-back-in-technology-md	agents/ux-walker-agent.md	the project's own token file: `tailwind.config.*`, `tokens.json` or its CSS-variables file	`technology.md`	tests/context/verify-setup
+ux-map-tokens-back-in-technology-md	agents/e2e-walker-agent.md	the project's own token file: `tailwind.config.*`, `tokens.json` or its CSS-variables file	`technology.md`	tests/context/verify-setup
 ux-template-tokens-back-in-technology-md	templates/ux-patterns-template.md	    | Design tokens (color, spacing, typography)     | the project's own token file: |	    | Design tokens (color, spacing, typography)     | see technology.md |	tests/context/verify-setup
 persona-map-reads-product-md	context/verify/e2e-init.md	extract the role slugs from its `## Personas` section	extract Key Personas from `product.md`	tests/context/verify-setup
+walker-names-take-screenshot	agents/e2e-walker-agent.md	mcp__claude-in-chrome__javascript_tool, mcp__claude-in-chrome__read_console_messages, mcp__claude-in-chrome__tabs_context_mcp	mcp__claude-in-chrome__javascript_tool, mcp__claude-in-chrome__take_screenshot, mcp__claude-in-chrome__read_console_messages, mcp__claude-in-chrome__tabs_context_mcp	tests/context/verify-setup
+walker-screenshot-not-saved	agents/e2e-walker-agent.md	`action: "screenshot"`, `save_to_disk: true`	`action: "screenshot"`	tests/context/verify-setup
+walker-picks-its-own-screenshot-path	agents/e2e-walker-agent.md	Copy the returned path exactly as given	Save each one under `.sparkle/e2e/artifacts/<run-id>/` as	tests/context/verify-setup
+walker-has-no-draft-mode	agents/e2e-walker-agent.md	## Draft mode (`MODE: draft-ux-patterns`)	## Another mode	tests/context/verify-setup
+ux-draft-prompt-has-no-mode-line	context/verify/ux-ingest.md	The first line `MODE: draft-ux-patterns`	The first line `MODE: walk`	tests/context/verify-setup

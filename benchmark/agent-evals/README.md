@@ -47,8 +47,7 @@ Rule 0 says not to do for a checkable claim.
 That machinery is built around a `/sparkle:build → /sparkle:reflect →
 /sparkle:close` command sequence with DECISION_NEEDED/HALT protocol parsing
 — none of the dozen Haiku agents this initiative cares about (c4-code,
-c4-backlink, c4-verifier, the two aggregators,
-build-documentation-agent, e2e-spec-writer) are reachable from that
+c4-backlink, c4-verifier, the two aggregators) are reachable from that
 fixture or that command sequence. Rather than duplicate its subprocess
 plumbing, this directory **imports `benchmark/harness.py` directly**
 (`build_claude_argv`, `_run`, `_clean_subprocess_env`,
@@ -129,8 +128,6 @@ mapping first). `c4-verifier` (coverage mode) is done, above; what is left:
 | Agent | Fixture shape needed | Notes |
 |---|---|---|
 | `c4-glossary-aggregator` | A handful of `c4-code-*.md` docs with terms sections | Merge logic is deterministic per the agent's own file, but the fixture needs enough entries to exercise the merge, not just pass-through |
-| `build-documentation-agent` | A finished phase diff + existing Sparkle docs | More surface area (multiple files), still checkable since it's templating from a reviewed phase, not synthesis |
-| `e2e-spec-writer` | A vetted walker telemetry blob | Same "judgment upstream, transcription downstream" shape; the expected spec is computable from the telemetry once its format is fixed |
 
 Each one is its own fixture + `EXPECTED_*` dict + `grade()` — deliberately
 not a shared abstraction across agents yet. Two of these exist so far (the same

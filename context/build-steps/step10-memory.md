@@ -1,6 +1,6 @@
 ### Step 10: Update Sparkle files (YOUR ACTION - CRITICAL)
 
-**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated profile.md in the worktree during Step 9, if needed.)
+**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline.
 
 **Perform in order:**
 
@@ -32,7 +32,17 @@ Edit the task file in the worktree:
 **Standards Check**: PASS
 ```
 
-#### 10.2: Validation Checkpoint
+#### 10.2: Update `.sparkle/profile.md` if the phase changed it
+
+Do this only when the phase changed a command, the layout, a test pattern or the stack. Edit the
+section yourself, in the worktree: § Commands, § Layout, § Testing or § Stack.
+Only a section whose state in `## Sources` is `value` is edited here.
+A `derived` section is a digest of one of the project's own docs, so never edit it: change that doc,
+and the digest follows on the next ignite refresh. When the phase changed how the project is built
+or run (a new command, a new setup step), update the project's README the same way. Sparkle runs no
+separate pass for inline comments.
+
+#### 10.3: Validation Checkpoint
 
 **BEFORE proceeding to Step 11, VERIFY:**
 

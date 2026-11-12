@@ -76,7 +76,6 @@ sparkle/
 │   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint), plus the CI parity report
 │   ├── build-standards-agent.md            # Step 8a: the diff against agent-rules/ and the lenses pasted into its prompt (one per quality dimension)
 │   ├── build-adversarial-verifier-agent.md # Step 8b: attacks the code — mutation and edge-case tests, plus fault-injection, contract and characterization tests when the diff calls for them; evidence, not opinion
-│   ├── build-documentation-agent.md
 │   ├── c4-backlink-agent.md
 │   ├── c4-code-agent.md
 │   ├── c4-component-agent.md
@@ -101,9 +100,7 @@ sparkle/
 │   ├── research-practitioner-discourse.md
 │   ├── research-synthesis-agent.md
 │   ├── spec-writer-agent.md
-│   ├── e2e-spec-writer-agent.md
 │   ├── e2e-synthesizer-agent.md
-│   ├── ux-walker-agent.md
 │   └── e2e-walker-agent.md
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
@@ -171,7 +168,6 @@ sparkle/
 │   ├── c4-glossary-template.md
 │   ├── c4-index-template.md
 │   ├── c4-manifest-template.md
-│   ├── e2e-spec-template.md
 │   ├── journey-template.md
 │   ├── profile-template.md           # .sparkle/profile.md: the one project profile, its format (Phase 69)
 │   ├── quality-template.md           # .sparkle/quality.md: the project's quality topology (Phase 87)
@@ -365,7 +361,6 @@ The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself a
 - **Verifier** - Step 7 integration verification (the tests the phase affects + build + lint; the full suite only in the last phase of a task that drops `verify`; plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict, and a `ci:` line from `scripts/ci-parity.sh` naming CI commands it did not run (a report, never a gate); when licence-compliance is on and a dependency file changed, it builds the CycloneDX SBOMs `scripts/licence-scan.sh` reads, one per folder of each ecosystem (`sbom:` line); when output-accuracy-evals or grounding is on and the phase has an LLM surface, an `evals:` line from `scripts/eval-run.sh --tag phase`, the pass ratio of the `phase`-tagged cases of the eval command `profile.md` § Commands declares and of those tagged grounding (also a report); on an API phase, `api-lint:` and `api-break:` lines from `scripts/api-spec-lint.sh` and `scripts/api-breaking.sh` (reports too). Latency is not read here: its cadence is `verify`
 - **Standards Agent** - Step 8a: checks the phase diff against the agent rules `scripts/agent-rules-select.sh --inject` and the lenses `scripts/quality-lenses.sh --inject` paste into its prompt: the security checklists (code, API, LLM), the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope. It reads no lens or rule file itself; commit-guard C7 refuses the commit if a lens was not sent, and C8 if its report contradicts itself (`scripts/standards-report-check.sh`, which Step 8a also runs when it returns)
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant, and adds fault-injection, contract or characterization tests when `scripts/adversarial-techniques.sh` says the diff calls for them; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
-- **Documentation** - Inline comments, and the profile sections a phase changed
 
 ### Design Agents
 Dispatched by `/sparkle:spec`'s options stage (`context/spec/design-options.md`).
@@ -392,10 +387,8 @@ Dispatched by `/sparkle:c4`, bottom-up: code → component → container → con
 - **C4 Verifier** - Independent re-walk: coverage, manifest-vs-disk drift, IaC re-discovery
 
 ### E2E Agents
-- **E2E Walker** - Walks one journey section against the live app in a browser
-- **UX Walker** - Drafts `ux-patterns.md` from observed UI patterns, for `/sparkle:verify`'s first browser walk
+- **E2E Walker** - Walks one journey section against the live app in a browser; on a project's first browser walk it also drafts `ux-patterns.md` from what it observed (draft mode)
 - **E2E Synthesizer** - Dedupes findings, classifies severity, runs the UX-conformance pass, writes the report
-- **E2E Spec Writer** - Turns a PASS run's telemetry into a framework-agnostic E2E spec
 
 ### Other Agents
 - **Scout** - Traces a request through the code and proposes its split into session-sized tasks, for `/sparkle:spec`, `/sparkle:build` and `/sparkle:roadmap` (read-only; the scripts measure and gate)

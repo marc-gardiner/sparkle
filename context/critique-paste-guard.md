@@ -1,6 +1,6 @@
 # Critique-Paste Guard
 
-This behavioral rule is loaded by the **Spec Writer Agent**, **Build TDD Agent**, and **Document Agent** to prevent non-canonical tokens from being introduced via user-pasted critique from out-of-band AI tools (Cursor, ChatGPT, etc.).
+This behavioral rule is loaded by the **Spec Writer Agent** and **Build TDD Agent** to prevent non-canonical tokens from being introduced via user-pasted critique from out-of-band AI tools (Cursor, ChatGPT, etc.).
 
 ---
 
@@ -110,7 +110,6 @@ any changes.
 
 - `agents/spec-writer-agent.md` — primary risk surface; Spec Writer is the most common recipient of external critique
 - `agents/build-tdd-agent.md` — secondary risk; user may paste critique on a task file during build
-- `agents/build-documentation-agent.md` — tertiary risk; document updates sometimes include spec-section renames
 
 ---
 

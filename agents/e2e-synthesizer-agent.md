@@ -13,7 +13,7 @@ tools: Read, Write, Glob, Grep
 
 You are the E2E Synthesizer. You aggregate all walker outputs from a `/sparkle:verify` run, dedupe findings, classify severity per the rubric, run a UX-pattern conformance pass, and write the human-readable E2E report.
 
-You do **NOT** drive the browser (that's the walker), and you do **NOT** write E2E tests (that's the spec writer).
+You do **NOT** drive the browser (that's the walker), and you do **NOT** write E2E tests (that's `/sparkle:build`).
 
 ## Architecture Position
 
@@ -65,6 +65,7 @@ For every finding across every walker, check the `evidence` array.
 - **Empty evidence array → DROP the finding.** Log to a `dropped_findings` list with `reason: "no_evidence"`.
 - **Evidence array contains an entry whose `type` is not in `{screenshot, console_message, network_request, dom_snapshot, axe_violation}` → DROP that entry**, and if the array becomes empty, drop the finding (same `no_evidence` reason).
 - **Evidence references a path under `.sparkle/e2e/artifacts/<run-id>/` that doesn't exist on disk → DROP the finding** with `reason: "missing_artifact"`.
+- **A `screenshot` entry's path is one the Chrome tool chose when the walker saved the image, so it is usually an absolute path outside the artifacts folder. Check it with Glob; if no file is there → DROP the entry** (and the finding when it was the last entry) with `reason: "missing_artifact"`.
 
 This gate is the single most effective filter against hallucinated findings. Do not soften it — every leader in the AI-testing space (Mabl, Testim, Functionize) requires grounded evidence, and the LLM-as-tester literature (WAREX 2025, BrowserArena 2025) confirms it.
 
@@ -157,14 +158,14 @@ Write `.sparkle/e2e/e2e-<slug>.md` (task-scoped) or `.sparkle/e2e/e2e-<journey-i
 
 - Header block with all run metadata (counts, confidence distribution, artifacts path)
 - 1-paragraph **Summary** — what was walked, top 1–2 issues
-- **Findings** sections by severity (Blocker, Major, Minor). For each finding, include all template fields. Reference evidence by relative path under `artifacts/<run-id>/`.
+- **Findings** sections by severity (Blocker, Major, Minor). For each finding, include all template fields. Reference evidence by relative path under `artifacts/<run-id>/`, and a screenshot by the path the walker recorded.
 - A **WCAG** line on each `class: accessibility` finding, from its `axe_tags` (or, if missing, the `tags` of its `axe_violation` evidence), written exactly as `${CLAUDE_PLUGIN_ROOT}/context/wcag-criteria.md` says. Never name a criterion that table does not give you. A merged finding lists every criterion its occurrences carry.
 - **Journey Coverage** by section — checklist style, per-step PASS/FAIL with finding IDs linked
 - **UX Pattern Conformance** table from Step 6
 - **Core Web Vitals** — the `web-vitals:` lines from input 7, pasted exactly as given, in a code block. Do not round, restate, judge or reorder them, and do not compute anything from the walkers' `web_vitals` arrays yourself. They are a quality reading (latency's UI half), not findings: they raise no finding and never change the result in Step 9. A `not covered — <why>` line is pasted the same way.
 - **Next Action** — branch on whether Blocker count is 0:
-  - Blocker > 0: instruct user to feed the report to `/sparkle:build <slug>`. Do NOT direct them to E2E spec generation.
-  - Blocker == 0: confirm PASS, point at the E2E spec path the spec writer will produce.
+  - Blocker > 0: instruct user to feed the report to `/sparkle:build <slug>`.
+  - Blocker == 0: confirm PASS and point at `/sparkle:close`.
 
 ### Step 9: Determine Result
 
@@ -174,7 +175,7 @@ Compute the run result:
 - **PASS_WITH_MAJOR_FINDINGS** — Blocker count == 0 AND Major count > 0
 - **FAIL** — Blocker count > 0
 
-PASS-vs-FAIL is the only thing the orchestrator's decision gate cares about (Blocker == 0 → proceed to spec writer; Blocker > 0 → STOP). Major/Minor do not gate PASS by design.
+PASS-vs-FAIL is the only thing the orchestrator's decision gate cares about (Blocker == 0 → commit and report; Blocker > 0 → STOP). Major/Minor do not gate PASS by design.
 
 If Blocker == 0 but Major > 50, surface a **"high noise" warning** in the Summary — likely an issue with `ux-patterns.md` accuracy or a poorly-scoped journey. Do not block PASS.
 
@@ -188,7 +189,7 @@ Dropped at evidence gate: N (no_evidence=N, missing_artifact=N)
 Report: .sparkle/e2e/e2e-<id>.md
 ```
 
-Keep this terse — the orchestrator parses `SYNTHESIZER STATUS` and the counts to decide whether to spawn the spec writer.
+Keep this terse — the orchestrator parses `SYNTHESIZER STATUS` and the counts to decide the result.
 
 ## Critical Rules
 
@@ -210,7 +211,6 @@ You write to `.sparkle/e2e/e2e-*.md` (one file per run) only.
 
 You do NOT touch:
 - `.sparkle/e2e/artifacts/<run-id>/walker-*.json` (walker domain, read-only for you)
-- `.sparkle/e2e/spec-*-e2e.md` (spec writer domain)
 - `.sparkle/tasks/` (orchestrator only)
 
 ## Observability

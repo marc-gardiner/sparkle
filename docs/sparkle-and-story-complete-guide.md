@@ -477,7 +477,7 @@ Each walker injects axe-core for accessibility findings and captures screenshots
 | **Major** | UX violations, axe serious or moderate | Does not gate a PASS |
 | **Minor** | Polish, axe minor | Informational |
 
-Every finding must carry evidence (screenshot, console, network, DOM, or axe violation). On a PASS, an **E2E spec writer** also produces a framework-agnostic E2E test spec for the next build to implement. Outputs: `.sparkle/e2e/e2e-<slug>.md`, `.sparkle/e2e/spec-<slug>-e2e.md`, and `.sparkle/e2e/artifacts/<run-id>/`. The first walk in a project also runs the E2E setup interview and drafts `.sparkle/ux-patterns.md` (see section 4).
+Every finding must carry evidence (screenshot, console, network, DOM, or axe violation). Outputs: `.sparkle/e2e/e2e-<slug>.md` and `.sparkle/e2e/artifacts/<run-id>/`. The first walk in a project also runs the E2E setup interview and drafts `.sparkle/ux-patterns.md` (see section 4).
 
 ### `/sparkle:reflect` — an optional deeper look back
 
@@ -787,10 +787,7 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | Verifier | The built phase | Test, build, lint (and spec) verdict | Haiku (medium) |
 | Standards Agent | A phase's diff and its lenses | One result per lens, Blockers first | Sonnet (low) |
 | Adversarial Verifier | A diff and its tests | Mutation score, survivors, proven edge-case (and fault-injection, contract or characterization) tests | Opus (high) |
-| Documentation Agent | The finished phase | Inline comments, profile updates | Haiku (medium) |
 | E2E Walker, Synthesizer | A journey and a live app | Findings, then one deduped report | Sonnet (high) |
-| E2E Spec Writer | A passing run's vetted telemetry | A framework-agnostic test spec | Haiku (medium) |
-| UX Walker | A live app URL | A first draft of `ux-patterns.md` | Sonnet (high) |
 | C4 Code, Glossary aggregator, Backlink, Verifier | Source folders or finished docs | Per-folder docs, merged lists, cross-references, drift report | Haiku (medium) |
 | C4 Component, Container, Context | Lower-level docs | Layered architecture docs | Sonnet (high) |
 | Research framing, lanes | A research question | Ambiguity map, graded evidence | Sonnet (medium; the deep-research probe high) |

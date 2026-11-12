@@ -101,7 +101,6 @@ workers do the work.
         ├─ Step 8a   build-standards-agent ................ Blocker → fix loop ⟲ ceiling 2 (I9)
         ├─ Step 8b   scripts/adversarial-techniques.sh → build-adversarial-verifier-agent
         │            + scripts/adversarial-guard.sh
-        ├─ Step 9    build-documentation-agent
         ├─ Step 10   Tick the phase; write its Trust Ledger block (you)
         ├─ Step 11   Commit, scripts/commit-guard.sh, push (no PR — /sparkle:close opens it)
         └─ Step 12   The phase gate: show the evidence, ask the human, record the verdict
@@ -528,8 +527,8 @@ SYSTEM PATTERNS — authoritative; overrides generic agent defaults. Do NOT re-r
 <the output of profile-check.sh --print principles,testing,layout>
 ```
 
-The block is a read-side copy. The Documentation agent still edits `profile.md` in the worktree
-when a command, the layout or a test pattern changed.
+The block is a read-side copy. Step 10 edits `profile.md` in the worktree when a command, the
+layout or a test pattern changed.
 
 ---
 
@@ -541,7 +540,7 @@ verifier, standards and adversarial agents — each dispatched as the step files
 8a and 8b say, in `<worktreePath>`, under § How every worker is dispatched, § Artifact Seam
 Check and § Recovery Ladder below. It writes the task's one `## Trust Ledger` block
 (`phase: -`), commits on `<type>/<slug>` and runs the commit check. There is no Step 0.4,
-Step 1, Step 9, Step 10 tick or Step 12: the task has no phases to approve.
+Step 1, Step 10 tick or Step 12: the task has no phases to approve.
 
 Print what will run before the first dispatch:
 
@@ -616,11 +615,10 @@ you move on.
 | 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Affected tests (7.0), then integration verification; the fix loop |
 | 8a | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8a-standards-check.md` | Standards check (rules, security, architecture) |
 | 8b | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8b-adversarial-verification.md` | Adversarial verification (mutation + edge-case tests) |
-| 9 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` | Documentation |
 | 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Tick the phase; write its Trust Ledger block |
 | 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step11-git-completion.md` | Commit, commit guard, push |
 
-There are no Steps 4–6. An escalation uses the template in
+There are no Steps 4–6 and no Step 9. An escalation uses the template in
 `${CLAUDE_PLUGIN_ROOT}/context/build-steps/error-handling.md` (read only the one triggered),
 shown to the human, and the phase stops there.
 

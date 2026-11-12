@@ -41,11 +41,7 @@ You do **NOT** generate or refresh any C4 docs (those are the c4-code / c4-compo
 │ 1. /sparkle:c4 — at the end of every run, post-manifest-update  │
 │    (sanity-check that the run produced complete coverage)     │
 │                                                                │
-│ 2. /sparkle:build Documentation Agent — when                    │
-│    .sparkle/c4/c4-manifest.md exists, post-build, to detect │
-│    which C4 docs have gone stale because of build changes      │
-│                                                                │
-│ 3. Standalone — user can dispatch the agent directly to audit  │
+│ 2. Standalone — user can dispatch the agent directly to audit  │
 │    drift between scheduled /sparkle:c4 runs                     │
 └────────────────────────────────────────────────────────────────┘
         │
@@ -644,4 +640,4 @@ Your return status line stays terse, structured, mechanical — per
 
 ## Completion
 
-Return the one-line status line. The dispatcher (orchestrator or build's Documentation Agent) parses it and decides next actions.
+Return the one-line status line. The dispatcher (the orchestrator) parses it and decides next actions.

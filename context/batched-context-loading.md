@@ -37,8 +37,8 @@ byte-stable, first, cacheable across dispatches; the variable task data stays la
 
 | Document | Injected into | Source read once from |
 |---|---|---|
-| `profile.md` (Principles, Testing, Layout) | TDD, Standards, Adversarial Verifier, Documentation | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>` |
-| `NAMING CONVENTIONS` glossary excerpt | TDD, Standards, Adversarial Verifier, Documentation | glossary loader (already once-per-command) |
+| `profile.md` (Principles, Testing, Layout) | TDD, Standards, Adversarial Verifier | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>` |
+| `NAMING CONVENTIONS` glossary excerpt | TDD, Standards, Adversarial Verifier | glossary loader (already once-per-command) |
 
 Conditional, task-specific docs (user-journey, `api-*-requirements.md`,
 `canonical-taxonomy.md`) are NOT pre-injected — the agent loads them itself (batched

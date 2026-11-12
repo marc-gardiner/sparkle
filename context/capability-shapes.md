@@ -72,7 +72,6 @@ AGENT SHAPES (agent -> shape):
 
 ```
 build-adversarial-verifier-agent  mutate
-build-documentation-agent         mutate
 build-standards-agent             verify
 build-tdd-agent                   mutate
 build-verifier-agent              verify
@@ -100,9 +99,7 @@ research-practitioner-discourse   extract
 research-synthesis-agent          aggregate
 scout-agent                       extract
 spec-writer-agent                 author
-e2e-spec-writer-agent         author
 e2e-synthesizer-agent             aggregate
-ux-walker-agent               walk
 e2e-walker-agent                  walk
 ```
 
@@ -111,12 +108,8 @@ e2e-walker-agent                  walk
 ## Half-fits
 
 An agent that half-fits a shape is a finding about the vocabulary, recorded rather than
-rounded off. Five, as classified above:
+rounded off. Three, as classified above:
 
-- **`build-documentation-agent` — filed `mutate`, half `author`.** It writes inline comments
-  into source *and* authors Sparkle docs. Filed under the wider capability: writing to source
-  is what constrains its tool grant, and a reader checking "which agents can touch code" must
-  find it.
 - **`research-framing-agent` — filed `author`, but a router.** Its artifact is a routing
   decision (which lanes activate), not a document about the problem. It is the only agent
   whose output changes which other agents run without itself dispatching them. (It was
@@ -131,7 +124,3 @@ rounded off. Five, as classified above:
   tree to get there — so it needs `Write`/`Edit`/`Bash` on source, the grant `mutate` exists
   to keep visible. Filing it `verify` beside `research-adversarial-agent` (which only writes
   its own report) would hide that.
-- **`e2e-spec-writer-agent` — filed `author`, but declares itself "structured templating".**
-  Shape-wise it authors; economically it fills in a form, which is why it runs at Haiku beside
-  Opus-tier siblings in the same shape. `author` does not distinguish generation from
-  templating, and the model column in `--map` is currently the only place that shows.
