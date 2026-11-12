@@ -353,6 +353,14 @@ Ignite copies no logging script and writes no hook. The file says how to tell th
 
 ---
 
+### Secrets Deny Rules Note
+
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/secrets-deny.md`
+
+Ignite writes no settings file. The file holds the `permissions.deny` block to print in the final summary for the human to paste into `.claude/settings.json`.
+
+---
+
 ### CLAUDE.md Setup (IMPORTANT)
 
 **Purpose**: Install or update the project's `CLAUDE.md` file with Sparkle guidance.
@@ -581,6 +589,8 @@ Files created/updated:
     - off; nothing copied into the project. To switch it on: SPARKLE_SESSION_LOGS=1 and
       CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=30000 under "env" in .claude/settings.local.json
       (context/ignite/session-logging.md § Session logging: nothing to copy)
+  Secrets:
+    - [the permissions.deny block from context/ignite/secrets-deny.md, or: already in .claude/settings.json]
 
 Next steps:
   [If a PR was opened] Merge the init PR first: [URL]
