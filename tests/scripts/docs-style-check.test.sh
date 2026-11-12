@@ -81,7 +81,7 @@ t "filler: utilize, leverage, in order to, simply and just are found"
   T=$(mk_docs)
   put_doc "$T" docs/a.md "# A\n\nWe utilize it.\n\nWe leverage it.\n\nDo it in order to win.\n\nSimply run it.\n\nIt is just fine.\n"
   run_check --repo "$T"
-  expect_out "advise  filler  docs/a.md  5 findings (baseline 0)"
+  expect_out "BLOCK  filler  docs/a.md  5 findings (baseline 0)"
   expect_out '[filler] "utilize"'
   expect_out '[filler] "in order to"'
   expect_out '[filler] "just"'
@@ -189,15 +189,18 @@ t "baseline: --write-baseline records today's counts, and a check against it is 
   expect_exit 0
   expect_out "2 findings in 3 docs, 0 over baseline"
 
-t "baseline: a doc that gets worse is over baseline, and the report still exits 0"
+# LONG -- one 26-word sentence: a long-sentence finding, a check that stays advisory.
+LONG="One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix."
+
+t "baseline: a doc that gets worse on an advisory check is over baseline, and the report still exits 0"
   T=$(mk_docs)
-  put_doc "$T" docs/a.md "# A\n\nWe utilize it.\n"
+  put_doc "$T" docs/a.md "# A\n\n$LONG\n"
   run_check --repo "$T" --write-baseline
-  put_doc "$T" docs/a.md "# A\n\nWe utilize it.\n\nWe leverage it.\n"
+  put_doc "$T" docs/a.md "# A\n\n$LONG\n\n$LONG\n"
   run_check --repo "$T"
   expect_exit 0
   expect_out "1 over baseline"
-  expect_out "advise  filler  docs/a.md  2 findings (baseline 1)"
+  expect_out "advise  long-sentence  docs/a.md  2 findings (baseline 1)"
 
 t "baseline: a doc that gets better is not over baseline"
   T=$(mk_docs)
@@ -226,10 +229,26 @@ t "blocking: a check that is not over baseline exits 0 even when named"
 
 t "blocking: another check being over baseline does not block"
   T=$(mk_docs)
-  put_doc "$T" docs/a.md "# A\n\nWe utilize it.\n"
+  put_doc "$T" docs/a.md "# A\n\n$LONG\n"
   run_check --repo "$T" --blocking "title-case"
   expect_exit 0
-  expect_out "advise  filler"
+  expect_out "advise  long-sentence"
+
+t "blocking by default: filler and command-example block with no flag"
+  T=$(mk_docs)
+  put_doc "$T" docs/a.md "# A\n\nWe utilize it.\n"
+  run_check --repo "$T"
+  expect_exit 1
+  expect_out "BLOCK  filler  docs/a.md"
+  T=$(mk_docs)
+  put_doc "$T" commands/build.md "---\ndescription: Build.\n---\n\nText.\n"
+  run_check --repo "$T"
+  expect_exit 1
+  expect_out "BLOCK  command-example  commands/build.md"
+
+t "real repo: no blocking check is over baseline"
+  run_check --repo "$REPO_ROOT"
+  expect_exit 0
 
 # --- usage ----------------------------------------------------------------------------------
 

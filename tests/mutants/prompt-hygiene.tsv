@@ -32,3 +32,5 @@ shouting-in-a-command	commands/close.md	This command has two modes:	This command
 shouting-in-an-agent	agents/build-tdd-agent.md	## TDD Gate (self-reported)	## TDD Gate (MANDATORY, self-reported)	tests/context/prompt-hygiene
 history-ref-in-a-command	commands/doctor.md	### C15: pre-rename E2E config/runtime paths	### C15: pre-rename E2E config/runtime paths (ROADMAP.md Phase 67)	tests/context/prompt-hygiene
 history-ref-in-an-agent	agents/scout-agent.md	description: Scout's model half —	description: Scout's model half (Phase 89) —	tests/context/prompt-hygiene
+shouting-in-context	context/preflight.md	Commands reference this file; they do not restate it.	Commands MUST reference this file; they do not restate it.	tests/context/prompt-hygiene
+history-ref-in-a-template	templates/task-template.md	# the feature whose Scout graph lists this task	# the feature whose Scout graph lists this task (ROADMAP.md Phase 89)	tests/context/prompt-hygiene

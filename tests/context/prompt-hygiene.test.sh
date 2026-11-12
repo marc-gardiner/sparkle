@@ -11,7 +11,7 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
 # The folders the sweep has reached. Add a folder here once its files pass both checks; the
 # scripts' own default is every folder (commands agents context templates).
-SWEPT_DIRS="commands agents"
+SWEPT_DIRS="commands agents context templates"
 
 t "the swept prompt folders have no shouting: capitalised MUST, NEVER, MANDATORY and the rest"
   # shellcheck disable=SC2086

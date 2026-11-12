@@ -13,3 +13,6 @@ guide-prose-counts-as-example	scripts/docs-style-check.sh	infence { print }	{ pr
 design-record-read	scripts/docs-style-check.sh	SKIP="docs/quality-programme-design.md 	SKIP="docs/none.md 	tests/scripts/docs-style-check
 baseline-ignored	scripts/docs-style-check.sh	if ($3 > (k in b ? b[k] : 0))	if ($3 > 0)	tests/scripts/docs-style-check
 blocking-never-blocks	scripts/docs-style-check.sh	*" $chk "*) tag="BLOCK"; blocked=1 ;; esac	*" $chk "*) tag="BLOCK" ;; esac	tests/scripts/docs-style-check
+default-not-blocking	scripts/docs-style-check.sh	BLOCKING="filler command-example"	BLOCKING=""	tests/scripts/docs-style-check
+command-example-not-blocking	scripts/docs-style-check.sh	BLOCKING="filler command-example"	BLOCKING="filler"	tests/scripts/docs-style-check
+readme-gains-filler	README.md	Sparkle builds locks.	Sparkle simply builds locks.	tests/scripts/docs-style-check

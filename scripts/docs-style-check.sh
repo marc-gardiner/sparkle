@@ -23,7 +23,7 @@
 # change cannot make a doc worse. `--write-baseline` rewrites it from the current docs; run it
 # after a rewrite lowers the numbers.
 #
-# Advisory: exit 0 whatever it finds. To make a check block, put its id in BLOCKING below; it
+# filler and command-example block; the rest advise (exit 0). To make a check block, put its id in BLOCKING below; it
 # then exits 1 when that check is over baseline in any file. That one line is the whole change.
 #
 # Usage:
@@ -36,7 +36,7 @@
 set -uo pipefail
 
 # Check ids that block. Empty = every check is advisory.
-BLOCKING=""
+BLOCKING="filler command-example"
 
 ALL_CHECKS="long-sentence jargon filler command-example wall title-case"
 # Design records are written for maintainers (docs/writing-guide.md), so they are not read.
