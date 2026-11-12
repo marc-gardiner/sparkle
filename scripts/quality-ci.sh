@@ -51,13 +51,16 @@
 # or advise dimension at that effective cadence has a script that reads it on a schedule (the
 # table in scheduled_runner below; today scripts/dependency-audit.sh, for supply-chain and
 # tech-debt-freshness, and scripts/flake-scan.sh, for flake-detection, § 51),
-# sparkle-quality-<cadence>.yml: on a cron schedule and by hand, one job
-# that checks the project out into project/, Sparkle at the same pin, runs each script (the ones
-# that run the project's code, today flake-scan.sh, after scripts/recorded-install.sh), then
+# sparkle-quality-<cadence>.yml: on a cron schedule and by hand, two jobs. `readings` (contents:
+# read, its project checkout keeps no credentials) checks the project out into project/, Sparkle
+# at the same pin, runs each script (the ones that run the project's code, today flake-scan.sh,
+# after scripts/recorded-install.sh) and uploads their output as an artifact. `record`
+# (contents: write, issues: write) runs no project code: it downloads the artifact, runs
 # scripts/readings-record.sh, which appends the run's readings to the sparkle-readings branch
 # and pushes it, then scripts/scheduled-issues.sh, which opens one GitHub issue per failing
-# dimension, comments on it while it fails and closes it when it passes (§ 54). Its permissions
-# are contents: write and issues: write. A scheduled file no dimension needs any
+# dimension, comments on it while it fails and closes it when it passes (§ 54). The split keeps
+# the write token out of reach of the project's install scripts and tests. Every action is
+# pinned to a commit SHA (scripts/lib/pins.sh; QC13). A scheduled file no dimension needs any
 # more is removed when the script runs.
 #
 # The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, § 59). test-effectiveness is per-phase
@@ -118,6 +121,8 @@
 #                 records in the working tree today, or there is none and nothing is recorded:
 #                 the scheduled file reads that block when it runs, so a stale per-pr file would
 #                 install something else
+#   QC13 pins     every `uses:` line in a generated file names its action by a full commit SHA,
+#                 never a tag, which can be moved to other code after it was reviewed
 #
 # Both modes need the metadata branch and this Sparkle's version; without either they exit 2.
 # Line endings: the file is written LF; a CRLF checkout is read with the CRs taken off.
@@ -140,6 +145,8 @@ PLUGIN_DIR=".sparkle-plugin"
 
 # shellcheck source=lib/api-spec.sh
 . "$SCRIPT_DIR/lib/api-spec.sh"
+# shellcheck source=lib/pins.sh
+. "$SCRIPT_DIR/lib/pins.sh"
 # shellcheck source=lib/metadata-branch.sh
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
 # shellcheck source=lib/profile.sh
@@ -252,8 +259,8 @@ scheduled_runner() {
 runner_setup() {
   case "$1" in
     scripts/dependency-audit.sh)
-      printf '      - uses: actions/setup-go@v7\n        with:\n          go-version: stable\n'
-      printf '      - name: Install OSV-Scanner v2\n        run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest\n' ;;
+      printf '      - uses: %s\n        with:\n          go-version: stable\n' "$PIN_SETUP_GO"
+      printf '      - name: Install OSV-Scanner v2\n        run: go install %s\n' "$OSV_SCANNER_MOD" ;;
   esac
 }
 
@@ -285,7 +292,7 @@ runner_args() {
 runner_after() {
   case "$1" in
     scripts/mutation-sweep.sh)
-      printf '      - name: mutation report\n        if: ${{ !cancelled() }}\n        uses: actions/upload-artifact@v7\n        with:\n          name: mutation-sweep-report\n          path: mutation-sweep\n          if-no-files-found: warn\n' ;;
+      printf '      - name: mutation report\n        if: ${{ !cancelled() }}\n        uses: %s\n        with:\n          name: mutation-sweep-report\n          path: mutation-sweep\n          if-no-files-found: warn\n' "$PIN_UPLOAD_ARTIFACT" ;;
   esac
 }
 
@@ -347,15 +354,18 @@ eval_take() {
 
 # sched_body <cadence> -- the scheduled file's body, below the header.
 sched_body() {
-  local cad="$1" l id r out froms="" runners=() installed=''
+  local cad="$1" l id r out froms="" runners=() installed='' outs=''
   printf '#\n# The %s readings (Sparkle'"'"'s docs/quality-programme-design.md § 46). Each run measures\n' "$cad"
   printf '# the dimensions below with the script named, then %s appends one\n' "$READINGS_RECORD"
   printf '# reading per dimension to the sparkle-readings branch, where scripts/quality-profile.sh\n'
   printf '# reads it. A reading older than the registry'"'"'s stale_after limit for %s counts as\n' "$cad"
-  printf '# hollow, so a missed run shows. The record step pushes that one branch, never a protected\n'
-  printf '# one, so the job asks for contents: write; the issue step then opens, updates or closes\n'
-  printf '# one issue per failing dimension (§ 54), so issues: write too, and nothing else. It needs\n'
-  printf '# the %s repository secret, as the per-pr file'"'"'s sparkle-verdict job does.\n' "$SECRET_NAME"
+  printf '# hollow, so a missed run shows. The run is two jobs, so the token that can write never sits\n'
+  printf '# beside project code. The readings job runs the project'"'"'s own install and tests with\n'
+  printf '# contents: read, its checkout keeps no credentials, and it hands the checkers'"'"' output on as\n'
+  printf '# an artifact. The record job runs no project code: it pushes the one sparkle-readings branch,\n'
+  printf '# never a protected one (contents: write), then opens, updates or closes one issue per failing\n'
+  printf '# dimension (§ 54, issues: write), and asks for nothing else. Both jobs need the %s\n' "$SECRET_NAME"
+  printf '# repository secret, as the per-pr file'"'"'s sparkle-verdict job does.\n'
   while IFS= read -r l; do printf '#   runs: %s\n' "$l"; done <<< "${SC_RUNS[$cad]}"
   cat <<EOF
 
@@ -367,31 +377,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 jobs:
   readings:
-    name: $cad readings, recorded on sparkle-readings
+    name: $cad readings
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: $PIN_CHECKOUT
         with:
           path: project
-      - name: Check the $SECRET_NAME secret
-        env:
-          $SECRET_NAME: \${{ secrets.$SECRET_NAME }}
-        run: |
-          if [ -z "\$$SECRET_NAME" ]; then
-            echo "The $SECRET_NAME repository secret is not set, so Sparkle cannot be checked out. Set it to a fine-grained personal access token with read-only Contents access to $SPARKLE_REPO (gh secret set $SECRET_NAME)." >&2
-            exit 1
-          fi
+          persist-credentials: false
 EOF
-  # The Sparkle checkout, as the verdict job's (§ 34). Written with printf, not in the heredoc,
-  # so its lines are not the per-pr body's word for word (tests/mutants rows edit those).
-  # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
-  printf '      - name: Sparkle at %s\n        uses: actions/checkout@v4\n        with:\n          repository: %s\n          ref: %s\n          path: %s\n          token: ${{ secrets.%s }}\n          persist-credentials: %s\n' \
-    "$PIN" "$SPARKLE_REPO" "$PIN" "$PLUGIN_DIR" "$SECRET_NAME" false
+  sched_secret_check
+  sched_sparkle_checkout
   for id in ${SC_IDS[$cad]}; do
     r=$(sched_runner_of "$id")
     case " ${runners[*]-} " in *" $r "*) ;; *) runners+=("$r") ;; esac
@@ -399,6 +398,7 @@ EOF
   for r in "${runners[@]}"; do
     out="../$(basename "$r" .sh).out"
     froms+=" --from $out"
+    outs+="            $(basename "$r" .sh).out"$'\n'
     if [ -z "$installed" ] && runner_installs "$r"; then
       installed=1
       printf '      - name: scripts/recorded-install.sh\n        working-directory: project\n        run: |\n'
@@ -410,6 +410,25 @@ EOF
     printf '          bash ../%s/%s%s . > %s || true\n          cat %s\n' "$PLUGIN_DIR" "$r" "$(runner_args "$r")" "$out" "$out"
     runner_after "$r"
   done
+  printf '      - name: hand the readings on\n        uses: %s\n        with:\n          name: scheduled-readings\n          path: |\n%s          if-no-files-found: error\n' \
+    "$PIN_UPLOAD_ARTIFACT" "$outs"
+  cat <<EOF
+
+  record:
+    name: record the $cad readings on sparkle-readings
+    needs: readings
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: $PIN_CHECKOUT
+        with:
+          path: project
+EOF
+  sched_secret_check
+  sched_sparkle_checkout
+  printf '      - name: take the readings\n        uses: %s\n        with:\n          name: scheduled-readings\n          path: .\n' "$PIN_DOWNLOAD_ARTIFACT"
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
   printf '      - name: record\n        working-directory: project\n        env:\n          RUN_ID: ${{ github.run_id }}\n'
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
@@ -421,6 +440,30 @@ EOF
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
   printf '        run: bash ../%s/%s --cadence %s --date "$(date -u +%%Y-%%m-%%d)" --run "$RUN_ID" --url "$RUN_URL"%s %s\n' \
     "$PLUGIN_DIR" "$SCHEDULED_ISSUES" "$cad" "$froms" "${SC_IDS[$cad]}"
+}
+
+# sched_secret_check -- the step that stops a run early, with the fix, when the Sparkle secret is
+# not set. Written into both scheduled jobs.
+sched_secret_check() {
+  cat <<EOF
+      - name: Check the $SECRET_NAME secret
+        env:
+          $SECRET_NAME: \${{ secrets.$SECRET_NAME }}
+        run: |
+          if [ -z "\$$SECRET_NAME" ]; then
+            echo "The $SECRET_NAME repository secret is not set, so Sparkle cannot be checked out. Set it to a fine-grained personal access token with read-only Contents access to $SPARKLE_REPO (gh secret set $SECRET_NAME)." >&2
+            exit 1
+          fi
+EOF
+}
+
+# sched_sparkle_checkout -- the Sparkle checkout, as the verdict job's (§ 34). Written with
+# printf, not in a heredoc, so its lines are not the per-pr body's word for word (tests/mutants
+# rows edit those).
+# shellcheck disable=SC2016  # written into the workflow, expanded on the runner
+sched_sparkle_checkout() {
+  printf '      - name: Sparkle at %s\n        uses: %s\n        with:\n          repository: %s\n          ref: %s\n          path: %s\n          token: ${{ secrets.%s }}\n          persist-credentials: %s\n' \
+    "$PIN" "$PIN_CHECKOUT" "$SPARKLE_REPO" "$PIN" "$PLUGIN_DIR" "$SECRET_NAME" false
 }
 
 # sched_write <dir> -- writes each scheduled file the topology asks for, and removes one it no
@@ -451,6 +494,12 @@ sched_write() {
   done
 }
 
+# unpinned_actions -- reads a workflow on stdin, prints each `uses:` line whose action is not
+# pinned to a full 40-character commit SHA (QC13). A tag can be moved after it was reviewed.
+unpinned_actions() {
+  grep -E '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]' | grep -vE 'uses:[[:space:]]+[^@[:space:]]+@[0-9a-f]{40}([[:space:]]|$)' || true
+}
+
 # sched_check <dir> -- QC1's scheduled half, then QC2, QC3, QC4, QC9 and QC11 for each scheduled
 # file. Adds to FAILS.
 sched_check() {
@@ -479,6 +528,8 @@ sched_check() {
       || fail "QC3 edited    $f was edited by hand: its body no longer matches body-sha256 — change the topology and run scripts/quality-ci.sh again"
     [ "$th" = "$TOPO_HASH" ] \
       || fail "QC4 stale     the topology changed since $f was written (topology-sha256 $th, now $TOPO_HASH) — run scripts/quality-ci.sh again"
+    bad=$(printf '%s\n' "$got" | unpinned_actions | head -n 1 | sed 's/^[[:space:]]*//')
+    [ -z "$bad" ] || fail "QC13 pins      $f has an action that is not pinned to a commit SHA ($bad) — run scripts/quality-ci.sh again"
     want=$(sched_body "$cad")
     [ "$got" != "$want" ] || continue
     pin=$(printf '%s\n' "$got" | sed -n 's/^          ref: //p' | head -1)
@@ -578,8 +629,8 @@ jobs:
     name: Project checks (what /sparkle:build Step 7 runs)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
 EOF
+  printf '      - uses: %s\n' "$PIN_CHECKOUT"
   install_step; step test tests; step build build; step lint lint
   api_steps
   verdict_job
@@ -620,7 +671,7 @@ api_steps() {
   case "$bm" in
     enforce|advise)
       if [ -n "$why" ]; then printf '      # api-breaking: not covered — %s\n' "$why"; return 0; fi
-      printf '      - uses: actions/setup-go@v7\n        with:\n          go-version: stable\n'
+      printf '      - uses: %s\n        with:\n          go-version: stable\n' "$PIN_SETUP_GO"
       printf '      - name: api-breaking\n'
       [ "$bm" = enforce ] || printf '        continue-on-error: true\n'
       # shellcheck disable=SC2016  # the $ lines are the step's shell, not this one's
@@ -649,7 +700,7 @@ verdict_job() {
     name: Sparkle verdict (does the project sparkle?)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: $PIN_CHECKOUT
         with:
           fetch-depth: 0
       - name: Check the $SECRET_NAME secret
@@ -661,7 +712,7 @@ verdict_job() {
             exit 1
           fi
       - name: Sparkle at $PIN
-        uses: actions/checkout@v4
+        uses: $PIN_CHECKOUT
         with:
           repository: $SPARKLE_REPO
           ref: $PIN
@@ -727,6 +778,10 @@ else
     [ "$th" = "$TOPO_HASH" ] \
       || fail "QC4 stale     the topology changed since $F was written (topology-sha256 $th, now $TOPO_HASH) — run scripts/quality-ci.sh again"
   fi
+
+  # QC13: every action pinned to a commit SHA
+  bad=$(printf '%s\n' "$text" | unpinned_actions | head -n 1 | sed 's/^[[:space:]]*//')
+  [ -z "$bad" ] || fail "QC13 pins      $F has an action that is not pinned to a commit SHA ($bad) — run scripts/quality-ci.sh again"
 
   # QC5: unknown checker
   declare -A NAMED

@@ -78,6 +78,8 @@ TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 . "$SCRIPT_DIR/lib/readings.sh"
 # shellcheck source=lib/debt-trend.sh
 . "$SCRIPT_DIR/lib/debt-trend.sh"
+# shellcheck source=lib/pins.sh
+. "$SCRIPT_DIR/lib/pins.sh"
 
 USAGE="usage: dependency-audit.sh [--quality <quality.md>] [--as-of <YYYY-MM-DD>] <repo>"
 QUALITY="" ROOT="" AS_OF=""
@@ -237,7 +239,7 @@ done
 # --- the one OSV-Scanner run ---------------------------------------------------------------
 command -v jq >/dev/null 2>&1 || { nc_on "jq not found, so OSV-Scanner's JSON could not be read"; finish; }
 if ! command -v osv-scanner >/dev/null 2>&1; then
-  nc_on "osv-scanner not found: install OSV-Scanner v2 (go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest, or https://google.github.io/osv-scanner/installation/)"
+  nc_on "osv-scanner not found: install OSV-Scanner v2 (go install ${OSV_SCANNER_MOD}, or https://google.github.io/osv-scanner/installation/)"
   finish
 fi
 ver=$(osv-scanner --version 2>&1 < /dev/null | tr -d '\r' | sed -n 's/^osv-scanner version: v\{0,1\}\([0-9][0-9.]*\).*/\1/p' | head -n 1)
