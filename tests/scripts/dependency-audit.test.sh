@@ -599,10 +599,10 @@ t "QT11 control: a per-phase dimension a project moves to nightly may still be e
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
 
-t "propose: neither is recommended (nightly), both listed as not yet checkable"
+t "propose: neither is an entry (nightly), both listed as needing the nightly workflow"
   run_cmd bash "$TOPO" --propose dependencies
   expect_exit 0
   expect_no_out "id: supply-chain"
   expect_no_out "id: tech-debt-freshness"
-  expect_out "  #   supply-chain"
-  expect_out "  #   tech-debt-freshness"
+  expect_out "  #   supply-chain — needs the nightly CI workflow"
+  expect_out "  #   tech-debt-freshness — needs the nightly CI workflow"

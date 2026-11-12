@@ -897,17 +897,18 @@ t "--standard on a failing file prints no standard, and refuses an unknown id or
 # --propose: ignite recommends what can be checked (§ 31)
 # ---------------------------------------------------------------------------
 
-t "propose: an always dimension fits with no surface at all; with a checker but no target it is not yet checkable"
+t "propose: an always dimension fits with no surface at all; with a checker but no target it is only counted"
   run_cmd bash "$TOPO" --propose ""
   expect_exit 0
   expect_no_out "id: technique-breadth"
-  expect_out "  #   technique-breadth"
+  expect_no_out "technique-breadth"
+  expect_out "# Sparkle cannot check "
 
-t "propose: a dimension read only in CI (accessibility, per-pr) is not yet checkable, even with its surface"
+t "propose: a dimension read only in CI (accessibility, per-pr) is listed as needing a browser walk, with its surface"
   run_cmd bash "$TOPO" --propose ui
   expect_exit 0
   expect_no_out "id: accessibility"
-  expect_out "  #   accessibility"
+  expect_out "  #   accessibility — needs a /sparkle:verify browser walk"
   run_cmd bash "$TOPO" --propose ""
   expect_no_out "accessibility"
 

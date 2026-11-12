@@ -506,16 +506,18 @@ t "usage: --mode takes enforce or advise, and --mode, --have, --allow-list belon
   run_check --propose dependencies --allow-list "not a licence!"
   expect_exit 2
 
-t "propose: a UI does not propose accessibility: it is read only in CI, so nothing records it per phase"
+t "propose: a UI lists accessibility as needing a browser walk, not as an entry and not as hidden"
   run_check --propose ui
   expect_exit 0
   expect_no_out "  - id: accessibility"
-  expect_out "#   accessibility"
+  expect_out "#   accessibility — needs a /sparkle:verify browser walk"
 
-t "propose: a dimension on the surface with no checker is listed as not yet checkable, not proposed"
+t "propose: a dimension on the surface with no checker is only counted, never listed and never proposed"
   run_check --propose ui
-  expect_out "#   ux-consistency"
+  expect_no_out "#   ux-consistency"
   expect_no_out "  - id: ux-consistency"
+  expect_out "# Sparkle cannot check "
+  expect_out " more that fit this project yet; they stay off."
 
 t "propose: an API and a model call propose neither security dimension, both already enforced"
   run_check --propose api,llm
@@ -523,7 +525,7 @@ t "propose: an API and a model call propose neither security dimension, both alr
   expect_no_out "  - id: api-security"
   expect_no_out "  - id: llm-security"
   expect_no_out "  - id: accessibility"
-  expect_out "#   availability-slo"
+  expect_no_out "#   availability-slo"
 
 t "propose: what it proposes is itself a passing quality.md"
   run_check --propose ui,api,llm,data-store
@@ -539,6 +541,49 @@ t "propose: it never proposes a dimension every project already enforces"
   expect_no_out "  - id: api-security"
   expect_no_out "  - id: llm-security"
 
+# The three buckets (ready, needs setup, cannot check yet).
+
+t "propose: a scheduled dimension with a checker is listed as needing the scheduled workflow, not hidden"
+  run_check --propose dependencies
+  expect_exit 0
+  expect_no_out "  - id: supply-chain"
+  expect_no_out "  - id: tech-debt-freshness"
+  expect_no_out "  - id: flake-detection"
+  expect_out "#   supply-chain — needs the nightly CI workflow that runs it and records its reading (generated at ignite's CI step) first"
+  expect_out "#   tech-debt-freshness — needs the nightly CI workflow"
+  expect_out "#   flake-detection — needs the nightly CI workflow"
+
+t "propose: every needs-setup line says what the dimension would catch, from the registry"
+  run_check --propose ""
+  expect_out "#   supply-chain — needs the nightly CI workflow that runs it and records its reading (generated at ignite's CI step) first — would catch: Are its dependencies free of known vulnerabilities?"
+  expect_out "#   diff-coverage — needs a coverage command and its Report: path in profile.md § Commands § Coverage first — would catch: Are the lines this change wrote covered by a test?"
+
+t "propose: --have turns a scheduled dimension into an entry, and the entry passes the check"
+  run_check --propose dependencies --have supply-chain
+  expect_out "  - id: supply-chain"
+  expect_no_out "#   supply-chain — needs"
+  expect_out "#   tech-debt-freshness — needs the nightly CI workflow"
+  mk_topology "$OUTPUT"
+  run_check "$Q"
+  expect_exit 0
+
+t "propose: what cannot be checked yet is one counted line, not a list of ids"
+  run_check --propose ui,api,llm,data-store,dependencies
+  expect_exit 0
+  expect_out "# Sparkle cannot check "
+  expect_no_out "#   solves-real-problem"
+  expect_no_out "#   data-integrity"
+  expect_no_out "#   technique-breadth"
+  n=$(printf '%s\n' "$OUTPUT" | sed -n 's/^  # Sparkle cannot check \([0-9][0-9]*\) more.*/\1/p')
+  [ -n "$n" ] && [ "$n" -gt 0 ] && _ok || _no "no count on the cannot-check line" "$OUTPUT"
+
+t "propose: testability, which a script now checks, is an entry for every project"
+  run_check --propose ""
+  expect_exit 0
+  expect_out "# testability: recommended, because it applies to every project"
+  expect_out "  - id: testability"
+  expect_no_out "#   testability"
+
 # ---------------------------------------------------------------------------
 # --covered: what the probe found the project already covers (Wave 3c, the baseline;
 # docs/quality-programme-design.md § 26). A covered dimension is never proposed, and the
@@ -552,33 +597,43 @@ mk_probe_out() {
   printf 'Sparkle-PROBE v1\n=== ECOSYSTEM ===\nmanifest: package.json\n=== QUALITY ===\n%s\n=== END ===\n' "$1" > "$P_OUT"
 }
 
-t "covered: --covered turns a recommended dimension into a covered one, not a not-yet-checkable one"
+t "covered: a covered dimension stays proposed, with the config file named beside it as a hint"
   run_check --propose api
   expect_out "  - id: api-compatibility"
   run_check --propose api --covered api-compatibility=openapi.yaml
   expect_exit 0
+  expect_out "  - id: api-compatibility"
+  expect_out "# api-compatibility: recommended, because the api surface was detected (found outside Sparkle: openapi.yaml; a config file is not a reading)"
   expect_out "#   api-compatibility — covered outside Sparkle by openapi.yaml"
-  OUTPUT=$(printf '%s\n' "$OUTPUT" | sed -n '/Not yet checkable/,/Covered outside Sparkle/p')
-  expect_no_out "#   api-compatibility
-"
 
-t "covered: a dimension no surface proposes is still listed as covered"
+t "covered: a covered dimension that needs setup stays in that list, with its config file as a hint"
   run_check --propose api --covered diff-coverage=.coveragerc,supply-chain=.github/dependabot.yml
   expect_exit 0
+  expect_out "#   diff-coverage — needs a coverage command and its Report: path in profile.md § Commands § Coverage first — would catch: Are the lines this change wrote covered by a test? (found outside Sparkle: .coveragerc; a config file is not a reading)"
+  expect_out "#   supply-chain — needs the nightly CI workflow"
+  expect_out "(found outside Sparkle: .github/dependabot.yml; a config file is not a reading)"
   expect_out "#   diff-coverage — covered outside Sparkle by .coveragerc"
   expect_out "#   supply-chain — covered outside Sparkle by .github/dependabot.yml"
 
-t "covered: a config file is not a reading — no entry, no mode, for any covered dimension"
-  run_check --propose ui,api --covered readability-complexity=.eslintrc.json,code-smells=.eslintrc.json,api-compatibility=openapi.yaml
+t "covered: the dimensions proposed or needing setup are the same with and without a covered file"
+  run_check --propose ui,api,llm,data-store,dependencies
+  without=$(printf '%s\n' "$OUTPUT" | grep -o '^  \(- id: [a-z-]*\|#   [a-z-]* — needs\)' | sort)
+  run_check --propose ui,api,llm,data-store,dependencies --covered diff-coverage=.coveragerc,supply-chain=.github/dependabot.yml,api-compatibility=openapi.yaml,accessibility=.pa11yci
+  with=$(printf '%s\n' "$OUTPUT" | grep -o '^  \(- id: [a-z-]*\|#   [a-z-]* — needs\)' | sort)
+  [ -n "$without" ] && [ "$without" = "$with" ] && _ok || _no "a covered file changed what is proposed or needs setup" "without: $without / with: $with"
+
+t "covered: a config file is not a reading — no entry and no mode for a dimension already on by default"
+  run_check --propose ui,api --covered readability-complexity=.eslintrc.json,code-smells=.eslintrc.json
   expect_no_out "  - id: readability-complexity"
   expect_no_out "  - id: code-smells"
-  expect_no_out "  - id: api-compatibility"
+  expect_out "#   readability-complexity — covered outside Sparkle by .eslintrc.json"
   expect_out "A config file is not a reading: it meets no target and changes no mode"
 
-t "covered: a covered dimension with a checker is not proposed either"
+t "covered: a covered dimension with a checker is sorted like any other"
   run_check --propose ui --covered accessibility=.pa11yci
   expect_exit 0
   expect_no_out "  - id: accessibility"
+  expect_out "#   accessibility — needs a /sparkle:verify browser walk"
   expect_out "#   accessibility — covered outside Sparkle by .pa11yci"
 
 t "covered: reads the covered: lines from a probe output file, and nothing else in it"

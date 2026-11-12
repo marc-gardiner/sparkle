@@ -424,8 +424,8 @@ t "QT11: enforce with no nightly workflow is refused; advise is not"
   OUTPUT=$(cd "$R" && bash "$TOPO" "$Q" 2>&1); STATUS=$?
   expect_exit 0
 
-t "propose: not recommended (no per-phase reading), listed as not yet checkable"
+t "propose: not an entry (no per-phase reading), listed as needing the nightly workflow"
   run_cmd bash "$TOPO" --propose ""
   expect_exit 0
   expect_no_out "id: flake-detection"
-  expect_out "  #   flake-detection"
+  expect_out "  #   flake-detection — needs the nightly CI workflow"
