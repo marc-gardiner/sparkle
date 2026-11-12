@@ -779,7 +779,7 @@ dimensions:
     asks: "Did every required step actually run, in order, and leave its record?"
     applies_when: [always]
     evidence: tier0
-    checker: [scripts/commit-guard.sh, scripts/phase-approval-check.sh, scripts/investigation-guard.sh, scripts/standards-report-check.sh, scripts/pr-body-guard.sh, hooks/protected-branch-guard.sh, hooks/dispatch-record.sh, context/lenses/process-integrity.md]
+    checker: [scripts/commit-guard.sh, scripts/phase-approval-check.sh, scripts/investigation-guard.sh, scripts/standards-report-check.sh, scripts/pr-body-guard.sh, hooks/protected-branch-guard.sh, hooks/dispatch-record.sh, hooks/task-commit-guard.sh, hooks/test-run-record.sh, context/lenses/process-integrity.md]
     default_standard: "none — Sparkle's own process gates"
     default_mode: enforce
     cadence: per-phase

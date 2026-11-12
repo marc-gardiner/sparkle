@@ -156,11 +156,11 @@ else
     [ "$n" -gt "$per_task" ] || continue
     finding "$(step_of "$agent")" re-dispatch "$agent dispatched $n times for $per_task phase(s): $((n - per_task)) more than once per phase"
   done
-  for agent in spec-writer-agent; do
-    n=$(count "$agent")
-    [ "$n" -gt 1 ] || continue
+  agent=spec-writer-agent
+  n=$(count "$agent")
+  if [ "$n" -gt 1 ]; then
     finding "$(step_of "$agent")" re-dispatch "$agent dispatched $n times: $((n - 1)) more than once per task"
-  done
+  fi
 
   # step-skipped: which quality steps the task keeps, read as commit-guard C6 reads them -- Scout's
   # approved graph first, the task file's own `dropped:` copy only when no graph has the entry.

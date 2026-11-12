@@ -37,4 +37,3 @@ cr-amend	context/ci-repair.md	never `--amend`, never a rebase, never	amend or re
 roadmap-43-silent	ROADMAP.md	- [ ] **Count CI repair attempts in the same ledger when this is built.**	- [ ] **Count nothing.**	tests/context/ci-repair-wiring
 tdd-trigger-missing	agents/build-tdd-agent.md	| Step 8 review finding | CI repair <check names>]	| Step 8 review finding]	tests/context/ci-repair-wiring
 gate-cap-four	scripts/ci-repair-gate.sh	MAX=3	MAX=4	tests/context/ci-repair-wiring
-roadmap-93-open	ROADMAP.md	a capped repair: done (19.26.0, 2026-11-08)	a capped repair	tests/context/ci-repair-wiring

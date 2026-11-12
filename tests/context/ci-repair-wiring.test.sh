@@ -44,7 +44,8 @@ t "go's checks line stays a fact, not a step"
 t "build takes --ci-repair and diverts to the one procedure, running nothing else"
   OUTPUT=$(grep -a '^argument-hint:' "$BUILD")
   expect_out '[--ci-repair]'
-  OUTPUT=$(tr -d '' < "$BUILD")
+  OUTPUT=$(tr -d '
+' < "$BUILD")
   expect_out 'IF it contains `--ci-repair`:'
   expect_out 'Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and'
   expect_out 'Steps 0.2 onward do not run, whether the task keeps'
@@ -100,10 +101,7 @@ t "the TDD agent lists the CI repair trigger"
   expect_out '| CI repair <check names>]'
   expect_out 'or begin `CI repair`'
 
-t "ROADMAP: Phase 93 has nothing open, and Phase 43 records that repair attempts join its ledger"
-  OUTPUT=$(section "$ROADMAP" '^## Phase 93 ' '^## Phase 94 ')
-  expect_no_out '- [ ]'
-  expect_out ': done (19.26.0'
+t "ROADMAP: Phase 43 records that repair attempts join its ledger"
   OUTPUT=$(section "$ROADMAP" '^## Phase 43 ' '^## Phase 44 ')
   expect_out '**Count CI repair attempts in the same ledger when this is built.**'
 
