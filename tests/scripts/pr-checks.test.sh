@@ -4,7 +4,7 @@
 #
 # Nothing here starts Docker. `docker` is a stub first on PATH: `info` and `build` succeed, and
 # `run` logs its arguments to DOCKER_LOG, then runs the container's own script (the argument after
-# `-c`, with the arguments after it) for real, in a scratch folder whose PATH puts stub `git` and
+# `-c`, with the arguments after it) for real (after logging which commit the mounted bundle holds), in a scratch folder whose PATH puts stub `git` and
 # `shellcheck` first. Stub git's `clone` makes work/tests/run.sh, which prints the filter it was
 # given and the result line RUN_OUT (default a pass), exiting RUN_RC. Stub shellcheck says it ran.
 # So each case checks what the container would do, not just how the flags parse.
@@ -24,6 +24,12 @@ case "$1" in
   info|build) exit 0 ;;
   run)
     printf '%s\n' "$*" >> "$DOCKER_LOG"
+    # The mount must hold a bundle of HEAD: record the commit it carries.
+    for a in "$@"; do
+      case "$a" in *:/bundle:ro)
+        git bundle list-heads "${a%:/bundle:ro}/head.bundle" 2>/dev/null | awk '{print "bundle " $1}' >> "$DOCKER_LOG" ;;
+      esac
+    done
     while [ $# -gt 0 ] && [ "$1" != "-c" ]; do shift; done
     shift; script="$1"; shift
     box=$(mktemp -d "$INNER/box.XXXXXX")
@@ -72,6 +78,12 @@ t "--filter runs only the matching test files in the container, and passes"
   if log_has "run.sh filter=[commit-guard]"; then _ok; else _no "run.sh was not given the filter" "$(cat "$LOG" 2>&1)"; fi
   expect_out "ok    linux: tests matching 'commit-guard' (all 4 passed (1 files))"
   expect_out "VERDICT: PASS"
+
+t "the container is handed a git bundle of HEAD, not this folder (a worktree's .git cannot be followed)"
+  run_prc --filter commit-guard
+  head=$(git -C "$REPO_ROOT" rev-parse HEAD)
+  if grep -qx "bundle $head" "$DOCKER_LOG"; then _ok; else _no "no bundle of HEAD ($head) was mounted" "$(cat "$DOCKER_LOG")"; fi
+  if grep -q ":/src" "$DOCKER_LOG"; then _no "the checkout folder is still mounted"; else _ok; fi
 
 t "--filter skips shellcheck and the Windows half"
   run_prc --filter commit-guard
