@@ -359,7 +359,7 @@ only_fc_quality() { # only_fc_quality <file> <mode> [extra entry lines]
     for id in functional-completeness regression-safety resource-use fault-tolerance observability \
               operability code-security api-security llm-security structure-drift \
               documentation-accuracy naming-glossary test-effectiveness process-integrity \
-              readability-complexity code-smells; do
+              readability-complexity code-smells testability; do
       printf '  - id: %s\n    mode: off\n' "$id"
     done
     printf '  - id: functional-correctness\n    mode: %s\n' "$2"
@@ -509,7 +509,7 @@ gap_quality() { # gap_quality <file> -- the gap fixture's topology; the rest of 
   local id
   { printf '# Quality\n\n```yaml\ndimensions:\n'
     for id in functional-completeness resource-use fault-tolerance operability structure-drift \
-              documentation-accuracy process-integrity; do
+              documentation-accuracy process-integrity testability; do
       printf '  - id: %s\n    mode: off\n' "$id"
     done
     printf '  - id: readability-complexity\n    mode: advise\n    threshold: "2"\n'
