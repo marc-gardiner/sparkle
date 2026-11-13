@@ -1741,6 +1741,16 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
 - **Split mode needs a hand merge for learned rules.** With `metadata_branch` apart from
   `pr_target`, a merged learning PR reaches task branches only once someone merges
   `metadata_branch` into `pr_target`.
+- **Multi-repo projects.** One feature whose work spans separate repositories (for example an API
+  repo and a web repo). Today everything assumes one repo: `.sparkle/` and Scout's graph live in
+  it, a task's `files` are paths in it, `scout-ready.sh` reads its git, and the dispatch and
+  test-run records the commit checks read are in its `.git/`. Questions to answer first: where
+  the feature's spec and graph live (one coordinating repo, or each repo); whether a task stays
+  in one repo with one branch and PR (likely yes, so the trust package stays per PR) and
+  `blocked_by` crosses repos; how `scout-ready.sh` learns a task in another repo is done; how
+  `/sparkle:verify` runs the pieces together; and how a session reaches the other repo (Phase 33's
+  cross-package item covers the same permission question inside one monorepo). Source: Marc,
+  2026-11-13.
 
 ---
 
