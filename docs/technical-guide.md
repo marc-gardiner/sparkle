@@ -257,8 +257,8 @@ flowchart LR
         WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/"]
     end
 
-    CS -->|"chore/sparkle-admin (rolling PR),<br/>or chore/sparkle-init"| MB(("metadata_branch"))
-    CS -->|"learned rules, rules index, findings:<br/>chore/sparkle-learning (rolling PR)"| MB
+    CS -->|"sparkle/admin (rolling PR),<br/>or sparkle/init"| MB(("metadata_branch"))
+    CS -->|"learned rules, rules index, findings:<br/>sparkle/learning (rolling PR)"| MB
     WS -->|"&lt;type&gt;/&lt;slug&gt;<br/>rides with the code diff"| PT(("pr_target"))
     MB -.->|"collapses to one branch when<br/>pr_target == metadata_branch (the default)"| PT
 ```
@@ -268,8 +268,8 @@ So Sparkle opens up to three kinds of PR:
 | PR | Branch | Carries | Goes to |
 |---|---|---|---|
 | Task | `<type>/<slug>` | The code and the task's Work-Specific files | `pr_target` |
-| Admin | `chore/sparkle-admin` (rolling) | Core State bookkeeping: roadmap edits, Scout's graphs, close-outs when the branches are split | `metadata_branch` |
-| Learning | `chore/sparkle-learning` (rolling) | Proposed learned rules, the rules index and the task's Sparkle findings | `metadata_branch` |
+| Admin | `sparkle/admin` (rolling) | Core State bookkeeping: roadmap edits, Scout's graphs, close-outs when the branches are split | `metadata_branch` |
+| Learning | `sparkle/learning` (rolling) | Proposed learned rules, the rules index and the task's Sparkle findings | `metadata_branch` |
 
 A rolling PR is one long-lived branch that collects many small writes. After it merges, Sparkle recreates the branch. It never rewrites that branch's history.
 
@@ -279,7 +279,7 @@ One thing the diagram cannot show: **Sparkle never commits or merges locally int
 
 Two more mechanics sit beside the routing:
 
-- **Worktrees are for code branches only.** A `<type>/*` branch is worked in a git worktree. `scripts/worktree-setup.sh` creates it, never a hand-typed `git worktree add`. `scripts/worktree-root.sh` is the one place that says where worktrees live. It checks a person's own `.sparkle/.local/worktree_root`, then `sparkle-config.md`'s `worktree_root`, then `~/sparkle-wt/<repo-slug>/`. `chore/*` branches skip worktrees and use a stash around the checkout (`context/git-operations.md`, `context/branch-routing.md`).
+- **Worktrees are for code branches only.** A `<type>/*` branch is worked in a git worktree. `scripts/worktree-setup.sh` creates it, never a hand-typed `git worktree add`. `scripts/worktree-root.sh` is the one place that says where worktrees live. It checks a person's own `.sparkle/.local/worktree_root`, then `sparkle-config.md`'s `worktree_root`, then `~/sparkle-wt/<repo-slug>/`. `sparkle/*` branches skip worktrees and use a stash around the checkout (`context/git-operations.md`, `context/branch-routing.md`).
 - **Close-out follows the buckets.** When `pr_target` and `metadata_branch` differ, `/sparkle:close` opens the task's PR and adds a second commit to the rolling admin PR for the Core State bookkeeping. When they are the same branch, the bookkeeping rides the task PR. In both setups the learned rules go on the learning PR.
 
 ---

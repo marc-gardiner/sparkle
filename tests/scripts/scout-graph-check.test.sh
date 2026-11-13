@@ -132,15 +132,6 @@ for ty in feat fix refactor perf docs test build ci chore; do
   expect_exit 0
 done
 
-t "G4: the admin slugs are reserved (chore/sparkle-admin is not a task branch)"
-for sl in sparkle-admin sparkle-init sparkle-learning; do
-  f=$(graph "$r" "$(printf '%s' "$GOOD" | sed "s/slug: login-form/slug: $sl/; s/\[login-form\]/[$sl]/")
-")
-  run_guard --root "$r" "$f"
-  expect_exit 1
-  expect_out "slug '$sl' is reserved"
-done
-
 t "G1 (INFO-C2): a graph saved with CRLF line endings reads as the same graph"
 f=$(graph "$r" "$GOOD")
 sed -i 's/$/\r/' "$f"

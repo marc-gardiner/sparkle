@@ -141,7 +141,7 @@ t "a task file with no feature: key exits 1"
 
 t "a graph only on the admin tip is read"
   R=$(mk_task demo)
-  graph_on_branch "$R" chore/sparkle-admin demo opus high
+  graph_on_branch "$R" sparkle/admin demo opus high
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "model: opus"
@@ -151,7 +151,7 @@ t "a graph only on the metadata branch is read, ahead of the admin tip"
   default_config "$R" 'metadata_branch: dev'
   graph_on_branch "$R" dev demo sonnet high
   git -C "$R" checkout -q feat/demo
-  graph_on_branch "$R" chore/sparkle-admin demo opus high
+  graph_on_branch "$R" sparkle/admin demo opus high
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "model: sonnet"
@@ -183,7 +183,7 @@ t "an entry with only one of the two fields does not take the other from another
   printf -- '---\ntasks:\n  - slug: demo\n    model: sonnet\n---\n' > "$R/.sparkle/roadmap/feat-x.md"
   git -C "$R" add -A; git -C "$R" commit -qm partial
   git -C "$R" checkout -q feat/demo
-  graph_on_branch "$R" chore/sparkle-admin demo opus low
+  graph_on_branch "$R" sparkle/admin demo opus low
   run_script bash "$SCRIPT" "$R" demo
   expect_exit 0
   expect_out "model: opus"

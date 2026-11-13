@@ -7,7 +7,7 @@ argument-hint: [subcommand] [args...] [--slug <feat-slug>] [--priority high|medi
 
 Manage the product roadmap: features, the graph of tasks Scout splits each one into, versions, and releases.
 
-This is the **admin-operations hub**: every mutating roadmap operation lands as one commit on the long-lived rolling `chore/sparkle-admin` branch and reaches `metadata_branch` via the single rolling admin PR (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Rolling `chore/sparkle-admin` PR).
+This is the **admin-operations hub**: every mutating roadmap operation lands as one commit on the long-lived rolling `sparkle/admin` branch and reaches `metadata_branch` via the single rolling admin PR (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Rolling `sparkle/admin` PR).
 
 ---
 
@@ -73,7 +73,7 @@ EXAMPLES:
   /sparkle:roadmap version create v1.0.0
   /sparkle:roadmap version activate v1.0.0
 
-All mutating operations land on the rolling chore/sparkle-admin branch and
+All mutating operations land on the rolling sparkle/admin branch and
 its single admin PR.
 ```
 
@@ -103,9 +103,9 @@ There is no monolithic roadmap file and no task registry file. The roadmap is **
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 - `${CLAUDE_PLUGIN_ROOT}/context/scout.md` - Scout: splitting a feature into a graph of tasks
 
-**Read order for roadmap entities (mutating ops):** read from the `chore/sparkle-admin` tip when that branch exists — it is `metadata_branch` plus any not-yet-merged admin commits — otherwise from `<metadata_branch>`. `view` reads both and marks admin-only entries *(pending merge)*.
+**Read order for roadmap entities (mutating ops):** read from the `sparkle/admin` tip when that branch exists — it is `metadata_branch` plus any not-yet-merged admin commits — otherwise from `<metadata_branch>`. `view` reads both and marks admin-only entries *(pending merge)*.
 
-**Updates (one commit per operation on `chore/sparkle-admin`, pushed; the rolling admin PR to `metadata_branch` is opened or extended — see Admin Write Path below):**
+**Updates (one commit per operation on `sparkle/admin`, pushed; the rolling admin PR to `metadata_branch` is opened or extended — see Admin Write Path below):**
 - `.sparkle/roadmap/<feat-slug>.md` - Created/updated feature files
 - `.sparkle/roadmap/versions/<version-slug>.md` - Created/updated version files (feature slug lists, status transitions)
 
@@ -120,26 +120,26 @@ Features are identified by `<feat-slug>` (kebab-case, derived from the feature n
 
 ---
 
-## Admin Write Path (rolling `chore/sparkle-admin` PR)
+## Admin Write Path (rolling `sparkle/admin` PR)
 
-Every mutating operation in this command writes through this sequence, per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` §Rolling `chore/sparkle-admin` PR and §Chore Branches and Worktrees:
+Every mutating operation in this command writes through this sequence, per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` §Rolling `sparkle/admin` PR and §Sparkle's Own Branches and Worktrees:
 
 ```
-1. Freshness check (from discovery): if the previous chore/sparkle-admin PR
-   was merged or closed, reset chore/sparkle-admin to the new
+1. Freshness check (from discovery): if the previous sparkle/admin PR
+   was merged or closed, reset sparkle/admin to the new
    origin/<metadata_branch> HEAD and open a fresh PR before writing.
-2. Chore ops skip worktrees — stash-around-checkout in the primary checkout:
+2. Sparkle-branch ops skip worktrees — stash-around-checkout in the primary checkout:
    stash (only if dirty with NON-Sparkle changes; dirty Sparkle state
-   already halted at the Clean-Tree Gate), checkout chore/sparkle-admin
+   already halted at the Clean-Tree Gate), checkout sparkle/admin
    (create off origin/<metadata_branch> if missing).
 3. Make this operation's edits.
 4. ONE commit per admin operation, clear conventional message — e.g.
    roadmap(feature): create newsletter-distribution
    roadmap(feature): move payment-integration to v1.1.0
    roadmap(version): release v1.0.0
-5. Append-only: do not rebase or force-push chore/sparkle-admin, so commits already on the open PR are not dropped.
+5. Append-only: do not rebase or force-push sparkle/admin, so commits already on the open PR are not dropped.
 6. Push to origin.
-7. If no PR from chore/sparkle-admin to <metadata_branch> is open: create it
+7. If no PR from sparkle/admin to <metadata_branch> is open: create it
    via gh. If one is open: the push extends it.
    (PR CLI missing/unauthed: halt here, leave the branch pushed, print the
    branch URL — never fall back to a direct commit.)
@@ -150,7 +150,7 @@ Every mutating operation in this command writes through this sequence, per `${CL
 
 The rolling PR is *expected* to stay open and accumulate commits; review-and-merge happens on the team's rhythm.
 
-PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per § 2.3 (the project's own commit style), label `sparkle:chore-admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
+PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per § 2.3 (the project's own commit style), label `sparkle:admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
 
 ---
 
@@ -181,7 +181,7 @@ A bare `/sparkle:roadmap` prints the usage summary and stops (Step 0.1).
 
 1. **List entities**: `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` (feature files) and `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/versions/` (version files)
 2. **Read frontmatter** of each version file and each feature file via `git show <metadata_branch>:.sparkle/roadmap/...`
-3. **Pending admin changes**: run the same listing against the `chore/sparkle-admin` tip; entries present there but not on `<metadata_branch>` display with *(pending merge — chore/sparkle-admin)*
+3. **Pending admin changes**: run the same listing against the `sparkle/admin` tip; entries present there but not on `<metadata_branch>` display with *(pending merge — sparkle/admin)*
 4. **Task status**: `scripts/scout-ready.sh --ref <metadata_branch>` on each feature file (done / in-progress / ready / blocked; an in-progress row also carries its branch, owner and step, a done row its models and tokens used)
 5. **Compute summary statistics** (total features, versions by status, progress percentages) from what was read
 
@@ -249,7 +249,7 @@ Show its output as it is printed. Exit 1 is a task file whose evidence lines fai
 
 1. **Derive the feature slug** per `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`:
    - `<feat-slug>` = kebab-case of the feature name (≤ 60 chars); `--slug <value>` overrides (validate charset `[a-z0-9-]`, length ≤ 60)
-   - **Creation-time collision policy**: check the derived slug against `git ls-tree <metadata_branch> .sparkle/roadmap/`, the `chore/sparkle-admin` tip (pending features), and in-flight branches from discovery — on conflict offer (a) resume/reuse the existing entry, (b) a different slug with suggestions, (c) abort. **Under `--yes`** (non-interactive), do not auto-pick — abort with `slug '<x>' already exists — pass --slug <new> to create under a different identifier` so scripted runs never silently reuse or mutate the wrong entry.
+   - **Creation-time collision policy**: check the derived slug against `git ls-tree <metadata_branch> .sparkle/roadmap/`, the `sparkle/admin` tip (pending features), and in-flight branches from discovery — on conflict offer (a) resume/reuse the existing entry, (b) a different slug with suggestions, (c) abort. **Under `--yes`** (non-interactive), do not auto-pick — abort with `slug '<x>' already exists — pass --slug <new> to create under a different identifier` so scripted runs never silently reuse or mutate the wrong entry.
    - No numeric FEAT ID is generated — the slug *is* the identifier
 
 2. **Gather information**:
@@ -295,7 +295,7 @@ tasks:
 ```
 FEATURE CREATED: newsletter-distribution
 Version: next | Priority: medium | Tasks: 3 (next: subscriber-list-import)
-Commit: roadmap(newsletter-distribution): Scout graph — 3 task(s) (chore/sparkle-admin)
+Commit: roadmap(newsletter-distribution): Scout graph — 3 task(s) (sparkle/admin)
 Admin PR: <URL — opened or extended>
 
 Next likely: /sparkle:spec subscriber-list-import
@@ -323,7 +323,7 @@ graph goes through the same gate and the same human approval, then one Admin Wri
 - `feat-slug` - Feature slug (required, e.g., `newsletter-distribution`)
 - `description` - New description (optional, all text after the slug)
 
-Read the current feature file from the `chore/sparkle-admin` tip (fall back to `<metadata_branch>`).
+Read the current feature file from the `sparkle/admin` tip (fall back to `<metadata_branch>`).
 
 **If description provided inline:**
 - Update description directly
@@ -566,7 +566,7 @@ version_progress = (complete_features / total_features) * 100
 - `/sparkle:build <task-slug>` starts a task that drops `spec` from a graph
 
 ### `/sparkle:spec` Integration
-`/sparkle:spec` with an idea writes the feature spec, whose `success_criteria:` list sits in the feature file's frontmatter, then runs Scout. `/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `<type>/<task-slug>` branch.
+`/sparkle:spec` with an idea writes the feature spec, whose `success_criteria:` list sits in the feature file's frontmatter, then runs Scout. `/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `sparkle/admin` tip for graphs pending merge) and writes the task file on the task's own `<type>/<task-slug>` branch.
 
 ### `/sparkle:build` Integration
 The task's branch is `<type>/<task-slug>` (created at plan time); worktrees live under the root `scripts/worktree-root.sh` gives. Each task is one phase, sized by Scout to fit one session.
@@ -656,7 +656,7 @@ Description...
 | Activate version | `/sparkle:roadmap version activate v1.0.0` | Freezes features |
 | Release version | `/sparkle:roadmap version release v1.0.0` | Locks permanently |
 
-All rows except `view` write one commit on `chore/sparkle-admin` and update the rolling admin PR.
+All rows except `view` write one commit on `sparkle/admin` and update the rolling admin PR.
 
 ---
 

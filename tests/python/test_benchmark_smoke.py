@@ -85,10 +85,10 @@ def make_sut(tmp_path, *, branch=True, task_file=True, specification=True,
         _git(repo, "commit", "-qm", "capture")
     if closeout:
         # Close writes the close-out on the task branch when the bookkeeping is
-        # collapsed, else on chore/sparkle-admin (commands/close.md § Route
+        # collapsed, else on sparkle/admin (commands/close.md § Route
         # Bookkeeping by Taxonomy Bucket). "admin" puts it on the second.
         if closeout == "admin":
-            _git(repo, "checkout", "-q", "-b", "chore/sparkle-admin", "main")
+            _git(repo, "checkout", "-q", "-b", "sparkle/admin", "main")
         _write(repo, f".sparkle/completed/{SLUG}-closeout.md", "# close-out\n")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "close out")
@@ -175,7 +175,7 @@ def test_no_closeout_fails_E5(tmp_path):
 
 
 def test_a_closeout_on_the_admin_branch_counts(tmp_path):
-    """Close routes the close-out to chore/sparkle-admin when bookkeeping is not
+    """Close routes the close-out to sparkle/admin when bookkeeping is not
     collapsed onto the task branch; it was still written."""
     assert smoke.check_end_state(make_sut(tmp_path, closeout="admin"), SLUG) == []
 

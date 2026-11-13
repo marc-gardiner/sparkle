@@ -77,7 +77,7 @@ a script, writes it, gates it, and shows it to a human.
 Return only this, one block per task, in the order they should run:
 
 ```
-- slug: <[a-z0-9-], at most 60 characters, unique; not sparkle-admin or sparkle-init>
+- slug: <[a-z0-9-], at most 60 characters, unique>
   type: <feat | fix | refactor | perf | docs | test | build | ci | chore>
   goal: <one line: what is different when this task is done>
   covers: [<SC-n>, ...]

@@ -139,6 +139,6 @@ The browser options (`--sections` and the rest) and their examples are at the en
   approved reason — `phase-gates.md` § Phase Gate: /sparkle:close, check 2.
 - A browser run needs `.sparkle/e2e-config.md` and a running app. Nothing is set up beforehand:
   the first run asks for the config and drafts `.sparkle/ux-patterns.md`, and both land on the
-  rolling `chore/sparkle-admin` PR (`context/verify/e2e-init.md`, `context/verify/ux-ingest.md`).
+  rolling `sparkle/admin` PR (`context/verify/e2e-init.md`, `context/verify/ux-ingest.md`).
   An entry-point run needs a command a user would run, recorded in
   `.sparkle/profile.md` § Commands § Run or discoverable from the project's own files.

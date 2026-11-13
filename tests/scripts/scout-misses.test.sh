@@ -190,7 +190,7 @@ expect_out "used more than Scout estimated"
 
 t "G2: a graph waiting on the admin branch is still found"
 r=$(mk_repo)
-git -C "$r" checkout -qb chore/sparkle-admin
+git -C "$r" checkout -qb sparkle/admin
 graph "$r" feat t1; save "$r"
 git -C "$r" checkout -q -
 closeout "$r" t1 500000 400000

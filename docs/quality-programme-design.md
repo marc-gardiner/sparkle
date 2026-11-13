@@ -255,7 +255,7 @@ seen and fixed.
   there is no separate log file.
 - **Where a failed scheduled run reports.** A GitHub issue, one per failing dimension. A repeat
   failure updates the open issue and does not open a new one, and the next passing run closes
-  it. A red check on the default branch is easy to miss, and the rolling `chore/sparkle-admin` PR
+  it. A red check on the default branch is easy to miss, and the rolling `sparkle/admin` PR
   may not exist. GitHub's
   [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
   runs on the default branch only, and is turned off after 60 days without activity in a public
@@ -1521,7 +1521,7 @@ What "fail closed" is for each reader:
 
 Further calls, not on the list above:
 
-- **My call; flagged.** With no name, `ag_approved_field` does not read the `chore/sparkle-admin`
+- **My call; flagged.** With no name, `ag_approved_field` does not read the `sparkle/admin`
   tip on its own either. It exits 2, which C6, `step-dropped.sh` and `task-model.sh` treat as
   above. The metadata branch is read before the admin tip so that a merged re-scout wins over an
   older graph still on the admin branch; reading only the admin tip would let that older graph
@@ -3460,7 +3460,7 @@ branch's first-parent line that commit is the task's merge or squash commit. Its
 and the ones it brought in; its files are what it changed against its first parent.
 **My call; flagged.** It is the only tie that git records rather than a model; where it does
 not hold, the script says `unknown` instead of guessing: split routing (the close-out lands
-through `chore/sparkle-admin`, apart from the code), a fast-forward, or a rebase merge whose
+through `sparkle/admin`, apart from the code), a fast-forward, or a rebase merge whose
 last commit holds only the close-out. A rebase merge whose last commit also holds code is read
 as that one commit, an under-count git gives no way to detect.
 

@@ -170,7 +170,7 @@ loose_slug() {
   s=$(printf '%s\n' "$HOOK_PROMPT" \
     | sed -nE 's/.*(^|[^A-Za-z0-9_-])(slug:[[:space:]]*|('"$alt"')\/)([a-z0-9][a-z0-9-]*).*/\4/p' \
     | head -1)
-  case "$s" in sparkle-admin|sparkle-init|sparkle-learning) ;; *) printf '%s' "$s" ;; esac
+  printf '%s' "$s"
 }
 
 slug=$(line_slug)

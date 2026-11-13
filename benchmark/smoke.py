@@ -83,7 +83,7 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
       E4  the capture is on it                         (verify did its job)
       E5  a commit on some branch adds the task's close-out
           (close reached its close-out; it writes it on the task branch, or on
-          chore/sparkle-admin — commands/close.md § Route Bookkeeping)
+          sparkle/admin — commands/close.md § Route Bookkeeping)
     """
     if not Path(sut_dir).is_dir():
         return [f"E0 no fixture repository at {sut_dir}"]

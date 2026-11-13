@@ -120,7 +120,7 @@ test-run hooks record what ran, and `commit-guard.sh` refuses a commit when a ke
 record or the tests did not go red before green. A task that drops `spec` builds in one pass
 (`context/build-steps/spec-dropped.md`). **Verify** runs the full suite and the work as a user would
 (the E2E runner in a browser, or the real entry point). **Close** writes the close-out, opens the
-task PR, and proposes what the task taught on the rolling `chore/sparkle-learning` PR; a learned
+task PR, and proposes what the task taught on the rolling `sparkle/learning` PR; a learned
 rule takes effect when that PR merges.
 
 ## Agents
@@ -160,7 +160,7 @@ What `/sparkle:ignite` sets up in a project:
 ```
 
 There are no registry files: git is the state. Work in progress lives on `<type>/<slug>` and
-`chore/*` branch tips, finished state on `metadata_branch`, and every write reaches a protected
+`sparkle/*` branch tips, finished state on `metadata_branch`, and every write reaches a protected
 branch by PR only (`context/branch-routing.md`; `hooks/protected-branch-guard.sh` backs it up).
 
 ## Rules that hold everywhere

@@ -102,7 +102,7 @@ t "only passing runs (no RED) block the commit"
   expect_out "no failing test run is recorded for greet before a passing one"
 
 t "untouched: a commit to main, or to the admin branch"
-  for b in main-work chore/sparkle-admin; do
+  for b in main-work sparkle/admin; do
     R6=$(mk_task "$b" "$TDD_KEPT")
     run_hook "git commit -am x" "$R6"
     expect_exit 0

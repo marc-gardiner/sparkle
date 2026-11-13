@@ -79,7 +79,7 @@ ag_graph_field() {
 # graph, so two fields can never mix two graphs.
 # Looked up in:
 #   1. the metadata branch, named by `metadata_branch:` in origin/HEAD's sparkle-config.md
-#   2. the chore/sparkle-admin tip, where a graph waits until its admin PR merges
+#   2. the sparkle/admin tip, where a graph waits until its admin PR merges
 # The remote-tracking ref is tried first because it is the fresher one.
 # Never in the checked commit's own tree: a feature branch does not write the graph (it goes
 # through the admin PR, context/scout.md), so a copy there is one the commit under check
@@ -101,7 +101,7 @@ ag_approved_field() {
     [ -n "${AG_REF_IS_METADATA:-}" ] || return 2
     refs=("$REF")
   fi
-  for ref in "${refs[@]}" origin/chore/sparkle-admin chore/sparkle-admin; do
+  for ref in "${refs[@]}" origin/sparkle/admin sparkle/admin; do
     _ag_field_at "$ref" "$slug" "$feature" "$@" && return 0
   done
   return 1
@@ -113,7 +113,7 @@ _ag_field_at() {
   local ref="$1" slug="$2" feature="$3" gf out
   shift 3
   # Resolve the name to a commit id first. Under Git Bash on Windows, an argument like
-  # `chore/sparkle-admin:.sparkle/roadmap/x.md` (a slash before the colon) is rewritten as a
+  # `sparkle/admin:.sparkle/roadmap/x.md` (a slash before the colon) is rewritten as a
   # path list before git sees it, so `git show` of a slashed branch name fails there. A
   # commit id has no slash, so `<id>:<path>` is passed through untouched.
   ref=$(git -C "$WT" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null) || return 1

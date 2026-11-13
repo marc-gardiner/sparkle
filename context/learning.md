@@ -2,12 +2,12 @@
 
 `/sparkle:close` and `/sparkle:reflect` run this. It turns one document's **Extractable Learnings**
 into proposed changes to `.sparkle/agent-rules/_learned/`, and commits them on the rolling
-**`chore/sparkle-learning`** branch, whose PR targets `metadata_branch`. At close it also commits
+**`sparkle/learning`** branch, whose PR targets `metadata_branch`. At close it also commits
 the task's Sparkle findings file there. It never writes to the task's branch or the task PR.
 
 ```
 /sparkle:close   ─ the capture's learnings ──┐
-                   + Sparkle findings file   ├─► chore/sparkle-learning ─► learning PR ─► metadata_branch
+                   + Sparkle findings file   ├─► sparkle/learning ─► learning PR ─► metadata_branch
 /sparkle:reflect ─ the reflection's learnings┘     _learned/*.md
                                                    agent-rules-index.md
                                                    completed/<slug>-sparkle-findings.md (close only)
@@ -61,18 +61,18 @@ Say this in the command's report, in one line, with the learning PR's link (§ 7
 
 ## 1. Check out the learning branch
 
-The learning branch is a rolling branch like `chore/sparkle-admin`, and uses the same mechanics
-(`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling `chore/sparkle-learning` PR and §
-Chore Branches and Worktrees): no worktree; stash-around-checkout in the primary checkout, the
+The learning branch is a rolling branch like `sparkle/admin`, and uses the same mechanics
+(`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling `sparkle/learning` PR and §
+Sparkle's Own Branches and Worktrees): no worktree; stash-around-checkout in the primary checkout, the
 parent of `git rev-parse --path-format=absolute --git-common-dir`; append-only, never rebased or
 force-pushed (`hooks/protected-branch-guard.sh` blocks both).
 
 ```
-1. If the last chore/sparkle-learning PR merged or closed, re-create the branch the way
-   branch-routing.md § Rolling chore/sparkle-admin PR says under "Post-merge" (attach to a
+1. If the last sparkle/learning PR merged or closed, re-create the branch the way
+   branch-routing.md § Rolling sparkle/admin PR says under "Post-merge" (attach to a
    new origin branch if another writer made one, else reset to origin/<metadata_branch>).
 2. Stash only non-Sparkle changes, if the primary checkout has any.
-3. git checkout chore/sparkle-learning: fast-forward to origin/chore/sparkle-learning when it
+3. git checkout sparkle/learning: fast-forward to origin/sparkle/learning when it
    exists, else create it off origin/<metadata_branch>.
 ```
 
@@ -243,7 +243,7 @@ get past either.
 ## 5. The Sparkle findings file (close only)
 
 What this task says about Sparkle itself, read from records. The close-out is already committed
-(on the task branch when collapsed, on `chore/sparkle-admin` when split), so read both inputs
+(on the task branch when collapsed, on `sparkle/admin` when split), so read both inputs
 through git:
 
 ```bash
@@ -276,12 +276,12 @@ step sets yet; the line says so.
 One commit per run, holding the rule files, `agent-rules-index.md` and (at close) the findings
 file: `learning(<slug>): rules from the capture` or `learning(<slug>): rules from the reflection`,
 with the `- Learned rules:` line in its body. Push. A non-fast-forward rejection means another
-writer pushed first: `git pull --rebase origin chore/sparkle-learning` replays your own un-pushed
+writer pushed first: `git pull --rebase origin sparkle/learning` replays your own un-pushed
 commit, then push again (`branch-routing.md` § Auto-Branching Sequence, step 6).
 
 ## 7. The learning PR
 
-One PR from `chore/sparkle-learning` to `<metadata_branch>`, opened by the first run and extended
+One PR from `sparkle/learning` to `<metadata_branch>`, opened by the first run and extended
 by every run after it until someone merges it. Title per
 `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (for example
 `chore(sparkle): learned rules`), label `sparkle:learning-consolidation` (provision it first, §
@@ -316,7 +316,7 @@ REVIEW: learned rules — read each one: a merged rule is pasted into every matc
   origin/<metadata_branch>` from the learning checkout. B5 fails a body with no line starting
   `REVIEW: learned rules` while the branch's diff touches `_learned/` at all, new rules included.
   Fix a failing body and run it again; there is no skip flag.
-- **Publish the checked file**: `gh pr create --base <metadata_branch> --head chore/sparkle-learning
+- **Publish the checked file**: `gh pr create --base <metadata_branch> --head sparkle/learning
   --label sparkle:learning-consolidation --title "<title>" --body-file <body-file>`, or
   `gh pr edit <n> --body-file <body-file>` when one is open. Read the body back and compare it
   with the file.

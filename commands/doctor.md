@@ -66,9 +66,9 @@ Run every check; never stop at the first failure. Collect results, then render t
   git worktree list --porcelain
   ```
   ```bash
-  bash -c '. "$1"; tb_types' _ "${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh" | sed 's#$#/*#' | xargs git branch --list
+  bash -c '. "$1"; tb_types' _ "${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh" | sed 's#$#/*#' | xargs git branch --list 'sparkle/*'
   ```
-  (every task-branch type, `<type>/*`; the `chore/*` pattern also lists the two admin branches)
+  (every task-branch type, `<type>/*`, and Sparkle's own branches, `sparkle/*`)
 - A worktree whose branch no longer exists → YELLOW, fix: `git worktree remove <path> && git worktree prune`.
 - A task branch, `<type>/<slug>`, fully merged into the metadata branch but still present with no worktree → YELLOW, fix: `git branch -d <branch>`.
 - None found → GREEN.
@@ -77,7 +77,7 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 - Requires a PR CLI (C4 vocabulary). Unavailable → ℹ INFO skip.
 - ```bash
-  # one call per label in pr-conventions.md § 2.5 (sparkle:feature, sparkle:chore-admin,
+  # one call per label in pr-conventions.md § 2.5 (sparkle:feature, sparkle:admin,
   # sparkle:learning-consolidation, sparkle:ignite, sparkle:migration), merged together:
   gh pr list --state merged --label <sparkle:label> --limit 20 --json number,title,mergeCommit
   ```
@@ -121,7 +121,7 @@ Sparkle attaches a `sparkle:*` category label to every PR it opens; `gh` silentl
   ```bash
   gh label list --limit 200 --json name -q '.[].name'
   ```
-  Canonical set: `sparkle:feature`, `sparkle:chore-admin`, `sparkle:learning-consolidation`, `sparkle:ignite`, `sparkle:migration`.
+  Canonical set: `sparkle:feature`, `sparkle:admin`, `sparkle:learning-consolidation`, `sparkle:ignite`, `sparkle:migration`.
 - Any missing → YELLOW, fix: `Run /sparkle:doctor --normalize to provision the sparkle:* label set` (or `/sparkle:ignite` on a fresh project).
 - All present → GREEN.
 
@@ -360,12 +360,12 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ```bash
    ensure_label() { gh label create "$1" --color "$2" --description "$3" 2>/dev/null || true; }
    ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
-   ensure_label "sparkle:chore-admin"            1d76db "Sparkle: rolling admin operations"
+   ensure_label "sparkle:admin"                  1d76db "Sparkle: rolling admin operations"
    ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
    ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-4. Route the **file** writes (C8 renames/moves) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(sparkle): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
+4. Route the **file** writes (C8 renames/moves) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `sparkle/admin`, commit with a conventional message (`chore(sparkle): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
 5. Print a summary: per-file action taken, labels provisioned, plus any RED manual-merge items the user must resolve.
 6. **C15 pre-rename E2E path migration** (only when C15 found drift): `git mv
    .sparkle/uat-config.md .sparkle/e2e-config.md` when present; rewrite the `## UAT` header in

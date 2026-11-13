@@ -59,14 +59,14 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
 - `.sparkle/ux-patterns.md` — UX consistency rules
 
 The three setup files (`e2e-config.md`, the `## E2E` section, `ux-patterns.md`) are read from the
-first place that has them: the working tree, the `chore/sparkle-admin` tip, then `<metadata_branch>`
+first place that has them: the working tree, the `sparkle/admin` tip, then `<metadata_branch>`
 (`context/phase-gates/e2e-gate.md`), because setup commits them on the admin PR, not on the task's branch.
 - `.sparkle/profile.md` — its Personas section (printed by `profile-check.sh --print`, Step 1)
 - `.sparkle/e2e/artifacts/<prior-run-id>/runner-<section>.json` — prior-run selector cache
 - `.auth/<persona>.json` — pre-captured auth tokens (token mode)
 
 **Creates:**
-- `.sparkle/e2e-config.md`, the `## E2E` section and `.sparkle/ux-patterns.md`, on the first run only, each on the `chore/sparkle-admin` PR (`e2e-init.md`, `ux-ingest.md`)
+- `.sparkle/e2e-config.md`, the `## E2E` section and `.sparkle/ux-patterns.md`, on the first run only, each on the `sparkle/admin` PR (`e2e-init.md`, `ux-ingest.md`)
 - `.sparkle/e2e/e2e-<slug>.md` — E2E report (task-scoped)
 - `.sparkle/e2e/e2e-<journey-id>-<YYYYMMDD-HHMM>.md` — E2E report (journey-scoped)
 - `.sparkle/e2e/artifacts/<run-id>/` — each runner's JSON and DOM snapshots. Screenshots and GIFs are saved by the Chrome tools at paths they choose, and the runner JSON records those paths (`agents/e2e-runner-agent.md` Step 4c)
@@ -298,7 +298,7 @@ Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model:
 
 1. Paths to all `runner-<section>.stripped.json` files (NOT the originals — the stripped variants)
 2. The journey doc path
-3. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header). With `--skip-ux-check` or `ux_first_run`, leave it out and tell the synthesizer to skip its conformance pass; with `ux_first_run` also tell it to write `Skipped: no ux-patterns.md yet. A draft is on the chore/sparkle-admin PR for review.` in the report's UX Pattern Conformance section
+3. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header). With `--skip-ux-check` or `ux_first_run`, leave it out and tell the synthesizer to skip its conformance pass; with `ux_first_run` also tell it to write `Skipped: no ux-patterns.md yet. A draft is on the sparkle/admin PR for review.` in the report's UX Pattern Conformance section
 4. The profile's Personas section (from Step 1)
 5. Run metadata: run_id, journey id, task slug (if applicable), feature slug (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections covered
 6. Output paths:
@@ -314,7 +314,7 @@ The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESI
 
 When `ux_first_run` is set and `--skip-ux-check` is not, load
 `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `e2e-runner-agent` runs the app
-in its draft mode and drafts the file, which goes on the `chore/sparkle-admin` PR for a human to correct. This runs
+in its draft mode and drafts the file, which goes on the `sparkle/admin` PR for a human to correct. This runs
 whether the result is PASS or FAIL. Its hand-review note goes into Step 8's report. A later run
 finds the file and does not do this.
 
@@ -371,7 +371,7 @@ Do NOT push. Pushing happens during `/sparkle:close` (or per the team's conventi
 
 If this run set up anything (the E2E config, the `## E2E` section, the `ux-patterns.md` draft),
 say so first, in one line each, with the admin PR's link: those files are on the
-`chore/sparkle-admin` PR, not on this task's branch. When Step 4.5 ran, add its hand-review note
+`sparkle/admin` PR, not on this task's branch. When Step 4.5 ran, add its hand-review note
 (`context/verify/ux-ingest.md` § Show the hand-review note).
 
 Display to the user:
