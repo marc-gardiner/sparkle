@@ -111,6 +111,7 @@ for the human, for `/sparkle:verify`'s capture and for the trust package.
     defects_found: 0
     guard: pass
   deliberately_not_tested: []
+  doc_mismatch: [README.md: says tabs; the code uses 4 spaces]
   quality:
     - <one line per dimension>
   phase_gate: {verdict: n/a — spec dropped}

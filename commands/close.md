@@ -269,9 +269,9 @@ it judges each item and routes what names a future cost to `.sparkle/roadmap/` a
 #### Keep Doc Mismatches (advisory, never a gate)
 
 Runs after the structural observations. **Skip if** no `DOC MISMATCH:` line came back from the TDD
-agent for this task. The build session sees them in the agent's completion signal and
-`/sparkle:reflect` carries them into the capture, so collect them from this session and from
-`git show <task_branch>:.sparkle/reflection/<slug>-capture.md`. Add each one as a bullet to
+agent for this task. Build copies them into each phase's Trust Ledger block (`doc_mismatch:`),
+so collect them from `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger, every
+phase. Add each one as a bullet to
 `.sparkle/roadmap/doc-drift.md`, creating the file when it is absent, in the shape of
 `${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md` § Step 4b (one `proposed` item, one
 bullet per mismatch). Skip a bullet the file already holds or a human marked `dismissed:`, and edit

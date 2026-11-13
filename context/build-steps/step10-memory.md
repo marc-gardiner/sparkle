@@ -81,6 +81,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
     defects_found: <N>
     guard: pass                   # scripts/adversarial-guard.sh's result at Step 8b (n/a — <reason> if 8b did not run)
   deliberately_not_tested: [<the TDD agent's block for this phase, one line each>]
+  doc_mismatch: [<the TDD agent's DOC MISMATCH: lines for this phase, one each>]   # omit when there are none; /sparkle:close keeps them in roadmap/doc-drift.md
   quality:   # dimension | mode | checker | measured | threshold | result   ← scripts/quality-evidence.sh writes these
     - <one line per dimension>
   quality_off_by_default: <N>

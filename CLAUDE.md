@@ -48,7 +48,7 @@ Scripts a contributor meets first:
 | Script | What it holds |
 |---|---|
 | `commit-guard.sh` | The commit gate: C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its report agrees with itself, C9 the TDD and standards dispatches carried every selected rule, C10 a failing test run before a passing one, the last on the committed code. `--pending` judges a commit not yet made |
-| `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (G1…G17) / the plan view read from git |
+| `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (G1…G18) / the plan view read from git |
 | `reference-guard.sh`, `command-table-check.sh`, `agent-registry-guard.sh`, `model-tier-lint.sh` | Paths resolve; command tables match frontmatter; agents match dispatch sites; tiers match the table |
 | `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting and no roadmap-phase history in `commands/`, `agents/`, `context/`, `templates/` |
 | `docs-style-check.sh` | `README.md` and `docs/` against the writing guide; filler and command-example block |
