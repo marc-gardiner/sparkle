@@ -9,9 +9,10 @@
 #   BAD <TAB> line <TAB> text           a line inside the task list it cannot read
 #   SC <TAB> line <TAB> id <TAB> text   one success criterion
 #   SCBAD <TAB> line <TAB> text         a line inside success_criteria it cannot read
+#   MP <TAB> line <TAB> value           a column-0 `max_parallel:` line (how many tasks may run at once)
 #   NOFM                                no frontmatter at all
-# A reader that does not know a record kind ignores it, so adding SC and SCBAD changed
-# nothing for scout-ready.sh, closeout-usage.sh or lib/approved-graph.sh.
+# A reader that does not know a record kind ignores it, so adding SC, SCBAD and MP changed
+# nothing for closeout-usage.sh or lib/approved-graph.sh.
 function unquote(v) {
   if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
   return v
@@ -21,6 +22,11 @@ NR == 1 { if ($0 != "---") { print "NOFM"; exit } ; next }
 $0 == "---" { exit }
 /^tasks:[[:space:]]*$/ { sect = "tasks"; next }
 /^success_criteria:[[:space:]]*$/ { sect = "sc"; next }
+/^max_parallel:/ {
+  v = $0; sub(/^max_parallel:[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v)
+  printf "MP\t%d\t%s\n", NR, unquote(v)
+  sect = ""; next
+}
 /^[^[:space:]]/ { sect = ""; next }              # the next top-level key
 sect == "" { next }
 /^[[:space:]]*$/ || /^[[:space:]]*#/ { next }

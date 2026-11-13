@@ -344,13 +344,15 @@ Close writes the summary, opens the PR, and proposes what the task taught as lea
 
 ## Running Scout's plan
 
-Scout's plan lists tasks. It does not say how many run at once. You choose that.
+Scout's plan lists tasks and says how many may run at once. You can change that number.
 
 **One task at a time (the default).** Run `/sparkle:go`, start the first ready task, close it, then run `/sparkle:go` again. This works on every plan and every setup, including an IDE session. You see every phase gate yourself.
 
 Close opens the task's PR. Until you merge it, `/sparkle:go` shows the task as `closed` (PR open), and any task that waits on it stays blocked. Close's report names those tasks under "Waiting on this merge", so you know which PR to merge first.
 
-**Several tasks at once (optional).** `/sparkle:go` prints a `together` line when two or more ready tasks share no file. They cannot collide when they merge, so they can run side by side. A task that shares a file with another ready task is left off the line. Run that one afterwards.
+**How many at once: `max_parallel`.** The plan file has a `max_parallel: N` line beside the task list. It is the most tasks Sparkle suggests building at the same time. Leave it out, or set it to 1, and Sparkle suggests one at a time. Scout picks the number and shows it, with its reason, when you approve the plan. A task is risky when it has many callers, callers with no tests, a long session or an open design question. Scout leaves risky tasks out of the count and tells you to run each one alone. It picks a number above 1 only when two or more safe tasks can run side by side. A plan with `max_parallel` above 1 always asks for your approval. To change it, edit the line in `.sparkle/roadmap/<feature>.md` and use a whole number from 1 up.
+
+**Several tasks at once (optional).** If `max_parallel` is 2 or more, `/sparkle:go` prints a `together` line when two or more ready tasks can be built at the same time. A line never lists more tasks than `max_parallel`. With 1 there is no line. The tasks on a line cannot collide when they merge, so they can run side by side. Two tasks collide when they list the same file. They also collide when both list a dependency file, such as `package.json` or a lockfile. Each of those tasks rewrites the same dependency list. The same goes for two tasks that list a file under a `migrations` folder, because each takes the next migration number. A task that collides with another ready task is left off the line. Run that one afterwards. Sparkle warns you about two such tasks when nothing in the plan puts one before the other.
 
 To run tasks side by side, start one headless session for each task, each in its own worktree. Headless means `claude -p`, which runs a prompt without a terminal chat ([docs](https://code.claude.com/docs/en/headless)). A worktree gives each session its own files on its own branch ([docs](https://code.claude.com/docs/en/common-workflows#run-parallel-sessions-with-worktrees)). For two ready tasks, `add-login-form` and `add-footer-links`:
 

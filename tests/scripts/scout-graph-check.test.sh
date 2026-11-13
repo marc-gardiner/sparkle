@@ -560,6 +560,79 @@ expect_out "DROPPED QUALITY STEP  login-form  standards  generated file only"
 expect_out "DROPPED QUALITY STEP  session-store  verifier  no runnable surface"
 expect_out "DROPPED QUALITY STEP  session-store  adversarial  nothing to mutate"
 
+# --- G18: max_parallel, how many tasks may be built at the same time ---------------------------
+# A column-0 key beside `tasks:`: a positive whole number, written once; absent means 1.
+# TWO is measured now: earlier cases changed files that $GOOD was measured against.
+
+TWO="$(task login-form '[]' '[src/login.ts]' "$r")
+$(task session-store '[login-form]' '[src/session.ts]' "$r")
+"
+
+t "G18: no max_parallel passes and reads as 1, one task at a time"
+f=$(one "$(task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "parallel  max_parallel 1 (not set: one task at a time)"
+expect_no_out "G18"
+
+t "G18: max_parallel 3 passes and the gate says what it read"
+f=$(G_SC_BEFORE=$'max_parallel: 3\n' graph "$r" "$TWO")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "parallel  max_parallel 3 (set in the file)"
+expect_out "VERDICT: PASS"
+
+t "G18: the key reads the same after tasks: as before it"
+f=$(G_SC_AFTER=$'max_parallel: 2\n' graph "$r" "$TWO")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "max_parallel 2 (set in the file)"
+
+t "G18: max_parallel 1 written out passes"
+f=$(G_SC_BEFORE=$'max_parallel: 1\n' graph "$r" "$TWO")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "max_parallel 1 (set in the file)"
+
+for bad in 0 -1 2.5 two 03 +2 ""; do
+  t "G18: max_parallel '$bad' is not a positive whole number and fails, naming the value"
+  f=$(G_SC_BEFORE="max_parallel: $bad"$'\n' graph "$r" "$TWO")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_out "FAIL  G18 parallel   max_parallel '$bad'"
+  expect_no_out "approval  "
+done
+
+t "G18: max_parallel written twice fails and names both lines"
+f=$(G_SC_BEFORE=$'max_parallel: 2\n' G_SC_AFTER=$'max_parallel: 3\n' graph "$r" "$TWO")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "G18 parallel   max_parallel is written 2 times"
+
+t "G18: max_parallel inside a task is an unknown field (it belongs to the graph, not a task)"
+f=$(graph "$r" "$(task login-form '[]' '[src/login.ts]' "$r")
+    max_parallel: 2
+")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "unknown field 'max_parallel'"
+
+# N2: a plan that allows several tasks at once is the human's to approve, even when nothing else
+# needs a question. At 1 the silent-approval rule is what it was.
+
+t "N2: one task at max_parallel 2 needs approval, and the line says why"
+f=$(G_SC_BEFORE=$'max_parallel: 2\n' one "$(task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  required  max_parallel is 2"
+expect_no_out "approval  silent"
+
+t "N2: one task at max_parallel 1 stays silent"
+f=$(G_SC_BEFORE=$'max_parallel: 1\n' one "$(task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  silent  one task, every quality step kept"
+
 # --- the approval line (Phase 100, D4): is there anything left for a human to approve? ---
 
 t "A1: one task that keeps every step is silent -- nothing to approve"
