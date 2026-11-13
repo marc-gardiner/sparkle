@@ -417,9 +417,9 @@ TYPE VALUES (exact strings, case-sensitive):
   perf       faster or cheaper, the same behaviour
   docs       documentation only, and a design-question task that keeps only spec and close
   test       tests only
-  build      the build system
+  build      dependencies and build tooling
   ci         CI workflows
-  chore      anything else: dependency bumps, tooling
+  chore      housekeeping that changes no behaviour, build or CI: .gitignore, editor settings, a licence file
 ```
 
 The words are commit types: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)

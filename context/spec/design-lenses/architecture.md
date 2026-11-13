@@ -29,10 +29,11 @@ The architecture you choose has to:
 ## Method
 
 1. **Requirements.** What the system must do, the technical constraints, the non-functional
-   requirements (scale, performance, security), and the existing patterns to keep.
+   requirements (scale, performance, security), and the existing patterns to keep or to change.
 2. **Components.** The core components, each one's role, how they interact, and where the
    boundaries are.
-3. **Options.** 2-4 distinct ones. For each: description, components, pros, cons, and Technical
+3. **Options.** 2-4 distinct ones; one of them is "reshape or remove existing code, then add",
+   rated like the others. For each: description, components, pros, cons, and Technical
    Fit, Complexity and Scalability rated High, Medium or Low.
 4. **Observability, per option.** Logger and levels (configurable by `LOG_LEVEL`, `LOG_OUTPUT`),
    with `traceId`, `spanId`, service and version on every line. Tracing: OpenTelemetry, W3C

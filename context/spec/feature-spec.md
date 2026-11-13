@@ -52,6 +52,9 @@ feature. Scout re-splits it afterwards, and tasks already done stay as they are 
   which is right.
 - **Multiple choice** when it fits.
 - **YAGNI ruthlessly** — strip what the purpose does not need.
+- **Subtract first** — ask what existing code this lands on. If the requirement had been there from
+  the start, would that code look different? If so, say what to remove or reshape first; the answer
+  goes in the spec.
 - **Incremental validation** — present the design in sections and get each approved.
 - **Be flexible** — go back and re-clarify when something stops making sense.
 - **No sizing talk.** Scope comes out of the conversation; Scout measures size afterwards.

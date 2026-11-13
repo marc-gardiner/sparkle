@@ -37,6 +37,10 @@ a script, writes it, gates it, and shows it to a human.
    - A wide mechanical change (a rename, an API swap across many callers) goes in three tasks:
      expand (add the new form beside the old), migrate (move callers in batches, the riskiest
      first), contract (remove the old form once nothing uses it).
+   - When the trace shows the change would be bolted onto a shape that resists it, cut a
+     `refactor` task first ("make room") and block the feature task on it in `blocked_by`. It is
+     worth its own session start when the feature task would otherwise spend most of its context
+     working around that shape.
    - An open design question becomes its own task, first, whose file is the design record it
      will produce (`.sparkle/design/<slug>-<type>.md`). Tasks that depend on the answer are
      blocked by it.
@@ -60,9 +64,8 @@ a script, writes it, gates it, and shows it to a human.
      the reason "a decision, no code": `steps: [spec, close]`.
    - Dropping `build` drops its four quality steps with it; do not list them.
 6. **Give each task a type**, the kind of change it is, from TYPE VALUES in
-   `taxonomy://SCOUT_TASK_FIELDS` (the only list): `feat` new behaviour a user can see, `fix` a
-   bug fix, `refactor` the same behaviour in a new structure, `perf`, `docs`, `test`, `build`,
-   `ci`, `chore`. A design-question task is `docs`. The type names the task's branch,
+   `taxonomy://SCOUT_TASK_FIELDS` (the only list, and the one place each type's meaning is
+   written). A design-question task is `docs`. The type names the task's branch,
    `<type>/<slug>`, and its PR title, so pick what the change is, not what it is part of: a bug
    fix inside a feature is `fix`.
 7. **Estimate each task's context use.** Count what the session will read (its files, their
