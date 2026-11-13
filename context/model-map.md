@@ -76,6 +76,10 @@ from the highest one already there. The logs keep counting, so a rescue adds no 
 stay as they are. Run the investigation guard on its return as usual. A same-failure recurrence
 (I8), and every other trigger, goes to the human with no rescue.
 
+Whenever a fix loop ends with the human deciding, the hand-off says in one sentence what the failed
+fixes assumed in common. A bug that survives several fix rounds usually has a wrong assumption
+underneath it that every round shared, so naming it gives the human the next thing to question.
+
 ## Opus at `low` or Sonnet at `high`
 
 Sonnet at `high`, and Scout assigns Opus only at `high`. Opus at `low` pays double per token while

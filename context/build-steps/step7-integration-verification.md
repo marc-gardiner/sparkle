@@ -180,6 +180,8 @@ the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 7. If the agent reports 
 Law escalation signal — the failure will not reproduce, hypotheses are exhausted, the
 cause is outside the phase's files, **or the identical failure came back after a claimed
 fix** — escalate then, rather than spending the remaining attempts to reach the number.
+The hand-off to the human names the assumption the failed fixes shared, as
+`${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue says.
 
 #### Step 7.2: Run Build Verification (parallel with 7.3 Lint)
 
