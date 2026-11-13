@@ -1751,6 +1751,17 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   `/sparkle:verify` runs the pieces together; and how a session reaches the other repo (Phase 33's
   cross-package item covers the same permission question inside one monorepo). Source: Marc,
   2026-11-13.
+- **Sparkle's agents skip the CLAUDE.md files they do not need.** Claude Code gives a custom
+  subagent the whole CLAUDE.md set, the user's global file included, unless its definition sets
+  `omitClaudeMd` ([docs](https://code.claude.com/docs/en/sub-agents), "Built-in subagents"). No
+  Sparkle agent sets it, so a user's unrelated instructions reach every agent. First test whether a
+  plugin agent honours the field. Then set it on agents that need no project conventions (the C4
+  helpers, the E2E synthesizer) and keep it off the TDD agent, which may need the project's build
+  commands. Measure before and after with the `OTEL_LOG_TOOL_DETAILS=1` item. Source: Marc,
+  2026-11-13.
+- **C7 refuses extra lenses.** C9 already fails a standards dispatch that carried a rule the
+  selector does not pick; C7 checks only that every owed lens was sent. Add the same check the
+  other way, with a mutant row proven red. Source: Marc, 2026-11-13.
 
 ---
 
