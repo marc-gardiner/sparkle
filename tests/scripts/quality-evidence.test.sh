@@ -11,7 +11,7 @@
 # --render prints the trust package's Quality bullet and its Not covered lines.
 #
 # Every case runs against the REAL registry and taxonomy, through the real
-# scripts/quality-topology-check.sh, so the seventeen default dimensions, their checkers and
+# scripts/quality-topology-check.sh, so the eighteen default dimensions, their checkers and
 # thresholds here are facts about the shipped registry (53 ids, 14 enforced and 4 advised by
 # default).
 
@@ -174,6 +174,7 @@ L_LS='    - llm-security | enforce | context/lenses/llm-security.md | - | 0 | sk
 L_RC='    - readability-complexity | advise | scripts/structure-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
 L_SD='    - structure-drift | enforce | context/lenses/structure-drift.md | 0 | 0 | pass'
 L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
+L_TB='    - testability | advise | scripts/testability-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
 # documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 44; its cases are at the end of this file).
 # TEST_TMP holds no README, CONTRIBUTING or docs/ Markdown, so there is no doc to check.
 L_DA='    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | skipped — no README, CONTRIBUTING or docs/ Markdown in the repo'
@@ -224,7 +225,7 @@ t "usage: --render takes the task file only"
 # Writing a phase's lines: the default topology
 # ---------------------------------------------------------------------------
 
-t "write: no quality.md gives the seventeen default dimensions, in registry order, before phase_gate"
+t "write: no quality.md gives the eighteen default dimensions, in registry order, before phase_gate"
   reset_fields; mk_task "$(blk 1)"
   run_qe "$T" 1
   expect_exit 0
@@ -243,11 +244,12 @@ $L_LS
 $L_RC
 $L_SD
 $L_SM
+$L_TB
 $L_DA
 $L_NG
 $L_TE
 $L_PI
-  quality_off_by_default: 36
+  quality_off_by_default: 35
   phase_gate: {verdict: pending}"
 
 t "write: process-integrity starts pending — its guard runs at Step 11, after the block"
@@ -623,7 +625,7 @@ t "write: a default dimension set off is listed, not dropped"
   run_qe --quality "$Q" "$T" 1
   OUTPUT=$(norm < "$T")
   expect_out "    - code-security | off | agents/build-standards-agent.md | - | 0 | not covered — off in quality.md"
-  expect_out "  quality_off_by_default: 36"
+  expect_out "  quality_off_by_default: 35"
 
 # --effective prints seven fields; the loop names five and drops the rest. A dimension with one
 # checker, or none, shows whether the rest leaked into the checker field: each has no comma to
@@ -711,7 +713,7 @@ t "spec dropped: the same lines go in the 'phase: -' block, above its phase_gate
   quality:   # dimension | mode | checker | measured | threshold | result
     - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass"
   expect_out "    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending
-  quality_off_by_default: 36
+  quality_off_by_default: 35
   phase_gate: {verdict: n/a — spec dropped}"
 
 t "spec dropped: a step Scout dropped skips the dimensions it would have measured"
@@ -833,11 +835,11 @@ $(blk 2)"
   run_qe --render "$T"
   expect_exit 0
   expect_out "QUALITY BULLET"
-  expect_out "- **Quality** — 17 dimension(s), 2 phase(s)"
+  expect_out "- **Quality** — 18 dimension(s), 2 phase(s)"
   expect_out '  - `regression-safety` (enforce) — agents/build-verifier-agent.md — 0 vs 0: pass, every phase'
   expect_out '  - `observability` (enforce) — context/lenses/observability.md — skipped — the change touches no service code, every phase'
   expect_out "NOT COVERED"
-  expect_out "- 36 other dimensions — off by default, not named in quality.md."
+  expect_out "- 35 other dimensions — off by default, not named in quality.md."
 
 t "render: phases that differ are listed phase by phase"
   # Each phase reads the report of the last dispatch logged when it is written.

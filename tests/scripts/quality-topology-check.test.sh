@@ -578,11 +578,11 @@ t "propose: what cannot be checked yet is one counted line, not a list of ids"
   [ -n "$n" ] && [ "$n" -gt 0 ] && _ok || _no "no count on the cannot-check line" "$OUTPUT"
 
 t "propose: a scheduled dimension the human adds is advise even with --mode enforce, and passes the check"
-  run_check --propose dependencies --have supply-chain,tech-debt-freshness --mode enforce
+  run_check --propose api,dependencies --have supply-chain,tech-debt-freshness --mode enforce
   expect_exit 0
   out=$(printf '%s\n' "$OUTPUT" | awk '/^  - id: supply-chain$/{getline; print}')
   [ "$out" = "    mode: advise" ] && _ok || _no "supply-chain is not advise under --mode enforce" "$OUTPUT"
-  expect_out "  - id: testability
+  expect_out "  - id: api-compatibility
     mode: enforce"
   mk_topology "$OUTPUT"
   run_check "$Q"
@@ -596,11 +596,11 @@ t "propose: a dimension with no checker or no target is never an entry, however 
 
 # A copy of the plugin's scripts and context, so one dimension's registry entry can be changed
 # and --propose run against it. The copy sits in TEST_TMP, outside the real tree.
-mk_registry_copy() { # <cadence> -- testability gets this cadence in the copy; sets TREE
+mk_registry_copy() { # <cadence> -- api-compatibility gets this cadence in the copy; sets TREE
   TREE=$(mktemp -d "$TEST_TMP/tree.XXXXXX")
   cp -R "$REPO_ROOT/scripts" "$REPO_ROOT/context" "$TREE/"
   awk -v cad="$1" '
-    /^  - id: / { in_t = ($0 == "  - id: testability") }
+    /^  - id: / { in_t = ($0 == "  - id: api-compatibility") }
     in_t && /^    cadence: / { print "    cadence: " cad; next }
     { print }
   ' "$REPO_ROOT/context/quality-registry.yaml" > "$TREE/context/quality-registry.yaml"
@@ -608,27 +608,26 @@ mk_registry_copy() { # <cadence> -- testability gets this cadence in the copy; s
 
 t "propose: a dimension whose cadence has no reading here (per-pr, no setup named) is counted, never an entry"
   mk_registry_copy per-pr
-  OUTPUT=$(bash "$TREE/scripts/quality-topology-check.sh" --propose "" 2>&1); STATUS=$?
+  OUTPUT=$(bash "$TREE/scripts/quality-topology-check.sh" --propose api 2>&1); STATUS=$?
   expect_exit 0
-  expect_no_out "  - id: testability"
-  expect_no_out "#   testability"
+  expect_no_out "  - id: api-compatibility"
+  expect_no_out "#   api-compatibility"
   expect_out "# Sparkle cannot check "
 
 t "propose: control, the same dimension at per-phase is an entry"
   mk_registry_copy per-phase
-  OUTPUT=$(bash "$TREE/scripts/quality-topology-check.sh" --propose "" 2>&1); STATUS=$?
-  expect_out "  - id: testability"
+  OUTPUT=$(bash "$TREE/scripts/quality-topology-check.sh" --propose api 2>&1); STATUS=$?
+  expect_out "  - id: api-compatibility"
 
 t "propose: a verify-cadence dimension with a checker and a target and no setup named is an entry"
   mk_registry_copy verify
-  OUTPUT=$(bash "$TREE/scripts/quality-topology-check.sh" --propose "" 2>&1); STATUS=$?
-  expect_out "  - id: testability"
+  OUTPUT=$(bash "$TREE/scripts/quality-topology-check.sh" --propose api 2>&1); STATUS=$?
+  expect_out "  - id: api-compatibility"
 
-t "propose: testability, which a script now checks, is an entry for every project"
+t "propose: testability is advised by default, so it is never proposed as an entry"
   run_check --propose ""
   expect_exit 0
-  expect_out "# testability: recommended, because it applies to every project"
-  expect_out "  - id: testability"
+  expect_no_out "  - id: testability"
   expect_no_out "#   testability"
 
 # ---------------------------------------------------------------------------
