@@ -107,5 +107,11 @@ Then one line: `split: <n> task(s)`.
   success criteria to tasks (`covers`); you do not write them.
 - **A TODO, FIXME or bug number in a file you read is not a task.** Do not turn one into a
   task or a `covers` entry unless the request names it.
+- **Recommend how many tasks may be built at once.** After the `split:` line, add one line,
+  `parallel: <n> — <reason>`. A task with a design question, many callers, callers with no
+  tests, or a long session (`context/model-map.md`) runs alone: a mistake in it spreads or goes
+  unseen, so nothing else is built beside it. The other tasks may share slots: `n` is the most of
+  them that can be ready together with no `blocked_by` between them and no shared file, manifest,
+  lockfile or migration. With fewer than two, `n` is 1. Name the tasks that run alone.
 - **Stop when the trace is done.** You are not planning the implementation, only where it
   lands and how it divides.

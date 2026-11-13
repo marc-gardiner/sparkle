@@ -923,12 +923,14 @@ expect_outcome a-task "-"
 
 # --- Y: unordered tasks that share a file (advisory warning) ---------------------
 
-mk_files_repo() { # mk_files_repo <slug:blocked_by:files>... — a graph with files lists
+mk_files_repo() { # mk_files_repo <slug:blocked_by:files>... — a graph with files lists (and max_parallel when MK_MAXPAR is set)
   local r spec slug dep files
   r=$(mk_repo)
   mkdir -p "$r/.sparkle/roadmap" "$r/.sparkle/completed"
   {
-    printf -- '---\nversion: next\ntasks:\n'
+    printf -- '---\nversion: next\n'
+    [ -z "${MK_MAXPAR+x}" ] || printf 'max_parallel: %s\n' "$MK_MAXPAR"
+    printf 'tasks:\n'
     for spec in "$@"; do
       IFS=: read -r slug dep files <<< "$spec"
       printf '  - slug: %s\n    goal: g\n    covers: []\n    blocked_by: %s\n    files: %s\n    dropped: []\n' "$slug" "$dep" "$files"
@@ -1000,21 +1002,163 @@ expect_no_out "a-task	closed"
 # --- G: ready tasks that can run together ---
 
 t "G1: ready tasks that share no file are one together line; the one that shares is left out"
-w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]' 'c-task:[]:[x.md]')
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]' 'c-task:[]:[x.md]')
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
 expect_exit 0
 expect_out "together	a-task,b-task"
 expect_no_out "together	a-task,b-task,c-task"
 
 t "G2: ready tasks that all share a file give no together line"
-w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[x.md]')
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[x.md]')
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
 expect_no_out "together"
 
 t "G3: a blocked task is not offered to run together with a ready one"
-w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[a-task]:[y.md]')
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[x.md]' 'b-task:[a-task]:[y.md]')
 run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
 expect_no_out "together"
+
+# --- M: max_parallel caps the together lines ---
+# The graph's `max_parallel: N` (absent, or not a positive whole number, is 1) is the most tasks
+# one together line may name; at 1 there are no together lines. mk_files_repo writes the line
+# when MK_MAXPAR is set.
+
+t "M1: with no max_parallel, ready tasks that share no file get no together line"
+w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]' 'c-task:[]:[z.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_exit 0
+expect_no_out "together"
+t "M1: the rows and next are unchanged"
+expect_out "a-task	ready"
+expect_out "next	a-task"
+
+t "M2: max_parallel 1 written out gives no together line either"
+w=$(MK_MAXPAR=1 mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_no_out "together"
+
+t "M3: max_parallel 2 stops a line at two tasks; the third waits for a line of its own"
+w=$(MK_MAXPAR=2 mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]' 'c-task:[]:[z.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_out "together	a-task,b-task"
+expect_no_out "together	a-task,b-task,c-task"
+expect_no_out "c-task,"
+
+t "M4: max_parallel 3 lets all three share one line"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]' 'c-task:[]:[z.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_out "together	a-task,b-task,c-task"
+
+t "M5: four free tasks at max_parallel 2 make two full lines, the second filled in file order"
+w=$(MK_MAXPAR=2 mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]' 'c-task:[]:[z.md]' 'd-task:[]:[q.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_out "together	a-task,b-task"
+expect_out "together	c-task,d-task"
+
+t "M6: a task that does not fit a full line, or shares a file with it, starts the next line"
+w=$(MK_MAXPAR=2 mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[x.md]' 'c-task:[]:[y.md]' 'd-task:[]:[y.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_out "together	a-task,c-task"
+expect_out "together	b-task,d-task"
+
+for bad in 0 abc -2 2.5 ""; do
+  t "M7: an unreadable max_parallel ('$bad') reads as 1, the safe answer: no together line"
+  w=$(MK_MAXPAR="$bad" mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]')
+  run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+  expect_exit 0
+  expect_no_out "together"
+  expect_no_out "expression expected"
+done
+
+# --- S: a shared manifest, lockfile or migrations folder counts as a shared file ---
+
+t "S1: two tasks that list different dependency manifests are not on one together line, and the warning says why"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[web/package.json]' 'b-task:[]:[api/package.json]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_exit 0
+expect_no_out "together"
+expect_out "warning: a-task and b-task share [any dependency manifest or lockfile] and no blocked_by orders them"
+
+t "S1: a manifest in one task and another ecosystem's lockfile in the other collide too"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[package.json]' 'b-task:[]:[services/Cargo.lock]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_no_out "together"
+expect_out "share [any dependency manifest or lockfile]"
+
+t "S1: the same manifest in both names the file and the kind"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[package.json]' 'b-task:[]:[package.json]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_out "share "
+expect_out "package.json"
+expect_out "[any dependency manifest or lockfile]"
+
+t "S2: a manifest in one task and ordinary files in the others still run together"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[package.json]' 'b-task:[]:[src/app.ts]' 'c-task:[]:[docs/package-notes.md]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_out "together	a-task,b-task,c-task"
+expect_no_out "warning:"
+
+t "S3: two tasks with files under a migrations folder are kept apart, and the warning says why"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[db/migrations/001_users.sql]' 'b-task:[]:[db/migrations/002_orders.sql]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_no_out "together"
+expect_out "warning: a-task and b-task share [any file under a migrations folder] and no blocked_by orders them"
+
+t "S3: the folder name is matched in any case (EF Core's is Migrations)"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[Data/Migrations/20260101_A.cs]' 'b-task:[]:[Data/migrations/20260102_B.cs]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_no_out "together"
+expect_out "share [any file under a migrations folder]"
+
+t "S4: a file that only has migrations in its name is not under a migrations folder"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[docs/migrations.md]' 'b-task:[]:[docs/migrations-notes.md]' 'c-task:[]:[src/migrations_helper.ts]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_out "together	a-task,b-task,c-task"
+expect_no_out "warning:"
+
+t "S5: two manifest tasks ordered by blocked_by do not warn, and the blocked one is not offered"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[web/package.json]' 'b-task:[a-task]:[api/package.json]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_no_out "warning:"
+expect_no_out "together"
+
+t "S6: a task that collides on a manifest does not stop two others sharing a line"
+w=$(MK_MAXPAR=3 mk_files_repo 'a-task:[]:[web/package.json]' 'b-task:[]:[api/package.json]' 'c-task:[]:[src/a.ts]' 'd-task:[]:[src/b.ts]')
+run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+expect_out "together	a-task,c-task,d-task"
+expect_out "b-task	ready"
+
+# Every manifest and lockfile name in context/licence-sbom-tools.md's table is one the script
+# knows, so a new ecosystem added there cannot slip past the rule unseen. A `*` is any run of characters.
+LICENCE_TABLE="$(dirname "$GUARD")/../context/licence-sbom-tools.md"
+mapfile -t names < <(awk '/^\| Manifest \| Lockfiles \|/ { on = 1; next } on && /^\|---/ { next } on && /^\|/ { print; next } on { exit }' "$LICENCE_TABLE" | cut -d'|' -f2,3 | grep -o '`[^`]*`' | tr -d '`')
+t "S7: the table in context/licence-sbom-tools.md yielded its manifest and lockfile names"
+if [ "${#names[@]}" -ge 30 ]; then _ok; else _no "expected at least 30 names from the table, read ${#names[@]}"; fi
+w=$(mk_files_repo 'a-task:[]:[x.md]' 'b-task:[]:[y.md]')
+for name in "${names[@]}"; do
+  sample="${name//\*/x}"
+  t "S7: $sample, in two tasks, counts as a shared dependency file"
+  printf -- '---\nversion: next\nmax_parallel: 2\ntasks:\n' > "$w/.sparkle/roadmap/names.md"
+  for slug in a-task b-task; do
+    printf '  - slug: %s\n    goal: g\n    covers: []\n    blocked_by: []\n    files: [%s/%s]\n    dropped: []\n' "$slug" "${slug%-task}" "$sample" >> "$w/.sparkle/roadmap/names.md"
+  done
+  printf -- 'created: 2026-10-29\n---\n' >> "$w/.sparkle/roadmap/names.md"
+  run_guard --root "$w" "$w/.sparkle/roadmap/names.md"
+  expect_no_out "together"
+  expect_out "share [any dependency manifest or lockfile]"
+done
+
+# --- MD: the places that tell Scout, the go command and the reader about the setting ---
+
+PLUGIN_DIR="$(dirname "$GUARD")/.."
+t "MD1: the Scout agent is told to return a parallel line"
+if grep -q 'parallel: <n>' "$PLUGIN_DIR/agents/scout-agent.md"; then _ok; else _no "agents/scout-agent.md has no parallel: <n> line"; fi
+t "MD2: Scout's S4 says which tasks run alone"
+if grep -q '\*\*Runs alone:\*\*' "$PLUGIN_DIR/context/scout.md"; then _ok; else _no "context/scout.md S4 has no 'Runs alone' rule"; fi
+t "MD3: /sparkle:go says the together lines are held to max_parallel"
+if grep -q "graph's \`max_parallel\`" "$PLUGIN_DIR/commands/go.md"; then _ok; else _no "commands/go.md does not mention max_parallel"; fi
+t "MD4: the user guide tells the reader about max_parallel"
+if grep -q 'max_parallel: N' "$PLUGIN_DIR/docs/user-guide.md"; then _ok; else _no "docs/user-guide.md has no max_parallel: N line"; fi
 
 # --- U: unknown flags ---
 

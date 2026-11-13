@@ -305,7 +305,7 @@ The table below is a sample of the load-bearing gates. The full set is `scripts/
 
 | Gate | Fires at | Checks |
 |---|---|---|
-| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph (rules G1 to G17): fields, no loops, every task under its context budget, every step kept or dropped with a reason, `quality.md` passing its own check, and every success criterion covered by a task |
+| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph (rules G1 to G18): fields, no loops, every task under its context budget, every step kept or dropped with a reason, `quality.md` passing its own check, every success criterion covered by a task, and `max_parallel` a positive whole number |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, closed, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001 to T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, and stayed under its ceiling of applied fixes (I9) |
