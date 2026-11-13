@@ -1872,6 +1872,20 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
 - **C7 refuses extra lenses.** C9 already fails a standards dispatch that carried a rule the
   selector does not pick; C7 checks only that every owed lens was sent. Add the same check the
   other way, with a mutant row proven red. Source: Marc, 2026-11-13.
+- **Keep a "runs alone" task off a `together` line.** `max_parallel` caps the group size, but
+  `scout-ready.sh` does not know which tasks Scout said run alone (a model-map signal or a design
+  question), so at N above 1 a risky task can still be listed with another. Today the plan and the
+  user guide tell the person to start those alone. Source: batch 5 T2, 2026-11-13.
+- **Two mutant rows survive.** `overlap-order-ignored` (`tests/mutants/b3-lessons.tsv`) and
+  `BUG-104-commitguard` (`tests/mutants/bughunt-2026-11-06-a.tsv`) break their check and no test
+  goes red, before and after the batch 5 rename. Strengthen the tests or re-point the rows. Source: batch 5 T5's
+  partial mutant run, 2026-11-13.
+- **A .NET marker rule in ignite's linter advice.** Ignite names ESLint `no-warning-comments` and
+  Ruff `FIX001`, `FIX002`, `ERA001`; no .NET analyzer rule was confirmed in official docs, so none
+  is named. Source: batch 5 T4, 2026-11-13.
+- **A branch named exactly `sparkle`.** Git cannot hold `sparkle` beside `sparkle/admin`, so a
+  project with one gets a git error when Sparkle first makes its own branches. Doctor or ignite
+  could say so. Source: batch 5 plan, 2026-11-13.
 
 ---
 
