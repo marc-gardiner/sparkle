@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for testability's evidence line, which scripts/quality-evidence.sh reads by running
 # scripts/testability-scan.sh itself over the phase's changed files: the count of changed source
-# files that no test file names. testability is off by default, so every case names it in a
+# files that no test file names. testability is advised by default; every case names it in a
 # quality.md. Each case is a fresh repo S whose baseline holds src/billing.py with
 # tests/test_billing.py naming it. The task drops spec, so it has one Trust Ledger block
 # (`phase: -`), and S has no dispatch log: the reading needs no lens delivery.

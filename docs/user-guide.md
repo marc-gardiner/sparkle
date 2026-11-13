@@ -1,12 +1,14 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 23.0.0 (Claude Code plugin)
+**Covers:** Sparkle 24.0.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
 Sparkle is a plugin for Claude Code. One of its helpers, Scout (it splits your request into small tasks), does this first. Sparkle adds a structured way of working and replaces none of Claude Code, Git or GitHub. Those three must already work on your machine.
 
 To learn how Sparkle is built, read the [technical guide](technical-guide.md).
+
+Every example here uses one small project, `hello-world`: a Python command-line program (`hello.py`, tested with `pytest`) that prints a greeting. It is the project Sparkle's own benchmark builds, and a copy lives in [`benchmark/fixtures/hello-world/`](../benchmark/fixtures/hello-world/). Your project will have other file names. The steps stay the same.
 
 ---
 
@@ -49,17 +51,17 @@ Six words come up all the time. Here is what each means.
 
 Git keeps a history of every change to your project. Each saved checkpoint is a **commit**. A **branch** is a separate copy of the project where changes cannot touch the main version, which is usually called `main`.
 
-Sparkle makes one branch for each task. The first word says the kind of change: `fix/fix-login-button` fixes a bug, `feat/reset-request-form` adds something, and `docs` branches change documentation. Scout picks that word, and the pull request title starts with it.
+Sparkle makes one branch for each task. The first word says the kind of change: `fix/fix-blank-name-greeting` fixes a bug, `feat/hello-world-greeting-arg` adds something, and `docs` branches change documentation. Scout picks that word, and the pull request title starts with it.
 
 ### Pull requests
 
-A **pull request** (PR) asks to merge one branch into the main version, with a written description of what changed and why. A person reviews it before the change becomes permanent. Sparkle never commits to the main branch directly, even when you work alone.
+A **pull request** (PR) asks to merge one branch into the main version, with a written description of what changed and why. A person reviews it before the change becomes permanent. Sparkle never commits to the main branch directly, even when you work alone. That way every change to `main` has a PR someone can read first.
 
 Three kinds of PR appear:
 
 - A task PR carries a task's code and its task file.
-- One long-lived PR on `chore/sparkle-admin` collects Sparkle's own bookkeeping, such as Scout's task list and roadmap edits. It stays open until you merge it.
-- One long-lived PR on `chore/sparkle-learning` collects the rules Sparkle learned from finished tasks. See [Teaching Sparkle your own rules](#teaching-sparkle-your-own-rules).
+- One long-lived PR on `sparkle/admin` collects Sparkle's own bookkeeping, such as Scout's task list and roadmap edits. It stays open until you merge it.
+- One long-lived PR on `sparkle/learning` collects the rules Sparkle learned from finished tasks. See [Teaching Sparkle your own rules](#teaching-sparkle-your-own-rules).
 
 ### The `.sparkle/` folder
 
@@ -80,11 +82,13 @@ You never guess the size. Scout measures it.
 
 ### Slugs
 
-A **slug** is a short, readable name for a task, such as `fix-login-button`. It is the task's ID everywhere: in branch names, in file names and in the commands you type.
+A **slug** is a short, readable name for a task, such as `fix-blank-name-greeting`. It is the task's ID everywhere: in branch names, in file names and in the commands you type.
 
 ### Worktrees
 
 A **worktree** is a separate folder on disk that holds one branch's files. Sparkle builds each task in its own worktree, so the files you have open are never touched.
+
+The takeaway: Sparkle works in branches, one for each task, and Scout sizes each task, so you never have to guess how much process a change needs.
 
 ---
 
@@ -128,6 +132,8 @@ claude plugin marketplace update marc-gardiner-plugins
 claude plugin update sparkle@marc-gardiner-plugins
 ```
 
+The takeaway: install from the marketplace, check with `claude plugin list`, and install `jq` first, or every commit is blocked.
+
 ---
 
 ## Setting up a project
@@ -138,7 +144,7 @@ Open Claude Code inside your project folder and run the setup command. It is a o
 /sparkle:ignite
 ```
 
-You type this one yourself. Claude does not start it on its own. It takes no arguments, and it runs on Sonnet at medium effort whatever model your session uses.
+You type this one yourself, because it writes files and git settings in your project. Claude does not start it on its own. It takes no arguments, and it runs on Sonnet at medium effort whatever model your session uses.
 
 Ignite does the following:
 
@@ -148,7 +154,7 @@ Ignite does the following:
 - Adds a short block to your `CLAUDE.md`. The block points every session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block.
 - Proposes which kinds of quality your project should be held to, and offers a CI workflow. It writes each only if you say yes.
 - Prints a `permissions.deny` block you can paste into your Claude Code settings. It keeps `.env` and `secrets/` out of the model's reach, and ignite writes no settings file itself.
-- Commits everything. On a project with protected branches, that means a `chore/sparkle-init` branch and a PR.
+- Commits everything. On a project with protected branches, that means a `sparkle/ignite` branch and a PR.
 
 **Merge the setup PR before your first task.** Sparkle reads its files from your main branch, so no other command sees them until you merge.
 
@@ -157,7 +163,7 @@ You see output like this when ignite finishes:
 ```
 SPARKLE INITIALIZED
 
-Project: shop-api
+Project: hello-world
 Type: Brownfield
 Repository: Poly-repo
 
@@ -168,10 +174,10 @@ Files created/updated:
     - roadmap/quality-gaps.md - Quality checks that need something first, one bullet each
     - quality.md              - Quality topology [written]
   Git:
-    - Init PR: https://github.com/acme/shop-api/pull/41   sparkle:ignite
+    - Init PR: https://github.com/acme/hello-world/pull/41   sparkle:ignite
 
 Next steps:
-  Merge the init PR first: https://github.com/acme/shop-api/pull/41
+  Merge the init PR first: https://github.com/acme/hello-world/pull/41
 
   Start with your idea, shaped into a spec and tasks:
     /sparkle:spec "<your idea>"
@@ -189,11 +195,13 @@ Passing tests is one kind of quality. Sparkle knows 53 kinds, called quality dim
 - **Needs setup.** The check fits, but first needs something from the project, such as a coverage command or a list of allowed licences. Ignite asks for it. If you skip it, ignite tracks the check in `.sparkle/roadmap/quality-gaps.md`, one bullet each. Write `dismissed: <reason>` under a bullet and ignite stops asking about it.
 - **Cannot check yet.** Sparkle has no checker for it. Ignite prints only a count.
 
-If you never write the file, Sparkle uses its defaults: 14 dimensions enforced and 3 advised. One of the optional checks is `testability`. It counts the source files a change touches that no test names.
+If you never write the file, Sparkle uses its defaults: 14 dimensions enforced and 4 advised. An advised check reports and never blocks. One of the four is `testability`. It counts the source files a change touches that no test names.
 
 If your project already has a coverage setting, Dependabot or a linter, ignite shows that file beside the matching dimension as a hint. A config file shows a tool is set up. It never counts as a reading.
 
 For a large existing codebase, ignite ends by suggesting `/sparkle:c4` in a session of its own. See the `/sparkle:c4` example below.
+
+The takeaway: run `/sparkle:ignite` once for each project and merge its PR before your first task.
 
 ---
 
@@ -204,23 +212,23 @@ This walk-through follows a quick fix from start to finish.
 ### Step 1: Describe the task
 
 ```
-/sparkle:build "Fix the typo in the welcome email subject line"
+/sparkle:build "Fix hello.py so a blank name greets World"
 ```
 
-Scout reads the code, finds the one file involved and shows a one-row table: one task, `fix-typo-welcome-email-subject`. The table names the step it skips, the specification, and why. It is one task and every quality step stays in, so there is nothing for you to approve. Sparkle saves the task without asking and shows you the table. Say so if you want a step changed.
+Scout reads the code, finds the one file involved, `hello.py`, and shows a one-row table: one task, `fix-blank-name-greeting`. Today `python hello.py ""` prints `Hello, !`, and the task fixes that. The table names the step it skips, the specification, and why. It is one task and every quality step stays in, so there is nothing for you to approve. Sparkle saves the task without asking and shows you the table. Say so if you want a step changed.
 
 Then Sparkle does the following:
 
-- Creates a branch and a worktree: `fix/fix-typo-welcome-email-subject`.
+- Creates a branch and a worktree: `fix/fix-blank-name-greeting`.
 - Writes a task file that says what is being done.
-- Writes a test that shows the correct subject line, and runs it. It must fail. Then Sparkle fixes the code and runs it again. It must pass.
+- Writes a test in `test_hello.py` that says `greet("")` returns `Hello, World!`, and runs it. It must fail, because a test that never failed proves nothing about the fix. Then Sparkle fixes the code and runs it again. It must pass.
 - Runs the checks a bigger task gets: a verifier (the affected tests, the build and lint), a standards check and an adversarial verifier that tries to break the change. Scout can skip one of these, but only in a marked row you approve.
 - Runs the affected tests once more on their own, then commits. A hook runs the commit check before the commit is made, and blocks the commit if a kept step did not run.
 
 You see the result of each quality step, then the last line:
 
 ```
-Next likely: /sparkle:verify fix-typo-welcome-email-subject
+Next likely: /sparkle:verify fix-blank-name-greeting
 ```
 
 What to do next: run the command on the last line.
@@ -228,18 +236,18 @@ What to do next: run the command on the last line.
 ### Step 2: Verify
 
 ```
-/sparkle:verify fix-typo-welcome-email-subject
+/sparkle:verify fix-blank-name-greeting
 ```
 
-First verify runs your full test suite once. Build ran only the tests the change could affect. A failing test stops verify, unless it is listed in `Known Failures` in `.sparkle/profile.md`. Then verify runs the fix the way a real user would: a browser for a web app, the project's real command for anything else. At the end it writes a short note on how the task went.
+First verify runs your full test suite once, here `pytest`. Build ran only the tests the change could affect, so this is the first run of everything. A failing test stops verify, unless it is listed in `Known Failures` in `.sparkle/profile.md`. Then verify runs the fix the way a real user would: a browser for a web app, the project's real command for anything else. For `hello-world` that is `python hello.py ""`, and it should print `Hello, World!`. At the end it writes a short note on how the task went.
 
 ```
-full suite: PASS (212/212)
-✓ E2E PASS — fix-typo-welcome-email-subject (run 20261112-0931)
+full suite: PASS (3/3)
+✓ E2E PASS — fix-blank-name-greeting (run 20261112-0931)
 
-Counts: Blocker=0 Major=0 Minor=1
+Counts: Blocker=0 Major=0 Minor=0
 
-Report: .sparkle/e2e/e2e-fix-typo-welcome-email-subject.md
+Report: .sparkle/e2e/e2e-fix-blank-name-greeting.md
 
 Recommended next step:
   /sparkle:close
@@ -250,10 +258,12 @@ What to do next: run `/sparkle:close`. If the result is `FAIL`, run `/sparkle:bu
 ### Step 3: Close
 
 ```
-/sparkle:close fix-typo-welcome-email-subject
+/sparkle:close fix-blank-name-greeting
 ```
 
 Close writes a summary of the finished task and opens a pull request. It prints the link. Read the PR and merge it, or ask a teammate to. That loop covers small work: describe, build, verify, close.
+
+The takeaway: a small task is four commands: build, verify, close, and a merge you do yourself.
 
 ---
 
@@ -264,28 +274,28 @@ Bigger work needs planning. You can talk it through, or drive each stage yoursel
 ### Option A: talk about it
 
 ```
-/sparkle:spec I want users to reset their password by email
+/sparkle:spec I want hello.py to shout its greeting and repeat it
 ```
 
 Sparkle starts a conversation. It asks its questions in numbered rounds, and each question has a recommended answer, so replying "yes" accepts it. A question that depends on an earlier answer waits for the next round. Sparkle looks up facts in your code and profile instead of asking you for them. It proposes two or three approaches with trade-offs, and walks you through the design section by section. Nothing is written to disk until you approve the whole design.
 
 ```
 Round 1 (each answer is my recommendation; reply "yes" to accept)
-1. Who can reset a password: any user, or only admins?  Recommended: any user.
-2. Should the reset link expire?  Recommended: yes, after 1 hour.
+1. Should --times accept 0 or a negative number?  Recommended: no, reject anything below 1.
+2. Should --shout change the name too?  Recommended: yes, the whole greeting is upper case.
 ```
 
-After you approve, Sparkle writes the feature spec: its purpose, its numbered success criteria (`SC-1`, `SC-2`, ...) and its design. Scout then splits the feature into tasks for you to approve.
+After you approve, Sparkle writes the feature spec: its purpose, its numbered success criteria (`SC-1`, `SC-2`) and its design. Scout then splits the feature into tasks for you to approve.
 
 ```
 FEATURE SPEC COMPLETE
 
-Feature:   password-reset (Password reset by email)
-Criteria:  SC-1 … SC-3, each covered by a task
-Graph:     roadmap/password-reset.md — 3 task(s), on chore/sparkle-admin
-Next task: reset-request-form
+Feature:   hello-world-greeting (Shouted greeting)
+Criteria:  SC-1 … SC-2, each covered by a task
+Graph:     roadmap/hello-world-greeting.md — 1 task(s), on sparkle/admin
+Next task: hello-world-greeting-arg
 
-Next likely: /sparkle:spec reset-request-form     (the task keeps spec)
+Next likely: /sparkle:spec hello-world-greeting-arg     (the task keeps spec)
 ```
 
 What to do next: run the command on the last line. This route is the easier start when you have no strong opinion yet.
@@ -297,18 +307,18 @@ Use this when you already know roughly what you want.
 **1. Add the feature to the roadmap.**
 
 ```
-/sparkle:roadmap feature create Password Reset via Email
+/sparkle:roadmap feature create Shouted greeting
 ```
 
-Scout splits the feature into tasks and shows the list to approve. Sparkle records the feature and its tasks on `chore/sparkle-admin`. `/sparkle:roadmap view` shows the running list at any time.
+Scout splits the feature into tasks and shows the list to approve. Sparkle records the feature and its tasks on `sparkle/admin`. `/sparkle:roadmap view` shows the running list at any time.
 
 **2. Specify the first task.**
 
 ```
-/sparkle:spec reset-request-form
+/sparkle:spec hello-world-greeting-arg
 ```
 
-Sparkle reads what it knows about your product and code, then drafts a specification: what triggers the feature, what success looks like and which button or page is involved. You approve it, ask for changes, or flag a decision that is still open.
+Sparkle reads what it knows about your product and code, then drafts a specification: what triggers the feature, what success looks like and which command-line flag is involved. You approve it, ask for changes, or flag a decision that is still open.
 
 **3. Settle the open decision, if there is one.** There is no separate design command. When a task is a decision Scout split out, `/sparkle:spec` runs a design options stage inside the same run. Sparkle writes the options for the question at hand: structure, user journey, screen design or algorithm. You approve one written design before any code is touched. A task that is only a decision keeps only `spec` and `close`. It builds no code, and its close-out frees the tasks that wait on it.
 
@@ -317,40 +327,46 @@ To settle a question with outside evidence first, run `/sparkle:spec <slug> --mo
 **4. Build it.**
 
 ```
-/sparkle:build reset-request-form
+/sparkle:build hello-world-greeting-arg
 ```
 
-Each run of `/sparkle:build` completes one phase, then stops. A phase writes tests first, writes code to pass them, checks the code, and records the evidence. You review the evidence and approve the phase. Scout sized each task to one session, so most tasks have a single phase. If a plan has more, run the command again for the next phase.
+Each run of `/sparkle:build` completes one phase, then stops. A phase writes tests first, writes code to pass them, checks the code, and records the evidence. You review the evidence and approve the phase. Scout sized each task to one session, so most tasks have a single phase. If a plan has more, run the command again for the next phase. The `hello-world` task has two: phase 1 adds `--shout` (SC-1) and phase 2 adds `--times N` (SC-2). You approve after each, because a phase you approved is one you can trust when the next one builds on it.
 
 **5. Test it like a real user.**
 
 ```
-/sparkle:verify reset-request-form
+/sparkle:verify hello-world-greeting-arg
 ```
 
-Sparkle drives a browser through the feature, clicks and types like a user, and checks accessibility. It reports what is broken or confusing, ranked by severity. The first run in a project asks a few questions, such as your site's URL, login and test personas, and writes `.sparkle/e2e-config.md`. It also drafts `.sparkle/ux-patterns.md` from the screens it sees. Correct that draft by hand. With nobody to ask, verify prints a `SETUP NEEDED` block and stops.
+`hello-world` is a command-line program, so Sparkle runs the real command, `python hello.py Ada --shout --times 2`. It checks that `HELLO, ADA!` prints twice, and it reports what is broken or confusing, ranked by severity.
 
-A project that is not a web app gets its real command or request run instead. Checks that need the running app, such as response time, are measured here. Build writes them as `pending`, and verify fills them in.
+A web app gets a browser instead. Sparkle clicks and types like a user and checks accessibility. The first browser run in a project asks a few questions, such as your site's URL, login and test personas, and writes `.sparkle/e2e-config.md`. It also drafts `.sparkle/ux-patterns.md` from the screens it sees. The draft comes from what the helper saw, so correct it by hand. With nobody to ask, verify prints a `SETUP NEEDED` block and stops.
+
+Checks that need the running app, such as response time, are measured here. Build writes them as `pending`, and verify fills them in.
 
 **6. Close it.**
 
 ```
-/sparkle:close reset-request-form
+/sparkle:close hello-world-greeting-arg
 ```
 
 Close writes the summary, opens the PR, and proposes what the task taught as learned rules on the learning PR. When the task PR merges, the tasks that waited on it become ready. Run `/sparkle:go` to see the next one.
+
+The takeaway: for bigger work, shape it with `/sparkle:spec`, then run each task through build, verify and close, one phase at a time.
 
 ---
 
 ## Running Scout's plan
 
-Scout's plan lists tasks. It does not say how many run at once. You choose that.
+Scout's plan lists tasks and says how many may run at once. You can change that number.
 
 **One task at a time (the default).** Run `/sparkle:go`, start the first ready task, close it, then run `/sparkle:go` again. This works on every plan and every setup, including an IDE session. You see every phase gate yourself.
 
 Close opens the task's PR. Until you merge it, `/sparkle:go` shows the task as `closed` (PR open), and any task that waits on it stays blocked. Close's report names those tasks under "Waiting on this merge", so you know which PR to merge first.
 
-**Several tasks at once (optional).** `/sparkle:go` prints a `together` line when two or more ready tasks share no file. They cannot collide when they merge, so they can run side by side. A task that shares a file with another ready task is left off the line. Run that one afterwards.
+**How many at once: `max_parallel`.** The plan file has a `max_parallel: N` line beside the task list. It is the most tasks Sparkle suggests building at the same time. Leave it out, or set it to 1, and Sparkle suggests one at a time. Scout picks the number and shows it, with its reason, when you approve the plan. A task is risky when it has many callers, callers with no tests, a long session or an open design question. Scout leaves risky tasks out of the count and tells you to run each one alone. It picks a number above 1 only when two or more safe tasks can run side by side. A plan with `max_parallel` above 1 always asks for your approval. To change it, edit the line in `.sparkle/roadmap/<feature>.md` and use a whole number from 1 up.
+
+**Several tasks at once (optional).** If `max_parallel` is 2 or more, `/sparkle:go` prints a `together` line when two or more ready tasks can be built at the same time. A line never lists more tasks than `max_parallel`. With 1 there is no line. The tasks on a line cannot collide when they merge, so they can run side by side. Two tasks collide when they list the same file. They also collide when both list a dependency file, such as `package.json` or a lockfile. Each of those tasks rewrites the same dependency list. The same goes for two tasks that list a file under a `migrations` folder, because each takes the next migration number. A task that collides with another ready task is left off the line. Run that one afterwards. Sparkle warns you about two such tasks when nothing in the plan puts one before the other.
 
 To run tasks side by side, start one headless session for each task, each in its own worktree. Headless means `claude -p`, which runs a prompt without a terminal chat ([docs](https://code.claude.com/docs/en/headless)). A worktree gives each session its own files on its own branch ([docs](https://code.claude.com/docs/en/common-workflows#run-parallel-sessions-with-worktrees)). For two ready tasks, `add-login-form` and `add-footer-links`:
 
@@ -380,20 +396,16 @@ Start here. With no argument it reads git and tells you where your work stands. 
 ```
 
 ```
-[shop-api · main · 3 in-flight by team]
+[hello-world · main · 2 in-flight by team]
 
 In-flight features:
-  feat/newsletter-distribution   @Sarah  build phase 2/3   updated 2h ago
-  feat/payment-integration       @Kevin  build gate 1      updated 4h ago   checks: failing: tests, lint
-  fix/fix-auth-null-pointer      @you    close             updated 12m ago  checks: passing
-
-Ready to start (from Scout's graphs):
-  user-authentication   login-button   build   (3 of 4 done)
+  feat/hello-world-greeting-arg  @you  build phase 2/2   updated 12m ago  checks: failing: tests
+  fix/fix-blank-name-greeting    @you  close             updated 2h ago   checks: passing
 
 Sparkle profile:
   <a table of your quality dimensions: how close each is to its target, and how fresh the reading is>
 
-Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
+Next likely: /sparkle:build hello-world-greeting-arg (pick up where you left off)
 ```
 
 What to do next: run the command on the last line. When an open PR has a failing check, go also prints `repair: /sparkle:build <slug> --ci-repair`. That command makes up to three attempts to fix the check, and it runs only when you say yes. Plain `/sparkle:go` skips the profile table, which is slow to build.
@@ -417,16 +429,16 @@ What to do next: merge the init PR, then run `/sparkle:spec "<your idea>"`. Run 
 Manages the running list of features, their tasks and releases.
 
 ```
-/sparkle:roadmap feature create Newsletter System
+/sparkle:roadmap feature create Shouted greeting
 ```
 
 ```
-FEATURE CREATED: newsletter-distribution
-Version: next | Priority: medium | Tasks: 3 (next: subscriber-list-import)
-Commit: roadmap(newsletter-distribution): Scout graph — 3 task(s) (chore/sparkle-admin)
-Admin PR: https://github.com/acme/shop-api/pull/52
+FEATURE CREATED: hello-world-greeting
+Version: next | Priority: medium | Tasks: 1 (next: hello-world-greeting-arg)
+Commit: roadmap(hello-world-greeting): Scout graph — 1 task(s) (sparkle/admin)
+Admin PR: https://github.com/acme/hello-world/pull/52
 
-Next likely: /sparkle:spec subscriber-list-import
+Next likely: /sparkle:spec hello-world-greeting-arg
 ```
 
 What to do next: run the command on the last line. The other subcommands:
@@ -447,17 +459,17 @@ What to do next: run the command on the last line. The other subcommands:
 The front door for shaping work. It takes an idea, a question or a task slug.
 
 ```
-/sparkle:spec reset-request-form
+/sparkle:spec hello-world-greeting-arg
 ```
 
 ```
-Please review the specification in .sparkle/tasks/reset-request-form.md:
+Please review the specification in .sparkle/tasks/hello-world-greeting-arg.md:
 
 Key fields to validate:
-  - Invocation Method: a "Reset password" link on the sign-in page
-  - Done when: a user gets a reset email and can set a new password
+  - Invocation Method: the `--shout` and `--times N` flags on `python hello.py`
+  - Done when: `python hello.py Ada --shout --times 2` prints HELLO, ADA! twice
   - Acceptance Criteria: 4 criteria defined
-  - Covers: SC-1
+  - Covers: SC-1, SC-2
   - Open decisions: None
 
 Options:
@@ -466,7 +478,7 @@ Options:
   [C] Options needed — lay out the options for an open decision first
 ```
 
-What to do next: choose A, then run `/sparkle:build reset-request-form`. The specification also names its seams under test, the places where the code meets the outside, such as a request handler. The tests are written there.
+What to do next: choose A, then run `/sparkle:build hello-world-greeting-arg`. The specification also names its seams under test, the places where the code meets the outside, such as `greet()` and the command-line arguments. The tests are written there.
 
 The other forms:
 
@@ -485,21 +497,18 @@ A research mode gathers evidence and grades each option: adopt, borrow, trap or 
 Writes the failing tests, then the code that passes them. It takes a task slug, or a request that Scout sizes first.
 
 ```
-/sparkle:build "Add user authentication with OAuth"
+/sparkle:build "Add --shout and --times flags to hello.py"
 ```
 
 ```
-Scout: 4 tasks
-  oauth-provider-choice   a design question: drops build and verify
-  oauth-callback          keeps spec, blocked by oauth-provider-choice
-  session-store           keeps spec
-  login-button            drops spec, blocked by oauth-callback
+Scout: 1 task
+  hello-world-greeting-arg   keeps spec
 Approve this graph? [yes / edit]
 
-Next likely: /sparkle:spec oauth-provider-choice
+Next likely: /sparkle:spec hello-world-greeting-arg
 ```
 
-What to do next: approve the graph, then run the command on the last line. Each task is its own session. A task that keeps `spec` builds one phase per run and stops for you to approve it. A task that drops `spec` runs all its checks in one pass.
+What to do next: approve the graph, then run the command on the last line. A bigger request gets a longer table, with any design question first. Each task is its own session. A task that keeps `spec` builds one phase per run and stops for you to approve it. A task that drops `spec` runs all its checks in one pass.
 
 Before a commit, a hook runs the commit check (`commit-guard.sh`). It refuses the commit in two cases. One is a kept step with no record of running. The other is test runs that do not show a failing run before a passing one. `/sparkle:build <slug> --ci-repair` fixes a failing PR check, with up to three attempts.
 
@@ -508,16 +517,16 @@ Before a commit, a hook runs the commit check (`commit-guard.sh`). It refuses th
 Runs the finished work the way a user would. See [Your first task](#your-first-task) for a full example.
 
 ```
-/sparkle:verify reset-request-form
+/sparkle:verify hello-world-greeting-arg
 ```
 
 ```
-full suite: PASS (212/212)
-✓ E2E PASS_WITH_MAJOR_FINDINGS — reset-request-form (run 20261112-1405)
+full suite: PASS (6/6)
+✓ E2E PASS — hello-world-greeting-arg (run 20261112-1405)
 
-Counts: Blocker=0 Major=2 Minor=1
+Counts: Blocker=0 Major=0 Minor=0
 
-Report: .sparkle/e2e/e2e-reset-request-form.md
+Report: .sparkle/e2e/e2e-hello-world-greeting-arg.md
 
 Recommended next step:
   /sparkle:close
@@ -530,19 +539,19 @@ What to do next: read the report, then run `/sparkle:close`. On a `FAIL`, run `/
 Optional. It writes a deeper look back at a finished task, beyond the short note verify already wrote. Run it after the build phases are done, before or after close.
 
 ```
-/sparkle:reflect reset-request-form
+/sparkle:reflect hello-world-greeting-arg
 ```
 
 ```
 REFLECTION COMPLETE
 
-Task: reset-request-form
-Reflection: .sparkle/reflection/reset-request-form-reflection.md
+Task: hello-world-greeting-arg
+Reflection: .sparkle/reflection/hello-world-greeting-arg-reflection.md
 Task Quality: Good
-Commit: 3f9a1c2 on feat/reset-request-form
-Learning PR: https://github.com/acme/shop-api/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
+Commit: 3f9a1c2 on feat/hello-world-greeting-arg
+Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
 
-Next likely: /sparkle:close reset-request-form
+Next likely: /sparkle:close hello-world-greeting-arg
 ```
 
 What to do next: run the command on the last line. Reflect writes the reflection in your session with no helper agent, then proposes its lessons as rules on the learning PR.
@@ -552,37 +561,36 @@ What to do next: run the command on the last line. Reflect writes the reflection
 Closes the finished task, promotes what it taught and opens the PR.
 
 ```
-/sparkle:close reset-request-form
+/sparkle:close hello-world-greeting-arg
 ```
 
 ```
-Task reset-request-form Closed Out Successfully
-Close-out: .sparkle/completed/reset-request-form-closeout.md
-Task PR: https://github.com/acme/shop-api/pull/54  →  main
-Learning PR: https://github.com/acme/shop-api/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
-Waiting on this merge: reset-email-link
+Task hello-world-greeting-arg Closed Out Successfully
+Close-out: .sparkle/completed/hello-world-greeting-arg-closeout.md
+Task PR: https://github.com/acme/hello-world/pull/54  →  main
+Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
 
 Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item
 ```
 
-What to do next: read the task PR and merge it. Then read the learning PR. A learned rule takes effect only after you merge that PR. The close-out also lists a warning if the task went over its size budget.
+What to do next: read the task PR and merge it. Then read the learning PR. A learned rule takes effect only after you merge that PR. The close-out also lists a warning if the task went over its size budget. If the build found a document that disagrees with the code, close adds that line to `.sparkle/roadmap/doc-drift.md`, so the mismatch outlives the PR. It never fails the close.
 
 ### /sparkle:c4
 
-Maps the codebase as C4 architecture documents (a standard way to draw software at four zoom levels: context, container, component and code). It is optional and useful mostly for large existing projects. Run it in a session of its own. You type it yourself, and it is safe to run again.
+Maps the codebase as C4 architecture documents (a standard way to draw software at four zoom levels: context, container, component and code). It is optional and useful mostly for large existing projects. Run it in a session of its own, because it is a long job that dispatches many helpers. You type it yourself, and it is safe to run again.
 
 ```
-/sparkle:c4 --scope apps/api
+/sparkle:c4
 ```
 
 ```
 C4 BUILD PLAN — run 20261112-1012
 
 Hash strategy: git-tree
-Scope: apps/api
+Scope: full
 
 Code level:
-  - new        : 6 directories
+  - new        : 1 directories
   - dirty      : 0 directories
   - up-to-date : 0 directories (skipped)
 
@@ -599,6 +607,7 @@ The run then writes `.sparkle/c4/`. When a rewrite would remove or change existi
 /sparkle:c4 --refresh               # rebuild every level
 /sparkle:c4 --refresh-from container   # rebuild container and context, keep code and component
 /sparkle:c4 --dry-run               # print the plan, dispatch nothing
+/sparkle:c4 --scope <folder>        # map one folder only
 ```
 
 ### /sparkle:doctor
@@ -637,6 +646,8 @@ Then one task at a time (/sparkle:go names the next one):
 
   Optional, between verify and close: /sparkle:reflect <slug>
 ```
+
+The takeaway: if you do not know what to run, `/sparkle:go` reads git and tells you. Most commands also end with a `Next likely:` line.
 
 ---
 
@@ -683,9 +694,9 @@ Sparkle rebuilds the rules index at the start of the next command when it is out
 
 Sparkle also learns on its own. At `/sparkle:close`, from the note `/sparkle:verify` wrote, and at `/sparkle:reflect`, it looks for lessons worth keeping. It proposes them as short, low-priority rules in `.sparkle/agent-rules/_learned/`.
 
-The rules go on one rolling pull request, `chore/sparkle-learning`, never on the task's own PR. The PR names every rule added, changed, merged or removed. Read them there. **A rule takes effect only when you merge that PR.** After that, each task picks it up at its next Sparkle command when the rule's globs, paths or topics match. Every learned rule must have a glob, a path or a topic, because without one no task would ever get it.
+The rules go on one rolling pull request, `sparkle/learning`, never on the task's own PR. The PR names every rule added, changed, merged or removed. Read them there. **A rule takes effect only when you merge that PR.** After that, each task picks it up at its next Sparkle command when the rule's globs, paths or topics match. Every learned rule must have a glob, a path or a topic, because without one no task would ever get it.
 
-A rule that three tasks confirm moves up to medium priority. A lesson never seen again is removed 90 days after its task closed, unless it was marked high-stakes. You can inspect, edit or delete these files like any other.
+A rule that three tasks confirm moves up to medium priority. A lesson never seen again is removed 90 days after its task closed, unless it was marked high-stakes. This keeps one-off lessons from piling up. You can inspect, edit or delete these files like any other.
 
 ---
 
@@ -709,7 +720,7 @@ The hooks need `jq`. Without it, `git commit` and `git push` are blocked and the
 ## Troubleshooting and FAQ
 
 **A command halted with "Uncommitted Sparkle changes".**
-Sparkle will not run while unsaved changes sit in `.sparkle/`. This is a safety rule. Commit or discard those changes, then run the command again. If you are not sure how, ask Claude: "I got an uncommitted Sparkle changes error. Can you help me commit or stash this?"
+Sparkle will not run while unsaved changes sit in `.sparkle/`. This is a safety rule: it keeps a command's own writes from mixing with edits you have not saved. Commit or discard those changes, then run the command again. If you are not sure how, ask Claude: "I got an uncommitted Sparkle changes error. Can you help me commit or stash this?"
 
 **A command stopped with `Unknown flag`.**
 You gave a `--` flag the command does not list. A misspelled flag would otherwise be read as part of your request. The message prints the usage line. Fix the flag and run the command again.
@@ -727,7 +738,7 @@ Sparkle stops and says so, rather than quietly growing the task. Re-split the fe
 Type `/sparkle:go`. It reads your project's state and tells you.
 
 **Can I have more than one task going at once?**
-Yes. Every task lives on its own branch, so several can be in progress without interfering. `/sparkle:go status` shows everything in flight. See [Running Scout's plan](#running-scouts-plan).
+Yes. Every task lives on its own branch, so several can be in progress without interfering. `/sparkle:go status` shows everything in flight. The plan's `max_parallel` line says how many Scout suggests at once. See [Running Scout's plan](#running-scouts-plan).
 
 **What if Claude Code crashes or I close the terminal mid-task?**
 Nothing that was committed is lost. Sparkle keeps no record of where a run stopped, so run the command again. `/sparkle:build` builds the first phase not yet ticked. `/sparkle:go` shows which tasks are done, in progress, ready or blocked, read from git. Claude Code's own `/resume` also picks up the session.
@@ -756,7 +767,7 @@ No. `/sparkle:spec <idea>` works for anything: it settles the design with you, t
 **Does Sparkle call anything over the network?**
 A few things: your git remote, GitHub, and package and vulnerability data. [`network-calls.md`](network-calls.md) lists each call, when it runs, what it sends and where.
 
----
+The takeaway: a command that stops is usually protecting something. Read its message, fix what it names, and run the command again.
 
 ---
 
@@ -821,17 +832,17 @@ A pass means the universe is present and internally valid. It does not mean your
 
 ### Try it
 
-A team adds "reset a password by email" and keeps its spec in `universe/acme`. They write the scene nodes, then run:
+A team adds "a shouted greeting" to `hello-world` and keeps its spec in `universe/hello-world`. They write the scene nodes, then run:
 
 ```bash
-nsm-validate --path universe/acme
+nsm-validate --path universe/hello-world
 ```
 
-If it says a precondition is unsatisfiable, a scene is missing upstream: nothing produces "verified email". Author that scene or fix the name, and run it again. When it prints `Overall: PASS`, the spec is coherent. Then:
+If it says a precondition is unsatisfiable, a scene is missing upstream: nothing produces "name given". Author that scene or fix the name, and run it again. When it prints `Overall: PASS`, the spec is coherent. Then:
 
 ```
-/sparkle:spec Password reset by email, matching universe/acme
-/sparkle:build reset-by-email
+/sparkle:spec Shouted greeting, matching universe/hello-world
+/sparkle:build hello-world-greeting-arg
 ```
 
 Each phase prints `spec: PASS (…)` from the gate. If someone breaks the spec halfway, the next phase prints `spec: FAIL (…)` and the work stops until the spec is fixed. Finish with `/sparkle:verify` and `/sparkle:close` as usual.
@@ -847,6 +858,8 @@ Each phase prints `spec: PASS (…)` from the gate. If someone breaks the spec h
 | An unresolved `contradicts` link | Resolve the conflict between the two nodes. Deleting the link only hides it. |
 
 For every other validator message, see Story Complete's [BUSINESS-RULES](https://github.com/marc-gardiner/story-complete/blob/main/docs/BUSINESS-RULES.md) and [AUTHORING](https://github.com/marc-gardiner/story-complete/blob/main/docs/AUTHORING.md) docs.
+
+The takeaway: Story Complete is optional. With `universe_path` set, a broken spec stops the build until you fix the spec or the setup.
 
 ---
 
@@ -867,7 +880,7 @@ For every other validator message, see Story Complete's [BUSINESS-RULES](https:/
 | **Quality dimension** | One kind of quality Sparkle can check, such as security or accessibility. Your project picks its own in `.sparkle/quality.md`. |
 | **Roadmap** | The running list of planned features, grouped into releases. |
 | **Scout** | The helper that reads the code a request touches, measures it and splits the work into session-sized tasks for you to approve. |
-| **Slug** | A short, readable name for a task or feature, such as `fix-login-button`. |
+| **Slug** | A short, readable name for a task or feature, such as `fix-blank-name-greeting`. |
 | **Sparkle profile** | A table of your chosen quality dimensions that shows how close each one is to its target. `/sparkle:go status` and every PR's trust package show it. |
 | **Steps** | The steps a task keeps and the ones it drops, each drop with a reason. Scout writes the list and you approve it. |
 | **TDD (test-driven development)** | Writing a test that defines "working" before writing the code that makes it pass. |

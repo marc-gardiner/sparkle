@@ -52,6 +52,9 @@ feature. Scout re-splits it afterwards, and tasks already done stay as they are 
   which is right.
 - **Multiple choice** when it fits.
 - **YAGNI ruthlessly** — strip what the purpose does not need.
+- **Subtract first** — ask what existing code this lands on. If the requirement had been there from
+  the start, would that code look different? If so, say what to remove or reshape first; the answer
+  goes in the spec.
 - **Incremental validation** — present the design in sections and get each approved.
 - **Be flexible** — go back and re-clarify when something stops making sense.
 - **No sizing talk.** Scope comes out of the conversation; Scout measures size afterwards.
@@ -91,7 +94,7 @@ this is text only.
 
 Derive `<feat-slug>` from the feature name per `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`
 (kebab-case, ≤60 chars). Run its creation-time collision policy against
-`git ls-tree <metadata_branch> .sparkle/roadmap/`, the `chore/sparkle-admin` tip and the in-flight
+`git ls-tree <metadata_branch> .sparkle/roadmap/`, the `sparkle/admin` tip and the in-flight
 branches from discovery — on conflict offer (a) rework the existing feature, (b) a different
 slug, (c) abort. A rework keeps its slug.
 
@@ -121,7 +124,7 @@ uncovered criterion, the split is short of the design: re-split, or bring the cr
 human — the gate's verdict stands either way. The conversation settled the design, so a question
 the design doc answers is not an open design question and gets no design-question task.
 
-S6 commits the feature file and the design doc together through the rolling `chore/sparkle-admin`
+S6 commits the feature file and the design doc together through the rolling `sparkle/admin`
 PR (`commands/roadmap.md` § Admin Write Path). The design doc rides with the graph rather than a
 task branch, because it belongs to the feature and every task's spec reads it. The admin PR carries
 the graph; each task's own branch carries its work, and `/sparkle:close` opens that task's PR
@@ -137,7 +140,7 @@ FEATURE SPEC COMPLETE
 Feature:   <feat-slug> (<feature name>)
 Design:    design/<feat-slug>-design.md
 Criteria:  SC-1 … SC-<n>, each covered by a task
-Graph:     roadmap/<feat-slug>.md — <n> task(s), on chore/sparkle-admin
+Graph:     roadmap/<feat-slug>.md — <n> task(s), on sparkle/admin
 Next task: <slug>
 
 Next likely: /sparkle:spec <slug>     (the task keeps spec)

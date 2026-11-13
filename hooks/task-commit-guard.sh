@@ -20,7 +20,7 @@
 #
 # WHICH COMMITS. Every `git commit` segment (hooks/lib/hook-common.sh hook_each_git_segment) on a
 # task branch, `<type>/<slug>` (scripts/lib/task-branch.sh), that carries code. Left alone:
-#   - any other branch: main, the admin branches (chore/sparkle-admin, chore/sparkle-init), a
+#   - any other branch: main, the admin branches (sparkle/admin, sparkle/ignite), a
 #     detached HEAD;
 #   - a commit whose changes are all under `.sparkle/` or are `.gitignore`: the task file,
 #     close-out, captures and E2E reports that spec, verify, close and reflect commit on the task

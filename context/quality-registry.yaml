@@ -599,7 +599,7 @@ dimensions:
     evidence: tier0
     checker: [scripts/testability-scan.sh]
     default_standard: "none — Sparkle's own rule: a changed source file counts when no test file names it (a whole-word match on the file's name, as scripts/scout-measure.sh counts tests). It does not say a test is good or that the file can run alone"
-    default_mode: off
+    default_mode: advise
     cadence: per-phase
     unit: count
     threshold: "0"

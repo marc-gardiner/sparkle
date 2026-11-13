@@ -33,7 +33,7 @@ All of these hold:
 It runs after the synthesizer, whatever the result was: how the screens look and behave does not
 depend on whether the journey passed. The UX-conformance pass did not run in this run (there was
 nothing to conform to), and the report says so: the synthesizer is told to write
-`Skipped: no ux-patterns.md yet. A draft is on the chore/sparkle-admin PR for review.` in its
+`Skipped: no ux-patterns.md yet. A draft is on the sparkle/admin PR for review.` in its
 UX Pattern Conformance section.
 
 ## Sparkle Integration
@@ -44,7 +44,7 @@ UX Pattern Conformance section.
 - `.sparkle/profile.md` and the project's own token file (`tailwind.config.*`, `tokens.json`) — for the cross-file consistency guardrail (the agent emits *reference* lines, not copies)
 
 **Creates:**
-- `.sparkle/ux-patterns.md`, committed on the rolling `chore/sparkle-admin` PR (§ Commit the Draft)
+- `.sparkle/ux-patterns.md`, committed on the rolling `sparkle/admin` PR (§ Commit the Draft)
 
 **Does not touch:**
 - `.sparkle/profile.md` and the project's token files — these ARE the canonical sources for content this file references
@@ -81,7 +81,7 @@ next run finds no file and tries again.
 
 ### Commit the draft
 
-On `COMPLETE`, copy the draft to `.sparkle/ux-patterns.md` on the rolling `chore/sparkle-admin` PR, with
+On `COMPLETE`, copy the draft to `.sparkle/ux-patterns.md` on the rolling `sparkle/admin` PR, with
 the same mechanics as `e2e-init.md` § Write the Setup Files (Admin Write Path in
 `${CLAUDE_PLUGIN_ROOT}/commands/roadmap.md`, from the primary checkout): ONE commit,
 `verify(setup): ux-patterns draft from <slug>`, one line in the PR's `## Changes` list. The copy
@@ -92,19 +92,19 @@ is what is committed; the scratch file stays where it is.
 Add this to the run's closing report (Step 8 of `e2e.md`):
 
 ```
-✓ ux-patterns.md drafted from this run and put on the chore/sparkle-admin PR.
+✓ ux-patterns.md drafted from this run and put on the sparkle/admin PR.
 
 This is a DRAFT. Review it by hand before the next run checks screens against it.
 The UX-conformance pass was skipped in this run because there was nothing to conform to.
 
 Pages covered: <N>
 Sections drafted: <N>
-Sections left as TODO: <N>
+Sections not observed: <N>
 Cross-file references emitted: <N>
 
 Next:
   - Open .sparkle/ux-patterns.md on that PR and review every section
-  - Convert any remaining TODO placeholders to real rules
+  - Replace each "not observed" section with a real rule, or delete it
   - Check that cross-file references resolve to actual sections in
     the profile / the project's token file
 

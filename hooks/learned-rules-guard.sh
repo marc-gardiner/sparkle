@@ -4,7 +4,7 @@
 #
 # The learning step (context/learning.md, run by /sparkle:close and
 # /sparkle:reflect) writes .sparkle/agent-rules/_learned/*.md and commits them
-# on chore/sparkle-learning; this hook guards that commit like any other.
+# on sparkle/learning; this hook guards that commit like any other.
 # The only scan used to be scripts/rules-index.sh, run after the rules were
 # written: it leaves a rejected rule out of the index and exits 0, so the file
 # itself was committed, pushed and merged anyway, a note in the index the only

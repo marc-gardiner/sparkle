@@ -55,8 +55,8 @@ t "a branch outside scripts/lib/task-branch.sh's prefixes is not a task's: task/
     expect_out "slug=[]"
   done
 
-t "the admin and learning branches are not a task's either, though chore is a type"
-  for b in chore/sparkle-admin chore/sparkle-learning; do
+t "the admin and learning branches are not a task's either: sparkle is not a type"
+  for b in sparkle/admin sparkle/learning; do
     repo=$(on_branch "$b")
     fire "$repo" "$(agent_call sparkle:build-tdd-agent "write the tests")"
     OUTPUT=$(dispatch_log "$repo" | awk -F'	' '{print "slug=[" $3 "]"}'); STATUS=$?
@@ -64,7 +64,7 @@ t "the admin and learning branches are not a task's either, though chore is a ty
   done
 
 t "an admin or learning branch named in the prompt gives no slug: they are not tasks"
-  for b in chore/sparkle-admin chore/sparkle-learning; do
+  for b in sparkle/admin sparkle/learning; do
     repo=$(on_branch main-work)
     fire "$repo" "$(agent_call sparkle:build-tdd-agent "the rules are on $b")"
     OUTPUT=$(dispatch_log "$repo" | awk -F'	' '{print "slug=[" $3 "]"}'); STATUS=$?
@@ -73,9 +73,9 @@ t "an admin or learning branch named in the prompt gives no slug: they are not t
 
 t "control: a task branch named in the prompt does give its slug"
   repo=$(on_branch main-work)
-  fire "$repo" "$(agent_call sparkle:build-tdd-agent "the rules are on chore/sparkle-tidy")"
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "the rules are on chore/tidy-rules")"
   OUTPUT=$(dispatch_log "$repo" | awk -F'	' '{print "slug=[" $3 "]"}'); STATUS=$?
-  expect_out "slug=[sparkle-tidy]"
+  expect_out "slug=[tidy-rules]"
 
 t "every task-branch prefix gives its slug: fix/, refactor/, docs/, chore/"
   for p in fix refactor docs chore; do

@@ -130,7 +130,22 @@ and the gate fails it.
 
 Write the `tasks:` list into `.sparkle/roadmap/<feat-slug>.md` (shape below), creating the file
 if this is a new feature. When a feature spec handed you its success criteria, write them first,
-word for word, as the `success_criteria:` block ahead of `tasks:`. Then:
+word for word, as the `success_criteria:` block ahead of `tasks:`.
+
+Also write `max_parallel: N` beside them: how many of the plan's tasks may be built at the same
+time (see "The graph file"). The agent's `parallel:` line is its first answer; the signals use
+S2's measured numbers, so check it against them. Recommend N from numbers Scout already has, and
+keep the reason for the gate in S5:
+
+- **Runs alone:** a task with any signal in `context/model-map.md` (many callers, callers with no
+  tests, a long session) or a design question. A mistake in it spreads far or is not caught, so
+  nothing else is built while it runs.
+- **May share a slot:** every other task. N is the size of the biggest set of those tasks that can
+  be ready at the same time: no `blocked_by` chain between any two, and no two sharing a file in
+  the sense of "Which task is next" (the same path, a dependency manifest or lockfile, a
+  migrations file). With fewer than two such tasks, N is 1.
+
+Then:
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-slug>.md
@@ -156,7 +171,8 @@ stop. The topology is the human's to change, and a change counts once it is merg
 
 On a pass the gate also prints one `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line
 for every quality step a task drops. Copy those lines into the table in S5; do not retype them.
-It then prints one `approval` line, `approval  silent` or `approval  required`, which S5 obeys.
+It prints a `parallel` line with the `max_parallel` it read (G18: a positive whole number, absent
+is 1), then one `approval` line, `approval  silent` or `approval  required`, which S5 obeys.
 
 ### S5. Approval (the one human gate)
 
@@ -171,13 +187,19 @@ The gate's last line before the verdict says whether there is anything for a hum
   `Saved without a question: one task, every quality step kept. Say so if you want a step changed.`
   The steps Scout dropped that are not quality steps (`spec`, each with its reason) are in
   the table; they are what lets a small fix start at `/sparkle:build`. The human may still edit; an edit
-  that drops a quality step or `verify` makes the gate print `approval  required`, and the rest of
-  this page applies.
+  that drops a quality step or `verify`, or sets `max_parallel` above 1, makes the gate print
+  `approval  required`, and the rest of this page applies.
 - **`approval  required`** — more than one task, or a quality step is dropped, or `verify` is
-  dropped. Ask, as follows.
+  dropped, or `max_parallel` is above 1 (several tasks at once is the human's to allow, even when
+  nothing else needs a question). Ask, as follows.
 
 Show the graph as a table — slug, type, goal, covers, blocked by, steps dropped (each with its reason), files,
-measured tokens, estimate — and ask for approval. Then show the quality steps the graph drops, in
+measured tokens, estimate — and ask for approval. Under it, show the `max_parallel` Scout chose
+and why, in one line, and name the tasks that run alone with the signal that put each there:
+`max_parallel: 2 — add-footer-links and add-search share no file and have no signal; add-login-form
+has 12 callers with no tests, so run it on its own`. The human may set it to 1 for close
+steering. `scripts/scout-ready.sh` only caps the `together` lines at N: it does not know which
+tasks run alone, so the human starts those when nothing else is running. Then show the quality steps the graph drops, in
 their own block under it, copied from the gate's `note` lines:
 
 ```
@@ -211,7 +233,7 @@ approves and the gate passes.
 With no one to ask (a headless `claude -p` run) and `approval  required`, end the reply with the table, the marked block,
 and a line that starts `DECISION_NEEDED: approve Scout graph` (add
 ` — includes dropped quality steps: <task>:<step>, ...` when there are any, and
-` — drops verify: <task>` for each task that does), and stop. The caller
+` — drops verify: <task>` for each task that does, and ` — max_parallel: <n>` when it is above 1), and stop. The caller
 answers in the next turn — the benchmark harness does this from a declared resolution. Never
 treat silence as approval.
 
@@ -221,7 +243,7 @@ one per task.
 ### S6. Commit
 
 The feature file is Core State, and it belongs to no one task: every task in the graph reads it,
-and each task has its own `<type>/<slug>` branch. So it is written through the rolling `chore/sparkle-admin` PR
+and each task has its own `<type>/<slug>` branch. So it is written through the rolling `sparkle/admin` PR
 (`commands/roadmap.md` § Admin Write Path), whichever command ran Scout, along with the
 feature's line in `.sparkle/roadmap/versions/next.md` for a new feature. One commit:
 
@@ -229,7 +251,7 @@ feature's line in `.sparkle/roadmap/versions/next.md` for a new feature. One com
 roadmap(<feat-slug>): Scout graph — <n> task(s)
 ```
 
-Until that admin PR merges, the graph is on the `chore/sparkle-admin` tip and not yet on
+Until that admin PR merges, the graph is on the `sparkle/admin` tip and not yet on
 `<metadata_branch>`. Every reader falls back to that tip, the way `/sparkle:spec` already
 resolves a feature slug.
 
@@ -253,6 +275,7 @@ created: 2026-10-29
 success_criteria:
   - SC-1: A visitor can sign in with email and password
   - SC-2: A wrong password shows one error and keeps the email typed
+max_parallel: 1
 tasks:
   - slug: add-login-form
     type: feat
@@ -279,6 +302,12 @@ tasks:
 `success_criteria:` is written by the feature spec and is absent from a feature with none. Every
 task field is required and its closed set is `taxonomy://SCOUT_TASK_FIELDS`. Lists are inline
 `[a, b]`; values may not span lines.
+
+`max_parallel` is a column-0 key beside `tasks:`, not a task field. It says how many tasks may be
+built at the same time: a positive whole number, written once (G18). Absent means 1, one task at
+a time, so a graph written before the key existed keeps the behaviour it had. Scout recommends it
+at S4, and the human edits it at S5 like a task's `model` and `effort`. `scripts/scout-ready.sh`
+prints no `together` group larger than it, and none at 1.
 
 `dropped` is a list of `step: reason` entries joined by `;`, not `,`, because a reason may
 contain commas (it may not contain `;` or end in `]`). A task that drops steps looks like this:
@@ -319,8 +348,16 @@ no `blocked_by` chain orders them: run in parallel, they would collide when merg
 names both tasks and the shared files. It never blocks; add a `blocked_by` between them, or run one
 after the other.
 
+Two tasks share a file when a path is in both `files` lists. Two more cases count the same, because
+the paths differ but the change collides: both lists hold a dependency manifest or lockfile (the
+Manifest and Lockfiles columns of `context/licence-sbom-tools.md`'s table, in any folder), or both
+hold a path under a `migrations` folder (any case; EF Core's is `Migrations`). Each such task
+rewrites the same dependency graph or takes the next migration number. The warning and the
+`together` grouping both use this rule.
+
 It also prints a `together` line for each set of `ready` tasks whose `files` share nothing, so those
-tasks can be built at the same time. Building them one at a time is always allowed;
+tasks can be built at the same time. A line never names more tasks than the graph's `max_parallel`,
+and at 1 (or with none written) there are no `together` lines. Building them one at a time is always allowed;
 `docs/user-guide.md` § Running Scout's plan says how to run them in parallel and what that costs.
 
 ## What Scout does not do

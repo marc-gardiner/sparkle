@@ -107,7 +107,7 @@
 # A line still `pending` when the task closes is `not covered`, never a pass (--render).
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
-# is not off (fourteen enforced and three advised by default), in registry order, read from
+# is not off (fourteen enforced and four advised by default), in registry order, read from
 # `scripts/quality-topology-check.sh --effective`. The rest are counted on one line,
 # `quality_off_by_default: <N>`. The measured value comes from THE TABLE below, a fixed map
 # from dimension to the block field, report key or script that holds its reading. A dimension with a

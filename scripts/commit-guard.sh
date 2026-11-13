@@ -323,7 +323,7 @@ c6_is_spec() {
 # dropped the quality steps with it (context/scout.md "Steps"). The dropped list comes from,
 # in order:
 #   1. the task's entry in Scout's graph (its roadmap feature file), read from the metadata
-#      branch, then the chore/sparkle-admin tip, never from the commit under check -- see
+#      branch, then the sparkle/admin tip, never from the commit under check -- see
 #      ag_approved_field (bug hunt 2026-11-06, BUG-104). A human approved that graph, so it
 #      wins over the task file.
 #   2. only when no graph has the entry anywhere: the `dropped:` line in the task file's

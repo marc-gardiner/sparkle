@@ -546,13 +546,13 @@ t "docs: the section is the last one, after QUALITY, and END follows it"
 # scripts/lib/task-branch.sh. The old single prefix, feature/, is not a type.
 t "INFLIGHT: task branches of every type and the admin branch are listed; a non-type prefix is not"
   repo=$(mk_repo)
-  for b in fix/login feat/greeting chore/sparkle-admin feature/old wip/x; do git -C "$repo" branch -q "$b"; done
+  for b in fix/login feat/greeting sparkle/admin feature/old wip/x; do git -C "$repo" branch -q "$b"; done
   probe_run "$repo"
   INFL=$(printf '%s\n' "$OUTPUT" | tr -d '\r' | sed -n '/^=== INFLIGHT ===$/,/^=== WORKTREES ===$/p')
   OUTPUT="$INFL"
   expect_out "  fix/login"
   expect_out "  feat/greeting"
-  expect_out "  chore/sparkle-admin"
+  expect_out "  sparkle/admin"
   expect_no_out "feature/old"
   expect_no_out "wip/x"
   expect_no_out "task_types: unknown"

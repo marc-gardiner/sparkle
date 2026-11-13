@@ -11,7 +11,7 @@ verifier-test-command-elsewhere	agents/build-verifier-agent.md	(from `profile.md
 verify-known-failures-elsewhere	commands/verify.md	A failing test listed in `.sparkle/profile.md` § Known Failures does not count	A failing test listed in `.sparkle/standards.md` § Known Failures does not count	tests/context/build-reads-profile
 entry-point-run-elsewhere	context/verify/entry-point.md	Read `.sparkle/profile.md` § Commands → `### Run`.	Read `.sparkle/technology.md` § Development Commands → `### Running`.	tests/context/build-reads-profile
 step8a-appends-product	context/build-steps/step8a-standards-check.md	add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`)	append to `.sparkle/product.md`	tests/context/build-reads-profile
-step8a-no-admin-routing	context/build-steps/step8a-standards-check.md	route this write to `metadata_branch` (via `chore/sparkle-admin`)	write it in the feature branch	tests/context/build-reads-profile
+step8a-no-admin-routing	context/build-steps/step8a-standards-check.md	route this write to `metadata_branch` (via `sparkle/admin`)	write it in the feature branch	tests/context/build-reads-profile
 step8a-writes-graph	context/build-steps/step8a-standards-check.md	write no `tasks:` graph	write a `tasks:` graph	tests/context/build-reads-profile
 step10-edits-any-section	context/build-steps/step10-memory.md	Only a section whose state in `## Sources` is `value`	Any section	tests/context/build-reads-profile
 step10-edits-derived	context/build-steps/step10-memory.md	so never edit it	so edit it too	tests/context/build-reads-profile

@@ -81,6 +81,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
     defects_found: <N>
     guard: pass                   # scripts/adversarial-guard.sh's result at Step 8b (n/a — <reason> if 8b did not run)
   deliberately_not_tested: [<the TDD agent's block for this phase, one line each>]
+  doc_mismatch: [<the TDD agent's DOC MISMATCH: lines for this phase, one each>]   # omit when there are none; /sparkle:close keeps them in roadmap/doc-drift.md
   quality:   # dimension | mode | checker | measured | threshold | result   ← scripts/quality-evidence.sh writes these
     - <one line per dimension>
   quality_off_by_default: <N>
@@ -102,7 +103,7 @@ next phase starts.
 
 Once the block is written, run the script; it inserts the `quality:` lines just above
 `phase_gate`. Pass the project's `quality.md` from the metadata branch when there is one;
-without it, the registry's defaults apply (fourteen dimensions enforced and three advised by default).
+without it, the registry's defaults apply (fourteen dimensions enforced and four advised by default).
 
 ```bash
 Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""

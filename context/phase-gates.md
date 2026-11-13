@@ -263,7 +263,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      `Verify dropped for <slug>: <reason>` and the close-out shows it. Exit 1 → fall through to
      the failure below, and print any `step-dropped:` line it wrote (no `origin/HEAD`: its fix
      is `git remote set-head origin --auto`). The script reads Scout's graph (the metadata
-     branch named on `origin/HEAD`, then the `chore/sparkle-admin` tip), never the branch tip
+     branch named on `origin/HEAD`, then the `sparkle/admin` tip), never the branch tip
      or a line in the task file. A dropped `verify`
      makes `scripts/scout-graph-check.sh` print `approval  required`, so a human approved the
      reason; no agent adds one to get past this gate.

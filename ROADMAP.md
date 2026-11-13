@@ -470,7 +470,7 @@ task to see its steps, files, budget and its dropped steps with their reasons; f
 - [ ] Show its path at the approval gate and in `/sparkle:go status`, beside the text table,
       which stays.
 
-**Not this phase:** a static Mermaid block in the `chore/sparkle-admin` PR body, which could come
+**Not this phase:** a static Mermaid block in the `sparkle/admin` PR body, which could come
 later. A later version of the page may add what dropped Phase 80 wanted: which features sit in
 which version, and how far along each is. It adds no command either way.
 
@@ -1069,7 +1069,7 @@ grounding guard is the model for a guard that checks a claim about a target rath
 claim's wording.
 
 **Open decisions.** D1: where does a pending proposal live between runs — the rolling
-`chore/sparkle-admin` PR, or a roadmap entry via the existing Promote Structural Observations
+`sparkle/admin` PR, or a roadmap entry via the existing Promote Structural Observations
 route in `/sparkle:close`? D2: in a consumer project, does the check go in the project's own
 linter/test suite (works without Sparkle installed) or in a Sparkle-run script?
 Recommendation for D2: the project's own tooling, resolved through `technology.md`'s commands.
@@ -1747,8 +1747,9 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   files.
 - **A command size ceiling:** move the case-only sections of `commands/build.md` and
   `commands/close.md` into `context/`.
-- **Every "never" and "must" sentence becomes a script check, or is deleted,** after the emphasis
-  strip.
+- **Every "never" and "must" sentence is backed by a script check, or deleted,** after the emphasis
+  strip. A rule a check backs keeps its prompt line: the line makes a miss rare, the check makes it
+  impossible.
 - **A merge Danger line in PR bodies:** one-way or two-way door, and blast radius.
 - **Scout reads the futures ledger.** `/sparkle:close` flags a file that keeps getting worse
   (`THRESHOLD` in `.sparkle/futures-ledger.md`), but nothing before build reads it. When a file
@@ -1871,6 +1872,20 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
 - **C7 refuses extra lenses.** C9 already fails a standards dispatch that carried a rule the
   selector does not pick; C7 checks only that every owed lens was sent. Add the same check the
   other way, with a mutant row proven red. Source: Marc, 2026-11-13.
+- **Keep a "runs alone" task off a `together` line.** `max_parallel` caps the group size, but
+  `scout-ready.sh` does not know which tasks Scout said run alone (a model-map signal or a design
+  question), so at N above 1 a risky task can still be listed with another. Today the plan and the
+  user guide tell the person to start those alone. Source: batch 5 T2, 2026-11-13.
+- **Two mutant rows survive.** `overlap-order-ignored` (`tests/mutants/b3-lessons.tsv`) and
+  `BUG-104-commitguard` (`tests/mutants/bughunt-2026-11-06-a.tsv`) break their check and no test
+  goes red, before and after the batch 5 rename. Strengthen the tests or re-point the rows. Source: batch 5 T5's
+  partial mutant run, 2026-11-13.
+- **A .NET marker rule in ignite's linter advice.** Ignite names ESLint `no-warning-comments` and
+  Ruff `FIX001`, `FIX002`, `ERA001`; no .NET analyzer rule was confirmed in official docs, so none
+  is named. Source: batch 5 T4, 2026-11-13.
+- **A branch named exactly `sparkle`.** Git cannot hold `sparkle` beside `sparkle/admin`, so a
+  project with one gets a git error when Sparkle first makes its own branches. Doctor or ignite
+  could say so. Source: batch 5 plan, 2026-11-13.
 
 ---
 

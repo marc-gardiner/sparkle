@@ -23,7 +23,7 @@ all four, since they are parts of it (`context/scout.md` "Steps").
 
 `scripts/commit-guard.sh` C6 reads the dispatch log (only dispatches since the task file's commit, the
 one this commit is built on, count), and the dropped list from Scout's graph itself
-rather than from the task file's copy: first the metadata branch, then the `chore/sparkle-admin` tip
+rather than from the task file's copy: first the metadata branch, then the `sparkle/admin` tip
 (where a graph waits until its admin PR merges), and never the commit under check, which could have
 rewritten its own entry. Only when no graph has the task's
 entry does it use the task file's `dropped:` line. A step you skip without a reason is a step it demands.
@@ -84,7 +84,7 @@ re-run the affected tests, then the step that failed and the ones after it. An `
 of `hypotheses exhausted` or `root cause outside your scope` gets the rescue in
 `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. At the ceiling, or on
 a guard exit 1 that a re-dispatch does not clear, **stop**: leave the work uncommitted on
-`<type>/<slug>`, show what failed, and let the human decide. A survived mutant is recorded and does
+`<type>/<slug>`, show what failed, and let the human decide, naming the assumption the failed fixes shared (`model-map.md` § The rescue). A survived mutant is recorded and does
 not block, as in build.
 
 Run `scripts/adversarial-guard.sh` over the adversarial log, as Step 8b says. You run it; the
@@ -111,6 +111,7 @@ for the human, for `/sparkle:verify`'s capture and for the trust package.
     defects_found: 0
     guard: pass
   deliberately_not_tested: []
+  doc_mismatch: [README.md: says tabs; the code uses 4 spaces]
   quality:
     - <one line per dimension>
   phase_gate: {verdict: n/a — spec dropped}

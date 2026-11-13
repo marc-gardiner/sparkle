@@ -12,9 +12,8 @@
 # the work tree a test ran in) and hooks/task-commit-guard.sh (which commits it judges). A copy of the set anywhere else is a
 # check that can stop firing on a prefix it never heard of.
 #
-# `chore/sparkle-admin`, `chore/sparkle-init` and `chore/sparkle-learning` are Sparkle's own
-# branches, never task branches, though `chore` is a type: context/slug-rules.md reserves the
-# three slugs, and G4 refuses them.
+# `sparkle/admin`, `sparkle/ignite` and `sparkle/learning` are Sparkle's own branches, never task
+# branches: `sparkle` is not a type, so no task's `<type>/<slug>` can be one of them.
 #
 # Runs under bash 3.2 (macOS), like scripts/commit-guard.sh, which sources it: no `declare -A`, no
 # `mapfile`.
@@ -26,7 +25,7 @@
 #   tb_types               the types, one per line
 #   tb_is_type <word>      whether <word> is a type (exit 0 or 1)
 #   tb_slug_of <branch>    the slug of a task branch (`fix/login` -> `login`), exit 0; exit 1 for
-#                          an admin branch, a prefix outside the set, or no slug after it
+#                          a Sparkle branch, a prefix outside the set, or no slug after it
 #   tb_find <repo> <slug>  the task's branch: `<type>/<slug>` when it is local, `origin/<type>/<slug>`
 #                          when it is only a remote-tracking ref (this does not fetch). Exit 1 when
 #                          there is none, exit 2 when two types hold the slug (TB_WHY names them,
@@ -37,7 +36,6 @@
 #                          none)
 
 TB_TAXONOMY="${TB_TAXONOMY:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/context/canonical-taxonomy.md}"
-TB_ADMIN_BRANCHES="chore/sparkle-admin chore/sparkle-init chore/sparkle-learning"
 TB_TYPES=""
 TB_WHY=""
 
@@ -76,9 +74,8 @@ tb_is_type() {
 }
 
 tb_slug_of() {
-  local b="$1" a rc
+  local b="$1" rc
   tb_load || return 2
-  for a in $TB_ADMIN_BRANCHES; do [ "$b" = "$a" ] && return 1; done
   case "$b" in */?*) ;; *) return 1 ;; esac
   tb_is_type "${b%%/*}"; rc=$?
   [ "$rc" -eq 0 ] || return "$rc"
@@ -92,7 +89,6 @@ tb_find() {
   refs=$(git -C "$repo" for-each-ref --format='%(refname)' refs/heads refs/remotes/origin 2>/dev/null)
   refs=$'\n'"$refs"$'\n'
   for t in $TB_TYPES; do
-    tb_slug_of "$t/$slug" >/dev/null || continue   # chore/sparkle-admin is no task's branch
     case "$refs" in
       *$'\n'"refs/heads/$t/$slug"$'\n'*) found="$found $t/$slug"; n=$((n + 1)) ;;
       *$'\n'"refs/remotes/origin/$t/$slug"$'\n'*) found="$found origin/$t/$slug"; n=$((n + 1)) ;;

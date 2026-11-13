@@ -13,7 +13,7 @@
 #
 # /sparkle:close (phase-gates.md, close check 2) and /sparkle:verify (Step 0.2) ask this
 # about `verify`. The answer comes only from Scout's graph, wherever it is (the metadata
-# branch, then the chore/sparkle-admin tip; never the checked commit's own tree, which the
+# branch, then the sparkle/admin tip; never the checked commit's own tree, which the
 # feature branch could have rewritten -- bug hunt 2026-11-06, BUG-104 -- and the metadata branch
 # named by origin/HEAD's sparkle-config.md, not the commit's -- § 29), never from a line
 # in the task file: a human approved the graph (scripts/scout-graph-check.sh makes a

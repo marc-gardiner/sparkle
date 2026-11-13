@@ -664,8 +664,8 @@ t "C6-C9 on fix/<slug>: all four workers, with their lenses, report and rules, p
   run_guard "$R6fy"
   expect_exit 0
 
-t "C6: the admin branches are not task branches, though chore is a type"
-  for b in chore/sparkle-admin chore/sparkle-init; do
+t "C6: the admin branches are not task branches: sparkle is not a type"
+  for b in sparkle/admin sparkle/ignite; do
     R6ad=$(mk_build "$b")
     run_guard "$R6ad"
     expect_exit 0
@@ -940,7 +940,7 @@ GRAPH
 
 # A graph still waiting on the admin PR is not in the task branch's tree. The task file is
 # written by the model, so C6 reads Scout's approved graph where the other readers do -- the
-# metadata branch, then the chore/sparkle-admin tip -- and trusts the task file's copy only when
+# metadata branch, then the sparkle/admin tip -- and trusts the task file's copy only when
 # no graph has the entry (commands/task.md Step 1, context/scout.md S6).
 
 # default_config <repo> <text> -- commits <text> as the sparkle-config.md on origin/HEAD's branch,
@@ -971,7 +971,7 @@ graph_on_branch() {
 
 t "C6 spec dropped: a graph only on the admin branch waives MORE than the task file claims -> the claim is ignored"
   F15=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
-  graph_on_branch "$F15" chore/sparkle-admin "[]"
+  graph_on_branch "$F15" sparkle/admin "[]"
   log_dispatch "$F15" build-tdd-agent demo
   run_guard "$F15"
   expect_exit 1
@@ -981,16 +981,16 @@ t "C6 spec dropped: a graph only on the admin branch waives MORE than the task f
 
 t "C6 spec dropped: a graph only on the admin branch waives LESS than the task file claims -> its own drop is honoured"
   F16=$(mk_fast demo "")
-  graph_on_branch "$F16" chore/sparkle-admin "[spec: a one-file fix; adversarial: a rename, nothing to mutate]"
+  graph_on_branch "$F16" sparkle/admin "[spec: a one-file fix; adversarial: a rename, nothing to mutate]"
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F16" "$w" demo; done
   run_guard "$F16"
   expect_exit 0
 
 t "C6 spec dropped: the remote-tracking admin ref is read too"
   F17=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
-  graph_on_branch "$F17" chore/sparkle-admin "[]"
-  git -C "$F17" update-ref refs/remotes/origin/chore/sparkle-admin chore/sparkle-admin
-  git -C "$F17" branch -q -D chore/sparkle-admin
+  graph_on_branch "$F17" sparkle/admin "[]"
+  git -C "$F17" update-ref refs/remotes/origin/sparkle/admin sparkle/admin
+  git -C "$F17" branch -q -D sparkle/admin
   log_dispatch "$F17" build-tdd-agent demo
   run_guard "$F17"
   expect_exit 1
@@ -1010,21 +1010,21 @@ t "C6 spec dropped: the metadata branch is looked at before the admin tip"
   default_config "$F19" 'metadata_branch: dev'
   graph_on_branch "$F19" dev "[spec: a one-file fix; adversarial: a rename, nothing to mutate]"
   git -C "$F19" checkout -q feat/demo
-  graph_on_branch "$F19" chore/sparkle-admin "[]"
+  graph_on_branch "$F19" sparkle/admin "[]"
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F19" "$w" demo; done
   run_guard "$F19"
   expect_exit 0
 
 t "C6 spec dropped: a graph on another branch with no entry for this task is not an answer -> the task file's copy is the fallback"
   F20=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
-  graph_on_branch "$F20" chore/sparkle-admin "[]" some-other-task
+  graph_on_branch "$F20" sparkle/admin "[]" some-other-task
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F20" "$w" demo; done
   run_guard "$F20"
   expect_exit 0
 
 t "C6 spec dropped: found nowhere, the fallback still needs a reason for each dropped step"
   F21=$(mk_fast demo "[adversarial:; verifier: ]")
-  graph_on_branch "$F21" chore/sparkle-admin "[]" some-other-task
+  graph_on_branch "$F21" sparkle/admin "[]" some-other-task
   for w in build-tdd-agent build-standards-agent; do log_dispatch "$F21" "$w" demo; done
   run_guard "$F21"
   expect_exit 1
@@ -1033,7 +1033,7 @@ t "C6 spec dropped: found nowhere, the fallback still needs a reason for each dr
 
 t "C6 spec dropped: found nowhere and no dropped line at all demands all four"
   F22=$(mk_fast demo "")
-  graph_on_branch "$F22" chore/sparkle-admin "[]" some-other-task
+  graph_on_branch "$F22" sparkle/admin "[]" some-other-task
   run_guard "$F22"
   expect_exit 1
   expect_out "no dispatch of build-tdd-agent"
@@ -2026,7 +2026,7 @@ t "BUG-04 control: the same shape with an ASCII name passes"
 # BUG-104: Scout's graph was read from the checked commit's own tree first, so ONE phase commit
 # could add its code and rewrite its own graph entry to `dropped: [build: ...]`, and C6 then
 # demanded no worker: VERDICT PASS with no dispatch log at all. The graph is written only
-# through the chore/sparkle-admin PR (context/scout.md), so a task branch's copy is never the
+# through the sparkle/admin PR (context/scout.md), so a task branch's copy is never the
 # approved one; the lookup now starts at the metadata branch.
 
 # mk_waiver_repo <dropped-in-commit> -- the metadata branch (the repo's first branch) carries an

@@ -66,7 +66,7 @@ the close-out document does that. Only the feature's `status` changes:
 - First task to land → set the feature's `status` to `in_progress`; every task done → `complete`
 - `roadmap/**` is **Core State** (see `close.md` § Route Bookkeeping by Taxonomy Bucket):
   it rides the task branch + PR when collapsed (`pr_target == metadata_branch`); routes to
-  `chore/sparkle-admin` → `metadata_branch` when split
+  `sparkle/admin` → `metadata_branch` when split
 
 ### 4. Update Sparkle files
 - Mark task COMPLETE in the `tasks/<slug>.md` header — on the task branch, so COMPLETE lands on `metadata_branch` via the PR

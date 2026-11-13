@@ -83,8 +83,8 @@ Sparkle checks that file before anything reads it, and the check has no override
 - `enforce` on a dimension that has no checker. You cannot demand what nothing can measure;
 - `enforce` on a nightly or weekly dimension until the generated workflow that records it exists.
 
-**With no `quality.md`, nothing changes.** A project gets the registry's defaults, which are what
-the build already checked before the programme existed. To see them, run
+**With no `quality.md`, you get the defaults.** They are what the build already checked before the
+programme existed, plus one advised reading, `testability`. To see them, run
 `bash scripts/quality-topology-check.sh --effective` in an empty folder:
 
 ```
@@ -92,8 +92,8 @@ enforce  (14)  functional-correctness  functional-completeness  regression-safet
                resource-use  fault-tolerance  observability  operability
                code-security  api-security  llm-security  structure-drift
                documentation-accuracy  test-effectiveness  process-integrity
-advise   (3)   readability-complexity  code-smells  naming-glossary
-off      (36)  everything else
+advise   (4)   readability-complexity  code-smells  testability  naming-glossary
+off      (35)  everything else
 ```
 
 `api-security` and `llm-security` only apply when the change touches an API or a model call. On

@@ -13,12 +13,12 @@ each command loads only the gate its invocation runs.
 
 **Setup files** are `.sparkle/e2e-config.md`, the `## E2E` section of `.sparkle/sparkle-config.md`
 and `.sparkle/ux-patterns.md`. Verify sets them up itself, and the setup commits them on the
-rolling `chore/sparkle-admin` PR, not on the task's branch
+rolling `sparkle/admin` PR, not on the task's branch
 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`), so a setup file may not be in the task's
 working tree yet. Everywhere verify reads one, it takes the first place that has it:
 
 1. the working tree
-2. `git show origin/chore/sparkle-admin:.sparkle/<file>` (after the preflight's fetch)
+2. `git show origin/sparkle/admin:.sparkle/<file>` (after the preflight's fetch)
 3. `git show <metadata_branch>:.sparkle/<file>`
 
 "Exists" below means found in one of those three.
@@ -47,7 +47,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
    - If found: carry on.
    - If NOT found and someone can be asked: run the setup interview in
      `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e-init.md` now, in this session. It writes the
-     file and the `## E2E` section onto the `chore/sparkle-admin` PR. Then carry on with the checks
+     file and the `## E2E` section onto the `sparkle/admin` PR. Then carry on with the checks
      below, which read the new file. Do not stop, and do not tell the user to run another command.
    - If NOT found and nobody can be asked (a non-interactive run: a cloud routine or
      `claude -p`; the same test `context/ignite/ignite-flow.md` § Story Complete Spec Gate Offer

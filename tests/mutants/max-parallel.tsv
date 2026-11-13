@@ -1,0 +1,23 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 5 (max_parallel): G18 (max_parallel is a positive whole number, written once, absent is 1), the gate's approval line at max_parallel above 1, scout-ready.sh's cap on together lines, and the rule that dependency manifests, lockfiles and migrations count as a shared file.
+g18-bad-value-passes	scripts/scout-graph-check.sh	fail "G18 parallel   max_parallel '${MP_VALUES[0]}'	: "G18 parallel   max_parallel '${MP_VALUES[0]}'	tests/scripts/scout-graph-check
+g18-zero-and-leading-zero-pass	scripts/scout-graph-check.sh	=~ ^[1-9][0-9]*$ ]]	=~ ^[0-9]+$ ]]	tests/scripts/scout-graph-check
+g18-written-twice-passes	scripts/scout-graph-check.sh	if [ "${#MP_VALUES[@]}" -gt 1 ]; then	if false; then	tests/scripts/scout-graph-check
+g18-key-unread-by-parser	scripts/lib/scout-graph-parse.awk	printf "MP\t%d\t%s\n", NR, unquote(v)	v = v	tests/scripts/scout-graph-check
+g18-parallel-line-removed	scripts/scout-graph-check.sh	printf 'parallel  max_parallel %s\n' "$PARALLEL_FROM"	:	tests/scripts/scout-graph-check
+n2-max-parallel-above-one-stays-silent	scripts/scout-graph-check.sh	elif [ "$MAXPAR" -gt 1 ]; then	elif false; then	tests/scripts/scout-graph-check
+p3-together-line-ignores-the-limit	scripts/scout-ready.sh	[ "${GROUP_COUNT[$g]}" -lt "$MAXPAR" ] || continue	:	tests/scripts/scout-ready
+p3-no-max-parallel-means-unlimited	scripts/scout-ready.sh	MAXPAR=1; MAXPAR_SEEN=0	MAXPAR=99; MAXPAR_SEEN=0	tests/scripts/scout-ready
+p3-unreadable-max-parallel-trusted	scripts/scout-ready.sh	[[ "$b" =~ ^[1-9][0-9]*$ ]] && MAXPAR="$b"	MAXPAR="$b"	tests/scripts/scout-ready
+p3-join-does-not-count	scripts/scout-ready.sh	GROUP_COUNT[g]=$(( GROUP_COUNT[g] + 1 ))	:	tests/scripts/scout-ready
+p3-new-group-starts-empty	scripts/scout-ready.sh	GROUP_COUNT+=(1)	GROUP_COUNT+=(0)	tests/scripts/scout-ready
+p4-manifests-not-shared-in-warning	scripts/scout-ready.sh	shared=$(comm -12 <(share_keys "${VAL[$i:files]:-[]}" | sort -u)	shared=$(comm -12 <(list_of "${VAL[$i:files]:-[]}" | sort -u)	tests/scripts/scout-ready
+p4-manifests-not-shared-in-grouping	scripts/scout-ready.sh	my_files=$(share_keys "${VAL[$i:files]:-[]}" | sort -u)	my_files=$(list_of "${VAL[$i:files]:-[]}" | sort -u)	tests/scripts/scout-ready
+p4-manifest-rule-removed	scripts/scout-ready.sh	is_manifest "${lc##*/}" && printf '%s\n' "$MANIFEST_KEY"	:	tests/scripts/scout-ready
+p4-migrations-rule-removed	scripts/scout-ready.sh	*/migrations/*) printf	*/migrations-off/*) printf	tests/scripts/scout-ready
+p4-names-matched-case-sensitively	scripts/scout-ready.sh	lc="${f,,}"	lc="$f"	tests/scripts/scout-ready
+p4-bun-lockfiles-dropped	scripts/scout-ready.sh	composer.lock|bun.lock|bun.lockb) return 0	composer.lock) return 0	tests/scripts/scout-ready
+p4-per-project-nuget-lockfiles-dropped	scripts/scout-ready.sh	packages.lock.json|packages.*.lock.json) return 0	packages.lock.json) return 0	tests/scripts/scout-ready
+p2-scout-agent-recommendation-removed	agents/scout-agent.md	`parallel: <n>	`line: <n>	tests/scripts/scout-ready
+p2-scout-s4-recommendation-removed	context/scout.md	- **Runs alone:**	- **Runs together:**	tests/scripts/scout-ready
+p3-go-line-drops-the-limit	commands/go.md	holds each line to the graph's `max_parallel`	holds each line to the graph's limit	tests/scripts/scout-ready
+p1-user-guide-drops-the-setting	docs/user-guide.md	has a `max_parallel: N` line	has a limit line	tests/scripts/scout-ready

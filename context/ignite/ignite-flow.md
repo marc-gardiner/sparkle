@@ -24,7 +24,7 @@ Run the discovery + environment gather as a **single call** to the plugin's prob
 bash "${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh" <metadata_branch>
 ```
 
-This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `<type>/*`/`chore/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, the project's own docs (`DOCS ===`, read by `context/ignite/brownfield-exploration.md`), and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to the explorers in their dispatch prompts.
+This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `<type>/*`/`sparkle/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, ecosystem manifests, the project's own docs (`DOCS ===`, read by `context/ignite/brownfield-exploration.md`), and the quality configs the project already has (`QUALITY ===`, read by `§ Quality Topology`). Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to the explorers in their dispatch prompts.
 
 The probe script is not copied anywhere: it is a one-time reader, and a copy would end up in the init commit. A copy under `.sparkle/` is wrong too: the probe's `sparkle_exists` and `porcelain_sparkle` would then report a Sparkle that ignite has not made yet.
 
@@ -251,14 +251,14 @@ a person who wants their worktrees elsewhere puts one path in the gitignored `.s
 
 Then, still within Git Environment Detection:
 
-- **Initialize the rolling `chore/sparkle-admin` branch** (only if git repo with at least one commit)
+- **Initialize the rolling `sparkle/admin` branch** (only if git repo with at least one commit)
 
   Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, all admin operations (roadmap edits, version management, learning curation) land on a single long-lived rolling branch:
 
   ```bash
   # Skip if the branch already exists locally or on the remote (check discovery results)
-  git branch chore/sparkle-admin origin/<metadata_branch> 2>/dev/null \
-    || git branch chore/sparkle-admin <metadata_branch>
+  git branch sparkle/admin origin/<metadata_branch> 2>/dev/null \
+    || git branch sparkle/admin <metadata_branch>
   ```
 
   - Branch off `origin/<metadata_branch>` when a remote exists; otherwise off the local `<metadata_branch>`.
@@ -499,11 +499,11 @@ C4 documentation is purely additive: a project that never runs `/sparkle:c4` is 
 
 ### Commit Init Writes (Branch Routing)
 
-Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:ignite` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>`.
+Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:ignite` writes land on **`sparkle/ignite`** with a PR to `<metadata_branch>`.
 
 **Decide the path:**
 
-- **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `chore/sparkle-init`.
+- **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `sparkle/ignite`.
 - **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, ignite's `.github/` writes included, commit with `chore: initialize sparkle (v2)`, and continue to `§ Final Summary and Next Steps`.
 
 **Ignite's `.github/` write is project code, not Sparkle metadata.** It is the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`). It belongs on `pr_target`: the workflow runs on pull requests into it. On the protected-branch path it joins the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When the two differ (a project whose code merges into a different branch than the one holding Sparkle state, `context/branch-routing.md § Sparkle File Taxonomy`), leave it out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <the .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where it would not take effect.` The unprotected path's direct commit takes it too.
@@ -516,9 +516,9 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh
 
 Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it again; never commit a profile that fails. Exit 2 (not a git checkout, or no commit yet) means there is nothing to check sources against: say so and go on. `STALE` lines at this point mean a source moved while ignite ran: refresh that Checked cell. The exception is `CLAUDE.md`: its Checked blob was taken after the Sparkle block went in (`context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md`), and the check reads `HEAD`, which does not hold the block until this commit, so its `STALE` line goes away once the commit is made.
 
-**Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
+**Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Sparkle's own branches skip worktrees and use stash-around-checkout):
 
-1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
+1. Create `sparkle/ignite` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Ignite's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
 2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` stays uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
@@ -526,7 +526,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
    ```bash
    ensure_label() { gh label create "$1" --color "$2" --description "$3" 2>/dev/null || true; }
    ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
-   ensure_label "sparkle:chore-admin"            1d76db "Sparkle: rolling admin operations"
+   ensure_label "sparkle:admin"                  1d76db "Sparkle: rolling admin operations"
    ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
    ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
@@ -577,7 +577,7 @@ Files created/updated:
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not offered — your CI already runs <commands> / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
-    - chore/sparkle-admin    - Rolling admin branch [created / already exists]
+    - sparkle/admin    - Rolling admin branch [created / already exists]
     - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines step 5 ran>) [or: skipped — no PR CLI]
     - Init PR: [URL]         - sparkle:ignite → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
@@ -586,6 +586,14 @@ Files created/updated:
 
 Next steps:
   [If a PR was opened] Merge the init PR first: [URL]
+
+  [A linter was found] Optional: turn on its rule for TODO-style markers, so unfinished work is
+  flagged where the linter runs. ESLint: [`no-warning-comments`](https://eslint.org/docs/latest/rules/no-warning-comments).
+  Ruff: [`FIX001`](https://docs.astral.sh/ruff/rules/line-contains-fixme/) (FIXME),
+  [`FIX002`](https://docs.astral.sh/ruff/rules/line-contains-todo/) (TODO), and
+  [`ERA001`](https://docs.astral.sh/ruff/rules/commented-out-code/) for commented-out code.
+  Name only the rules for the linter you found. Ignite does not edit the linter config. No .NET
+  rule is named: none was confirmed in official docs.
 
   Start with your idea — shape it into a spec and tasks:
     /sparkle:spec "<your idea>"

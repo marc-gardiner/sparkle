@@ -386,6 +386,10 @@ An id is `SC-<n>` and appears once. `covers` ties a task to them, and `scripts/s
 id. A feature file with no `success_criteria:` (a request that never had a feature spec) has
 `covers: []` on every task, and the gate fails a `covers` that names a criterion it does not have.
 
+A graph may also carry `max_parallel: N`, a column-0 key beside `tasks:`: how many tasks may be
+built at the same time. It is a positive whole number, absent means 1, and G18 checks it
+(`context/scout.md` § The graph file).
+
 Every step below is either kept (in `steps`) or dropped (in `dropped`, with a reason). A step
 in neither is a step Scout dropped without saying so, and the gate fails it.
 
@@ -417,9 +421,9 @@ TYPE VALUES (exact strings, case-sensitive):
   perf       faster or cheaper, the same behaviour
   docs       documentation only, and a design-question task that keeps only spec and close
   test       tests only
-  build      the build system
+  build      dependencies and build tooling
   ci         CI workflows
-  chore      anything else: dependency bumps, tooling
+  chore      housekeeping that changes no behaviour, build or CI: .gitignore, editor settings, a licence file
 ```
 
 The words are commit types: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
@@ -428,8 +432,8 @@ recommends. `style` is left out: a task is never only formatting.
 A task's branch is `<type>/<slug>` and its PR title starts `<type>(<slug>):`
 (`context/pr-conventions.md` § 2.3), so the branch, the title and the commits name the same kind
 of change. `scripts/lib/task-branch.sh` is the one reader of this block: a branch is a task branch
-when its first part is one of these words, except `chore/sparkle-admin` and `chore/sparkle-init`,
-the admin branches (their slugs are reserved, `context/slug-rules.md`).
+when its first part is one of these words. Sparkle's own branches, `sparkle/admin`, `sparkle/ignite`
+and `sparkle/learning`, are never task branches: `sparkle` is not a type.
 
 ```
 MODEL VALUES (exact strings, case-sensitive):

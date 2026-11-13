@@ -29,9 +29,7 @@
 #                    the TYPE VALUES, read through scripts/lib/task-branch.sh, the
 #                    one reader of the task-branch prefixes, so a type the gate
 #                    passes is a branch commit-guard C6 runs on; slug
-#                    follows context/slug-rules.md and is not sparkle-admin,
-#                    sparkle-init or sparkle-learning (a `chore` task would land on an admin
-#                    branch); the numeric fields are
+#                    follows context/slug-rules.md; the numeric fields are
 #                    whole numbers; blocked_by and files are inline [lists]
 #                    and files is not empty
 #   G5 slugs         no two tasks share a slug
@@ -101,6 +99,11 @@
 #                    file has no list (a request with no feature spec): every `covers` must
 #                    be []. Nothing else says which task delivers which criterion, so an
 #                    uncovered one is a criterion nobody will build.
+#   G18 parallel     `max_parallel`, a column-0 key beside `tasks:`, says how many tasks may
+#                    be built at the same time. It is a positive whole number (1, 2, 3, ...,
+#                    no 0, no sign, no leading zero) and appears at most once. Absent means 1:
+#                    one task at a time. scripts/scout-ready.sh prints no `together` group
+#                    larger than it. The `parallel` line says what the gate read.
 #   (verify) `verify` is dropped like any step, with a reason (G12). A dropped `verify`
 #                    is the second thing only a human may approve; see the approval line.
 # On PASS the gate also prints one `note` line per dropped quality step, and one per
@@ -116,6 +119,8 @@
 #                       `verify` is dropped (ROADMAP.md Phase 101: /sparkle:close accepts the
 #                       graph's reason in place of a verify report, so a model cannot waive
 #                       verify on its own say-so)
+#                       or `max_parallel` is above 1 (several tasks may run at once, and that
+#                       is the human's to allow)
 # so whether to ask is this script's answer, not the model's.
 #
 # There is deliberately NO override flag: a gate the caller can self-waive is not
@@ -169,6 +174,7 @@ tb_load || die "$TB_WHY"
 parse() { awk -f "$SCRIPT_DIR/lib/scout-graph-parse.awk" "$GRAPH"; }
 
 declare -A VAL LINE_OF SC_LINE SC_TEXT
+MP_VALUES=(); MP_LINES=()
 SC_IDS=()
 SC_PROBLEMS=()
 FAILS=()
@@ -190,6 +196,7 @@ while IFS=$'\t' read -r kind a b c d; do
         SC_IDS+=("$b"); SC_LINE[$b]="$a"; SC_TEXT[$b]="$c"
       fi ;;
     SCBAD) SC_PROBLEMS+=("success_criteria line $a: cannot read '$b' (expected '  - SC-<n>: text')") ;;
+    MP)   MP_LINES+=("$a"); MP_VALUES+=("$b") ;;
     F)
       [ "$a" -gt "$N" ] && N="$a"
       if [ -n "${LINE_OF[$a:$c]+x}" ]; then
@@ -316,9 +323,6 @@ for ((i = 1; i <= N; i++)); do
   if [ -n "$v" ] && ! [[ "$v" =~ ^[a-z0-9-]+$ && ${#v} -le 60 ]]; then
     fail "G4 values     task $i: slug '$v' must be [a-z0-9-], at most 60 characters (context/slug-rules.md)"
   fi
-  case "$v" in
-    sparkle-admin|sparkle-init|sparkle-learning) fail "G4 values     task $i: slug '$v' is reserved: chore/$v is an admin branch, not a task branch (context/slug-rules.md)" ;;
-  esac
   if [ -n "${LINE_OF[$i:type]+x}" ] && ! tb_is_type "${VAL[$i:type]}"; then
     fail "G4 values     $s: type '${VAL[$i:type]}' is not one of: $(printf '%s' "$TB_TYPES" | tr '\n' ' ' | sed 's/ $//; s/ /, /g') (it names the branch, <type>/<slug>)"
   fi
@@ -526,6 +530,20 @@ for id in ${SC_IDS[@]+"${SC_IDS[@]}"}; do
     || fail "G17 criteria   $id is not covered by any task — add it to a task's covers (${SC_TEXT[$id]:-no text})"
 done
 
+# G18: max_parallel is a positive whole number, written once. Absent is 1. The ${arr[@]+...}
+# spelling keeps an empty array from tripping `set -u` on older bash.
+MAXPAR=1
+PARALLEL_FROM="1 (not set: one task at a time)"
+if [ "${#MP_VALUES[@]}" -gt 1 ]; then
+  fail "G18 parallel   max_parallel is written ${#MP_VALUES[@]} times (lines $(printf '%s, ' "${MP_LINES[@]}" | sed 's/, $//')) — write it once"
+elif [ "${#MP_VALUES[@]}" -eq 1 ]; then
+  if [[ "${MP_VALUES[0]}" =~ ^[1-9][0-9]*$ ]]; then
+    MAXPAR="${MP_VALUES[0]}"; PARALLEL_FROM="$MAXPAR (set in the file)"
+  else
+    fail "G18 parallel   max_parallel '${MP_VALUES[0]}' (line ${MP_LINES[0]}) is not a positive whole number — write 1 for one task at a time, or 2, 3 ... for that many"
+  fi
+fi
+
 # G16: the project's quality topology passes its own check. A dimension enforced
 # with nothing to check it (QT8) is refused here, when the plan is made, and not
 # after the code is written. origin/HEAD's quality.md (g16_topology); none, nothing to check.
@@ -546,6 +564,7 @@ fi
 
 [ -z "$BUDGETS_FROM" ] || printf 'budgets   %s\n' "$BUDGETS_FROM"
 printf 'quality   %s\n' "$QUALITY_FROM"
+printf 'parallel  max_parallel %s\n' "$PARALLEL_FROM"
 if [ "${#FAILS[@]}" -eq 0 ]; then
   printf 'ok    %s task(s): fields, steps, budgets, blocked_by and measurements all check\n' "$N"
   [ "${#NOTES[@]}" -eq 0 ] || printf '%s\n' "${NOTES[@]}"
@@ -555,6 +574,8 @@ if [ "${#FAILS[@]}" -eq 0 ]; then
     printf 'approval  required  a quality step is dropped: the human approves it\n'
   elif [ "$VERIFY_DROPPED" = 1 ]; then
     printf 'approval  required  verify is dropped: the human approves it\n'
+  elif [ "$MAXPAR" -gt 1 ]; then
+    printf 'approval  required  max_parallel is %s: the human approves how many tasks may run at once\n' "$MAXPAR"
   else
     printf 'approval  silent  one task, every quality step kept\n'
   fi

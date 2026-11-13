@@ -29,7 +29,7 @@
 # Sparkle's own records; those are not the task's code). This holds for a merge commit (a
 # GitHub merge, or /sparkle:close's local `git merge --no-ff`) and a squash merge. It does not
 # hold when the code landed somewhere else: split routing (pr_target is not the metadata branch,
-# so the close-out lands through chore/sparkle-admin), a fast-forward, or a rebase merge whose
+# so the close-out lands through sparkle/admin), a fast-forward, or a rebase merge whose
 # last commit holds only the close-out. Then the landing commit changes nothing outside .sparkle/
 # and the task reads `unknown`, never clean. A rebase merge whose last commit also holds code is
 # read as that one commit only.

@@ -182,10 +182,24 @@
 # group. It is a hint for anyone who runs builders in parallel; it never blocks, and running one
 # task at a time is always allowed.
 #
+# The graph's `max_parallel: N` (scripts/scout-graph-check.sh G18; absent, or not a positive
+# whole number, reads as 1) caps a group: one never has more than N tasks, so at N = 1 no
+# `together` line is printed at all. A group that is full takes no more members, and a task
+# that does not fit starts the next group.
+#
+# What counts as sharing a file: the same path in both `files` lists, or both lists holding a
+# dependency manifest or lockfile (the Manifest and Lockfiles columns of
+# context/licence-sbom-tools.md's table, in any folder), or both holding a path under a
+# `migrations` folder (any case). Two such tasks change the same dependency graph or take the
+# same next migration number, whatever the paths say, so neither the `together` grouping nor
+# the warning below treats them as apart.
+#
 # Advisory, on stderr: one `warning:` line for each pair of tasks not yet done that share a
-# file in their `files` and that no `blocked_by` chain orders, so two sessions could run them
-# at once and collide at merge. It names both tasks and the shared files. Never a block: the
-# rows and the exit code do not change.
+# file in the sense above and that no `blocked_by` chain orders, so two sessions could run them
+# at once and collide at merge. It names both tasks and the shared files (a manifest or a
+# migrations file is named as `[any dependency manifest or lockfile]` or
+# `[any file under a migrations folder]`). Never a block: the rows and the exit code do not
+# change.
 #
 # A query, not a gate: it does not validate the graph (scripts/scout-graph-check.sh
 # does that). Exit 0 = answered, 2 = usage/error.
@@ -224,11 +238,19 @@ tb_load || die "$TB_WHY"
 
 declare -A VAL
 N=0
-while IFS=$'\t' read -r kind a _ c d; do
+# MAXPAR: how many tasks may run at once, from the graph's `max_parallel:`. Absent, or anything
+# but a positive whole number (the gate fails it, G18), reads as 1: this script is a query, and
+# when the limit is unclear the safe answer is one task at a time. The first line wins.
+MAXPAR=1; MAXPAR_SEEN=0
+while IFS=$'\t' read -r kind a b c d; do
   case "$kind" in
     NOFM) die "no frontmatter in $GRAPH" ;;
     BAD)  die "cannot read line $a of $GRAPH — run scripts/scout-graph-check.sh" ;;
     F)    [ "$a" -gt "$N" ] && N="$a"; VAL[$a:$c]="$d" ;;
+    MP)   if [ "$MAXPAR_SEEN" = 0 ]; then
+            MAXPAR_SEEN=1
+            [[ "$b" =~ ^[1-9][0-9]*$ ]] && MAXPAR="$b"
+          fi ;;
   esac
 done < <(awk -f "$SCRIPT_DIR/lib/scout-graph-parse.awk" "$GRAPH")
 [ "$N" -gt 0 ] || die "no tasks in $GRAPH"
@@ -510,6 +532,41 @@ list_of() {
   done < <(printf '%s\n' "$v" | tr ',' '\n')
   return 0
 }
+
+# is_manifest <lower-case file name> — whether it is a dependency manifest or a lockfile: the
+# Manifest and Lockfiles columns of context/licence-sbom-tools.md's table (tests/scripts/scout-ready.test.sh
+# reads that table and checks every name in it is here). A `*` in the table is any run of characters.
+is_manifest() {
+  case "$1" in
+    package.json|package-lock.json|npm-shrinkwrap.json|yarn.lock|pnpm-lock.yaml) return 0 ;;
+    pyproject.toml|requirements.txt|setup.py|poetry.lock|uv.lock|pdm.lock) return 0 ;;
+    go.mod|go.sum|cargo.toml|cargo.lock|pom.xml|build.gradle|gradle.lockfile) return 0 ;;
+    gemfile|gemfile.lock|composer.json|composer.lock|bun.lock|bun.lockb) return 0 ;;
+    *.sln|*.slnx|*.csproj|*.fsproj|*.vbproj|packages.config) return 0 ;;
+    directory.packages.props|directory.build.props|directory.build.targets) return 0 ;;
+    packages.lock.json|packages.*.lock.json) return 0 ;;
+  esac
+  return 1
+}
+
+# share_keys <inline [a, b] list> — what a task claims, one per line: each of its paths, and a
+# stand-in for each kind of file two tasks cannot both change though their paths differ. Two tasks
+# that both list a dependency manifest or lockfile (each rewrites the same dependency graph and
+# its lockfile) or a file under a migrations folder (each takes the next number or timestamp)
+# get the same stand-in, so they count as sharing a file. The folder name is matched in any case:
+# EF Core's is `Migrations`.
+MANIFEST_KEY='[any dependency manifest or lockfile]'
+MIGRATIONS_KEY='[any file under a migrations folder]'
+share_keys() {
+  local f lc
+  while IFS= read -r f; do
+    printf '%s\n' "$f"
+    lc="${f,,}"
+    is_manifest "${lc##*/}" && printf '%s\n' "$MANIFEST_KEY"
+    case "/$lc" in */migrations/*) printf '%s\n' "$MIGRATIONS_KEY" ;; esac
+  done < <(list_of "$1")
+  return 0
+}
 declare -A IDX
 for ((i = 1; i <= N; i++)); do IDX[${VAL[$i:slug]:-task-$i}]=$i; done
 # reaches <from-index> <to-slug> — 0 when <to-slug> is in <from>'s blocked_by chain, at any depth.
@@ -533,7 +590,7 @@ for ((i = 1; i <= N; i++)); do
   for ((j = i + 1; j <= N; j++)); do
     sj="${VAL[$j:slug]:-task-$j}"
     [ -n "${DONE[$sj]+x}" ] && continue
-    shared=$(comm -12 <(list_of "${VAL[$i:files]:-[]}" | sort -u) <(list_of "${VAL[$j:files]:-[]}" | sort -u) | paste -sd, -)
+    shared=$(comm -12 <(share_keys "${VAL[$i:files]:-[]}" | sort -u) <(share_keys "${VAL[$j:files]:-[]}" | sort -u) | paste -sd, -)
     [ -n "$shared" ] || continue
     reaches "$i" "$sj" && continue
     reaches "$j" "$si" && continue
@@ -543,19 +600,22 @@ done
 
 # --- the ready tasks that can run together ----------------------------------
 # Groups in file order; the rule is in the header.
-GROUP_SLUGS=(); GROUP_FILES=()
+GROUP_SLUGS=(); GROUP_FILES=(); GROUP_COUNT=()
 for i in "${READY[@]}"; do
   si="${VAL[$i:slug]:-task-$i}"
-  my_files=$(list_of "${VAL[$i:files]:-[]}" | sort -u)
+  my_files=$(share_keys "${VAL[$i:files]:-[]}" | sort -u)
   placed=0
   for g in "${!GROUP_SLUGS[@]}"; do
+    # A group with MAXPAR members is full: nothing joins it, so at MAXPAR 1 every group stays one task.
+    [ "${GROUP_COUNT[$g]}" -lt "$MAXPAR" ] || continue
     if [ -z "$(comm -12 <(printf '%s\n' "$my_files") <(printf '%s\n' "${GROUP_FILES[$g]}") | head -n 1)" ]; then
       GROUP_SLUGS[g]="${GROUP_SLUGS[$g]},$si"
+      GROUP_COUNT[g]=$(( GROUP_COUNT[g] + 1 ))
       GROUP_FILES[g]=$(printf '%s\n%s\n' "${GROUP_FILES[$g]}" "$my_files" | sed '/^$/d' | sort -u)
       placed=1; break
     fi
   done
-  if [ "$placed" = 0 ]; then GROUP_SLUGS+=("$si"); GROUP_FILES+=("$my_files"); fi
+  if [ "$placed" = 0 ]; then GROUP_SLUGS+=("$si"); GROUP_FILES+=("$my_files"); GROUP_COUNT+=(1); fi
 done
 for g in "${!GROUP_SLUGS[@]}"; do
   case "${GROUP_SLUGS[$g]}" in *,*) printf 'together\t%s\n' "${GROUP_SLUGS[$g]}" ;; esac

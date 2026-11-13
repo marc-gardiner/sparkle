@@ -76,12 +76,13 @@ fi
 
 # ---- In-flight work (local + remote) ----
 # A task's branch is <type>/<slug>. The types come from scripts/lib/task-branch.sh, the one reader
-# of that set (the admin branches are chore/, a type too). When the set cannot be read, every
+# of that set; Sparkle's own branches are sparkle/*, listed too. When the set cannot be read, every
 # branch with a slash is listed, so in-flight work is never hidden.
 echo "=== INFLIGHT ==="
 inflight_globs=()
 if . "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib/task-branch.sh" 2>/dev/null && tb_load 2>/dev/null; then
   while IFS= read -r t; do [ -n "$t" ] && inflight_globs+=("$t/*"); done < <(tb_types)
+  inflight_globs+=("sparkle/*")
 fi
 [ "${#inflight_globs[@]}" -gt 0 ] || { inflight_globs=("*/*"); echo "task_types: unknown (listing every branch with a slash)"; }
 echo "local_branches:"

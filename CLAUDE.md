@@ -48,7 +48,7 @@ Scripts a contributor meets first:
 | Script | What it holds |
 |---|---|
 | `commit-guard.sh` | The commit gate: C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its report agrees with itself, C9 the TDD and standards dispatches carried every selected rule, C10 a failing test run before a passing one, the last on the committed code. `--pending` judges a commit not yet made |
-| `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (G1…G17) / the plan view read from git |
+| `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (G1…G18) / the plan view read from git |
 | `reference-guard.sh`, `command-table-check.sh`, `agent-registry-guard.sh`, `model-tier-lint.sh` | Paths resolve; command tables match frontmatter; agents match dispatch sites; tiers match the table |
 | `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting and no roadmap-phase history in `commands/`, `agents/`, `context/`, `templates/` |
 | `docs-style-check.sh` | `README.md` and `docs/` against the writing guide; filler and command-example block |
@@ -98,7 +98,8 @@ split, `scripts/scout-measure.sh` measures each task's files, `scripts/scout-gra
 the graph (every task under its context budget, 40% of the window by default; every success
 criterion covered, G17). A human approves the graph, unless it is one task that drops no quality
 step and keeps `verify` (`approval  silent`). It is saved as `tasks:` in
-`.sparkle/roadmap/<feat-slug>.md`. Each task has a `type` (`feat`, `fix`, …), which names its branch
+`.sparkle/roadmap/<feat-slug>.md`, beside `max_parallel` (G18; absent = 1): how many ready tasks
+`scripts/scout-ready.sh` may list `together`. Above 1, approval is always asked. Each task has a `type` (`feat`, `fix`, …), which names its branch
 `<type>/<slug>`, and lists the steps it keeps and drops, each drop with a reason. The steps are
 `spec`, `build`, `verify`, `close` and build's quality steps `tests-first`, `verifier`, `standards`,
 `adversarial`.
@@ -120,7 +121,7 @@ test-run hooks record what ran, and `commit-guard.sh` refuses a commit when a ke
 record or the tests did not go red before green. A task that drops `spec` builds in one pass
 (`context/build-steps/spec-dropped.md`). **Verify** runs the full suite and the work as a user would
 (the E2E runner in a browser, or the real entry point). **Close** writes the close-out, opens the
-task PR, and proposes what the task taught on the rolling `chore/sparkle-learning` PR; a learned
+task PR, and proposes what the task taught on the rolling `sparkle/learning` PR; a learned
 rule takes effect when that PR merges.
 
 ## Agents
@@ -160,14 +161,14 @@ What `/sparkle:ignite` sets up in a project:
 ```
 
 There are no registry files: git is the state. Work in progress lives on `<type>/<slug>` and
-`chore/*` branch tips, finished state on `metadata_branch`, and every write reaches a protected
+`sparkle/*` branch tips, finished state on `metadata_branch`, and every write reaches a protected
 branch by PR only (`context/branch-routing.md`; `hooks/protected-branch-guard.sh` backs it up).
 
 ## Rules that hold everywhere
 
 - **Quality is proven by scripts.** No change weakens a check that proves a step ran.
 - **Quality dimensions you choose.** `context/quality-registry.yaml` lists 53 dimensions; a project
-  picks per dimension in `.sparkle/quality.md` (absent = 14 enforced, 3 advised), and every reader
+  picks per dimension in `.sparkle/quality.md` (absent = 14 enforced, 4 advised), and every reader
   goes through `scripts/quality-topology-check.sh --effective`. Readings land in the Trust Ledger by
   each dimension's cadence; scheduled ones run in the generated nightly/weekly workflows. A config
   file is never a reading. Design record: `docs/quality-programme-design.md`.

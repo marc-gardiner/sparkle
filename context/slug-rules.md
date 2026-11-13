@@ -27,11 +27,6 @@ Worked examples:
 
 The slug is the display label everywhere — command output, PR titles, status displays. Never invent a numeric label.
 
-**Reserved slugs**: `sparkle-admin`, `sparkle-init` and `sparkle-learning`. A task's branch is
-`<type>/<slug>`, and `chore` is a type, so a `chore` task with one of these slugs would land on one
-of Sparkle's own branches (`chore/sparkle-admin`, `chore/sparkle-init`, `chore/sparkle-learning`). `scripts/scout-graph-check.sh` G4 refuses them;
-suggest another slug.
-
 ---
 
 ## Collision Policy — Creation Time

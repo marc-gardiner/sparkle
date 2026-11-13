@@ -66,7 +66,7 @@ Resolution: run verify, which writes it — /sparkle:verify <slug>
 
 **When**: A command reads a task file whose frontmatter names a feature (`feature: <feat-slug>`).
 
-**Check**: Verify the feature's Scout graph lists the task — `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip) has a `tasks:` entry with `slug: <slug>`. The other direction is not checked: a graph entry with no task file is a task nobody has started yet, which is normal.
+**Check**: Verify the feature's Scout graph lists the task — `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `sparkle/admin` tip) has a `tasks:` entry with `slug: <slug>`. The other direction is not checked: a graph entry with no task file is a task nobody has started yet, which is normal.
 
 **If missing**:
 ```

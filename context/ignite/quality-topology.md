@@ -10,7 +10,7 @@ project already covers outside Sparkle (design record § 26).
 off, or marks `n/a — <reason>`. A dimension it does not list keeps the registry's default
 (`${CLAUDE_PLUGIN_ROOT}/context/quality-registry.yaml`), so **a project with no `quality.md`
 gets exactly what it always got**: fourteen enforced dimensions (api-security and llm-security
-only on API and LLM work), three advised (readability-complexity, code-smells, naming-glossary), every other one
+only on API and LLM work), four advised (readability-complexity, code-smells, naming-glossary, testability), every other one
 off. This step
 only ever proposes. **Nothing goes into `quality.md` until the human says yes.** The one other
 write is the tracked item of § 2 step 4, which records what was asked and not answered.

@@ -4,7 +4,6 @@ loose-old-prefixes-filed	hooks/dispatch-record.sh	  alt=$(printf '%s' "$TB_TYPES
 c6-feature-back	scripts/commit-guard.sh	  c6_slug=$(tb_slug_of "$c6_branch")	  case "$c6_branch" in feature/*) c6_slug="${c6_branch#*/}" ;; esac	tests/scripts/commit-guard
 c6-feat-only	scripts/commit-guard.sh	  c6_slug=$(tb_slug_of "$c6_branch")	  case "$c6_branch" in feat/*) c6_slug="${c6_branch#*/}" ;; esac	tests/scripts/commit-guard
 helper-any-prefix	scripts/lib/task-branch.sh	  tb_is_type "${b%%/*}"; rc=$?	  rc=0	tests/scripts/lib/task-branch
-helper-admin-is-a-task	scripts/lib/task-branch.sh	  for a in $TB_ADMIN_BRANCHES; do [ "$b" = "$a" ] && return 1; done	  :	tests/scripts/lib/task-branch
 helper-missing-taxonomy-is-no-branch	scripts/lib/task-branch.sh	    TB_WHY="the taxonomy is missing: $TB_TAXONOMY"; return 2	    TB_WHY="the taxonomy is missing: $TB_TAXONOMY"; return 1	tests/scripts/lib/task-branch
 helper-crlf-taxonomy	scripts/lib/task-branch.sh	    { sub(/\r$/, "") }	<EMPTY>	tests/scripts/lib/task-branch	only:linux
 find-local-feature-back	scripts/lib/task-branch.sh	"refs/heads/$t/$slug"	"refs/heads/feature/$slug"	tests/scripts/scout-ready
@@ -14,12 +13,12 @@ containing-any-prefix	scripts/lib/task-branch.sh	          refs/heads/*) b="${re
 worktree-any-branch	scripts/worktree-setup.sh	if ! tb_slug_of "$BRANCH" >/dev/null; then	if false; then	tests/scripts/worktree-setup
 g4-type-unchecked	scripts/scout-graph-check.sh	  if [ -n "${LINE_OF[$i:type]+x}" ] && ! tb_is_type "${VAL[$i:type]}"; then	  if false; then	tests/scripts/scout-graph-check
 g3-type-not-required	context/canonical-taxonomy.md	  type                 see TYPE VALUES: the kind of change, which names the task's branch and PR title	<EMPTY>	tests/scripts/scout-graph-check
-g4-admin-slug-allowed	scripts/scout-graph-check.sh	    sparkle-admin|sparkle-init|sparkle-learning) fail "G4 values	    sparkle-admin-never|sparkle-init-never|sparkle-learning-never) fail "G4 values	tests/scripts/scout-graph-check
 graph-crlf-no-frontmatter	scripts/lib/scout-graph-parse.awk	{ sub(/\r$/, "") }                               # a CRLF graph reads as an LF one	<EMPTY>	tests/scripts/scout-graph-check	only:linux
 # INFO-3: commit-guard on a detached HEAD. The first break is the bug as it was: no branch, no C6.
 detached-skips-c6	scripts/commit-guard.sh	if [ -n "$c6_branch" ]; then	if true; then	tests/scripts/commit-guard
 detached-no-branch-passes	scripts/commit-guard.sh	    0) add_fail "C6 workers-dispatched: HEAD is detached and no task branch holds $REF	    0) : "C6 workers-dispatched: HEAD is detached and no task branch holds $REF	tests/scripts/commit-guard
 detached-many-picks-first	scripts/commit-guard.sh	    *) add_fail "C6 workers-dispatched: HEAD is detached and task branches of more than one task	    *) c6_slug=$(printf '%s\n' "$c6_held" | head -1); : "C6 workers-dispatched: HEAD is detached and task branches of more than one task	tests/scripts/commit-guard
 detached-not-followed	scripts/commit-guard.sh	    1) c6_slug=$c6_held ;;	    1) add_fail "detached" ;;	tests/scripts/commit-guard
-find-admin-is-a-task	scripts/lib/task-branch.sh	    tb_slug_of "$t/$slug" >/dev/null || continue   # chore/sparkle-admin is no task's branch	<EMPTY>	tests/scripts/scout-ready
 probe-inflight-ignores-types	templates/sparkle-probe.sh	[ -n "$t" ] && inflight_globs+=("$t/*")	:	tests/templates/sparkle-probe
+probe-inflight-skips-sparkle-branches	templates/sparkle-probe.sh	inflight_globs+=("sparkle/*")	:	tests/templates/sparkle-probe
+type-set-claims-sparkle-namespace	context/canonical-taxonomy.md	  ci         CI workflows	  sparkle    CI workflows	tests/scripts/lib/task-branch

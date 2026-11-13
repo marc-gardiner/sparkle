@@ -36,8 +36,8 @@ t "a branch outside the set is not a task branch: feature/, task/, wip/, main, a
     expect_exit 1
   done
 
-t "the admin branches are not task branches, though chore is a type"
-  for b in chore/sparkle-admin chore/sparkle-init chore/sparkle-learning; do
+t "the admin branches are not task branches: sparkle is not a type"
+  for b in sparkle/admin sparkle/ignite sparkle/learning; do
     tb tb_slug_of "$b"
     expect_exit 1
   done
@@ -100,7 +100,7 @@ t "tb_containing: the slugs of the task branches that hold a commit, each once"
   commit_files "$r2" a.txt
   git -C "$r2" update-ref refs/remotes/origin/fix/a HEAD
   git -C "$r2" branch wip/a
-  git -C "$r2" branch chore/sparkle-admin
+  git -C "$r2" branch sparkle/admin
   tb tb_containing "$r2" HEAD
   expect_exit 0
   [ "$OUTPUT" = "a" ]; STATUS=$?

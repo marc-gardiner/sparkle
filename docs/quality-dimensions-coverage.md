@@ -1,15 +1,15 @@
 # Software quality dimensions: where Sparkle stands
 
-**Status**: Re-assessment against Sparkle 20.0.0. The 2026-09-30 version, which rated Sparkle 9.3.0, is in git history. Every rating below is read from the code as it is now.
+**Status**: Re-assessment against Sparkle 20.0.0. The 2026-09-30 version, which rated Sparkle 9.3.0, is in git history. Every rating below is read from the code as it is now. The testability row and the default counts were updated for 24.0.0.
 **Date**: 2026-11-10, against Sparkle 20.0.0
 **Roadmap**: `ROADMAP.md` Phase 87 (the quality programme) built the registry, the checkers and the reports named here. Its open items, and the other open phases that touch a dimension, are in the last column of the map.
 **Rendered copy**: [`quality-dimensions-coverage.html`](quality-dimensions-coverage.html) has the same content with filters and coverage bars. This markdown file is the source of truth; if the two disagree, this one wins, and the HTML should be regenerated or corrected.
 
 ## Bottom line
 
-Sparkle knows 53 quality dimensions (`context/quality-registry.yaml`). It has a checker for **29** of them. **19** are ● Enforced and **10** are ◐ Partial. The other 24 have no checker: 13 are ○ Declared only and 11 are ✕ Nothing.
+Sparkle knows 53 quality dimensions (`context/quality-registry.yaml`). It has a checker for **30** of them. **19** are ● Enforced and **11** are ◐ Partial. The other 23 have no checker: 12 are ○ Declared only and 11 are ✕ Nothing.
 
-A project that has not written a `.sparkle/quality.md` gets 14 dimensions enforced and 3 advised. The other 36 are off until the project opts in. 12 of the 29 with a checker are in that off group.
+A project that has not written a `.sparkle/quality.md` gets 14 dimensions enforced and 4 advised. The other 35 are off until the project opts in. 12 of the 30 with a checker are in that off group.
 
 Two cautions:
 
@@ -42,12 +42,12 @@ Family names follow [ISO/IEC 25010:2023](https://quality.arc42.org/articles/iso-
 | 4. Protects people and data | 5 | 0 | 2 | 1 | 8 |
 | 5. Usable by people | 0 | 1 | 3 | 2 | 6 |
 | 6. Fits its surroundings | 2 | 0 | 1 | 1 | 4 |
-| 7. Easy to change | 2 | 4 | 1 | 1 | 8 |
+| 7. Easy to change | 2 | 5 | 0 | 1 | 8 |
 | 8. Quality of the evidence itself | 4 | 1 | 2 | 1 | 8 |
 | 9. AI-specific | 2 | 0 | 1 | 1 | 4 |
-| **All** | **19** | **10** | **13** | **11** | **53** |
+| **All** | **19** | **11** | **12** | **11** | **53** |
 
-Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by a person and wait on the parked attestation record (`ROADMAP.md` Phase 87, Wave 4). 2 (traceability and model cost and drift) have an open phase.
+Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by a person and wait on the parked attestation record (`ROADMAP.md` Phase 87, Wave 4). 2 (traceability and model cost and drift) have an open phase.
 
 ## The map
 
@@ -135,7 +135,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 | Readability and complexity | ◐ | advise | Script. `structure-scan.sh --per-file` counts changed files the phase pushed over 500 lines or 15 imports. That is size only, not complexity. The lens adds findings, but its count is not the reading | No roadmap home |
 | Structure and drift | ● | enforce | Lens. Checks the change against the principles and architecture in `profile.md` | no gap |
 | Code smells | ◐ | advise | Lens. A short list: library reinvention, type-safety escapes, dead code, magic numbers. Findings are Major, never Blocker. Open-ended structural critique is left to the human at the gate | None: Phase 45 (nine missing smells) was dropped 2026-11-10 |
-| Testability | ○ | off | TDD forces testable code. Nothing measures it | No roadmap home |
+| Testability | ◐ | advise | Script. `testability-scan.sh` counts the changed source files that no test names (the name match Scout's `tests` column uses). It does not say a test is good or that the file can run alone | No roadmap home |
 | Documentation accuracy | ◐ | enforce | Script plus lens. `doc-accuracy.sh` counts paths, links, anchors and package scripts that the README, CONTRIBUTING and `docs/` name and the change leaves unresolved. It does not fetch URLs. The lens checks API docs on API work. Whether prose still matches the code is not checked otherwise | Phase 87 Wave 4 (line-citation check, API spec against code); Phase 82 |
 | Tech debt and dependency freshness | ◐ | off | Script, nightly. `dependency-audit.sh` counts npm and NuGet packages a major version behind, and debt (TODO markers, oversize files) added since a reading 30 or more days old. Python and other ecosystems are not counted | No roadmap home |
 | Naming and glossary consistency | ● | advise | Script. `glossary-lint.sh` counts known-wrong names against the glossary `/sparkle:c4` builds. No glossary reads `skipped` | no gap |
@@ -171,9 +171,9 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 
 1. **Run it on a real project.** Phase 15 is the first. Several exit checks wait on it: an ASVS item cited in a real review, an API phase, a WCAG finding from a real UI run, and fault injection replayed against a real bug. Its run is on Story Complete, which makes no model calls, so it cannot test the AI-specific family.
 2. **The person-judged dimensions (10).** They have no checker and default to `off`. A dimension with no checker cannot be set to `enforce`. The attestation record is parked until one can be enforced.
-3. **Dimensions with no checker and no plan (12).** Data integrity, migration safety, capacity, privacy, usability, UX consistency, internationalization, responsive fit, platform support, portability, testability and delivery health. Some may stay empty on purpose: Sparkle is unused, and the standing preference is less surface, not more.
+3. **Dimensions with no checker and no plan (11).** Data integrity, migration safety, capacity, privacy, usability, UX consistency, internationalization, responsive fit, platform support, portability and delivery health. Some may stay empty on purpose: Sparkle is unused, and the standing preference is less surface, not more.
 4. **Partial ratings with a known next step.** Documentation accuracy (line-citation check and spec against code), technique breadth (Phase 60), and accessibility (a reading per pull request, which nothing records yet).
-5. **Partial ratings with no plan.** Resource use has no measured budget, only a reading of the diff. Operability stops at configuration. Readability measures size only. Tech-debt freshness skips Python.
+5. **Partial ratings with no plan.** Resource use has no measured budget, only a reading of the diff. Operability stops at configuration. Readability measures size only. Testability checks only that a test names the file. Tech-debt freshness skips Python.
 
 ## How a reading is made
 
@@ -216,9 +216,9 @@ platform-support | off | none | - | - | not covered — off in quality.md
 
 ## Risks and tensions
 
-- **Adoption tension.** Sparkle is unused and the standing preference is to remove surface area, not add it. A 53-entry registry only pays off if projects use it. The default topology is what the build already checked, so an unmodified project sees no change.
-- **Lens checks are judgment, not measurement.** 12 of the 29 checkers are lenses, and 9 of the 14 dimensions enforced by default are read from the standards agent's report. Putting them in a registry makes them visible. It does not make them reliable. Prefer a script where one can count.
-- **Off by default.** 12 of the 29 checkers are off until a project opts in, among them licence, supply chain, latency, coverage and flake detection. `/sparkle:ignite` proposes them, and writes `quality.md` only on a yes.
+- **Adoption tension.** Sparkle is unused and the standing preference is to remove surface area, not add it. A 53-entry registry only pays off if projects use it. The default topology is what the build already checked, plus the advised `testability` reading, so an unmodified project sees one new line that never blocks.
+- **Lens checks are judgment, not measurement.** 12 of the 30 checkers are lenses, and 9 of the 14 dimensions enforced by default are read from the standards agent's report. Putting them in a registry makes them visible. It does not make them reliable. Prefer a script where one can count.
+- **Off by default.** 12 of the 30 checkers are off until a project opts in, among them licence, supply chain, latency, coverage and flake detection. `/sparkle:ignite` proposes them, and writes `quality.md` only on a yes.
 - **Human attestation can become a rubber stamp.** A recorded sign-off proves someone clicked, not that the dimension was assessed. That is part of why the record is parked.
 - **Surface detection is a heuristic.** Only API and LLM work have a fact script (`api-surface.sh`, `llm-surface.sh`). For a surface with none, a security dimension fails closed and loads, and any other dimension is skipped.
 - **Standard drift.** The registry pins a version per standard: ASVS 5.0.0, the API Top 10 2023, the LLM Top 10 2025, WCAG 2.2, and a vendored axe-core whose rule table a test holds to the vendored copy. A newer version of any of them is not read until someone moves the pin.
