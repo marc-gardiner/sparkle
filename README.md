@@ -2,7 +2,7 @@
 
 Sparkle is a Claude Code plugin for building real software with AI coding agents. It takes habits good engineers already trust, such as tests before code, small steps a person reviews, and decisions written down. Then it turns them into checks the agent cannot skip.
 
-You know how agent sessions fail. The context overflows past a handful of files. Tests get skipped when the model feels sure. A decision from day one is gone by day three. These are design problems, not prompting problems. A sign that says "please knock" is a request. A lock on the door is a rule. Sparkle builds locks.
+You know how agent sessions fail. The context overflows past a handful of files. Tests get skipped when the model feels sure. A decision from day one is gone by day three. These are design problems, not prompting problems. A sign that says "please knock" is a request. A lock on the door is a rule. Sparkle builds locks, and keeps the sign too: a prompt line makes a mistake rare, and the lock behind it makes the mistake close to impossible.
 
 ## What you get
 
@@ -26,7 +26,9 @@ request ──► Scout splits it ──► you approve the task list ──► 
   larger task:                    /sparkle:spec <slug>  ──► /sparkle:build ──► /sparkle:verify ──► /sparkle:close
 ```
 
-A slug is a short name for a task, such as `fix-login-button`. If you are not sure what to type next, type `/sparkle:go`.
+The steps form a loop. Each stage commits a file the next stage reads, git holds the state, and the chain of commits is the audit trail ([how](docs/technical-guide.md#the-loop)). You sit above it: you approve the plan before and read the trust package after.
+
+A slug is a short name for a task, such as `fix-blank-name-greeting`. If you are not sure what to type next, type `/sparkle:go`. The examples in the docs use one tiny project, `hello-world`, a Python greeting program you can find in [`benchmark/fixtures/hello-world/`](benchmark/fixtures/hello-world/).
 
 ## Quick start
 
@@ -45,10 +47,10 @@ You need Claude Code, Git and the `gh` command-line tool, signed in to GitHub. Y
 4. Start your first task:
 
    ```
-   /sparkle:build "Fix the typo in the welcome email subject line"
+   /sparkle:build "Fix hello.py so a blank name greets World"
    ```
 
-   You see a one-row task table, then the tests, the fix and the checks. The last line reads `Next likely: /sparkle:verify fix-typo-welcome-email-subject`. Run that command next.
+   You see a one-row task table, then the tests, the fix and the checks. The last line reads `Next likely: /sparkle:verify fix-blank-name-greeting`. Run that command next.
 
 If the install fails with `Permission denied (publickey)`, or you want the full walk-through, see the [user guide](docs/user-guide.md#installing-sparkle). To update later, run `claude plugin marketplace update marc-gardiner-plugins`, then `claude plugin update sparkle@marc-gardiner-plugins`, then `/sparkle:ignite` in each project ([CLI reference](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)).
 
