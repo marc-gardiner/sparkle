@@ -1698,6 +1698,12 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
 - **Every "never" and "must" sentence becomes a script check, or is deleted,** after the emphasis
   strip.
 - **A merge Danger line in PR bodies:** one-way or two-way door, and blast radius.
+- **Scout reads the futures ledger.** `/sparkle:close` flags a file that keeps getting worse
+  (`THRESHOLD` in `.sparkle/futures-ledger.md`), but nothing before build reads it. When a file
+  Scout traces has a crossing, Scout cuts a preparatory `refactor` task or writes why not, and a
+  G-check in `scout-graph-check.sh` holds it. Adds a gate, so it waits for a real session where a
+  change was bolted onto a flagged file. Source: `unclebob/ub-mode`, "Subtract before you add"
+  (2026-11-13); the wording half is in batch 5.
 - **Overlap with native Claude Code features:** worktrees, `/verify` and `/loop`.
 - **E2E screenshot retention.** Screenshots now stay where Chrome's `computer` tool saves them, so
   `context/verify/e2e-init.md` Q12 and `artifact_git_policy: commit` no longer cover them. Decide
