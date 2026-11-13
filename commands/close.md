@@ -266,6 +266,17 @@ task." Otherwise read and run `${CLAUDE_PLUGIN_ROOT}/context/close/structural-ob
 it judges each item and routes what names a future cost to `.sparkle/roadmap/` as
 `status: proposed`. It never fails the close.
 
+#### Keep Doc Mismatches (advisory, never a gate)
+
+Runs after the structural observations. **Skip if** no `DOC MISMATCH:` line came back from the TDD
+agent for this task. The build session sees them in the agent's completion signal and
+`/sparkle:reflect` carries them into the capture, so collect them from this session and from
+`git show <task_branch>:.sparkle/reflection/<slug>-capture.md`. Add each one as a bullet to
+`.sparkle/roadmap/doc-drift.md`, creating the file when it is absent, in the shape of
+`${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md` § Step 4b (one `proposed` item, one
+bullet per mismatch). Skip a bullet the file already holds or a human marked `dismissed:`, and edit
+none of the documents. It never fails the close.
+
 #### Mark Task Complete + Update Roadmap
 
 These edits span both taxonomy buckets (routing applied below): the task file COMPLETE
@@ -292,7 +303,7 @@ This decides **where** the artifacts produced above are committed. Read `metadat
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):**
 - **Work-Specific** → the task branch (task PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker. The `design/` and `reflection/` docs are already on the branch from earlier commands.
-- **Core State** → `metadata_branch`: `completed/<slug>-closeout.md`, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
+- **Core State** → `metadata_branch`: `completed/<slug>-closeout.md`, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/doc-drift.md` when doc mismatches were kept, `roadmap/<feat>.md` status.
 - Not here: `_learned/**`, `agent-rules-index.md` and `completed/<slug>-sparkle-findings.md` go on `chore/sparkle-learning` in § The learning step, collapsed or split.
 
 ```
@@ -305,7 +316,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
        the task branch (it is pushed + PR'd in the PR step).
     2. Core State: write completed/<slug>-closeout.md,
        the futures-ledger.md row (and any roadmap item a threshold crossing or a
-       promoted structural observation opened or appended to),
+       promoted structural observation opened or appended to, and `roadmap/doc-drift.md`),
        and the roadmap/<feat>.md status change onto chore/sparkle-admin using the
        Chore Branches and Worktrees flow (stash-around-checkout) in
        branch-routing.md. Baseline each Core State file from

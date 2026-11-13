@@ -230,6 +230,12 @@ code. Fix only what the task's `Done when` names. Note anything else you find in
 the human can decide; changing it here widens the diff and costs steps. (Google found stale TODOs
 pull agents off task: https://developers.googleblog.com/agent-distraction/.)
 
+When the repository's documentation (README, CONTRIBUTING, the project's `CLAUDE.md`, `docs/`) and
+its existing code disagree, follow the code's conventions: the code is what runs and what the next
+reader will copy. The exception is a task whose point is to change that convention (a refactor).
+Report each mismatch as a `DOC MISMATCH:` line in your completion signal; leave the document as it
+is.
+
 ## Test quality checklist
 
 Each test: clear name; one behavior (multiple assertions OK); independent;
@@ -495,6 +501,7 @@ Observability Notes: logger/tracing/spans/metrics  ← omit this line if the pha
 API Documentation (if applicable): context loaded; OpenAPI/GraphQL updated at [path]
 NEW_TERMS_INTRODUCED: [block if any]
 FLAGGED_FOR_REVIEW: [block if any]
+DOC MISMATCH: [one line per mismatch: the file, what it says, what the code shows]  ← omit when there is none
 Fix Loop Logs: [.sparkle/.test-logs/tdd-<PHASE_SLUG>-iter-*.md — omit this line
   entirely when you were not re-entered in the fix loop]
 

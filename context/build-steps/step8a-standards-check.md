@@ -2,7 +2,8 @@
 
 The standards check. A Blocker verdict routes to the standards fix loop (fix → check
 again; ceiling 2, counted by `scripts/investigation-guard.sh` I9, escalates to a
-human); a clean verdict goes on to Step 8b (adversarial verification).
+human, with the hand-off naming the assumption the failed fixes shared, per
+`${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue); a clean verdict goes on to Step 8b (adversarial verification).
 
 > This step runs the **conformance
 > and security half** — `build-standards-agent`. The *"are the tests any good?"* half

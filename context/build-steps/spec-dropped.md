@@ -84,7 +84,7 @@ re-run the affected tests, then the step that failed and the ones after it. An `
 of `hypotheses exhausted` or `root cause outside your scope` gets the rescue in
 `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. At the ceiling, or on
 a guard exit 1 that a re-dispatch does not clear, **stop**: leave the work uncommitted on
-`<type>/<slug>`, show what failed, and let the human decide. A survived mutant is recorded and does
+`<type>/<slug>`, show what failed, and let the human decide, naming the assumption the failed fixes shared (`model-map.md` § The rescue). A survived mutant is recorded and does
 not block, as in build.
 
 Run `scripts/adversarial-guard.sh` over the adversarial log, as Step 8b says. You run it; the
