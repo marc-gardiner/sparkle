@@ -615,7 +615,7 @@ t "write: quality.md's advise, n/a, off and threshold override all appear, and t
   expect_out "    - llm-security | n/a | context/lenses/llm-security.md | - | - | skipped — the product makes no model calls"
   expect_out "    - accessibility | advise | agents/e2e-runner-agent.md | - | 0 | not covered — no per-phase reading is recorded for it yet"
   expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 3 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto"
-  expect_out "  quality_off_by_default: 34"
+  expect_out "  quality_off_by_default: 33"
 
 t "write: a default dimension set off is listed, not dropped"
   reset_fields
@@ -878,7 +878,7 @@ t "render: advise says it does not block; off and n/a show their reasons"
   expect_out '  - `llm-security` (n/a) — context/lenses/llm-security.md — skipped — the product makes no model calls'
   expect_out '- `latency` — off in quality.md (phase 1).'
   expect_out '- `accessibility` — no per-phase reading is recorded for it yet (phase 1).'
-  expect_out "- 34 other dimensions"
+  expect_out "- 33 other dimensions"
 
 t "render: a task with no evidence lines gets a not-covered block, not an empty section"
   reset_fields; mk_task "$(blk 1)"
@@ -921,6 +921,8 @@ t "render: a task whose every dimension is off or n/a gets the not-covered block
     mode: off
   - id: code-smells
     mode: off
+  - id: testability
+    mode: off
   - id: documentation-accuracy
     mode: off'
   mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
@@ -935,7 +937,7 @@ t "render: the 'phase: -' block renders with no phase numbers"
   run_qe "$T" -; run_qe --guard-exit 0 "$T" -
   run_qe --render "$T"
   expect_exit 0
-  expect_out "- **Quality** — 17 dimension(s), a task that drops spec"
+  expect_out "- **Quality** — 18 dimension(s), a task that drops spec"
   expect_out '  - `code-security` (enforce) — context/lenses/code-security.md — 0 vs 0: pass'
   expect_no_out "every phase"
 
