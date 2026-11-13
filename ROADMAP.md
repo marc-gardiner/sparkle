@@ -1704,6 +1704,29 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   G-check in `scout-graph-check.sh` holds it. Adds a gate, so it waits for a real session where a
   change was bolted onto a flagged file. Source: `unclebob/ub-mode`, "Subtract before you add"
   (2026-11-13); the wording half is in batch 5.
+- **The review model for parallel runs: review the plan before, machines check every step, a
+  person reads the trust package after.** From a talk with Marc (2026-11-13) on the pull between
+  `max_parallel` (batch 5), PR size and review apathy. Machine checks stay at every step: some
+  proof exists only at the time (C10's red before green), an early catch is cheaper, and a
+  per-task record names the task that broke. Human review moves to the ends. The trust package
+  shows the code meets the spec, not that the spec is right, so at a high `max_parallel` the
+  person's main review is the feature spec and Scout's approval. Four parts, each waiting for a
+  real overnight run:
+  - **A morning review list.** One view of a feature's open task PRs, sorted by need: `Not
+    covered` items, departures from the plan and risk signals first, green low-risk PRs last.
+    Transcribes and cites like the trust package; computes nothing.
+  - **A `review-quality` checker.** The dimension has no checker. A GitHub-data reading, such as
+    a PR merged fast with no comment while its `Not covered` list was not empty, would measure
+    rubber-stamping instead of assuming it.
+  - **Stack a `blocked_by` chain in autonomous runs.** A blocked task waits for its blocker's
+    merge, so an overnight chain stops after one task. Building the next task on the previous
+    task's branch fixes that. Tasks run `together` share no files, so stacking does not help
+    them. `docs/not-doing.md` turns down stacked PRs for this repo's batches (#245 landed in a
+    dead branch); this is narrower and must answer that failure and the rebuild that follows a
+    change to a lower PR.
+  - **One PR per task stays at any `max_parallel`.** If the trust package is what people review,
+    PR size matters less, but each `Not covered` item still has to name one task. Revisit only
+    with evidence.
 - **Overlap with native Claude Code features:** worktrees, `/verify` and `/loop`.
 - **E2E screenshot retention.** Screenshots now stay where Chrome's `computer` tool saves them, so
   `context/verify/e2e-init.md` Q12 and `artifact_git_policy: commit` no longer cover them. Decide
