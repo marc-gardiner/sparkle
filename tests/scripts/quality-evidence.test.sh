@@ -11,8 +11,8 @@
 # --render prints the trust package's Quality bullet and its Not covered lines.
 #
 # Every case runs against the REAL registry and taxonomy, through the real
-# scripts/quality-topology-check.sh, so the seventeen default dimensions, their checkers and
-# thresholds here are facts about the shipped registry (53 ids, 14 enforced and 3 advised by
+# scripts/quality-topology-check.sh, so the eighteen default dimensions, their checkers and
+# thresholds here are facts about the shipped registry (53 ids, 14 enforced and 4 advised by
 # default).
 
 # shellcheck source=../lib/assert.sh
@@ -174,6 +174,7 @@ L_LS='    - llm-security | enforce | context/lenses/llm-security.md | - | 0 | sk
 L_RC='    - readability-complexity | advise | scripts/structure-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
 L_SD='    - structure-drift | enforce | context/lenses/structure-drift.md | 0 | 0 | pass'
 L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
+L_TB='    - testability | advise | scripts/testability-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
 # documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 44; its cases are at the end of this file).
 # TEST_TMP holds no README, CONTRIBUTING or docs/ Markdown, so there is no doc to check.
 L_DA='    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | skipped — no README, CONTRIBUTING or docs/ Markdown in the repo'
@@ -224,7 +225,7 @@ t "usage: --render takes the task file only"
 # Writing a phase's lines: the default topology
 # ---------------------------------------------------------------------------
 
-t "write: no quality.md gives the seventeen default dimensions, in registry order, before phase_gate"
+t "write: no quality.md gives the eighteen default dimensions, in registry order, before phase_gate"
   reset_fields; mk_task "$(blk 1)"
   run_qe "$T" 1
   expect_exit 0
@@ -243,11 +244,12 @@ $L_LS
 $L_RC
 $L_SD
 $L_SM
+$L_TB
 $L_DA
 $L_NG
 $L_TE
 $L_PI
-  quality_off_by_default: 36
+  quality_off_by_default: 35
   phase_gate: {verdict: pending}"
 
 t "write: process-integrity starts pending — its guard runs at Step 11, after the block"
@@ -613,7 +615,7 @@ t "write: quality.md's advise, n/a, off and threshold override all appear, and t
   expect_out "    - llm-security | n/a | context/lenses/llm-security.md | - | - | skipped — the product makes no model calls"
   expect_out "    - accessibility | advise | agents/e2e-runner-agent.md | - | 0 | not covered — no per-phase reading is recorded for it yet"
   expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 3 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto"
-  expect_out "  quality_off_by_default: 34"
+  expect_out "  quality_off_by_default: 33"
 
 t "write: a default dimension set off is listed, not dropped"
   reset_fields
@@ -623,7 +625,7 @@ t "write: a default dimension set off is listed, not dropped"
   run_qe --quality "$Q" "$T" 1
   OUTPUT=$(norm < "$T")
   expect_out "    - code-security | off | agents/build-standards-agent.md | - | 0 | not covered — off in quality.md"
-  expect_out "  quality_off_by_default: 36"
+  expect_out "  quality_off_by_default: 35"
 
 # --effective prints seven fields; the loop names five and drops the rest. A dimension with one
 # checker, or none, shows whether the rest leaked into the checker field: each has no comma to
@@ -711,7 +713,7 @@ t "spec dropped: the same lines go in the 'phase: -' block, above its phase_gate
   quality:   # dimension | mode | checker | measured | threshold | result
     - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass"
   expect_out "    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending
-  quality_off_by_default: 36
+  quality_off_by_default: 35
   phase_gate: {verdict: n/a — spec dropped}"
 
 t "spec dropped: a step Scout dropped skips the dimensions it would have measured"
@@ -833,11 +835,11 @@ $(blk 2)"
   run_qe --render "$T"
   expect_exit 0
   expect_out "QUALITY BULLET"
-  expect_out "- **Quality** — 17 dimension(s), 2 phase(s)"
+  expect_out "- **Quality** — 18 dimension(s), 2 phase(s)"
   expect_out '  - `regression-safety` (enforce) — agents/build-verifier-agent.md — 0 vs 0: pass, every phase'
   expect_out '  - `observability` (enforce) — context/lenses/observability.md — skipped — the change touches no service code, every phase'
   expect_out "NOT COVERED"
-  expect_out "- 36 other dimensions — off by default, not named in quality.md."
+  expect_out "- 35 other dimensions — off by default, not named in quality.md."
 
 t "render: phases that differ are listed phase by phase"
   # Each phase reads the report of the last dispatch logged when it is written.
@@ -876,7 +878,7 @@ t "render: advise says it does not block; off and n/a show their reasons"
   expect_out '  - `llm-security` (n/a) — context/lenses/llm-security.md — skipped — the product makes no model calls'
   expect_out '- `latency` — off in quality.md (phase 1).'
   expect_out '- `accessibility` — no per-phase reading is recorded for it yet (phase 1).'
-  expect_out "- 34 other dimensions"
+  expect_out "- 33 other dimensions"
 
 t "render: a task with no evidence lines gets a not-covered block, not an empty section"
   reset_fields; mk_task "$(blk 1)"
@@ -919,6 +921,8 @@ t "render: a task whose every dimension is off or n/a gets the not-covered block
     mode: off
   - id: code-smells
     mode: off
+  - id: testability
+    mode: off
   - id: documentation-accuracy
     mode: off'
   mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
@@ -933,7 +937,7 @@ t "render: the 'phase: -' block renders with no phase numbers"
   run_qe "$T" -; run_qe --guard-exit 0 "$T" -
   run_qe --render "$T"
   expect_exit 0
-  expect_out "- **Quality** — 17 dimension(s), a task that drops spec"
+  expect_out "- **Quality** — 18 dimension(s), a task that drops spec"
   expect_out '  - `code-security` (enforce) — context/lenses/code-security.md — 0 vs 0: pass'
   expect_no_out "every phase"
 

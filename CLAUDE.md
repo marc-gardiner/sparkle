@@ -167,7 +167,7 @@ branch by PR only (`context/branch-routing.md`; `hooks/protected-branch-guard.sh
 
 - **Quality is proven by scripts.** No change weakens a check that proves a step ran.
 - **Quality dimensions you choose.** `context/quality-registry.yaml` lists 53 dimensions; a project
-  picks per dimension in `.sparkle/quality.md` (absent = 14 enforced, 3 advised), and every reader
+  picks per dimension in `.sparkle/quality.md` (absent = 14 enforced, 4 advised), and every reader
   goes through `scripts/quality-topology-check.sh --effective`. Readings land in the Trust Ledger by
   each dimension's cadence; scheduled ones run in the generated nightly/weekly workflows. A config
   file is never a reading. Design record: `docs/quality-programme-design.md`.

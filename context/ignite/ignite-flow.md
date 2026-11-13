@@ -587,6 +587,14 @@ Files created/updated:
 Next steps:
   [If a PR was opened] Merge the init PR first: [URL]
 
+  [A linter was found] Optional: turn on its rule for TODO-style markers, so unfinished work is
+  flagged where the linter runs. ESLint: [`no-warning-comments`](https://eslint.org/docs/latest/rules/no-warning-comments).
+  Ruff: [`FIX001`](https://docs.astral.sh/ruff/rules/line-contains-fixme/) (FIXME),
+  [`FIX002`](https://docs.astral.sh/ruff/rules/line-contains-todo/) (TODO), and
+  [`ERA001`](https://docs.astral.sh/ruff/rules/commented-out-code/) for commented-out code.
+  Name only the rules for the linter you found. Ignite does not edit the linter config. No .NET
+  rule is named: none was confirmed in official docs.
+
   Start with your idea — shape it into a spec and tasks:
     /sparkle:spec "<your idea>"
 

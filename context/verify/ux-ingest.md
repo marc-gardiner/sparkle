@@ -99,12 +99,12 @@ The UX-conformance pass was skipped in this run because there was nothing to con
 
 Pages covered: <N>
 Sections drafted: <N>
-Sections left as TODO: <N>
+Sections not observed: <N>
 Cross-file references emitted: <N>
 
 Next:
   - Open .sparkle/ux-patterns.md on that PR and review every section
-  - Convert any remaining TODO placeholders to real rules
+  - Replace each "not observed" section with a real rule, or delete it
   - Check that cross-file references resolve to actual sections in
     the profile / the project's token file
 
