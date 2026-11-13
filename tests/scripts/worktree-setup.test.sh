@@ -52,7 +52,7 @@ t "usage: a base-ref not prefixed with origin/ is rejected — never branch off 
   expect_out "must start with 'origin/'"
 
 t "a branch that is not a task branch is refused: worktrees are for <type>/<slug> only"
-  for b in feature/x wip/x chore/sparkle-admin chore/sparkle-init main; do
+  for b in feature/x wip/x sparkle/admin sparkle/init main; do
     git -C "$repo" branch "$b" >/dev/null 2>&1
     run_setup "$repo" "$wtroot" "$b"
     expect_exit 2

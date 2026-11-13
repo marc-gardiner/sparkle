@@ -148,11 +148,11 @@ The `sparkle:*` label (2.5) is what marks a PR as Sparkle's and says its categor
 
 ## 2.4 The rolling admin PR is the one exception to § 1.2
 
-`chore/sparkle-admin`'s body is an append-only batch log of small, individually-minor admin operations. There is no single coherent intent to state, and forcing one would restate "batch of admin operations" every time. It keeps its existing shape: no `Intent`, no `Story`. If a specific entry is itself significant, say so inline in that entry.
+`sparkle/admin`'s body is an append-only batch log of small, individually-minor admin operations. There is no single coherent intent to state, and forcing one would restate "batch of admin operations" every time. It keeps its existing shape: no `Intent`, no `Story`. If a specific entry is itself significant, say so inline in that entry.
 
 The body is **regenerated on every push** — the operation list is append-only, newest last, so the description always reflects the full pending change set. Never rewrite or reorder prior entries, matching the branch's append-only commit policy (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling).
 
-The rolling **learning** PR (`chore/sparkle-learning`) is not an exception: its rules reach every later task's agents, so its body follows § 1.2 and passes `scripts/pr-body-guard.sh`, B5's `REVIEW: learned rules` line included. Its Story is append-only in the same way, one beat per run. The shape is in `${CLAUDE_PLUGIN_ROOT}/context/learning.md` § 7.
+The rolling **learning** PR (`sparkle/learning`) is not an exception: its rules reach every later task's agents, so its body follows § 1.2 and passes `scripts/pr-body-guard.sh`, B5's `REVIEW: learned rules` line included. Its Story is append-only in the same way, one beat per run. The shape is in `${CLAUDE_PLUGIN_ROOT}/context/learning.md` § 7.
 
 ## 2.5 Labels
 
@@ -161,7 +161,7 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 | Label | Color (hex) | Description | Applied by |
 |---|---|---|---|
 | `sparkle:feature` | `0e8a16` (green) | Feature/task work | `/sparkle:close` |
-| `sparkle:chore-admin` | `1d76db` (blue) | Rolling admin operations | `/sparkle:roadmap` + admin writers |
+| `sparkle:admin` | `1d76db` (blue) | Rolling admin operations | `/sparkle:roadmap` + admin writers |
 | `sparkle:learning-consolidation` | `5319e7` (purple) | The rolling learning PR: proposed learned rules | the learning step (`/sparkle:close`, `/sparkle:reflect`) |
 | `sparkle:ignite` | `c5def5` (light blue) | Sparkle setup | `/sparkle:ignite` |
 | `sparkle:migration` | `d93f0b` (orange) | Structural migration | `/sparkle:doctor --normalize` |
@@ -181,7 +181,7 @@ The full set, for batch provisioning:
 
 ```bash
 ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
-ensure_label "sparkle:chore-admin"            1d76db "Sparkle: rolling admin operations"
+ensure_label "sparkle:admin"                  1d76db "Sparkle: rolling admin operations"
 ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
 ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
 ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"

@@ -178,48 +178,48 @@ t "gh pr merge chained after other commands is still detected"
 
 # --- rebase/force-push on the shared rolling branches -----------------------
 
-t "git rebase while checked out on chore/sparkle-admin is blocked (exit 2)"
+t "git rebase while checked out on sparkle/admin is blocked (exit 2)"
   ADMIN_REPO=$(mk_repo)
-  git -C "$ADMIN_REPO" checkout -qb chore/sparkle-admin
+  git -C "$ADMIN_REPO" checkout -qb sparkle/admin
   run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO"
   expect_exit 2
-  expect_out "chore/sparkle-admin"
+  expect_out "sparkle/admin"
 
 t "git rebase on a non-rolling branch is allowed"
-  run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO" # still on chore/sparkle-admin from above
+  run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO" # still on sparkle/admin from above
   git -C "$ADMIN_REPO" checkout -qb feat/allowed-rebase
   run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO"
   expect_exit 0
 
-t "git rebase --abort on chore/sparkle-admin is allowed — it discards, not a new rewrite"
-  git -C "$ADMIN_REPO" checkout -q chore/sparkle-admin
+t "git rebase --abort on sparkle/admin is allowed — it discards, not a new rewrite"
+  git -C "$ADMIN_REPO" checkout -q sparkle/admin
   run_hook "git -C \"$ADMIN_REPO\" rebase --abort" "$ADMIN_REPO"
   expect_exit 0
 
-t "git rebase --continue on chore/sparkle-admin is allowed — finishing a sanctioned pull --rebase recovery"
+t "git rebase --continue on sparkle/admin is allowed — finishing a sanctioned pull --rebase recovery"
   run_hook "git -C \"$ADMIN_REPO\" rebase --continue" "$ADMIN_REPO"
   expect_exit 0
 
-t "git pull --rebase origin chore/sparkle-admin is allowed — the documented recovery path, not a 'git rebase' subcommand"
-  run_hook "git -C \"$ADMIN_REPO\" pull --rebase origin chore/sparkle-admin" "$ADMIN_REPO"
+t "git pull --rebase origin sparkle/admin is allowed — the documented recovery path, not a 'git rebase' subcommand"
+  run_hook "git -C \"$ADMIN_REPO\" pull --rebase origin sparkle/admin" "$ADMIN_REPO"
   expect_exit 0
 
-t "git push --force to chore/sparkle-admin is blocked (exit 2) via explicit refspec"
-  run_hook "git -C \"$ADMIN_REPO\" push --force origin chore/sparkle-admin" "$ADMIN_REPO"
+t "git push --force to sparkle/admin is blocked (exit 2) via explicit refspec"
+  run_hook "git -C \"$ADMIN_REPO\" push --force origin sparkle/admin" "$ADMIN_REPO"
   expect_exit 2
   expect_out "force-push"
-  expect_out "chore/sparkle-admin"
+  expect_out "sparkle/admin"
 
-t "git push -f to chore/sparkle-admin is blocked (exit 2) via explicit refspec"
-  run_hook "git -C \"$ADMIN_REPO\" push -f origin chore/sparkle-admin" "$ADMIN_REPO"
+t "git push -f to sparkle/admin is blocked (exit 2) via explicit refspec"
+  run_hook "git -C \"$ADMIN_REPO\" push -f origin sparkle/admin" "$ADMIN_REPO"
   expect_exit 2
 
-t "git push --force-with-lease to chore/sparkle-admin is blocked too — still rewrites shared history"
-  run_hook "git -C \"$ADMIN_REPO\" push --force-with-lease origin chore/sparkle-admin" "$ADMIN_REPO"
+t "git push --force-with-lease to sparkle/admin is blocked too — still rewrites shared history"
+  run_hook "git -C \"$ADMIN_REPO\" push --force-with-lease origin sparkle/admin" "$ADMIN_REPO"
   expect_exit 2
 
-t "git push --force while checked out on chore/sparkle-admin, no explicit branch named, is blocked"
-  git -C "$ADMIN_REPO" checkout -q chore/sparkle-admin
+t "git push --force while checked out on sparkle/admin, no explicit branch named, is blocked"
+  git -C "$ADMIN_REPO" checkout -q sparkle/admin
   run_hook "git -C \"$ADMIN_REPO\" push --force" "$ADMIN_REPO"
   expect_exit 2
 
@@ -228,13 +228,13 @@ t "git push --force on a non-rolling branch is allowed"
   run_hook "git -C \"$ADMIN_REPO\" push --force origin feat/allowed-rebase" "$ADMIN_REPO"
   expect_exit 0
 
-t "git push without --force to chore/sparkle-admin is allowed — pushing, not rewriting"
-  git -C "$ADMIN_REPO" checkout -q chore/sparkle-admin
-  run_hook "git -C \"$ADMIN_REPO\" push origin chore/sparkle-admin" "$ADMIN_REPO"
+t "git push without --force to sparkle/admin is allowed — pushing, not rewriting"
+  git -C "$ADMIN_REPO" checkout -q sparkle/admin
+  run_hook "git -C \"$ADMIN_REPO\" push origin sparkle/admin" "$ADMIN_REPO"
   expect_exit 0
 
 t "a flag merely containing 'force' as a substring (e.g. --force-color) does not false-trigger"
-  run_hook "git -C \"$ADMIN_REPO\" push --force-color origin chore/sparkle-admin" "$ADMIN_REPO"
+  run_hook "git -C \"$ADMIN_REPO\" push --force-color origin sparkle/admin" "$ADMIN_REPO"
   expect_exit 0
 
 # --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
@@ -270,27 +270,27 @@ t "BUG-57 control: 'git commit && git push' on a feature branch is allowed"
   run_hook "git commit -m wip && git push -u origin feat/compound" "$P57"
   expect_exit 0
 
-t "BUG-58: a '+refspec' push onto chore/sparkle-admin is a force-push and is blocked"
+t "BUG-58: a '+refspec' push onto sparkle/admin is a force-push and is blocked"
   R58=$(mk_repo)
-  run_hook "git push origin +HEAD:chore/sparkle-admin" "$R58"
+  run_hook "git push origin +HEAD:sparkle/admin" "$R58"
   expect_exit 2
-  expect_out "force-push on 'chore/sparkle-admin'"
+  expect_out "force-push on 'sparkle/admin'"
 
-t "BUG-58: a bare '+chore/sparkle-admin' refspec is blocked too"
-  run_hook "git push origin +chore/sparkle-admin" "$R58"
+t "BUG-58: a bare '+sparkle/admin' refspec is blocked too"
+  run_hook "git push origin +sparkle/admin" "$R58"
   expect_exit 2
 
-t "BUG-58 control: a plain (non-forcing) refspec onto chore/sparkle-admin is allowed"
-  run_hook "git push origin HEAD:chore/sparkle-admin" "$R58"
+t "BUG-58 control: a plain (non-forcing) refspec onto sparkle/admin is allowed"
+  run_hook "git push origin HEAD:sparkle/admin" "$R58"
   expect_exit 0
 
-t "the rolling learning branch: a force-push onto chore/sparkle-learning is blocked"
-  run_hook "git push --force origin chore/sparkle-learning" "$R58"
+t "the rolling learning branch: a force-push onto sparkle/learning is blocked"
+  run_hook "git push --force origin sparkle/learning" "$R58"
   expect_exit 2
-  expect_out "force-push on 'chore/sparkle-learning'"
+  expect_out "force-push on 'sparkle/learning'"
 
-t "the rolling learning branch control: a plain push onto chore/sparkle-learning is allowed"
-  run_hook "git push origin HEAD:chore/sparkle-learning" "$R58"
+t "the rolling learning branch control: a plain push onto sparkle/learning is allowed"
+  run_hook "git push origin HEAD:sparkle/learning" "$R58"
   expect_exit 0
 
 t "BUG-58 control: a '+refspec' onto a non-rolling branch is allowed"
@@ -397,21 +397,21 @@ t "BUG-01: the blocked verb is reported as the verb actually run"
 # BUG-10  protected-branch-guard.sh:105
 #
 # The rolling-branch check is `grep -qF "$b"` against the WHOLE command, so any
-# branch name that merely CONTAINS "chore/sparkle-admin"
+# branch name that merely CONTAINS "sparkle/admin"
 # is treated as the shared branch itself. This gate has no override, so a
 # force-push to a legitimately different branch cannot be completed at all.
 # ---------------------------------------------------------------------------
 
-t "BUG-10: force-pushing 'chore/sparkle-admin-backup' is not blocked as 'chore/sparkle-admin'"
+t "BUG-10: force-pushing 'sparkle/admin-backup' is not blocked as 'sparkle/admin'"
   repo=$(protected_repo "rolling")
   git -C "$repo" checkout -q -b feat/x
-  run_hook "git -C $repo push --force origin chore/sparkle-admin-backup" "$repo"
+  run_hook "git -C $repo push --force origin sparkle/admin-backup" "$repo"
   expect_exit 0
 
-t "BUG-10 control: force-pushing the real 'chore/sparkle-admin' IS blocked"
+t "BUG-10 control: force-pushing the real 'sparkle/admin' IS blocked"
   repo=$(protected_repo "rolling2")
   git -C "$repo" checkout -q -b feat/x
-  run_hook "git -C $repo push --force origin chore/sparkle-admin" "$repo"
+  run_hook "git -C $repo push --force origin sparkle/admin" "$repo"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
@@ -450,14 +450,14 @@ t "BUG-31 control: the same commit with no global flag IS blocked"
 t "BUG-32: a combined '-uf' force-push to a rolling branch is blocked"
   repo=$(protected_repo "combinedflag")
   git -C "$repo" checkout -q -b feat/x
-  run_hook "git -C $repo push -uf origin chore/sparkle-admin" "$repo"
+  run_hook "git -C $repo push -uf origin sparkle/admin" "$repo"
   expect_exit 2
   expect_out "force-push"
 
 t "BUG-32 control: '--force' (unambiguous long flag) to the same branch IS blocked"
   repo=$(protected_repo "longflag")
   git -C "$repo" checkout -q -b feat/x
-  run_hook "git -C $repo push --force origin chore/sparkle-admin" "$repo"
+  run_hook "git -C $repo push --force origin sparkle/admin" "$repo"
   expect_exit 2
   expect_out "force-push"
 
@@ -541,8 +541,8 @@ t "BUG-101: switching to a protected branch and merging into it in one command i
 
 t "BUG-101: switching to the rolling branch and rebasing it in one command is blocked"
   R=$(mk_repo)
-  git -C "$R" branch chore/sparkle-admin
-  run_hook "git switch chore/sparkle-admin && git rebase origin/main" "$R"
+  git -C "$R" branch sparkle/admin
+  run_hook "git switch sparkle/admin && git rebase origin/main" "$R"
   expect_exit 2
   expect_out "rolling branch"
 
@@ -625,26 +625,26 @@ t "BUG-103 control: 'cd <protected> && git commit -m x' from another directory i
 # <upstream> <branch>` checks <branch> out first and rewrites it
 # (https://git-scm.com/docs/git-rebase: "If <branch> is specified, git rebase
 # will perform an automatic git switch <branch> before doing anything else").
-# From any other branch, `git rebase origin/main chore/sparkle-admin` rewrites
+# From any other branch, `git rebase origin/main sparkle/admin` rewrites
 # the shared rolling branch and the guard allows it.
 # ---------------------------------------------------------------------------
 
-t "BUG-105: 'git rebase <upstream> chore/sparkle-admin' from another branch is blocked"
+t "BUG-105: 'git rebase <upstream> sparkle/admin' from another branch is blocked"
   R=$(mk_repo)
-  git -C "$R" branch chore/sparkle-admin
-  run_hook "git rebase main chore/sparkle-admin" "$R"
+  git -C "$R" branch sparkle/admin
+  run_hook "git rebase main sparkle/admin" "$R"
   expect_exit 2
   expect_out "rolling branch"
 
-t "BUG-105: 'git rebase --onto main x chore/sparkle-admin' from another branch is blocked"
+t "BUG-105: 'git rebase --onto main x sparkle/admin' from another branch is blocked"
   R=$(mk_repo)
-  git -C "$R" branch chore/sparkle-admin
-  run_hook "git rebase --onto main x chore/sparkle-admin" "$R"
+  git -C "$R" branch sparkle/admin
+  run_hook "git rebase --onto main x sparkle/admin" "$R"
   expect_exit 2
 
-t "BUG-105 control: 'git rebase main' while ON chore/sparkle-admin is blocked"
+t "BUG-105 control: 'git rebase main' while ON sparkle/admin is blocked"
   R=$(mk_repo)
-  git -C "$R" checkout -qb chore/sparkle-admin
+  git -C "$R" checkout -qb sparkle/admin
   run_hook "git rebase main" "$R"
   expect_exit 2
 
@@ -784,11 +784,11 @@ t "BUG-103: a cd inside a subshell ends with it"
   run_hook "(cd $R && git status) && git commit -m x" "$F"
   expect_exit 0
 
-t "BUG-105 control: rebasing onto chore/sparkle-admin (as <upstream>) is allowed"
+t "BUG-105 control: rebasing onto sparkle/admin (as <upstream>) is allowed"
   R=$(mk_repo)
-  git -C "$R" branch chore/sparkle-admin
+  git -C "$R" branch sparkle/admin
   git -C "$R" checkout -qb feat/x
-  run_hook "git rebase chore/sparkle-admin" "$R"
+  run_hook "git rebase sparkle/admin" "$R"
   expect_exit 0
 
 t "BUG-108: 'git am' on a protected branch is blocked"

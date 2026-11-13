@@ -143,7 +143,7 @@ The order after Step 0.3:
 `git show <metadata_branch>:.sparkle/sparkle-config.md`. The worktree root does not: it is
 `scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): Scout's graph from
 `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the
-`chore/sparkle-admin` tip), the task file and design docs from `git show <branch>:…`, baseline
+`sparkle/admin` tip), the task file and design docs from `git show <branch>:…`, baseline
 docs (`profile.md`, `c4/c4-glossary.md`, agent rules) from
 `git show <metadata_branch>:…`. The task file this command creates at Step 0.6 is the one
 exception: it is written in the worktree. The writes this command makes land in the build's
@@ -176,7 +176,7 @@ IF the argument is empty:
 
 IF the argument is a task slug in an approved graph:
     git grep -l -F "  - slug: <argument>" <metadata_branch> -- .sparkle/roadmap/
-    (falling back to the chore/sparkle-admin tip, where a graph waits until its
+    (falling back to the sparkle/admin tip, where a graph waits until its
     admin PR merges — context/scout.md S6)
     → Step 0.3 with that task's graph entry
 ELSE IF a task branch for <argument>, <type>/<argument> of any type, carries .sparkle/tasks/<argument>.md (a task started before Scout,
@@ -470,7 +470,7 @@ dispatch is synchronous, and which workers ran is recorded for you by
 
 *Both routes.* The task file's `feature:` names the feature whose graph holds this task. Read
 the task's entry from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to the
-`chore/sparkle-admin` tip) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
+`sparkle/admin` tip) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
 `files` to the TDD agent as the expected scope, and to the rules selector at Step 3
 (`step3-tdd.md` § The Rules block). Work that needs files outside
 that list is bigger than Scout measured: tell the human in the result rather than

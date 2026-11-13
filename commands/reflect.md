@@ -43,7 +43,7 @@ reflect. Deltas for this command:
     ├─── Step 3: Commit it to the task branch
     │
     ├─── Step 4: The learning step      [context/learning.md]
-    │    └── Its Extractable Learnings → proposed rules on chore/sparkle-learning
+    │    └── Its Extractable Learnings → proposed rules on sparkle/learning
     │
     └─── Step 5: Report
 ```
@@ -54,7 +54,7 @@ reflect. Deltas for this command:
 2. **Corrections are recorded, not applied.** The Sparkle Corrections the reflection proposes are
    for a person to read in the PR.
 3. **Rules go on the learning PR, never the task branch.** Step 4 writes `_learned/` rules on
-   `chore/sparkle-learning` through `context/learning.md`; nothing else here touches
+   `sparkle/learning` through `context/learning.md`; nothing else here touches
    `.sparkle/agent-rules/`.
 4. **No roadmap edits.** Structural observations stay in the reflection's Technical Debt & Future
    Work section; `/sparkle:close`'s close-out § Promote Structural Observations promotes them when
@@ -78,7 +78,7 @@ reflect. Deltas for this command:
 **Branch routing (R5)**: the reflection rides the active `<type>/<slug>` branch (see
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`); `/sparkle:close` opens or extends its PR, or a
 push extends a PR close already opened. The learning step's rules go on the rolling
-`chore/sparkle-learning` PR to `metadata_branch`.
+`sparkle/learning` PR to `metadata_branch`.
 
 ---
 
@@ -176,7 +176,7 @@ reflection from the task branch.
 
 Read and run `${CLAUDE_PLUGIN_ROOT}/context/learning.md` with the **reflection** as its document.
 It turns the reflection's Extractable Learnings into proposed `_learned/` rules and commits them,
-with the rebuilt rules index, on the rolling `chore/sparkle-learning` PR to `metadata_branch`.
+with the rebuilt rules index, on the rolling `sparkle/learning` PR to `metadata_branch`.
 When every learning reads `None — …` it does nothing. Keep the lines its § 8 hands back for the
 report.
 

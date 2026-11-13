@@ -61,7 +61,7 @@ t "the hook never blocks and prints nothing"
   [ -z "$OUTPUT" ] && _ok || _no "it printed something" "$OUTPUT"
 
 t "a run on a branch that is not a task's is not recorded: main, the admin branch"
-  for b in main-work chore/sparkle-admin; do
+  for b in main-work sparkle/admin; do
     R3=$(on_branch "$b")
     fire PostToolUse "npm test" "$R3"
     OUTPUT=$(runs "$R3"); STATUS=0

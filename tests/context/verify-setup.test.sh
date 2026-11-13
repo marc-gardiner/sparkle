@@ -7,7 +7,7 @@
 #     stops
 #   - no .sparkle/ux-patterns.md: the run skips its UX-conformance pass and says so, and after the
 #     run e2e-runner-agent, in draft mode, drafts the file
-#   - the setup files go on the rolling chore/sparkle-admin PR, not on the task's branch
+#   - the setup files go on the rolling sparkle/admin PR, not on the task's branch
 #   - /sparkle:ignite no longer has an `e2e` or `ux` word anywhere in the plugin
 #
 # The flow is prose, so these cases read the files that carry each rule. Each is paired with a
@@ -58,7 +58,7 @@ t "a missing e2e-config.md does not stop the gate when someone can be asked"
 
 t "the gate says what the interview wrote and where it went"
   OUTPUT=$(section "$GATE" '^2[.] [*][*]' '^3[.] [*][*]')
-  expect_out 'file and the `## E2E` section onto the `chore/sparkle-admin` PR'
+  expect_out 'file and the `## E2E` section onto the `sparkle/admin` PR'
 
 t "verify.md says the gate runs the interview itself"
   OUTPUT=$(tr -d '\r' < "$VERIFY")
@@ -103,21 +103,21 @@ t "ignite's spec-gate offer still carries that test"
 # The setup files go on the admin PR
 # ---------------------------------------------------------------------------
 
-t "the e2e config and the ## E2E section are committed on the rolling chore/sparkle-admin PR"
+t "the e2e config and the ## E2E section are committed on the rolling sparkle/admin PR"
   OUTPUT=$(section "$INIT" '^### Write the Setup Files' '^### Verify')
-  expect_out 'land on the rolling `chore/sparkle-admin` PR, not on the'
+  expect_out 'land on the rolling `sparkle/admin` PR, not on the'
 
 t "the setup follows the roadmap command's admin write path"
   OUTPUT=$(section "$INIT" '^### Write the Setup Files' '^### Verify')
   expect_out '§ Admin Write Path'
 
-t "the ux-patterns draft is committed on the rolling chore/sparkle-admin PR"
+t "the ux-patterns draft is committed on the rolling sparkle/admin PR"
   OUTPUT=$(section "$UX" '^### Commit the draft' '^### Show')
-  expect_out 'on the rolling `chore/sparkle-admin` PR'
+  expect_out 'on the rolling `sparkle/admin` PR'
 
-t "branch-routing routes verify's first-run setup to chore/sparkle-admin"
+t "branch-routing routes verify's first-run setup to sparkle/admin"
   OUTPUT=$(tr -d '\r' < "$ROUTING" | grep 'first-run setup')
-  expect_out '**`chore/sparkle-admin`**, never the task'
+  expect_out '**`sparkle/admin`**, never the task'
 
 t "the ux draft is written to the gitignored scratch folder, not into the task's tree"
   OUTPUT=$(tr -d '\r' < "$UX")

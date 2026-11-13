@@ -445,10 +445,10 @@ git -C "$r" branch -q feat/a-task task/a-task
 run_guard --root "$r" "$F"
 expect_exit 2
 expect_out "task a-task is on more than one branch (feat/a-task origin/docs/a-task)"
-t "W2 control: the admin branch chore/sparkle-admin is not task sparkle-admin's"
-r=$(mk_dropped_repo "$(entry_d sparkle-admin '[]' '[spec: tiny]')")
+t "W2 control: Sparkle's branch sparkle/admin is not task admin's"
+r=$(mk_dropped_repo "$(entry_d admin '[]' '[spec: tiny]')")
 F="$r/.sparkle/roadmap/feat.md"
-on_branch "$r" chore/sparkle-admin src/a.txt "change"
+on_branch "$r" sparkle/admin src/a.txt "change"
 run_guard --root "$r" "$F"
 expect_exit 0
 expect_no_out "in-progress"

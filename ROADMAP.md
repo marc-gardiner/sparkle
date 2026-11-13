@@ -470,7 +470,7 @@ task to see its steps, files, budget and its dropped steps with their reasons; f
 - [ ] Show its path at the approval gate and in `/sparkle:go status`, beside the text table,
       which stays.
 
-**Not this phase:** a static Mermaid block in the `chore/sparkle-admin` PR body, which could come
+**Not this phase:** a static Mermaid block in the `sparkle/admin` PR body, which could come
 later. A later version of the page may add what dropped Phase 80 wanted: which features sit in
 which version, and how far along each is. It adds no command either way.
 
@@ -1069,7 +1069,7 @@ grounding guard is the model for a guard that checks a claim about a target rath
 claim's wording.
 
 **Open decisions.** D1: where does a pending proposal live between runs — the rolling
-`chore/sparkle-admin` PR, or a roadmap entry via the existing Promote Structural Observations
+`sparkle/admin` PR, or a roadmap entry via the existing Promote Structural Observations
 route in `/sparkle:close`? D2: in a consumer project, does the check go in the project's own
 linter/test suite (works without Sparkle installed) or in a Sparkle-run script?
 Recommendation for D2: the project's own tooling, resolved through `technology.md`'s commands.

@@ -243,7 +243,7 @@ one per task.
 ### S6. Commit
 
 The feature file is Core State, and it belongs to no one task: every task in the graph reads it,
-and each task has its own `<type>/<slug>` branch. So it is written through the rolling `chore/sparkle-admin` PR
+and each task has its own `<type>/<slug>` branch. So it is written through the rolling `sparkle/admin` PR
 (`commands/roadmap.md` § Admin Write Path), whichever command ran Scout, along with the
 feature's line in `.sparkle/roadmap/versions/next.md` for a new feature. One commit:
 
@@ -251,7 +251,7 @@ feature's line in `.sparkle/roadmap/versions/next.md` for a new feature. One com
 roadmap(<feat-slug>): Scout graph — <n> task(s)
 ```
 
-Until that admin PR merges, the graph is on the `chore/sparkle-admin` tip and not yet on
+Until that admin PR merges, the graph is on the `sparkle/admin` tip and not yet on
 `<metadata_branch>`. Every reader falls back to that tip, the way `/sparkle:spec` already
 resolves a feature slug.
 

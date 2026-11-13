@@ -58,8 +58,8 @@ A **pull request** (PR) asks to merge one branch into the main version, with a w
 Three kinds of PR appear:
 
 - A task PR carries a task's code and its task file.
-- One long-lived PR on `chore/sparkle-admin` collects Sparkle's own bookkeeping, such as Scout's task list and roadmap edits. It stays open until you merge it.
-- One long-lived PR on `chore/sparkle-learning` collects the rules Sparkle learned from finished tasks. See [Teaching Sparkle your own rules](#teaching-sparkle-your-own-rules).
+- One long-lived PR on `sparkle/admin` collects Sparkle's own bookkeeping, such as Scout's task list and roadmap edits. It stays open until you merge it.
+- One long-lived PR on `sparkle/learning` collects the rules Sparkle learned from finished tasks. See [Teaching Sparkle your own rules](#teaching-sparkle-your-own-rules).
 
 ### The `.sparkle/` folder
 
@@ -148,7 +148,7 @@ Ignite does the following:
 - Adds a short block to your `CLAUDE.md`. The block points every session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block.
 - Proposes which kinds of quality your project should be held to, and offers a CI workflow. It writes each only if you say yes.
 - Prints a `permissions.deny` block you can paste into your Claude Code settings. It keeps `.env` and `secrets/` out of the model's reach, and ignite writes no settings file itself.
-- Commits everything. On a project with protected branches, that means a `chore/sparkle-init` branch and a PR.
+- Commits everything. On a project with protected branches, that means a `sparkle/init` branch and a PR.
 
 **Merge the setup PR before your first task.** Sparkle reads its files from your main branch, so no other command sees them until you merge.
 
@@ -282,7 +282,7 @@ FEATURE SPEC COMPLETE
 
 Feature:   password-reset (Password reset by email)
 Criteria:  SC-1 … SC-3, each covered by a task
-Graph:     roadmap/password-reset.md — 3 task(s), on chore/sparkle-admin
+Graph:     roadmap/password-reset.md — 3 task(s), on sparkle/admin
 Next task: reset-request-form
 
 Next likely: /sparkle:spec reset-request-form     (the task keeps spec)
@@ -300,7 +300,7 @@ Use this when you already know roughly what you want.
 /sparkle:roadmap feature create Password Reset via Email
 ```
 
-Scout splits the feature into tasks and shows the list to approve. Sparkle records the feature and its tasks on `chore/sparkle-admin`. `/sparkle:roadmap view` shows the running list at any time.
+Scout splits the feature into tasks and shows the list to approve. Sparkle records the feature and its tasks on `sparkle/admin`. `/sparkle:roadmap view` shows the running list at any time.
 
 **2. Specify the first task.**
 
@@ -425,7 +425,7 @@ Manages the running list of features, their tasks and releases.
 ```
 FEATURE CREATED: newsletter-distribution
 Version: next | Priority: medium | Tasks: 3 (next: subscriber-list-import)
-Commit: roadmap(newsletter-distribution): Scout graph — 3 task(s) (chore/sparkle-admin)
+Commit: roadmap(newsletter-distribution): Scout graph — 3 task(s) (sparkle/admin)
 Admin PR: https://github.com/acme/shop-api/pull/52
 
 Next likely: /sparkle:spec subscriber-list-import
@@ -685,7 +685,7 @@ Sparkle rebuilds the rules index at the start of the next command when it is out
 
 Sparkle also learns on its own. At `/sparkle:close`, from the note `/sparkle:verify` wrote, and at `/sparkle:reflect`, it looks for lessons worth keeping. It proposes them as short, low-priority rules in `.sparkle/agent-rules/_learned/`.
 
-The rules go on one rolling pull request, `chore/sparkle-learning`, never on the task's own PR. The PR names every rule added, changed, merged or removed. Read them there. **A rule takes effect only when you merge that PR.** After that, each task picks it up at its next Sparkle command when the rule's globs, paths or topics match. Every learned rule must have a glob, a path or a topic, because without one no task would ever get it.
+The rules go on one rolling pull request, `sparkle/learning`, never on the task's own PR. The PR names every rule added, changed, merged or removed. Read them there. **A rule takes effect only when you merge that PR.** After that, each task picks it up at its next Sparkle command when the rule's globs, paths or topics match. Every learned rule must have a glob, a path or a topic, because without one no task would ever get it.
 
 A rule that three tasks confirm moves up to medium priority. A lesson never seen again is removed 90 days after its task closed, unless it was marked high-stakes. You can inspect, edit or delete these files like any other.
 

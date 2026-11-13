@@ -58,7 +58,7 @@ t "/sparkle:verify reads § Known Failures from profile.md, and the entry point 
 t "Step 8a writes a deferred security upgrade as a proposed roadmap item"
   OUTPUT=$(flat "$S8A")
   expect_out 'add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`)'
-  expect_out 'route this write to `metadata_branch` (via `chore/sparkle-admin`)'
+  expect_out 'route this write to `metadata_branch` (via `sparkle/admin`)'
   expect_out 'write no `tasks:` graph'
   expect_no_out 'append to `.sparkle/product.md`'
 

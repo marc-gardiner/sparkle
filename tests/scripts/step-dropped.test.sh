@@ -178,16 +178,16 @@ t "no task file at all -> exit 1"
 # A graph still waiting on the admin PR is not in the task branch's tree (context/scout.md S6).
 t "a graph only on the admin branch is read"
   R=$(mk_task demo)
-  graph_on_branch "$R" chore/sparkle-admin demo "[verify: docs only]"
+  graph_on_branch "$R" sparkle/admin demo "[verify: docs only]"
   run_guard "$R" demo verify
   expect_exit 0
   expect_out "docs only"
 
 t "the remote-tracking admin ref is read too"
   R=$(mk_task demo)
-  graph_on_branch "$R" chore/sparkle-admin demo "[verify: docs only]"
-  git -C "$R" update-ref refs/remotes/origin/chore/sparkle-admin chore/sparkle-admin
-  git -C "$R" branch -q -D chore/sparkle-admin
+  graph_on_branch "$R" sparkle/admin demo "[verify: docs only]"
+  git -C "$R" update-ref refs/remotes/origin/sparkle/admin sparkle/admin
+  git -C "$R" branch -q -D sparkle/admin
   run_guard "$R" demo verify
   expect_exit 0
 
@@ -203,7 +203,7 @@ t "the metadata branch is read before the admin tip"
   default_config "$R" 'metadata_branch: dev'
   graph_on_branch "$R" dev demo "[]"
   git -C "$R" checkout -q feat/demo
-  graph_on_branch "$R" chore/sparkle-admin demo "[verify: docs only]"
+  graph_on_branch "$R" sparkle/admin demo "[verify: docs only]"
   run_guard "$R" demo verify
   expect_exit 1
 
@@ -239,7 +239,7 @@ t "no-override: the script has no flag that reports a step as dropped"
 #
 # BUG-104: the graph was read from the checked commit's own tree first, so a task branch's own
 # commit could rewrite its entry to drop `verify`, and /sparkle:close and /sparkle:verify then
-# asked for no verify report. The graph is written only through the chore/sparkle-admin PR
+# asked for no verify report. The graph is written only through the sparkle/admin PR
 # (context/scout.md), so a copy in the task branch's tree is never the approved one.
 
 t "BUG-104: a graph in the checked commit's own tree that drops verify does not drop it"
@@ -300,7 +300,7 @@ t "§ 29: no origin/HEAD fails closed -- verify is owed, and the fix is printed"
 
 t "§ 29: no origin/HEAD does not fall back to the admin tip either"
   R=$(mk_task demo)
-  graph_on_branch "$R" chore/sparkle-admin demo "[verify: docs only]"
+  graph_on_branch "$R" sparkle/admin demo "[verify: docs only]"
   git -C "$R" symbolic-ref --delete refs/remotes/origin/HEAD
   run_guard "$R" demo verify
   expect_exit 1

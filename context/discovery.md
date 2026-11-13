@@ -13,22 +13,20 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
 ```
 1. git fetch origin --prune
 2. TB="${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh"      # the one reader of the task-branch types
-   bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git branch --list   # local candidates
-3. bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git ls-remote origin  # remote candidates
+   bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git branch --list 'sparkle/*'   # local candidates
+3. bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git ls-remote origin 'sparkle/*'  # remote candidates
    (a candidate is a task branch, <type>/<slug>, or one of Sparkle's own branches,
-   chore/sparkle-admin, chore/sparkle-init and chore/sparkle-learning: chore is a type,
-   so the chore/* pattern lists them)
+   sparkle/admin, sparkle/init and sparkle/learning, which the sparkle/* pattern lists)
 4. git worktree list --porcelain                             # local worktree map
 5. Reconcile stale branches (a candidate is STALE, not in-flight, if either holds):
      - its upstream is gone:  git branch -vv shows "[origin/<branch>: gone]"
        (the remote was deleted, e.g. PR merged with --delete-branch)
      - it is fully merged into its base ref (per branch-routing.md § Base Ref
        by Bucket): a task branch → git branch --merged origin/<pr_target>;
-       chore/sparkle-admin, chore/sparkle-init and chore/sparkle-learning, by exact name →
+       sparkle/admin, sparkle/init and sparkle/learning, by exact name →
        git branch --merged origin/<metadata_branch>. (A task merges into pr_target,
        not metadata_branch, so checking metadata_branch would miss merged-but-undeleted
-       task branches. A chore/<slug> task branch is a task's like any other. When
-       collapsed the two refs are equal.)
+       task branches. When collapsed the two refs are equal.)
    Exclude STALE branches from the in-flight set; record them under `stale[]`
    for a later cleanup to prune. (`git fetch --prune` clears remote-tracking
    refs but never deletes local branches, so a merged+deleted branch lingers.)
@@ -56,7 +54,7 @@ Notes:
 | What step is task `<slug>` at, and who owns it? | `scripts/scout-ready.sh` on its feature file — the plan view reads the branch tip for you |
 | What tasks are complete? | Core State on `metadata_branch`: `roadmap/<feat>` feature `status: completed` + the `completed/<slug>-closeout.md` entry. (The live `tasks/<slug>.md` is Work-Specific and rides to `pr_target` with the code, so it is NOT a completion truth-source when `pr_target != metadata_branch`; the COMPLETE marker on it is advisory. When collapsed, the task file lands on `metadata_branch` too and either source agrees.) |
 | Roadmap | `metadata_branch:.sparkle/roadmap/*` |
-| Learned rules | `metadata_branch:.sparkle/agent-rules/_learned/*` (merged); `chore/sparkle-learning`'s tip for the ones proposed and not yet merged (`context/learning.md`) |
+| Learned rules | `metadata_branch:.sparkle/agent-rules/_learned/*` (merged); `sparkle/learning`'s tip for the ones proposed and not yet merged (`context/learning.md`) |
 
 `metadata_branch` comes from `.sparkle/sparkle-config.md`.
 

@@ -36,13 +36,13 @@ the step it is at live in that script's header and are tested there; this file d
 not restate them, so they cannot drift apart.
 
 1. **Not on a task branch (`<type>/<slug>`)** → show team status
-   (see `status` below), which ends with the next task to start from Scout's graphs. On `chore/sparkle-admin`, show instead: "Currently editing
+   (see `status` below), which ends with the next task to start from Scout's graphs. On `sparkle/admin`, show instead: "Currently editing
    roadmap; commit and push when ready (the rolling admin PR auto-updates)."
 
 2. **On a work-item branch** → find the task's feature (the `feature:` line in the task
    file's frontmatter, read off the branch tip) and ask the plan view. The script takes
    a path, so materialize the feature file from `<metadata_branch>` first (the
-   `chore/sparkle-admin` tip for a graph pending merge):
+   `sparkle/admin` tip for a graph pending merge):
 
    Resolve the branch to a commit id first and read the file through that id, not the branch name: Git Bash rewrites a slashed name like `fix/x:path` into a Windows path.
 
@@ -134,7 +134,7 @@ In-flight features:
 
 Pending review:
   sparkle:feature     feat/payment-integration #234      awaiting review
-  sparkle:chore-admin chore/sparkle-admin #240           12 changes since last review
+  sparkle:admin       sparkle/admin #240                 12 changes since last review
 
 Admin branch: merged & deleted — will recreate fresh off main on the next admin op
 
@@ -150,12 +150,12 @@ Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
 
 - **In-flight features**: from the discovery index — every task branch, `<type>/<slug>` (local + remote). Owner and step come from the task's `in-progress` row (a `closed` row shows "closed, PR open" in place of a step) in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
 - **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
-- **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
-  - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
-  - branch merged & deleted (no local/remote `chore/sparkle-admin`, its last PR merged) → `Admin branch: merged & deleted — will recreate fresh off <metadata_branch> on the next admin op`.
+- **Admin branch line**: show a single standing line for the `sparkle/admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
+  - rolling PR open → `Admin branch: sparkle/admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
+  - branch merged & deleted (no local/remote `sparkle/admin`, its last PR merged) → `Admin branch: merged & deleted — will recreate fresh off <metadata_branch> on the next admin op`.
   - never created yet → omit the line.
   Skip silently if no PR CLI (can't tell merged-vs-never).
-- **Ready to start**: for every feature file on `<metadata_branch>` (and the `chore/sparkle-admin` tip, for graphs pending merge) with `status: planned` or `in_progress` and a `tasks:` graph, run
+- **Ready to start**: for every feature file on `<metadata_branch>` (and the `sparkle/admin` tip, for graphs pending merge) with `status: planned` or `in_progress` and a `tasks:` graph, run
   ```bash
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> --base origin/<pr_target> <feature-file>
   ```

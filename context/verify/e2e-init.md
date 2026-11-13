@@ -23,7 +23,7 @@ it read the file this writes.
 
 - Once per project, the first time a web task reaches the browser run with no
   `.sparkle/e2e-config.md` (looked up as `e2e-gate.md` says: working tree, the
-  `chore/sparkle-admin` tip, then `<metadata_branch>`).
+  `sparkle/admin` tip, then `<metadata_branch>`).
 - Never on a later run: a project that has the file is not asked again. To change the config,
   edit the file by hand; to be asked again, delete it.
 
@@ -62,7 +62,7 @@ then: persona accounts are never guessed, and the file is what the run reads.
 - The project's own README and CONTRIBUTING (found by the probe's `DOCS ===` list) — a dev URL they name
 
 **Creates / updates:**
-- `.sparkle/e2e-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/e2e-config-template.md`, committed on the `chore/sparkle-admin` PR (§ Write the Setup Files)
+- `.sparkle/e2e-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/e2e-config-template.md`, committed on the `sparkle/admin` PR (§ Write the Setup Files)
 - `.sparkle/sparkle-config.md` — the `## E2E` section, added only when absent, committed the same way
 - `.gitignore` — the credential vault path, when it was missing (an ordinary project file: it rides the task's branch, in verify's own commit)
 
@@ -311,7 +311,7 @@ Project-wide defaults for `/sparkle:verify`. Edit freely. All keys are optional;
 
 ### Write the Setup Files
 
-Both files are Core State, so they land on the rolling `chore/sparkle-admin` PR, not on the
+Both files are Core State, so they land on the rolling `sparkle/admin` PR, not on the
 task's branch (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). Follow the mechanics in
 `${CLAUDE_PLUGIN_ROOT}/commands/roadmap.md` § Admin Write Path (freshness check, stash-around-checkout
 in the primary checkout, one commit, push, create or extend the PR, return to the previous branch):
@@ -321,7 +321,7 @@ in the primary checkout, one commit, push, create or extend the PR, return to th
   the admin commit is made from MAIN, then verify carries on in the worktree.
 - ONE commit, `verify(setup): e2e config for <slug>`, holding `.sparkle/e2e-config.md` and the
   `sparkle-config.md` with the `## E2E` section added. Read `sparkle-config.md` from the
-  `chore/sparkle-admin` tip when it is there, else from `<metadata_branch>`, add the section, and
+  `sparkle/admin` tip when it is there, else from `<metadata_branch>`, add the section, and
   commit that, so no other edit is lost.
 - Add one line to the admin PR's running `## Changes` list: `Set up E2E config (first browser
   run of <slug>)`. The PR's title, labels and body follow `context/pr-conventions.md`; this commit is
@@ -330,7 +330,7 @@ in the primary checkout, one commit, push, create or extend the PR, return to th
   carry on with the run: the files are on that branch, so the run finds them by the lookup in
   `e2e-gate.md`. Never fall back to committing on the task's branch or on a protected branch.
 
-The run then reads the files by that lookup, from the `chore/sparkle-admin` tip, until the PR
+The run then reads the files by that lookup, from the `sparkle/admin` tip, until the PR
 merges and they reach the task's branch with it.
 
 ### Verify .gitignore
@@ -351,7 +351,7 @@ in the task's worktree and is not part of the admin commit: verify's own commit 
 Print this, then go straight on to the run:
 
 ```
-✓ .sparkle/e2e-config.md written (on the chore/sparkle-admin PR).
+✓ .sparkle/e2e-config.md written (on the sparkle/admin PR).
 
 If the strategy is token or token+fallback, capture pre-auth tokens for at least one persona
 before the run can log in. Typical workflow:
