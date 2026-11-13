@@ -64,35 +64,36 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | 3 | 69 — The project profile: prove it | Built in 21.0.0. Proven by Phase 15's ignite rerun on Story Complete, then two more repos. | 15 |
 | 4 | 70 — The Iron Law on bug fixes | A bug fix through `/sparkle:build` gets a checked root cause. A Scout field marks a bug, so it does not wait on Phase 60. | — |
 | 5 | 77 — Evidence at the human gate: the cheap half (+ 1b) | Four small swaps of a self-report for a fact: the runner's own summary line, one line per acceptance criterion, a "what is left for you to judge" line, and `Where it deviated` built from the task file. | — |
+| 6 | 112 — Trust across the lifecycle, starting with spec | Build's trust is proven; spec's is asserted. Acceptance criteria become the thread: testable, reviewed with fresh eyes, approved on record, each traced to the test that proves it. Shares two items with 77. | — |
 | | **Adoption** | | |
-| 6 | 106 — Ready for a team outside | The gaps a new adopter hits first: access, prerequisites, a price, a way back out, a stability promise. | — |
-| 7 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
+| 7 | 106 — Ready for a team outside | The gaps a new adopter hits first: access, prerequisites, a price, a way back out, a stability promise. | — |
+| 8 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
 | | **Next** | | |
-| 8 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
-| 9 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
-| 10 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
-| 11 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
-| 12 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
-| 13 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
+| 9 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
+| 10 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
+| 11 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
+| 12 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
+| 13 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
+| 14 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
 | | **After the first real run** | | |
-| 14 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
-| 15 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
-| 16 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
-| 17 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
-| 18 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
-| 19 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
-| 20 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
-| 21 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
-| 22 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
-| 23 | 87 — The quality programme: what is left | Five waiting items (two left from Phase 111), plus Phase 40's three. | See phase |
+| 15 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
+| 16 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
+| 17 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
+| 18 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
+| 19 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
+| 20 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
+| 21 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
+| 22 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
+| 23 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
+| 24 | 87 — The quality programme: what is left | Five waiting items (two left from Phase 111), plus Phase 40's three. | See phase |
 | | **Small, lower impact** | | |
-| 24 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
-| 25 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
-| 26 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
-| 27 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
-| 28 | 91 — API spec-versus-code drift | Code-first projects only. | — |
-| 29 | 46 — Grilling: measure it | The rounds shipped in 23.0.0; measure the round-trips they save. | 14 |
-| 30 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
+| 25 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
+| 26 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
+| 27 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
+| 28 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
+| 29 | 91 — API spec-versus-code drift | Code-first projects only. | — |
+| 30 | 46 — Grilling: measure it | The rounds shipped in 23.0.0; measure the round-trips they save. | 14 |
+| 31 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
 
 ---
 
@@ -348,6 +349,57 @@ having if each named file and function is checked (Phase 82's `--anchors`).
       only on GitHub Enterprise Cloud ([Pages visibility](https://docs.github.com/en/pages/getting-started-with-github-pages/changing-the-visibility-of-your-github-pages-site)).
       Treat it as opt-in and decide it on its own merits. Marc to rule.
 - Left out: the skill as a command, its HTML-opens-a-browser option, and diagrams for agents.
+
+---
+
+## Phase 112 — Trust across the lifecycle, starting with spec
+
+Added 2026-11-13 (Marc). Build's trust is proven: hooks record what ran and `commit-guard.sh`
+refuses what did not. Spec's trust is mostly asserted: a person approves it, and scripts check its
+shape (G17, `taxonomy-lint.sh` T-001 to T-010), not its quality. Verify and close sit between.
+The goal is one chain a reviewer can follow, with acceptance criteria as the thread: spec writes
+testable, numbered criteria, reviewed with fresh eyes and approved on record; build proves each
+one with a test that failed first; verify sees each one working; close generates one package
+showing the chain. This matters more as `max_parallel` rises: the spec is then the main thing a
+person reviews (Ideas not scheduled, "The review model for parallel runs").
+
+What spec has today: questions in rounds, facts looked up, disagreements with the code or glossary
+raised (`context/spec/feature-spec.md`); graded research evidence and a challenger
+(`context/spec/research.md`, research stage only); success criteria each covered by a task
+(G17); the Story Complete gate, opt-in (`scripts/spec-gate.sh`).
+
+**Spec — first.**
+
+- [ ] **Each acceptance criterion traced to the test that proves it.** The thread every other
+      item hangs off. Tests name the AC id they prove; a script checks every AC has at least one,
+      and C10's run records show it failed before it passed. Gives `traceability` (no checker
+      today, off) its checker. Phase 77's "one line per acceptance criterion in the trust package"
+      is the rendering half of this item: build them together.
+- [ ] **A criterion must be testable.** `taxonomy-lint.sh` passes "the page loads quickly". Add a
+      rule: every AC states an observable result, and a short list of vague words ("properly",
+      "correctly", "fast", "user-friendly") fails it, the way `docs-style-check.sh` fails filler
+      words. Tier 0.
+- [ ] **A spec trust package.** What the person approves comes with its own short block: the
+      decisions and their reasons, the assumptions made, which questions facts settled and which
+      the person did, and a `Not covered` list that may not be empty (out of scope, known
+      unknowns). Its presence checked the way `pr-body-guard.sh` B4 checks build's package.
+- [ ] **Fresh eyes on the spec before approval.** Build has the adversarial verifier; spec has
+      its author and the person. Point `research-challenge-agent`'s assumptions-audit mode at the
+      feature spec before approval: ambiguous criteria, missing error cases, contradictions with
+      the code. Reuses an agent; adds none.
+- [ ] **Record the approval.** Who approved which version of the spec, kept the way build's phase
+      gates keep `phase_gate`, so verify and close can show the work matched an approved spec.
+
+**Verify and close — after spec.**
+
+- [ ] **Verify sees each criterion working.** Tie E2E journeys and the real-entry-point run to AC
+      ids, so "every criterion was seen working by a user-like run" can be shown. Needs the first
+      spec item.
+- [ ] **Close generates the trust package.** Today the model transcribes it
+      (`context/close/trust-package.md`: "it transcribes and cites; it computes nothing") and B4
+      checks only that its sections exist; `quality-evidence.sh --render` already renders part.
+      Generate the whole package by script, AC chain included. Overlaps Phase 77's "Trust package
+      sums are model arithmetic": one fix for both.
 
 ---
 
@@ -1759,6 +1811,63 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   helpers, the E2E synthesizer) and keep it off the TDD agent, which may need the project's build
   commands. Measure before and after with the `OTEL_LOG_TOOL_DETAILS=1` item. Source: Marc,
   2026-11-13.
+- **Spec shows each design section with the smallest visual.** `context/pr-conventions.md`
+  already asks PR bodies for the smallest picture that makes a change's shape clear (pseudocode,
+  call tree, shallow file tree, `+`/`-` diff sketch, short sequence diagram), from humanlayer's
+  `show-me` skill. The spec stage, where a person approves a design section by section, has no
+  such rule, and `context/spec/feature-spec.md` says "There is no visual companion; this is text
+  only." That line dates from Sparkle 1.0.0 and rules out a browser companion page; a text diagram
+  in the terminal is still text. Reword it so a design section whose shape words do not make
+  clear gets one small visual beside its sentence, and keep "no browser page". Wording only.
+  Source: batch 4 skills research row 12, option (b); Marc, 2026-11-13.
+- **A prototype answers a question about feel.** A question about layout or how something feels
+  cannot be settled by asking it; a throwaway prototype can. Scout makes a design-question task
+  (the existing `steps: [spec, close]` shape) whose result is a throwaway prototype on its own
+  branch plus a recorded verdict. No new agent; the prototype gets no tests, keeps no data, and
+  starts with one command. Waits for a real UI project that hits it. Source: aihero.dev
+  `skills-grill-me` and mattpocock/skills `prototype` (batch 4 skills research row 16); Marc,
+  2026-11-13.
+- **A test for what a design doc records.** Record a decision only when it is hard to reverse,
+  surprising, and a real trade-off. It keeps `.sparkle/design/` files short and names what a
+  reader needs. Wording in `context/spec/feature-spec.md` and the design lenses. Source:
+  mattpocock/skills `domain-modeling` (batch 4 skills research row 15, marked "do now" but not
+  done); Marc, 2026-11-13.
+- **Reflect asks about tool waste and missing information.** Two questions in
+  `context/stages/reflection.md` § What to Evaluate, from retro's categories: did the agent repeat
+  costly work (the same large file read again, a slow command run where a fast one would do), and
+  what did it need but not have (a log, a doc, a command it could not run)? Each answer becomes a
+  learning or a Sparkle correction, never a count: the file already says not to tally tool calls,
+  because nothing reads a tally. Source: aihero.dev `skills-retro` and mattpocock/skills `retro`
+  (batch 4 skills research row 19); Marc, 2026-11-13.
+- **Ignite offers the sandbox with a domain allowlist.** Sparkle lists its outbound calls
+  (`docs/network-calls.md`) but limits none. Claude Code's sandbox can limit the domains shell
+  commands reach (`sandbox.enabled`, `sandbox.network.allowedDomains`), seeded from that page and
+  the project's registries. It covers Bash only, and on native Windows "Claude Code runs commands
+  unsandboxed" ([docs](https://code.claude.com/docs/en/sandboxing)), so ignite offers it only where
+  it works, as a block to paste like the secrets deny rules (a plugin cannot ship settings).
+  Source: batch 4 quality and security research § 4(b); Marc, 2026-11-13.
+- **Research treats fetched pages as data.** The research lanes fetch web pages and their briefs
+  feed the spec. Learned rules pass `rules-safety-guard.sh` and pasted critiques
+  `critique-paste-guard.sh`, but nothing screens a brief for instructions planted in a page, and
+  the lane and synthesis prompts do not say to treat page text as data. First, a prompt line in
+  both; then decide whether a scan like `rules-safety-guard.sh` fits the briefs. Source: Marc,
+  2026-11-13.
+- **Ignite says when `SPARKLE_TOKEN` expires.** The per-PR CI's verdict job needs a long-lived,
+  read-only token stored in each project. Ignite's message should say to set an expiry and how to
+  renew it. Source: batch 4 quality and security research § 4(a) gap 6, not yet done; Marc,
+  2026-11-13.
+- **Ignite starts from risk, and names every gap.** 23.0.0 stopped ignite locking in what a
+  project already tests (proposals come from detected surfaces; a config file never counts as a
+  reading; skipped "needs setup" items go to `quality-gaps.md`). Two parts of the tautology
+  remain. (1) Nothing asks what failure would hurt most, so a payments API and a hobby CLI with
+  the same surfaces get the same list in registry order. One question ("What failure would hurt
+  this project most?"), mapped to dimensions, would put those first. (2) Fitting dimensions with
+  no Sparkle checker show only as a count ("Cannot check yet"), so Sparkle's checking ability
+  decides what the human is asked about. List them by name, each offered as "a person reviews it"
+  (human-attested) or "off, on purpose". Part (2) changes what
+  `scripts/quality-topology-check.sh --propose` prints, so it needs tests and mutant rows. Also
+  worth asking the human to confirm the detected surfaces, since an unrecognised API gets none of
+  its dimensions. Source: Marc, 2026-11-13; follows batch 4 quality and security research § 1.
 - **C7 refuses extra lenses.** C9 already fails a standards dispatch that carried a rule the
   selector does not pick; C7 checks only that every owed lens was sent. Add the same check the
   other way, with a mutant row proven red. Source: Marc, 2026-11-13.
