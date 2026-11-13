@@ -42,6 +42,10 @@ it asks for the same flat, direct tone but does not copy his phrasing.
 12. **Use sentence-case headings, descriptive link text and code font for commands and paths.**
     Write "See the user guide", not "click here".
 13. **Say what a thing is for before how it works.**
+14. **End a long top-level section with a takeaway.** When a section runs past about 40 lines,
+    close it with one short line that starts "The takeaway:" and says what to remember. A reader
+    who skimmed the section still leaves with the point. This is advice. `docs-style-check.sh`
+    does not check it.
 
 ## Say this, not this
 

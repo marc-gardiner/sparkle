@@ -62,6 +62,8 @@ Three of the ten commands are typed by a person only. These are `/sparkle:ignite
 
 Every command also stops on a `--` flag it does not list. It prints a usage message instead of guessing. The rule lives once, in [`context/preflight.md`](../context/preflight.md).
 
+The takeaway: Sparkle is markdown that tells the model what to do, and scripts and hooks that check it did.
+
 ---
 
 ## 2. The lifecycle
@@ -104,6 +106,31 @@ You approve a dropped quality step, or a dropped `verify`, in its own marked row
 `/sparkle:spec` is the front door to the same graph. Free text becomes a feature spec (purpose, success criteria, design) that Scout splits. Each task names the success criteria it `covers`. The research modes (`--topic`, `--mode`) can run ahead of all this when an approach is still open. `/sparkle:build "<request>"` sends a request through Scout directly. It builds at once when the graph is one task that drops `spec` and needs no approval.
 
 Four commands sit outside this flow, because they set up the repo or write knowledge rather than advance a task: `/sparkle:c4`, `/sparkle:ignite`, `/sparkle:doctor` and `/sparkle:roadmap`.
+
+### The cast: who does each stage
+
+The table follows one task through the stages. Its example is the Hello World fixture, `benchmark/fixtures/hello-world/`: a small Python program with one feature, `hello-world-greeting`, and one task, `hello-world-greeting-arg`, that adds `--shout` and `--times N` to `hello.py`. A command session runs on the model you started with, except `/sparkle:ignite` and `/sparkle:c4`, which pin Sonnet. Each agent's model and effort come from its own frontmatter ([`context/model-selection-strategy.md`](../context/model-selection-strategy.md) gives the reasons).
+
+| Stage | Who does it | Model | Job |
+|---|---|---|---|
+| Scout | The `/sparkle:build`, `/sparkle:spec` or `/sparkle:roadmap` session, with `scout-agent` and two scripts | Your session's model; `scout-agent` Opus, medium | The agent traces the request through the code and proposes a split. `scout-measure.sh` measures each task and `scout-graph-check.sh` gates the graph. The graph is saved as `tasks:` in `.sparkle/roadmap/hello-world-greeting.md` |
+| Approval | You | - | You approve the task graph, unless it is one task that drops no quality step and keeps `verify` |
+| spec | The `/sparkle:spec` session, with `spec-writer-agent` | Your session's model; `spec-writer-agent` Opus, high | Writes the task's spec, its acceptance criteria and its phase plan. Design options run in the session, with no agent |
+| build | The `/sparkle:build` session, one phase per run, with four agents and `commit-guard.sh` | Your session's model; TDD agent at the task's model (Sonnet, medium by default), verifier Haiku medium, standards Sonnet low, adversarial verifier Opus high | Tests go red, then green. The verifier runs the affected tests, build and lint. The standards and adversarial agents check the code and the tests. The script refuses a commit with a missing record |
+| verify | The `/sparkle:verify` session; browser runs add `e2e-runner-agent` and `e2e-synthesizer-agent` | Your session's model; both agents Sonnet, high | Runs the full suite, then the work as a user would. For the fixture that is `python hello.py Ada --shout --times 2` |
+| close | The `/sparkle:close` session, no agent | Your session's model | Writes the close-out, opens the task PR with its trust package, keeps any doc-versus-code mismatch the build found in `.sparkle/roadmap/doc-drift.md`, and proposes learned rules on the learning PR |
+| Merge | You | - | You read the trust package and merge the PR |
+
+### The loop
+
+Sparkle runs as a loop. Every stage commits an artifact that the next stage reads: Scout's graph, the task's spec, the task file with its Trust Ledger (the part where each phase records its evidence), and the close-out. For the fixture those are `.sparkle/roadmap/hello-world-greeting.md`, `.sparkle/tasks/hello-world-greeting-arg.md` and `.sparkle/completed/hello-world-greeting-arg-closeout.md`.
+
+Git holds the state, so the chain of commits is the audit trail. `scripts/scout-ready.sh` reads progress from it, and nothing is recorded by hand. You sit above the loop. You approve the plan before any task starts, and you read the trust package after the task ends.
+
+Two choices keep the loop trustworthy:
+
+- **Advice and lock work together.** A prompt line makes a violation rare, and a script or hook behind it makes the violation close to impossible. The TDD agent is told to go red first, and `commit-guard.sh` rule C10 refuses a commit when no failing run came before a passing one. The prompt line keeps the lock from firing often, which saves a retry.
+- **Knowledge lives in version control, where a person can review it.** `.sparkle/` is plain files in git. A learned rule arrives on the `sparkle/learning` PR, and it takes effect only after you approve it by merging.
 
 ### The plan is the tracker
 
@@ -163,6 +190,8 @@ Every fix loop has a **ceiling** (`investigation-guard.sh` I9). When a loop hits
 
 The other recovery path is the **Recovery Ladder**. It handles a subagent that reports a file which turns out to be missing from the worktree. A worktree is a separate folder that holds one branch's files. The ladder fires from any step that dispatches a worker, and re-runs only the step that lost its file. It is documented in `commands/build.md` and logged in the task file's `## Guard & Recovery Log`.
 
+The takeaway: every task runs spec (when it keeps it), build, verify and close. The loop's files, and git, hold where it stands.
+
 ---
 
 ## 3. Tiered orchestration: cheap glue, expensive where it counts
@@ -205,6 +234,8 @@ Sparkle has 17 agents. The other commands that dispatch agents have the same sin
 `/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their frontmatter. Every other command runs its session on your model. Each dispatch's description starts with two letters for the model and effort it runs at, such as `SM · …`.
 
 The reasons for every tier live in one place, [`context/model-selection-strategy.md`](../context/model-selection-strategy.md). Every agent's `model:` frontmatter should trace to a row in that table, not to a sibling agent it was copied from.
+
+The takeaway: your session coordinates and each agent does one narrow job at the model that job needs.
 
 ---
 
@@ -288,7 +319,7 @@ Two more mechanics sit beside the routing:
 
 No command or agent reads `context/` wholesale. Two parts keep that true.
 
-- **The entry steps are written once.** Every command used to restate its own version of "check preconditions, sync the branch, resolve the slug". Now one chain does it: context line, discovery, version check, clean-tree check, flag check, slug resolution, branch sync, checkout, phase gate and agent-rules index. It lives in [`context/preflight.md`](../context/preflight.md). A step that does not apply to a command is not run. A read-only command, for example, skips the clean-tree check. A slug is a task's short name, such as `fix-login-button`.
+- **The entry steps are written once.** Every command used to restate its own version of "check preconditions, sync the branch, resolve the slug". Now one chain does it: context line, discovery, version check, clean-tree check, flag check, slug resolution, branch sync, checkout, phase gate and agent-rules index. It lives in [`context/preflight.md`](../context/preflight.md). A step that does not apply to a command is not run. A read-only command, for example, skips the clean-tree check. A slug is a task's short name, such as `fix-blank-name-greeting`.
 - **Everything after those steps is branch-scoped.** A build step reads `context/build-steps/step<N>-*.md` (for example `step3-tdd.md`) only for the step it is running. `/sparkle:verify` loads one of `context/verify/e2e.md` (a browser run) or `context/verify/entry-point.md` (anything else).
 
 The test for what goes inline and what goes behind a pointer is *branching*, not length. Put inline what every run needs. Put behind a pointer what only some runs reach.
@@ -340,6 +371,8 @@ One step was genuinely model-shaped, and it was **cut, not ported**. Semantic co
 
 No gate ships with an override flag. Some checks cannot be a script: whether a design reasons soundly, or whether a rule violation has a defensible reason. There an agent (the Standards Agent, the Research Synthesis Agent) does judgment work on purpose. A human reviews whether code is well *designed* at the phase gate. The Adversarial Verifier checks whether the *tests* have teeth, and returns evidence, such as a surviving mutant, rather than an opinion. [`docs/quality-engineering-strategy.md`](quality-engineering-strategy.md) argues where that line sits.
 
+The takeaway: where the answer is the same for every reviewer, a script or hook decides. A model judges only what a script cannot.
+
 ---
 
 ## 7. Quality dimensions: from the project's choice to the PR
@@ -384,7 +417,7 @@ The trust package is the evidence section of a PR, with its `### Not covered` li
 | `off` | Not checked. Its evidence line reads "not covered" | No |
 | `n/a — <reason>` | Does not apply to this project. The reason is recorded | No |
 
-With no `quality.md`, the registry's defaults apply: 14 dimensions enforced and 3 advised. Those are the checks the build ran before the registry existed.
+With no `quality.md`, the registry's defaults apply: 14 dimensions enforced and 4 advised: `readability-complexity`, `code-smells`, `testability` and `naming-glossary`. Those are the checks the build ran before the registry existed.
 
 `/sparkle:ignite` proposes a `quality.md`. It sorts what fits the project into three groups:
 
@@ -403,7 +436,7 @@ A dimension is read when its **cadence** says so, not always in build:
 - Build reads the per-phase, per-pr and per-push ones.
 - `latency` has the cadence `verify`. Build writes its evidence line as `pending`. `/sparkle:verify` measures it and fills it in with `quality-evidence.sh --verify`. A backend's Apdex score comes from `scripts/latency-apdex.sh --verify`. A UI's Core Web Vitals come from `scripts/web-vitals.sh`, fed by the lines the browser run keeps. A line still `pending` when the task closes reads "not covered".
 - A dimension that runs nightly, weekly or at release reads `skipped — runs <cadence>, not per phase` in build. Its reading lives on the `sparkle-readings` branch.
-- `testability` has a checker, `scripts/testability-scan.sh`. It counts a phase's changed source files that no test names. It is off by default, and ignite offers it.
+- `testability` has a checker, `scripts/testability-scan.sh`. It counts a phase's changed source files that no test names. It is advised by default, so it reports and never blocks.
 - When `output-accuracy-evals` or `grounding` is on and the phase has an LLM surface, the verifier runs `scripts/eval-run.sh --tag phase` (7.4e). The command in `profile.md` § Commands › Evals prints one `pass|fail <case-id>` line per case. Only cases tagged `phase` count each phase. If no case is tagged, the full set runs. Step 10 reads the pass ratio, and the ratio of the cases tagged `grounding`, from that run's record. A nightly job runs the full set through `scripts/eval-nightly.sh`. It has no API key yet, so an eval command that calls a model reads "not covered" there.
 
 On an existing codebase, the probe's `=== QUALITY ===` section lists config files that already cover a dimension, such as a coverage config, Dependabot or a linter. `--propose --covered` shows them as a hint beside the dimension. It never drops a dimension from what ignite proposes. A config file is never a reading, so it marks nothing as met.
@@ -411,6 +444,8 @@ On an existing codebase, the probe's `=== QUALITY ===` section lists config file
 `quality-profile.sh --verdict` gives one yes-or-no answer. It exits 0 when every counted `enforce` dimension meets its target with a fresh reading. It exits 1 and names each one that does not. A project with no evidence line yet gets exit 0 and "nothing measured yet — verdict not applied".
 
 The generated workflow runs it on every pull request. Its `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote the file. Each release's merge to main gets the tag `v<version>`. It uses the project's `SPARKLE_TOKEN` secret. Then `scripts/quality-ci-verdict.sh` lays the pull request's task file over the metadata branch (`docs/quality-programme-design.md` § 34).
+
+The takeaway: a project picks each quality dimension's mode in `.sparkle/quality.md`, and the PR shows one evidence line for each.
 
 ---
 

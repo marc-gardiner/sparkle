@@ -1747,8 +1747,9 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   files.
 - **A command size ceiling:** move the case-only sections of `commands/build.md` and
   `commands/close.md` into `context/`.
-- **Every "never" and "must" sentence becomes a script check, or is deleted,** after the emphasis
-  strip.
+- **Every "never" and "must" sentence is backed by a script check, or deleted,** after the emphasis
+  strip. A rule a check backs keeps its prompt line: the line makes a miss rare, the check makes it
+  impossible.
 - **A merge Danger line in PR bodies:** one-way or two-way door, and blast radius.
 - **Scout reads the futures ledger.** `/sparkle:close` flags a file that keeps getting worse
   (`THRESHOLD` in `.sparkle/futures-ledger.md`), but nothing before build reads it. When a file
