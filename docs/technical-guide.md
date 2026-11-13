@@ -288,7 +288,7 @@ flowchart LR
         WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/"]
     end
 
-    CS -->|"sparkle/admin (rolling PR),<br/>or sparkle/init"| MB(("metadata_branch"))
+    CS -->|"sparkle/admin (rolling PR),<br/>or sparkle/ignite"| MB(("metadata_branch"))
     CS -->|"learned rules, rules index, findings:<br/>sparkle/learning (rolling PR)"| MB
     WS -->|"&lt;type&gt;/&lt;slug&gt;<br/>rides with the code diff"| PT(("pr_target"))
     MB -.->|"collapses to one branch when<br/>pr_target == metadata_branch (the default)"| PT

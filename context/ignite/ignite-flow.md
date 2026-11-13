@@ -499,11 +499,11 @@ C4 documentation is purely additive: a project that never runs `/sparkle:c4` is 
 
 ### Commit Init Writes (Branch Routing)
 
-Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:ignite` writes land on **`sparkle/init`** with a PR to `<metadata_branch>`.
+Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:ignite` writes land on **`sparkle/ignite`** with a PR to `<metadata_branch>`.
 
 **Decide the path:**
 
-- **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `sparkle/init`.
+- **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `sparkle/ignite`.
 - **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, ignite's `.github/` writes included, commit with `chore: initialize sparkle (v2)`, and continue to `§ Final Summary and Next Steps`.
 
 **Ignite's `.github/` write is project code, not Sparkle metadata.** It is the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`). It belongs on `pr_target`: the workflow runs on pull requests into it. On the protected-branch path it joins the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When the two differ (a project whose code merges into a different branch than the one holding Sparkle state, `context/branch-routing.md § Sparkle File Taxonomy`), leave it out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <the .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where it would not take effect.` The unprotected path's direct commit takes it too.
@@ -518,7 +518,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Sparkle's own branches skip worktrees and use stash-around-checkout):
 
-1. Create `sparkle/init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
+1. Create `sparkle/ignite` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Ignite's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
 2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` stays uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.

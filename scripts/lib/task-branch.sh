@@ -12,7 +12,7 @@
 # the work tree a test ran in) and hooks/task-commit-guard.sh (which commits it judges). A copy of the set anywhere else is a
 # check that can stop firing on a prefix it never heard of.
 #
-# `sparkle/admin`, `sparkle/init` and `sparkle/learning` are Sparkle's own branches, never task
+# `sparkle/admin`, `sparkle/ignite` and `sparkle/learning` are Sparkle's own branches, never task
 # branches: `sparkle` is not a type, so no task's `<type>/<slug>` can be one of them.
 #
 # Runs under bash 3.2 (macOS), like scripts/commit-guard.sh, which sources it: no `declare -A`, no

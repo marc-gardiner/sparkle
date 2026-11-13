@@ -12,7 +12,7 @@ Every Sparkle path falls into **exactly one** bucket. This is the authoritative 
 
 | Bucket | Files | Base ref / lives on → flows to | Why |
 |---|---|---|---|
-| **Core State** (global, cross-task truth) | `sparkle-config.md`, `profile.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `completed/**`, `c4/**`, `ux-patterns.md`, `e2e-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `sparkle/admin` (or `sparkle/init`); learned rules, the rules index and `completed/<slug>-sparkle-findings.md` via `sparkle/learning` | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
+| **Core State** (global, cross-task truth) | `sparkle-config.md`, `profile.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `completed/**`, `c4/**`, `ux-patterns.md`, `e2e-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `sparkle/admin` (or `sparkle/ignite`); learned rules, the rules index and `completed/<slug>-sparkle-findings.md` via `sparkle/learning` | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
 | **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `design/<slug>-*.md`, `reflection/<slug>-*.md` | base `origin/<pr_target>` → `pr_target` riding `<type>/<slug>` with the code diff | Only meaningful for this task; belongs with the code diff it describes, reviewed in the same PR |
 
 **Collapse rule (single-branch projects):** when `pr_target == metadata_branch` (the `/sparkle:ignite` default — no separate `dev`), both buckets resolve to the same branch and target. Every split below collapses to today's single-PR behavior with **zero** regression. The split only materializes when a project promotes through a distinct `pr_target` (e.g. `dev`). Learned rules are the exception: they ride the rolling `sparkle/learning` PR in both setups, never a task PR (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`).
@@ -24,7 +24,7 @@ The base ref a branch is cut from — and therefore the baseline for every "what
 | Branch | Base ref | Rationale |
 |---|---|---|
 | `<type>/<slug>`, a task branch: `<type>` is the task's `type` in Scout's graph (`feat`, `fix`, `refactor`, ... `taxonomy://SCOUT_TASK_FIELDS` TYPE VALUES) | `origin/<pr_target>` | Work-Specific + code; keeps the branch current with the code line it merges into, so the diff is meaningful |
-| `sparkle/admin`, `sparkle/init`, `sparkle/learning`, by exact name | `origin/<metadata_branch>` | Pure Core State. These three names are Sparkle's own branches; `sparkle` is not a task type, so no `<type>/<slug>` can be one of them |
+| `sparkle/admin`, `sparkle/ignite`, `sparkle/learning`, by exact name | `origin/<metadata_branch>` | Pure Core State. These three names are Sparkle's own branches; `sparkle` is not a task type, so no `<type>/<slug>` can be one of them |
 | `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md` § 46) |
 
 Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard C6-C10 run on every task branch, whatever its type), and a model never keeps a second list.
@@ -37,7 +37,7 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 
 | Operation | Branch (base ref) | PR target |
 |---|---|---|
-| `/sparkle:ignite` | `sparkle/init` (off `origin/<metadata_branch>`) | `metadata_branch` |
+| `/sparkle:ignite` | `sparkle/ignite` (off `origin/<metadata_branch>`) | `metadata_branch` |
 | `/sparkle:build <task-slug>` (a task that drops `spec`) | `<type>/<slug>` (created at build time, off `origin/<pr_target>`) | `pr_target` |
 | `/sparkle:spec <task-slug>` | `<type>/<slug>` (created at spec time off `origin/<pr_target>`, holds the spec and plan, then the implementation) | `pr_target` |
 | `/sparkle:spec`, `build`, `reflect` | the active `<type>/<slug>` branch | (no PR yet) |
@@ -126,7 +126,7 @@ takes effect only when the PR merges.
 
 ## Sparkle's Own Branches and Worktrees
 
-Spinning a worktree for a one-file admin edit is heavyweight. Writes to Sparkle's own branches (`sparkle/admin`, `sparkle/init`, `sparkle/learning`) skip worktrees and use stash-around-checkout in the primary checkout:
+Spinning a worktree for a one-file admin edit is heavyweight. Writes to Sparkle's own branches (`sparkle/admin`, `sparkle/ignite`, `sparkle/learning`) skip worktrees and use stash-around-checkout in the primary checkout:
 
 ```
 1. git stash push --include-untracked   (only if the working tree is dirty with NON-Sparkle changes;

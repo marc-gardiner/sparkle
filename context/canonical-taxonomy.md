@@ -432,7 +432,7 @@ recommends. `style` is left out: a task is never only formatting.
 A task's branch is `<type>/<slug>` and its PR title starts `<type>(<slug>):`
 (`context/pr-conventions.md` § 2.3), so the branch, the title and the commits name the same kind
 of change. `scripts/lib/task-branch.sh` is the one reader of this block: a branch is a task branch
-when its first part is one of these words. Sparkle's own branches, `sparkle/admin`, `sparkle/init`
+when its first part is one of these words. Sparkle's own branches, `sparkle/admin`, `sparkle/ignite`
 and `sparkle/learning`, are never task branches: `sparkle` is not a type.
 
 ```

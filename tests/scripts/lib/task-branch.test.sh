@@ -37,7 +37,7 @@ t "a branch outside the set is not a task branch: feature/, task/, wip/, main, a
   done
 
 t "the admin branches are not task branches: sparkle is not a type"
-  for b in sparkle/admin sparkle/init sparkle/learning; do
+  for b in sparkle/admin sparkle/ignite sparkle/learning; do
     tb tb_slug_of "$b"
     expect_exit 1
   done

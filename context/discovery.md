@@ -16,14 +16,14 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
    bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git branch --list 'sparkle/*'   # local candidates
 3. bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git ls-remote origin 'sparkle/*'  # remote candidates
    (a candidate is a task branch, <type>/<slug>, or one of Sparkle's own branches,
-   sparkle/admin, sparkle/init and sparkle/learning, which the sparkle/* pattern lists)
+   sparkle/admin, sparkle/ignite and sparkle/learning, which the sparkle/* pattern lists)
 4. git worktree list --porcelain                             # local worktree map
 5. Reconcile stale branches (a candidate is STALE, not in-flight, if either holds):
      - its upstream is gone:  git branch -vv shows "[origin/<branch>: gone]"
        (the remote was deleted, e.g. PR merged with --delete-branch)
      - it is fully merged into its base ref (per branch-routing.md § Base Ref
        by Bucket): a task branch → git branch --merged origin/<pr_target>;
-       sparkle/admin, sparkle/init and sparkle/learning, by exact name →
+       sparkle/admin, sparkle/ignite and sparkle/learning, by exact name →
        git branch --merged origin/<metadata_branch>. (A task merges into pr_target,
        not metadata_branch, so checking metadata_branch would miss merged-but-undeleted
        task branches. When collapsed the two refs are equal.)

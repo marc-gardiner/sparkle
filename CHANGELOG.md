@@ -21,8 +21,9 @@ fixture.
 ### Breaking
 
 - **Sparkle's own branches now live under `sparkle/`.** `chore/sparkle-admin` is `sparkle/admin`,
-  `chore/sparkle-learning` is `sparkle/learning`, `chore/sparkle-init` is `sparkle/init`, and the
-  PR label `sparkle:chore-admin` is `sparkle:admin`. There are no aliases: an open rolling PR on
+  `chore/sparkle-learning` is `sparkle/learning`, `chore/sparkle-init` is `sparkle/ignite` (named
+  for the command that makes it), and the PR label `sparkle:chore-admin` is `sparkle:admin`.
+  There are no aliases: an open rolling PR on
   `chore/sparkle-admin` or `chore/sparkle-learning` must be moved to the new name before you
   update. `chore` is now only a task type, and `sparkle` is not one, so no task branch can collide
   with Sparkle's own. Discovery, doctor and the ignite probe list `sparkle/*` beside the task

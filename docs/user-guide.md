@@ -154,7 +154,7 @@ Ignite does the following:
 - Adds a short block to your `CLAUDE.md`. The block points every session at `/sparkle:go` and states three git rules. Running ignite again replaces only that block.
 - Proposes which kinds of quality your project should be held to, and offers a CI workflow. It writes each only if you say yes.
 - Prints a `permissions.deny` block you can paste into your Claude Code settings. It keeps `.env` and `secrets/` out of the model's reach, and ignite writes no settings file itself.
-- Commits everything. On a project with protected branches, that means a `sparkle/init` branch and a PR.
+- Commits everything. On a project with protected branches, that means a `sparkle/ignite` branch and a PR.
 
 **Merge the setup PR before your first task.** Sparkle reads its files from your main branch, so no other command sees them until you merge.
 

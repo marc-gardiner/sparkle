@@ -665,7 +665,7 @@ t "C6-C9 on fix/<slug>: all four workers, with their lenses, report and rules, p
   expect_exit 0
 
 t "C6: the admin branches are not task branches: sparkle is not a type"
-  for b in sparkle/admin sparkle/init; do
+  for b in sparkle/admin sparkle/ignite; do
     R6ad=$(mk_build "$b")
     run_guard "$R6ad"
     expect_exit 0
