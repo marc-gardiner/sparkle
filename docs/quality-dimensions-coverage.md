@@ -1,6 +1,6 @@
 # Software quality dimensions: where Sparkle stands
 
-**Status**: Re-assessment against Sparkle 20.0.0. The 2026-09-30 version, which rated Sparkle 9.3.0, is in git history. Every rating below is read from the code as it is now.
+**Status**: Re-assessment against Sparkle 20.0.0. The 2026-09-30 version, which rated Sparkle 9.3.0, is in git history. Every rating below is read from the code as it is now. The testability row and the default counts were updated for 24.0.0.
 **Date**: 2026-11-10, against Sparkle 20.0.0
 **Roadmap**: `ROADMAP.md` Phase 87 (the quality programme) built the registry, the checkers and the reports named here. Its open items, and the other open phases that touch a dimension, are in the last column of the map.
 **Rendered copy**: [`quality-dimensions-coverage.html`](quality-dimensions-coverage.html) has the same content with filters and coverage bars. This markdown file is the source of truth; if the two disagree, this one wins, and the HTML should be regenerated or corrected.
@@ -216,9 +216,9 @@ platform-support | off | none | - | - | not covered — off in quality.md
 
 ## Risks and tensions
 
-- **Adoption tension.** Sparkle is unused and the standing preference is to remove surface area, not add it. A 53-entry registry only pays off if projects use it. The default topology is what the build already checked, so an unmodified project sees no change.
-- **Lens checks are judgment, not measurement.** 12 of the 29 checkers are lenses, and 9 of the 14 dimensions enforced by default are read from the standards agent's report. Putting them in a registry makes them visible. It does not make them reliable. Prefer a script where one can count.
-- **Off by default.** 12 of the 29 checkers are off until a project opts in, among them licence, supply chain, latency, coverage and flake detection. `/sparkle:ignite` proposes them, and writes `quality.md` only on a yes.
+- **Adoption tension.** Sparkle is unused and the standing preference is to remove surface area, not add it. A 53-entry registry only pays off if projects use it. The default topology is what the build already checked, plus the advised `testability` reading, so an unmodified project sees one new line that never blocks.
+- **Lens checks are judgment, not measurement.** 12 of the 30 checkers are lenses, and 9 of the 14 dimensions enforced by default are read from the standards agent's report. Putting them in a registry makes them visible. It does not make them reliable. Prefer a script where one can count.
+- **Off by default.** 12 of the 30 checkers are off until a project opts in, among them licence, supply chain, latency, coverage and flake detection. `/sparkle:ignite` proposes them, and writes `quality.md` only on a yes.
 - **Human attestation can become a rubber stamp.** A recorded sign-off proves someone clicked, not that the dimension was assessed. That is part of why the record is parked.
 - **Surface detection is a heuristic.** Only API and LLM work have a fact script (`api-surface.sh`, `llm-surface.sh`). For a surface with none, a security dimension fails closed and loads, and any other dimension is skipped.
 - **Standard drift.** The registry pins a version per standard: ASVS 5.0.0, the API Top 10 2023, the LLM Top 10 2025, WCAG 2.2, and a vendored axe-core whose rule table a test holds to the vendored copy. A newer version of any of them is not read until someone moves the pin.

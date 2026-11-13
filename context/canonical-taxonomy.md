@@ -386,6 +386,10 @@ An id is `SC-<n>` and appears once. `covers` ties a task to them, and `scripts/s
 id. A feature file with no `success_criteria:` (a request that never had a feature spec) has
 `covers: []` on every task, and the gate fails a `covers` that names a criterion it does not have.
 
+A graph may also carry `max_parallel: N`, a column-0 key beside `tasks:`: how many tasks may be
+built at the same time. It is a positive whole number, absent means 1, and G18 checks it
+(`context/scout.md` § The graph file).
+
 Every step below is either kept (in `steps`) or dropped (in `dropped`, with a reason). A step
 in neither is a step Scout dropped without saying so, and the gate fails it.
 
