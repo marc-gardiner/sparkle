@@ -7,6 +7,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.0.0] - 2026-11-13
+
+Sparkle's own branches get their own prefix: `chore/sparkle-*` becomes `sparkle/*`, so they no
+longer share a namespace with `chore` task branches. A plan can now say how many tasks may run
+at once (`max_parallel`), and Scout recommends the number from its risk signals. Spec and Scout
+ask what to remove from the old code before adding to it. A fix loop that hits its ceiling names
+the assumption its failed fixes shared, and when docs and code disagree the TDD agent follows the
+code and the mismatch is kept. `testability` is advised by default, Sparkle stops writing TODO
+markers into files later runs read, and the docs use one running example: the Hello World
+fixture.
+
+### Breaking
+
+- **Sparkle's own branches now live under `sparkle/`.** `chore/sparkle-admin` is `sparkle/admin`,
+  `chore/sparkle-learning` is `sparkle/learning`, `chore/sparkle-init` is `sparkle/init`, and the
+  PR label `sparkle:chore-admin` is `sparkle:admin`. There are no aliases: an open rolling PR on
+  `chore/sparkle-admin` or `chore/sparkle-learning` must be moved to the new name before you
+  update. `chore` is now only a task type, and `sparkle` is not one, so no task branch can collide
+  with Sparkle's own. Discovery, doctor and the ignite probe list `sparkle/*` beside the task
+  types.
+
+### Added
+
+- **`max_parallel: N` on Scout's graph,** beside `tasks:`: how many tasks may be built at the
+  same time. The graph gate checks it (G18: a positive whole number, absent means 1) and prints
+  what it read. Scout recommends N, with its reason, at the approval gate: a task with a
+  model-map risk signal or an open design question runs alone. A plan with N above 1 always asks
+  for approval.
+- **Subtract first.** `/sparkle:spec` asks what existing code a feature lands on and what to
+  remove or reshape first. The architecture design lens offers "reshape or remove existing code,
+  then add" as one of its options. Scout cuts a preparatory `refactor` task and blocks the feature
+  task on it when the change would be bolted onto a shape that resists it.
+- **The shared premise at the fix ceiling.** When a fix loop reaches its ceiling, the hand-off to
+  the human names, in one sentence, the assumption the failed fixes shared. Written once in
+  `context/model-map.md` § The rescue; step 7, step 8a and the one-pass build point to it.
+- **`DOC MISMATCH:` lines from build.** When a repository's docs and code disagree, the TDD agent
+  reports it. Build keeps the lines in each phase's Trust Ledger block (`doc_mismatch:`), and
+  `/sparkle:close` adds them to `.sparkle/roadmap/doc-drift.md`, the list ignite started.
+- **Linter advice at ignite.** When ignite finds a linter, its summary suggests turning on the
+  marker rule: ESLint `no-warning-comments`, Ruff `FIX001`, `FIX002` and `ERA001`. Advice only;
+  ignite does not edit the config.
+- **Docs: the cast and the loop.** The technical guide's lifecycle opens with a cast table (stage,
+  who does it, model, job) and a passage on the loop: every stage commits what the next one
+  reads, git is the audit trail, and Sparkle pairs advice (the prompt) with a lock (the check).
+  The writing guide asks long sections to end with a "The takeaway:" line.
+
+### Changed
+
+- **`testability` is advised by default.** A project with no `quality.md` gets 14 dimensions
+  enforced and 4 advised. It reports changed source files no test names, and never blocks.
+- **Two-task collisions include shared dependency files and migrations.** Two tasks that both list
+  a dependency manifest or lockfile, or a file under a `migrations` folder, count as sharing a
+  file, for `scout-ready.sh`'s `together` grouping and its warning. A `together` line never lists
+  more tasks than `max_parallel`, and there is none at 1.
+- **When docs and code disagree, the TDD agent follows the code,** unless the task is a refactor
+  of that convention, and leaves the docs unedited.
+- **No TODO markers in `.sparkle/ux-patterns.md`.** Verify's first browser run marks a pattern it
+  did not see `<!-- not observed -->` and reports "Sections not observed", so later runs do not
+  read it as work.
+- **One meaning per task type,** written only in the taxonomy's TYPE VALUES block; Scout points to
+  it. `build` means dependencies and build tooling; `chore` means housekeeping that changes no
+  behaviour, build or CI.
+- **One running example in the docs.** Every walkthrough and command example in the README, user
+  guide and technical guide uses the Hello World fixture. The user guide gives a reason for more
+  of its rules. The quality coverage map rates `testability` partial, since it has a checker.
+- **Roadmap.** Phase 112 (trust across the lifecycle, starting with spec) is queued; unscheduled
+  ideas added for Scout reading the futures ledger, the review model for parallel runs,
+  multi-repo projects, agents skipping unneeded CLAUDE.md files, C7 refusing extra lenses, and
+  batch 5's open points. (#322, #323, #324, #325, #326)
+
+### Removed
+
+- **The reserved-slug rule** (`sparkle-admin`, `sparkle-init`, `sparkle-learning`) and its G4
+  check: with Sparkle's branches under `sparkle/`, a task slug can no longer collide with them.
+
 ## [23.0.0] - 2026-11-12
 
 Sparkle now proves test-first instead of taking the agent's word for it: a hook records every
