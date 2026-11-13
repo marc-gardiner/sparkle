@@ -9,7 +9,7 @@
 
 Sparkle knows 53 quality dimensions (`context/quality-registry.yaml`). It has a checker for **29** of them. **19** are ● Enforced and **10** are ◐ Partial. The other 24 have no checker: 13 are ○ Declared only and 11 are ✕ Nothing.
 
-A project that has not written a `.sparkle/quality.md` gets 14 dimensions enforced and 3 advised. The other 36 are off until the project opts in. 12 of the 29 with a checker are in that off group.
+A project that has not written a `.sparkle/quality.md` gets 14 dimensions enforced and 4 advised. The other 35 are off until the project opts in. 12 of the 29 with a checker are in that off group.
 
 Two cautions:
 
@@ -135,7 +135,7 @@ Of the 24 dimensions rated ○ or ✕, 12 have no roadmap home. 10 are judged by
 | Readability and complexity | ◐ | advise | Script. `structure-scan.sh --per-file` counts changed files the phase pushed over 500 lines or 15 imports. That is size only, not complexity. The lens adds findings, but its count is not the reading | No roadmap home |
 | Structure and drift | ● | enforce | Lens. Checks the change against the principles and architecture in `profile.md` | no gap |
 | Code smells | ◐ | advise | Lens. A short list: library reinvention, type-safety escapes, dead code, magic numbers. Findings are Major, never Blocker. Open-ended structural critique is left to the human at the gate | None: Phase 45 (nine missing smells) was dropped 2026-11-10 |
-| Testability | ○ | off | TDD forces testable code. Nothing measures it | No roadmap home |
+| Testability | ○ | advise | TDD forces testable code. Nothing measures it | No roadmap home |
 | Documentation accuracy | ◐ | enforce | Script plus lens. `doc-accuracy.sh` counts paths, links, anchors and package scripts that the README, CONTRIBUTING and `docs/` name and the change leaves unresolved. It does not fetch URLs. The lens checks API docs on API work. Whether prose still matches the code is not checked otherwise | Phase 87 Wave 4 (line-citation check, API spec against code); Phase 82 |
 | Tech debt and dependency freshness | ◐ | off | Script, nightly. `dependency-audit.sh` counts npm and NuGet packages a major version behind, and debt (TODO markers, oversize files) added since a reading 30 or more days old. Python and other ecosystems are not counted | No roadmap home |
 | Naming and glossary consistency | ● | advise | Script. `glossary-lint.sh` counts known-wrong names against the glossary `/sparkle:c4` builds. No glossary reads `skipped` | no gap |

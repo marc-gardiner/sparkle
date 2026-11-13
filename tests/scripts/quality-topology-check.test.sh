@@ -23,7 +23,7 @@ TEMPLATE="$REPO_ROOT/templates/quality-template.md"
 # The default topology, docs/quality-programme-design.md § 2, in registry order. A literal on
 # purpose: it is what a project with no quality.md must still get.
 DEFAULT_ENFORCE="functional-correctness functional-completeness regression-safety resource-use fault-tolerance observability operability code-security api-security llm-security structure-drift documentation-accuracy test-effectiveness process-integrity"
-DEFAULT_ADVISE="readability-complexity code-smells naming-glossary"
+DEFAULT_ADVISE="readability-complexity code-smells testability naming-glossary"
 
 run_check() { run_cmd bash "$CHECK_SH" "$@"; }
 
@@ -76,7 +76,7 @@ t "usage: --propose always is refused: always is not a surface (the always dimen
 # No quality.md, and the shipped template: the registry's defaults
 # ---------------------------------------------------------------------------
 
-t "no file: with no .sparkle/quality.md the project gets the registry's fourteen, and its three advised"
+t "no file: with no .sparkle/quality.md the project gets the registry's fourteen, and its four advised"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$CHECK_SH" 2>&1); STATUS=$?
   expect_exit 0

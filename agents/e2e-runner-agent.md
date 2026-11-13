@@ -297,7 +297,7 @@ This file is the home for component-usage rules (AlertDialog for destructive act
 
 **Drive.** Open your own tab at the desktop viewport (`tabs_create_mcp`) and authenticate as in Step 2. If auth fails, write no file, return `RUNNER STATUS: INCOMPLETE` with the reason, and stop: the next run tries again. Then visit 5 to 10 representative pages, skipping what does not apply: the page after login, a list, a detail page, a create form, a destructive-action flow (archive, delete), a read-only settings page, an error or empty state, a page that raises a toast, and optionally a tabs-or-sections page. Stay at desktop; the mobile section covers small screens. Use `computer` screenshots to look (no `save_to_disk`: nothing here is kept). Confirm each fact with `read_page` or `javascript_tool` (for example `document.querySelector('[role="alertdialog"]')`) before you write it as observed. On each page look at: dialog kind (`AlertDialog` or plain `Dialog` for destructive confirmation), drawer or modal for inspector panels at 768px and wider, tabs or sections, form layout and required-field marks and validation timing, whether an empty list has a primary action, toast placement and dismissal, and loading state (skeleton, spinner, raw content).
 
-**Draft.** Read the template and use it as the structure, keeping its cross-file guardrail comment block at the top. For each section: if you saw the pattern, write what you saw with a short note ("observed: `AlertDialog` on the archive flow"); if it belongs elsewhere per the table, write the reference line; if you did not see enough, leave the template placeholder with `<!-- TODO: hand-author after verifying with the team -->`. Never write a pattern you did not observe. Put this header in:
+**Draft.** Read the template and use it as the structure, keeping its cross-file guardrail comment block at the top. For each section: if you saw the pattern, write what you saw with a short note ("observed: `AlertDialog` on the archive flow"); if it belongs elsewhere per the table, write the reference line; if you did not see enough, leave the template placeholder with `<!-- not observed -->`. Never write a pattern you did not observe. Put this header in:
 
 ```markdown
 **Last Updated**: <today, YYYY-MM-DD>
@@ -316,7 +316,7 @@ RUNNER STATUS: <COMPLETE | INCOMPLETE>
 Mode: draft-ux-patterns
 Pages covered: <N>
 Sections drafted: <N>
-Sections left as TODO: <N>
+Sections not observed: <N>
 Cross-file references emitted: <N>
 Output: <the output path you were given> (DRAFT — review and edit by hand)
 ```

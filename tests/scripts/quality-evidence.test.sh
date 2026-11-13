@@ -12,7 +12,7 @@
 #
 # Every case runs against the REAL registry and taxonomy, through the real
 # scripts/quality-topology-check.sh, so the seventeen default dimensions, their checkers and
-# thresholds here are facts about the shipped registry (53 ids, 14 enforced and 3 advised by
+# thresholds here are facts about the shipped registry (53 ids, 14 enforced and 4 advised by
 # default).
 
 # shellcheck source=../lib/assert.sh
