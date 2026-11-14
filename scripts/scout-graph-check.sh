@@ -23,6 +23,8 @@
 # ERROR checks (any one fails the gate):
 #   G1 tasks         the frontmatter has a non-empty `tasks:` list
 #   G2 shape         every line of the list is `  - key: value` or `    key: value`
+#                    and no value starts, unquoted, with a character YAML reads as syntax (a backtick, @, %,
+#                    !, &, *, | or >): a quoted value reads the same in every reader
 #   G3 fields        every task has every field in taxonomy://SCOUT_TASK_FIELDS,
 #                    no other field, and no field twice
 #   G4 values        model and effort are in their closed sets; type is one of
@@ -193,6 +195,7 @@ while IFS=$'\t' read -r kind a b c d; do
     NOFM) NOFM=1 ;;
     BAD)  hint=""; [[ "$b" == -* ]] && hint=" — indent the list two spaces under 'tasks:'"
           fail "G2 shape      line $a: cannot read '$b' (expected '  - key: value' or '    key: value')$hint" ;;
+    BARE) fail "G2 shape      line $a: '${b#"${b%%[![:space:]]*}"}' has an unquoted value that starts with a character YAML reads as syntax — put the value in double quotes" ;;
     SC)
       if [ -n "${SC_LINE[$b]+x}" ]; then
         SC_PROBLEMS+=("$b is listed twice in success_criteria (lines ${SC_LINE[$b]} and $a)")

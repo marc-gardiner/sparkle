@@ -178,7 +178,8 @@ Write the task file the first time a task from a graph is specified.
    │   - Roadmap: [feat_slug]
    │   - Branch: <type>/<slug>
    │   - Task Description: [the graph entry's goal, the success criteria it covers
-   │     (id and text, from the feature file), its files, and the feature description]
+   │     (id and text, from the feature file), its files, and the feature description;
+   │     then a line `**Covers**: SC-1, SC-2`, the entry's `covers` ids, or `none` for `[]`]
    └─> Write to .sparkle/tasks/<slug>.md
 
 4. LOG:

@@ -46,11 +46,13 @@ holds no second copy of them.
 | **T-008** | Every AC prefix is legal in this file's `Work Item Type`, per `taxonomy://APPLICABILITY` | ERROR |
 | **T-009** | `##` sections are in `taxonomy://TASK_SECTIONS` | WARNING |
 | **T-010** | Every `## Specification` sub-header is legal in this file's `Work Item Type` | WARNING |
+| **T-011** | The task's `**Covers**:` line (in `## Task Description`) lists `SC-<n>` ids or `none`, and every listed id is named by some `#### AC` block's `**Covers**:`. A task that names a feature but has no `**Covers**` line gets a WARNING | ERROR |
+| **T-012** | Every `#### AC` block without a `**Dimension**:` line has a `**Covers**:` naming at least one id, and every id it names is on the task's `**Covers**` line | ERROR |
 
 **ERROR blocks `/sparkle:build` and the `/sparkle:spec` lint gate. WARNING is surfaced
 and does not block** — that split is the shipped behaviour and the script preserves it.
 
-### Six scope decisions, stated because the prose was ambiguous and code cannot be
+### Seven scope decisions, stated because the prose was ambiguous and code cannot be
 
 1. **An AC declaration is line-anchored**: `#### AC-X-1:` (what `agents/spec-writer-agent.md`
    emits) or `- AC-X-1:` (hand-written shorthand). A mid-sentence mention of `AC-VERIFY-3`
@@ -86,6 +88,12 @@ and does not block** — that split is the shipped behaviour and the script pres
    dimensions a project *raised* need one: the fourteen enforced by default are checked by the
    build every phase and get an evidence line each (`scripts/quality-evidence.sh`), so a
    criterion for them would restate the pipeline (`docs/quality-programme-design.md` § 15).
+7. **T-011 and T-012 judge a file that has a `## Specification` and a `**Covers**` line.** A task
+   that drops `spec` has no acceptance criteria to name a success criterion, and a task file
+   written before the rule has no line, so neither starts failing. The lists come from the
+   feature file's `success_criteria:` through the graph entry's `covers`, so the rule holds for a
+   project with no Story Complete universe. A block with a `**Dimension**:` line checks a quality
+   dimension, and is left out of T-012.
 
 ---
 

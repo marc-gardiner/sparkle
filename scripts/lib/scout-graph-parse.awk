@@ -9,11 +9,15 @@
 #   BAD <TAB> line <TAB> text           a line inside the task list it cannot read
 #   SC <TAB> line <TAB> id <TAB> text   one success criterion
 #   SCBAD <TAB> line <TAB> text         a line inside success_criteria it cannot read
+#   BARE <TAB> line <TAB> text          a value left unquoted that starts with a character YAML
+#                                       reads as syntax (a backtick, @, %, !, &, *, | or >): the
+#                                       awk readers take it as text, a YAML parser fails the file
 #   MP <TAB> line <TAB> value           a column-0 `max_parallel:` line (how many tasks may run at once)
 #   NOFM                                no frontmatter at all
-# A reader that does not know a record kind ignores it, so adding SC, SCBAD and MP changed
+# A reader that does not know a record kind ignores it, so adding SC, SCBAD, MP and BARE changed
 # nothing for closeout-usage.sh or lib/approved-graph.sh. A list written at its key's indent
 # (`- slug:` or `- SC-1:` in column 0) comes out as BAD or SCBAD: it is refused, never read short.
+function bare(v) { return v ~ /^[`@%!&*|>]/ }  # an unquoted value starting with a YAML indicator
 function unquote(v) {
   if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
   return v
@@ -40,6 +44,7 @@ sect == "sc" {
   if (match($0, /^  - SC-[0-9]+:/)) {
     id = substr($0, 5, RLENGTH - 5)
     text = substr($0, RLENGTH + 1); sub(/^[[:space:]]+/, "", text); sub(/[[:space:]]+$/, "", text)
+    if (bare(text)) printf "BARE\t%d\t%s\n", NR, $0
     printf "SC\t%d\t%s\t%s\n", NR, id, unquote(text)
   } else printf "SCBAD\t%d\t%s\n", NR, $0
   next
@@ -56,5 +61,6 @@ match($0, /^  - [a-z_]+:/) {
 {
   key = line; sub(/:.*/, "", key)
   val = line; sub(/^[a-z_]+:[[:space:]]*/, "", val); sub(/[[:space:]]+$/, "", val)
+  if (bare(val)) printf "BARE\t%d\t%s\n", NR, $0
   printf "F\t%d\t%d\t%s\t%s\n", n, NR, key, unquote(val)
 }

@@ -60,6 +60,16 @@ No trailing parentheticals, sub-classifications, or novel values. If you need to
 
 Section headers under `## Specification` must be from `taxonomy://SPEC_SECTION_HEADERS`. Sub-headers under `## Test Strategy` must be from `taxonomy://TEST_STRATEGY_HEADERS`. If you're about to write a header that is not in those lists, use the closest canonical form instead.
 
+### Constraint 4 — Each acceptance criterion names the success criteria it delivers
+
+The task file's `## Task Description` carries a `**Covers**:` line, the ids of the feature success
+criteria this task delivers (`SC-1, SC-2`, or `none`). Give every `#### AC-*` block a
+`**Covers**: SC-<n>[, SC-<m>]` line after its `**Priority**`, naming the ids from that list it
+delivers, and make sure every id on the list is named by at least one block.
+`scripts/taxonomy-lint.sh` T-011 and T-012 fail the spec when an id is uncovered or a block names
+none. A block with a `**Dimension**` line checks a quality dimension, not a success criterion, and
+needs no `**Covers**`. When the line says `none`, write no `**Covers**` lines.
+
 ---
 
 ## Worked Example — NFR with Many Checks

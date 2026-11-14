@@ -32,14 +32,21 @@ Resolution options:
 
 **When**: A command reads a task file and encounters design decision references marked as complete.
 
-**Check**: For each design decision marked `[x]` in `## Design Decisions`, verify the corresponding file exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/design/` filtered for `<slug>-*`.
+**Check**: For each design decision marked `[x]` in `## Design Decisions`, the decision is on record when any one of these holds:
+
+- a file on the branch tip matches `<slug>-*` in `git ls-tree <branch> --name-only .sparkle/design/`;
+- a file there matches `<feat-slug>-*`, where `<feat-slug>` is the task file's `feature:` value: the feature's own design document answers it (a task whose slug differs from its feature's is the usual case);
+- the entry itself carries the decision: text after the `→` that says what was decided (anything but `pending`), or an indented line under the entry that does.
+
+Only a `[x]` entry with none of the three is a broken reference.
 
 **If missing**:
 ```
 REFERENCE ERROR: <slug> has design decision "[phase name]" marked complete,
 but no corresponding document found in .sparkle/design/ on <branch>.
 
-Expected pattern: .sparkle/design/<slug>-*-[type].md
+Expected: .sparkle/design/<slug>-*-[type].md or <feat-slug>-*, or the decision written
+under the entry in the task file
 
 Resolution options:
 - Re-run the options stage: /sparkle:spec <slug>
