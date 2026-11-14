@@ -725,6 +725,151 @@ t "foreground, no hand-back: the finish comes first, the Agent call writes one l
   expect_no_out "2|"
   OUTPUT="[$(ls -A "$repo/.git/sparkle-launches" 2>/dev/null)$(ls -A "$repo/.git/sparkle-reports/.pending" 2>/dev/null)]"; STATUS=0
   expect_out "[]"
+# --- what the standards agent read (SR10) ---------------------------------------------
+#
+# When the standards agent stops, the hook lists the files it opened with Read from the agent's own
+# transcript (SubagentStop's `agent_transcript_path`) and files the list beside its report, for
+# scripts/standards-report-check.sh SR10. Shape from a probe on Claude Code 2.1.325: one JSON line
+# per message; a tool call is a `tool_use` block (name, id, input) in an assistant line and its
+# result a `tool_result` block (tool_use_id, optional is_error) in the next user line.
+
+# tcall <id> <tool> <input json> -- an assistant line holding one tool call; tres <id> [error] --
+# the user line holding its result.
+tcall() { jq -cn --arg id "$1" --arg n "$2" --argjson i "$3" '{type:"assistant", message:{content:[{type:"tool_use", id:$id, name:$n, input:$i}]}}'; }
+tres() { jq -cn --arg id "$1" --arg e "${2:-}" '{type:"user", message:{content:[{type:"tool_result", tool_use_id:$id, content:"x"} + (if $e == "" then {} else {is_error:true} end)]}}'; }
+# rread <id> <path> [error] -- a Read call and its result.
+rread() { tcall "$1" Read "$(jq -cn --arg p "$2" '{file_path:$p}')"; tres "$1" "${3:-}"; }
+# stop_t <agent_type> <agent_id> <transcript path> -- the SubagentStop payload with its transcript.
+stop_t() {
+  jq -cn --arg a "$1" --arg id "$2" --arg tp "$3" \
+    '{hook_event_name:"SubagentStop", stop_hook_active:false, agent_id:$id, agent_type:$a, agent_transcript_path:$tp, background_tasks:[], session_crons:[]}'
+}
+# transcript <agentId> -- the path a transcript for that agent has: .../subagents/agent-<id>.jsonl.
+transcript() { mkdir -p "$TEST_TMP/sess/subagents"; printf '%s' "$TEST_TMP/sess/subagents/agent-$1.jsonl"; }
+# reads_of <repo> <slug> <agentId> -- the list the hook kept, or nothing.
+reads_of() { cat "$1/.git/sparkle-reports/$2/$3.reads" 2>/dev/null; }
+
+t "reads: the files the standards agent opened with Read are filed beside its report"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  { rread t1 "C:/w/src/a.py"; rread t2 "C:/w/src/b.py"; } > "$tp"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  OUTPUT=$(reads_of "$repo" fix-auth a1b2c3 | tr '\n' '|'); STATUS=$?
+  expect_out "C:/w/src/a.py|C:/w/src/b.py|"
+
+t "reads: the list is moved, not copied: nothing is left waiting"
+  OUTPUT=$(ls -A "$repo/.git/sparkle-reports/.pending" 2>/dev/null | wc -l | tr -d ' '); STATUS=$?
+  expect_out "0"
+
+t "reads: a Grep, a Glob and a shell command over a file are not a Read of it"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  { tcall g1 Grep '{"pattern":"x","path":"C:/w/src/grep.py"}'; tres g1
+    tcall g2 Glob '{"pattern":"*.py","path":"C:/w/src/glob"}'; tres g2
+    tcall g3 Bash '{"command":"cat /w/src/cat.py"}'; tres g3
+    rread r1 "C:/w/src/read.py"; } > "$tp"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  OUTPUT=$(reads_of "$repo" fix-auth a1b2c3 | tr '\n' '|'); STATUS=$?
+  expect_out "C:/w/src/read.py|"
+  expect_no_out "grep.py"
+  expect_no_out "glob"
+  expect_no_out "cat.py"
+
+t "reads: a Read that failed, and a Read with no result, opened nothing"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  { rread r1 "C:/w/src/missing.py" error
+    tcall r2 Read '{"file_path":"C:/w/src/unanswered.py"}'
+    rread r3 "C:/w/src/ok.py"; } > "$tp"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  OUTPUT=$(reads_of "$repo" fix-auth a1b2c3 | tr '\n' '|'); STATUS=$?
+  expect_out "C:/w/src/ok.py|"
+  expect_no_out "missing.py"
+  expect_no_out "unanswered.py"
+
+t "reads: a Windows path is kept as the tool call spelled it, and a half-written last line is skipped"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  { rread t1 'C:\Users\m\proj\a.py'; printf '{"type":"assistant","message":{"content":[{"type":"tool_u'; } > "$tp"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  OUTPUT=$(reads_of "$repo" fix-auth a1b2c3 | tr '\n' '|'); STATUS=$?
+  expect_out 'C:\Users\m\proj\a.py|'
+
+t "reads: a transcript with no Read gives an empty list, which is not the same as no list"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  { tcall g1 Grep '{"pattern":"x","path":"C:/w/a.py"}'; tres g1; } > "$tp"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  [ -f "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && [ ! -s "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && _ok || _no "empty list" "expected an empty a1b2c3.reads"
+
+t "reads: no transcript path in the payload writes no list (SR10 then fails closed)"
+  repo=$(on_branch feat/fix-auth)
+  fire "$repo" "$(stop sparkle:build-standards-agent a1b2c3)"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  expect_exit 0
+  [ ! -e "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && _ok || _no "list" "a list was written with no transcript"
+  OUTPUT=$(report_of "$repo" fix-auth a1b2c3); STATUS=$?
+  expect_out "STANDARDS CHECK: PASS"
+
+t "reads: a transcript that cannot be read writes no list"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3); rm -f "$tp"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  [ ! -e "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && _ok || _no "list" "a list was written for a missing transcript"
+
+t "reads: a transcript that is not this agent's (agent-<id>.jsonl) writes no list"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a9f9f9)
+  rread t1 "C:/w/src/a.py" > "$tp"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  [ ! -e "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && _ok || _no "list" "a list was written from another agent's transcript"
+
+t "reads: control, the same transcript under the agent's own name is listed"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  rread t1 "C:/w/src/a.py" > "$tp"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
+  OUTPUT=$(reads_of "$repo" fix-auth a1b2c3); STATUS=$?
+  expect_out "C:/w/src/a.py"
+
+t "reads: only the standards agent's reads are kept; another agent's finish files none"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  rread t1 "C:/w/src/a.py" > "$tp"
+  fire "$repo" "$(launch sparkle:build-tdd-agent "slug: fix-auth" a1b2c3)"
+  fire "$repo" "$(stop_t sparkle:build-tdd-agent a1b2c3 "$tp")"
+  OUTPUT="[$(ls -A "$repo/.git/sparkle-reports" 2>/dev/null)]"; STATUS=0
+  expect_out "[]"
+
+t "reads: a background run's list is filed when its finish pairs with its launch"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  rread t1 "C:/w/src/a.py" > "$tp"
+  fire "$repo" "$(launch sparkle:build-standards-agent "slug: fix-auth" a1b2c3)"
+  fire "$repo" "$(handback sparkle:build-standards-agent a1b2c3 "STANDARDS CHECK: PASS")"
+  fire "$repo" "$(stop_t sparkle:build-standards-agent a1b2c3 "$tp")"
+  OUTPUT=$(reads_of "$repo" fix-auth a1b2c3; report_of "$repo" fix-auth a1b2c3); STATUS=$?
+  expect_out "C:/w/src/a.py"
+  expect_out "STANDARDS CHECK: PASS"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $2 "|" $5}'); STATUS=$?
+  expect_out "build-standards-agent|report=a1b2c3"
+
+t "reads: a launch that never finishes files no list and no line (twin: the finish above files both)"
+  repo=$(on_branch feat/fix-auth)
+  tp=$(transcript a1b2c3)
+  rread t1 "C:/w/src/a.py" > "$tp"
+  fire "$repo" "$(launch sparkle:build-standards-agent "slug: fix-auth" a1b2c3)"
+  [ ! -e "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && _ok || _no "list" "a list was filed before the agent finished"
+  OUTPUT=$(dispatch_log "$repo" | wc -l | tr -d ' '); STATUS=$?
+  expect_out "0"
 
 # --- how it is wired -----------------------------------------------------------
 

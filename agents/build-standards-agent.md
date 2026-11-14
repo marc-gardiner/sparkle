@@ -122,6 +122,13 @@ For each changed file:
 4. Identify the programming language
 5. Track line numbers as you read and note the specific lines where issues exist; every finding in the report needs one
 
+Open each changed file with the Read tool, one call per file, whatever its size (a long file takes
+a few calls with `offset` and `limit`). When you return, `scripts/standards-report-check.sh` (SR10)
+compares the files you opened, taken from your own transcript, with the phase's changed files, and
+sends the report back when one was not opened: a verdict on a file you never read is a guess. A
+Grep, a Glob, `git diff` or `cat` does not count as opening it. Files under `.sparkle/`, files the
+phase deleted and binary files need no Read.
+
 **How to provide line numbers:**
 - Use the Read tool output which shows line numbers in format `[line_number]→[content]`
 - Reference specific lines when noting issues (e.g., "Line 45: Missing error handling")

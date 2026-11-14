@@ -118,6 +118,20 @@
 # or nothing to keep gets no report and no field. An id with anything but letters, digits,
 # `-` or `_` is refused, since it becomes a file name.
 #
+# WHAT THE STANDARDS AGENT READ. A PASS on files the agent never opened is weak evidence (run log
+# item 21: it read 2 of 9 changed files and passed). SubagentStop's payload carries
+# `agent_transcript_path`; the docs say "`agent_transcript_path` is the subagent's own transcript
+# stored in a nested `subagents/` folder" (https://code.claude.com/docs/en/hooks#subagentstop).
+# The docs give no entry format; a probe on Claude Code 2.1.325 (2026-11-14) showed a JSON line per
+# message, each tool call a `tool_use` block named `Read` with `input.file_path`, and its result a
+# `tool_result` block in the next user line, complete at the moment the hook runs. When the
+# standards agent stops, scripts/lib/lens-block.sh reads_from_transcript lists the files it opened
+# with Read, and the list is parked at sparkle-reports/.pending/<agent_id>.reads and filed beside
+# the report as sparkle-reports/<slug>/<agentId>.reads (an empty file means the transcript was read
+# and held no Read). scripts/standards-report-check.sh SR10 compares it with the phase's files. No
+# transcript path, a name that is not agent-<agent_id>.jsonl, or a transcript that cannot be read
+# writes no list, and SR10 fails closed on a missing one.
+#
 # WHICH RULES (ROADMAP.md Phase 56, item 56a). A dispatch can carry the output of
 # `scripts/agent-rules-select.sh --inject`: one `=== RULES <n> ===` block holding a
 # `=== RULE <rule> sha256:<hash> ===` block per agent rule. This hook re-hashes the text each
@@ -164,10 +178,13 @@ keep_report() {
   local pend dest
   [ "$AGENT" = "$REPORTED_AGENT" ] && [ -n "$slug" ] && safe_id "$rid" || return 0
   pend="$REPORTS/.pending/$rid.md" dest="$REPORTS/$slug/$rid.md"
+  mkdir -p "$REPORTS/$slug" 2>/dev/null || return 0
+  # What the agent read (WHAT THE STANDARDS AGENT READ), filed beside the report.
+  [ ! -f "$REPORTS/.pending/$rid.reads" ] || mv -f "$REPORTS/.pending/$rid.reads" "$REPORTS/$slug/$rid.reads" 2>/dev/null
   if [ -f "$pend" ]; then
-    mkdir -p "$REPORTS/$slug" 2>/dev/null && mv -f "$pend" "$dest" 2>/dev/null && printf '%s' "$rid"
+    mv -f "$pend" "$dest" 2>/dev/null && printf '%s' "$rid"
   elif [ -n "$HOOK_RESP_TEXT" ]; then
-    mkdir -p "$REPORTS/$slug" 2>/dev/null && printf '%s\n' "$HOOK_RESP_TEXT" > "$dest" 2>/dev/null && printf '%s' "$rid"
+    printf '%s\n' "$HOOK_RESP_TEXT" > "$dest" 2>/dev/null && printf '%s' "$rid"
   fi
 }
 
@@ -206,6 +223,17 @@ if [ "$HOOK_EVENT" = SubagentStop ]; then
   if [ "$AGENT" = "$REPORTED_AGENT" ] && [ -n "$HOOK_LAST_MESSAGE" ] && [ ! -f "$REPORTS/.pending/$HOOK_AGENT_ID.md" ]; then
     mkdir -p "$REPORTS/.pending" 2>/dev/null &&
       printf '%s\n' "$HOOK_LAST_MESSAGE" > "$REPORTS/.pending/$HOOK_AGENT_ID.md" 2>/dev/null
+  fi
+  if [ "$AGENT" = "$REPORTED_AGENT" ] && [ "${HOOK_AGENT_TRANSCRIPT##*[/\\]}" = "agent-$HOOK_AGENT_ID.jsonl" ]; then
+    # shellcheck source=../scripts/lib/lens-block.sh
+    . "$(dirname "$0")/../scripts/lib/lens-block.sh" 2>/dev/null
+    tpath="$HOOK_AGENT_TRANSCRIPT"
+    [ -r "$tpath" ] || tpath=$(cygpath -u "$tpath" 2>/dev/null) || tpath=""
+    if mkdir -p "$REPORTS/.pending" 2>/dev/null &&
+       reads_from_transcript "$tpath" > "$REPORTS/.pending/$HOOK_AGENT_ID.reads.tmp.$$" 2>/dev/null; then
+      mv -f "$REPORTS/.pending/$HOOK_AGENT_ID.reads.tmp.$$" "$REPORTS/.pending/$HOOK_AGENT_ID.reads" 2>/dev/null
+    fi
+    rm -f "$REPORTS/.pending/$HOOK_AGENT_ID.reads.tmp.$$" 2>/dev/null
   fi
   mkdir -p "$LAUNCHES" 2>/dev/null && printf '%s\n' "$AGENT" > "$LAUNCHES/$HOOK_AGENT_ID.stop" 2>/dev/null
   finish_launch "$HOOK_AGENT_ID"

@@ -60,6 +60,14 @@
 #                  files that are gone) as scripts/quality-evidence.sh does (§ 27): at least that
 #                  many RENAMEs must be findings tagged naming-glossary, and `n/a` is refused. An
 #                  agent that skipped the lens's Step 1 no longer passes (§ 27's known gap).
+#   SR10 reads     every file of the phase that can be read as text was opened by the agent with
+#                  its Read tool. The hook lists what the agent opened from the agent's own
+#                  transcript when it stops (hooks/dispatch-record.sh, WHAT THE STANDARDS AGENT
+#                  READ) and files the list beside the report as <agentId>.reads. Only a Read of
+#                  the file counts: a Grep, a Glob or a `cat` over it does not, and nor does a
+#                  Read that failed. Left out: files under .sparkle/, files the phase deleted, and
+#                  binary files (a NUL byte in the first 8000, as git decides). No list on record
+#                  fails closed. Run log item 21: the agent read 2 of 9 files and returned PASS.
 # The free-text summary ("Major Changes: 1") is not a record and is not read (§ 32).
 #
 # Bash 3.2 itself, but the loader needs bash 4: under an older bash it exits 2 and SR1 fails.
@@ -147,6 +155,51 @@ if [ ! -s "$REPORT" ]; then
   add_fail "SR1 readable: the report the hook kept for the last standards dispatch is missing or empty ($REPORT)"
   finish
 fi
+
+# SR10: the files the agent opened. The phase's files that can be read as text: not under
+# .sparkle/ (state, as SR9 leaves it out), still on disk (a deleted file has nothing to open) and
+# not binary (git's own test: a NUL byte in the first 8000 bytes). "Opened" is a Read of the file
+# in the agent's own transcript, listed by the hook when the agent stopped; a Grep, a Glob or a
+# shell command over it does not count. No list on record fails closed; with no file to judge,
+# there is nothing to have read.
+sr_is_binary() {
+  local total nonul
+  total=$(head -c 8000 "$1" | wc -c)
+  nonul=$(head -c 8000 "$1" | tr -d '\0' | wc -c)
+  [ "$nonul" -lt "$total" ]
+}
+sr10_reads() {
+  local f top_git top_wt a1 a2 nj=0 nu=0 unread="" READS="$COMMON/sparkle-reports/$SLUG/$REPORT_ID.reads"
+  : > "$TMPD/judged"
+  while IFS= read -r -d '' f; do
+    [ -n "$f" ] || continue
+    case "$f" in .sparkle/*) continue ;; esac
+    [ -f "$WT/$f" ] || continue
+    sr_is_binary "$WT/$f" && continue
+    printf '%s\n' "$f" >> "$TMPD/judged"
+  done < "$TMPD/files"
+  [ -s "$TMPD/judged" ] || return 0
+  if [ ! -f "$READS" ]; then
+    add_fail "SR10 reads: nothing is on record of which files the standards agent opened (no $READS): the hook lists them from the agent's own transcript when it stops, so a dispatch with no transcript cannot show it read what it judged; dispatch the standards agent again"
+    return 0
+  fi
+  top_git=$(git -C "$WT" rev-parse --show-toplevel 2>/dev/null) || top_git="$WT"
+  top_wt=$(cd "$WT" 2>/dev/null && pwd) || top_wt="$WT"
+  reads_norm_path < "$READS" > "$TMPD/reads-norm"
+  while IFS= read -r f; do
+    nj=$((nj + 1))
+    a1=$(printf '%s/%s\n' "$top_git" "$f" | reads_norm_path)
+    a2=$(printf '%s/%s\n' "$top_wt" "$f" | reads_norm_path)
+    grep -Fxq -- "$a1" "$TMPD/reads-norm" && continue
+    grep -Fxq -- "$a2" "$TMPD/reads-norm" && continue
+    nu=$((nu + 1))
+    [ "$nu" -gt 5 ] || unread="${unread:+$unread, }$f"
+  done < "$TMPD/judged"
+  [ "$nu" -gt 5 ] && unread="$unread (and $((nu - 5)) more)"
+  [ "$nu" -eq 0 ] ||
+    add_fail "SR10 reads: the standards agent opened $((nj - nu)) of this phase's $nj files and judged the rest without opening them; not opened: $unread. Only a Read of the file counts, not a Grep or a shell command: dispatch it again and have it Read each changed file"
+}
+sr10_reads
 
 # The carried lenses and their modes: <id> TAB <mode>, one per carried lens. The modes are the
 # metadata branch's quality.md (mb_base_quality), as commit-guard C7 and the Lenses block the

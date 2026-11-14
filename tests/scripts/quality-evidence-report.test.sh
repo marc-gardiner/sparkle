@@ -74,6 +74,9 @@ dispatch() {
   fi
   { printf '## Standards Review\n\n%s\n' "${2:-}"
     printf -- '- Lens results: {%s}\n' "$1"; } > "$R/.git/sparkle-reports/r/$id.md"
+  # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  git -C "$R" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$R" rev-parse --show-toplevel)/#" \
+    > "$R/.git/sparkle-reports/r/$id.reads"
   printf '%s\tbuild-standards-agent\tr\t\t%s\treport=%s\n' "${AT:-$(date +%s)}" "$field" "$id" >> "$R/.git/sparkle-dispatches.log"
   RID="$id"
 }
