@@ -8,7 +8,7 @@ repo-slug-left-in	scripts/worktree-root.sh	value="${value//<repo-slug>/$SLUG}"	:
 slug-not-lower-cased	scripts/worktree-root.sh	tr '[:upper:]' '[:lower:]'	cat	tests/scripts/worktree-root
 tilde-left-alone	scripts/worktree-root.sh	"~/"*) value="$HOME/${value#\~/}" ;;	"~/"*) : ;;	tests/scripts/worktree-root
 override-read-from-the-worktree	scripts/worktree-root.sh	MAIN=$(dirname "$COMMON")	MAIN=$(git -C "$REPO" rev-parse --show-toplevel)	tests/scripts/worktree-root
-config-read-from-the-tree-not-the-branch	scripts/worktree-root.sh	cfg=$(git -C "$REPO" show "$META:.sparkle/sparkle-config.md" 2>/dev/null)	cfg=$(cat "$MAIN/.sparkle/sparkle-config.md" 2>/dev/null)	tests/scripts/worktree-root
+config-read-from-the-tree-not-the-branch	scripts/worktree-root.sh	[ -z "$metaid" ] || cfg=$(git -C "$REPO" show "$metaid:.sparkle/sparkle-config.md" 2>/dev/null)	cfg=$(cat "$MAIN/.sparkle/sparkle-config.md" 2>/dev/null)	tests/scripts/worktree-root
 override-comment-lines-not-skipped	scripts/worktree-root.sh	grep -v '^[[:space:]]*\(#\|$\)'	grep -v '^[[:space:]]*$'	tests/scripts/worktree-root
 trailing-comment-kept	scripts/worktree-root.sh	-e 's/[[:space:]]#.*$//'	-e 's/XX//'	tests/scripts/worktree-root
 template-carries-e2e-again	templates/sparkle-config-template.md	## Story Complete	## E2E	tests/context/config-sections

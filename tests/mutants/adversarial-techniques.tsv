@@ -38,7 +38,7 @@ ct-outside-dropped	scripts/adversarial-techniques.sh	    OUTSIDE = B "(external|
 ct-outside-any-noun	scripts/adversarial-techniques.sh	(external|third[- ]party) (apis?|services?|systems?)	(external|third[- ]party) [a-z]+	tests/scripts/adversarial-techniques
 ct-task-case-sensitive	scripts/adversarial-techniques.sh	sub(/\r$/, "", line); low = tolower(line) }	sub(/\r$/, "", line); low = line }	tests/scripts/adversarial-techniques
 ct-task-cr-not-stripped	scripts/adversarial-techniques.sh	{ line = $0; sub(/\r$/, "", line); low	{ line = $0; low	tests/scripts/adversarial-techniques	only:linux
-ct-schema-dropped	scripts/adversarial-techniques.sh	      if (b ~ schema) {	      if (0) {	tests/scripts/adversarial-techniques
+ct-schema-dropped	scripts/adversarial-techniques.sh	      if (b ~ schema || ($0 in isdoc)) {	      if ($0 in isdoc) {	tests/scripts/adversarial-techniques
 ct-any-yaml-is-schema	scripts/lib/api-patterns.sh	^(openapi|swagger|asyncapi)[^/]*[.](ya?ml|json)$	[.](ya?ml|json)$	tests/scripts/adversarial-techniques
 ct-module-dropped	scripts/adversarial-techniques.sh	      } else if (match(b, /client|adapter|gateway/)) {	      } else if (0) {	tests/scripts/adversarial-techniques
 ct-dir-dropped	scripts/adversarial-techniques.sh	      } else if (match(p, /(^|\/)(clients|adapters?|gateways?)\//)) {	      } else if (0) {	tests/scripts/adversarial-techniques

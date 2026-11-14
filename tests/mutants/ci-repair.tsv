@@ -2,7 +2,7 @@
 cap-ratchet-gt	scripts/ci-repair-gate.sh	if [ "$used" -ge "$MAX" ]; then	if [ "$used" -gt "$MAX" ]; then	tests/scripts/ci-repair-gate
 cap-count-zero	scripts/ci-repair-gate.sh	used=$(trailers_in "$BASE..HEAD")	used=0	tests/scripts/ci-repair-gate
 trailer-not-anchored	scripts/ci-repair-gate.sh	TRAILER_RE='^Sparkle-CI-Repair: attempt	TRAILER_RE='Sparkle-CI-Repair: attempt	tests/scripts/ci-repair-gate
-other-repo-allowed	scripts/ci-repair-gate.sh	if [ -n "$remote" ] && [[ $remote != *"$slug_link"* ]]; then	if false; then	tests/scripts/ci-repair-gate
+other-repo-allowed	scripts/ci-repair-gate.sh	if [ -n "$remote" ] && [ "$remote_slug" != "$slug_link" ]; then	if false; then	tests/scripts/ci-repair-gate
 no-outside-signatures	scripts/ci-repair-gate.sh	if grep -Eq "$OUTSIDE_RE" "$logf"; then	if false; then	tests/scripts/ci-repair-gate
 no-tracked-file-test	scripts/ci-repair-gate.sh	if ! names_repo_file "$logf"; then	if false; then	tests/scripts/ci-repair-gate
 red-on-base-ignored	scripts/ci-repair-gate.sh	if [ "$Q_OUT" = failure ]; then	if false; then	tests/scripts/ci-repair-gate
