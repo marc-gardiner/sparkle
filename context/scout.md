@@ -65,7 +65,8 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-measure.sh <file>...
 
 Copy the `total` line's three numbers into `measured_tokens`, `dependents` and
 `covering_tests`. **Copy, never type.** The gate re-runs the script and fails any number that
-does not match.
+does not match. The script counts a test by file name, and also when a test names the file's own
+folder path (src/auth for src/auth/login.ts); docs (markdown files) are not dependents.
 
 ### S3. Assign
 

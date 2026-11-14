@@ -27,8 +27,9 @@
 #               over-counting is the safe direction. There is no tokenizer in bash.
 #               scripts/scout-misses.sh reports it beside real context use.
 #
-#   dependents  tracked files, other than the file itself and other than test
-#               files, that contain the file's name stem as a whole word. The stem
+#   dependents  tracked files, other than the file itself, other than test
+#               files and other than markdown files (.md, .mdx, .markdown: docs
+#               name a file without depending on it), that contain the file's name stem as a whole word. The stem
 #               is the basename without its last extension; a generic stem
 #               (index, main, mod, __init__, init) is replaced by its directory's
 #               name. This is a name match, not a parse: it over-counts a common
@@ -39,7 +40,13 @@
 #   tests       tracked test files that contain the same stem as a whole word. A
 #               test file is one under a test/, tests/, spec/ or __tests__/
 #               directory, or named test_*, *_test.*, *.test.*, *.spec.*, *Test.*
-#               or *Tests.*.
+#               or *Tests.*. A test file also counts when it contains the file's
+#               own folder path (src/auth for src/auth/login.ts) as a whole
+#               word: a golden, snapshot or approval test names a folder and
+#               checks every file in it, so a new file in that folder is covered
+#               without its stem appearing anywhere. A folder with no slash in
+#               its path (a top-level folder, or the root) is not used: its name
+#               is too common a word to mean "tests this file".
 #
 # The total's dependents and tests are distinct files across the whole list, so
 # a file two inputs share is counted once.
