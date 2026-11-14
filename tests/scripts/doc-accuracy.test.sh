@@ -690,9 +690,8 @@ for loc in C C.UTF-8; do
 done
 
 t "path: a glob that matched a non-ASCII file name at the base still counts when the file is gone (CR-3)"
-  mk_d; put "docs/guía.md" '# G'; put README.md '# R'; base
+  mk_d; put "docs/guía.md" '# G'; put README.md 'See `docs/gu*.md`.'; base
   rm "$D/docs/guía.md"
-  put README.md 'See `docs/gu*.md`.'
   run_da
   expect_exit 1
   expect_out "path docs/gu*.md"

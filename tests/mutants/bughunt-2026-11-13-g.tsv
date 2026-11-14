@@ -4,7 +4,7 @@ BUG-330-p7-placeholder	scripts/profile-check.sh	&& ! profile_is_placeholder "$l"
 BUG-330-flake-scan	scripts/lib/profile.sh	PROFILE_PLACEHOLDER_RE='^[[:space:]]*[[][^]]*[]][[:space:]]*$'	PROFILE_PLACEHOLDER_RE='^[[:space:]]*[[][^[:space:]]'	tests/scripts/flake-scan
 BUG-331-quotepath	scripts/lib/profile.sh	git -C "${1:-.}" -c core.quotepath=off ls-files	git -C "${1:-.}" ls-files	tests/scripts/profile-lib
 BUG-310-footnote	scripts/doc-accuracy.sh	match(t, /^\[[^]^][^]]*\]:[ \t]*/)	match(t, /^\[[^]]+\]:[ \t]*/)	tests/scripts/doc-accuracy
-BUG-311-anchor-closer	scripts/doc-accuracy.sh	infence { if (fence_closes(line, 3)) infence = 0; next }	infence { if (line ~ /^ *(```|~~~)/) infence = 0; next }	tests/scripts/doc-accuracy
+BUG-311-anchor-closer	scripts/doc-accuracy.sh	infence { if (fence_closes(line, 3)) infence = 0; next }	infence { if (line ~ /^ *(```|~~~)[ \t]*$/) infence = 0; next }	tests/scripts/doc-accuracy
 BUG-311-fence-length-da	scripts/lib/md-fence.awk	return RLENGTH >= flen	return 1	tests/scripts/doc-accuracy
 BUG-311-fence-char	scripts/lib/md-fence.awk	if (substr(t, 1, 3) != fch fch fch || t !~ /^(`+|~+)[ \t]*$/) return 0	if (t !~ /^(`+|~+)[ \t]*$/) return 0	tests/scripts/doc-accuracy
 BUG-311-fence-trailing	scripts/lib/md-fence.awk	|| t !~ /^(`+|~+)[ \t]*$/) return 0	|| t !~ /^(`+|~+)/) return 0	tests/scripts/doc-accuracy
