@@ -383,6 +383,44 @@ t "SR1: a dispatch that kept no report fails closed"
   expect_exit 1
   expect_out "SR1 readable: the last standards dispatch for demo kept no report"
 
+# A background standards dispatch (B6-1), through the real hook: the launch carries the lens
+# blocks, the agent hands its report back, then SubagentStop says it finished. The report is
+# filed and the line written then, with no hand edit (the Phase 15 run filed it by hand).
+# bg_standards <repo> <agentId> <report file> [finish] -- launch and hand back; finish too when
+# the fourth argument is `finish`.
+bg_standards() {
+  local id prompt
+  prompt="$TEST_TMP/bg-prompt.txt"
+  { printf 'slug: demo\n\nCheck it.\n\n'
+    for id in $LENS12; do lens_print_block "$id" "$REPO_ROOT/context/lenses/$id.md"; done; } > "$prompt"
+  (cd "$1" && jq -cn --rawfile p "$prompt" --arg id "$2" \
+    '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:$p, run_in_background:true},
+      tool_response:{isAsync:true, status:"async_launched", agentId:$id}}' | bash "$REPO_ROOT/hooks/dispatch-record.sh")
+  (cd "$1" && jq -cn --rawfile m "$3" --arg id "$2" \
+    '{hook_event_name:"PostToolUse", tool_name:"SubagentHandback", agent_id:$id, agent_type:"sparkle:build-standards-agent",
+      tool_input:{message:$m}, tool_response:{success:true}}' | bash "$REPO_ROOT/hooks/dispatch-record.sh")
+  [ "${4:-}" = finish ] || return 0
+  (cd "$1" && jq -cn --arg id "$2" \
+    '{hook_event_name:"SubagentStop", stop_hook_active:false, agent_id:$id, agent_type:"sparkle:build-standards-agent"}' \
+    | bash "$REPO_ROOT/hooks/dispatch-record.sh")
+}
+
+t "SR1 background: a standards dispatch that finished has its report filed and passes, with no hand edit"
+  mk_sr
+  report "" "$(lens_results)"
+  bg_standards "$R" abg1 "$TEST_TMP/r.md" finish
+  run_sr "$R" demo
+  expect_exit 0
+  expect_out "standards-report-check: demo report abg1"
+
+t "SR1 background: the same dispatch launched and not finished fails, named as launched (twin)"
+  mk_sr
+  report "" "$(lens_results)"
+  bg_standards "$R" abg1 "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR1 readable: a build-standards-agent dispatch was launched for demo (agent abg1) but its finish is not on record"
+
 t "SR1: a report that is gone, or empty, fails closed"
   mk_sr
   report "" "$(lens_results)"

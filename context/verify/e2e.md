@@ -225,7 +225,7 @@ is the agent's own system prompt, never a pointer to re-read), variable per-disp
 data (section, role, run metadata) LAST, per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`.
 
-For each runner job, use the **Task tool** with `subagent_type: "sparkle:e2e-runner-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), `description: "SH · E2E runner for <section> as <role>"`. The prompt includes the following, since the runner has no other source for them:
+For each runner job, use the **Task tool** with `subagent_type: "sparkle:e2e-runner-agent"`, `model: "sonnet"`, `description: "SH · E2E runner for <section> as <role>"`, and wait for its completion notification (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). The prompt includes the following, since the runner has no other source for them:
 
 1. The section subset of the journey doc (parsed step list, Verify checklist, Cleanup)
 2. Resolved persona role + test account email + auth reference
@@ -235,11 +235,11 @@ For each runner job, use the **Task tool** with `subagent_type: "sparkle:e2e-run
 6. Section name prefix for artifacts (e.g., `happy`, `mobile`, `negatives-ceo`)
 7. Prior-run selector cache path when applicable
 
-**Parallelism** (foreground-concurrent — `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
-- Within a persona group: dispatch all runners in ONE assistant message with multiple Task calls, **each `run_in_background: false`**. They run concurrently and all return in that turn — read each runner's result directly (no notifications, no polling). Runners write distinct `runner-<section>.json` artifacts, so their writes don't collide.
-- Between persona groups: serialize — the previous group's calls have already returned (they blocked), so run reset, then dispatch group N+1.
+**Parallelism** (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md` § Parallelism):
+- Within a persona group: dispatch all runners in ONE assistant message with multiple Task calls. They run concurrently; wait until every runner's completion notification has arrived (no polling). Runners write distinct `runner-<section>.json` artifacts, so their writes don't collide.
+- Between persona groups: serialize — once every runner of the previous group has finished, run reset, then dispatch group N+1.
 
-A runner is complete iff its `runner-<section>.json` exists. Nothing else records dispatch state — there are no agent IDs to track, because dispatch is synchronous.
+A runner is complete iff its `runner-<section>.json` exists. Nothing else records dispatch state — there are no agent IDs to track.
 
 **Per runner completion**:
 - Verify `runner-<section>.json` exists at the expected path; if missing, mark that runner FAILED (synthesis still runs with available data)
@@ -294,7 +294,7 @@ is on: with latency off it says so and stops.
 
 ### Step 4: Spawn Synthesizer Agent
 
-Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "SH · E2E synthesis for run <run-id>"`. The prompt includes the following, since the synthesizer has no other source for them:
+Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `description: "SH · E2E synthesis for run <run-id>"`, and wait for its completion notification. The prompt includes the following, since the synthesizer has no other source for them:
 
 1. Paths to all `runner-<section>.stripped.json` files (NOT the originals — the stripped variants)
 2. The journey doc path

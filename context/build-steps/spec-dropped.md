@@ -8,8 +8,8 @@ because the task has no phases and no human phase approval. It runs in the task'
 
 **The agents are the build agents, dispatched the same way.** Each runs with its own contract
 (the verifier only runs and reports; the adversarial verifier returns evidence,
-not an opinion), at its own model tier (the TDD agent at the task's, below), synchronously
-(`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). `/sparkle:build` owns the gate decisions, as the
+not an opinion), at its own model tier (the TDD agent at the task's, below), and you wait for
+each one's completion notification (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). `/sparkle:build` owns the gate decisions, as the
 `/sparkle:build` session does. Nothing here is a lighter copy of an agent, because a copy is a second
 contract that can drift from the first.
 

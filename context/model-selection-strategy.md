@@ -182,7 +182,6 @@ Agent tool call:
 - subagent_type: "sparkle:<agent-name>"   # the agent file IS its system prompt
 - model: "haiku" | "sonnet" | "opus"   # overrides the agent's frontmatter model for this dispatch
 - effort: "low" | "medium" | "high"   # overrides the agent's frontmatter effort for this dispatch (Sparkle never uses xhigh or max)
-- run_in_background: false   # always; see context/subagent-dispatch.md
 - description: "<model letter><effort letter> · [Agent type] for [component]"
 - prompt: [variable task context ONLY — never the methodology]
 ```

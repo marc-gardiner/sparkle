@@ -49,7 +49,7 @@
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",
-            "description": "Record each subagent dispatch that ran to <git common dir>/sparkle-dispatches.log, so commit-guard C6 can prove the TDD, verifier, standards and adversarial agents ran, and keep the standards agent's report (from its Agent result, or its SubagentHandback message in auto mode) under <git common dir>/sparkle-reports/. Never blocks"
+            "description": "Record each subagent dispatch that ran to <git common dir>/sparkle-dispatches.log (a background launch waits for its SubagentStop, below), so commit-guard C6 can prove the TDD, verifier, standards and adversarial agents ran, and keep the standards agent's report (from its Agent result, or its SubagentHandback message in auto mode) under <git common dir>/sparkle-reports/. Never blocks"
           }
         ]
       },
@@ -60,6 +60,18 @@
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/test-run-record.sh",
             "description": "Record each test run that passed (agent, pass, code hash) to <git common dir>/sparkle-test-runs.log, so commit-guard C10 can show RED then GREEN. Records only; never runs a test and never blocks"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^sparkle:",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",
+            "description": "Record that a Sparkle agent finished (https://code.claude.com/docs/en/hooks#subagentstop). A background dispatch is logged to <git common dir>/sparkle-dispatches.log only once its finish is on record, and the standards agent's report is filed then. Never blocks"
           }
         ]
       }

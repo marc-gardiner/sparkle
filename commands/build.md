@@ -465,8 +465,7 @@ simply built again. Within a phase, a worker's step is done iff its
 files exist in the worktree; re-dispatch a step whose output is missing. Fix-loop
 iterations live in the TDD agent's own logs (`.sparkle/.test-logs/`), which
 `scripts/investigation-guard.sh` counts. Do not keep a roster of dispatched agents:
-dispatch is synchronous, and which workers ran is recorded for you by
-`hooks/dispatch-record.sh`.
+which workers ran to the end is recorded for you by `hooks/dispatch-record.sh`.
 
 ## Step 2: Read the task's graph entry
 
@@ -626,11 +625,11 @@ shown to the human, and the phase stops there.
 
 *Both routes.*
 
-- **Synchronously.** Set `run_in_background: false` on every Agent call, and act on the
-  worker's return, which comes back as the tool result. Never background a worker, poll its
-  output file, `SendMessage` it, or keep its agent ID
-  (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). One worker at a time; no step runs
-  workers in parallel.
+- **Wait for it to finish.** A worker runs in the background: dispatch it, then wait for its
+  completion notification and act on the report it carries. Never do its step yourself
+  meanwhile, poll its output file, or `SendMessage` it
+  (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). C6 counts a worker only once the hook
+  has its finish on record. One worker at a time; no step runs workers in parallel.
 - **Stable prefix first, variable data last** (`${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`):
   the step file's template and output contract, then SYSTEM PATTERNS and NAMING CONVENTIONS,
   then the task specifics and the worker's **minimal projection** of the discovery index
@@ -656,7 +655,6 @@ reports; the decision is yours.
 
 ```
 - subagent_type: "sparkle:build-verifier-agent"
-- run_in_background: false
 - description: "HM · Integration verify <slug> phase [N]"
 - prompt: [verify commands + `suite:` + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + `skip:` (if any) + task file path + what Step 7 requires]
 ```

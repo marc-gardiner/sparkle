@@ -30,6 +30,8 @@
 # Rules (any one fails it; all are reported):
 #   SR1 readable   a standards dispatch is logged for <slug> in the phase, it kept a report, the
 #                  report is there and not empty, and every carried lens has a mode. Fails closed.
+#                  A background dispatch is logged, and its report filed, when the agent finishes
+#                  (hooks/dispatch-record.sh); one still running fails, named as launched.
 #   SR2 parse      exactly one `Lens results: {key: value, ...}` line; each value is `pass`,
 #                  `blocking-<N>` (N at least 1), a whole number or `n/a`; no key twice.
 #   SR3 heading    a heading line (`##` to `######`) that looks like a finding matches
@@ -123,12 +125,17 @@ fi
 
 REPORT_ID=""
 if ! CARRIED=$(lens_last_standards "$LOG" "$SLUG" "$SINCE"); then
-  add_fail "SR1 readable: no build-standards-agent dispatch is logged for $SLUG in this phase ($LOG), so there is no report to check"
+  PEND=$(dispatch_launched "$COMMON" build-standards-agent "$SLUG" | head -n 1)
+  if [ -n "$PEND" ]; then
+    add_fail "SR1 readable: a build-standards-agent dispatch was launched for $SLUG (agent $PEND) but its finish is not on record, so there is no report yet: wait for its completion notification, then run this check again"
+  else
+    add_fail "SR1 readable: no build-standards-agent dispatch is logged for $SLUG in this phase ($LOG), so there is no report to check"
+  fi
   finish
 fi
 REPORT_ID=$(lens_last_report "$LOG" "$SLUG" "$SINCE")
 if [ -z "$REPORT_ID" ]; then
-  add_fail "SR1 readable: the last standards dispatch for $SLUG kept no report (its log line has no report= field): dispatch it in the foreground, with a 'slug: $SLUG' line, so hooks/dispatch-record.sh can keep what it returns"
+  add_fail "SR1 readable: the last standards dispatch for $SLUG kept no report (its log line has no report= field): dispatch it again with a 'slug: $SLUG' line, so hooks/dispatch-record.sh can file the report when the agent finishes"
   finish
 fi
 case "$REPORT_ID" in *[!A-Za-z0-9_-]*) add_fail "SR1 readable: report id '$REPORT_ID' is not a file name"; finish ;; esac

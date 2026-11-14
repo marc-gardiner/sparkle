@@ -284,10 +284,9 @@ codebase analysis, for human review.
 (`context/model-selection-strategy.md` § Scenario: Planning Phase). The task's `model` field is
 for the agents that implement it (`context/model-map.md`).
 
-**Agent tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
+**Agent tool call** (wait for its completion notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:spec-writer-agent"  # methodology = system prompt (cached)
-- run_in_background: false      # blocks; the written spec + return come back as the tool result — consume it directly
 - description: "OH · Write spec for <slug>"
 - prompt: [See Spec Writer Agent Prompt below — variable task context only]
 ```

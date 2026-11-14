@@ -86,6 +86,7 @@ process-integrity	scripts/investigation-guard.sh	referenced	context/build-steps/
 process-integrity	scripts/pr-body-guard.sh	invoked	context/close/merge-and-pr.md	close: the PR body, before it is published
 process-integrity	hooks/protected-branch-guard.sh	registered	PreToolUse:Bash	every Bash call: blocks a commit on a protected branch
 process-integrity	hooks/dispatch-record.sh	registered	PostToolUse:Task|Agent|SubagentHandback	every subagent dispatch: the log C6 reads, and the standards report
+process-integrity	hooks/dispatch-record.sh	registered	SubagentStop:^sparkle:	every Sparkle agent's finish: a background dispatch's line in the log C6 reads, and its standards report
 process-integrity	hooks/task-commit-guard.sh	registered	PreToolUse:Bash	every Bash call: runs commit-guard on a commit of code to a task branch before it is made
 process-integrity	hooks/test-run-record.sh	registered	PostToolUse:Bash	every Bash call that succeeds: the passing test runs C10 reads
 process-integrity	hooks/test-run-record.sh	registered	PostToolUseFailure:Bash	every Bash call that fails: the failing test runs C10 reads
