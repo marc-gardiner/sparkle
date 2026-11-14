@@ -328,3 +328,46 @@ t "A3 control: origin/<branch> at the old tip is an ancestor, so the push is pla
   repair_commit "$rg" 1
   run_gate "$rg" --after "$before"
   expect_exit 0
+
+# --- bug hunt 2026-11-13 (hunter C) -------------------------------------------------------------
+
+# CR-2: the check's repository was compared to origin by substring, so a check from acme/widgets
+# counted as this repository's when origin is acme/widgets-v2 (or notacme/widgets).
+t "CR-2: a check run of acme/widgets is outside the repo when origin is acme/widgets-v2"
+  rv=$(mk_fx)
+  git -C "$rv" remote set-url origin https://github.com/acme/widgets-v2.git
+  open_pr "$rv"
+  GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI"
+  run_gate "$rv"
+  expect_exit 1
+  expect_first_line "ci-repair-gate: BLOCKED outside-repo — you: "
+  expect_out "belongs to acme/widgets, not this repository"
+
+t "CR-2: a check run of acme/widgets is outside the repo when origin is notacme/widgets"
+  git -C "$rv" remote set-url origin https://github.com/notacme/widgets.git
+  run_gate "$rv"
+  expect_exit 1
+  expect_out "belongs to acme/widgets, not this repository"
+
+t "CR-2 control: the same repository under an ssh remote and a different case is this repo"
+  git -C "$rv" remote set-url origin git@github.com:Acme/Widgets.git
+  run_gate "$rv"
+  expect_exit 0
+  expect_first_line "ci-repair-gate: PROCEED attempt 1 of 3"
+
+t "CR-2 control: an https remote with no .git and a trailing slash is this repo"
+  git -C "$rv" remote set-url origin https://github.com/acme/widgets/
+  run_gate "$rv"
+  expect_exit 0
+
+# CR-3: the tracked-file list must come from git with quoting of non-ASCII names off, or a log's
+# path to src/guia.ts-with-an-accent never matches the quoted "src/gu\303\255a.ts" in the list.
+t "CR-3: the tracked list is read with core.quotepath=off"
+  shim=$(mktemp -d "$TEST_TMP/gitshim.XXXXXX")
+  real_git=$(command -v git)
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "$GIT_SHIM_LOG"\nexec "%s" "$@"\n' "$real_git" > "$shim/git"
+  chmod +x "$shim/git"
+  : > "$TEST_TMP/git-shim.log"; open_pr "$r"; GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI"
+  GIT_SHIM_LOG="$TEST_TMP/git-shim.log" PATH="$shim:$PATH" run_gate "$r"
+  if grep -q 'core.quotepath=off ls-files' "$TEST_TMP/git-shim.log"; then _ok
+  else _no "no 'ls-files' call carried core.quotepath=off" "$(grep ls-files "$TEST_TMP/git-shim.log")"; fi

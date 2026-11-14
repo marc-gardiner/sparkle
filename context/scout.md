@@ -161,7 +161,7 @@ is a setup or usage problem the graph cannot fix: print the script's line and st
 run. The budgets G8 uses come from the default branch's `sparkle-config.md`, not the working tree's
 (`docs/quality-programme-design.md` § 39); the gate's `budgets` line says where. An over-budget task (G8)
 is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
-step in neither list (G14) are fixed the same way. There is no override flag.
+step in neither list (G14), a dropped `close` (G14: every task ends at close) are fixed the same way. There is no override flag.
 
 G16 is the one failure the graph cannot fix: the project's `.sparkle/quality.md` fails its own
 check, most often because it enforces a dimension nothing checks yet (QT8). G16 checks the copy on
@@ -307,7 +307,8 @@ task field is required and its closed set is `taxonomy://SCOUT_TASK_FIELDS`. Lis
 built at the same time: a positive whole number, written once (G18). Absent means 1, one task at
 a time, so a graph written before the key existed keeps the behaviour it had. Scout recommends it
 at S4, and the human edits it at S5 like a task's `model` and `effort`. `scripts/scout-ready.sh`
-prints no `together` group larger than it, and none at 1.
+counts the tasks already in progress against it: a `together` group never holds more than N minus
+those, and there is none at 1.
 
 `dropped` is a list of `step: reason` entries joined by `;`, not `,`, because a reason may
 contain commas (it may not contain `;` or end in `]`). A task that drops steps looks like this:
@@ -356,8 +357,9 @@ rewrites the same dependency graph or takes the next migration number. The warni
 `together` grouping both use this rule.
 
 It also prints a `together` line for each set of `ready` tasks whose `files` share nothing, so those
-tasks can be built at the same time. A line never names more tasks than the graph's `max_parallel`,
-and at 1 (or with none written) there are no `together` lines. Building them one at a time is always allowed;
+tasks can be built at the same time. A line never names more tasks than the graph's `max_parallel`
+leaves room for once the tasks already in progress are counted, and at 1 (or with none written)
+there are no `together` lines. Building them one at a time is always allowed;
 `docs/user-guide.md` § Running Scout's plan says how to run them in parallel and what that costs.
 
 ## What Scout does not do
