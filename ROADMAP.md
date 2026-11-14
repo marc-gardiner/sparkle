@@ -74,70 +74,40 @@ raise quality, for Sparkle itself and for the projects it runs on.
 | # | Phase | Why here | Waits on |
 |---:|---|---|---|
 | | **First: prove it, price it, make it honest** | | |
-| 1 | 15 — Prove it works (+ 17) | Every claim in the repo is design confidence until this run finishes, and about 15 items in 12 phases wait on it. The run is on Story Complete, from a fresh ignite on 23.0.0. | — |
-| 2 | 105 — The cost of a run (+ 43's harness cap) | $7.39 and 18 minutes for a ten-line flag is the first number a new team sees. The Sonnet baseline, a clean benchmark config, a cost beside each kept step and the harness's spend cap need no real run. | Re-measure on 15 |
-| 3 | 69 — The project profile: prove it | Built in 21.0.0. Proven by Phase 15's ignite rerun on Story Complete, then two more repos. | 15 |
-| 4 | 70 — The Iron Law on bug fixes | A bug fix through `/sparkle:build` gets a checked root cause. A Scout field marks a bug, so it does not wait on Phase 60. | — |
-| 5 | 77 — Evidence at the human gate: the cheap half (+ 1b) | Four small swaps of a self-report for a fact: the runner's own summary line, one line per acceptance criterion, a "what is left for you to judge" line, and `Where it deviated` built from the task file. | — |
-| 6 | 112 — Trust across the lifecycle, starting with spec | Build's trust is proven; spec's is asserted. Acceptance criteria become the thread: testable, reviewed with fresh eyes, approved on record, each traced to the test that proves it. Shares two items with 77. | — |
+| 1 | 105 — The cost of a run (+ 43's harness cap) | $7.39 and 18 minutes for a ten-line flag is the first number a new team sees. The Sonnet baseline, a clean benchmark config, a cost beside each kept step and the harness's spend cap need no real run. | — |
+| 2 | 69 — The project profile: prove it | Built in 21.0.0. Proven by Phase 15's ignite rerun on Story Complete, then two more repos. | — |
+| 3 | 70 — The Iron Law on bug fixes | A bug fix through `/sparkle:build` gets a checked root cause. A Scout field marks a bug, so it does not wait on Phase 60. | — |
+| 4 | 77 — Evidence at the human gate: the cheap half (+ 1b) | Four small swaps of a self-report for a fact: the runner's own summary line, one line per acceptance criterion, a "what is left for you to judge" line, and `Where it deviated` built from the task file. | — |
+| 5 | 112 — Trust across the lifecycle, starting with spec | Build's trust is proven; spec's is asserted. Acceptance criteria become the thread: testable, reviewed with fresh eyes, approved on record, each traced to the test that proves it. Shares two items with 77. | — |
 | | **Adoption** | | |
-| 7 | 106 — Ready for a team outside | The gaps a new adopter hits first: access, prerequisites, a price, a way back out, a stability promise. | — |
-| 8 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
+| 6 | 106 — Ready for a team outside | The gaps a new adopter hits first: access, prerequisites, a price, a way back out, a stability promise. | — |
+| 7 | 107 — Scout's plan as a picture | The plan the human approves, drawn by a script as a page they can click through. | — |
 | | **Next** | | |
-| 9 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
-| 10 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
-| 11 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
-| 12 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
-| 13 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
-| 14 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
+| 8 | 82 — Grounding guard (+ 39) | Tier 2 proof that the files, lines and names an agent cites exist. One script, no command. | — |
+| 9 | 49 — Human-centered docs | "It's working if" and honest limits per command group help a newcomer most. | — |
+| 10 | 94 — Sparkle's own docs | Quote the hook paths (a ten-minute fix), then the sweep's leftovers. | — |
+| 11 | 38 — Lint inside the TDD loop | Catches lint and type errors while the agent still holds the context. | — |
+| 12 | 23 — Behavioural prompt edits | The severity fast path, and two edits to re-check on current models. | — |
+| 13 | 99 — A repo map at ignite | Decide the extraction tool early: the answer may delete five C4 agents, which changes Phase 68. | — |
 | | **After the first real run** | | |
-| 15 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | 15 |
-| 16 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14, 15 |
-| 17 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
-| 18 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | 15 |
-| 19 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | 15 |
-| 20 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105, 15 |
-| 21 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14, 15 |
-| 22 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | Partly 15 |
-| 23 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | 15 |
-| 24 | 87 — The quality programme: what is left | Five waiting items (two left from Phase 111), plus Phase 40's three. | See phase |
+| 14 | 14 — The benchmark harness | The eval gate the lossy work needs. Phase 15's project can be the bigger test project. | — |
+| 15 | 27 — Subagent roster audit | Can remove agents. Measures each by the turns it removes. | 14 |
+| 16 | 28 — Agent descriptions | Written once, against the roster 27 leaves. | 27 |
+| 17 | 22 — Outcome-based evidence | The one owner of outcome labels. Ranking rules on outcomes needs real history. | — |
+| 18 | 88 — Learned rules become checks | Needs a real `_learned/` corpus. Shrinks prose rules when it lands. | — |
+| 19 | 43 — Spend circuit breaker: the rest | The interactive cap, the spend-since-commit check, a turn budget per agent. | 105 |
+| 20 | 11 — Cut context weight: the lossy half | Each cut needs a measurement that it did not make the output worse. | 14 |
+| 21 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, and verify between phases. | — |
+| 22 | 33 — Large-codebase remainder | Sparse worktrees and shared dependency folders matter for real teams. | — |
+| 23 | 87 — The quality programme: what is left | Five waiting items (two left from Phase 111), plus Phase 40's three. | See phase |
 | | **Small, lower impact** | | |
-| 25 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
-| 26 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
-| 27 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
-| 28 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
-| 29 | 91 — API spec-versus-code drift | Code-first projects only. | — |
-| 30 | 46 — Grilling: measure it | The rounds shipped in 23.0.0; measure the round-trips they save. | 14 |
-| 31 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
-
----
-
-## Phase 15 — Prove it works
-
-The audit can only inspect. Everything in this file is a hypothesis until Sparkle runs.
-
-- [ ] Install into one real project and complete a full task lifecycle. Nothing has ever run it; every confidence in this repo is design confidence.
-      **The project is Story Complete** (`marc-gardiner/story-complete`, Marc, 2026-11-09), not Chronium.
-      The first ignite there (2026-11-09) was closed unmerged: its 15 findings were fixed in Sparkle
-      19.30.0, and the run starts again from a fresh ignite, on 20.0.0.
-- [ ] Capture telemetry from that run (`templates/claude_telemetry.py` already appends per-session token/turn/latency records) and use it as the baseline for Phase 11's cache measurement and Phase 27's roster audit.
-- [ ] Re-run this audit after the first real run. Prompts are per-model artifacts; each new model release is the trigger to run it again.
-- [ ] **Use the Story Complete gate (Phase 18a) on this run.** Moved from Phase 18, 2026-11-03.
-      Run `/sparkle:ignite` on Story Complete with `universe_path: universes/story-complete`, its
-      self-model universe, and build with it. Story Complete's newest release tag, `v0.2.0`,
-      predates its BUG-A03 fix, so a machine installed per its `docs/SETUP.md` reports PASS over an
-      empty universe. `spec-gate.sh` refuses that itself. On this run `nsm-validate` should come
-      from the Story Complete checkout being worked on, which carries the fix, not from the tag.
-
-### Merged from Phase 17 — Telemetry: find out which agents and context files ever fire
-
-*Merged 2026-11-03: the same setup session as the run above. Its description item moved to Phase 28.*
-
-Pairs with Phase 15 — same setup session, and the run it instruments is the one Phase 15
-performs. Split out of the large-codebase audit (Phase 33) because it is the half that gates
-Phase 27's roster audit, and 33's remaining items do not.
-
-- [ ] **Enable `OTEL_LOG_TOOL_DETAILS=1` — it answers two open questions at once, neither covered by Sparkle's own telemetry today.** The OpenTelemetry logs exporter records `skill_activated` events with names verbatim plus what triggered each one, and structured tool-call events (including `Read` file paths). (1) **Which agents never fire** — the empirical answer to which agents earn their slot, pairing with this phase's telemetry baseline. (2) **How often a given context/doc file is actually loaded in a real session** — e.g. `docs/guiding-principles.md`, cited from only 3 files (`CLAUDE.md`, `ROADMAP.md`, `docs/quality-engineering-strategy.md`) and none of them a command or agent dispatch prompt, so it's read by judgment call, not by anything a static grep can confirm actually fires. `claude_telemetry.py` aggregates tokens/turns by model with no per-file breakdown — this is the lever that gets one without reimplementing what OTEL already does.
+| 24 | 68 — Golden evals for the Haiku agents | Run the three built evals live once; no more C4 evals until 99 decides which C4 agents stay. | 99 |
+| 25 | 56 — Context selection for review | Two small items; the rules record helps 22. | — |
+| 26 | 75 — Bounded fix authority | Saves one redispatch per glossary rename. | — |
+| 27 | 76 — Engineered handoffs | Pays only on builds with several phases. | — |
+| 28 | 91 — API spec-versus-code drift | Code-first projects only. | — |
+| 29 | 46 — Grilling: measure it | The rounds shipped in 23.0.0; measure the round-trips they save. | 14 |
+| 30 | 18 — Story Complete seam 2 | 18b waits on Story Complete's first real Continuity run. | Story Complete |
 
 ---
 
@@ -195,11 +165,6 @@ re-measure on the Phase 15 run before acting on a number.
       session copied it into the agent's prompt as output: one turn of 17k output tokens, about
       $0.80 with the context it adds to later turns. The copy is what lets commit-guard C7 prove
       every lens was sent, so a fix must keep that proof (a design question first, not a quick fix).
-- [ ] **Verify and close do not carry the task step's context.** Task, verify and close ran in one
-      session, so verify and close re-read everything the task step had loaded (about $0.70 here),
-      and about 15 turns went to reading Sparkle's own step guides partway through. Measure the
-      cost of starting each command fresh against the cost of re-loading what it needs.
-
 **Measuring and capping cost** (merged 2026-11-10 from Phases 14 and 43)
 
 - [ ] **Turns removed per dispatch**, so whether a subagent is worth it is measured rather than
@@ -2005,6 +1970,7 @@ versions named, and the old text is in git (`git show a7c2744:ROADMAP.md`). Old 
 | 109 | One command for shaping work: `/sparkle:spec` takes in brainstorm, research and design | 20.0.0, 2026-11-10 |
 | 110 | One build command: `/sparkle:task` folds into `/sparkle:build` | 20.0.0, 2026-11-10 |
 | 111 | Each check runs when it measures best: `verify` as a time a check can run | 20.0.0, 2026-11-10 |
+| 15 | Prove it works (+ 17): the first real run, one task on Story Complete from ignite to close, with telemetry; its 41 friction items fixed or cut in batch 6 | run on 24.0.0, 2026-11-13; fixes in 24.2.0, 2026-11-14 |
 
 ---
 
