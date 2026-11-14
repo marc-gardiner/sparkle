@@ -6,4 +6,5 @@
 ||s4-no-longer-names-close	context/scout.md	`/sparkle:close` sets the file's `status` line and does not run the gate.	<EMPTY>	tests/scripts/scout-graph-check
 ||folder-tests-not-counted	scripts/scout-measure.sh	is_test_path "$hit" && printf '%s\n' "$hit" >> "$WORK/tests"	true	tests/scripts/scout-measure
 ||markdown-counts-as-dependent	scripts/scout-measure.sh	*.md|*.mdx|*.markdown) ;;	*.zzz) ;;	tests/scripts/scout-measure
-||owner-note-without-base	scripts/scout-ready.sh	[ "$BASE_GIVEN" -eq 0 ] \|\| note=" (no branch commits yet)"	note=" (no branch commits yet)"	tests/scripts/scout-ready
+
+owner-note-without-base	scripts/scout-ready.sh	[ "$BASE_GIVEN" -eq 0 ] || note=" (no branch commits yet)"	note=" (no branch commits yet)"	tests/scripts/scout-ready

@@ -244,7 +244,7 @@ expect_out "G10 measured"
 
 t "G10: numbers from scout-measure.sh for a new file under a golden-tested folder pass, and a typed 0 fails"
 rg=$(mk_repo)
-mkdir -p "$rg/src/render" "$rg/tests"
+mkdir -p "$rg/src/render" "$rg/tests" "$rg/.sparkle/roadmap"
 printf '%s
 ' "export const a = 1" > "$rg/src/render/alpha.ts"
 printf '%s

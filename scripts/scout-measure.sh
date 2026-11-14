@@ -121,9 +121,21 @@ for f in "${FILES[@]}"; do
     if is_test_path "$hit"; then
       printf '%s\n' "$hit" >> "$WORK/tests"
     else
-      printf '%s\n' "$hit" >> "$WORK/deps"
+      case "$hit" in
+        *.md|*.mdx|*.markdown) ;;
+        *) printf '%s\n' "$hit" >> "$WORK/deps" ;;
+      esac
     fi
   done < <(stem_hits "$ROOT" "$stem")
+
+  # Tests that name the file's own folder path (golden, snapshot and approval tests).
+  dir="${f%/*}"
+  if [ "$dir" != "$f" ] && [[ "$dir" == */* ]]; then
+    while IFS= read -r -d '' hit; do
+      [ "$hit" = "$f" ] && continue
+      is_test_path "$hit" && printf '%s\n' "$hit" >> "$WORK/tests"
+    done < <(git -C "$ROOT" grep -z -l -w -F -I -e "$dir" -- . 2>/dev/null || true)
+  fi
 
   deps=$(sort -u "$WORK/deps" | grep -c . || true)
   tests=$(sort -u "$WORK/tests" | grep -c . || true)
