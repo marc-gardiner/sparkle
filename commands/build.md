@@ -299,17 +299,19 @@ and creating one is a single script call.
 ### Step 0.5a: Confirm it (the common path)
 
 ```
-Compute WORKTREE_PATH = <worktree_root>/<branch-with-slashes→hyphens>, where <worktree_root> is
-  `bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>"`
-  (e.g. ~/sparkle-wt/<repo>/<type>-<slug>/) per context/git-operations.md §Worktree Location.
+A worktree is found by its branch, never by its path. The script names a new worktree
+<worktree_root>/<branch-with-slashes→hyphens> (e.g. ~/sparkle-wt/<repo>/<type>-<slug>/, the root
+from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>"`, per
+context/git-operations.md §Worktree Location), but adds a short suffix when a folder is already
+there, so the path on disk can differ from that name.
 
 IF the branch is listed in protected_branches:
     → STOP: "❌ <branch> is a protected branch. Builds run on <type>/<slug> only."
 
-ELSE IF the discovery worktree map lists a worktree for the branch
-   AND its path matches WORKTREE_PATH AND it is checked out on that branch
+ELSE IF the discovery worktree map lists a worktree checked out on the branch
    AND the entry has no `prunable` line (its directory still exists):
-    → Worktree confirmed. Keep worktreePath. Log "✓ Worktree present: <path>". Go on.
+    → Worktree confirmed. worktreePath = that entry's path, whatever it is called. Log
+      "✓ Worktree present: <path>". Go on.
     → (The steady state for phases 2..N and any re-run of a phase.)
 
 ELSE IF the branch is checked out in the main repository itself (`git worktree add` would

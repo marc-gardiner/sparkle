@@ -165,8 +165,9 @@ Write the task file the first time a task from a graph is specified.
 2. CREATE the task's branch (Step 1.2 mechanics):
    └─> <type>/<slug>, <type> the graph entry's `type` (feat, fix, docs ...; a design-question
        task is docs), branched off origin/<pr_target> (the task branch's base ref —
-       branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>),
-       switch to it
+       branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>)
+       with `git switch --no-track -c <type>/<slug> origin/<pr_target>`, so it does not
+       track the base branch; switch to it
 
 3. CREATE task file from template (on the task branch):
    ├─> Read ${CLAUDE_PLUGIN_ROOT}/templates/task-template.md
@@ -201,7 +202,8 @@ IF <type>/<slug> already exists (discovery index):
 ELSE:
     └─> Create it off origin/<pr_target> (the task branch's base ref — branch-routing.md
         § Base Ref by Bucket; collapsed, == origin/<metadata_branch>) per the
-        auto-branching sequence in branch-routing.md, switch to it
+        auto-branching sequence in branch-routing.md (`--no-track`, so it does not track
+        the base branch), switch to it
 ```
 
 From this point on, `.sparkle/tasks/<slug>.md` may be read and edited directly in this checkout — it
@@ -626,7 +628,7 @@ Obey the exit code, as in Step 3.2a:
 
 3. **Commit and push the spec (invariant 5 — see branch-routing.md):**
    - On `<type>/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md`, and the `.sparkle/design/` records Step 2 wrote, with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
-   - Push to origin
+   - Push with `git push -u origin <type>/<slug>`
    - **Do NOT open a PR** for the task branch — the spec rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`
 
 4. **Final display:**

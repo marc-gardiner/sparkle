@@ -248,3 +248,53 @@ t "BUG-109: a literal '~/' worktree root is expanded to \$HOME, not resolved aga
   ws_from "$CALLER" "$R" '~/sparkle-wt/tilde' feat/x
   expect_exit 0
   expect_out "WORKTREE_PATH=$TEST_TMP/home/sparkle-wt/tilde/feat-x"
+
+# ---------------------------------------------------------------------------
+# BUG-420: a new task branch cut from origin/<base> must not track it, or a plain push from the
+# task aims at the base branch (and the "[origin/<branch>: gone]" stale signal never fires)
+# ---------------------------------------------------------------------------
+
+# mk_origin -- R, a clone whose origin is a bare repo with one commit on main; RD, their folder.
+mk_origin() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/o.XXXXXX")
+  git init -q --bare -b main "$d/origin.git"
+  git init -q -b main "$d/work"
+  git -C "$d/work" config user.email t@example.com
+  git -C "$d/work" config user.name t
+  git -C "$d/work" commit -q --allow-empty -m init
+  git -C "$d/work" remote add origin "$d/origin.git"
+  git -C "$d/work" push -q -u origin main 2>/dev/null
+  git -C "$d/work" remote set-head origin main >/dev/null 2>&1
+  R="$d/work"; RD="$d"
+}
+
+t "BUG-420: a new task branch cut from origin/main does not track origin/main"
+  mk_origin
+  run_setup "$R" "$RD/wt" fix/login origin/main
+  expect_exit 0
+  up=$(git -C "$R" config --get branch.fix/login.merge)
+  [ "$up" != "refs/heads/main" ] && _ok || _no "fix/login's upstream is $up (origin/main)"
+
+t "BUG-420: a plain push from that task, with push.default=upstream, never moves origin/main"
+  mk_origin
+  run_setup "$R" "$RD/wt" fix/push origin/main
+  before=$(git -C "$RD/origin.git" rev-parse main)
+  git -C "$RD/wt/fix-push" commit -q --allow-empty -m "task work"
+  git -C "$RD/wt/fix-push" -c push.default=upstream push -q >/dev/null 2>&1
+  after=$(git -C "$RD/origin.git" rev-parse main)
+  [ "$before" = "$after" ] && _ok || _no "origin/main moved to the task commit"
+
+t "BUG-420: a push with -u gives the branch its own upstream"
+  git -C "$RD/wt/fix-push" push -q -u origin fix/push >/dev/null 2>&1
+  [ "$(git -C "$R" config --get branch.fix/push.merge)" = "refs/heads/fix/push" ] && _ok \
+    || _no "upstream is '$(git -C "$R" config --get branch.fix/push.merge)'"
+
+t "BUG-420: a branch that exists only on origin keeps tracking its own origin branch"
+  mk_origin
+  git -C "$R" push -q origin main:refs/heads/fix/remote-only 2>/dev/null
+  git -C "$R" fetch -q origin
+  run_setup "$R" "$RD/wt" fix/remote-only
+  expect_exit 0
+  [ "$(git -C "$R" config --get branch.fix/remote-only.merge)" = "refs/heads/fix/remote-only" ] \
+    && _ok || _no "upstream is '$(git -C "$R" config --get branch.fix/remote-only.merge)'"

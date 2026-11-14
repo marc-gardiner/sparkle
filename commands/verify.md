@@ -69,7 +69,7 @@ is a usage error (§ Step 0.2).
 | Situation | Mode | Load and execute in full |
 |---|---|---|
 | No argument | none | Print `Usage: /sparkle:verify <slug | journey-id>` and stop |
-| A task slug whose approved graph drops `verify` (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify <branch>` exits 0) | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
+| A task slug whose approved graph drops `verify` (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"` exits 0) | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
 | The argument is a journey id (a file in `.sparkle/e2e-journeys/`) | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug whose user-journey document exists, by `e2e.md` § Step 0's resolution order | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug with no user-journey document | entry-point run | `${CLAUDE_PLUGIN_ROOT}/context/verify/entry-point.md` |

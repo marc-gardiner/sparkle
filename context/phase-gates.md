@@ -259,7 +259,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
    - No report: ask the script whether the approved graph dropped `verify` for this task:
-     `bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify <branch>`. Exit 0 → the check passes; it printed the reason, so print
+     `bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"`. Exit 0 → the check passes; it printed the reason, so print
      `Verify dropped for <slug>: <reason>` and the close-out shows it. Exit 1 → fall through to
      the failure below, and print any `step-dropped:` line it wrote (no `origin/HEAD`: its fix
      is `git remote set-head origin --auto`). The script reads Scout's graph (the metadata

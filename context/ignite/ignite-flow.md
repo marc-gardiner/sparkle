@@ -257,11 +257,11 @@ Then, still within Git Environment Detection:
 
   ```bash
   # Skip if the branch already exists locally or on the remote (check discovery results)
-  git branch sparkle/admin origin/<metadata_branch> 2>/dev/null \
+  git branch --no-track sparkle/admin origin/<metadata_branch> 2>/dev/null \
     || git branch sparkle/admin <metadata_branch>
   ```
 
-  - Branch off `origin/<metadata_branch>` when a remote exists; otherwise off the local `<metadata_branch>`.
+  - Branch off `origin/<metadata_branch>` when a remote exists; otherwise off the local `<metadata_branch>`. `--no-track` keeps the branch from tracking `<metadata_branch>`, so a plain push from it cannot aim at that branch; the first push uses `-u` and sets its own upstream.
   - Do NOT switch to it — just create it. Do NOT push or open a PR yet; the first admin operation does that.
   - Skip silently if the branch already exists, if the repo has no commits yet (nothing to branch from — `/sparkle:roadmap` will create it on first use), or if this is not a git repo.
 

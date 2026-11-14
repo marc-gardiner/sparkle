@@ -11,8 +11,8 @@ enforced: `functional-correctness`, `regression-safety`, `observability`, `code-
 `api-security` and `llm-security` (each only when the change has that surface),
 `test-effectiveness`, `process-integrity`, and the standards agent's
 `functional-completeness`, `resource-use`, `fault-tolerance`, `operability`, `structure-drift`
-and `documentation-accuracy`. Three are advised (reported, never blocking):
-`readability-complexity`, `code-smells` and `naming-glossary`. Every other dimension is `off`.
+and `documentation-accuracy`. Four are advised (reported, never blocking):
+`readability-complexity`, `code-smells`, `testability` and `naming-glossary`. Every other dimension is `off`.
 
 | Mode | What it means |
 |---|---|

@@ -23,8 +23,8 @@ mk_named_repo() {
   mkdir -p "$d"
   _init_repo "$d"
   : > "$d/.baseline"
-  git -C "$d" add -A
-  git -C "$d" commit -qm "baseline"
+  git -C "$d" add -A >/dev/null
+  git -C "$d" commit -qm "baseline" >/dev/null || return 1
   printf '%s' "$d"
 }
 
@@ -192,3 +192,55 @@ t "override: the slug comes from the main checkout's name, not the worktree's"
 '
   run_root "$TEST_TMP/linked-wt"
   [ "$OUTPUT" = "/w/my-repo-v2-linked" ] && _ok || _no "got: $OUTPUT"
+
+# BUG-305: the main checkout is what `git worktree list` names first, not the parent of git's
+# common dir. In a submodule that parent is <host>/.git/modules/vendor, so two submodules shared
+# a slug and neither one's own override or config was read.
+host_with_submodules() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/subhost.XXXXXX")
+  for n in lib-a lib-b; do
+    git init -q "$d/$n"; git -C "$d/$n" -c user.email=t@t -c user.name=t commit -q --allow-empty -m "$n"
+  done
+  git init -q "$d/host"
+  git -C "$d/host" -c protocol.file.allow=always submodule -q add "$d/lib-a" vendor/lib-a >/dev/null 2>&1
+  git -C "$d/host" -c protocol.file.allow=always submodule -q add "$d/lib-b" vendor/lib-b >/dev/null 2>&1
+  printf '%s' "$d/host"
+}
+
+t "submodule: two submodules get their own default roots, named for their own folders"
+  host=$(host_with_submodules)
+  run_root "$host/vendor/lib-a"
+  [ "$OUTPUT" = "$HOME/sparkle-wt/lib-a" ] && _ok || _no "lib-a got: $OUTPUT"
+  run_root "$host/vendor/lib-b"
+  [ "$OUTPUT" = "$HOME/sparkle-wt/lib-b" ] && _ok || _no "lib-b got: $OUTPUT"
+
+t "submodule: the submodule's own override is read"
+  write_override "$host/vendor/lib-a" '/custom/wt
+'
+  run_root "$host/vendor/lib-a"
+  [ "$OUTPUT" = "/custom/wt" ] && _ok || _no "got: $OUTPUT"
+
+t "separate git dir: the working folder's name is the slug"
+  sep="$TEST_TMP/sep-work"; mkdir -p "$sep"
+  git init -q --separate-git-dir "$TEST_TMP/sep-gitdir" "$sep" >/dev/null 2>&1
+  run_root "$sep"
+  [ "$OUTPUT" = "$HOME/sparkle-wt/sep-work" ] && _ok || _no "got: $OUTPUT"
+
+# A metadata branch with a slash in its name: under Git Bash `team/dev:path` is rewritten as a
+# Windows path list before git sees it, so the shared config on it was never read.
+t "metadata branch: a slashed branch name still gives its shared worktree_root"
+  repo=$(mk_named_repo slashmeta)
+  git -C "$repo" checkout -q -b team/dev
+  write_shared "$repo" '/from/team-dev'
+  git -C "$repo" add -A >/dev/null
+  git -C "$repo" commit -qm "config" >/dev/null
+  git -C "$repo" checkout -q -
+  rm -f "$repo/.sparkle/sparkle-config.md"
+  run_root "$repo" team/dev
+  [ "$OUTPUT" = "/from/team-dev" ] && _ok || _no "got: $OUTPUT"
+
+t "submodule: found from a linked worktree of the submodule, the override still comes from its checkout"
+  git -C "$host/vendor/lib-a" worktree add -q -b feat/y "$TEST_TMP/sub-linked" >/dev/null 2>&1
+  run_root "$TEST_TMP/sub-linked"
+  [ "$OUTPUT" = "/custom/wt" ] && _ok || _no "got: $OUTPUT"

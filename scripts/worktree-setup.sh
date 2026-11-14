@@ -30,7 +30,8 @@
 # Step 0.5b):
 #   1. <branch> exists locally       -> `git worktree add <path> <branch>`
 #   2. <branch> exists on origin only -> `git worktree add -b <branch> <path> origin/<branch>`
-#   3. <branch> exists nowhere        -> requires <base-ref> (origin/*); creates it there
+#   3. <branch> exists nowhere        -> requires <base-ref> (origin/*); creates it there, with
+#                                        --no-track so it does not track the base
 #
 # On success: prints `WORKTREE_PATH=<path>` and `BRANCH=<branch>` to stdout,
 # exit 0. On a `git worktree add` failure: prints git's own error, exit 1.
@@ -139,7 +140,10 @@ if git -C "$REPO" show-ref --verify --quiet "refs/heads/$BRANCH"; then
 elif git -C "$REPO" show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
   OUT=$(git -C "$REPO" worktree add -b "$BRANCH" "$WORKTREE_PATH" "origin/$BRANCH" 2>&1)
 elif [ -n "$BASE_REF" ]; then
-  OUT=$(git -C "$REPO" worktree add -b "$BRANCH" "$WORKTREE_PATH" "$BASE_REF" 2>&1)
+  # --no-track: a branch cut from origin/<base> would otherwise track it, and a plain push from the
+  # task would target the base branch (BUG-420). Close pushes with -u, so the upstream becomes
+  # origin/<branch>.
+  OUT=$(git -C "$REPO" worktree add --no-track -b "$BRANCH" "$WORKTREE_PATH" "$BASE_REF" 2>&1)
 else
   echo "worktree-setup.sh: branch '$BRANCH' exists neither locally nor on origin, and no <base-ref> was given to create it" >&2
   exit 2

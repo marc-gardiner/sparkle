@@ -121,3 +121,13 @@ t "build check 1 reads the approved graph through step-dropped.sh before it refu
 
 t "no commands/task.md is left behind"
   if [ -e "$REPO_ROOT/commands/task.md" ]; then _no "commands/task.md still exists"; else _ok; fi
+
+# CR-521: worktree-setup.sh adds a short suffix to the folder name when the plain one is taken, so
+# the path on disk can differ from <root>/<branch-with-slashes-as-hyphens>. Step 0.5a found the
+# worktree by that plain path, so the next phase fell through to Step 0.5b and git refused a
+# branch that was already checked out. It finds the worktree by its branch now.
+t "Step 0.5a confirms a worktree by its branch, whatever its path is called"
+  OUTPUT=$(section "$BUILD" '^### Step 0.5a' '^### Step 0.5b' | flat)
+  expect_out 'A worktree is found by its branch, never by its path.'
+  expect_out 'worktreePath = that entry'"'"'s path, whatever it is called'
+  expect_no_out 'its path matches WORKTREE_PATH'
