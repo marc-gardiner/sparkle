@@ -812,3 +812,14 @@ t "BUG-160 control: with --covered the same call prints only the proposal"
   expect_exit 0
   expect_out "  - id: licence-compliance"
   expect_no_out "VERDICT"
+
+# CR-522: the template tells a project which dimensions are advised by default. It had gone
+# stale (three, without testability) while the registry said four.
+t "template: names every dimension the registry advises by default, and the right count"
+  adv=$(sed -n '/^and `documentation-accuracy`/,/Every other dimension is `off`/p' "$TEMPLATE" | tr '\n' ' ')
+  ok=1
+  for d in $DEFAULT_ADVISE; do
+    case "$adv" in *"\`$d\`"*) ;; *) ok=0; _no "the template's advised list lacks $d" ;; esac
+  done
+  case "$adv" in *"Four are advised"*) ;; *) ok=0; _no "the template does not say four are advised" ;; esac
+  [ "$ok" = 1 ] && _ok

@@ -41,12 +41,24 @@ ag_reason_of() {
     END { exit found ? 0 : 1 }'
 }
 
-# ag_frontmatter_value <key> -- stdin: a file; prints the value of `<key>:` from its frontmatter.
+# ag_frontmatter_value <key> -- stdin: a file; prints the value of `<key>:` from its frontmatter,
+# the way mb_config_key reads a config value: a trailing ` # comment` and one pair of
+# surrounding quotes are removed. BUG-422: templates/task-template.md writes `feature: <slug>
+# # the feature whose ...`, and a quoted value is valid YAML; neither used to name the feature.
+# A value that starts with `[` is a list (`dropped: [spec: fix #12; ...]`): a `#` inside the
+# brackets belongs to a reason, so only a comment after the closing `]` is removed.
 ag_frontmatter_value() {
   awk -v k="$1" '
     NR == 1 { if ($0 != "---") exit; next }
     $0 == "---" { exit }
-    index($0, k ":") == 1 { v = substr($0, length(k) + 2); sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v); print v; exit }'
+    index($0, k ":") == 1 {
+      v = substr($0, length(k) + 2); sub(/^[[:space:]]+/, "", v)
+      if (v ~ /^\[/) sub(/\][[:space:]]+#.*$/, "]", v)
+      else sub(/(^|[[:space:]]+)#.*$/, "", v)
+      sub(/[[:space:]]+$/, "", v)
+      n = length(v)
+      if (n >= 2 && ((substr(v, 1, 1) == "\"" && substr(v, n, 1) == "\"") || (substr(v, 1, 1) == "\047" && substr(v, n, 1) == "\047"))) v = substr(v, 2, n - 2)
+      print v; exit }'
 }
 
 # ag_graph_field <slug> <field>... -- stdin: a roadmap feature file. Prints the entry for <slug>'s
@@ -147,10 +159,14 @@ ag_excused() {
   printf '%s' "$dropped" | ag_excused_steps
 }
 
-# ag_task_feature <slug> -- the feature slug in the task file at $REF, or nothing.
+# ag_task_feature <slug> -- the feature slug in the task file at $REF, or nothing. REF may be a
+# branch name: it is resolved to a commit id here, so no caller has to. Under Git Bash on
+# Windows, `git show fix/demo:.sparkle/tasks/demo.md` is rewritten as a path list before git
+# sees it, and the feature was never found (BUG-421); `<id>:<path>` passes through untouched.
 ag_task_feature() {
-  local feature
-  feature=$(git -C "$WT" show "$REF:.sparkle/tasks/$1.md" 2>/dev/null | tr -d '\r' | ag_frontmatter_value feature)
+  local feature id
+  id=$(git -C "$WT" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) || return 1
+  feature=$(git -C "$WT" show "$id:.sparkle/tasks/$1.md" 2>/dev/null | tr -d '\r' | ag_frontmatter_value feature)
   case "$feature" in ""|*[!a-z0-9-]*) return 1 ;; esac
   printf '%s\n' "$feature"
 }

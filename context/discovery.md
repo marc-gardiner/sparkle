@@ -11,7 +11,7 @@ Helper utility that builds an in-memory index of all in-flight sparkle work from
 Runs once at the start of a `/sparkle:*` invocation. The result is held in memory for the duration of that command (subagents reuse it — pass the index in dispatch prompts). The next slash-command invocation runs discovery fresh.
 
 ```
-1. git fetch origin --prune
+1. GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 git fetch origin --prune   # limit: see Notes
 2. TB="${CLAUDE_PLUGIN_ROOT}/scripts/lib/task-branch.sh"      # the one reader of the task-branch types
    bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git branch --list 'sparkle/*'   # local candidates
 3. bash -c '. "$1"; tb_types' _ "$TB" | sed 's#$#/*#' | xargs git ls-remote origin 'sparkle/*'  # remote candidates
@@ -41,7 +41,8 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
 Notes:
 
 - Step 8 only runs if `.sparkle/.local/` exists (created by `/sparkle:ignite`). Skip silently otherwise.
-- If `git fetch` fails (no network, no remote), continue with local + cached remote refs and prefix all subsequent output with `WARNING: cached refs only`.
+- If `git fetch` or `git ls-remote` fails (no network, no remote, or a call stopped by the limit below), continue with local + cached remote refs and prefix all subsequent output with `WARNING: cached refs only`.
+- Run steps 1 and 3, and the pre-write check in § Async / Cached Discovery, with `GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20` in the environment: git aborts an HTTP(S) transfer that stays under 1000 bytes a second for 20 seconds ([`http.lowSpeedLimit`](https://git-scm.com/docs/git-config); the two variables override the config). An aborted call is a failed one, so the line above applies. These are git's own settings, so no `timeout` command is needed; they cover HTTP(S) remotes only, not SSH ones.
 
 ---
 
@@ -102,6 +103,10 @@ synchronous fetch every invocation.
   `git ls-remote origin <branch>` / `git rev-parse`. A stale cache must not
   route a write to the wrong branch. The TTL governs only the read-side index;
   it never authorizes a write against unverified state.
+- **Offline:** when discovery printed `WARNING: cached refs only`, GitHub cannot be reached,
+  so check the local tip with `git rev-parse` only, and let the local writes (branch checkout,
+  commit) go ahead. Push and PR need the network: stop there and say "GitHub cannot be reached;
+  the work is committed locally, push when it is back".
 
 This is advisory cache only (`.local/` is gitignored, never a truth source).
 

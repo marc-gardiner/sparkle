@@ -73,7 +73,8 @@ force-pushed (`hooks/protected-branch-guard.sh` blocks both).
    new origin branch if another writer made one, else reset to origin/<metadata_branch>).
 2. Stash only non-Sparkle changes, if the primary checkout has any.
 3. git checkout sparkle/learning: fast-forward to origin/sparkle/learning when it
-   exists, else create it off origin/<metadata_branch>.
+   exists, else create it off origin/<metadata_branch> with `git checkout --no-track -b
+   sparkle/learning origin/<metadata_branch>`, so it does not track the metadata branch.
 ```
 
 ## 2. Read the baseline
@@ -275,7 +276,7 @@ step sets yet; the line says so.
 
 One commit per run, holding the rule files, `agent-rules-index.md` and (at close) the findings
 file: `learning(<slug>): rules from the capture` or `learning(<slug>): rules from the reflection`,
-with the `- Learned rules:` line in its body. Push. A non-fast-forward rejection means another
+with the `- Learned rules:` line in its body. Push with `git push -u origin sparkle/learning`. A non-fast-forward rejection means another
 writer pushed first: `git pull --rebase origin sparkle/learning` replays your own un-pushed
 commit, then push again (`branch-routing.md` § Auto-Branching Sequence, step 6).
 

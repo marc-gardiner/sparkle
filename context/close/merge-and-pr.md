@@ -57,8 +57,12 @@ BRANCH="[the active <type>/<slug> branch from the task file header]"
 #### 5A.1: Push Task Branch to Remote
 
 ```bash
-git push origin "${BRANCH}"
+git push -u origin "${BRANCH}"
 ```
+
+`-u` makes the branch track its own origin copy. A task branch is cut with `--no-track`, so until
+this push it tracks nothing, and a later plain `git push` (CI repair does one) goes to
+`origin/${BRANCH}`.
 
 **If push rejected:**
 ```
@@ -69,7 +73,7 @@ Remote has changes on ${BRANCH} you don't have locally.
 Options:
 1. Pull and rebase:
    git pull --rebase origin ${BRANCH}
-   git push origin ${BRANCH}
+   git push -u origin ${BRANCH}
 
 2. Force push (DANGEROUS - only if you're sure):
    git push origin ${BRANCH} --force-with-lease

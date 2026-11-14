@@ -106,10 +106,18 @@ mk_repo() {
   local d
   d=$(mktemp -d "$TEST_TMP/${1:-repo}.XXXXXX")
   _init_repo "$d"
-  : > "$d/.baseline"
-  git -C "$d" add -A
-  git -C "$d" commit -qm "baseline"
+  _baseline_commit "$d" || return 1
   printf '%s' "$d"
+}
+
+# _baseline_commit <dir> -- the baseline commit of a fixture. `git commit -q` still prints its
+# status ("nothing to commit") on stdout when the add staged nothing, and a caller's $(mk_repo)
+# would take that text for the start of the repo's path (CR-540). So nothing it prints reaches
+# stdout, and a failed commit fails the helper.
+_baseline_commit() {
+  : > "$1/.baseline"
+  git -C "$1" add -A >/dev/null
+  git -C "$1" commit -qm "baseline" >/dev/null || { echo "mk_repo: the baseline commit failed in $1" >&2; return 1; }
 }
 
 # set_origin_head <repo> <branch> -- points refs/remotes/origin/HEAD at the LOCAL <branch>, so
@@ -135,9 +143,7 @@ mk_repo_spacey() {
   local d
   d=$(mktemp -d "$TEST_TMP/repo with space.XXXXXX")
   _init_repo "$d"
-  : > "$d/.baseline"
-  git -C "$d" add -A
-  git -C "$d" commit -qm "baseline"
+  _baseline_commit "$d" || return 1
   printf '%s' "$d"
 }
 

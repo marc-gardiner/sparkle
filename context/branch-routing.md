@@ -62,10 +62,12 @@ For protected-branch projects, every mutating command begins:
 2. Determine target branch from operation type (table above)
 3. If target branch doesn't exist locally: branch off its base ref per
    § Base Ref by Bucket (task branch → origin/<pr_target>; the two admin branches →
-   origin/<metadata_branch>), switch
+   origin/<metadata_branch>) with `git switch --no-track -c <branch> <base ref>`
+   (a branch cut from `origin/<base>` otherwise tracks it, and a plain `git push` from the
+   task would aim at the base branch)
 4. Make writes
 5. Commit with conventional message
-6. Push to origin
+6. Push to origin with `git push -u origin <branch>`, so the branch tracks its own origin copy
    If the push is rejected non-fast-forward (a concurrent writer pushed first):
      a. `git pull --rebase origin <branch>`  — rebases YOUR own un-pushed commits
         onto the shared branch tip. This keeps the *shared* history append-only;
