@@ -595,7 +595,7 @@ a commit outside `.sparkle/` on the branch), and what the plan view
 
 Show the human the result of each quality step, the verifier's `ci_not_run:` lines
 (Step 7.4a), any `FLAGGED_FOR_REVIEW:` block, any new glossary terms and any files outside
-Scout's list (Step 2). End with `Next likely: /sparkle:verify <slug>`. Do NOT auto-run verify
+Scout's list (Step 2). End with `Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT auto-run verify
 or close.
 
 If the work outgrows the task while it runs — more files, a design question nobody named —
@@ -788,8 +788,8 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    with the session's attribution trailer, then `git -C <worktreePath> push origin <branch>`.
 
 6. **End the run:**
-   - **Approved, more phases remain** — `Next likely: /sparkle:build <slug>` (next phase).
-   - **Approved, that was the last phase** — `Next likely: /sparkle:verify <slug>`. Do NOT
+   - **Approved, more phases remain** — `Next likely: /sparkle:build <slug>   (in a fresh session)` (next phase).
+   - **Approved, that was the last phase** — `Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT
      auto-run verify or close.
    - **Changes requested** — say plainly that the verdict and note are recorded, but the
      phase's commit and its Implementation Roadmap box stand: **there is no automatic
@@ -826,7 +826,7 @@ User: /sparkle:build "Fix null pointer exception in user service"
 → Task file committed and pushed; phase gate passes (no phases)
 → One pass: TDD agent, one affected-test run, then verifier, standards and adversarial agents
   (a step the graph dropped with a reason is skipped), commit, commit check passes, push
-→ Next likely: /sparkle:verify fix-null-pointer-in-user-service
+→ Next likely: /sparkle:verify fix-null-pointer-in-user-service   (in a fresh session)
 ```
 
 ```

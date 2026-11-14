@@ -52,6 +52,16 @@
 # re-scout removed. It is context for Scout's estimate: not a rule, a gate, or a change to
 # `model`, `effort` or context/model-map.md (docs/guiding-principles.md Lens 6, Label).
 #
+# A session that ran more than one Sparkle command. The peak is the largest context any agent
+# reached, so a session that ran this task's close after other commands has a peak that holds
+# their context too, and "3x the estimate" would blame the estimate for it. hooks/session-notice.sh
+# records each Sparkle command with its session in <git common dir>/sparkle-sessions.log. When
+# a session that ran this task also ran another command, the warning's under-estimate line says
+# the peak is not comparable instead of giving a multiple, and the re-plan advice and the
+# "within limits" line wait for a clean reading. Over budget is still said: the context really
+# was that large. With no log (the hook was not installed) nothing changes. The scouting report
+# keeps its rows as they are: it reads close-outs from other clones, which have no log here.
+#
 # Exit 0 = answered, including every miss. 2 = usage error.
 
 set -uo pipefail
@@ -163,6 +173,19 @@ budget_for() {
   if mb_budget "$ROOT" "$MODEL" "$DEFAULT_BUDGET"; then BUDGET=$MB_BUDGET; else BUDGET_BAD=1; BUDGET_WHY=$MB_WHY; fi
 }
 
+# shared_session <slug> -- 0 when a session that ran a Sparkle command for <slug> ran more than one
+# Sparkle command, by hooks/session-notice.sh's record. Silent and 1 when there is no record.
+shared_session() {
+  local common log
+  common=$(git -C "$ROOT" rev-parse --git-common-dir 2>/dev/null) || return 1
+  case "$common" in /*|[A-Za-z]:*) ;; *) common="$ROOT/$common" ;; esac
+  log="$common/sparkle-sessions.log"
+  [ -f "$log" ] || return 1
+  awk -F'	' -v slug="$1" '
+    $3 == "command" { n[$2]++; if ($5 == slug) mine[$2] = 1 }
+    END { for (s in mine) if (n[s] > 1) exit 0; exit 1 }' "$log"
+}
+
 LIMITS="Limits: peak context counts this clone's sessions only, and a session shared with another task counts in full for both."
 
 # --- the warning: one close-out -------------------------------------------------------------
@@ -183,10 +206,20 @@ if [ -n "$CLOSEOUT" ]; then
   budget_for "$slug" "$feature" || true
   classify "$peak" "$est" "$BUDGET" "$complete"
 
+  NOTCOMP=0
+  case ",$MISS," in *,under-estimate,*)
+    if shared_session "$slug"; then
+      NOTCOMP=1
+      MISS=$(printf '%s' ",$MISS," | sed 's/,under-estimate,/,/; s/^,//; s/,$//')
+    fi ;;
+  esac
+
   case ",$MISS," in *,over-budget,*)
     printf 'Overrun check: %s went over budget: peak context %s is %s over the %s budget for %s.\n' \
       "$slug" "$peak" "$((peak - BUDGET))" "$BUDGET" "$MODEL" ;;
   esac
+  [ "$NOTCOMP" = 0 ] || printf 'Overrun check: %s peak context %s is above the estimate of %s, but its session ran more than one Sparkle command, so the peak is not comparable to the estimate.
+' "$slug" "$peak" "$est"
   case ",$MISS," in *,under-estimate,*)
     printf 'Overrun check: %s used more than Scout estimated: peak context %s is %sx the estimate of %s.\n' \
       "$slug" "$peak" "$(ratio "$peak" "$est")" "$est" ;;
@@ -206,7 +239,7 @@ if [ -n "$CLOSEOUT" ]; then
     target="<feat-slug>"; [ "$feature" = "-" ] || target="$feature"
     printf 'Overrun check: a re-plan or a re-scout may be needed for the tasks still open (/sparkle:roadmap feature scout %s). The close carries on.\n' "$target"
     printf 'Overrun check: %s\n' "$LIMITS"
-  elif [ "$BUDGET" != "-" ] && [ "$UNJUDGED" = 0 ]; then
+  elif [ "$BUDGET" != "-" ] && [ "$UNJUDGED" = 0 ] && [ "$NOTCOMP" = 0 ]; then
     printf 'Overrun check: %s within limits: peak context %s, estimate %s, budget %s.\n' "$slug" "$peak" "$est" "$BUDGET"
   fi
   exit 0

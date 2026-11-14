@@ -40,7 +40,7 @@ Sparkle files:
 Status: PHASE_COMPLETE
 Next: Review commit → /sparkle:build for next phase
 
-Next likely: /sparkle:build <slug>
+Next likely: /sparkle:build <slug>   (in a fresh session)
 ```
 
 ---
@@ -83,7 +83,7 @@ Sparkle files:
 Status: BUILD_COMPLETE
 Next: /sparkle:verify to run it the way a user would, then /sparkle:close
 
-Next likely: /sparkle:verify <slug>
+Next likely: /sparkle:verify <slug>   (in a fresh session)
 ```
 
 The final display always ends with the `Next likely:` breadcrumb —

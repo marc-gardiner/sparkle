@@ -250,7 +250,7 @@ Task:     <slug> ([feature name])
 Branch:   <type>/<slug> (pushed to origin)
 Decision: [the option chosen, one line] → .sparkle/design/<slug>-<type>.md
 
-Next likely: /sparkle:close <slug>   (its close-out unblocks the tasks waiting on this answer)
+Next likely: /sparkle:close <slug>   (in a fresh session; its close-out unblocks the tasks waiting on this answer)
 ```
 
 Any other task carries on to Step 3, and the spec writer reads the options chosen.
@@ -640,7 +640,7 @@ Obey the exit code, as in Step 3.2a:
    Phases: [N]
    Options: [the decisions recorded in Step 2 | none open]
 
-   Next likely: /sparkle:build <slug>
+   Next likely: /sparkle:build <slug>   (in a fresh session)
    ```
 
 ## Usage
