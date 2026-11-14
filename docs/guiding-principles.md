@@ -171,7 +171,7 @@ Lens 1 asks the same of a behavioral fact: does it have one canonical source, or
 
 **Principle**: Sometimes the plugin's correctness depends on one host's mechanics: a tool's scheduling or backgrounding rules, a hook event's firing contract, or a caching strategy tied to one provider. Document that dependency in exactly one file that says "this is the seam". Every other file that relies on it points there. None re-derives or silently assumes the behavior.
 
-**Why**: `context/subagent-dispatch.md` already does this well for one case. It names Claude Code's background-by-default behavior for the Agent and Task tools ([Claude Code docs](https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background)). It also explains why every dispatch pins `run_in_background: false`. That is what a found seam looks like.
+**Why**: `context/subagent-dispatch.md` already does this well for one case. It names Claude Code's background-by-default behavior for the Agent and Task tools ([Claude Code docs](https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background)). It also explains why Sparkle sets no foreground flag and proves each finish with a hook instead. That is what a found seam looks like.
 
 Most of the plugin's other host coupling is written down nowhere. It is only how things are done. A future port, or a change in Claude Code, has to rediscover each one by reading code, not by reading a list.
 

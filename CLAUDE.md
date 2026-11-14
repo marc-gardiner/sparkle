@@ -53,7 +53,8 @@ Scripts a contributor meets first:
 | `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting and no roadmap-phase history in `commands/`, `agents/`, `context/`, `templates/` |
 | `docs-style-check.sh` | `README.md` and `docs/` against the writing guide; filler and command-example block |
 | `quality-topology-check.sh`, `quality-evidence.sh`, `quality-ci.sh` | The quality topology, its evidence lines, the generated CI |
-| `pr-body-guard.sh` | PR bodies against `context/pr-conventions.md` § 1; B5 learned rules need `REVIEW: learned rules` |
+| `pr-body-guard.sh`, `pr-title-scopes.sh` | PR bodies against `context/pr-conventions.md` § 1; B5 learned rules need `REVIEW: learned rules` / the scopes the project's own commits used, for a PR title |
+| `show-at.sh` | a safe `git show <ref>:<path>`: prints nothing and exits non-zero on a miss |
 
 Hooks (`hooks/hooks.json`; every PreToolUse guard sets `onFailure: "block"`, and without `jq`
 they block `git commit` and `git push` with an install hint):
@@ -65,7 +66,8 @@ they block `git commit` and `git push` with an install hint):
 | `learned-rules-guard.sh` | blocks a commit while a learned rule fails `rules-safety-guard.sh` |
 | `task-commit-guard.sh` | runs `commit-guard.sh --pending` before a code commit on a task branch |
 | `powershell-git-guard.sh` | blocks a `git commit` or `git push` through the PowerShell tool: use Bash |
-| `dispatch-record.sh`, `test-run-record.sh` | record each dispatch and each test run; C6, C7, C9 and C10 read them; never block |
+| `dispatch-record.sh`, `test-run-record.sh` | record each dispatch (at its `SubagentStop` for a background agent) and each test run; C6, C7, C9 and C10 read them; never block |
+| `session-notice.sh` | on `UserPromptSubmit` and `PostModelSwitch`: one line when a Sparkle command starts in a session that already ran one, or on a model other than the recommended one; never blocks |
 | `auto-approve-plugin-reads.sh` | approves reads of the plugin's own files |
 
 ## Commands
@@ -128,8 +130,8 @@ rule takes effect when that PR merges.
 ## Agents
 
 17 agents, each with a `model` and `effort` in its frontmatter; every dispatch description starts
-with their letters (`SM · …`, `agent-registry-guard.sh` A4) and pins `run_in_background: false`
-(A5). The tiers and reasons are in `context/model-selection-strategy.md`.
+with their letters (`SM · …`, `agent-registry-guard.sh` A4). Dispatches run in the background;
+`dispatch-record.sh` records each one when it finishes (`context/subagent-dispatch.md`). The tiers and reasons are in `context/model-selection-strategy.md`.
 
 | Stage | Agents |
 |---|---|

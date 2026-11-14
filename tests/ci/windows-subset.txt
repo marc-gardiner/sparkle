@@ -22,6 +22,16 @@ tests/hooks/protected-branch-guard.test.sh
 tests/hooks/learned-rules-guard.test.sh
 tests/hooks/task-commit-guard.test.sh
 tests/hooks/test-run-record.test.sh
+tests/hooks/session-notice.test.sh
+tests/hooks/command-shapes.test.sh
+tests/hooks/powershell-git-guard.test.sh
+# Batch 6 (2026-11-14): path, line-ending and heredoc handling the hooks and scripts gained.
+tests/scripts/show-at.test.sh
+tests/scripts/commit-guard.test.sh
+tests/scripts/standards-report-check.test.sh
+tests/scripts/doc-drift-check.test.sh
+tests/context/close-fixes.test.sh
+tests/context/ignite-b6-h.test.sh
 # Files that failed on Windows before. status-helper: jq's CRLF output.
 # closeout-usage: BUG-204, the python3 alias.
 # Not here: glossary-hash (its Windows break was in the test's own fixture, not

@@ -353,7 +353,8 @@ The table below is a sample of the load-bearing gates. The full set is `scripts/
 | `hooks/learned-rules-guard.sh` | `PreToolUse` on commit | Blocks a commit while a learned rule that fails `rules-safety-guard.sh` is staged or in the working tree |
 | `hooks/task-commit-guard.sh` | `PreToolUse` on commit | Runs `commit-guard.sh` on a commit of code to a task branch before the commit is made, and blocks it on a failure. Merges, CI repairs and commits of `.sparkle/` files only are left alone |
 | `hooks/test-run-record.sh` | `PostToolUse` and `PostToolUseFailure` on `Bash` | Records each test run's result, the agent that ran it and a hash of the code. This is the evidence for C10. It never runs a test and never blocks |
-| `hooks/dispatch-record.sh` | `PostToolUse` on `Task`, `Agent` and `SubagentHandback` | Records each subagent dispatch that ran, and re-hashes each lens and agent-rule block in its prompt. It keeps the standards agent's report. This is the evidence for C6 to C9. It never blocks |
+| `hooks/dispatch-record.sh` | `PostToolUse` on `Task`, `Agent` and `SubagentHandback`; `SubagentStop` on `sparkle:` agents | Records each subagent dispatch when it finishes (a background launch is parked until its `SubagentStop`), and re-hashes each lens and agent-rule block in its prompt. It keeps the standards agent's report. This is the evidence for C6 to C9. It never blocks |
+| `hooks/session-notice.sh` | `UserPromptSubmit`, `PostModelSwitch` | Not a gate. Prints one line when a Sparkle command starts in a session that already ran one, or when the session's model differs from the one recommended for the command. It always exits 0 |
 | `hooks/auto-approve-plugin-reads.sh` | `PermissionRequest` on `Read` | Not a gate. It stops the permission prompt for reads of files inside the plugin's own directory |
 
 Every `PreToolUse` guard sets `onFailure: "block"`, so a guard that crashes, cannot start or times out blocks the call ([hooks docs](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails)). That setting needs Claude Code 2.1.295 or later.
@@ -462,7 +463,7 @@ This guide only orients. Each file below is the source of truth for its topic.
 | The learning step and the rolling learning PR | [`context/learning.md`](../context/learning.md) |
 | The quality dimensions, their checkers and defaults, and the decisions behind them | [`context/quality-registry.yaml`](../context/quality-registry.yaml), [`docs/quality-programme-design.md`](quality-programme-design.md) |
 | Which model tier an agent should run at, and why | [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) |
-| Why subagents are dispatched the way they are (no polling, no background) | [`context/subagent-dispatch.md`](../context/subagent-dispatch.md) |
+| Why subagents are dispatched the way they are (in the background, recorded when they finish) | [`context/subagent-dispatch.md`](../context/subagent-dispatch.md) |
 | The prompt-caching trade behind dispatch-prompt layout | [`context/cacheable-prompt-layout.md`](../context/cacheable-prompt-layout.md) |
 | Why TDD enforcement is not a file-classifying script | [`docs/quality-engineering-strategy.md`](quality-engineering-strategy.md) |
 | How agents are filed by what they do, and the roster's half-fits | [`context/capability-shapes.md`](../context/capability-shapes.md) |

@@ -2644,7 +2644,7 @@ The missing cases follow § 27 D2, and none refuses the write:
 - No dispatch logged since HEAD: `not covered — no standards report: no build-standards-agent
   dispatch is logged for this <phase|task> since HEAD`.
 - A dispatch with no `report=` field: `not covered — no standards report: the last standards
-  dispatch kept none (hooks/dispatch-record.sh keeps a foreground dispatch's report)`.
+  dispatch kept none (hooks/dispatch-record.sh files it when the agent finishes)`.
 - A report file missing or empty: `not covered — no standards report: the one kept for the last
   standards dispatch is missing or empty`.
 - The check fails: `not covered — the standards report fails scripts/standards-report-check.sh
