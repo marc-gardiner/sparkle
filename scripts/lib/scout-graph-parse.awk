@@ -12,7 +12,8 @@
 #   MP <TAB> line <TAB> value           a column-0 `max_parallel:` line (how many tasks may run at once)
 #   NOFM                                no frontmatter at all
 # A reader that does not know a record kind ignores it, so adding SC, SCBAD and MP changed
-# nothing for closeout-usage.sh or lib/approved-graph.sh.
+# nothing for closeout-usage.sh or lib/approved-graph.sh. A list written at its key's indent
+# (`- slug:` or `- SC-1:` in column 0) comes out as BAD or SCBAD: it is refused, never read short.
 function unquote(v) {
   if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
   return v
@@ -20,6 +21,7 @@ function unquote(v) {
 { sub(/\r$/, "") }                               # a CRLF graph reads as an LF one
 NR == 1 { if ($0 != "---") { print "NOFM"; exit } ; next }
 $0 == "---" { exit }
+/^[[:space:]]*#/ { next }                        # a comment at any indent, column 0 too (BUG-440)
 /^tasks:[[:space:]]*$/ { sect = "tasks"; next }
 /^success_criteria:[[:space:]]*$/ { sect = "sc"; next }
 /^max_parallel:/ {
@@ -27,9 +29,13 @@ $0 == "---" { exit }
   printf "MP\t%d\t%s\n", NR, unquote(v)
   sect = ""; next
 }
+# A list written at its key's indent (`- slug: ...` or `- SC-1: ...` in column 0) is not read: it
+# would end the section and drop what follows in silence. Refuse it as unreadable (BUG-441).
+sect == "tasks" && /^-/ { printf "BAD\t%d\t%s\n", NR, $0; next }
+sect == "sc" && /^-/ { printf "SCBAD\t%d\t%s\n", NR, $0; next }
 /^[^[:space:]]/ { sect = ""; next }              # the next top-level key
 sect == "" { next }
-/^[[:space:]]*$/ || /^[[:space:]]*#/ { next }
+/^[[:space:]]*$/ { next }
 sect == "sc" {
   if (match($0, /^  - SC-[0-9]+:/)) {
     id = substr($0, 5, RLENGTH - 5)

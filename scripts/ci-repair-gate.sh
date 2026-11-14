@@ -215,9 +215,12 @@ fi
 
 # Which repository is this? A check's link names its own owner/repo; it must be this one.
 remote=$(git -C "$ROOT" remote get-url origin 2>/dev/null | tr 'A-Z' 'a-z')
+# The remote's owner/repo, compared whole: acme/app is not acme/app-v2 (CR-2). Handles
+# https://host/o/r(.git), git@host:o/r.git and ssh://git@host/o/r.git.
+remote_slug=$(printf '%s' "$remote" | sed -E 's#/+$##; s#\.git$##; s#^.*[:/]([^/:]+/[^/:]+)$#\1#')
 TRACKED=$(mktemp "${TMPDIR:-/tmp}/ci-repair-tracked.XXXXXX")
 trap 'rm -f "$TRACKED"' EXIT
-git -C "$ROOT" ls-files > "$TRACKED"
+git -C "$ROOT" -c core.quotepath=off ls-files > "$TRACKED"
 mkdir -p "$OUT" || die "cannot create $OUT"
 
 # names_repo_file <log> — 0 when some token in the log is a file the repository tracks (a
@@ -252,7 +255,7 @@ while IFS=$'\t' read -r _bucket name link workflow; do
     continue
   fi
   slug_link=$(printf '%s' "${BASH_REMATCH[1]}" | tr 'A-Z' 'a-z'); run="${BASH_REMATCH[2]}"
-  if [ -n "$remote" ] && [[ $remote != *"$slug_link"* ]]; then
+  if [ -n "$remote" ] && [ "$remote_slug" != "$slug_link" ]; then
     outside+="outside: $name"$'\t'"its run belongs to $slug_link, not this repository"$'\n'
     continue
   fi

@@ -183,9 +183,11 @@
 # task at a time is always allowed.
 #
 # The graph's `max_parallel: N` (scripts/scout-graph-check.sh G18; absent, or not a positive
-# whole number, reads as 1) caps a group: one never has more than N tasks, so at N = 1 no
-# `together` line is printed at all. A group that is full takes no more members, and a task
-# that does not fit starts the next group.
+# whole number, reads as 1) caps the tasks in flight: the in-progress rows count against it (a
+# `closed` row does not: it waits on a merge, nobody is building it). A group never has more than
+# N minus the in-progress count, so a `together` line is printed only when that leaves room for
+# two or more, and at N = 1 never. A group that is full takes no more members, and a task that
+# does not fit starts the next group.
 #
 # What counts as sharing a file: the same path in both `files` lists, or both lists holding a
 # dependency manifest or lockfile (the Manifest and Lockfiles columns of
@@ -339,12 +341,17 @@ owner_of() {
   printf '%s%s' "${line#*|}" "$note"
 }
 
-# longer_slugs <slug> — the graph's other slugs that start with "<slug>-", space-separated.
+# longer_slugs <slug> <branch> — the other task slugs that start with "<slug>-", space-separated:
+# the graph's, and every .sparkle/tasks/<name>.md on <branch> (another feature's task, BUG-444).
 longer_slugs() {
-  local j out=""
+  local j out="" name
   for ((j = 1; j <= N; j++)); do
     case "${VAL[$j:slug]:-}" in "$1"-?*) out="$out ${VAL[$j:slug]}" ;; esac
   done
+  while IFS= read -r name; do
+    name="${name##*/}"; name="${name%.md}"
+    case "$name" in "$1"-?*) out="$out $name" ;; esac
+  done < <(git -C "$ROOT" ls-tree --name-only "$2" .sparkle/tasks/ 2>/dev/null)
   printf '%s' "${out# }"
 }
 
@@ -354,7 +361,7 @@ longer_slugs() {
 # never login's (bug hunt 2026-11-06, BUG-203).
 has_design_doc() {
   git -C "$ROOT" ls-tree --name-only "$2" .sparkle/design/ 2>/dev/null \
-    | sed 's#.*/##' | awk -v p="$1-" -v others="$(longer_slugs "$1")" '
+    | sed 's#.*/##' | awk -v p="$1-" -v others="$(longer_slugs "$1" "$2")" '
         BEGIN { n = split(others, o, " ") }
         index($0, p) == 1 {
           mine = 1
@@ -482,6 +489,7 @@ checks_of() {
 
 next="-"
 READY=()
+INPROG=0
 for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
   dropped=$(dropped_of "$i")
@@ -507,6 +515,7 @@ for ((i = 1; i <= N; i++)); do
     printf '%s\tclosed\t%s\t%s\t%s\t%s\t-\t-\t-\t%s\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
       "$branch" "$(owner_of "$branch")" "$dropped" "$(checks_of "$branch")" "$outcome"
   elif [ -n "$branch" ]; then
+    INPROG=$((INPROG + 1))
     printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
       "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$entry" "$branch" "$dropped")" "$dropped" \
       "$(checks_of "$branch")" "$outcome"
@@ -528,6 +537,8 @@ list_of() {
   while IFS= read -r item; do
     item="${item#"${item%%[![:space:]]*}"}"; item="${item%"${item##*[![:space:]]}"}"
     case "$item" in \"*\"|\'*\') item="${item#?}"; item="${item%?}" ;; esac
+    # scout-measure.sh takes a leading ./ off, so ./x.md and x.md are one file (BUG-446).
+    while [[ "$item" == ./* ]]; do item="${item#./}"; done
     [ -n "$item" ] && printf '%s\n' "$item"
   done < <(printf '%s\n' "$v" | tr ',' '\n')
   return 0
@@ -601,13 +612,16 @@ done
 # --- the ready tasks that can run together ----------------------------------
 # Groups in file order; the rule is in the header.
 GROUP_SLUGS=(); GROUP_FILES=(); GROUP_COUNT=()
+# Room for new tasks: max_parallel minus what is already in progress (BUG-445).
+ROOM=$(( MAXPAR - INPROG ))
 for i in "${READY[@]}"; do
+  [ "$ROOM" -ge 2 ] || break
   si="${VAL[$i:slug]:-task-$i}"
   my_files=$(share_keys "${VAL[$i:files]:-[]}" | sort -u)
   placed=0
   for g in "${!GROUP_SLUGS[@]}"; do
-    # A group with MAXPAR members is full: nothing joins it, so at MAXPAR 1 every group stays one task.
-    [ "${GROUP_COUNT[$g]}" -lt "$MAXPAR" ] || continue
+    # A group with ROOM members is full: nothing joins it.
+    [ "${GROUP_COUNT[$g]}" -lt "$ROOM" ] || continue
     if [ -z "$(comm -12 <(printf '%s\n' "$my_files") <(printf '%s\n' "${GROUP_FILES[$g]}") | head -n 1)" ]; then
       GROUP_SLUGS[g]="${GROUP_SLUGS[$g]},$si"
       GROUP_COUNT[g]=$(( GROUP_COUNT[g] + 1 ))

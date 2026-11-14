@@ -176,14 +176,14 @@ og_task() {
     findings="${findings:+$findings; }$line"
     case "$kinds" in *refixed*) ;; *) kinds="${kinds:+$kinds,}refixed" ;; esac
   done < <(g log --reverse --no-merges --format='%x01%H %ct %s' --name-only "$TIP" "^$landing" |
-    awk -v files="$files" -v lday="$lday" -v last="$last" -v asof="$ASOF_DAY" '
+    OG_FILES="$files" awk -v lday="$lday" -v last="$last" -v asof="$ASOF_DAY" '
       function flush(   out, i) {
         if (h == "" || !isfix) return
         out = ""
         for (i = 1; i <= n; i++) out = out (out == "" ? "" : ", ") hit[i]
         if (out != "") printf "%s\t%s\t\"%s\" touches %s\n", substr(h, 1, 12), day, subj, out
       }
-      BEGIN { k = split(files, f, "\n"); for (i = 1; i <= k; i++) want[f[i]] = 1 }
+      BEGIN { k = split(ENVIRON["OG_FILES"], f, "\n"); for (i = 1; i <= k; i++) want[f[i]] = 1 }
       /^\001/ {
         flush()
         rest = substr($0, 2)
