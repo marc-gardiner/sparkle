@@ -1,0 +1,25 @@
+# id	file	old	new	filter  —  see tests/mutants.sh. Bug hunt 2026-11-13, builder B (hooks, rules-safety-guard, pr-body-guard B3, the PowerShell guard): each break undoes one fix, and the named tests must go red.
+BUG-404-lf	hooks/lib/hook-common.sh	  HOOK_COMMAND=${HOOK_COMMAND//$'\\\n'/ }	  :	tests/hooks/command-shapes
+# BUG-404-crlf: under Git Bash the CRLF unit case passed with this break applied (the CR did not survive to the hook; cause not traced), so the row is marked for Linux.
+BUG-404-crlf	hooks/lib/hook-common.sh	  HOOK_COMMAND=${HOOK_COMMAND//$'\\\r\n'/ }	  :	tests/hooks/hook-common	only:linux
+BUG-404-unit	hooks/lib/hook-common.sh	  HOOK_COMMAND=${HOOK_COMMAND//$'\\\n'/ }	  :	tests/hooks/hook-common
+BUG-403-fastpath	hooks/lib/hook-common.sh	  _hook_maybe_alias	  false	tests/hooks/command-shapes
+BUG-403-resolve	hooks/lib/hook-common.sh	    hook_in_repo _hook_resolve_alias "$dir"	    :	tests/hooks/command-shapes
+BUG-403-dash-c	hooks/lib/hook-common.sh	      -c) i=$((i + 1)); HG_CFGS+=("${HOOK_WORDS[$i]-}") ;;	      -c) i=$((i + 1)) ;;	tests/hooks/command-shapes
+BUG-403-config	hooks/lib/hook-common.sh	    [ -n "$v" ] || v=$(git -C "$1" config --get "alias.$HG_VERB" 2>/dev/null)	    :	tests/hooks/command-shapes
+BUG-403-command-spelling	hooks/lib/hook-common.sh	    [ -n "$v" ] || v=$(git -C "$1" config --get "alias.$HG_VERB.command" 2>/dev/null)	    :	tests/hooks/command-shapes
+BUG-403-all-own	hooks/lib/hook-common.sh	    switch|symbolic-ref|tag|update-index|update-ref|var|version|worktree) return 0 ;;	    switch|symbolic-ref|tag|update-index|update-ref|var|version|worktree|*) return 0 ;;	tests/hooks/command-shapes
+BUG-403-status-not-own	hooks/lib/hook-common.sh	    rev-list|rev-parse|revert|rm|shortlog|show|show-ref|sparse-checkout|stage|stash|status|\	    rev-list|rev-parse|revert|rm|shortlog|show|show-ref|sparse-checkout|stage|stash|\	tests/hooks/command-shapes
+BUG-403-backslash-git	hooks/lib/hook-common.sh	      git|*/git|git.exe|*/git.exe|'\git'|'\git.exe') break ;;	      git|*/git|git.exe|*/git.exe) break ;;	tests/hooks/hook-common
+BUG-403-backslash-fastpath	hooks/lib/hook-common.sh	"(^|[;&|({\`/\\\\]|	"(^|[;&|({\`/]|	tests/hooks/command-shapes
+BUG-402-normalise	scripts/rules-safety-guard.sh	TEXT=$(printf '%s\n' "$TEXT" | LC_ALL=C tr -c '[:alnum:]\047\055\n\200-\377' ' ' | LC_ALL=C tr '\200-\377' 'z')	:	tests/scripts/rules-safety-guard
+BUG-402-nbsp	scripts/rules-safety-guard.sh	TEXT=${TEXT//$'\302\240'/ }	:	tests/scripts/rules-safety-guard
+BUG-402-high-bytes	scripts/rules-safety-guard.sh	 | LC_ALL=C tr '\200-\377' 'z')	)	tests/scripts/rules-safety-guard
+BUG-502-old-regex	scripts/pr-body-guard.sh	B3_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'	B3_RE='\*\*[[:space:]]*breaking([[:space:]]+changes?)?[[:space:]]*[:.!]?[[:space:]]*\*\*'	tests/scripts/pr-body-guard
+BUG-502-no-underscore	scripts/pr-body-guard.sh	B3_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'	B3_RE='\*\*breaking([^[:alnum:]_]|__|$)'	tests/scripts/pr-body-guard
+BUG-502-space-after-marker	scripts/pr-body-guard.sh	B3_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'	B3_RE='(\*\*|__)[[:space:]]*breaking([^[:alnum:]_]|__|$)'	tests/scripts/pr-body-guard
+CR-400-matcher	hooks/hooks.json	"matcher": "PowerShell",	"matcher": "PowerShellX",	tests/hooks/powershell-git-guard
+CR-400-no-block	hooks/powershell-git-guard.sh	if [[ $one =~ $PS_GIT ]] || _hook_maybe_alias; then	if false; then	tests/hooks/powershell-git-guard
+CR-400-no-alias	hooks/powershell-git-guard.sh	if [[ $one =~ $PS_GIT ]] || _hook_maybe_alias; then	if [[ $one =~ $PS_GIT ]]; then	tests/hooks/powershell-git-guard
+CR-400-no-jq-open	hooks/powershell-git-guard.sh	one=${HOOK_COMMAND:-$HOOK_INPUT}	one=$HOOK_COMMAND	tests/hooks/powershell-git-guard
+CR-400-exe	hooks/powershell-git-guard.sh	git(\.exe)?["'"'"']?([[:space:]]	git([[:space:]]	tests/hooks/powershell-git-guard

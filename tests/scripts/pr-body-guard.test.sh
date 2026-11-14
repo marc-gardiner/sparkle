@@ -483,7 +483,7 @@ ran the suite
   expect_out "W2"
 
 # ---------------------------------------------------------------------------
-# BUG-56  scripts/pr-body-guard.sh:194-200 (B3) — FIXED, kept as a regression test
+# BUG-56  scripts/pr-body-guard.sh, B3 — FIXED, kept as a regression test
 #
 # B3's "breaking change carries a version bump" check used to scan every
 # `*.json` file touched by the diff for any ADDED line containing the
@@ -552,7 +552,7 @@ t "BUG-56 control: a breaking change with NO version bump anywhere is still caug
 PRG="$PR_GUARD"
 
 # ---------------------------------------------------------------------------
-# BUG-110  scripts/pr-body-guard.sh:217
+# BUG-110  scripts/pr-body-guard.sh, B3 (B3_RE)
 #
 # B3 fires only on the literal `**breaking**` (case-insensitive). The
 # convention asks for "one bolded sentence" saying the change is breaking
@@ -602,8 +602,30 @@ t "BUG-110 control: prose that says a change is not breaking passes"
   pr_body "$R" "Nothing here is a breaking change for existing installs."
   expect_exit 0
 
+# BUG-502 (bug hunt 2026-11-13): BUG-110's fix covered three spellings, not the shape. A bold
+# span that starts with the word counts wherever it closes, so the whole bolded sentence § 1.2
+# asks for, and Markdown's other bold (`__`), are breaking claims too.
+
+t "BUG-502: a whole bolded breaking sentence with no version bump fails B3"
+  R=$(pr_repo)
+  pr_body "$R" "**Breaking: existing installs must re-run ignite after this merges.**"
+  expect_exit 1
+  expect_out "FAIL  B3"
+
+t "BUG-502: '__Breaking__: ...' (underscore bold) with no version bump fails B3"
+  R=$(pr_repo)
+  pr_body "$R" "__Breaking__: existing installs must re-run ignite."
+  expect_exit 1
+  expect_out "FAIL  B3"
+
+t "BUG-502 control: a bold label then the word in plain prose is not a claim"
+  R=$(pr_repo)
+  pr_body "$R" "**Risk:** breaking status is a pure function of the diff."
+  expect_exit 0
+  expect_no_out "B3"
+
 # ---------------------------------------------------------------------------
-# BUG-114  scripts/pr-body-guard.sh:179-187 (B4)
+# BUG-114  scripts/pr-body-guard.sh, B4
 #
 # B4 must find a non-empty `### Not covered` IN the `## Trust package` section
 # (its own message: "'## Trust package' has no non-empty '### Not covered'
@@ -628,7 +650,7 @@ t "BUG-114 control: a '### Not covered' inside the trust package satisfies B4"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-118  scripts/pr-body-guard.sh:218 (B3)
+# BUG-118  scripts/pr-body-guard.sh, B3
 #
 # The same porcelain-diff trap as BUG-107, on the blocking side: B3 reads
 # `git diff <base>...HEAD -- .claude-plugin/plugin.json | grep '^\+.*"version"'`.

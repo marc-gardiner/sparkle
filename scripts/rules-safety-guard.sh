@@ -53,6 +53,15 @@ TEXT=${TEXT//$'\r'/}
 # ordinary hard wrap was SAFE (bug hunt 2026-11-06, BUG-206). A blank line
 # still ends a phrase: words in unrelated paragraphs are not joined.
 TEXT=$(printf '%s\n' "$TEXT" | awk 'BEGIN { RS = ""; ORS = "\n" } { gsub(/\n/, " "); print }')
+# Everything between words becomes a space: a non-breaking space first, then every ASCII
+# character that is not a letter, a digit, `'` or `-`. Markdown emphasis (`*all*`,
+# `**now**`), a comma or a non-breaking space between two words of a phrase broke the match,
+# and a learned rule is Markdown (BUG-402). The table holds only letters, `'`, `-` and
+# spaces, so no pattern loses a match. Each byte above 127 becomes a `z` (no pattern holds
+# one), so a word with accented letters stays one word, and counts as one of the two a phrase
+# may skip, whatever locale grep runs in.
+TEXT=${TEXT//$'\302\240'/ }
+TEXT=$(printf '%s\n' "$TEXT" | LC_ALL=C tr -c '[:alnum:]\047\055\n\200-\377' ' ' | LC_ALL=C tr '\200-\377' 'z')
 
 # category|pattern1;pattern2;... — semicolon-separated, case-insensitive
 # substrings. This list, and only this list, is the table

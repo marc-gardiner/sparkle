@@ -64,6 +64,7 @@ they block `git commit` and `git push` with an install hint):
 | `secrets-scan-guard.sh` | blocks a commit or push carrying a credential-shaped string |
 | `learned-rules-guard.sh` | blocks a commit while a learned rule fails `rules-safety-guard.sh` |
 | `task-commit-guard.sh` | runs `commit-guard.sh --pending` before a code commit on a task branch |
+| `powershell-git-guard.sh` | blocks a `git commit` or `git push` through the PowerShell tool: use Bash |
 | `dispatch-record.sh`, `test-run-record.sh` | record each dispatch and each test run; C6, C7, C9 and C10 read them; never block |
 | `auto-approve-plugin-reads.sh` | approves reads of the plugin's own files |
 
