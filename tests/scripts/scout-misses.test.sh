@@ -524,3 +524,55 @@ printf 'x\n' > "$r/notes.md"
 run_guard --root "$r" --closeout "$r/notes.md"
 expect_exit 2
 expect_out "not a close-out file name"
+
+# --- a session that ran more than one Sparkle command (hooks/session-notice.sh's record) --------
+
+# sessions <repo> <session> <command> <slug> -- appends a command line, as the hook writes it.
+sessions() {
+  printf '1\t%s\tcommand\t%s\t%s\n' "$2" "$3" "$4" >> "$1/.git/sparkle-sessions.log"
+}
+# shared <peak> <estimate> -- a fresh repo whose task t1 ran in a session with two commands.
+shared() {
+  local r; r=$(mk_repo)
+  graph "$r" feat t1; save "$r"
+  closeout "$r" t1 "$1" "$2"
+  sessions "$r" s1 build t1; sessions "$r" s1 close t1
+  run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
+}
+
+t "X1: a peak from a session that ran two Sparkle commands is not comparable, and no multiple is given"
+shared 300000 100000
+expect_exit 0
+expect_out "t1 peak context 300000 is above the estimate of 100000, but its session ran more than one Sparkle command, so the peak is not comparable"
+expect_no_out "3.00x"
+expect_no_out "used more than Scout estimated"
+expect_no_out "re-plan"
+expect_no_out "within limits"
+
+t "X2: twin: the same numbers from a session with one command still give the multiple"
+r=$(mk_repo); graph "$r" feat t1; save "$r"
+closeout "$r" t1 300000 100000
+sessions "$r" s1 close t1
+run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
+expect_out "used more than Scout estimated: peak context 300000 is 3.00x the estimate of 100000"
+expect_no_out "not comparable"
+
+t "X3: twin: another task's busy session does not make this task's peak not comparable"
+r=$(mk_repo); graph "$r" feat t1 t2; save "$r"
+closeout "$r" t1 300000 100000
+sessions "$r" s1 close t1
+sessions "$r" s2 build t2; sessions "$r" s2 close t2
+run_guard --root "$r" --closeout "$r/.sparkle/completed/t1-closeout.md"
+expect_out "is 3.00x the estimate of 100000"
+expect_no_out "not comparable"
+
+t "X4: over budget is still said when the session was shared: the context really was that large"
+shared 500000 100000
+expect_out "went over budget: peak context 500000 is 100000 over the 400000 budget"
+expect_out "not comparable"
+expect_no_out "3.00x"
+
+t "X5: a shared session with a peak near the estimate is not marked not comparable"
+shared 150000 100000
+expect_out "within limits"
+expect_no_out "not comparable"

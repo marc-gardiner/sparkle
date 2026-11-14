@@ -178,7 +178,7 @@ Does not finish the task — bookkeeping inside the phase loop.
    Phase [N] Closed Out Successfully
    Close-out: .sparkle/completed/<slug>-phase[N]-closeout.md
 
-   Next likely: /sparkle:build <slug> (continue with Phase [N+1])
+   Next likely: /sparkle:build <slug> (in a fresh session, continue with Phase [N+1])
    ```
 
 ---
@@ -449,7 +449,7 @@ too — the capture wrote it and nobody would otherwise learn it went nowhere.]
   ⚑ NOT PROMOTED — <the observation, one line>
       names a code smell, not a future cost — left in the capture
 
-Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item
+Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session
 ```
 
 **Mode B output (local-merge):**
@@ -460,7 +460,7 @@ Merged into [target branch] locally; worktree cleaned up.
 [The lines the learning step handed back, verbatim]
 [The Overrun check lines from scripts/scout-misses.sh, verbatim.]
 
-Next likely: /sparkle:build or /sparkle:spec for the next item
+Next likely: /sparkle:build or /sparkle:spec for the next item, in a fresh session
 ```
 
 ---

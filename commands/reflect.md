@@ -194,7 +194,7 @@ Commit: [short sha] on <type>/<slug>
 [The lines the learning step handed back, verbatim: the learning PR, and when its rules reach
 other tasks. Or: "No learnings to propose."]
 
-Next likely: /sparkle:close <slug>   [omit when the task is already closed out]
+Next likely: /sparkle:close <slug>   (in a fresh session)   [omit when the task is already closed out]
 ```
 
 Stop here; do not run `/sparkle:close` automatically.

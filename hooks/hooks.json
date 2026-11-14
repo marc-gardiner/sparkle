@@ -76,6 +76,28 @@
         ]
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/session-notice.sh",
+            "description": "Warn, in one line, when a Sparkle command starts in a session that already ran one, or in a session whose model differs from the command's recommended model (https://code.claude.com/docs/en/hooks#userpromptsubmit). Records each command to <git common dir>/sparkle-sessions.log. Never blocks"
+          }
+        ]
+      }
+    ],
+    "PostModelSwitch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/session-notice.sh",
+            "description": "Record the session's model after a switch (to_model, https://code.claude.com/docs/en/hooks#common-input-fields) to <git common dir>/sparkle-sessions.log, so the model warning compares the model the session is on now. Records only; never blocks"
+          }
+        ]
+      }
+    ],
     "PermissionRequest": [
       {
         "matcher": "Read",

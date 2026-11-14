@@ -74,6 +74,16 @@ command drops the fields, or when a command's `model:` differs from its row belo
 Rows are **invocations, not files.** One command file can dispatch to different work, so
 the rows carry different tiers.
 
+**For every command but those two, this table is a recommendation, not a pin.** A `model:` field
+forces the model for the turn, so a person could not choose another. `hooks/session-notice.sh` instead prints one line when the
+session's model differs from the recommendation, and never blocks. The recommendation is the row
+for `spec` (Opus), `reflect` and `roadmap` (Sonnet), and, for `build`, `verify` and `close`, the
+task's `model` in Scout's graph (`scripts/task-model.sh`, `context/model-map.md`), so it follows how
+hard the work is; those three rows are the tier for a task with no graph entry, where the hook
+says nothing because it has no recommendation to compare. The hook learns the session's model from
+a `PostModelSwitch` event (`to_model`) or the last reply in the transcript; the first prompt of a
+fresh session has neither, so it gets no line. The saving depends on the person acting on the line.
+
 | Command | Model | Rationale |
 |---------|-------|-----------|
 | `/sparkle:ignite` | **Sonnet** | Reads the repository, asks the setup questions and orchestrates the explorer subagents, which run at `sonnet` / `medium` too. Not Haiku: it writes the project profile files and judges what it found |
