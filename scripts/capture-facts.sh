@@ -12,12 +12,17 @@
 #
 #   - Phases built: <n>; gates approved: <a>/<n>
 #   - Verifier: <passing>/<tests>, summed over phases
-#   - Mutation: <killed>/<total> killed; <n> survivor(s)
+#   - Mutation: <killed>/<total> killed; <n> not killed; <s> survivor(s) listed in the Trust Ledger
 #   - Adversarial tests kept: <n>
 #   - Rule violations fixed in-loop: <n>
 #   - Guard & Recovery Log: <n> entries
 #   - Fix loops: <files> iteration log(s), <n> with a fix applied
 #   - Models / Tokens used / Peak context / Scout estimate / Scout measured / Tokens source
+#
+# "Not killed" is total minus killed: it counts every mutant that lived, equivalent ones and
+# duplicates included. "Listed" is the `file:line` entries under the ledger's `survivors:`
+# keys, which is what the adversarial verifier judged a real gap. The two differ, and reading
+# the first as survivors overstated them (RUN-LOG item 28: 6 not killed, 2 real).
 #
 # A line whose source is absent says so ("none recorded") rather than printing 0, so
 # "nothing happened" and "nothing was looked at" do not read alike.
@@ -64,7 +69,18 @@ else
   printf -- '- Phases built: %s; gates approved: %s/%s%s\n' "$phases" "$ok" "$phases" "$extra"
   if [ "$vers" -gt 0 ]; then printf -- '- Verifier: %s/%s tests passing, summed over phases\n' "$pass" "$tot"
   else printf -- '- Verifier: none recorded\n'; fi
-  if [ "$muts" -gt 0 ]; then printf -- '- Mutation: %s/%s killed; %s survivor(s)\n' "$kill" "$mt" "$((mt - kill))"
+  if [ "$muts" -gt 0 ]; then
+    listed=$(tr -d '\r' < "$TASK" | awk '
+      BEGIN { re = "[A-Za-z0-9_./-]+:[0-9]+" }
+      /^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); inl = 0; next }
+      sec != "Trust Ledger" { next }
+      {
+        if ($0 ~ /^[[:space:]]*survivors:/) { inl = 1 }
+        else if (!(inl && $0 ~ /^[[:space:]]+-[[:space:]]/ && $0 !~ /^[[:space:]]*-[[:space:]]+phase:/)) { inl = 0; next }
+        line = $0; n += gsub(re, "&", line)
+      }
+      END { print n + 0 }')
+    printf -- '- Mutation: %s/%s killed; %s not killed; %s survivor(s) listed in the Trust Ledger\n' "$kill" "$mt" "$((mt - kill))" "$listed"
   else printf -- '- Mutation: none recorded\n'; fi
   printf -- '- Adversarial tests kept: %s\n' "$kept"
   if [ "$stds" -gt 0 ]; then printf -- '- Rule violations fixed in-loop: %s\n' "$fixed"

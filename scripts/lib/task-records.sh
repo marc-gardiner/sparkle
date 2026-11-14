@@ -8,6 +8,8 @@
 #   tr_ledger <task-file>      the Trust Ledger, as 12 numbers on one line (below)
 #   tr_guard_entries <task-file>  each `## Guard & Recovery Log` entry, one per line
 #   tr_fix_logs <root>         one line per fix-loop iteration log under <root>/.sparkle/.test-logs
+#   tr_log_check_failure <check> <dir> <text> [<slug>]  a check that just failed records itself
+#   tr_check_failures <root> <slug>  the recorded failures of one task, one line per failed run
 
 # tr_ledger <task-file> -- one awk pass over the `## Trust Ledger` yaml blocks. Prints, space
 # separated: phases, approved, changes-requested, verifier lines, tests passing, tests total,
@@ -74,4 +76,40 @@ tr_fix_logs() {
     step=$(sed -nE 's/^[[:space:]]*Trigger:[[:space:]]*(Step [78])([^0-9].*)?$/\1/p' "$f" 2>/dev/null | head -1 | tr -d '\r')
     printf '%s\t%s\t%s\n' "$loop" "$fix" "${step:--}"
   done < <(find "$dir" -maxdepth 1 -type f -name '*-iter-*.md' 2>/dev/null | sort)
+}
+
+# tr_log_check_failure <check> <dir> <text> [<slug>] -- called by a check (standards-report-check,
+# investigation-guard, adversarial-guard) when it is about to exit 1, so sparkle-findings.sh can
+# read what no other record holds. Appends one line to <git common dir>/sparkle-check-failures.log
+# (a sibling of sparkle-dispatches.log):
+#   <epoch> TAB <check> TAB <slug> TAB <rule ids>
+# <dir> is any directory inside the task's checkout. <slug> is its branch's task slug unless the
+# caller passes it. <text> is the check's failure output; only the rule ids at the start of its
+# lines (SR1, I2, AV3) are kept, because the rest is free text. Never fails and prints nothing:
+# a check's exit code is the gate, and a log that cannot be written must not change it.
+tr_log_check_failure() {
+  local check="$1" dir="$2" text="$3" slug="${4:-}" common branch ids
+  common=$(git -C "$dir" rev-parse --git-common-dir 2>/dev/null) || return 0
+  case "$common" in /*|[A-Za-z]:*) ;; *) common="$dir/$common" ;; esac
+  if [ -z "$slug" ]; then
+    # shellcheck source=task-branch.sh
+    . "$(dirname "${BASH_SOURCE[0]}")/task-branch.sh" 2>/dev/null || true
+    branch=$(git -C "$dir" rev-parse --abbrev-ref HEAD 2>/dev/null)
+    tb_load >/dev/null 2>&1
+    slug=$(tb_slug_of "$branch" 2>/dev/null) || slug=""
+  fi
+  ids=$(printf '%s\n' "$text" | sed -nE 's/^[[:space:]-]*(FAIL[[:space:]]+)?((SR|AV|I)[0-9]+)([^0-9A-Za-z].*)?$/\2/p' | sort -u | paste -sd, -)
+  printf '%s\t%s\t%s\t%s\n' "$(date +%s)" "$check" "${slug:--}" "${ids:--}" \
+    >> "$common/sparkle-check-failures.log" 2>/dev/null
+  return 0
+}
+
+# tr_check_failures <root> <slug> -- the failures tr_log_check_failure recorded for <slug>, read
+# from the log beside <root>'s git common dir, one line per failed run: `<check> TAB <rule ids>`.
+tr_check_failures() {
+  local root="$1" slug="$2" common
+  common=$(git -C "$root" rev-parse --git-common-dir 2>/dev/null) || return 0
+  case "$common" in /*|[A-Za-z]:*) ;; *) common="$root/$common" ;; esac
+  [ -f "$common/sparkle-check-failures.log" ] || return 0
+  awk -F'\t' -v s="$slug" '$3 == s { print $2 "\t" $4 }' "$common/sparkle-check-failures.log"
 }

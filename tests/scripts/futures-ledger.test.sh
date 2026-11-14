@@ -160,7 +160,7 @@ t "append: the reading count is right (a two-row ledger reports two)"
   led="$TEST_TMP/count-ledger.md"
   mk_scan "$TEST_TMP/s3" 1 600 9 ""
   run_ledger "$led" append task-one "$TEST_TMP/s3"
-  expect_out "1 reading(s)"
+  expect_out "first reading recorded as the baseline"
   run_ledger "$led" append task-two "$TEST_TMP/s3"
   expect_out "2 reading(s)"
 
@@ -175,6 +175,21 @@ t "append: it consumes real scanner output, not just synthetic fixtures"
   run_ledger "$led" append real-task "$TEST_TMP/real-scan"
   expect_exit 0
   expect_out "appended reading for real-task"
+
+# A project's first reading is its baseline: a file already over a limit before the first
+# task closed is not that task's doing (RUN-LOG item 31).
+t "baseline: the first reading fires no threshold even over every limit"
+  led="$TEST_TMP/base.md"
+  mk_scan "$TEST_TMP/base-scan" 9 2000 40 "src/god.ts"
+  run_ledger "$led" append first-task "$TEST_TMP/base-scan"
+  expect_exit 0
+  expect_out "first reading recorded as the baseline"
+  expect_no_out "THRESHOLD"
+
+t "baseline: the second reading fires again (twin: the baseline rule is for one row only)"
+  mk_scan "$TEST_TMP/base-scan2" 9 2000 40 "src/god.ts"
+  run_ledger "$led" append second-task "$TEST_TMP/base-scan2"
+  expect_out "THRESHOLD T3-import-count"
 
 t "check: an empty ledger reports no trend rather than erroring"
   run_ledger "$TEST_TMP/never-written.md" check
@@ -220,6 +235,7 @@ t "T1: cannot fire on a single reading (there is nothing to compare against)"
 
 t "T2: fires on a file at or past 900 lines"
   led="$TEST_TMP/t2.md"; mk_ledger "$led"
+  row "$led" 3 300 9
   row "$led" 3 940 9
   run_ledger "$led" check
   expect_out "THRESHOLD T2-file-at-leverage-size"
@@ -239,10 +255,12 @@ t "T2: stays quiet at 600 lines — big, but not yet worth the split"
 
 t "T3: fires when one file's imports pass the limit"
   led="$TEST_TMP/t3.md"; mk_ledger "$led"
+  row "$led" 1 300 9
   row "$led" 1 300 22
   run_ledger "$led" check
   expect_out "THRESHOLD T3-import-count"
   expect_out "22 modules"
+  expect_no_out "now imports"
 
 t "T3: stays quiet exactly at the limit"
   led="$TEST_TMP/t3b.md"; mk_ledger "$led"
@@ -356,6 +374,7 @@ t "not-a-gate: every threshold crossing still exits 0"
 
 t "not-a-gate: a crossing routes to a roadmap item, not a task"
   led="$TEST_TMP/route.md"; mk_ledger "$led"
+  row "$led" 1 300 9
   row "$led" 1 940 9
   run_ledger "$led" check
   expect_out "open a roadmap item per crossing"
@@ -399,6 +418,7 @@ t "BUG-30: T2 fires when the scanner itself reports a file at twice the limit"
     STATUS=1; OUTPUT="fixture no longer reproduces: HUGE_FILES=$huge"
     expect_exit 0
   else
+    mk_ledger "$TEST_TMP/ledger.md"; row "$TEST_TMP/ledger.md" 0 100 5
     OUTPUT=$(bash "$LEDGER_SH" "$TEST_TMP/ledger.md" check "$scan" 2>&1)
     STATUS=$?
     expect_out "T2-file-at-leverage-size"
@@ -417,6 +437,7 @@ t "BUG-30 control: at the default limit a 1000-line file does fire T2"
   } >/dev/null 2>&1
   scan="$TEST_TMP/scan-out2.txt"
   bash "$SCAN_SH" "$repo" > "$scan" 2>&1
+  mk_ledger "$TEST_TMP/ledger2.md"; row "$TEST_TMP/ledger2.md" 0 100 5
   run_cmd bash "$LEDGER_SH" "$TEST_TMP/ledger2.md" check "$scan"
   expect_out "T2-file-at-leverage-size"
 

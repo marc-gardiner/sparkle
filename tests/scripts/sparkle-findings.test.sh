@@ -99,7 +99,7 @@ t "clean: no findings writes the file with a none line, and exits 0"
   run_f t1 "$TASK"
   expect_exit 0
   expect_out "# Sparkle findings: t1"
-  expect_out "- none: no guard failure, fix, re-dispatch, skipped step or Scout miss is on record for t1."
+  expect_out "- none: no guard failure, check failure, fix, re-dispatch, skipped step or Scout miss is on record for t1."
   expect_out "sparkle-findings: 0 finding(s) for t1"
 
 t "version: the header names the plugin.json version"
@@ -275,3 +275,26 @@ t "scout-miss control: within limits is not a finding, and the close-out is chec
   expect_no_out "| scout-miss |"
   expect_no_out "re-plan"
   expect_no_out "Scout's estimate and budget: no close-out"
+
+# --- check-fail: the three checks' own failure log ------------------------------------------
+
+t "check-fail: each failed check is a finding with its run count and rule ids; another task's lines are not read"
+  meta_repo '[]'; task_file 1; workers
+  { printf '1700000000\tstandards-report-check\tt1\tSR2,SR6\n'
+    printf '1700000001\tstandards-report-check\tt1\tSR2\n'
+    printf '1700000002\tinvestigation-guard\tt1\tI2\n'
+    printf '1700000003\tadversarial-guard\tother\tAV1\n'
+  } > "$R/.git/sparkle-check-failures.log"
+  run_f t1 "$TASK"
+  expect_exit 0
+  expect_out "| scripts/standards-report-check.sh | check-fail | failed 2 run(s) for this task: SR2, SR6"
+  expect_out "| scripts/investigation-guard.sh | check-fail | failed 1 run(s) for this task: I2"
+  expect_no_out "adversarial-guard"
+
+t "check-fail control: no failure log, or one with no line for the task, is no finding"
+  meta_repo '[]'; task_file 1; workers
+  run_f t1 "$TASK"
+  expect_no_out "check-fail"
+  printf '1700000003\tadversarial-guard\tother\tAV1\n' > "$R/.git/sparkle-check-failures.log"
+  run_f t1 "$TASK"
+  expect_no_out "check-fail"

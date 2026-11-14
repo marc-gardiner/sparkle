@@ -312,3 +312,20 @@ t "BUG-111 control: 'NO CANDIDATES: <a real reason>' passes"
   f="$TEST_TMP/adv-ok.log"; printf 'NO CANDIDATES: docs-only phase, no production code changed\n' > "$f"
   run_cmd bash "$AVG" "$f"
   expect_exit 0
+
+# --- the failure log: scripts/sparkle-findings.sh reads what a failing run records ----------
+
+t "a failing run appends its rule ids to the check-failure log, under the branch's task slug"
+  R=$(mk_repo); git -C "$R" checkout -q -b feat/demo
+  mkdir -p "$R/.sparkle/.test-logs"; printf 'no candidates here\n' > "$R/.sparkle/.test-logs/adversarial-p1.md"
+  run_guard "$R/.sparkle/.test-logs/adversarial-p1.md"
+  expect_exit 1
+  run_cmd cat "$R/.git/sparkle-check-failures.log"
+  expect_out "adversarial-guard	demo	AV1"
+
+t "a passing run writes no check-failure log"
+  R=$(mk_repo); git -C "$R" checkout -q -b feat/demo
+  mkdir -p "$R/.sparkle/.test-logs"; printf '%s\n' "$KEPT_OK" > "$R/.sparkle/.test-logs/adversarial-p1.md"
+  run_guard "$R/.sparkle/.test-logs/adversarial-p1.md"
+  expect_exit 0
+  [ ! -e "$R/.git/sparkle-check-failures.log" ] && _ok || _no "log" "a pass wrote sparkle-check-failures.log"

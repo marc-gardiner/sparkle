@@ -88,6 +88,12 @@ set -uo pipefail
 
 die() { printf 'investigation-guard: %s\n' "$1" >&2; exit 2; }
 
+# A failing run records its rule ids for scripts/sparkle-findings.sh (lib/task-records.sh).
+# shellcheck source=lib/task-records.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/task-records.sh"
+FAIL_TEXT=""
+trap '[ $? -eq 1 ] && tr_log_check_failure investigation-guard "$(dirname "$1")" "$FAIL_TEXT"' EXIT
+
 [ $# -gt 0 ] || die "usage: investigation-guard.sh <iteration-log> [<iteration-log> ...]"
 
 for arg in "$@"; do
@@ -177,7 +183,8 @@ is_evasive() {
 printf 'investigation-guard: %s iteration log(s)\n' "$#"
 
 violations=0
-report() { violations=$((violations + 1)); printf '  %s\n' "$1"; }
+report() { violations=$((violations + 1)); printf '  %s\n' "$1"; FAIL_TEXT="$FAIL_TEXT
+$1"; }
 
 i8_input=""
 declare -A I9_FIXES=() I9_CEIL=()

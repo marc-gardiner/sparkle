@@ -9,7 +9,8 @@ step7-known-failures-elsewhere	context/build-steps/step7-integration-verificatio
 verifier-known-failures-elsewhere	agents/build-verifier-agent.md	Read `.sparkle/profile.md` § Known Failures in the worktree	Read `.sparkle/standards.md` § Known Failures in the worktree	tests/context/build-reads-profile
 verifier-test-command-elsewhere	agents/build-verifier-agent.md	(from `profile.md` § Commands § Test)	(from `standards.md` § Test Execution Strategy)	tests/context/build-reads-profile
 verify-known-failures-elsewhere	commands/verify.md	A failing test listed in `.sparkle/profile.md` § Known Failures does not count	A failing test listed in `.sparkle/standards.md` § Known Failures does not count	tests/context/build-reads-profile
-entry-point-run-elsewhere	context/verify/entry-point.md	Read `.sparkle/profile.md` § Commands → `### Run`.	Read `.sparkle/technology.md` § Development Commands → `### Running`.	tests/context/build-reads-profile
+entry-point-run-elsewhere	context/verify/entry-point.md	2. `.sparkle/profile.md` § Commands → `### Run`.	2. `.sparkle/technology.md` § Development Commands → `### Running`.	tests/context/build-reads-profile
+entry-point-invocation-method-dropped	context/verify/entry-point.md	1. The task's own `### Invocation Method` in its `## Specification`	1. The task's own `### Usage` in its `## Specification`	tests/context/build-reads-profile
 step8a-appends-product	context/build-steps/step8a-standards-check.md	add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`)	append to `.sparkle/product.md`	tests/context/build-reads-profile
 step8a-no-admin-routing	context/build-steps/step8a-standards-check.md	route this write to `metadata_branch` (via `sparkle/admin`)	write it in the feature branch	tests/context/build-reads-profile
 step8a-writes-graph	context/build-steps/step8a-standards-check.md	write no `tasks:` graph	write a `tasks:` graph	tests/context/build-reads-profile

@@ -140,7 +140,14 @@ fi
 # undercounts by one and a two-row ledger reports as one.
 count=$(printf '%s\n' "$rows" | sed '/^$/d' | wc -l | tr -d ' ')
 if [ "$count" -eq 0 ]; then
-  echo "futures-ledger: no readings yet — a ledger with one entry has no trend to report"
+  echo "futures-ledger: no readings yet"
+  exit 0
+fi
+# A project's first reading is its baseline. Files that were already large or coupled
+# before the first task closed are not that task's doing, so nothing fires until a
+# second reading gives the series a direction.
+if [ "$count" -eq 1 ]; then
+  echo "futures-ledger: first reading recorded as the baseline; thresholds start with the next close-out"
   exit 0
 fi
 
@@ -184,7 +191,7 @@ fi
 # T3 — import count on the worst file crosses the God-object line.
 if [ "${l_imports:-0}" -gt "$IMPORT_LIMIT" ]; then
   fire T3-import-count "reduce-module-coupling" \
-    "one production file now imports ${l_imports} modules (limit ${IMPORT_LIMIT}) — the coupling that makes a file hard to move"
+    "one production file imports ${l_imports} modules (limit ${IMPORT_LIMIT}) — the coupling that makes a file hard to move"
 fi
 
 # There is no T4. It fired when the health score fell 10 points across 5 close-outs, and

@@ -54,6 +54,12 @@ LOG="${1:-}"
 
 die() { printf 'adversarial-guard: %s\n' "$1" >&2; exit 2; }
 
+# A failing run records its rule ids for scripts/sparkle-findings.sh (lib/task-records.sh).
+# shellcheck source=lib/task-records.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/task-records.sh"
+FAIL_TEXT=""
+trap '[ $? -eq 1 ] && tr_log_check_failure adversarial-guard "$(dirname "$LOG")" "$FAIL_TEXT"' EXIT
+
 case "$LOG" in
   -*) die "unknown flag '$LOG' — this gate has no override flags" ;;
   "") die "usage: adversarial-guard.sh <log-file>" ;;
@@ -67,7 +73,8 @@ TEXT=${TEXT//$'\r'/}
 [ -n "${TEXT//[[:space:]]/}" ] || die "log is empty — 'the verifier wrote no log' and 'the verifier attacked nothing' must not look alike"
 
 fails=0
-fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; fails=$((fails + 1)); }
+fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; FAIL_TEXT="$FAIL_TEXT
+FAIL  $1: $2"; fails=$((fails + 1)); }
 pass() { printf 'ok    %s: %s\n' "$1" "$2"; }
 
 # A placeholder standing in for a real value — matched as a whole token, so
