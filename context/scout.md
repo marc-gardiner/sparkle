@@ -74,7 +74,7 @@ folder path (src/auth for src/auth/login.ts); docs (markdown files) are not depe
 | `model`, `effort` | read them off `context/model-map.md`, using the numbers from S2 and the agent's estimate |
 | `covers` | the success criteria the task delivers, from the file's `success_criteria:` list. See "Covers" below |
 | `steps`, `dropped` | the agent's lists, checked by the gate (S4). Every step starts kept; see "Steps" below |
-| `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title, `<type>(<slug>): …` (`context/pr-conventions.md` § 2.3) |
+| `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title's type, `<type>: …` or `<type>(<scope>): …` with the project's own scope (`context/pr-conventions.md` § 2.3) |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 
 There is no `route` field. Which command starts a task

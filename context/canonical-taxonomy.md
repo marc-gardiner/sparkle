@@ -438,7 +438,7 @@ TYPE VALUES (exact strings, case-sensitive):
 The words are commit types: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 defines `feat` and `fix`, and the rest are the ones it says `@commitlint/config-conventional`
 recommends. `style` is left out: a task is never only formatting.
-A task's branch is `<type>/<slug>` and its PR title starts `<type>(<slug>):`
+A task's branch is `<type>/<slug>` and its PR title starts `<type>:` or `<type>(<scope>):`
 (`context/pr-conventions.md` § 2.3), so the branch, the title and the commits name the same kind
 of change. `scripts/lib/task-branch.sh` is the one reader of this block: a branch is a task branch
 when its first part is one of these words. Sparkle's own branches, `sparkle/admin`, `sparkle/ignite`
