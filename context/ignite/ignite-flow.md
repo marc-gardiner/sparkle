@@ -377,7 +377,7 @@ T="${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md"
 if [ ! -f CLAUDE.md ]; then
   cp "$T" CLAUDE.md                                   # no file: it holds just the block
 else
-  CRLF=no; grep -q "$(printf '\r')\$" CLAUDE.md && CRLF=yes
+  CRLF=no; [ "$(tr -cd '\r' < CLAUDE.md | wc -c)" -gt 0 ] && CRLF=yes
   tr -d '\r' < CLAUDE.md > CLAUDE.md.sparkle-lf
   if grep -q '^<!-- sparkle:begin -->$' CLAUDE.md.sparkle-lf && grep -q '^<!-- sparkle:end -->$' CLAUDE.md.sparkle-lf; then
     # block present: replace exactly the lines from begin to end, in place

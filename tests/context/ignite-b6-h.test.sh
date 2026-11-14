@@ -61,7 +61,8 @@ tr -d '\r' < "$REPO_ROOT/context/ignite/ignite-flow.md" |
 
 # run_block <dir> -- run the snippet in <dir> against the real template.
 run_block() { (cd "$1" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT" bash "$BLOCK" 2>&1); }
-cr_lines() { grep -c "$(printf '\r')\$" "$1"; }
+# Count carriage returns with tr: Git Bash's grep strips a CR before it matches.
+cr_lines() { tr -cd '\r' < "$1" | wc -c | tr -d ' '; }
 
 t "the CLAUDE.md snippet was found in the flow"
   [ -s "$BLOCK" ] && _ok || _no "no bash snippet under '#### Apply the Sparkle block'"
