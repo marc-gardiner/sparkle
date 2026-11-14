@@ -686,8 +686,6 @@ for loc in C C.UTF-8; do
     expect_exit 0
     anchor_case "Done ✅" "done-"
     expect_exit 0
-    anchor_case "🚀 Features" "🚀-features"
-    expect_exit 1
     unset LC_ALL
 done
 

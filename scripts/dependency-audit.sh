@@ -221,7 +221,7 @@ dir_of() { case "$1" in */*) printf '%s/' "${1%/*}" ;; esac; }
 # declares: `workspaces` in its package.json (a list, or an object with a `packages` list) and
 # `packages` in its pnpm-workspace.yaml. Prints nothing when it declares none.
 workspace_patterns() {
-  command -v jq >/dev/null 2>&1 && jq -r '(.workspaces // empty) | if type == "array" then .[] else (.packages // [])[] end | strings' "$ROOT/${1}package.json" 2>/dev/null
+  command -v jq >/dev/null 2>&1 && jq -r '(.workspaces // empty) | if type == "array" then .[] else (.packages // [])[] end | strings' "$ROOT/${1}package.json" 2>/dev/null | tr -d '\r'
   if [ -n "${PRESENT[${1}pnpm-workspace.yaml]+x}" ]; then
     awk '{ sub(/\r$/, "") }
          /^packages:/ { inp = 1; next }

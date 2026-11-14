@@ -10,8 +10,8 @@ cannot-run-read-as-fail	scripts/flake-scan.sh	    126|127)	    999)	tests/script
 off-still-runs	scripts/flake-scan.sh	    evidence - "not covered — $why" 0 ;;	    : ;;	tests/scripts/flake-scan
 off-default-wording	scripts/flake-scan.sh	why="off by default"	why="off in quality.md"	tests/scripts/flake-scan
 na-still-runs	scripts/flake-scan.sh	evidence - "skipped — $why" 0 ;;	: ;;	tests/scripts/flake-scan
-placeholder-taken	scripts/lib/profile.sh	$0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/flake-scan
-test-line-dropped	scripts/lib/profile.sh	$0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/	$0 !~ /^[[:space:]]*(#|\[|$)/	tests/scripts/flake-scan
+placeholder-taken	scripts/lib/profile.sh	$0 !~ /^[[:space:]]*(#|$)/ && $0 !~ ph	$0 !~ /^[[:space:]]*(#|$)/	tests/scripts/flake-scan
+test-line-dropped	scripts/lib/profile.sh	$0 !~ /^[[:space:]]*(#|$)/ && $0 !~ ph	$0 !~ /^[[:space:]]*(#|$)/ && $0 !~ /^[[:space:]]*\[/	tests/scripts/flake-scan
 any-block-taken	scripts/lib/profile.sh	inl = (inc && !seen && h == want); if (inl) seen = 1; next }	inl = 1; if (inl) seen = 1; next }	tests/scripts/flake-scan
 no-standards-unnoticed	scripts/flake-scan.sh	[ -f "$STD" ] || uncovered	true || uncovered	tests/scripts/flake-scan
 not-errexit	scripts/flake-scan.sh	exec bash -e -c "$cmds"	exec bash -c "$cmds"	tests/scripts/flake-scan

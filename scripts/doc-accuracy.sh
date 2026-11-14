@@ -384,7 +384,7 @@ function slug(h,   P, out, i, n, c, b, k, j, cp, seq, ok, t) {
     h = substr(h, 1, RSTART - 1) t substr(h, RSTART + RLENGTH)
   }
   gsub(/<[^>]*>/, "", h)
-  h = tolower(trim(h))
+  h = trim(h)   # tolower runs per ASCII byte below: some awks lower-case high bytes by code page
   P = "!\"#$%&\047()*+,./:;<=>?@[\\]^`{|}~"
   out = ""; n = length(h)
   for (i = 1; i <= n; i++) {
@@ -392,7 +392,7 @@ function slug(h,   P, out, i, n, c, b, k, j, cp, seq, ok, t) {
     if (c == " ") { out = out "-"; continue }
     if (c == "\t" || index(P, c)) continue
     b = ORD[c]
-    if (b < 192) { out = out c; continue }
+    if (b < 192) { out = out ((b < 128) ? tolower(c) : c); continue }
     k = (b >= 240) ? 4 : (b >= 224) ? 3 : 2
     seq = substr(h, i, k)
     cp = b - ((k == 2) ? 192 : (k == 3) ? 224 : 240); ok = (length(seq) == k)

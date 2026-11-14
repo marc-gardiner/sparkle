@@ -54,5 +54,5 @@ mcp-csharp-server-fires	scripts/llm-surface.sh	ModelContextProtocol\.Client|Amaz
 probe-web-ignored-counted	templates/sparkle-probe.sh	-name '*.html' -not -path '*/.git/*' | unignored | head -1	-name '*.html' -not -path '*/.git/*' | head -1	tests/templates/sparkle-probe
 probe-maturity-ignored-counted	templates/sparkle-probe.sh	-not -path '*/obj/*' | unignored | wc -l	-not -path '*/obj/*' | wc -l	tests/templates/sparkle-probe
 probe-oas-ignored-listed	templates/sparkle-probe.sh	-o -name '*.yml' \) -print | unignored | sed	-o -name '*.yml' \) -print | sed	tests/templates/sparkle-probe
-probe-unignored-ignores-nothing	templates/sparkle-probe.sh	ign=$(printf '%s\n' "$all" | q git check-ignore --stdin)	ign=""	tests/templates/sparkle-probe
+probe-unignored-ignores-nothing	templates/sparkle-probe.sh	ign=$(printf '%s\n' "$all" | q git -c core.quotepath=off check-ignore --stdin)	ign=""	tests/templates/sparkle-probe
 probe-web-index-ignored-counted	templates/sparkle-probe.sh	\( -path './index.html' -o -path './public/*' -o -path './src/*' \) | unignored | head -1	\( -path './index.html' -o -path './public/*' -o -path './src/*' \) | head -1	tests/templates/sparkle-probe
