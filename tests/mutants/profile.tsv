@@ -25,8 +25,8 @@ provenance-run-shorter	scripts/profile-check.sh	PROV_WORDS=8 PROV_PCT=30	PROV_WO
 provenance-template-any-line	scripts/profile-check.sh	if (l ~ /<[A-Za-z][^<>]*>/) T[l] = 1;	T[l] = 1;	tests/scripts/profile-check
 parser-ignores-commands-scope	scripts/lib/profile.sh	/^## / { inc = ($0 ~ /^## +Commands[[:space:]]*$/); inl = 0; next }	/^## / { inc = 1; inl = 0; next }	tests/scripts/profile-lib
 parser-none-as-command	scripts/lib/profile.sh	else if (none) print "none"; else print "empty" }	else if (none) print "command"; else print "empty" }	tests/scripts/profile-lib
-docs-lists-untracked	scripts/lib/profile.sh	git -C "${1:-.}" ls-files 2>/dev/null	git -C "${1:-.}" ls-files -o -c 2>/dev/null	tests/scripts/profile-lib
-docs-lists-untracked-in-probe	scripts/lib/profile.sh	git -C "${1:-.}" ls-files 2>/dev/null	git -C "${1:-.}" ls-files -o -c 2>/dev/null	tests/templates/sparkle-probe
+docs-lists-untracked	scripts/lib/profile.sh	git -C "${1:-.}" -c core.quotepath=off ls-files 2>/dev/null	git -C "${1:-.}" -c core.quotepath=off ls-files -o -c 2>/dev/null	tests/scripts/profile-lib
+docs-lists-untracked-in-probe	scripts/lib/profile.sh	git -C "${1:-.}" -c core.quotepath=off ls-files 2>/dev/null	git -C "${1:-.}" -c core.quotepath=off ls-files -o -c 2>/dev/null	tests/templates/sparkle-probe
 docs-no-cap	scripts/lib/profile.sh	if (++docs <= 40) print p; next	print p; next	tests/scripts/profile-lib
 probe-docs-blob-from-disk	templates/sparkle-probe.sh	blob=$(q git rev-parse "HEAD:$f" | cut -c1-12)	blob=$(q git hash-object "$f" | cut -c1-6)	tests/templates/sparkle-probe
 flake-scan-reads-standards	scripts/flake-scan.sh	STD="$ROOT/.sparkle/profile.md"	STD="$ROOT/.sparkle/standards.md"	tests/scripts/flake-scan

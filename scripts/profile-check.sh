@@ -114,6 +114,13 @@ done
 if [ "$MODE" != prov ] && [ "${#PROV_FILES[@]}" -gt 0 ]; then die "files are for --provenance"; fi
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "not a git checkout (run from the repo root)"
 SRC_REF="${REF:-HEAD}"
+# BUG-521: git reads `<ref>:<path>`, and under Git Bash on Windows a ref with a slash (`feat/x`) makes
+# the whole argument look like a path list, which is rewritten before git sees it. A commit id has no
+# slash, so the ref is resolved once here and every `git show` and `git rev-parse` below takes the id.
+SRC_ID="HEAD"
+if [ -n "$REF" ]; then
+  SRC_ID=$(git rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) || die "ref '$REF' not found in this repository"
+fi
 
 # ---------------------------------------------------------------------------
 # --provenance
@@ -177,7 +184,7 @@ fi
 # read the profile, its sections and its Sources table
 # ---------------------------------------------------------------------------
 if [ -n "$REF" ]; then
-  content=$(git show "$REF:$FILE" 2>/dev/null) || die "not found at $REF: $FILE"
+  content=$(git show "$SRC_ID:$FILE" 2>/dev/null) || die "not found at $REF: $FILE"
 else
   [ -f "$FILE" ] || die "not found: $FILE"
   content=$(<"$FILE")
@@ -258,7 +265,7 @@ check_sources() {
       continue
     fi
     want="${BASH_REMATCH[1]}"
-    if ! full=$(git rev-parse --verify -q "$SRC_REF:${srcs[k]}" 2>/dev/null); then
+    if ! full=$(git rev-parse --verify -q "$SRC_ID:${srcs[k]}" 2>/dev/null); then
       if [ "$mode" = check ]; then fail "P5 $id: ${srcs[k]} does not exist at $SRC_REF"; else STALE_OUT+=("STALE $id ${srcs[k]}"); fi
       continue
     fi
@@ -376,7 +383,7 @@ for id in "${IDS[@]}"; do check_sources "$id" check; done
 for id in "${IDS[@]}"; do
   [ "${SSTATE[$id]:-}" = gap ] || continue
   if [ "${SSRC[$id]}" != "$GAPS_FILE" ]; then fail "P6 gaps: '$id' is a gap, so its Source must be $GAPS_FILE (it says '${SSRC[$id]}')"; continue; fi
-  if [ -n "$REF" ]; then gaps=$(git show "$REF:$GAPS_FILE" 2>/dev/null) || gaps=""; else gaps=$(cat "$GAPS_FILE" 2>/dev/null) || gaps=""; fi
+  if [ -n "$REF" ]; then gaps=$(git show "$SRC_ID:$GAPS_FILE" 2>/dev/null) || gaps=""; else gaps=$(cat "$GAPS_FILE" 2>/dev/null) || gaps=""; fi
   [ -n "$gaps" ] || { fail "P6 gaps: '$id' is a gap but $GAPS_FILE does not exist or is empty"; continue; }
   printf '%s\n' "$gaps" | tr -d '\r' | grep -Eq "^[[:space:]]*[-*][[:space:]]+${BT}?${id}${BT}?([[:space:]:]|\$|—)" \
     || fail "P6 gaps: $GAPS_FILE has no bullet for '$id'"
@@ -416,7 +423,7 @@ if [ "${SSTATE[commands]:-}" = value ] && [ -n "${SECIDX[commands]+x}" ]; then
       '```'*) if [ "$infence" = 0 ]; then infence=1; blocks=$((blocks + 1)); else infence=0; fi; continue ;;
     esac
     if [ "$infence" = 1 ]; then
-      if ! [[ "$l" =~ ^[[:space:]]*(#|\[[^[:space:]]|$) ]]; then cmds=$((cmds + 1)); fi
+      if ! [[ "$l" =~ ^[[:space:]]*(#|$) ]] && ! profile_is_placeholder "$l"; then cmds=$((cmds + 1)); fi
     else
       [[ "$l" == 'None:'* ]] && nones=$((nones + 1))
       [[ "$l" =~ ^Report:\ +[^[:space:]] ]] && rep=1

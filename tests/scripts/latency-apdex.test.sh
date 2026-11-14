@@ -6,7 +6,7 @@
 # scripts/quality-evidence.sh turns the run's record into latency's evidence line.
 #
 # Each case is a fresh repo L with a committed baseline. Its profile.md declares
-# `bash stub.sh`, a stub that prints whatever times.txt holds (never a real service). The task is
+# `bash stub.sh`, a stub that prints whatever .sparkle/times.txt holds (never a real service). The task is
 # a task that drops spec that flags `REST API: Yes`, so the phase is API work unless a case says not.
 # quality.md sits outside the repo and turns latency on, with T=100ms unless a case says not.
 
@@ -40,8 +40,8 @@ mk_l() {
   git -C "$L" init -q
   git -C "$L" config core.autocrlf false
   mkdir -p "$L/.sparkle/tasks"
-  printf 'cat times.txt\n' > "$L/stub.sh"
-  printf '%s' "${1-}" > "$L/times.txt"
+  printf 'cat .sparkle/times.txt\n' > "$L/stub.sh"
+  printf '%s' "${1-}" > "$L/.sparkle/times.txt"
   {
     printf '# Project profile\n\n## Commands\n### Build\n```bash\n# Build all components\nmake\n```\n'
     printf '### Latency\n```bash\n# Prints one response time in ms per line\n%s\n```\n\n## Known Failures\n' "${CMD-bash stub.sh}"
@@ -296,7 +296,7 @@ t "propose: latency needs its command (API) or a browser run (UI alone, § 69) f
 t "--read recomputes the score from the samples the run kept for HEAD"
   mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"
   run_la
-  printf '1\n' > "$L/times.txt"
+  printf '1\n' > "$L/.sparkle/times.txt"
   run_read
   expect_exit 0
   expect_out "latency: 0.60 [0.1]* Apdex, T=100ms, 5 sample(s)"
@@ -314,6 +314,22 @@ t "--read of a run kept for another commit is not covered"
   run_read
   expect_exit 1
   expect_out "not HEAD"
+
+t "--read of a run kept before code changed (HEAD has not moved) is not covered"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"
+  run_la
+  printf '# changed after the run\n' >> "$L/stub.sh"
+  run_read
+  expect_exit 1
+  expect_out "latency: not covered — the code changed after the latency run Step 7 kept"
+
+t "--read of a run kept before a change under .sparkle/ still reads it"
+  mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"
+  run_la
+  printf 'note\n' > "$L/.sparkle/notes.md"
+  run_read
+  expect_exit 0
+  expect_out "latency: 0.60 ["
 
 t "--read copies a run that was not covered"
   CMD='exit 4' mk_l ""
@@ -515,7 +531,7 @@ t "fill: a second --verify does not refill a filled line"
   run_vrun
   run_fv
   before=$(cat "$TK")
-  printf '1\n' > "$L/times.txt"; run_vrun
+  printf '1\n' > "$L/.sparkle/times.txt"; run_vrun
   run_fv
   expect_exit 0
   expect_out "no pending line of a dimension read at verify"

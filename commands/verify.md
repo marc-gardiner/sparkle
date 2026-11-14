@@ -51,7 +51,9 @@ Classify by argument parsing alone — no bash, no tool call.
 ```
 /sparkle:verify --taxonomy has been retired. The taxonomy lint runs at the end of
 /sparkle:spec and again before /sparkle:build starts. To run it by hand:
-  bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+  Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md
 ```
 
 `e2e` notice (printed once, then the run runs as normal):
@@ -69,7 +71,7 @@ is a usage error (§ Step 0.2).
 | Situation | Mode | Load and execute in full |
 |---|---|---|
 | No argument | none | Print `Usage: /sparkle:verify <slug | journey-id>` and stop |
-| A task slug whose approved graph drops `verify` (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify <branch>` exits 0) | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
+| A task slug whose approved graph drops `verify` (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"` exits 0) | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
 | The argument is a journey id (a file in `.sparkle/e2e-journeys/`) | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug whose user-journey document exists, by `e2e.md` § Step 0's resolution order | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug with no user-journey document | entry-point run | `${CLAUDE_PLUGIN_ROOT}/context/verify/entry-point.md` |

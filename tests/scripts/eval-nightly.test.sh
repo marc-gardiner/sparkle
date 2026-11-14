@@ -185,6 +185,17 @@ t "a case id twice is not covered"
   expect_exit 2
   expect_out "case a appears twice"
 
+t "tokens= once on a line is read"
+  mk_q "$Q_ON"; mk_l "$(lines "pass a tokens=1")"
+  run_en
+  expect_out "evals: 1 of 1 case(s) passed"
+
+t "tokens= twice on a line is not covered, as in eval-run.sh"
+  mk_q "$Q_ON"; mk_l "$(lines "pass a tokens=1 tokens=2")"
+  run_en
+  expect_exit 2
+  expect_out "tokens= appears twice"
+
 t "no case lines, and a non-zero exit, is not covered"
   mk_q "$Q_ON"; CMD='echo boom >&2; exit 3' mk_l ""
   run_en

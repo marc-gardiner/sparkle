@@ -105,27 +105,49 @@ mb_quality_at() {
   fi
 }
 
-# mb_base_quality <checkout> <out-file> -- the quality rules a change is judged by: origin/HEAD's
-# .sparkle/quality.md, written to <out-file> by mb_quality_at, never the change's own copy. A
-# change that edits quality.md used to be judged by its own edit: set code-security to `off` in
-# the working tree before the standards dispatch, and commit-guard C7 owed one lens fewer (bug
-# hunt 2026-11-07, CR-1; BUG-271 is the CI verdict's twin). The edit takes effect once it is
-# merged, as § 39 does for the context budgets. Exit 0 and sets MB_QUALITY_FROM; exit 1 when
-# there is no origin remote at all (a project with no remote has no base branch and no pull
-# request: the caller reads the working tree's quality.md, as before); exit 2 and sets MB_WHY
-# when there is an origin remote but origin/HEAD is not set (fail closed, the § 29 way). Run it
-# in the caller's shell, not in $( ), or the variables are lost.
-# shellcheck disable=SC2034  # MB_QUALITY_FROM is read by the scripts that source this
+# mb_base_quality <checkout> <out-file> -- the quality rules a change is judged by: the metadata
+# branch's .sparkle/quality.md, written to <out-file> by mb_quality_at, never the change's own
+# copy. The one reader of "which quality.md": commit-guard C7, the standards report check, G16,
+# and through scripts/judged-quality.sh every prose step that hands a script --quality. They read
+# three copies once (the worktree's, origin/HEAD's, the metadata branch's), so in a dev/main
+# layout the standards prompt's Lenses block and the check of its report disagreed and every
+# phase commit was refused (bug hunt 2026-11-13, BUG-520). A change that edits quality.md is not
+# judged by its own edit (bug hunt 2026-11-07, CR-1); the edit takes effect once it is merged.
+# The metadata branch is named by origin/HEAD's config (mb_name, § 29) and read at origin/<name>
+# first (mb_commit). When origin/HEAD has no config or the config names no metadata branch, the
+# default branch holds the project's state, and origin/HEAD's copy is read.
+#   exit 0  written; sets MB_QUALITY_FROM (what was read) and MB_QUALITY_AT (the commit id)
+#   exit 1  no origin remote at all: a project with no remote has no pull request and no shared
+#           branch, and the caller reads the working tree's quality.md, as before
+#   exit 2  sets MB_WHY: an origin remote but no origin/HEAD, a metadata_branch value that is not
+#           a branch name, or a metadata branch that is not there (fail closed, the § 29 way)
+# Run it in the caller's shell, not in $( ), or the variables are lost.
+# shellcheck disable=SC2034  # MB_QUALITY_FROM and MB_QUALITY_AT are read by the scripts that source this
 mb_base_quality() {
-  local id
-  MB_QUALITY_FROM=""; MB_WHY=""
+  local id name at
+  MB_QUALITY_FROM=""; MB_QUALITY_AT=""; MB_WHY=""
   if ! id=$(mb_origin_head "$1"); then
     git -C "$1" remote get-url origin >/dev/null 2>&1 || return 1
     MB_WHY="origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto"
     return 2
   fi
-  mb_quality_at "$1" "$id" "$2"
-  MB_QUALITY_FROM="origin/HEAD (${id:0:12})"
+  if _mb_lookup "$1"; then
+    name=$MB_NAME
+    if ! at=$(mb_commit "$1" "$name"); then
+      MB_WHY="the metadata branch $name (origin/HEAD's metadata_branch) is not here, so the quality rules cannot be read -- run: git fetch origin $name"
+      return 2
+    fi
+    MB_QUALITY_FROM="the metadata branch $name (${at:0:12})"
+  else
+    case "$MB_WHY" in
+      *"not a plain branch name"*) return 2 ;;
+    esac
+    MB_WHY=""
+    at=$id
+    MB_QUALITY_FROM="origin/HEAD (${id:0:12}), which names no metadata branch"
+  fi
+  mb_quality_at "$1" "$at" "$2"
+  MB_QUALITY_AT=$at
   return 0
 }
 

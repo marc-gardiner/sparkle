@@ -17,4 +17,4 @@ llm-na-refused	scripts/standards-report-check.sh	  if (v == "n/a" && (id == "obs
 api-row-dropped	scripts/quality-evidence.sh	    api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells)	    llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift|code-smells)	tests/scripts/quality-evidence.test
 propose-enforced	scripts/quality-topology-check.sh	    [ "${REG_MODE[$id]}" = off ] || continue	    :	tests/scripts/quality-topology-check
 llm-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/llm-security.md, context/api-llm-requirements.md, scripts/llm-surface.sh]	    checker: [context/api-llm-requirements.md, scripts/llm-surface.sh]	tests/quality/default-gates
-agent-no-loader	context/build-steps/step8a-standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --task	the lens list --inject --task	tests/quality/default-gates
+agent-no-loader	context/build-steps/step8a-standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --quality	the lens list --inject --quality	tests/quality/default-gates

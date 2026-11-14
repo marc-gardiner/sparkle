@@ -305,3 +305,14 @@ t "§ 29: no origin/HEAD fails closed -- exit 1 with a warning that gives the fi
   expect_no_out "model: opus"
   expect_out "warning: Scout's graph was not read for demo"
   expect_out "git remote set-head origin --auto"
+
+# BUG-422: the task template's own `feature: <slug>   # comment` line must still name the feature,
+# or Scout's model and effort are lost without a word.
+t "BUG-422: the template's commented feature line still gives Scout's model and effort"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo opus high
+  printf -- '---\nslug: demo\nfeature: feat-x          # the feature whose Scout graph lists this task\n---\n\n# t\n' > "$R/.sparkle/tasks/demo.md"
+  git -C "$R" add -A; git -C "$R" commit -qm "task with a comment"
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "model: opus"

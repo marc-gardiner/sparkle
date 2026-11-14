@@ -76,6 +76,10 @@ BLOCKING="$BLOCKING $EXTRA"
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/docsstyle.XXXXXX") || die "cannot make a scratch folder"
 trap 'rm -f "$WORK"/* 2>/dev/null; rmdir "$WORK" 2>/dev/null' EXIT
 
+# The one fence rule, shared with scripts/doc-accuracy.sh (scripts/lib/md-fence.awk). Docs may
+# indent a fence inside a list item, so no indent limit applies here.
+FENCE_LIB="$(dirname "${BASH_SOURCE[0]}")/lib/md-fence.awk"
+
 G() { git -C "$ROOT" -c core.quotepath=false "$@"; }
 
 # The files to read: README.md and docs/*.md, tracked or new, minus the design records.
@@ -200,13 +204,16 @@ BEGIN {
   sub(/\r$/, "", line)
   if (NR == 1 && line ~ /^---[ ]*$/) { infront = 1; next }
   if (infront) { if (line ~ /^---[ ]*$/) infront = 0; next }
-  if (line ~ /^[ ]*(```|~~~)/) {
-    flush_para()
-    if (!infence) sect_struct = 1
-    infence = !infence
+  if (infence) {
+    if (fence_closes(line, 99999)) { flush_para(); infence = 0 }
     next
   }
-  if (infence) next
+  if (fence_opens(line, 99999)) {
+    flush_para()
+    sect_struct = 1
+    infence = 1
+    next
+  }
   if (line ~ /^#+[ ]/) {
     flush_para(); end_section()
     h = line; sub(/^#+[ ]+/, "", h)
@@ -231,7 +238,7 @@ AWK
 # Prose checks over each file.
 : > "$WORK/findings"
 while IFS= read -r f; do
-  awk -v jfile="$WORK/jargon" -f "$WORK/prose.awk" "$ROOT/$f" 2>/dev/null \
+  awk -v jfile="$WORK/jargon" -f "$FENCE_LIB" -f "$WORK/prose.awk" "$ROOT/$f" 2>/dev/null \
     | awk -F'\t' -v f="$f" '{ print $1 "\t" f "\t" $2 "\t" $3 }' >> "$WORK/findings"
 done < "$WORK/files"
 
@@ -245,11 +252,11 @@ END { if (!hasusage) print "no ## Usage section"; else if (!hasfence) print "## 
 AWK
 cat > "$WORK/fenced.awk" <<'AWK'
 { sub(/\r$/, "") }
-/^[ ]*(```|~~~)/ { infence = !infence; next }
-infence { print }
+infence { if (fence_closes($0, 99999)) infence = 0; else print; next }
+fence_opens($0, 99999) { infence = 1 }
 AWK
 GUIDE="$ROOT/docs/user-guide.md"
-[ -f "$GUIDE" ] && awk -f "$WORK/fenced.awk" "$GUIDE" > "$WORK/guide.code" || : > "$WORK/guide.code"
+[ -f "$GUIDE" ] && awk -f "$FENCE_LIB" -f "$WORK/fenced.awk" "$GUIDE" > "$WORK/guide.code" || : > "$WORK/guide.code"
 for c in "$ROOT"/commands/*.md; do
   [ -f "$c" ] || continue
   name=$(basename "$c" .md)

@@ -70,12 +70,17 @@ Your output includes these, because `standards-report-check.sh` reads them:
 Run, from the worktree, with every file the phase changed:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --task .sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...]
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --quality "$Q" --task .sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...]
 ```
 
-Paste its whole output into the prompt's `## Lenses` section, unedited: a summary, an excerpt or
-"read context/lenses/x.md" does not count. Exit 1: the project's `quality.md` fails its own
-check, so nothing can say which lenses apply; stop and show it. `hooks/dispatch-record.sh`
+`judged-quality.sh` writes the `quality.md` the phase is judged by, the copy C7 and the report
+check read too, never the worktree's own. Paste the lenses output into the prompt's `## Lenses`
+section, whole and unedited: a summary, an excerpt or "read context/lenses/x.md" does not count.
+Exit 2 from `judged-quality.sh`: it could not read that copy; stop and show its message. Exit 1
+from `quality-lenses.sh`: the project's `quality.md` fails its own check, so nothing can say
+which lenses apply; stop and show it. `hooks/dispatch-record.sh`
 re-hashes each `=== LENS` block in the prompt you send, and `scripts/commit-guard.sh` C7
 refuses the phase commit unless the last standards dispatch of the phase carried every `load`
 lens at its file's hash (`docs/quality-programme-design.md` § 20).

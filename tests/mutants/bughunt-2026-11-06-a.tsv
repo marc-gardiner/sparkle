@@ -5,7 +5,7 @@ BUG-100-logread	hooks/protected-branch-guard.sh	[ "$judged" -eq 0 ] && [ "${HOOK
 BUG-102-dashc-anywhere	hooks/lib/hook-common.sh	      *) HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}"); return 0 ;;	      *) [ -n "$HG_VERB" ] || { HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}"); } ;;	tests/hooks/protected-branch-guard
 BUG-102-first-dashc-wins	hooks/lib/hook-common.sh	          *) HG_DASHC=${HG_DASHC:+${HG_DASHC%/}/}$v ;;	          *) [ -n "$HG_DASHC" ] || HG_DASHC=$v ;;	tests/hooks/hook-common
 BUG-101-no-branch	hooks/lib/hook-common.sh	      HOOK_BRANCH=$br	      HOOK_BRANCH=""	tests/hooks/protected-branch-guard
-BUG-103-fastpath-paren	hooks/lib/hook-common.sh	"(^|[;&|({\`/]|	"(^|[;&|\`/]|	tests/hooks/protected-branch-guard
+BUG-103-fastpath-paren	hooks/lib/hook-common.sh	"(^|[;&|({\`/\\\\]|	"(^|[;&|\`/\\\\]|	tests/hooks/protected-branch-guard
 BUG-103-no-paren-split	hooks/lib/hook-common.sh	      -e 's/\$?\(/\	      -e 's/\$?\(Z/\	tests/hooks/protected-branch-guard
 BUG-103-no-bash-c	hooks/lib/hook-common.sh	      -e "s/${_HOOK_SHELL_C}'([^']*)'/\\1 ( \\4 ) /g" \	      -e "s/^//" \	tests/hooks/hook-common
 BUG-103-no-subshell-pop	hooks/lib/hook-common.sh	      ")") k=${#s_base[@]}	      ")") continue; k=${#s_base[@]}	tests/hooks/protected-branch-guard
@@ -20,7 +20,7 @@ BUG-108-revert	hooks/protected-branch-guard.sh	    revert|cherry-pick) has_arg -
 BUG-108-am	hooks/protected-branch-guard.sh	    am)     has_arg --abort --quit --skip --show-current-patch || check_protected am "$2" ;;	    am)     ;;	tests/hooks/protected-branch-guard
 BUG-108-pull	hooks/protected-branch-guard.sh	            pull_can_merge "$2" && check_protected "pull that can create a merge commit" "$2" ;;	            ;;	tests/hooks/protected-branch-guard
 BUG-108-pull-ff-ignored	hooks/protected-branch-guard.sh	  [ "$n" -gt 0 ]	  true	tests/hooks/protected-branch-guard
-BUG-110-literal-only	scripts/pr-body-guard.sh	B3_RE='\*\*[[:space:]]*breaking([[:space:]]+changes?)?[[:space:]]*[:.!]?[[:space:]]*\*\*'	B3_RE='\*\*breaking\*\*'	tests/scripts/pr-body-guard
+BUG-110-literal-only	scripts/pr-body-guard.sh	B3_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'	B3_RE='\*\*breaking\*\*'	tests/scripts/pr-body-guard
 BUG-114-whole-body	scripts/pr-body-guard.sh	    done <<< "$tp"	    done <<< "$VISIBLE"	tests/scripts/pr-body-guard
 BUG-118-color	scripts/pr-body-guard.sh	git diff --no-color --no-ext-diff "$BASE"...HEAD	git diff "$BASE"...HEAD	tests/scripts/pr-body-guard
 BUG-111-no-placeholder-check	scripts/adversarial-guard.sh	         | grep -Eiqx "($PLACEHOLDER)|\.*"; then	         | grep -Eiqx "NEVER-A-REASON"; then	tests/scripts/adversarial-guard

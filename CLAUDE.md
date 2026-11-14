@@ -64,6 +64,7 @@ they block `git commit` and `git push` with an install hint):
 | `secrets-scan-guard.sh` | blocks a commit or push carrying a credential-shaped string |
 | `learned-rules-guard.sh` | blocks a commit while a learned rule fails `rules-safety-guard.sh` |
 | `task-commit-guard.sh` | runs `commit-guard.sh --pending` before a code commit on a task branch |
+| `powershell-git-guard.sh` | blocks a `git commit` or `git push` through the PowerShell tool: use Bash |
 | `dispatch-record.sh`, `test-run-record.sh` | record each dispatch and each test run; C6, C7, C9 and C10 read them; never block |
 | `auto-approve-plugin-reads.sh` | approves reads of the plugin's own files |
 
@@ -98,8 +99,8 @@ split, `scripts/scout-measure.sh` measures each task's files, `scripts/scout-gra
 the graph (every task under its context budget, 40% of the window by default; every success
 criterion covered, G17). A human approves the graph, unless it is one task that drops no quality
 step and keeps `verify` (`approval  silent`). It is saved as `tasks:` in
-`.sparkle/roadmap/<feat-slug>.md`, beside `max_parallel` (G18; absent = 1): how many ready tasks
-`scripts/scout-ready.sh` may list `together`. Above 1, approval is always asked. Each task has a `type` (`feat`, `fix`, …), which names its branch
+`.sparkle/roadmap/<feat-slug>.md`, beside `max_parallel` (G18; absent = 1): how many tasks may be in
+flight (in progress ones count; `scripts/scout-ready.sh` lists `together` only what is left). Above 1, approval is always asked. Each task has a `type` (`feat`, `fix`, …), which names its branch
 `<type>/<slug>`, and lists the steps it keeps and drops, each drop with a reason. The steps are
 `spec`, `build`, `verify`, `close` and build's quality steps `tests-first`, `verifier`, `standards`,
 `adversarial`.

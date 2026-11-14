@@ -45,7 +45,22 @@ COMMON=$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev
   echo "worktree-root.sh: not a git repository: $REPO" >&2
   exit 2
 }
-MAIN=$(dirname "$COMMON")
+# The main checkout is the parent of the common dir only for a plain `.git` folder. A submodule
+# and a repo made with --separate-git-dir keep their git dir elsewhere (<host>/.git/modules/<dir>
+# for a submodule), so two submodules shared one slug and neither one's own override or config
+# was read (BUG-305). `git worktree list` is no help: it prints the git dir for these repos.
+#   - <repo> is a main checkout (its git dir is the common dir): its own top folder.
+#   - <repo> is a linked worktree: `core.worktree` in the common dir's config names the main
+#     checkout, relative to the common dir; without it, the parent of the common dir.
+MAIN=""
+GITDIR=$(git -C "$REPO" rev-parse --path-format=absolute --git-dir 2>/dev/null)
+if [ "$GITDIR" = "$COMMON" ]; then
+  MAIN=$(git -C "$REPO" rev-parse --show-toplevel 2>/dev/null)
+else
+  cw=$(git config --file "$COMMON/config" --get core.worktree 2>/dev/null)
+  [ -z "$cw" ] || MAIN=$(cd "$COMMON" 2>/dev/null && cd "$cw" 2>/dev/null && pwd)
+fi
+[ -n "$MAIN" ] || MAIN=$(dirname "$COMMON")
 SLUG=$(basename "$MAIN" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9][^a-z0-9]*/-/g' -e 's/^-//' -e 's/-$//')
 
 trim() { sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
@@ -56,7 +71,11 @@ if [ -f "$MAIN/.sparkle/.local/worktree_root" ]; then
 fi
 
 if [ -n "$META" ]; then
-  cfg=$(git -C "$REPO" show "$META:.sparkle/sparkle-config.md" 2>/dev/null)
+  # A branch name with a slash (`team/dev`) is resolved to a commit id first: under Git Bash,
+  # `team/dev:path` is rewritten as a Windows path list before git sees it.
+  metaid=$(git -C "$REPO" rev-parse --verify --quiet "$META^{commit}" 2>/dev/null) || metaid=""
+  cfg=""
+  [ -z "$metaid" ] || cfg=$(git -C "$REPO" show "$metaid:.sparkle/sparkle-config.md" 2>/dev/null)
 else
   cfg=$(cat "$MAIN/.sparkle/sparkle-config.md" 2>/dev/null)
 fi

@@ -9,7 +9,8 @@
 #
 # Emits:
 #   F <TAB> entry-index <TAB> line <TAB> key <TAB> value
-#   BAD <TAB> line <TAB> text           a line inside the list it cannot read
+#   BAD <TAB> line <TAB> text           a line inside the list it cannot read, a column-0 list
+#                                       item (`- key: value`) among them
 #   NOLIST                              no `dimensions:` key at all
 function unquote(v) {
   if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
@@ -21,6 +22,11 @@ function unquote(v) {
 /^dimensions:[[:space:]]*\[[[:space:]]*\][[:space:]]*(#.*)?$/ { in_list = 0; seen = 1; next }
 /^dimensions:[[:space:]]*(#.*)?$/ { in_list = 1; seen = 1; next }
 !in_list { next }
+# YAML allows a list at its key's own indent (`- id: x` in column 0). This subset reads one shape
+# only, so such an item is refused, not taken for the next top-level key: that dropped every
+# entry in silence and every reader fell back to the registry defaults (bug hunt 2026-11-13,
+# BUG-340). The list stays open, so its `  key:` lines are refused too.
+/^- / { printf "BAD\t%d\t%s\n", NR, $0; next }
 /^[^[:space:]]/ { in_list = 0; next }            # the next top-level key
 match($0, /^  - [a-z_]+:/) {
   n++

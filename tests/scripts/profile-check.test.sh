@@ -226,6 +226,23 @@ t "P5: --ref reads the profile and its sources at that ref, not the working tree
   chk --ref HEAD
   expect_exit 0; expect_no_out "FAIL"
 
+t "BUG-521: --ref takes a slashed branch name (Git Bash would rewrite feat/x:path), for the profile, a gap and a source"
+  mk_prof; git -C "$R" add -A; git -C "$R" commit -qm profile
+  git -C "$R" branch feat/prof
+  rm "$R/$PF"
+  chk --ref feat/prof
+  expect_exit 0; expect_out "profile-check: PASS"
+  chk --ref feat/prof --print layout
+  expect_exit 0; expect_out "| nsm/ |"
+
+t "BUG-521: --ref that names no commit exits 2 with the ref in the message, and reads nothing"
+  mk_prof; git -C "$R" add -A; git -C "$R" commit -qm profile
+  git -C "$R" add -A
+  chk --ref no/such-branch
+  expect_exit 2; expect_out "ref 'no/such-branch' not found"
+  chk --ref no/such-branch --print layout
+  expect_exit 2; expect_out "ref 'no/such-branch' not found"
+
 # --- P6 gaps --------------------------------------------------------------------------------
 t "P6: a gap row must point at the gaps file, and the file must list the question"
   mk_prof; swap "| external-systems | gap | .sparkle/roadmap/profile-gaps.md |" "| external-systems | gap | elsewhere.md |"; chk
@@ -291,6 +308,10 @@ t "P7: a Coverage block needs a Report line"
 
 t "P7: a test line like [ -f x ] is a command, not a placeholder"
   mk_prof; swap 'pip install -e ".[dev]"' '[ -f package-lock.json ] && npm ci'; chk
+  expect_exit 0
+
+t "P7: a [[ -f x ]] && test line is a command, not a placeholder (BUG-330)"
+  mk_prof; swap 'pip install -e ".[dev]"' '[[ -f package-lock.json ]] && npm ci'; chk
   expect_exit 0
 
 # --- P8 filler ------------------------------------------------------------------------------

@@ -82,7 +82,7 @@ FILES=()
 while IFS= read -r -d '' f; do
   [ -n "$f" ] && FILES+=("$f")
 done < <(api_spec_changed "$ROOT")
-surf=$(bash "$SCRIPT_DIR/api-surface.sh" --task "$TASK" "${FILES[@]+"${FILES[@]}"}" 2>&1 < /dev/null); src=$?
+surf=$(bash "$SCRIPT_DIR/api-surface.sh" --task "$TASK" --root "$ROOT" "${FILES[@]+"${FILES[@]}"}" 2>&1 < /dev/null); src=$?
 surf=$(printf '%s\n' "$surf" | head -n 1 | tr -d '\r')
 case "$src" in
   0) ;;

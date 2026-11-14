@@ -39,9 +39,16 @@
 #   - One group in one package@version that several lockfiles list is counted once.
 #   - OSV-Scanner reads lockfiles, not manifests. A tracked or unignored .csproj, .fsproj or
 #     .vbproj with no packages.lock.json or packages.config beside it, or a package.json with no
-#     bun.lock, package-lock.json, pnpm-lock.yaml or yarn.lock in its folder or above, is a
-#     manifest whose packages were not read: supply-chain reads not covered, with the fix;
-#     freshness names it on a `not counted:` line and counts the rest.
+#     bun.lock, package-lock.json, pnpm-lock.yaml or yarn.lock in its folder, or in a folder above
+#     that declares it a workspace (a `workspaces` pattern in that folder's package.json or a
+#     `packages` pattern in its pnpm-workspace.yaml), is a manifest whose packages were not read.
+#     A root lockfile does not cover a separate project nested below it. A pyproject.toml that
+#     lists dependencies, with no uv.lock, poetry.lock, pdm.lock, Pipfile.lock, pylock.toml or
+#     requirements.txt beside it, is the same: OSV-Scanner's Python files are those lockfiles and
+#     requirements.txt, and it does not read pyproject.toml
+#     (https://google.github.io/osv-scanner/supported-languages-and-lockfiles/). supply-chain
+#     reads not covered, with the fix; freshness names it on a `not counted:` line and counts
+#     the rest.
 #   - No osv-scanner, a major version other than 2, exit 127, exit 128, output that is not its
 #     JSON, no curl or jq, or deps.dev unreachable, reads `not covered — <why>`, never a pass.
 #   - The debt trend: no --as-of, structure-scan.sh unable to count, no sparkle-readings branch
@@ -210,6 +217,40 @@ while IFS= read -r -d '' f; do
   FILES+=("$f"); PRESENT[$f]=1
 done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard 2>/dev/null | sort -zu)
 dir_of() { case "$1" in */*) printf '%s/' "${1%/*}" ;; esac; }
+# workspace_patterns <folder with trailing slash or ""> -- the workspace patterns the folder
+# declares: `workspaces` in its package.json (a list, or an object with a `packages` list) and
+# `packages` in its pnpm-workspace.yaml. Prints nothing when it declares none.
+workspace_patterns() {
+  command -v jq >/dev/null 2>&1 && jq -r '(.workspaces // empty) | if type == "array" then .[] else (.packages // [])[] end | strings' "$ROOT/${1}package.json" 2>/dev/null | tr -d '\r'
+  if [ -n "${PRESENT[${1}pnpm-workspace.yaml]+x}" ]; then
+    awk '{ sub(/\r$/, "") }
+         /^packages:/ { inp = 1; next }
+         /^[^ \t#-]/ { inp = 0 }
+         inp && /^[ \t]*-[ \t]*/ { v = $0; sub(/^[ \t]*-[ \t]*/, "", v); sub(/[ \t]*#.*$/, "", v); gsub(/^["\047]|["\047]$/, "", v); if (v != "") print v }' "$ROOT/${1}pnpm-workspace.yaml" 2>/dev/null
+  fi
+}
+# in_workspace <folder above, with trailing slash or ""> <package folder, no trailing slash> --
+# succeeds when the folder above lists the package folder as a workspace. A pattern's * stands for
+# one folder name, ** for any depth; a ! pattern takes folders back out.
+in_workspace() {
+  local base="$1" rel="${2#"$1"}" pat neg hit=1 n
+  while IFS= read -r pat; do
+    [ -n "$pat" ] || continue
+    neg=0; case "$pat" in '!'*) neg=1; pat="${pat#!}" ;; esac
+    pat="${pat#./}"; pat="${pat%/}"
+    if [[ "$pat" == *'**'* ]]; then
+      # shellcheck disable=SC2053  # the pattern is the point
+      [[ "$rel" == ${pat//\*\*/*} ]] || continue
+    else
+      n="${pat//[^\/]/}"
+      [ "${#n}" = "$(printf '%s' "${rel//[^\/]/}" | wc -c | tr -d ' ')" ] || continue
+      # shellcheck disable=SC2053
+      [[ "$rel" == $pat ]] || continue
+    fi
+    if [ "$neg" = 1 ]; then hit=1; else hit=0; fi
+  done < <(workspace_patterns "$base")
+  return "$hit"
+}
 UNLOCKED=() UNLOCKED_WHY=()
 for f in ${FILES[@]+"${FILES[@]}"}; do
   [ -f "$ROOT/$f" ] || continue
@@ -221,17 +262,32 @@ for f in ${FILES[@]+"${FILES[@]}"}; do
         UNLOCKED_WHY+=("$f has no packages.lock.json or packages.config beside it, so OSV-Scanner cannot read its packages: set <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile> in it, run dotnet restore and commit packages.lock.json")
       fi ;;
     package.json|*/package.json)
-      d=$(dir_of "$f") found=0
+      # BUG-503: a lockfile in the package's own folder covers it; one further up covers it only
+      # when that folder declares the package a workspace.
+      own=$(dir_of "$f"); d="$own"; found=0
       while :; do
         for l in bun.lock package-lock.json pnpm-lock.yaml yarn.lock; do
-          [ -n "${PRESENT[${d}$l]+x}" ] && { found=1; break 2; }
+          if [ -n "${PRESENT[${d}$l]+x}" ] && { [ "$d" = "$own" ] || in_workspace "$d" "${own%/}"; }; then found=1; break 2; fi
         done
         [ -n "$d" ] || break
         d="${d%/}"; d=$(dir_of "$d")
       done
       if [ "$found" = 0 ]; then
         UNLOCKED+=("$f")
-        UNLOCKED_WHY+=("$f has no lockfile OSV-Scanner reads (bun.lock, package-lock.json, pnpm-lock.yaml, yarn.lock) in its folder or above, so its packages were not read: run the package manager's install and commit the lockfile")
+        UNLOCKED_WHY+=("$f has no lockfile OSV-Scanner reads (bun.lock, package-lock.json, pnpm-lock.yaml, yarn.lock) in its folder, or in a folder above that lists it as a workspace, so its packages were not read: run the package manager's install and commit the lockfile")
+      fi ;;
+    pyproject.toml|*/pyproject.toml)
+      # CR-500: OSV-Scanner reads Python lockfiles and requirements.txt, not pyproject.toml.
+      d=$(dir_of "$f")
+      if grep -Eq '^[[:space:]]*dependencies[[:space:]]*=[[:space:]]*\[[[:space:]]*([^][:space:]]|$)|^\[(tool\.poetry\.(group\.[^]]+\.)?dependencies|dependency-groups)\]' "$ROOT/$f" 2>/dev/null; then
+        have=0
+        for l in uv.lock poetry.lock pdm.lock Pipfile.lock pylock.toml requirements.txt; do
+          [ -n "${PRESENT[${d}$l]+x}" ] && have=1
+        done
+        if [ "$have" = 0 ]; then
+          UNLOCKED+=("$f")
+          UNLOCKED_WHY+=("$f lists dependencies but has no uv.lock, poetry.lock, pdm.lock, Pipfile.lock, pylock.toml or requirements.txt beside it, and OSV-Scanner does not read pyproject.toml, so its packages were not read: lock them (uv lock, poetry lock, pdm lock) and commit the lockfile")
+        fi
       fi ;;
   esac
 done
@@ -303,7 +359,7 @@ if [ -n "${ON[tech-debt-freshness]+x}" ] && [ -z "${LINE[tech-debt-freshness]+x}
     BEHIND=0 CHECKED=0 SKIP=0 OTHER=0 BROKE=""
     for u in ${UNLOCKED[@]+"${UNLOCKED[@]}"}; do
       printf 'not counted: %s — no %s beside it\n' "$u" \
-        "$(case "$u" in *.json) printf 'lockfile OSV-Scanner reads in its folder or above' ;; *) printf 'packages.lock.json or packages.config' ;; esac)"
+        "$(case "$u" in *.json) printf 'lockfile OSV-Scanner reads that covers it' ;; *.toml) printf 'Python lockfile or requirements.txt' ;; *) printf 'packages.lock.json or packages.config' ;; esac)"
     done
     while IFS=$'\t' read -r eco name ver; do
       [ -n "$eco$name" ] || continue

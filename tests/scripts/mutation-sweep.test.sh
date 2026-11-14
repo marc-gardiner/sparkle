@@ -194,6 +194,17 @@ t "config control: the same file, not excluded, is given to the tool"
   sweep .
   grep -aq 'mutate: \["src/billing/gen.ts","src/billing/money.ts"\]' "$STUB_LOG" && _ok || _no "the mutate list: $(grep -a mutate: "$STUB_LOG")"
 
+# StrykerJS reads `mutate` as globs, so a route file such as app/[id]/page.tsx has to arrive with
+# its glob characters escaped, or it matches no file.
+t "js: a file name with glob characters reaches StrykerJS escaped"
+  R=$(mk_repo); mkdir -p "$R/.sparkle"; printf '# c\n' > "$R/.sparkle/mutation.md"
+  printf '{"name":"x","scripts":{"test":"true"}}\n' > "$R/package.json"
+  commit_at "$R" 2026-10-01 "chore: setup" package.json .sparkle/mutation.md
+  commit_at "$R" 2026-11-02 "fix: route" 'app/x/[id].tsx' 'app/x/(grp).ts'
+  : > "$STUB_LOG"
+  sweep .
+  grep -aqF 'mutate: ["app/x/\\(grp\\).ts","app/x/\\[id\\].tsx"]' "$STUB_LOG" && _ok || _no "the mutate list: $(grep -a mutate: "$STUB_LOG")"
+
 # ---------------------------------------------------------------------------
 # The suspect module
 # ---------------------------------------------------------------------------
@@ -243,6 +254,16 @@ t "module: tests are never the suspect (fixes in tests/ and *.test.ts)"
   for d in 2026-11-05 2026-11-06 2026-11-07; do commit_at "$R" "$d" "fix: test $d" tests/billing.ts src/other/thing.test.ts; done
   sweep .
   expect_out "sweep: module src/billing ("
+
+t "module: a folder whose name is not plain ASCII is chosen like any other (git quotes such paths by default)"
+  R=$(mk_repo); mkdir -p "$R/.sparkle"; printf '# c\n' > "$R/.sparkle/mutation.md"
+  printf '{}\n' > "$R/package.json"
+  commit_at "$R" 2026-10-01 "chore: setup" package.json .sparkle/mutation.md
+  commit_at "$R" 2026-11-02 "chore: plain" plain/b.ts
+  commit_at "$R" 2026-11-04 "fix: oops" "mod$(printf '\303\251')/a.ts"
+  sweep .
+  expect_out "sweep: module mod$(printf '\303\251') (1 fix: commit(s)"
+  expect_out "sweep: StrykerJS over 1 file(s) of mod$(printf '\303\251')"
 
 t "module: with no fix: commit, the most-changed module wins"
   R=$(mk_repo); mkdir -p "$R/.sparkle"; printf '# c\n' > "$R/.sparkle/mutation.md"

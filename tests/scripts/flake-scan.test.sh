@@ -411,6 +411,12 @@ t "registry: flake-detection names the script, counts against 0, lower is better
   expect_out "    direction: lower"
   expect_out "5 times"
 
+t "a Full Suite line starting [[ is run, not dropped as a placeholder (BUG-320, BUG-330)"
+  mk_proj '[[ -f guard.txt ]] || exit 1
+true'; mk_q advise
+  scan --quality "$Q" .
+  expect_out "run 1 of 5: exit 1 (fail)"
+
 t "registry: the shipped registry passes its own check"
   run_cmd bash "$REPO_ROOT/scripts/quality-registry-check.sh"
   expect_exit 0

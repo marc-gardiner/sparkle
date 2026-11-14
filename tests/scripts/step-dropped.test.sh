@@ -313,3 +313,52 @@ t "§ 29: origin/HEAD's config with no metadata_branch key fails closed, though 
   run_guard "$R" demo verify
   expect_exit 1
   expect_out "has no metadata_branch key"
+
+# ---------------------------------------------------------------------------
+# BUG-421 / BUG-521: a branch name as the ref. Under Git Bash, `fix/demo:.sparkle/tasks/demo.md`
+# is rewritten as a Windows path list before git sees it, so the task's feature was never found
+# and a verify the approved graph dropped was owed. The ref is resolved to a commit id first.
+# BUG-422: the task template's own `feature: <slug>   # comment` line, and a quoted value.
+# ---------------------------------------------------------------------------
+
+t "BUG-421: a slashed branch name as the ref reads the graph's dropped verify"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[verify: nothing a user runs]"
+  run_guard "$R" demo verify feat/demo
+  expect_exit 0
+  expect_out "nothing a user runs"
+
+t "BUG-421: a ref that is no commit leaves verify owed"
+  run_guard "$R" demo verify no/such-branch
+  expect_exit 1
+
+t "BUG-422: the template's commented feature line still names the feature"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[verify: nothing a user runs]"
+  printf -- '---\nslug: demo\nfeature: feat-x          # the feature whose Scout graph lists this task\nstatus: INITIALIZED\n---\n\n# t\n' > "$R/.sparkle/tasks/demo.md"
+  git -C "$R" add -A; git -C "$R" commit -qm "task with a comment"
+  run_guard "$R" demo verify
+  expect_exit 0
+
+t "BUG-422: a quoted feature value names the feature"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[verify: nothing a user runs]"
+  printf -- '---\nslug: demo\nfeature: "feat-x"\nstatus: INITIALIZED\n---\n\n# t\n' > "$R/.sparkle/tasks/demo.md"
+  git -C "$R" add -A; git -C "$R" commit -qm "task with a quoted feature"
+  run_guard "$R" demo verify
+  expect_exit 0
+
+t "BUG-422: the task template's own frontmatter, filled in place, names its feature"
+  R=$(mk_task demo)
+  graph_on_meta "$R" demo "[verify: nothing a user runs]"
+  TEMPLATE="$(cd "$(dirname "$ASSERT")/../.." && pwd)/templates/task-template.md"
+  sed -e 's/\[kebab-slug\]/demo/' -e 's/^feature: \[feat-slug\]/feature: feat-x/' "$TEMPLATE" > "$R/.sparkle/tasks/demo.md"
+  git -C "$R" add -A; git -C "$R" commit -qm "task from the template"
+  run_guard "$R" demo verify
+  expect_exit 0
+
+t "BUG-422: a # inside a bracketed dropped list is part of the reason, not a comment"
+  # shellcheck source=../../scripts/lib/approved-graph.sh
+  . "$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/lib/approved-graph.sh"
+  got=$(printf -- '---\ndropped: [verify: see #12 for why]   # note\n---\n' | ag_frontmatter_value dropped)
+  [ "$got" = "[verify: see #12 for why]" ] && _ok || _no "got: $got"

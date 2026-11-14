@@ -124,7 +124,7 @@ commit, push). This stage opens no PR; the PR opens at `/sparkle:close`.
 ```
 git add .sparkle/design/ .sparkle/tasks/<slug>.md
 git commit -m "design(<slug>): design decisions — [types]"
-git push origin <type>/<slug>
+git push -u origin <type>/<slug>
 ```
 
 ---

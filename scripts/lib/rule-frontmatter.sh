@@ -25,16 +25,17 @@ function uncomment(s,    i, c, q, prev) {
   }
   return s
 }
-function splitflow(s, parts,    i, c, q, depth, n, cur) {
-  q = ""; depth = 0; n = 0; cur = ""
+function splitflow(s, parts,    i, c, q, depth, n, cur, prev) {
+  q = ""; depth = 0; n = 0; cur = ""; prev = " "
   for (i = 1; i <= length(s); i++) {
     c = substr(s, i, 1)
     if (q != "") { if (c == q) q = "" }
     else if ((c == "\"" || c == "'"'"'") && index(" \t[,{", prev)) q = c
     else if (c == "{") depth++
     else if (c == "}" && depth > 0) depth--
-    else if (c == "," && depth == 0) { parts[++n] = cur; cur = ""; continue }
+    else if (c == "," && depth == 0) { parts[++n] = cur; cur = ""; prev = c; continue }
     cur = cur c
+    prev = c
   }
   parts[++n] = cur
   return n
@@ -45,20 +46,36 @@ function splitflow(s, parts,    i, c, q, depth, n, cur) {
 # appear in the wild and neither is more correct, so both parse.
 fm_list() {
   printf '%s\n' "$1" | awk -v k="$2" "$FM_AWK"'
+    function emitflow(s,    n, i, parts) {
+      gsub(/^\[|\][[:space:]]*$/, "", s)
+      n = splitflow(s, parts)
+      for (i = 1; i <= n; i++) print parts[i]
+    }
+    # A flow list written over several lines: keep reading until the line that ends in `]`
+    # (or, for a list never closed, the next top-level key).
+    inflow && /^[A-Za-z_][A-Za-z0-9_-]*:/ { emitflow(acc); inflow = 0 }
+    inflow {
+      line = uncomment($0); gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+      acc = acc " " line
+      if (line ~ /\]$/) { emitflow(acc); inflow = 0 }
+      next
+    }
     $0 ~ "^" k ":" {
       rest = uncomment(substr($0, length(k) + 2))
       gsub(/^[[:space:]]+|[[:space:]]+$/, "", rest)
-      if (rest ~ /^\[/) {                       # inline flow sequence
-        gsub(/^\[|\]$/, "", rest)
-        n = splitflow(rest, parts)
-        for (i = 1; i <= n; i++) print parts[i]
+      if (rest ~ /^\[/) {                       # flow sequence
+        if (rest !~ /\]$/) { inflow = 1; acc = rest; next }
+        emitflow(rest)
         next
       }
       if (rest != "") { print rest; next }
       inblock = 1; next                          # block sequence follows
     }
+    # A blank or comment-only line does not end a block list.
+    inblock && /^[[:space:]]*(#.*)?$/ { next }
     inblock && /^[[:space:]]*-[[:space:]]*/ { sub(/^[[:space:]]*-[[:space:]]*/, ""); print uncomment($0); next }
     inblock { inblock = 0 }
+    END { if (inflow) emitflow(acc) }
   ' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/^["'"'"']//; s/["'"'"']$//' | grep -v '^$'
 }
 

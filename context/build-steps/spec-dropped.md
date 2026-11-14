@@ -130,8 +130,9 @@ per quality dimension, and reads every other measured value from those fields. I
 from a phase by the block's `phase: -`; its phase argument is `-`, not a flag:
 
 ```bash
-Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md -
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --quality "$Q" .sparkle/tasks/<slug>.md -
 ```
 
 A dimension whose step was skipped reads `skipped — <step> dropped: <reason>` only when Scout's

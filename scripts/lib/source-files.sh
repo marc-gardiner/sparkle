@@ -13,7 +13,9 @@
 # different: a misclassified file skews a ratio by a little, and blocks nothing.
 #
 #   is_source <path>   exit 0 when the path has a source extension
-#   is_test <path>     exit 0 when the path is a test file
+#   is_test <path>     exit 0 when the path is a test file: one under a test/, tests/, spec/,
+#                      specs/ or __tests__/ folder at any depth, or named test_*, *_test.*,
+#                      *_spec.*, *.test.*, *.spec.*, *Test.*, *Tests.* or *Spec.scala
 #
 # .vue (a single-file component), .mts and .cts (ES-module and CommonJS TypeScript) were missing,
 # so a Vue component grown past the line limit was never measured and readability-complexity
@@ -27,10 +29,18 @@ is_source() {
   return 1
 }
 
+# is_test is the one answer to "is this a test" (scripts/lib/stem-match.sh's is_test_path calls
+# it). The folder rule matches at any depth, and the name rule runs on the file name alone. It
+# used to run on the whole path, so test_*.py matched only at the repository root and a C#
+# *Test.cs not at all: a pytest file beside its code was measured as an untested source file, and
+# a large one as an over-long source file (bug hunt 2026-11-13, BUG-303 and BUG-304).
 is_test() {
-  case "$1" in
-    */test/*|*/tests/*|*/spec/*|*/specs/*|*/__tests__/*|test/*|tests/*|spec/*) return 0 ;;
-    *_test.*|*_spec.*|*.test.*|*.spec.*|test_*.py|*Test.java|*Tests.cs|*Spec.scala) return 0 ;;
+  local base="${1##*/}"
+  case "/$1" in
+    */test/*|*/tests/*|*/spec/*|*/specs/*|*/__tests__/*) return 0 ;;
+  esac
+  case "$base" in
+    test_*|*_test.*|*_spec.*|*.test.*|*.spec.*|*Test.*|*Tests.*|*Spec.scala) return 0 ;;
   esac
   return 1
 }

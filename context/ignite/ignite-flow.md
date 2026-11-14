@@ -188,7 +188,7 @@ The `## Git & Branching (v2)` section is added in `§ Git Environment Detection`
   - `remote_url` contains `github.com` → GitHub
   - other/none → Unknown or Local-only
 
-- **Default branch** — probe `default_branch:` (falls back to current branch / `main` when there's no remote).
+- **Default branch** — probe `default_branch:` (the probe tries `origin/HEAD`, then the remote's own HEAD, then the current branch, then `main`, so the last two are only for a repo with no remote answer).
 
   (If you genuinely need a value the probe didn't capture, run a single targeted command rather than re-running the whole detection battery.)
 
@@ -257,11 +257,11 @@ Then, still within Git Environment Detection:
 
   ```bash
   # Skip if the branch already exists locally or on the remote (check discovery results)
-  git branch sparkle/admin origin/<metadata_branch> 2>/dev/null \
+  git branch --no-track sparkle/admin origin/<metadata_branch> 2>/dev/null \
     || git branch sparkle/admin <metadata_branch>
   ```
 
-  - Branch off `origin/<metadata_branch>` when a remote exists; otherwise off the local `<metadata_branch>`.
+  - Branch off `origin/<metadata_branch>` when a remote exists; otherwise off the local `<metadata_branch>`. `--no-track` keeps the branch from tracking `<metadata_branch>`, so a plain push from it cannot aim at that branch; the first push uses `-u` and sets its own upstream.
   - Do NOT switch to it — just create it. Do NOT push or open a PR yet; the first admin operation does that.
   - Skip silently if the branch already exists, if the repo has no commits yet (nothing to branch from — `/sparkle:roadmap` will create it on first use), or if this is not a git repo.
 

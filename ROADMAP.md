@@ -320,6 +320,20 @@ questions moved here. The per-finding verdict moved to Phase 22, which owns outc
       already structured YAML (`templates/task-template.md` § Trust Ledger). A script could render
       every line except `### Not covered`, replacing a model step. Check a few real packages
       against their ledgers first (Phase 15), and whether the verbatim summary line above makes it moot.
+- [ ] **Tie each agent review to the code it reviewed.** Added 2026-11-14 (bug hunt 2026-11-13,
+      CR-8). A proof counts only for the code it ran on, so only code that changed since its last
+      proof needs proving again: unchanged code keeps its proof and is not re-run. C10 already
+      holds test runs to this (each run carries a code hash), and kept readings do too. Agent
+      reviews do not:
+      `hooks/dispatch-record.sh` logs no code state, so C6, C7 and C8 accept the last standards or
+      adversarial dispatch since the phase began, even when the code changed after it. A mutation
+      score from Step 8b, or a standards pass from 8a, can describe code that is no longer there,
+      and the prompt's "run 8a again after an 8b fix" is not checked. Two tasks built side by side
+      (`max_parallel` above 1) widen it: each proves its work on its own branch, and nothing
+      proves it again once the other merges. Record a code hash with each dispatch; C6 requires
+      a standards and adversarial dispatch covering each file changed since the last one. A late
+      fix then re-runs only the reviews of what it touched; mutation testing covers only changed
+      code that no mutation run has covered yet.
 
 ### Parked: the picture half (was Phase 84)
 
@@ -1898,7 +1912,15 @@ which Sparkle does not take on while it has no users. A parked phase is written 
 terms, and given a queue row, when it is taken up.
 
 - **Phase 53 — Agentic Archaeology: why the code is shaped this way.** Parked because it adds a command and an agent while Sparkle has no users. PR1, the history lane as a sixth `/sparkle:research` lane, is the only cheap test of the bet; start there when it is taken up.
-- **Phase 78 — Whole-repo sweeps inside Sparkle: `/sparkle:futures`, `/sparkle:bug-hunt`, `/sparkle:docs-review`.** Parked because it adds three commands and three agents while Sparkle has no users, and its originals already serve Marc. Shortened 2026-11-10 (its graph-node text was stale).
+- **Phase 78 — Whole-repo sweeps inside Sparkle: `/sparkle:futures`, `/sparkle:bug-hunt`, `/sparkle:docs-review`.** Parked because it adds three commands and three agents while Sparkle has no users, and its originals already serve Marc. Shortened 2026-11-10 (its graph-node text was stale). The bug-hunt lens was checked against the repo on 2026-11-14 and the lines below add what the old text lacks; the futures and docs lenses were not re-checked.
+  - **Where the spec is.** `git show a7c2744:ROADMAP.md`, § Phase 78: the finding contract (78a's first item), § 78c, § Decided and § Open. It holds except where a line below says otherwise.
+  - **What it adds that Sparkle lacks.** Build's adversarial step (`agents/build-adversarial-verifier-agent.md`) attacks one phase's diff and proves the *tests*: a kept test passes on the real code and fails on a broken copy. A hunt reads the whole repo, riskiest code first, for checks nobody wrote, and proves the *bug*: a repro fails on the real code. Mutation changes only lines that exist, so it cannot find a missing check. The two meet only when an adversarial candidate fails on the real code (`DEFECT_FOUND`).
+  - **Port the skill as it stands on the day**, not as it stood on 2026-09-21. Since then it gained an aiming step (surviving mutants and uncovered branches set the reading order), a repo-wide search for the same shape after each find, a measured number on each ⚑ decision item, and a proposed ratchet per verified bug.
+  - **A script checks the hunt's record** (new, from "quality is proven by scripts"). A guard shaped like `scripts/adversarial-guard.sh` reads the hunt's log and fails when a finding listed as verified has no recorded gate-on fail and gate-off pass, or when the "areas not swept" list is missing. It cannot prove the right files were read; the report says so.
+  - **INFO findings are out** (Marc's standing ruling): not counted, not ⚑, not in the fix order. This replaces the old text's "INFO becomes a decision-to-revisit record".
+  - **Answered since.** § Open asked whether the commands work with no `.sparkle/`. They do not: the version check in `context/preflight.md` stops every command but `ignite` and `doctor` when `.sparkle/sparkle-config.md` is missing. Retiring the personal skill still waits on choosing between exempting the hunt and requiring ignite first.
+  - **Open, new.** (1) One mutation mechanism: does the aiming step read the weekly sweep's report (`scripts/mutation-sweep.sh`, built after this phase, which picks its own module) or run that script on modules the hunt names? (2) Fixing stays a separate run, and `/sparkle:build` can take the remediation document as a request for Scout to size; does an un-gated repro's failing run count as the task's red run for `commit-guard.sh` C10?
+  - **Take it up when** a Sparkle user who lacks the personal skill asks for a whole-repo hunt. Until then the skill runs beside Sparkle unchanged.
 - **Phase 79 — Retire subcommands: every task gets its own command.** Parked because it grows the slash menu by four commands and forces a major bump. Revisit if Phase 15 shows that finding a mode by its word hurts. `/sparkle:ignite e2e` and `/sparkle:ignite ux` went in 20.0.0 without this phase: verify sets itself up (Phase 108).
 - **Phase 81 — Decision maps: chart large work as a graph of open decisions.** Parked because it adds a command and a file type for a problem Scout's graph may already solve (its first item). Its fog-of-war block was rewritten 2026-11-10 as a question about Scout.
 - **Phase 30 — C4 as the SDLC spine: progressive artifacts gate discovery and development.** Parked because it adds a task-file field, a lint rule, two spec steps and a Java tool, and it was designed on the complexity levels and the workflow graph, both since removed. Shortened 2026-11-10; the full text is in git history (`git show 5410ede:ROADMAP.md`). Restate it against Scout's graph before taking it up.

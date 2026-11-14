@@ -1,0 +1,33 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Bug hunt 2026-11-13, builder C (git state and branch routing): each row puts one fix back the way it was.
+bug422-comment-kept	scripts/lib/approved-graph.sh	      else sub(/(^|[[:space:]]+)#.*$/, "", v)	      else v = v	tests/scripts/step-dropped
+bug422-comment-kept-task-model	scripts/lib/approved-graph.sh	      else sub(/(^|[[:space:]]+)#.*$/, "", v)	      else v = v	tests/scripts/task-model
+bug422-quotes-kept	scripts/lib/approved-graph.sh	v = substr(v, 2, n - 2)	v = v	tests/scripts/step-dropped
+bug422-list-comment-kept	scripts/lib/approved-graph.sh	if (v ~ /^\[/) sub(/\][[:space:]]+#.*$/, "]", v)	if (v ~ /^\[/) v = v	tests/scripts/step-dropped
+bug422-list-hash-cut	scripts/lib/approved-graph.sh	if (v ~ /^\[/) sub(/\][[:space:]]+#.*$/, "]", v)	if (0) v = v	tests/scripts/step-dropped
+bug421-ref-unresolved	scripts/lib/approved-graph.sh	id=$(git -C "$WT" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) || return 1	id=$REF	tests/scripts/step-dropped	only:windows
+bug421-bad-ref-ignored	scripts/lib/approved-graph.sh	id=$(git -C "$WT" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) || return 1	id=$(git -C "$WT" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) || id=HEAD	tests/scripts/step-dropped
+bug420-tracks-base	scripts/worktree-setup.sh	worktree add --no-track -b	worktree add -b	tests/scripts/worktree-setup
+bug420-remote-only-untracked	scripts/worktree-setup.sh	worktree add -b "$BRANCH" "$WORKTREE_PATH" "origin/$BRANCH"	worktree add --no-track -b "$BRANCH" "$WORKTREE_PATH" "origin/$BRANCH"	tests/scripts/worktree-setup
+bug305-submodule-main-guess	scripts/worktree-root.sh	  MAIN=$(git -C "$REPO" rev-parse --show-toplevel 2>/dev/null)	  MAIN=""	tests/scripts/worktree-root
+bug305-linked-worktree-guess	scripts/worktree-root.sh	cw=$(git config --file "$COMMON/config" --get core.worktree 2>/dev/null)	cw=""	tests/scripts/worktree-root
+bug305-slashed-meta-unresolved	scripts/worktree-root.sh	metaid=$(git -C "$REPO" rev-parse --verify --quiet "$META^{commit}" 2>/dev/null) || metaid=""	metaid="$META"	tests/scripts/worktree-root	only:windows
+cr540-status-on-stdout	tests/lib/assert.sh	git -C "$1" commit -qm "baseline" >/dev/null || {	git -C "$1" commit -qm "baseline" || {	tests/lib/assert
+cr540-failure-ignored	tests/lib/assert.sh	echo "mk_repo: the baseline commit failed in $1" >&2; return 1; }	echo "mk_repo: the baseline commit failed in $1" >&2; }	tests/lib/assert
+cr522-template-three	templates/quality-template.md	Four are advised (reported, never blocking):	Three are advised (reported, never blocking):	tests/scripts/quality-topology-check
+cr522-template-no-testability	templates/quality-template.md	`code-smells`, `testability` and `naming-glossary`	`code-smells` and `naming-glossary`	tests/scripts/quality-topology-check
+cr420-routing-tracks	context/branch-routing.md	with `git switch --no-track -c <branch> <base ref>`	with `git switch -c <branch> <base ref>`	tests/context/git-upstream
+cr420-routing-push	context/branch-routing.md	Push to origin with `git push -u origin <branch>`	Push to origin with `git push origin <branch>`	tests/context/git-upstream
+cr420-ignite-admin	context/ignite/ignite-flow.md	git branch --no-track sparkle/admin origin/<metadata_branch> 2>/dev/null	git branch sparkle/admin origin/<metadata_branch> 2>/dev/null	tests/context/git-upstream
+cr420-spec-branch	commands/spec.md	with `git switch --no-track -c <type>/<slug> origin/<pr_target>`, so it does not	with `git switch -c <type>/<slug> origin/<pr_target>`, so it does not	tests/context/git-upstream
+cr420-spec-push	commands/spec.md	Push with `git push -u origin <type>/<slug>`	Push to origin	tests/context/git-upstream
+cr420-learning-branch	context/learning.md	with `git checkout --no-track -b	with `git checkout -b	tests/context/git-upstream
+cr420-learning-push	context/learning.md	Push with `git push -u origin sparkle/learning`.	Push.	tests/context/git-upstream
+bug420-close-push	context/close/merge-and-pr.md	git push -u origin "${BRANCH}"	git push origin "${BRANCH}"	tests/context/git-upstream
+bug521-verify-bare-branch	commands/verify.md	step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"	step-dropped.sh . <slug> verify <branch>	tests/context/git-upstream
+bug521-gate-bare-branch	context/phase-gates.md	step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"	step-dropped.sh . <slug> verify <branch>	tests/context/git-upstream
+cr521-confirm-by-path	commands/build.md	A worktree is found by its branch, never by its path.	A worktree is found by its path, never by its branch. Its path matches WORKTREE_PATH.	tests/context/build-entry
+cr541-offline-case-gone	context/discovery.md	check the local tip with `git rev-parse` only	check the live tip with `git ls-remote`	tests/context/git-upstream
+cr541-push-waits-gone	context/discovery.md	Push and PR need the network	Push and PR need nothing	tests/context/git-upstream
+cr542-lsremote-not-covered	context/discovery.md	If `git fetch` or `git ls-remote` fails	If `git fetch` fails	tests/context/git-upstream
+cr543-no-limit	context/discovery.md	1. GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 git fetch origin --prune	1. git fetch origin --prune	tests/context/git-upstream
+cr543-no-citation	context/discovery.md	([`http.lowSpeedLimit`](https://git-scm.com/docs/git-config)	(`http.lowSpeedLimit`	tests/context/git-upstream

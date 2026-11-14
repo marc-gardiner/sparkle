@@ -1127,3 +1127,60 @@ t "§ 39: --config is gone, so a caller cannot hand the gate the working tree's 
   expect_exit 2
   expect_out "unknown flag '--config'"
   expect_no_out 'VERDICT'
+
+# --- bug hunt 2026-11-13 (hunter C): the parser's column-0 lines, a glob in files, a dropped close ---
+
+SECOND="$(task session-store '[]' '[src/session.ts]' "$r")"
+FIRST="$(task login-form '[]' '[src/login.ts]' "$r")"
+
+t "BUG-440: a column-0 comment between two tasks does not hide the second task"
+  f=$(graph "$r" "$FIRST
+# the second task, added after review
+$SECOND
+")
+  run_guard --root "$r" "$f"
+  expect_exit 0
+  expect_out "ok    2 task(s)"
+  expect_out "approval  required  2 tasks"
+
+t "BUG-440: a criterion after a column-0 comment in success_criteria is still read, so it must be covered"
+  f=$(G_SC_BEFORE=$'success_criteria:\n  - SC-1: A visitor can sign in\n# added later\n  - SC-2: A wrong password shows one error\n' \
+    graph "$r" "$(T_COVERS='[SC-1]' task login-form '[]' '[src/login.ts]' "$r")
+")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_out "SC-2 is not covered by any task"
+
+t "BUG-441: success criteria written at column 0 are refused, with the fix named"
+  f=$(G_SC_BEFORE=$'success_criteria:\n- SC-1: A visitor can sign in\n- SC-2: A wrong password shows one error\n' graph "$r" "$FIRST
+")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_out "G17 criteria   success_criteria line"
+  expect_out "cannot read '- SC-1: A visitor can sign in'"
+  expect_out "indent the list two spaces under 'success_criteria:'"
+  expect_no_out "approval  silent"
+
+t "BUG-441: a task list written at column 0 is refused, with the fix named"
+  f=$(graph "$r" "- slug: login-form
+")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_out "G2 shape"
+  expect_out "indent the list two spaces under 'tasks:'"
+
+t "BUG-442: a task whose files is a glob and whose measured_tokens is 0 does not pass"
+  g=$(task login-form '[]' '[src/login.ts]' "$r" | sed 's#files: .*#files: [src/*.ts]#; s#measured_tokens: .*#measured_tokens: 0#')
+  f=$(graph "$r" "$g
+")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_no_out "approval  silent"
+
+t "BUG-443: a task that drops close fails G14, never approved silently"
+  f=$(one "$(T_STEPS="$(without close)" T_DROPPED='[close: no pull request needed]' task login-form '[]' '[src/login.ts]' "$r")")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_out "G14 accounted"
+  expect_out "drops 'close'"
+  expect_no_out "approval  silent"

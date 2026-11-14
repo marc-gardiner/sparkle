@@ -615,13 +615,40 @@ t "BUG-274 control: a bolded heading that is not a severity is still not a findi
   run_sr "$R" demo
   expect_exit 0
 
+# BUG-344 (bug hunt 2026-11-13): the first word was cut at the first byte that is not a letter,
+# after only `*`, `_` and spaces were taken off the front. A numbered or emoji-led Blocker heading
+# gave an empty word, was skipped as "not a finding", and passed beside code_security: pass.
+t "BUG-344: '### 1. Blocker: …' beside code_security: pass does not pass"
+  mk_sr
+  report '### 1. Blocker: eval() on request input in hello.py:2' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading: line 6"
+
+t "BUG-344: '### 🔴 Blocker — …' beside code_security: pass does not pass"
+  mk_sr
+  report '### 🔴 Blocker — eval() on request input in hello.py:2' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR3 heading: line 6"
+
+t "BUG-344 control: a numbered heading that is not a severity is still not a finding"
+  mk_sr
+  report '## 1. Files reviewed
+### 2) Notes on hello.py' "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+
 t "BUG-274: every severity heading in agents/build-standards-agent.md has the strict finding shape"
   # The agent copies its file's examples. A heading there that the check would read as a
   # finding must pass SR3, or the agent is taught a shape the check refuses. The one
   # placeholder line (`### <Severity> · ...`) is the shape itself.
   OUTPUT=$(LC_ALL=C awk '
     /^#(#|##|###|####|#####) / {
-      w = $0; sub(/^#+ /, "", w); sub(/^[*_[:space:]]+/, "", w); sub(/[^A-Za-z].*$/, "", w); w = tolower(w)
+      w = $0; sub(/^#+ /, "", w); sub(/^[^A-Za-z]+/, "", w); sub(/[^A-Za-z].*$/, "", w); w = tolower(w)
       if (w != "blocker" && w != "major" && w != "minor" && !(index($0, " · ") && (w == "critical" || w == "high" || w == "medium" || w == "low"))) next
       if ($0 !~ /^### (Blocker|Major|Minor) · [a-z0-9-]+ · [^ ]+ — .+$/) print "not strict: " $0
     }' "$REPO_ROOT/agents/build-standards-agent.md")

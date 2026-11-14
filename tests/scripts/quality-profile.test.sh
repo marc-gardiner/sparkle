@@ -288,6 +288,12 @@ run_qp "$r" --ref no-such-branch
 expect_exit 2
 expect_out "no-such-branch"
 
+t "BUG-521: a slashed branch name as --ref reads its task files (Git Bash would rewrite feat/x:path)"
+git -C "$r" branch feat/dev dev
+run_qp "$r" --ref feat/dev --rows
+expect_exit 0
+[ "$OUTPUT" = "$ROWS" ] && _ok || _no "rows from feat/dev differ from the rows from dev" "$OUTPUT"
+
 t "U3: there is no override flag"
 run_qp "$r" --ref dev --force
 expect_exit 2
@@ -626,3 +632,102 @@ run_qp "$rg" --ref dev
 expect_out "No gaps: every chosen dimension that applies is at its target, with a fresh reading."
 run_qp "$rg" --ref dev --rows
 expect_no_out "gap${TAB}"
+
+# CR-460 (bug hunt 2026-11-13): rung 1 (rerun) went to any hollow dimension whose registry lists a
+# checker, but accessibility has no row in quality-evidence.sh's table, so re-running cannot close
+# its gap. "Can be read" now comes from quality-evidence.sh --reads.
+t "CR-460: a hollow dimension with a checker but no evidence row (accessibility) costs build, not rerun"
+only_fc_quality "$rg/.sparkle/quality.md" enforce "  - id: accessibility
+    mode: advise"
+run_qp "$rg" --ref dev --rows
+expect_row "gap${TAB}usable-by-people${TAB}accessibility${TAB}advise${TAB}hollow${TAB}build${TAB}-${TAB}-"
+expect_no_out "${TAB}accessibility${TAB}advise${TAB}hollow${TAB}rerun"
+
+t "CR-460 control: a hollow dimension the evidence table reads (interoperability) is still re-run"
+only_fc_quality "$rg/.sparkle/quality.md" enforce "  - id: interoperability
+    mode: advise"
+run_qp "$rg" --ref dev --rows
+expect_out "${TAB}interoperability${TAB}advise${TAB}hollow${TAB}rerun${TAB}-${TAB}-"
+
+# === Bug hunt 2026-11-13 ======================================================================
+
+# BUG-461: a task with no evidence line at all (a Scout design task, `steps: [spec, close]`, or a
+# task file put on the branch before its build) counted as a miss for every dimension. Two of
+# them made every reading stale, and one turned a dimension that did not apply lately hollow.
+# It is now passed over, as an all-skipped task is.
+BH_TA="$(L 'code-security | enforce | context/lenses/code-security.md | 0 | 0 | pass')
+$(L 'llm-security | enforce | context/lenses/llm-security.md | - | 0 | skipped — llm-surface: no')"
+BH_TB="$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass')"
+
+# bh_repo <kind>... -- R461: dev holds task-a (code-security 0, llm-security skipped), then one
+# task per <kind>: `design` (no evidence line at all) or `other` (lines, none for those two).
+bh_repo() {
+  local k n=0
+  R461=$(mk_repo bh461)
+  git -C "$R461" checkout -qb dev
+  mkdir -p "$R461/.sparkle/tasks"
+  ledger_task "$R461/.sparkle/tasks/task-a.md" "1|$BH_TA"
+  git -C "$R461" add -A && git -C "$R461" commit -qm "task-a"
+  for k in "$@"; do
+    n=$((n + 1))
+    case "$k" in
+      design) printf '# Task\n\n## Specification\n\nWhich queue?\n\n## Decision\n\nRedis streams.\n\n## Trust Ledger\n\n' \
+                > "$R461/.sparkle/tasks/later-$n.md" ;;
+      other) ledger_task "$R461/.sparkle/tasks/later-$n.md" "1|$BH_TB" ;;
+    esac
+    git -C "$R461" add -A && git -C "$R461" commit -qm "later-$n"
+  done
+  git -C "$R461" checkout -q -
+}
+
+t "BUG-461: two later design tasks (no evidence line at all) leave code-security's reading fresh"
+bh_repo design design
+OUTPUT=$(cd "$R461" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
+expect_exit 0
+expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}met${TAB}1.00${TAB}"
+
+t "BUG-461: one later design task leaves llm-security 'did not apply lately'"
+bh_repo design
+OUTPUT=$(cd "$R461" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
+expect_row "dimension${TAB}protects-people-and-data${TAB}llm-security${TAB}enforce${TAB}not-applied${TAB}"
+
+t "BUG-461 control: two later BUILT tasks with no code-security line still make it stale"
+bh_repo other other
+OUTPUT=$(cd "$R461" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
+expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}hollow${TAB}"
+expect_out "stale: 2 later task(s) recorded no reading"
+
+# BUG-462: QT6 accepts a ratio target written `.8`, and quality-evidence compares it as a number,
+# but the profile's distance() took only ^[0-9]+([.][0-9]+)?$ and read the met dimension as
+# hollow, "the reading '0.92' is not a number".
+# dc_repo <threshold> <measured> -- R462: quality.md enforces diff-coverage at <threshold>; dev
+# holds one task whose line measured <measured> and passed.
+dc_repo() {
+  R462=$(mk_repo bh462)
+  mkdir -p "$R462/.sparkle"
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: diff-coverage\n    mode: enforce\n    threshold: "%s"\n```\n' "$1" > "$R462/.sparkle/quality.md"
+  git -C "$R462" checkout -qb dev
+  mkdir -p "$R462/.sparkle/tasks"
+  ledger_task "$R462/.sparkle/tasks/t.md" "1|$(L "diff-coverage | enforce | scripts/diff-coverage.sh | $2 | $1 | pass")"
+  git -C "$R462" add .sparkle/tasks && git -C "$R462" commit -qm "t"
+  git -C "$R462" checkout -q -
+}
+
+t "BUG-462: a ratio target QT6 accepts as '.8' is read as a number: 0.92 against it is met"
+dc_repo .8 0.92
+OUTPUT=$(cd "$R462" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
+expect_row "dimension${TAB}evidence-quality${TAB}diff-coverage${TAB}enforce${TAB}met${TAB}1.00${TAB}0.92${TAB}"
+
+t "BUG-462: every ratio form QT6 accepts gives distance 1.00 for a reading equal to it"
+for thr in 0 0.8 .8 1 1.0 0.85; do
+  dc_repo "$thr" "$thr"
+  run_cmd bash "$REPO_ROOT/scripts/quality-topology-check.sh" "$R462/.sparkle/quality.md"
+  expect_exit 0
+  OUTPUT=$(cd "$R462" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
+  expect_row "dimension${TAB}evidence-quality${TAB}diff-coverage${TAB}enforce${TAB}met${TAB}1.00${TAB}"
+done
+
+t "BUG-462 control: threshold 0.8 with 0.92 is met, as before"
+dc_repo 0.8 0.92
+OUTPUT=$(cd "$R462" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
+expect_row "dimension${TAB}evidence-quality${TAB}diff-coverage${TAB}enforce${TAB}met${TAB}1.00${TAB}0.92${TAB}"

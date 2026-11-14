@@ -12,7 +12,7 @@ sr2-any-value-accepted	scripts/standards-report-check.sh	if (v !~ /^(pass|blocki
 sr2-blocking-0-accepted	scripts/standards-report-check.sh	blocking-[1-9][0-9]*|0|	blocking-[0-9]+|0|	tests/scripts/standards-report-check
 sr2-no-braces-accepted	scripts/standards-report-check.sh	if (body !~ /^\{.*\}[[:space:]]*$/)	if (0)	tests/scripts/standards-report-check
 sr3-loose-heading	scripts/standards-report-check.sh	  if (line !~ /^### (Blocker|Major|Minor) · [a-z0-9-]+ · [^ ]+ — .+$/) {	  if (0) {	tests/scripts/standards-report-check
-sr3-bold-severity-missed	scripts/standards-report-check.sh	sub(/^[*_[:space:]]+/, "", w); 	<EMPTY>	tests/scripts/standards-report-check
+sr3-bold-severity-missed	scripts/standards-report-check.sh	sub(/^[^A-Za-z]+/, "", w); 	<EMPTY>	tests/scripts/standards-report-check
 sr4-any-tag	scripts/standards-report-check.sh	if (tag != "agent-rules" && tag != "other" && !(tag in mode))	if (0)	tests/scripts/standards-report-check
 sr5-missing-key-accepted	scripts/standards-report-check.sh	if (!(k in val)) { fail(	if (0) { fail(	tests/scripts/standards-report-check
 sr5-extra-key-accepted	scripts/standards-report-check.sh	if (!(k in idof)) fail(	if (0) fail(	tests/scripts/standards-report-check

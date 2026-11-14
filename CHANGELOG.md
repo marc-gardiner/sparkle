@@ -7,6 +7,100 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.1.0] - 2026-11-14
+
+The 2026-11-13 bug hunt's 65 in-scope defects are fixed. The two that mattered most let a commit
+through with red tests: C10 counted `pnpm install` or `python manage.py check` as a passing test
+run, and a phase commit could switch C6–C10 off by editing its own task file. A backslash line
+break or a git alias could hide a commit from every guard, and the PowerShell tool met no guard
+at all. Every reader now judges a change by the same `quality.md`, and readings kept at Step 7
+are refused once the code changes after them. A few shapes that used to be misread silently are
+now refused with a message saying how to fix them; see Changed.
+
+### Added
+
+- **A guard on the PowerShell tool.** `hooks/powershell-git-guard.sh` blocks `git commit` and
+  `git push` run through Claude Code's PowerShell tool and says to use the Bash tool, since every
+  commit guard reads Bash commands. Without `jq` it still blocks.
+- **`scripts/judged-quality.sh`** writes the `quality.md` a change is judged by, for prose steps
+  to pass as `--quality`. `quality-evidence.sh --reads` lists the dimensions it records per task.
+- Shared helpers: `scripts/lib/kept-record.sh` (the code hash on a kept reading),
+  `scripts/lib/eval-cases.sh` (one eval case parser), `scripts/lib/md-fence.awk` (one Markdown
+  fence rule). `api-surface.sh` takes `--root`.
+
+### Changed
+
+- **One `quality.md` judges a change: the metadata branch's** (origin/HEAD's when its config
+  names none). Commit-guard C7, the standards report check, Scout's G16, the CI verdict and the
+  build, spec, verify, go and close steps all read it through one helper. In a dev/main layout,
+  phase commits are no longer refused because the Lenses block and the checks read different
+  copies.
+- **Refused instead of misread.** A task list, success criteria or `quality.md` list written at
+  column 0 is refused with "indent the list two spaces". A glob or absolute path in a task's
+  `files` is refused. A graph that drops `close` fails G14: every task ends at close. If an
+  existing plan or `quality.md` now fails, the message names the fix.
+- **`max_parallel` caps tasks in flight.** Tasks already in progress count against it, and the
+  plan view prints a `together` line only for the room left.
+- **testability and readability-complexity treat a test file kept beside its code**
+  (`app/test_cart.py`, `CartServiceTest.cs`) as a test. Trust Ledger readings for those two move
+  toward what the docs already said.
+- New task branches, and the `sparkle/*` branches cut in ignite, spec, roadmap and learning, no
+  longer track their base branch; the first push uses `-u`. A plain `git push` from a task can no
+  longer aim at `main`.
+- Discovery says what to do when GitHub cannot be reached: check the local tip, let checkout and
+  commit go ahead, and stop push and PR with a clear message. `git ls-remote` is covered like
+  `git fetch`, and network calls run under git's low-speed limit.
+- Build finds a task's worktree by its branch, so a worktree with a suffixed folder name is found
+  on later phases. Step 3 says what to do when C9 selects a rule for a test file Scout did not
+  list: dispatch the TDD agent again.
+
+### Fixed
+
+- **Test-run record (C10).** A command of the profile's test program that runs no tests
+  (`pnpm install`, `node scripts/seed.js`) is no longer a passing run. A pytest run that ran no
+  test (exit 4 or 5) is no longer a RED. `--version`, `--help`, `--collect-only` and
+  `--listTests` runs are not recorded.
+- **Commit guard.** C6 reads `feature:` and `dropped:` from the commit the phase is built on, and
+  fails a task file that names no feature whose graph lists the task. A task Scout's graph lists
+  but with no committed task file fails C6.
+- **Hooks.** A backslash line break between git's options and `commit`, or a git alias for
+  `commit`, no longer hides the commit from the protected-branch, secrets, learned-rules and
+  commit guards. The learned-rule safety scan sees an unsafe phrase split by emphasis, a comma or
+  a non-breaking space. pr-body-guard B3 sees a breaking change written as one whole bolded
+  sentence or with `__`.
+- **Git state.** step-dropped and the task reader resolve a branch name to a commit id first, so
+  on Windows a verify that Scout's graph dropped is no longer owed; profile-check and
+  quality-profile do the same. The frontmatter reader ignores a trailing `# comment` and quotes,
+  so the task template's own `feature:` line names its feature. worktree-root finds the main
+  checkout of a submodule or a separate git dir.
+- **Scout.** A column-0 comment no longer hides the tasks after it. Another feature's task no
+  longer closes this task's open design. `./x.md` and `x.md` are one file in the plan view.
+- **Quality readings.** Coverage, eval and latency readings kept at Step 7 record the code hash
+  and are refused once the code changes. A numbered or emoji-led Blocker heading is a finding.
+  QT11 checks a checkout's own workflows against its own `quality.md`. A task with no evidence
+  lines (a Scout design task) is not a miss for every dimension. A ratio target written `.8` is a
+  number. A dimension no reading can close costs `build`, not "re-run its checker". A tab in a
+  checker's evidence line no longer blocks every later reading of that dimension.
+- **Profile and docs.** A `[[ -f x ]] && cmd` line in the profile's Commands is a command, not a
+  placeholder, so flake-scan runs the whole suite. doc-accuracy no longer counts a footnote as a
+  broken link, builds heading anchors the way GitHub does whatever the locale, and reads
+  non-ASCII file names at the base. A fence shown inside a longer fence no longer hides the
+  headings below it, or reads as prose to docs-style-check.
+- **Probe.** It reads the default branch after its fetch (a master repo is no longer `main`),
+  skips gitignored files under a non-ASCII folder, and drops a CRLF heading's carriage return.
+- **API and dependencies.** An OpenAPI document under any name is found by its root field (also
+  with a byte-order mark), so its breaking changes are compared, it is linted, and the adversarial
+  verifier fires `contract`. A change to a file the document `$ref`s reads not covered. A root
+  lockfile covers a nested `package.json` only when the root declares it a workspace, and a
+  `pyproject.toml` with dependencies and no Python lockfile reads not covered.
+- **Sweeps and evals.** mutation-sweep finds modules under non-ASCII folders and escapes glob
+  characters for StrykerJS. eval-nightly refuses `tokens=` given twice, as eval-run does.
+  ci-repair-gate compares the check's owner/repo whole, and outcome-git works under BSD awk.
+- Rule frontmatter lists keep their items after a comment line and read a flow list over several
+  lines; quoting in an inline list no longer depends on the awk.
+- Test helpers `mk_repo` and `mk_repo_spacey` fail with an empty path instead of returning git's
+  status text as the repo path.
+
 ## [24.0.0] - 2026-11-13
 
 Sparkle's own branches get their own prefix: `chore/sparkle-*` becomes `sparkle/*`, so they no

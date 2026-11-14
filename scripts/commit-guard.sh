@@ -305,6 +305,43 @@ c6_task_text() {
   return 1
 }
 
+# c6_base_text <slug> -- the task file the phase is built on: as the first parent has it, or, only
+# when the parent has none, as the commit under check has it. The `feature:` and `dropped:` lines
+# C6 reads come from this copy. Read from the commit first, a phase commit could delete its
+# `feature:` line (or point it at a feature with no graph) and write its own `dropped:` line, and
+# C6 then took that line as the excuse: no worker demanded, C7-C10 never run (BUG-400). The parent
+# is the copy the phase did not write; build's Step 0.6 commits the task file on its own before
+# any code, so a phase commit always has it there.
+c6_base_text() {
+  local rev id
+  for rev in "$REF^1" "$REF"; do
+    id=$(git -C "$WT" rev-parse --verify --quiet "$rev^{commit}" 2>/dev/null) || continue
+    git -C "$WT" cat-file -e "$id:.sparkle/tasks/$1.md" 2>/dev/null || continue
+    git -C "$WT" show "$id:.sparkle/tasks/$1.md" 2>/dev/null | tr -d '\r'
+    return 0
+  done
+  return 1
+}
+
+# c6_graph_features <slug> -- every feature whose graph has an entry for <slug>, one per line,
+# looked up in every roadmap file on the metadata branch (when it can be named) and the
+# sparkle/admin tip, where ag_approved_field reads graphs, never in the commit under check.
+# Prints nothing when no graph lists the slug. It is only used to add failures, so the admin tip
+# is read even when the metadata branch cannot be named.
+c6_graph_features() {
+  local mb ref id f
+  local -a refs=()
+  mb=$(mb_name "$WT" 2>/dev/null) && refs=("origin/$mb" "$mb")
+  for ref in ${refs[@]+"${refs[@]}"} origin/sparkle/admin sparkle/admin; do
+    id=$(git -C "$WT" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null) || continue
+    while IFS= read -r f; do
+      case "$f" in *.md) ;; *) continue ;; esac
+      git -C "$WT" show "$id:.sparkle/roadmap/$f" 2>/dev/null | tr -d '\r' | ag_graph_field "$1" slug >/dev/null \
+        && printf '%s\n' "${f%.md}"
+    done < <(git -C "$WT" -c core.quotepath=off ls-tree --name-only "$id:.sparkle/roadmap" 2>/dev/null)
+  done | sort -u
+}
+
 # c6_is_spec <slug> <working-tree task file> -- true when the working tree's task file, the
 # commit's or its first parent's has the `## Implementation Roadmap` heading of a spec task.
 c6_is_spec() {
@@ -338,7 +375,7 @@ c6_is_spec() {
 # and nothing is excused. c6_graph_unread says why, for the failure message.
 c6_demanded_workers() {
   local slug="$1" tf excused
-  tf=$(c6_task_text "$slug")
+  tf=$(c6_base_text "$slug")
   excused=" $(ag_excused "$slug" "$tf" | tr '\n' ' ') "
   case "$excused" in *" build "*) return 0 ;; esac
   case "$excused" in *" tests-first "*) ;; *) echo build-tdd-agent ;; esac
@@ -355,7 +392,7 @@ c6_demanded_workers() {
 # through ag_approved_field, never from the commit under check.
 c6_spec_kept() {
   local feature dropped
-  feature=$(c6_task_text "$1" | ag_frontmatter_value feature)
+  feature=$(c6_base_text "$1" | ag_frontmatter_value feature)
   case "$feature" in ""|*[!a-z0-9-]*) return 1 ;; esac
   dropped=$(ag_approved_field "$1" "$feature" dropped) || return 1
   case " $(printf '%s' "$dropped" | ag_excused_steps | tr '
@@ -369,7 +406,7 @@ c6_spec_kept() {
 # cannot be named, so c6_demanded_workers excused nothing; nothing otherwise.
 c6_graph_unread() {
   local feature
-  feature=$(c6_task_text "$1" | ag_frontmatter_value feature)
+  feature=$(c6_base_text "$1" | ag_frontmatter_value feature)
   case "$feature" in ""|*[!a-z0-9-]*) return 0 ;; esac
   mb_why "$WT"
 }
@@ -390,9 +427,9 @@ c7_check_lenses() {
   local -a files=() qopt=()
   last=$(lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE") || return 0
   while IFS= read -r -d '' path; do files+=("$path"); done < "$CHANGED_FILE"
-  # Which lenses are owed comes from the base's quality.md (origin/HEAD's), never the phase's own
-  # copy: setting a dimension off in the working tree must not shrink what C7 owes (bug hunt
-  # 2026-11-07, CR-1). With no origin remote there is no base, and the working tree's is read.
+  # Which lenses are owed comes from the metadata branch's quality.md (mb_base_quality), never the
+  # phase's own copy: setting a dimension off in the working tree must not shrink what C7 owes
+  # (bug hunt 2026-11-07, CR-1). With no origin remote, the working tree's is read.
   mb_base_quality "$WT" "$BASE_QUALITY"; rc=$?
   case "$rc" in
     0) qopt=(--quality "$BASE_QUALITY") ;;
@@ -596,7 +633,22 @@ case "$c6_slug" in
     c6_task="$c6_root/.sparkle/tasks/$c6_slug.md"
     c6_common=$(git -C "$WT" rev-parse --git-common-dir 2>/dev/null)
     case "$c6_common" in /*|[A-Za-z]:*) ;; *) c6_common="$WT/$c6_common" ;; esac
-    if c6_is_spec "$c6_slug" "$c6_task" || { c6_task_text "$c6_slug" >/dev/null && c6_spec_kept "$c6_slug"; }; then
+    # Whether Scout's graph lists this task, and under which feature. A branch whose slug no
+    # graph lists keeps the checks below as before.
+    c6_listed=$(c6_graph_features "$c6_slug")
+    c6_named=$(c6_base_text "$c6_slug" | ag_frontmatter_value feature)
+    if [ -n "$c6_listed" ] && ! c6_task_text "$c6_slug" >/dev/null; then
+      # BUG-401: with no task file in the commit or its parent, every check below was skipped
+      # and the guard printed PASS with no dispatch and no test run, though the graph lists the
+      # task. Build's Step 0.6 commits the task file before any code.
+      add_fail "C6 workers-dispatched: ${c6_branch:-$REF} is Scout's task $c6_slug (feature $(printf '%s' "$c6_listed" | head -n 1)), but no task file is committed for it, so no check of its steps can run -- run /sparkle:build $c6_slug"
+    elif [ -n "$c6_listed" ] && ! printf '%s\n' "$c6_listed" | grep -qxF -- "$c6_named"; then
+      # BUG-400: the task file names the graph C6 reads its dropped steps from. One that names
+      # no feature, or a feature whose graph does not list the task, would have C6 fall back to
+      # the task file's own `dropped:` line. The parent's copy is read first (c6_base_text); this
+      # catches a task file born in the same commit as the code.
+      add_fail "C6 workers-dispatched: the task file of $c6_slug names feature '${c6_named:-<none>}', but Scout's graph lists $c6_slug under $(printf '%s' "$c6_listed" | tr '\n' ' ' | sed 's/ $//') -- copy the feature: line from the graph entry (build Step 0.6), so C6 reads the steps the graph approved"
+    elif c6_is_spec "$c6_slug" "$c6_task" || { c6_task_text "$c6_slug" >/dev/null && c6_spec_kept "$c6_slug"; }; then
       c6_check_workers "$c6_slug" "$c6_common" $WORKERS
       c7_check_lenses "$c6_slug" "$c6_common"
       c8_check_report "$c6_slug" "$c6_common"

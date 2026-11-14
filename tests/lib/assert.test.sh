@@ -154,3 +154,22 @@ t "fixtures are cleaned up when a test file exits"
   leaked=$(cat "$TEST_TMP/leaked-path")
   run_cmd test ! -d "$leaked"
   expect_exit 0
+
+
+# CR-540: when the baseline commit cannot be made, `git commit -q` still prints its status on
+# stdout, and $(mk_repo) took that text for the start of the repo's path. Here the repo's own
+# exclude file (from git's template dir) hides .baseline, so `git add -A` stages nothing and the
+# commit has nothing to record.
+t "mk_repo fails with an empty path when the baseline commit cannot be made"
+  mkdir -p "$TEST_TMP/no-baseline-template/info"
+  printf '.baseline\n' > "$TEST_TMP/no-baseline-template/info/exclude"
+  got=$(GIT_TEMPLATE_DIR="$TEST_TMP/no-baseline-template" mk_repo 2>/dev/null); rc=$?
+  [ "$rc" -ne 0 ] && [ -z "$got" ] && _ok || _no "mk_repo exited $rc and printed: $got"
+
+t "mk_repo_spacey fails with an empty path when the baseline commit cannot be made"
+  got=$(GIT_TEMPLATE_DIR="$TEST_TMP/no-baseline-template" mk_repo_spacey 2>/dev/null); rc=$?
+  [ "$rc" -ne 0 ] && [ -z "$got" ] && _ok || _no "mk_repo_spacey exited $rc and printed: $got"
+
+t "mk_repo still prints only the path of a repo that has its baseline commit"
+  got=$(mk_repo); rc=$?
+  [ "$rc" -eq 0 ] && [ -d "$got/.git" ] && [ "$(git -C "$got" rev-list --count HEAD)" = 1 ] && _ok || _no "rc=$rc path=$got"

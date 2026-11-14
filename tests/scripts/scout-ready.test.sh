@@ -1157,6 +1157,8 @@ t "MD2: Scout's S4 says which tasks run alone"
 if grep -q '\*\*Runs alone:\*\*' "$PLUGIN_DIR/context/scout.md"; then _ok; else _no "context/scout.md S4 has no 'Runs alone' rule"; fi
 t "MD3: /sparkle:go says the together lines are held to max_parallel"
 if grep -q "graph's \`max_parallel\`" "$PLUGIN_DIR/commands/go.md"; then _ok; else _no "commands/go.md does not mention max_parallel"; fi
+t "MD3b: /sparkle:go says the tasks in progress count against max_parallel"
+if tr -d '\r' < "$PLUGIN_DIR/commands/go.md" | grep -q "counting the tasks already in progress against it"; then _ok; else _no "commands/go.md does not say in-progress tasks count against max_parallel"; fi
 t "MD4: the user guide tells the reader about max_parallel"
 if grep -q 'max_parallel: N' "$PLUGIN_DIR/docs/user-guide.md"; then _ok; else _no "docs/user-guide.md has no max_parallel: N line"; fi
 
@@ -1166,3 +1168,90 @@ t "U4: an unknown -- flag is a usage error that names the flag"
 run_guard --root "$r" --offline "$F"
 expect_exit 2
 expect_out "unknown flag '--offline'"
+
+# --- bug hunt 2026-11-13 (hunter C) -------------------------------------------------------------
+
+t "BUG-440: scout-ready lists the task after a column-0 comment"
+  w=$(mk_repo)
+  mkdir -p "$w/.sparkle/roadmap"
+  {
+    printf -- '---\nversion: next\ntasks:\n'
+    printf '  - slug: a-task\n    goal: g\n    covers: []\n    blocked_by: []\n    dropped: []\n'
+    printf '# the second task, added after review\n'
+    printf '  - slug: b-task\n    goal: g\n    covers: []\n    blocked_by: []\n    dropped: []\n'
+    printf -- '---\n'
+  } > "$w/.sparkle/roadmap/feat.md"
+  git -C "$w" add -A && git -C "$w" commit -qm "graph"
+  run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+  expect_exit 0
+  expect_out "b-task	ready"
+
+t "BUG-441: scout-ready refuses a task list written at column 0"
+  w=$(mk_repo)
+  mkdir -p "$w/.sparkle/roadmap"
+  printf -- '---\nversion: next\ntasks:\n- slug: a-task\n  goal: g\n---\n' > "$w/.sparkle/roadmap/feat.md"
+  git -C "$w" add -A && git -C "$w" commit -qm "graph"
+  run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+  expect_exit 2
+  expect_out "cannot read line 4"
+
+# mk_other_feature_repo [design-file] -- task login (open design) on feat/login, with another
+# feature's merged task login-form and its design file already on the base. The optional design
+# file name is committed on feat/login as login's own.
+mk_other_feature_repo() {
+  local d
+  d=$(mk_repo)
+  mkdir -p "$d/.sparkle/roadmap" "$d/.sparkle/tasks" "$d/.sparkle/design"
+  {
+    printf -- '---\nversion: next\ntasks:\n'
+    printf '  - slug: login\n    goal: g\n    covers: []\n    blocked_by: []\n    dropped: []\n'
+    printf -- '---\n'
+  } > "$d/.sparkle/roadmap/feat.md"
+  printf '# login-form\n' > "$d/.sparkle/tasks/login-form.md"
+  printf '# design\n' > "$d/.sparkle/design/login-form-sso-architecture.md"
+  git -C "$d" add -A && git -C "$d" commit -qm "graph, and another feature's merged task"
+  git -C "$d" checkout -q -b feat/login
+  printf '# login\n\n## Implementation Roadmap\n\n### Phases\n- [ ] Phase 1: parse\n- [ ] Phase 2: render\n\n## Design Decisions\n\n- [ ] Architecture design → pending\n\n## Trust Ledger\n\n' \
+    > "$d/.sparkle/tasks/login.md"
+  [ -z "${1:-}" ] || printf '# design\n' > "$d/.sparkle/design/$1"
+  git -C "$d" add -A && git -C "$d" commit -qm "login task"
+  git -C "$d" checkout -q -
+  printf '%s' "$d"
+}
+
+t "BUG-444: another feature's merged task (login-form) keeps its design from closing login's"
+  d=$(mk_other_feature_repo)
+  run_guard --root "$d" "$d/.sparkle/roadmap/feat.md"
+  expect_exit 0
+  expect_no_out "build phase"
+
+t "BUG-444 control: login's own design file still moves it to its first phase"
+  d=$(mk_other_feature_repo login-sso-architecture.md)
+  run_guard --root "$d" "$d/.sparkle/roadmap/feat.md"
+  expect_out "build phase 1/2"
+
+t "BUG-445: with max_parallel 2 and one task in progress, no together line suggests two more"
+  p=$(MK_MAXPAR=2 mk_files_repo 'x-task:[]:[x.md]' 'a-task:[]:[a.md]' 'b-task:[]:[b.md]')
+  git -C "$p" branch -q feat/x-task
+  run_guard --root "$p" "$p/.sparkle/roadmap/feat.md"
+  expect_out "x-task	in-progress"
+  expect_no_out "together"
+
+t "BUG-445: with max_parallel 3 and one task in progress, two ready tasks still share a line"
+  p=$(MK_MAXPAR=3 mk_files_repo 'x-task:[]:[x.md]' 'a-task:[]:[a.md]' 'b-task:[]:[b.md]')
+  git -C "$p" branch -q feat/x-task
+  run_guard --root "$p" "$p/.sparkle/roadmap/feat.md"
+  expect_out "together	a-task,b-task"
+
+t "BUG-445: with max_parallel 3 and one task in progress, a line holds two tasks, not three"
+  p=$(MK_MAXPAR=3 mk_files_repo 'x-task:[]:[x.md]' 'a-task:[]:[a.md]' 'b-task:[]:[b.md]' 'c-task:[]:[c.md]')
+  git -C "$p" branch -q feat/x-task
+  run_guard --root "$p" "$p/.sparkle/roadmap/feat.md"
+  expect_out "together	a-task,b-task"
+  expect_no_out "together	a-task,b-task,c-task"
+
+t "BUG-446: ./x.md and x.md are one file for the overlap warning, and never share a together line"
+  w=$(MK_MAXPAR=2 mk_files_repo 'a-task:[]:[./x.md]' 'b-task:[]:[x.md]')
+  run_guard --root "$w" "$w/.sparkle/roadmap/feat.md"
+  expect_out "warning: a-task and b-task share"
+  expect_no_out "together"

@@ -124,10 +124,16 @@ reading on the `sparkle-readings` branch is judged by its age against it, and th
 no clock (`docs/quality-programme-design.md` § 46).
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE" --as-of "$(date -u +%Y-%m-%d)" 2>&1
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --quality "$Q" --task "$TASK_FILE" --as-of "$(date -u +%Y-%m-%d)" 2>&1
 ```
 
-- **Exit 0** → paste everything it printed inside the `<details>` block, word for word. Nothing
+`judged-quality.sh` writes the `quality.md` the profile is judged by (the metadata branch's, never
+the worktree's own). If it exits 2, treat that as the exit 2 case below: paste its message. Its one
+`quality:` line on success is not part of the profile; leave it out.
+
+- **Exit 0** → paste everything the profile script printed inside the `<details>` block, word for word. Nothing
   is summarised, rounded, reordered or added: there is no overall score,
   and a hollow or below dimension stays in the table.
 - **Exit 1** → a task file's evidence lines, or the quality topology, fail their check.

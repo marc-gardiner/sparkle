@@ -7,7 +7,7 @@
 # evidence lines.
 #
 # Each case is a fresh repo L with a committed baseline. Its profile.md declares
-# `bash stub.sh`, a stub that prints whatever cases.txt holds: never a model, never the network.
+# `bash stub.sh`, a stub that prints whatever .sparkle/cases.txt holds: never a model, never the network.
 # The task is a task that drops spec that flags `LLM Integration: Yes`, so the phase is LLM work unless a
 # case says not. quality.md sits outside the repo and turns both dimensions on unless a case says
 # not.
@@ -40,8 +40,8 @@ mk_l() {
   git -C "$L" init -q
   git -C "$L" config core.autocrlf false
   mkdir -p "$L/.sparkle/tasks"
-  printf 'cat cases.txt\n' > "$L/stub.sh"
-  printf '%s' "${1-}" > "$L/cases.txt"
+  printf 'cat .sparkle/cases.txt\n' > "$L/stub.sh"
+  printf '%s' "${1-}" > "$L/.sparkle/cases.txt"
   {
     printf '# Project profile\n\n## Commands\n### Build\n```bash\n# Build all components\nmake\n```\n'
     printf '### Evals\n```bash\n# One command; prints one pass|fail <case-id> [<tag>...] line per case\n%s\n```\n\n## Known Failures\n' "${CMD-bash stub.sh}"
@@ -335,6 +335,13 @@ t "--tag phase: tokens are summed over the counted cases only"
   run_er --tag phase
   expect_out "tokens: 10;"
 
+t "--tag phase: tokens are not summed when a counted case has none"
+  mk_q "$Q_ON"; mk_l "$(lines "pass a phase tokens=10" "pass b phase" "pass c tokens=5")"
+  run_er --tag phase
+  expect_exit 0
+  expect_out "evals: 2 of 2 case(s) passed (1.0000)"
+  expect_no_out "tokens:"
+
 t "no --tag: the run counts every case and names no tag, as before"
   mk_q "$Q_ON"; mk_l "$TAGGED"
   run_er
@@ -378,7 +385,7 @@ t "--read after a run with no --tag reads every case, no note"
 t "--read output-accuracy-evals recomputes the ratio from the lines the run kept for HEAD"
   mk_q "$Q_ON"; mk_l "$NINE_ONE"
   run_er
-  printf 'fail x\n' > "$L/cases.txt"
+  printf 'fail x\n' > "$L/.sparkle/cases.txt"
   run_read output-accuracy-evals
   expect_exit 0
   expect_out "evals: 0.9000 — 9 of 10 case(s) passed"
@@ -410,6 +417,22 @@ t "--read of a run kept for another commit is not covered"
   run_read output-accuracy-evals
   expect_exit 1
   expect_out "not HEAD"
+
+t "--read of a run kept before code changed (HEAD has not moved) is not covered"
+  mk_q "$Q_ON"; mk_l "pass a"
+  run_er
+  printf '# changed after the run\n' >> "$L/stub.sh"
+  run_read output-accuracy-evals
+  expect_exit 1
+  expect_out "evals: not covered — the code changed after the eval run Step 7 kept"
+
+t "--read of a run kept before a change under .sparkle/ still reads it"
+  mk_q "$Q_ON"; mk_l "pass a"
+  run_er
+  printf 'note\n' > "$L/.sparkle/notes.md"
+  run_read output-accuracy-evals
+  expect_exit 0
+  expect_out "evals: 1.0000 — 1 of 1 case(s) passed"
 
 t "--read copies a run that was not covered"
   mk_q "$Q_ON"; mk_l "$(lines "pass a" "maybe b")"

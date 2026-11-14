@@ -1084,6 +1084,9 @@ t "§ 29 control: a task with no feature: key still reads its own dropped line, 
   F26=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   sed '/^feature: /d' "$F26/.sparkle/tasks/demo.md" > "$F26/t.tmp"; mv "$F26/t.tmp" "$F26/.sparkle/tasks/demo.md"
   git -C "$F26" add -A; git -C "$F26" commit -qm "no feature"
+  # The phase commit is built on a task file with no feature: key (C6 reads the parent's, BUG-400).
+  printf 'def greet(): pass\n' > "$F26/greet.py"
+  git -C "$F26" add -A; git -C "$F26" commit -qm "build(demo): implement"
   git -C "$F26" symbolic-ref --delete refs/remotes/origin/HEAD
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F26" "$w" demo; done
   run_guard "$F26"
@@ -2206,3 +2209,116 @@ t "CR-1: an origin remote with no origin/HEAD fails C7 closed, with the fix"
   run_guard "$CR"
   expect_exit 1
   expect_out "C7 lenses-delivered: origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto"
+
+# ---------------------------------------------------------------------------
+# BUG-400, BUG-401 (bug hunt 2026-11-13)  scripts/commit-guard.sh, which task file C6 reads
+#
+# BUG-400: C6 read the task file's `feature:` and `dropped:` lines from the commit under check.
+# A phase commit that removed its `feature:` line (or pointed it at a feature with no graph) and
+# wrote `dropped: [build: ...]` had C6 demand no worker, so C7-C10 never ran. Now the parent's
+# copy is read, and a task file whose feature: does not name a graph that lists the task fails.
+# BUG-401: a task branch with no task file at all skipped every check, even when Scout's graph
+# lists the task. Now it fails C6; a branch whose slug no graph lists is still left alone.
+# ---------------------------------------------------------------------------
+
+# mk_listed -- a repo whose base branch is origin/HEAD and the metadata branch, holding Scout's
+# approved graph: feature feat-x, task `demo`, dropping only `spec` (so all four workers are
+# owed). HEAD is on feat/demo with nothing on it yet. Prints the repo.
+mk_listed() {
+  local repo base
+  repo=$(mk_repo)
+  base=$(git -C "$repo" symbolic-ref --short HEAD)
+  mkdir -p "$repo/.sparkle/roadmap"
+  printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
+  printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    type: feat\n    dropped: [spec: a one-file change]\n---\n\n# Feature\n' \
+    > "$repo/.sparkle/roadmap/feat-x.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm "config and approved graph"
+  set_origin_head "$repo" "$base"
+  git -C "$repo" checkout -qb feat/demo
+  printf '%s' "$repo"
+}
+# demo_task <repo> <frontmatter lines> -- writes .sparkle/tasks/demo.md, no Implementation Roadmap.
+demo_task() {
+  mkdir -p "$1/.sparkle/tasks"
+  printf -- '---\nslug: demo\n%s\nstatus: INITIALIZED\n---\n\n# t\n\n## Task Description\n\nGreet by name.\n' "$2" \
+    > "$1/.sparkle/tasks/demo.md"
+}
+
+# The ratchet: whatever the phase commit edits of its own task (the graph entry on its branch,
+# its feature: line, its dropped: line, the task file itself), C6 still demands the four workers.
+t "BUG-400 ratchet: a phase commit that edits its own graph entry, feature:, dropped:, or deletes its task file still fails C6"
+  for edit in graph nofeature repoint dropped delete; do
+    RB=$(mk_listed)
+    demo_task "$RB" $'feature: feat-x\ndropped: [spec: a one-file change]'
+    git -C "$RB" add -A; git -C "$RB" commit -qm "build(demo): create task file"
+    printf 'def greet(): pass\n' > "$RB/greet.py"
+    case $edit in
+      graph) mkdir -p "$RB/.sparkle/roadmap"
+             printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    type: feat\n    dropped: [spec: x; build: done by hand]\n---\n\n# Feature\n' \
+               > "$RB/.sparkle/roadmap/feat-x.md" ;;
+      nofeature) demo_task "$RB" 'dropped: [build: done by hand]' ;;
+      repoint) demo_task "$RB" $'feature: no-such-feature\ndropped: [build: done by hand]' ;;
+      dropped) demo_task "$RB" $'feature: feat-x\ndropped: [spec: x; build: done by hand]' ;;
+      delete) rm "$RB/.sparkle/tasks/demo.md" ;;
+    esac
+    git -C "$RB" add -A; git -C "$RB" commit -qm "build(demo): implement"
+    run_guard "$RB"
+    [ "$STATUS" -eq 1 ] && _ok || _no "edit '$edit': expected exit 1, got $STATUS" "$OUTPUT"
+    expect_out "no dispatch of build-adversarial-verifier-agent"
+  done
+
+t "BUG-400: with no graph, the dropped: line is read from the parent's task file, not the one the phase commit rewrote"
+  RN=$(mk_fast demo "")
+  printf 'def greet(): pass\n' > "$RN/greet.py"
+  sed -i 's/^status: INITIALIZED$/status: INITIALIZED\ndropped: [build: done by hand]/' "$RN/.sparkle/tasks/demo.md"
+  git -C "$RN" add -A; git -C "$RN" commit -qm "build(demo): implement"
+  run_guard "$RN"
+  expect_exit 1
+  expect_out "no dispatch of build-tdd-agent"
+
+t "BUG-400: a task file committed with the code that names no feature the graph lists for it fails C6"
+  for fm in 'dropped: [build: done by hand]' $'feature: no-such-feature\ndropped: [build: done by hand]'; do
+    RS=$(mk_listed)
+    demo_task "$RS" "$fm"
+    printf 'def greet(): pass\n' > "$RS/greet.py"
+    git -C "$RS" add -A; git -C "$RS" commit -qm "build(demo): implement"
+    run_guard "$RS"
+    expect_exit 1
+    expect_out "but Scout's graph lists demo under feat-x"
+  done
+
+t "BUG-400 control: a task file committed with the code that names the graph's feature is judged by the graph"
+  RT=$(mk_listed)
+  demo_task "$RT" $'feature: feat-x\ndropped: [spec: a one-file change]'
+  printf 'def greet(): pass\n' > "$RT/greet.py"
+  git -C "$RT" add -A; git -C "$RT" commit -qm "build(demo): implement"
+  run_guard "$RT"
+  expect_exit 1
+  expect_no_out "but Scout's graph lists"
+  expect_out "no dispatch of build-tdd-agent"
+
+t "BUG-401: a code commit on a task branch with no task file fails C6 when Scout's graph lists the task"
+  RU=$(mk_listed)
+  printf 'def greet(): pass\n' > "$RU/greet.py"
+  git -C "$RU" add -A; git -C "$RU" commit -qm "build(demo): implement"
+  run_guard "$RU"
+  expect_exit 1
+  expect_out "C6 workers-dispatched: feat/demo is Scout's task demo (feature feat-x), but no task file is committed for it"
+
+t "BUG-401: a graph only on the sparkle/admin tip counts too"
+  RV=$(mk_fast other "")
+  graph_on_branch "$RV" sparkle/admin "[spec: one file]" demo
+  git -C "$RV" checkout -qb feat/demo
+  printf 'def greet(): pass\n' > "$RV/greet.py"
+  git -C "$RV" add -A; git -C "$RV" commit -qm "build(demo): implement"
+  run_guard "$RV"
+  expect_exit 1
+  expect_out "is Scout's task demo (feature feat-x), but no task file is committed"
+
+t "BUG-401 control: a code commit on a task branch whose slug no graph lists is left alone"
+  RW=$(mk_listed)
+  git -C "$RW" checkout -qb fix/typo
+  printf 'def greet(): pass\n' > "$RW/greet.py"
+  git -C "$RW" add -A; git -C "$RW" commit -qm "fix: typo"
+  run_guard "$RW"
+  expect_exit 0

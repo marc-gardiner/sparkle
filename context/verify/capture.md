@@ -34,12 +34,24 @@ A dimension whose cadence is `verify` (latency, by default) was written `pending
 this command has the running app and the live page (`docs/quality-programme-design.md` § 69). Fill
 the lines now, in the task's worktree (or checkout), from the task file there:
 
+A browser run ran (`context/verify/e2e.md`): give its run directory.
+
 ```bash
-# A browser run ran (context/verify/e2e.md): give its run directory.
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/
-# An entry-point run, or a dropped verify: no directory.
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify .sparkle/tasks/<slug>.md
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify --quality "$Q" .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/
 ```
+
+An entry-point run, or a dropped verify: no directory.
+
+```bash
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify --quality "$Q" .sparkle/tasks/<slug>.md
+```
+
+`judged-quality.sh` writes the `quality.md` the task is judged by (the metadata branch's, never the
+worktree's own); exit 2 from it: stop and show its message.
 
 The script decides each result itself, from readings a script took, never from your reading of the
 run. For latency that is the Apdex score from the run `e2e.md` Step 3.6 / `entry-point.md` Step 3.5
