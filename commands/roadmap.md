@@ -97,8 +97,8 @@ There is no monolithic roadmap file and no task registry file. The roadmap is **
 
 **Reads (via `git show` / `git ls-tree` — never the local working tree, invariant 6):**
 - `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` - Feature listing (the `versions/` subdirectory holds version files)
-- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `status`, `priority`, and Scout's `tasks:` graph)
-- `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version status + feature slug list
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `status`, `priority`, and Scout's `tasks:` graph)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/versions/<version-slug>.md` - Version status + feature slug list
 - `scripts/scout-ready.sh --ref <metadata_branch>` - which of a feature's tasks are done, in progress (by whom, at which step), ready or blocked
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 - `${CLAUDE_PLUGIN_ROOT}/context/scout.md` - Scout: splitting a feature into a graph of tasks
@@ -143,14 +143,15 @@ Every mutating operation in this command writes through this sequence, per `${CL
    via gh. If one is open: the push extends it.
    (PR CLI missing/unauthed: halt here, leave the branch pushed, print the
    branch URL — never fall back to a direct commit.)
-8. Update the PR description's running "## Changes" list with this
-   operation (e.g., "- Created roadmap feature: newsletter-distribution").
+8. Update the PR's body and title: add this operation to the running "## Changes" list
+   (e.g., "- Created roadmap feature: newsletter-distribution"), and say in Intent and in the
+   title when the PR now carries a feature's design or success criteria.
 9. Return to the previous branch (pop the stash if one was made).
 ```
 
 The rolling PR is *expected* to stay open and accumulate commits; review-and-merge happens on the team's rhythm.
 
-PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per § 2.3 (the project's own commit style), label `sparkle:admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
+PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per § 2.3 (the project's own commit style, with a scope from `scripts/pr-title-scopes.sh` or none), body per § 2.4 (`Intent`, `Story`, `## Changes`, `Verification`, checked by `scripts/pr-body-guard.sh <body-file> origin/<metadata_branch>` before it is published), label `sparkle:admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
 
 ---
 
@@ -180,7 +181,7 @@ A bare `/sparkle:roadmap` prints the usage summary and stops (Step 0.1).
 `view` aggregates the per-entity files at read time — there is no stored summary to keep in sync:
 
 1. **List entities**: `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` (feature files) and `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/versions/` (version files)
-2. **Read frontmatter** of each version file and each feature file via `git show <metadata_branch>:.sparkle/roadmap/...`
+2. **Read frontmatter** of each version file and each feature file via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/...`
 3. **Pending admin changes**: run the same listing against the `sparkle/admin` tip; entries present there but not on `<metadata_branch>` display with *(pending merge — sparkle/admin)*
 4. **Task status**: `scripts/scout-ready.sh --ref <metadata_branch>` on each feature file (done / in-progress / ready / blocked; an in-progress row also carries its branch, owner and step, a done row its models and tokens used)
 5. **Compute summary statistics** (total features, versions by status, progress percentages) from what was read
@@ -215,7 +216,7 @@ Examples:
 - `/sparkle:roadmap view next` - Show planning backlog
 - `/sparkle:roadmap view v1.0.0` - Show specific version
 
-Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, then each listed feature's file. Same *(pending merge)* marking and `Next likely:` breadcrumb as the full view.
+Read `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/versions/<version-slug>.md`, then each listed feature's file. Same *(pending merge)* marking and `Next likely:` breadcrumb as the full view.
 
 Then print the version's release rollup beneath it — one table of how its closed tasks fared on each quality dimension, read from the metadata branch, nothing stored:
 
@@ -566,7 +567,7 @@ version_progress = (complete_features / total_features) * 100
 - `/sparkle:build <task-slug>` starts a task that drops `spec` from a graph
 
 ### `/sparkle:spec` Integration
-`/sparkle:spec` with an idea writes the feature spec, whose `success_criteria:` list sits in the feature file's frontmatter, then runs Scout. `/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `sparkle/admin` tip for graphs pending merge) and writes the task file on the task's own `<type>/<task-slug>` branch.
+`/sparkle:spec` with an idea writes the feature spec, whose `success_criteria:` list sits in the feature file's frontmatter, then runs Scout. `/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (falling back to the `sparkle/admin` tip for graphs pending merge) and writes the task file on the task's own `<type>/<task-slug>` branch.
 
 ### `/sparkle:build` Integration
 The task's branch is `<type>/<task-slug>` (created at plan time); worktrees live under the root `scripts/worktree-root.sh` gives. Each task is one phase, sized by Scout to fit one session.

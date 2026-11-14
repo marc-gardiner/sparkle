@@ -46,7 +46,7 @@ a root cause first.
 
    Record the branch tip now (`git rev-parse HEAD`): step 6 needs it.
 
-3. **Investigate, as Step 7's fix loop does.** Dispatch the TDD Agent (synchronous, the task's
+3. **Investigate, as Step 7's fix loop does.** Dispatch the TDD Agent (wait for it to finish; the task's
    `model` and `effort`, a fresh Rules block, as Step 7 dispatches it) with:
 
    - `PHASE_SLUG: ci-repair-<slug>`, so its record is

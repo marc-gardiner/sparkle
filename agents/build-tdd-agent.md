@@ -407,6 +407,10 @@ An iteration that built something absent rather than fixing a defect, or one tha
 green, is `Fix Applied: no` and nothing else — the four investigation fields are
 omitted, never filled with "N/A".
 
+When the Trigger is a Step 8 defect from the adversarial verifier, the dispatch names the defect
+class as well as the instance it found. Fix the class: look for the other inputs the same flaw lets
+through and cover them in the same fix, so the next adversarial run does not find a sibling.
+
 `Trigger:` must name Step 7 or Step 8, or begin `CI repair`, on every fix. The guard's I9 check
 reads it to tell which loop's ceiling the fix counts against (2 fixes per phase in each of the
 first two, 3 for a CI repair, `context/ci-repair.md`), and fails a fix whose Trigger names none.

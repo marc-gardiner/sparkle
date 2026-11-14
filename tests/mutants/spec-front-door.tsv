@@ -10,4 +10,4 @@ brainstorm-command-restored	commands/brainstorm.md	-	<REVERT>	tests/context/spec
 research-command-restored	commands/research.md	-	<REVERT>	tests/context/spec-front-door
 design-command-restored	commands/design.md	-	<REVERT>	tests/context/spec-front-door
 research-init-check-globs-product-md	context/spec/research.md	Use **Glob** for `.sparkle/profile.md`	Use **Glob** for `.sparkle/product.md`	tests/context/spec-front-door
-spec-startup-reads-four-files-again	commands/spec.md	1. git show <metadata_branch>:.sparkle/profile.md — purpose, personas, principles,	1. git show <metadata_branch>:.sparkle/standards.md — purpose, personas, principles,	tests/context/spec-front-door
+spec-startup-reads-four-files-again	commands/spec.md	1. bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md — purpose, personas, principles,	1. bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/standards.md — purpose, personas, principles,	tests/context/spec-front-door

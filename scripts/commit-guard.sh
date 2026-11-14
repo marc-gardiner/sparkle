@@ -22,7 +22,9 @@
 #   * a flag in --expect's value position (`--expect --test-optional` once set EXPECT to the
 #     flag, found no such file, skipped C3, and printed PASS — the self-waive the design forbids)
 #   * --expect with no value at all
-#   * an --expect manifest that does not exist
+#   * an --expect manifest that does not exist (a relative path is read from <worktree>)
+#   * an --expect manifest with a line that cannot be a repo path, such as a source file
+#     passed by mistake
 #   * a third positional argument (it used to silently replace the ref, so the guard checked a
 #     commit the caller never named)
 #
@@ -46,7 +48,9 @@
 #                       TDD, verifier, standards and
 #                       adversarial agents each have a dispatch recorded for this item since
 #                       the commit this one is built on, i.e. in this phase -- by
-#                       hooks/dispatch-record.sh, not by anything the model writes. On a task
+#                       hooks/dispatch-record.sh, not by anything the model writes. A background
+#                       dispatch is recorded when its agent finishes (SubagentStop), so one that
+#                       was launched and never finished fails, named as launched. On a task
 #                       that drops `spec` (a task branch whose task file has no
 #                       Implementation Roadmap, and whose entry in Scout's approved graph does
 #                       not keep `spec`, or has no graph entry to read) the same agents are
@@ -69,7 +73,7 @@
 #                       3.2); under an older `bash` on PATH it exits 2 and C7 FAILS, never passes.
 #   C8 report-agrees    wherever C7 runs and a standards dispatch is recorded in this phase, the
 #                       report hooks/dispatch-record.sh kept for the LAST one agrees with itself:
-#                       scripts/standards-report-check.sh's rules SR1-SR9 (each lens's
+#                       scripts/standards-report-check.sh's rules SR1-SR10 (each lens's
 #                       `Lens results:` value against the findings tagged with it, by the lens's
 #                       mode; no finding under a lens the dispatch did not carry; a key for every
 #                       carried lens and none other; strict finding headings; naming-glossary
@@ -188,7 +192,29 @@ fi
 if [ -n "$EXPECT" ]; then
   # A manifest written to the wrong path used to skip C3 silently and print PASS — the check
   # disappearing rather than failing. An unusable argument is an error, like any other.
+  # A relative manifest path is read from the worktree being checked, not from the shell's
+  # directory: the phase's files are written there, so that is where the caller means.
+  case "$EXPECT" in
+    /*|\\*|[A-Za-z]:*) ;;
+    *) EXPECT="$WT/$EXPECT" ;;
+  esac
   [ -f "$EXPECT" ] || { echo "commit-guard: --expect file not found: $EXPECT" >&2; exit 2; }
+  # Every line must read as a repo path. A source file passed by mistake is read line by line
+  # as a list of paths and floods the report with one C3 failure per code line; refuse it once,
+  # at the first line that cannot be a path. A path that is indented, starts a comment or a
+  # shebang, is absolute, climbs out with `..`, or holds one of { } ; < > | " ` cannot be. (`*`, `?` and `[ ]` can be: C3 matches them literally.)
+  ef_n=0
+  while IFS= read -r ef || [ -n "$ef" ]; do
+    ef_n=$((ef_n + 1))
+    ef="${ef%$'\r'}"
+    [ -z "$ef" ] && continue
+    case "$ef" in
+      [[:space:]]*|'#'*|/*|[A-Za-z]:*|*'..'/*|*/'..'|'..'|*[\{\}\;\<\>\|\"\`]*)
+        echo "commit-guard: --expect manifest $EXPECT line $ef_n is not a repo path: $(printf '%s' "$ef" | cut -c1-80)" >&2
+        echo "commit-guard: --expect takes a file with one repo-relative path per line, not a source file." >&2
+        exit 2 ;;
+    esac
+  done < "$EXPECT"
   # The commit's names are read ONCE, into a single string with a unit separator
   # (\037) around every name. C3 used to re-read the whole NUL-delimited list for every
   # manifest line — expected × changed iterations of a bash `read`, so a 2,000-file
@@ -265,18 +291,23 @@ PHASE_BASE=$(git -C "$WT" rev-parse --short "$REF^1" 2>/dev/null) || PHASE_BASE=
 
 # c6_check_workers <slug> <common-dir> <worker>... -- one add_fail per worker with no record
 # in this phase. awk exits 0 = logged in this phase, 2 = logged only before it, 1 = never.
+# A background dispatch is logged only when the agent finishes (hooks/dispatch-record.sh, WHEN A
+# LINE IS WRITTEN): one that was launched and has not finished has no line, so it fails like one
+# never dispatched, and the failure names the launch (dispatch_launched, scripts/lib/lens-block.sh).
 c6_check_workers() {
-  local slug="$1" common="$2" w log rc; shift 2
+  local slug="$1" common="$2" w log rc pend; shift 2
   log="$common/sparkle-dispatches.log"
   for w in "$@"; do
-    if [ ! -f "$log" ]; then
+    rc=1
+    [ -f "$log" ] && { awk -F'\t' -v a="$w" -v s="$slug" -v t="$PHASE_SINCE" \
+      '$2==a && $3==s { if ($1+0 >= t+0) now=1; else old=1 } END { exit now ? 0 : (old ? 2 : 1) }' "$log"; rc=$?; }
+    [ "$rc" -eq 0 ] && continue
+    pend=$(dispatch_launched "$common" "$w" "$slug" | head -n 1)
+    if [ -n "$pend" ]; then
+      add_fail "C6 workers-dispatched: $w was launched for $slug (agent $pend) but its finish is not on record -- a background dispatch counts once the agent finishes. Wait for its completion notification, or dispatch it again"
+    elif [ ! -f "$log" ]; then
       add_fail "C6 workers-dispatched: no dispatch log at $log, so no dispatch of $w can be shown (are the plugin hooks running? they need jq)"
-      continue
-    fi
-    awk -F'\t' -v a="$w" -v s="$slug" -v t="$PHASE_SINCE" \
-      '$2==a && $3==s { if ($1+0 >= t+0) now=1; else old=1 } END { exit now ? 0 : (old ? 2 : 1) }' "$log"
-    rc=$?
-    if [ "$rc" -eq 2 ]; then
+    elif [ "$rc" -eq 2 ]; then
       add_fail "C6 workers-dispatched: $w was dispatched for $slug only before this phase began (before $PHASE_BASE, the commit this phase is built on) -- each phase dispatches its own workers"
     elif [ "$rc" -ne 0 ]; then
       add_fail "C6 workers-dispatched: no dispatch of $w is recorded for $slug -- the phase did that step itself instead of dispatching the agent"

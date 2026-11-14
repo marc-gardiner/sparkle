@@ -339,6 +339,38 @@ t "--config naming a file that does not exist: exit 2, not n/a"
   run_gate "$S" --config "$TEST_TMP/no-such-config.md" "$P"
   expect_exit 2
 
+t "--config naming an empty file: ERROR, exit 2, never n/a (a failed read must not turn the gate off)"
+  P=$(mk_project)
+  S=$(mk_stub 0 "$PASS_OUT")
+  : > "$TEST_TMP/empty-config.md"
+  run_gate "$S" --config "$TEST_TMP/empty-config.md" "$P"
+  expect_exit 2
+  expect_out "spec: ERROR"
+  expect_no_out "spec: n/a"
+
+t "--config naming a file of only blank lines: ERROR, exit 2"
+  P=$(mk_project)
+  S=$(mk_stub 0 "$PASS_OUT")
+  printf '\n  \n\n' > "$TEST_TMP/blank-config.md"
+  run_gate "$S" --config "$TEST_TMP/blank-config.md" "$P" --presence
+  expect_exit 2
+  expect_out "spec: ERROR"
+
+t "--presence with an empty --config: ERROR, exit 2"
+  P=$(mk_project)
+  S=$(mk_stub 0 "$PASS_OUT")
+  run_gate "$S" --presence --config "$TEST_TMP/empty-config.md" "$P"
+  expect_exit 2
+  expect_out "spec: ERROR"
+
+t "--config with content but no universe_path key: still n/a, exit 0 (the empty-file refusal is not a new opt-in rule)"
+  P=$(mk_project)
+  S=$(mk_stub 0 "$PASS_OUT")
+  printf '# Project Configuration\n\n- **context_budget_sonnet**: 400000\n' > "$TEST_TMP/nokey-config.md"
+  run_gate "$S" --config "$TEST_TMP/nokey-config.md" "$P"
+  expect_exit 0
+  expect_out "spec: n/a"
+
 t "project root that is not a directory: exit 2"
   S=$(mk_stub 0 "$PASS_OUT")
   run_gate "$S" "$TEST_TMP/no-such-project"

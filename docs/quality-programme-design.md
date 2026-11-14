@@ -1782,6 +1782,7 @@ The rules, each a failure line of its own:
 | SR7 advise | A Blocker under an advise lens, or a value other than its number of findings, of any severity |
 | SR8 count | readability-complexity, code-smells, process-integrity or naming-glossary giving anything but its number of findings, in either mode; observability's or naming-glossary's `n/a` over a finding of its own |
 | SR9 naming | The lint finds more RENAMEs than there are naming-glossary findings, or the agent answered `n/a` where the metadata branch has a glossary |
+| SR10 reads | A file of the phase that can be read as text (not under `.sparkle/`, not deleted, not binary) that the agent did not open with its Read tool. The hook lists the agent's Reads from its own transcript when it stops and files the list beside the report; a Grep, a Glob or a shell command does not count, and a missing list fails closed |
 
 Calls, not settled by § 28:
 
@@ -2644,7 +2645,7 @@ The missing cases follow § 27 D2, and none refuses the write:
 - No dispatch logged since HEAD: `not covered — no standards report: no build-standards-agent
   dispatch is logged for this <phase|task> since HEAD`.
 - A dispatch with no `report=` field: `not covered — no standards report: the last standards
-  dispatch kept none (hooks/dispatch-record.sh keeps a foreground dispatch's report)`.
+  dispatch kept none (hooks/dispatch-record.sh files it when the agent finishes)`.
 - A report file missing or empty: `not covered — no standards report: the one kept for the last
   standards dispatch is missing or empty`.
 - The check fails: `not covered — the standards report fails scripts/standards-report-check.sh

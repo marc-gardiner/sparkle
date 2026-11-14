@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 24.1.0 (Claude Code plugin)
+**Covers:** Sparkle 24.2.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
@@ -361,6 +361,8 @@ The takeaway: for bigger work, shape it with `/sparkle:spec`, then run each task
 Scout's plan lists tasks and says how many may run at once. You can change that number.
 
 **One task at a time (the default).** Run `/sparkle:go`, start the first ready task, close it, then run `/sparkle:go` again. This works on every plan and every setup, including an IDE session. You see every phase gate yourself.
+
+**A fresh session for each command.** Start `/sparkle:spec`, `/sparkle:build`, `/sparkle:verify` and `/sparkle:close` each in a new session. One long session carries every earlier step's context into the next, and that is where most of a run's cost goes. Sparkle prints one line when a command starts in a session that already ran one. It also prints one line when the session's model is not the one recommended for the command: the task's model in Scout's plan for build, verify and close, Opus for spec. Switch with `/model`. Neither line stops the command.
 
 Close opens the task's PR. Until you merge it, `/sparkle:go` shows the task as `closed` (PR open), and any task that waits on it stays blocked. Close's report names those tasks under "Waiting on this merge", so you know which PR to merge first.
 

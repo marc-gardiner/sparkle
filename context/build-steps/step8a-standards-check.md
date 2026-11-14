@@ -13,10 +13,9 @@ human, with the hand-off naming the assumption the failed fixes shared, per
 architecture, security checklist, 12-factor/observability requirements, API-doc
 requirements, glossary, and change-scope discipline.
 
-**Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
+**Task tool call** (wait for its completion notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-standards-agent"  # methodology = system prompt (cached)
-- run_in_background: false      # blocks; the standards verdict returns as the tool result — consume it directly
 - description: "SL · Standards check"
 - prompt: [See Standards Agent Prompt below — variable task context only]
 ```
@@ -140,7 +139,7 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Re-run the Standards Agent to verify fixes
 
 2. **DEDICATED-TASK Upgrades:**
-   - For each DEDICATED-TASK recommendation, add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`) — **Core State** (branch-routing.md § Sparkle File Taxonomy), routed as any `roadmap/**` write is. When collapsed (`pr_target == metadata_branch`), write it in the task-branch checkout; it rides the task branch to `metadata_branch` via the close-out PR. When split, route this write to `metadata_branch` (via `sparkle/admin`) so it does not land on `pr_target`/dev where roadmap truth is not read. If the file exists (read it with `git show <metadata_branch>:.sparkle/roadmap/security-debt.md`), append one `###` block under `## Why it matters` and do not restate a dependency already listed; otherwise create it (slug per `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`) and write no `tasks:` graph, because Scout splits the item when a human schedules it (`/sparkle:roadmap feature scout`):
+   - For each DEDICATED-TASK recommendation, add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`) — **Core State** (branch-routing.md § Sparkle File Taxonomy), routed as any `roadmap/**` write is. When collapsed (`pr_target == metadata_branch`), write it in the task-branch checkout; it rides the task branch to `metadata_branch` via the close-out PR. When split, route this write to `metadata_branch` (via `sparkle/admin`) so it does not land on `pr_target`/dev where roadmap truth is not read. If the file exists (read it with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/security-debt.md`), append one `###` block under `## Why it matters` and do not restate a dependency already listed; otherwise create it (slug per `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`) and write no `tasks:` graph, because Scout splits the item when a human schedules it (`/sparkle:roadmap feature scout`):
      ```markdown
      ---
      version: next

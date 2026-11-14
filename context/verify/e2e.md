@@ -50,8 +50,8 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
 ## Sparkle Integration
 
 **Reads from:**
-- `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show <type>/<slug>:.sparkle/tasks/<slug>.md`
-- `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
+- `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md`
+- `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
 - `.sparkle/design/<slug>-*-user-journey.md` — primary journey location (the options stage's user-journey lens output)
 - `.sparkle/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
 - `.sparkle/sparkle-config.md` — `## E2E` section (default_sections, default_skip_ux_check, etc.); optional, written by the setup interview (`e2e-init.md`). No section means every key takes its fallback below, with no error
@@ -128,9 +128,9 @@ Validate sections are in the vocabulary; unknown values STOP with usage error.
 **Journey resolution order**:
 1. `--journey <id>` flag → look in `.sparkle/e2e-journeys/<id>.md` (use **Glob**); else error
 2. Positional task `<slug>`:
-   a. Read the task file from the task's branch tip: `git show <type>/<slug>:.sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
+   a. Read the task file from the task's branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
    b. Otherwise, **Glob** `.sparkle/design/<slug>-*-user-journey.md` and drop a match that belongs to a longer task slug (`${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files) — if exactly one match is left, use it
-   c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
+   c. Otherwise, resolve the task's `feature:` frontmatter and read `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
    d. Otherwise: STOP with creation instructions (run `/sparkle:spec` for a task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
 3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 
@@ -225,7 +225,7 @@ is the agent's own system prompt, never a pointer to re-read), variable per-disp
 data (section, role, run metadata) LAST, per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`.
 
-For each runner job, use the **Task tool** with `subagent_type: "sparkle:e2e-runner-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), `description: "SH · E2E runner for <section> as <role>"`. The prompt includes the following, since the runner has no other source for them:
+For each runner job, use the **Task tool** with `subagent_type: "sparkle:e2e-runner-agent"`, `model: "sonnet"`, `description: "SH · E2E runner for <section> as <role>"`, and wait for its completion notification (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). The prompt includes the following, since the runner has no other source for them:
 
 1. The section subset of the journey doc (parsed step list, Verify checklist, Cleanup)
 2. Resolved persona role + test account email + auth reference
@@ -235,11 +235,11 @@ For each runner job, use the **Task tool** with `subagent_type: "sparkle:e2e-run
 6. Section name prefix for artifacts (e.g., `happy`, `mobile`, `negatives-ceo`)
 7. Prior-run selector cache path when applicable
 
-**Parallelism** (foreground-concurrent — `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
-- Within a persona group: dispatch all runners in ONE assistant message with multiple Task calls, **each `run_in_background: false`**. They run concurrently and all return in that turn — read each runner's result directly (no notifications, no polling). Runners write distinct `runner-<section>.json` artifacts, so their writes don't collide.
-- Between persona groups: serialize — the previous group's calls have already returned (they blocked), so run reset, then dispatch group N+1.
+**Parallelism** (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md` § Parallelism):
+- Within a persona group: dispatch all runners in ONE assistant message with multiple Task calls. They run concurrently; wait until every runner's completion notification has arrived (no polling). Runners write distinct `runner-<section>.json` artifacts, so their writes don't collide.
+- Between persona groups: serialize — once every runner of the previous group has finished, run reset, then dispatch group N+1.
 
-A runner is complete iff its `runner-<section>.json` exists. Nothing else records dispatch state — there are no agent IDs to track, because dispatch is synchronous.
+A runner is complete iff its `runner-<section>.json` exists. Nothing else records dispatch state — there are no agent IDs to track.
 
 **Per runner completion**:
 - Verify `runner-<section>.json` exists at the expected path; if missing, mark that runner FAILED (synthesis still runs with available data)
@@ -294,7 +294,7 @@ is on: with latency off it says so and stops.
 
 ### Step 4: Spawn Synthesizer Agent
 
-Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "SH · E2E synthesis for run <run-id>"`. The prompt includes the following, since the synthesizer has no other source for them:
+Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `description: "SH · E2E synthesis for run <run-id>"`, and wait for its completion notification. The prompt includes the following, since the synthesizer has no other source for them:
 
 1. Paths to all `runner-<section>.stripped.json` files (NOT the originals — the stripped variants)
 2. The journey doc path

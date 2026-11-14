@@ -73,10 +73,10 @@ Materialize what the script reads, then run it from the task's worktree (or the 
 ```bash
 TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-capture.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
 TASK="$TASKDIR/<slug>.md"
-git show <task-branch>:.sparkle/tasks/<slug>.md > "$TASK"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/tasks/<slug>.md > "$TASK" || { rm -f "$TASK"; exit 1; }
 # Scout's graph lives on the metadata branch; skip --graph when the task has no feature:
 GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")
-git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "$GRAPH"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md > "$GRAPH" || { rm -f "$GRAPH"; exit 1; }
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/capture-facts.sh --root <working_directory> \
      --graph "$GRAPH" <slug> "$TASK"
 ```

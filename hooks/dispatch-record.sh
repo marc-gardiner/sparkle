@@ -1,5 +1,6 @@
 #!/bin/bash
-# PostToolUse hook: record every subagent dispatch that ran (ROADMAP.md Phase 96).
+# PostToolUse and SubagentStop hook: record every subagent dispatch that ran to the end
+# (ROADMAP.md Phase 96).
 #
 # One line per dispatch, `<epoch> TAB <agent> TAB <slug> TAB <session>`, appended to
 # <git common dir>/sparkle-dispatches.log, plus a field `lenses=...` when the prompt carried
@@ -12,15 +13,35 @@
 # down to invented timestamps. A record the model writes cannot prove the model did
 # the work; this hook sees the dispatch, so it can.
 #
-# WHY PostToolUse. It fires only after a tool call succeeds, so a dispatch that was
-# blocked or failed is never recorded -- the line means the agent ran and returned.
-# It also fires for tool calls made inside subagents, so a dispatch is recorded
-# whichever context made it (https://code.claude.com/docs/en/hooks#hook-lifecycle,
-# #hook-locations). Since v16.4.0 the /sparkle:build session dispatches the workers
-# itself, as the old /sparkle:task's no-spec path always had. Sparkle dispatch is synchronous
-# (context/subagent-dispatch.md), so "returned" is "finished". Before ROADMAP.md
-# Phase 97 the record was kept by a PreToolUse hook (since removed), which logged the
-# dispatch before it ran.
+# WHEN A LINE IS WRITTEN: when the agent has finished, never when it only started. The Agent
+# call's PostToolUse fires only after the call succeeds, so a blocked or failed dispatch is
+# never recorded, and it fires for calls made inside subagents too
+# (https://code.claude.com/docs/en/hooks#hook-lifecycle, #hook-locations). What "succeeds"
+# means depends on how the agent ran (https://code.claude.com/docs/en/hooks#posttooluse-input,
+# the Agent tool_response table: `status` is "`completed` for foreground subagents,
+# `async_launched` for background subagents"):
+#   - foreground (`completed`, or no status from an older host): the call returned when the
+#     agent finished, so the line is written then, as it always was;
+#   - background (`async_launched`, or any other status): "a background launch returns
+#     immediately", so the agent has only started. The line it would get is parked at
+#     <git common dir>/sparkle-launches/<agentId>.launch, and written when SubagentStop fires
+#     for that agent id ("Runs when a Claude Code subagent has finished responding",
+#     https://code.claude.com/docs/en/hooks#subagentstop). Its time is the finish time.
+# Background is the normal case: "With nothing configured, a subagent that Claude spawns from
+# your main conversation starts in the background"
+# (https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background).
+# A probe on Claude Code 2.1.325 (2026-11-14) showed SubagentStop's `agent_id` is the launch's
+# `agentId` character for character, that it fires in the main session after the launch, and
+# that a background agent stopped with TaskStop gets no SubagentStop. So a launched agent that
+# never finished leaves no line, and C6 refuses it as it refuses one never dispatched. A launch
+# with no agentId cannot be tied to its finish and is not recorded at all.
+# Either hook can run first: a very quick agent can finish before its launch's hook runs. Each
+# writes its own marker (`.launch`, or `.stop` for a finish) and then tries to claim the pair by
+# renaming the `.launch` file; a rename succeeds once, so the line is written once. In the
+# foreground, SubagentStop fires before the Agent call's PostToolUse; that call writes the
+# line and removes the `.stop` marker. A SubagentStop whose agent type is not the launch's
+# writes nothing. Before ROADMAP.md Phase 97 the record was kept by a PreToolUse hook (since
+# removed), which logged the dispatch before it ran.
 #
 # WHERE. Inside .git, so it is never committed or diffed, and shared by every
 # worktree of the repo. The session that dispatches usually sits in the main checkout,
@@ -57,7 +78,7 @@
 #
 # This opens no new forgery path. The prompt line is written by a model, but so is the
 # loose fallback that has always run when the cwd is off a task branch; and the agent
-# still has to actually run and return for PostToolUse to fire at all.
+# still has to actually run to the end for its line to be written at all.
 #
 # WHICH SESSION. The payload's session_id, which is the main session's even for a
 # dispatch made inside a subagent (its transcript sits under that session's
@@ -78,20 +99,38 @@
 # THE STANDARDS REPORT (docs/quality-programme-design.md § 28). The standards agent's report is
 # kept on disk, so a script can compare its findings with its own `Lens results:` line (the
 # check is ROADMAP.md Phase 87 Wave 3a's second part; this hook only keeps the report). Only
-# build-standards-agent's report is kept. It arrives one of two ways
-# (https://code.claude.com/docs/en/hooks#posttooluse-input, the Agent tool_response table):
-#   - in the Agent call's tool_response.content, the subagent's final text blocks;
-#   - in auto mode, through SubagentHandback: content then holds only a note, and the report is
-#     that call's tool_input.message. The hook also runs on SubagentHandback's PostToolUse,
-#     which fires inside the subagent, before its Agent call returns, with the subagent's
-#     agent_id and agent_type. It parks the message at sparkle-reports/.pending/<agent_id>.md.
-# On the Agent call, a parked message whose name is the response's agentId is moved to
-# sparkle-reports/<slug>/<agentId>.md; with none, the content's text is written there. The log
-# line gains `report=<agentId>`. agent_id and agentId are taken to name the same run: the
+# build-standards-agent's report is kept. It arrives one of three ways
+# (https://code.claude.com/docs/en/hooks#posttooluse-input, the Agent tool_response table, and
+# #subagentstop-input):
+#   - in auto mode, through SubagentHandback: the report is that call's tool_input.message. The
+#     hook also runs on SubagentHandback's PostToolUse, which fires inside the subagent, before
+#     it stops, with the subagent's agent_id and agent_type. It parks the message at
+#     sparkle-reports/.pending/<agent_id>.md;
+#   - on SubagentStop, as last_assistant_message ("the text content of the subagent's final
+#     response"), when no hand-back was parked: it is parked the same way. With a hand-back that
+#     field is the closing text, not the report, so a parked hand-back is never replaced;
+#   - in a foreground Agent call's tool_response.content, the subagent's final text blocks.
+# When the line is written (WHEN A LINE IS WRITTEN), a parked message whose name is the agentId
+# is moved to sparkle-reports/<slug>/<agentId>.md; with none, the content's text is written
+# there. The log line gains `report=<agentId>`. agent_id and agentId are taken to name the same run: the
 # docs' SubagentStop example pairs agent_id def456 with subagents/agent-def456.jsonl, and the
 # subagent transcripts are named agent-<agentId>.jsonl. A dispatch with no slug, no agentId,
 # or nothing to keep gets no report and no field. An id with anything but letters, digits,
 # `-` or `_` is refused, since it becomes a file name.
+#
+# WHAT THE STANDARDS AGENT READ. A PASS on files the agent never opened is weak evidence (run log
+# item 21: it read 2 of 9 changed files and passed). SubagentStop's payload carries
+# `agent_transcript_path`; the docs say "`agent_transcript_path` is the subagent's own transcript
+# stored in a nested `subagents/` folder" (https://code.claude.com/docs/en/hooks#subagentstop).
+# The docs give no entry format; a probe on Claude Code 2.1.325 (2026-11-14) showed a JSON line per
+# message, each tool call a `tool_use` block named `Read` with `input.file_path`, and its result a
+# `tool_result` block in the next user line, complete at the moment the hook runs. When the
+# standards agent stops, scripts/lib/lens-block.sh reads_from_transcript lists the files it opened
+# with Read, and the list is parked at sparkle-reports/.pending/<agent_id>.reads and filed beside
+# the report as sparkle-reports/<slug>/<agentId>.reads (an empty file means the transcript was read
+# and held no Read). scripts/standards-report-check.sh SR10 compares it with the phase's files. No
+# transcript path, a name that is not agent-<agent_id>.jsonl, or a transcript that cannot be read
+# writes no list, and SR10 fails closed on a missing one.
 #
 # WHICH RULES (ROADMAP.md Phase 56, item 56a). A dispatch can carry the output of
 # `scripts/agent-rules-select.sh --inject`: one `=== RULES <n> ===` block holding a
@@ -117,20 +156,92 @@ REPORTED_AGENT=build-standards-agent
 # safe_id <id> -- 0 when <id> can be a file name: letters, digits, `-` and `_` only.
 safe_id() { case "$1" in ""|*[!A-Za-z0-9_-]*) return 1 ;; esac; return 0; }
 
-case "$HOOK_TOOL" in
-  # `Agent` is the subagent tool's current name; `Task` stays for a host still on
-  # the old one (https://code.claude.com/docs/en/hooks#pretooluse).
-  Task|Agent) ;;
-  SubagentHandback) ;;
-  *) exit 0 ;;
-esac
+if [ "$HOOK_EVENT" != SubagentStop ]; then
+  case "$HOOK_TOOL" in
+    # `Agent` is the subagent tool's current name; `Task` stays for a host still on
+    # the old one (https://code.claude.com/docs/en/hooks#pretooluse).
+    Task|Agent) ;;
+    SubagentHandback) ;;
+    *) exit 0 ;;
+  esac
+fi
 
 cwd="${HOOK_CWD:-.}"
 common=$(git -C "$cwd" rev-parse --git-common-dir 2>/dev/null) || exit 0
 case "$common" in /*|[A-Za-z]:*) ;; *) common="$cwd/$common" ;; esac
 REPORTS="$common/sparkle-reports"
+LAUNCHES="$common/sparkle-launches"
 
-# A hand-back is parked for its Agent call to pick up; it is not a dispatch, so no log line.
+# keep_report -- file the standards report (THE STANDARDS REPORT, above) for $AGENT, $slug and
+# the run id $rid; prints the agentId when one was kept.
+keep_report() {
+  local pend dest
+  [ "$AGENT" = "$REPORTED_AGENT" ] && [ -n "$slug" ] && safe_id "$rid" || return 0
+  pend="$REPORTS/.pending/$rid.md" dest="$REPORTS/$slug/$rid.md"
+  mkdir -p "$REPORTS/$slug" 2>/dev/null || return 0
+  # What the agent read (WHAT THE STANDARDS AGENT READ), filed beside the report.
+  [ ! -f "$REPORTS/.pending/$rid.reads" ] || mv -f "$REPORTS/.pending/$rid.reads" "$REPORTS/$slug/$rid.reads" 2>/dev/null
+  if [ -f "$pend" ]; then
+    mv -f "$pend" "$dest" 2>/dev/null && printf '%s' "$rid"
+  elif [ -n "$HOOK_RESP_TEXT" ]; then
+    printf '%s\n' "$HOOK_RESP_TEXT" > "$dest" 2>/dev/null && printf '%s' "$rid"
+  fi
+}
+
+# write_line -- the log line for $AGENT, $slug, $session, $lenses and $rules, filing the report.
+write_line() {
+  local report
+  report=$(keep_report)
+  { printf '%s\t%s\t%s\t%s' "$(date +%s)" "$AGENT" "$slug" "$session"
+    [ -z "$lenses" ] || printf '\tlenses=%s' "$lenses"
+    [ -z "$report" ] || printf '\treport=%s' "$report"
+    [ -z "$rules" ] || printf '\trules=%s' "$rules"
+    printf '\n'; } >> "$common/sparkle-dispatches.log" 2>/dev/null
+}
+
+# finish_launch <id> -- when both the launch and the finish of run <id> are on record, claim the
+# pair (a rename, which succeeds once) and write the launch's line (WHEN A LINE IS WRITTEN).
+finish_launch() {
+  local id="$1" claim stopped
+  [ -f "$LAUNCHES/$id.stop" ] || return 0
+  claim="$LAUNCHES/$id.claimed.$$"
+  mv "$LAUNCHES/$id.launch" "$claim" 2>/dev/null || return 0
+  { IFS= read -r AGENT; IFS= read -r slug; IFS= read -r session; IFS= read -r lenses; IFS= read -r rules; } < "$claim"
+  stopped=$(head -n 1 "$LAUNCHES/$id.stop" 2>/dev/null)
+  rm -f "${claim:?}" "${LAUNCHES:?}/${id:?}.stop" 2>/dev/null
+  [ -n "$AGENT" ] && [ "$stopped" = "$AGENT" ] || return 0
+  rid="$id" HOOK_RESP_TEXT=""
+  write_line
+}
+
+# A finish: park the standards report it carries, mark the run finished, and write its line
+# when its launch is parked.
+if [ "$HOOK_EVENT" = SubagentStop ]; then
+  AGENT="${HOOK_AGENT_TYPE#sparkle:}"
+  case "$AGENT" in ""|*[!a-z0-9-]*) exit 0 ;; esac
+  safe_id "$HOOK_AGENT_ID" || exit 0
+  if [ "$AGENT" = "$REPORTED_AGENT" ] && [ -n "$HOOK_LAST_MESSAGE" ] && [ ! -f "$REPORTS/.pending/$HOOK_AGENT_ID.md" ]; then
+    mkdir -p "$REPORTS/.pending" 2>/dev/null &&
+      printf '%s\n' "$HOOK_LAST_MESSAGE" > "$REPORTS/.pending/$HOOK_AGENT_ID.md" 2>/dev/null
+  fi
+  if [ "$AGENT" = "$REPORTED_AGENT" ] && [ "${HOOK_AGENT_TRANSCRIPT##*[/\\]}" = "agent-$HOOK_AGENT_ID.jsonl" ]; then
+    # shellcheck source=../scripts/lib/lens-block.sh
+    . "$(dirname "$0")/../scripts/lib/lens-block.sh" 2>/dev/null
+    tpath="$HOOK_AGENT_TRANSCRIPT"
+    [ -r "$tpath" ] || tpath=$(cygpath -u "$tpath" 2>/dev/null) || tpath=""
+    if mkdir -p "$REPORTS/.pending" 2>/dev/null &&
+       reads_from_transcript "$tpath" > "$REPORTS/.pending/$HOOK_AGENT_ID.reads.tmp.$$" 2>/dev/null; then
+      mv -f "$REPORTS/.pending/$HOOK_AGENT_ID.reads.tmp.$$" "$REPORTS/.pending/$HOOK_AGENT_ID.reads" 2>/dev/null
+    fi
+    rm -f "$REPORTS/.pending/$HOOK_AGENT_ID.reads.tmp.$$" 2>/dev/null
+  fi
+  mkdir -p "$LAUNCHES" 2>/dev/null && printf '%s\n' "$AGENT" > "$LAUNCHES/$HOOK_AGENT_ID.stop" 2>/dev/null
+  finish_launch "$HOOK_AGENT_ID"
+  exit 0
+fi
+
+# A hand-back is parked for the line its run gets (above, or below); it is not a dispatch, so it
+# writes no log line of its own.
 if [ "$HOOK_TOOL" = SubagentHandback ]; then
   [ "${HOOK_AGENT_TYPE#sparkle:}" = "$REPORTED_AGENT" ] || exit 0
   safe_id "$HOOK_AGENT_ID" || exit 0
@@ -185,23 +296,17 @@ lenses=$(. "$(dirname "$0")/../scripts/lib/lens-block.sh" 2>/dev/null && printf 
 # shellcheck source=../scripts/lib/rules-block.sh
 rules=$(. "$(dirname "$0")/../scripts/lib/rules-block.sh" 2>/dev/null && printf '%s\n' "$HOOK_PROMPT" | rules_record)
 
-# keep_report -- file the standards report (THE STANDARDS REPORT, above); prints the agentId
-# when one was kept.
-keep_report() {
-  local rid="$HOOK_RESP_AGENT_ID" pend dest
-  [ "$AGENT" = "$REPORTED_AGENT" ] && [ -n "$slug" ] && safe_id "$rid" || return 0
-  pend="$REPORTS/.pending/$rid.md" dest="$REPORTS/$slug/$rid.md"
-  if [ -f "$pend" ]; then
-    mkdir -p "$REPORTS/$slug" 2>/dev/null && mv -f "$pend" "$dest" 2>/dev/null && printf '%s' "$rid"
-  elif [ -n "$HOOK_RESP_TEXT" ]; then
-    mkdir -p "$REPORTS/$slug" 2>/dev/null && printf '%s\n' "$HOOK_RESP_TEXT" > "$dest" 2>/dev/null && printf '%s' "$rid"
-  fi
-}
-report=$(keep_report)
-
-{ printf '%s\t%s\t%s\t%s' "$(date +%s)" "$AGENT" "$slug" "$session"
-  [ -z "$lenses" ] || printf '\tlenses=%s' "$lenses"
-  [ -z "$report" ] || printf '\treport=%s' "$report"
-  [ -z "$rules" ] || printf '\trules=%s' "$rules"
-  printf '\n'; } >> "$common/sparkle-dispatches.log" 2>/dev/null
+rid="$HOOK_RESP_AGENT_ID"
+case "$HOOK_RESP_STATUS" in
+  ""|completed)
+    write_line
+    safe_id "$rid" && rm -f "${LAUNCHES:?}/${rid:?}.stop" 2>/dev/null ;;
+  *)
+    # Launched, not finished: park the line for its SubagentStop (WHEN A LINE IS WRITTEN).
+    safe_id "$rid" || exit 0
+    mkdir -p "$LAUNCHES" 2>/dev/null || exit 0
+    printf '%s\n' "$AGENT" "$slug" "$session" "$lenses" "$rules" > "$LAUNCHES/$rid.tmp.$$" 2>/dev/null &&
+      mv -f "$LAUNCHES/$rid.tmp.$$" "$LAUNCHES/$rid.launch" 2>/dev/null
+    finish_launch "$rid" ;;
+esac
 exit 0

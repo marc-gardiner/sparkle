@@ -736,7 +736,7 @@ report_values() {
   fi
   id=$(lens_last_report "$log" "$LOG_SLUG" "$LOG_SINCE")
   if [ -z "$id" ]; then
-    RPT_WHY="no standards report: the last standards dispatch kept none (hooks/dispatch-record.sh keeps a foreground dispatch's report)"; return 0
+    RPT_WHY="no standards report: the last standards dispatch kept none (hooks/dispatch-record.sh files it when the agent finishes)"; return 0
   fi
   file="$LOG_COMMON/sparkle-reports/$LOG_SLUG/$id.md"
   case "$id" in *[!A-Za-z0-9_-]*) file="" ;; esac

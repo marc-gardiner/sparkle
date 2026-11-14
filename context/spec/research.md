@@ -371,7 +371,6 @@ codebase lane's, below.
 - subagent_type: "sparkle:research-lane-agent"
 - model: sonnet
 - effort: medium
-- run_in_background: false
 - description: "SM · Research <lane> <work_slug>"
 - prompt: |
     lane: <academic | oss-production | practitioner-discourse | docs>
@@ -399,7 +398,6 @@ and effort:
 - subagent_type: "Explore"
 - model: "sonnet"
 - effort: "medium"
-- run_in_background: false
 - description: "SM · Research codebase <work_slug>"
 - prompt: |
     You are the Internal / Codebase research lane for a research run. Decide how a candidate approach
@@ -489,7 +487,6 @@ For each probe with `gate_disposition: approve` and `run_mode: agent-run`:
    ```
    - subagent_type: "sparkle:research-lane-agent"
    - effort: high
-   - run_in_background: false
    - description: "SH · Deep research <probe_id> <work_slug>"
    - prompt: |
        lane: deep-probe
@@ -517,7 +514,7 @@ After Step 4 and Step 4b complete, CONTINUE to Step 5.
 
 ## Step 5: Phase 2 — Synthesis
 
-Dispatch it (`subagent_type: "sparkle:research-synthesis-agent"`, `run_in_background: false`, `description: "OH · Research synthesis <work_slug>"`). If its model is unavailable, **STOP and tell the
+Dispatch it (`subagent_type: "sparkle:research-synthesis-agent"`, `description: "OH · Research synthesis <work_slug>"`). If its model is unavailable, **STOP and tell the
 user** — do not dispatch it on a weaker one. Synthesis assigns the verdicts the whole
 research run is for, and a downgraded run returns verdicts that look identical and are not.
 Waiting is cheap; a silently weaker decision surface is not. It reads
@@ -535,13 +532,13 @@ Run the passes that apply; all are evidence-anchored and **procedurally independ
 staging file / draft surface, not the synthesis agent's reasoning):
 
 1. **Adversarial (Phase 3)** — for each high-stakes ADOPT in `decisions-pending.md`, dispatch one
-   challenger (`subagent_type: "sparkle:research-challenge-agent"`, `run_in_background: false`, `description: "OH · Challenge ADOPT <n> <work_slug>"`) with `pass: adversarial` and its entry index in the prompt (≤3; batch if more, noting it), all in one message.
+   challenger (`subagent_type: "sparkle:research-challenge-agent"`, `description: "OH · Challenge ADOPT <n> <work_slug>"`) with `pass: adversarial` and its entry index in the prompt (≤3; batch if more, noting it), all in one message.
    Each returns **Upheld** / **Revised** and appends a `### Challenge:` block to `## Adversarial Challenges`
    — a refutation exists for **every** high-stakes ADOPT (AC-VERIFY-4); fresh instance + file handoff +
    evidence anchor (AC-VERIFY-4A). **AC-RISK-1**: a `Revised`/hard-reject disposition means that ADOPT
    **cannot** be written unchanged — it becomes BORROW/TRAP/DEFER, or is surfaced at the Phase 4 gate as an
    explicit human override. Skip entirely if 0 high-stakes ADOPTs ("Adversarial: 0 challenges").
-2. **First-principles (Phase 3b)** — dispatch one more (`subagent_type: "sparkle:research-challenge-agent"`, `run_in_background: false`, `description: "OH · First-principles review <work_slug>"`) with `pass: first-principles` over the recommendation
+2. **First-principles (Phase 3b)** — dispatch one more (`subagent_type: "sparkle:research-challenge-agent"`, `description: "OH · First-principles review <work_slug>"`) with `pass: first-principles` over the recommendation
    surface; it writes `## First-Principles Review` (Earned/Revised/Unsupported). Any **Unsupported**
    assumption under an ADOPT is surfaced at the Phase 4 gate.
 3. **Peer-review** — for any **academic ADOPT** (resting on Academic-lane A-grade evidence), apply the

@@ -41,14 +41,16 @@ Run every check; never stop at the first failure. Collect results, then render t
   - `pr_target` is listed in `protected_branches` or equals `metadata_branch` → else YELLOW, fix: `pr_target should normally equal metadata_branch`.
   - `worktree_root` is present and a writable-looking path (no validation beyond non-empty) → else RED, fix: `worktree_root is required — run /sparkle:ignite to set it`.
 
-### C2: .gitignore covers .sparkle/.local/
+### C2: .gitignore covers .sparkle/.local/ and .sparkle/.test-logs/
 
-- Use Glob to check whether `.sparkle/.local/` exists. Absent → ℹ INFO skip.
-- If present:
+- Use Glob to check whether `.sparkle/.local/` and `.sparkle/.test-logs/` exist. Neither → ℹ INFO skip.
+- For each one that exists:
   ```bash
   grep -E '(^|/)\.sparkle/\.local' .gitignore
+  grep -E '(^|/)\.sparkle/\.test-logs' .gitignore
   ```
-  No match → YELLOW, fix: `Add '.sparkle/.local/' to .gitignore`.
+  No match for a folder that exists → YELLOW, fix: `Add '.sparkle/.local/' to .gitignore` (or
+  `'.sparkle/.test-logs/'`). An un-ignored `.test-logs/` is swept into the next task PR.
 
 ### C4: PR CLI installed and authenticated
 
@@ -181,7 +183,7 @@ that sizing, so the name has one clear job.
 ### C14: Glossary staleness
 
 Applies only when `.sparkle/c4/c4-glossary.md` exists on the metadata branch
-(`git show <metadata_branch>:.sparkle/c4/c4-glossary.md` succeeds) → else ℹ
+(`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/c4/c4-glossary.md` succeeds) → else ℹ
 INFO skip (`no glossary yet — run /sparkle:c4`). A missing glossary is
 correctly silent everywhere it's consulted; this
 check is the one place a glossary that **exists but no longer reflects the

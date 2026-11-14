@@ -91,13 +91,13 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 ## Sparkle Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show <type>/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
-- `git show <type>/<slug>:.sparkle/reflection/<slug>-capture.md` - The capture `/sparkle:verify` wrote, incl. Extractable Learnings (the learning step) and Technical Debt & Future Work (§ Promote Structural Observations) (for task close-out)
-- `git show <type>/<slug>:.sparkle/reflection/<slug>-reflection.md` - The reflection, only if `/sparkle:reflect` was run (`git ls-tree` first; absence is not an error). Its Technical Debt & Future Work, in addition to the capture's. Not its Extractable Learnings: `/sparkle:reflect` proposed those on the learning PR itself
-- `git show <type>/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
-- `git show <type>/<slug>:.sparkle/design/<slug>-*.md` - Design decision documents (list via `git ls-tree <type>/<slug> .sparkle/design/`)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/reflection/<slug>-capture.md` - The capture `/sparkle:verify` wrote, incl. Extractable Learnings (the learning step) and Technical Debt & Future Work (§ Promote Structural Observations) (for task close-out)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/reflection/<slug>-reflection.md` - The reflection, only if `/sparkle:reflect` was run (`git ls-tree` first; absence is not an error). Its Technical Debt & Future Work, in addition to the capture's. Not its Extractable Learnings: `/sparkle:reflect` proposed those on the learning PR itself
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/design/<slug>-*.md` - Design decision documents (list via `git ls-tree <type>/<slug> .sparkle/design/`)
 - `git log <pr_target>..<type>/<slug>` - Phase completion timeline (the task branch's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..<type>/<slug>`)
-- `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`
 
 **Branch routing (R5)**: Work-Specific writes ride the active `<type>/<slug>` branch → task PR to `pr_target`; Core State bookkeeping routes to `metadata_branch` (via `sparkle/admin` when `pr_target != metadata_branch`, else it rides the task branch); learning goes on `sparkle/learning` either way. Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
 
@@ -178,7 +178,7 @@ Does not finish the task — bookkeeping inside the phase loop.
    Phase [N] Closed Out Successfully
    Close-out: .sparkle/completed/<slug>-phase[N]-closeout.md
 
-   Next likely: /sparkle:build <slug> (continue with Phase [N+1])
+   Next likely: /sparkle:build <slug> (in a fresh session, continue with Phase [N+1])
    ```
 
 ---
@@ -240,7 +240,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/futures-ledger.sh \
 
 **Routing**: `futures-ledger.md` is **Core State** → it is written in the Core State target
 checkout chosen in § Route Bookkeeping by Taxonomy Bucket, exactly like `completed/<slug>-closeout.md`. Baseline it from
-`git show <metadata_branch>:.sparkle/futures-ledger.md` when it already exists.
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/futures-ledger.md` when it already exists.
 
 **Append-only — never edit or delete a row**, including one you believe is wrong. The
 series *is* the signal; a corrected row destroys the trend it was correcting. If a reading
@@ -270,12 +270,20 @@ it judges each item and routes what names a future cost to `.sparkle/roadmap/` a
 
 Runs after the structural observations. **Skip if** no `DOC MISMATCH:` line came back from the TDD
 agent for this task. Build copies them into each phase's Trust Ledger block (`doc_mismatch:`),
-so collect them from `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger, every
-phase. Add each one as a bullet to
+so collect them from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/tasks/<slug>.md` § Trust Ledger, every
+phase. Add one bullet per `doc_mismatch:` line to
 `.sparkle/roadmap/doc-drift.md`, creating the file when it is absent, in the shape of
-`${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md` § Step 4b (one `proposed` item, one
-bullet per mismatch). Skip a bullet the file already holds or a human marked `dismissed:`, and edit
-none of the documents. It never fails the close.
+`${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md` § Step 4b (one `proposed` item).
+Copy the line's text into the bullet as the ledger has it, because the check below looks for that
+text. Skip a line whose text the file already holds or a human marked `dismissed:`, and edit
+none of the documents. Then prove every line arrived:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/doc-drift-check.sh <the task file read above> .sparkle/roadmap/doc-drift.md
+```
+
+It prints `MISSING: <text>` for each line the file lacks and exits 1: add those bullets and run it
+again. It never fails the close: a line you cannot add goes in § Report instead.
 
 #### Mark Task Complete + Update Roadmap
 
@@ -292,14 +300,14 @@ marker is **Work-Specific** → task branch; the roadmap feature status is **Cor
 
 **Update the Roadmap Feature's Status.** The task file's frontmatter names its feature (`feature: <feat-slug>`). The graph itself is not edited — the close-out document is what marks this task `done`:
 
-- `roadmap/<feat-slug>.md` is **Core State** → it is written in the Core State target checkout (below). Baseline content from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`.
+- `roadmap/<feat-slug>.md` is **Core State** → it is written in the Core State target checkout (below). Baseline content from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md`.
 - Run `scripts/scout-ready.sh` on it, counting this task as done. Set the feature's frontmatter `status` to `complete` when every task in the graph is done, otherwise to `in_progress`. Skip the edit when the status already matches.
 - That `status` line is the only edit; leave the measured numbers as Scout wrote them (`scripts/closeout-usage.sh` reports them as Scout's). Do not run `scripts/scout-graph-check.sh` on the graph: it is Scout's plan-time gate, and its G10 compares those numbers with the code as it is now, which this task has changed, so it fails on a finished task by design. `scripts/scout-ready.sh` above is the check this step needs.
 - **Routing**: when collapsed (`pr_target == metadata_branch`) this rides the task branch + PR exactly as before. When split, it routes to `sparkle/admin` so the status reaches `metadata_branch` — discovery reads roadmap completion from `metadata_branch`, so a task-branch edit (which would land on `pr_target`/dev) would be invisible to it.
 
 #### Route Bookkeeping by Taxonomy Bucket
 
-This decides **where** the artifacts produced above are committed. Read `metadata_branch` and `pr_target` from `git show <metadata_branch>:.sparkle/sparkle-config.md`.
+This decides **where** the artifacts produced above are committed. Read `metadata_branch` and `pr_target` from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md`.
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):**
 - **Work-Specific** → the task branch (task PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker. The `design/` and `reflection/` docs are already on the branch from earlier commands.
@@ -320,7 +328,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
        and the roadmap/<feat>.md status change onto sparkle/admin using the
        Sparkle's Own Branches and Worktrees flow (stash-around-checkout) in
        branch-routing.md. Baseline each Core State file from
-       git show <metadata_branch>:.sparkle/... ; commit as one admin commit
+       bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/... ; commit as one admin commit
        (e.g. "<slug>: close-out bookkeeping (status COMPLETE)");
        push and open-or-extend the sparkle/admin PR per the rolling-PR rules.
 ```
@@ -333,14 +341,9 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 If not a git repository, skip to § Report.
 
-Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`. Read the task header (the branch-tip state from the checkout) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
+Read git config from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`. Read the task header (the branch-tip state from the checkout) for **Branch** and **Worktree** path. The commit to close is the tip of the task branch (`git rev-parse <branch>`); the header carries no commit field, so a task with no commits ahead of its base stops here:
 ```
-⚠️  ERROR: No git commit found
-
-Expected to find commit SHA in tasks/<slug>.md header Latest Commit field.
-Cannot close without a commit.
-
-Please ensure /sparkle:build <slug> and /sparkle:verify <slug> completed successfully.
+No commits on <branch> ahead of <base>. Run /sparkle:build <slug> and /sparkle:verify <slug> first.
 ```
 
 **If git repository with commit:**
@@ -372,7 +375,7 @@ This file determines the close strategy from `sparkle-config.md` (or asks the us
 
 Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`. For this command specifically:
 
-- **Title**: the project's own commit style, per `pr-conventions.md` § 2.3 (e.g. `fix(fix-auth-null-pointer): <task description>` in a Conventional Commits project)
+- **Title**: the project's own commit style, per `pr-conventions.md` § 2.3 (e.g. `fix(auth): <task description>` in a Conventional Commits project whose history uses an `auth` scope, or `fix: <task description>` when none fits)
 - **Labels**: `sparkle:feature`
 - **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
 - **The body is gated, not trusted**: `context/close/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh --require-trust-package` over the composed body (the flag adds the B4 trust-package check — it is mode selection, not an override) and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
@@ -449,7 +452,7 @@ too — the capture wrote it and nobody would otherwise learn it went nowhere.]
   ⚑ NOT PROMOTED — <the observation, one line>
       names a code smell, not a future cost — left in the capture
 
-Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item
+Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session
 ```
 
 **Mode B output (local-merge):**
@@ -460,7 +463,7 @@ Merged into [target branch] locally; worktree cleaned up.
 [The lines the learning step handed back, verbatim]
 [The Overrun check lines from scripts/scout-misses.sh, verbatim.]
 
-Next likely: /sparkle:build or /sparkle:spec for the next item
+Next likely: /sparkle:build or /sparkle:spec for the next item, in a fresh session
 ```
 
 ---

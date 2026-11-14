@@ -1,0 +1,20 @@
+# Task C of batch 6 (close finishes cleanly): the futures baseline, close's own text, the capture's mutation line,
+# the three checks' failure log and the findings script that reads it, and the doc-drift check.
+close-first-reading-fires	scripts/futures-ledger.sh	if [ "$count" -eq 1 ]; then	if [ "$count" -eq 99 ]; then	tests/scripts/futures-ledger
+close-ledger-now-imports	scripts/futures-ledger.sh	one production file imports ${l_imports} modules	one production file now imports ${l_imports} modules	tests/scripts/futures-ledger
+close-reads-latest-commit	commands/close.md	The commit to close is the tip of the task branch	The commit to close is the Latest Commit field	tests/context/close-fixes
+close-stash-gate-repo-wide	context/close/orphaned-files-cleanup.md	BRANCH=$(git rev-parse --abbrev-ref HEAD)	BRANCH=zzz	tests/context/close-fixes
+close-stash-final-repo-wide	context/close/orphaned-files-cleanup.md	STASHES=$(git stash list | grep -F	STASHES=$(git stash list ; echo x | grep -F	tests/context/close-fixes
+close-question-reworded	context/learning.md	> Anything Sparkle got wrong on this task?	> Anything wrong?	tests/context/close-fixes
+capture-not-killed-as-survivors	scripts/capture-facts.sh	"$kill" "$mt" "$((mt - kill))" "$listed"	"$kill" "$mt" "$listed" "$listed"	tests/scripts/capture-facts
+capture-listed-not-counted	scripts/capture-facts.sh	n += gsub(re, "&", line)	n += 0 * gsub(re, "&", line)	tests/scripts/capture-facts
+findings-check-fail-wrong-slug	scripts/sparkle-findings.sh	done < <(tr_check_failures "$ROOT" "$SLUG" | awk	done < <(tr_check_failures "$ROOT" "nope" | awk	tests/scripts/sparkle-findings
+records-check-failures-any-slug	scripts/lib/task-records.sh	$3 == s { print $2 "\t" $4 }	$3 != "" { print $2 "\t" $4 }	tests/scripts/sparkle-findings
+sr-check-no-failure-log	scripts/standards-report-check.sh	    tr_log_check_failure standards-report-check "$WT" "$reasons" "$SLUG"	    : tr_log_check_failure standards-report-check "$WT" "$reasons" "$SLUG"	tests/scripts/standards-report-check
+investigation-no-failure-log	scripts/investigation-guard.sh	trap '[ $? -eq 1 ] && tr_log_check_failure	trap '[ $? -eq 7 ] && tr_log_check_failure	tests/scripts/investigation-guard
+investigation-logs-a-pass	scripts/investigation-guard.sh	trap '[ $? -eq 1 ] && tr_log_check_failure	trap '[ $? -ge 0 ] && tr_log_check_failure	tests/scripts/investigation-guard
+adversarial-no-failure-log	scripts/adversarial-guard.sh	trap '[ $? -eq 1 ] && tr_log_check_failure	trap '[ $? -eq 7 ] && tr_log_check_failure	tests/scripts/adversarial-guard
+adversarial-logs-a-pass	scripts/adversarial-guard.sh	trap '[ $? -eq 1 ] && tr_log_check_failure	trap '[ $? -ge 0 ] && tr_log_check_failure	tests/scripts/adversarial-guard
+doc-drift-missing-passes	scripts/doc-drift-check.sh	*"$line"*) ;;	*) ;;	tests/scripts/doc-drift-check
+doc-drift-no-file-passes	scripts/doc-drift-check.sh	[ -f "$DRIFT" ] && have=	[ -f "$DRIFT" ] || have=	tests/scripts/doc-drift-check
+doc-drift-reads-any-section	scripts/doc-drift-check.sh	sec != "Trust Ledger" { next }	sec == "zzz" { next }	tests/scripts/doc-drift-check

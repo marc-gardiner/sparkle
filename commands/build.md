@@ -67,8 +67,10 @@ workers do the work.
    (`Step 7.0 → PASS · 14 affected tests`), a blocker, or the result
    (`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`). This terseness is for
    bookkeeping only, never for the workers' output.
-10. **Tool use.** Follow `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`: no
-    chained commands, no heredocs, `tee` expensive output to `.claude-logs/`.
+10. **Tool use.** For commands you compose yourself, follow
+    `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`: no chained commands, no heredocs,
+    `tee` expensive output to `.claude-logs/`. A snippet in a step file runs as written, even
+    when it chains commands or uses a heredoc: it was written and checked that way.
 
 ## The pipeline
 
@@ -140,12 +142,12 @@ The order after Step 0.3:
 | drops `spec` | branch sync (existing branch only) → Step 0.5 → Step 0.6 → the phase gate → the rules-index check → Step 2 → Loaders → § A task that drops spec: one pass |
 
 `metadata_branch`, `protected_branches` and `pr_target` come from
-`git show <metadata_branch>:.sparkle/sparkle-config.md`. The worktree root does not: it is
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md`. The worktree root does not: it is
 `scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): Scout's graph from
-`git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the
-`sparkle/admin` tip), the task file and design docs from `git show <branch>:…`, baseline
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (falling back to the
+`sparkle/admin` tip), the task file and design docs from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> …`, baseline
 docs (`profile.md`, `c4/c4-glossary.md`, agent rules) from
-`git show <metadata_branch>:…`. The task file this command creates at Step 0.6 is the one
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> …`. The task file this command creates at Step 0.6 is the one
 exception: it is written in the worktree. The writes this command makes land in the build's
 worktree and are committed to `<type>/<slug>` (Step 12's verdict in its own small commit).
 
@@ -264,7 +266,7 @@ evidence and a human's approval. Read the task file off the item's branch and ru
 ```bash
 TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-gate.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
 GATE="$TASKDIR/<slug>.md"
-git show <branch>:.sparkle/tasks/<slug>.md > "$GATE"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md > "$GATE" || { rm -f "$GATE"; exit 1; }
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "$GATE"
 ```
 
@@ -449,7 +451,7 @@ Carry on: the local branch carries the state.
 
 ## Step 1: Read the task; find the phase
 
-*A task that keeps `spec`.* From the task file (`git show <branch>:.sparkle/tasks/<slug>.md`):
+*A task that keeps `spec`.* From the task file (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md`):
 
 1. The phase to build is the **first unchecked `[ ]` phase** in `## Implementation Roadmap`
    → `### Phases`. With a single implementation and no phase list, build that.
@@ -465,13 +467,12 @@ simply built again. Within a phase, a worker's step is done iff its
 files exist in the worktree; re-dispatch a step whose output is missing. Fix-loop
 iterations live in the TDD agent's own logs (`.sparkle/.test-logs/`), which
 `scripts/investigation-guard.sh` counts. Do not keep a roster of dispatched agents:
-dispatch is synchronous, and which workers ran is recorded for you by
-`hooks/dispatch-record.sh`.
+which workers ran to the end is recorded for you by `hooks/dispatch-record.sh`.
 
 ## Step 2: Read the task's graph entry
 
 *Both routes.* The task file's `feature:` names the feature whose graph holds this task. Read
-the task's entry from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to the
+the task's entry from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (fall back to the
 `sparkle/admin` tip) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
 `files` to the TDD agent as the expected scope, and to the rules selector at Step 3
 (`step3-tdd.md` § The Rules block). Work that needs files outside
@@ -562,7 +563,7 @@ the affected tests pass and before the commit:
 
 ```bash
 CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
-git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md > "$CFG" || { rm -f "$CFG"; exit 1; }
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh \
   --config "$CFG" <worktreePath>
 ```
@@ -595,7 +596,7 @@ a commit outside `.sparkle/` on the branch), and what the plan view
 
 Show the human the result of each quality step, the verifier's `ci_not_run:` lines
 (Step 7.4a), any `FLAGGED_FOR_REVIEW:` block, any new glossary terms and any files outside
-Scout's list (Step 2). End with `Next likely: /sparkle:verify <slug>`. Do NOT auto-run verify
+Scout's list (Step 2). End with `Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT auto-run verify
 or close.
 
 If the work outgrows the task while it runs — more files, a design question nobody named —
@@ -626,11 +627,11 @@ shown to the human, and the phase stops there.
 
 *Both routes.*
 
-- **Synchronously.** Set `run_in_background: false` on every Agent call, and act on the
-  worker's return, which comes back as the tool result. Never background a worker, poll its
-  output file, `SendMessage` it, or keep its agent ID
-  (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). One worker at a time; no step runs
-  workers in parallel.
+- **Wait for it to finish.** A worker runs in the background: dispatch it, then wait for its
+  completion notification and act on the report it carries. Never do its step yourself
+  meanwhile, poll its output file, or `SendMessage` it
+  (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). C6 counts a worker only once the hook
+  has its finish on record. One worker at a time; no step runs workers in parallel.
 - **Stable prefix first, variable data last** (`${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`):
   the step file's template and output contract, then SYSTEM PATTERNS and NAMING CONVENTIONS,
   then the task specifics and the worker's **minimal projection** of the discovery index
@@ -656,14 +657,13 @@ reports; the decision is yours.
 
 ```
 - subagent_type: "sparkle:build-verifier-agent"
-- run_in_background: false
 - description: "HM · Integration verify <slug> phase [N]"
 - prompt: [verify commands + `suite:` + `WORKTREE (…)` + `slug: <slug>` + spec config path + quality path + `skip:` (if any) + task file path + what Step 7 requires]
 ```
 
 **The spec gate is yours, not the verifier's.** Before dispatching,
 materialize the config the spec check reads —
-`CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX"); git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"`
+`CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX"); bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md > "$CFG" || { rm -f "$CFG"; exit 1; }`
 — and pass that path (the one `mktemp` printed or `$CFG`). The verifier returns a `spec:` line beside its `verdict`, never inside
 it. Per Step 7.4:
 
@@ -788,8 +788,8 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    with the session's attribution trailer, then `git -C <worktreePath> push origin <branch>`.
 
 6. **End the run:**
-   - **Approved, more phases remain** — `Next likely: /sparkle:build <slug>` (next phase).
-   - **Approved, that was the last phase** — `Next likely: /sparkle:verify <slug>`. Do NOT
+   - **Approved, more phases remain** — `Next likely: /sparkle:build <slug>   (in a fresh session)` (next phase).
+   - **Approved, that was the last phase** — `Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT
      auto-run verify or close.
    - **Changes requested** — say plainly that the verdict and note are recorded, but the
      phase's commit and its Implementation Roadmap box stand: **there is no automatic
@@ -826,7 +826,7 @@ User: /sparkle:build "Fix null pointer exception in user service"
 → Task file committed and pushed; phase gate passes (no phases)
 → One pass: TDD agent, one affected-test run, then verifier, standards and adversarial agents
   (a step the graph dropped with a reason is skipped), commit, commit check passes, push
-→ Next likely: /sparkle:verify fix-null-pointer-in-user-service
+→ Next likely: /sparkle:verify fix-null-pointer-in-user-service   (in a fresh session)
 ```
 
 ```

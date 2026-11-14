@@ -7,6 +7,99 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.2.0] - 2026-11-14
+
+Fixes from the first real run (Phase 15: one task on Story Complete, from ignite to close, on
+24.0.0). Claude Code now starts subagents in the background, so the proof that an agent ran is
+recorded when it finishes, not when it starts, and the standards check now fails a changed file
+the agent never opened. Two new one-line warnings say when a command starts in a session that
+already ran one, or on a model other than the recommended one. Close no longer stops on a field
+nothing writes, PR titles take the project's own scope, and the guards stop blocking a
+fast-forward of a branch's own remote copy or text inside a heredoc. No `.sparkle/` file changes
+format.
+
+### Added
+
+- **The standards check reads what the agent read (SR10).** When the standards agent stops, a
+  hook reads its own transcript and files the list of files it opened with the Read tool beside
+  its report. SR10 fails a report when a changed file is not on that list; a Grep or `cat` does
+  not count, and deleted files, binary files and files under `.sparkle/` need no Read. A
+  dispatch with no list on record fails.
+- **`hooks/session-notice.sh`** (`UserPromptSubmit`, `PostModelSwitch`). One line when a Sparkle
+  command starts in a session that already ran one, and one when the session's model differs from
+  the command's recommended model: the task's model in Scout's graph for build, verify and close,
+  Opus for spec, Sonnet for reflect and roadmap. It never blocks. A fresh session's first prompt
+  carries no model, so the model line can only appear from the second prompt on.
+- **`scripts/show-at.sh <ref> <path>`**, a safe `git show <ref>:<path>`: it resolves the commit
+  id first, prints the file, and on a miss writes nothing and exits non-zero. Every snippet in
+  `commands/`, `agents/` and `context/` that read a file at a ref uses it, and a written copy is
+  removed when the read fails. A prompt-hygiene test keeps the old form out.
+- **Success criteria and acceptance criteria must agree** (`taxonomy-lint.sh` T-011, T-012). A
+  task file lists the criteria it covers on a `**Covers**` line, and each acceptance criterion
+  names the ones it delivers; an uncovered criterion, or an acceptance criterion naming none,
+  fails. The template, the spec step and the spec writer write the lines; a task file with no
+  `**Covers**` line is left alone. The trust package shows them, and the task PR lists them with
+  the admin PR that approved them.
+- **`scripts/pr-title-scopes.sh`** prints the scopes the project's own commits used for the
+  changed files.
+- **`scripts/doc-drift-check.sh`** proves every `doc_mismatch` a task found reached
+  `roadmap/doc-drift.md`.
+- **Checks log their own failures.** The standards report, investigation and adversarial checks
+  append to `sparkle-check-failures.log`, and the findings file lists them as `check-fail`. Close
+  asks "Anything Sparkle got wrong on this task?" and keeps the answer.
+
+### Changed
+
+- **A background dispatch is recorded when its agent finishes.** The launch is parked, and the
+  `SubagentStop` hook writes the dispatch line and files the standards report from the agent's
+  hand-back or last message, with no hand edit. Commit-guard C6 and the standards report check
+  name an agent that was launched but has no finish on record. Dispatch instructions say to
+  dispatch and wait for the completion notification.
+- **PR titles take their scope from the project's history, or none, never the task slug.** The
+  rolling learning and admin PR titles are rewritten from what they carry, and the admin PR says
+  in its title and Intent when it carries a design or success criteria. The admin PR body is now
+  Intent, Story, Changes, Verification, checked by the body guard.
+- **The protected-branch guard** allows `git merge --ff-only <remote>/<branch>` of a branch's own
+  remote-tracking ref, and its block message names that route. A heredoc body is no longer read
+  as commands, unless it can run (fed to a shell, or it expands `$(...)`).
+- **Scout's graph gate (G2)** refuses an unquoted value that starts with a backtick, `@`, `%`,
+  `!`, `&`, `*`, `|` or `>`, which a YAML parser fails on.
+- **Scout's measure** counts a test that names a file's own folder (a golden, snapshot or
+  approval test), and no longer counts markdown files as dependents. The Scout agent is told to
+  look for such tests.
+- The model table in `context/model-selection-strategy.md` is named a recommendation, not a pin.
+  `Next likely:` lines say "in a fresh session", and the user guide says why. The overrun check
+  says "not comparable" when one session ran more than one Sparkle command.
+- A defect the adversarial step finds is handed to the TDD agent as a class, not one instance.
+  Build rule 10 lets step snippets run as written. Discovery names the `--force-with-lease` push a
+  task branch needs after an admin PR merges.
+- A project's first futures-ledger reading is a baseline and fires no threshold. The capture's
+  mutation line says "not killed" and shows the survivors the ledger lists. Verify's entry point
+  reads the task's Invocation Method first.
+- The reference-integrity check accepts the feature's design document, or a decision written in
+  the task file, as the record of a design decision.
+- `commit-guard.sh --expect` reads a relative manifest from the worktree and refuses a manifest
+  line that is not a repo path.
+
+### Fixed
+
+- **Close no longer stops** for a Latest Commit field no step writes; it reads the branch tip.
+  Its stash check reads only the task branch's stashes.
+- `spec-gate.sh` with an empty or unreadable `--config` is `spec: ERROR` (exit 2), not `n/a`.
+- Ignite adds `.sparkle/.test-logs/` to `.gitignore` (doctor C2 checks it), passes the project
+  root to `spec-gate.sh --presence`, keeps `CLAUDE.md`'s own line endings and finds the Sparkle
+  block in a CRLF file instead of adding a second one. On a re-run it shows the saved answers and
+  asks once.
+- `doc-accuracy.sh` leaves out CHANGELOG and ROADMAP wherever they sit.
+- `scout-ready.sh` prints "(no branch commits yet)" only when `--base` is given.
+
+### Removed
+
+- The `run_in_background: false` pin and its lint (agent-registry-guard A5). Claude Code starts
+  subagents in the background by default, so the pin did nothing.
+- Ignite no longer creates `sparkle/admin`; the first admin write does.
+- The admin PR's exception to the Intent and Story body.
+
 ## [24.1.0] - 2026-11-14
 
 The 2026-11-13 bug hunt's 65 in-scope defects are fixed. The two that mattered most let a commit

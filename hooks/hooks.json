@@ -49,7 +49,7 @@
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",
-            "description": "Record each subagent dispatch that ran to <git common dir>/sparkle-dispatches.log, so commit-guard C6 can prove the TDD, verifier, standards and adversarial agents ran, and keep the standards agent's report (from its Agent result, or its SubagentHandback message in auto mode) under <git common dir>/sparkle-reports/. Never blocks"
+            "description": "Record each subagent dispatch that ran to <git common dir>/sparkle-dispatches.log (a background launch waits for its SubagentStop, below), so commit-guard C6 can prove the TDD, verifier, standards and adversarial agents ran, and keep the standards agent's report (from its Agent result, or its SubagentHandback message in auto mode) under <git common dir>/sparkle-reports/. Never blocks"
           }
         ]
       },
@@ -64,6 +64,18 @@
         ]
       }
     ],
+    "SubagentStop": [
+      {
+        "matcher": "^sparkle:",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",
+            "description": "Record that a Sparkle agent finished (https://code.claude.com/docs/en/hooks#subagentstop). A background dispatch is logged to <git common dir>/sparkle-dispatches.log only once its finish is on record, and the standards agent's report is filed then, with the list of files it opened (read from its own transcript). Never blocks"
+          }
+        ]
+      }
+    ],
     "PostToolUseFailure": [
       {
         "matcher": "Bash",
@@ -72,6 +84,28 @@
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/test-run-record.sh",
             "description": "Record each test run that failed (a Bash command that exited non-zero, https://code.claude.com/docs/en/hooks#posttoolusefailure) to <git common dir>/sparkle-test-runs.log, for commit-guard C10. Records only; never blocks"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/session-notice.sh",
+            "description": "Warn, in one line, when a Sparkle command starts in a session that already ran one, or in a session whose model differs from the command's recommended model (https://code.claude.com/docs/en/hooks#userpromptsubmit). Records each command to <git common dir>/sparkle-sessions.log. Never blocks"
+          }
+        ]
+      }
+    ],
+    "PostModelSwitch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/session-notice.sh",
+            "description": "Record the session's model after a switch (to_model, https://code.claude.com/docs/en/hooks#common-input-fields) to <git common dir>/sparkle-sessions.log, so the model warning compares the model the session is on now. Records only; never blocks"
           }
         ]
       }

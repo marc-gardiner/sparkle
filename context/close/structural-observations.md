@@ -23,7 +23,7 @@ reason: these items are taste. A blocking structure gate at the branch altitude 
 the close on an opinion, which is the one thing the no-override doctrine is *not* for. Gate
 the guardrails; advise the plan.
 
-**Read and judge.** Read the section from `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if it exists) — the
+**Read and judge.** Read the section from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if it exists) — the
 same read the rules-extraction step makes for Extractable Learnings, so no second fetch.
 
 For each item, apply the one judgment this step makes (**Tier 3 — it stays a judgment**; see

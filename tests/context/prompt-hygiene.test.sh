@@ -24,3 +24,10 @@ t "the swept prompt folders name no roadmap phase or wave"
   run_cmd bash "$REPO_ROOT/scripts/history-ref-guard.sh" --repo "$REPO_ROOT" $SWEPT_DIRS
   expect_exit 0
   expect_out "history-ref-guard: 0 reference(s)"
+
+# A `git show <ref>:<path>` written into a prompt file opens a file the shell may leave empty when
+# the read fails, and Git Bash rewrites a slashed ref before the colon. scripts/show-at.sh is the
+# one safe read.
+t "no prompt file reads a file with git show <ref>:<path>: scripts/show-at.sh does"
+  OUTPUT=$(grep -rnE 'git show [^[:space:]]+:[^[:space:]]' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md'); STATUS=0
+  expect_no_out "git show"

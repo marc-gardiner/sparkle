@@ -33,9 +33,9 @@ Each run reads its own document only. Close does not re-read a reflection's lear
 proposed those itself, before or after close.
 
 Read the document from the task branch, whichever branch is checked out:
-`git show "$(git rev-parse <task-branch>)":.sparkle/reflection/<slug>-<capture|reflection>.md`.
-A commit id, not the branch name: Git Bash rewrites an argument shaped like `fix/x:.sparkle/y` (a
-slash before the colon) as a Windows path list before git sees it.
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/reflection/<slug>-<capture|reflection>.md`.
+The script turns the branch into a commit id first, because Git Bash rewrites an argument shaped like
+`fix/x:.sparkle/y` (a slash before the colon) as a Windows path list before git sees it.
 
 **Skip the rules part** when every item under the document's `### Extractable Learnings` reads
 `None — …`. At close the findings file is still committed (§ 5), so close always runs this step;
@@ -250,9 +250,9 @@ through git:
 ```bash
 TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-task.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
 TASK="$TASKDIR/<slug>.md"
-git show "$(git rev-parse <task-branch>)":.sparkle/tasks/<slug>.md > "$TASK"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/tasks/<slug>.md > "$TASK" || { rm -f "$TASK"; exit 1; }
 CLOSEOUT=$(mktemp "${TMPDIR:-/tmp}/sparkle-closeout.XXXXXX")
-git show "$(git rev-parse <the branch holding the close-out>)":.sparkle/completed/<slug>-closeout.md > "$CLOSEOUT"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <the branch holding the close-out> .sparkle/completed/<slug>-closeout.md > "$CLOSEOUT" || { rm -f "$CLOSEOUT"; exit 1; }
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/sparkle-findings.sh --root <task worktree or checkout> \
      --ref <metadata_branch> --closeout "$CLOSEOUT" <slug> "$TASK" \
      > .sparkle/completed/<slug>-sparkle-findings.md
@@ -261,6 +261,14 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/sparkle-findings.sh --root <task worktree or 
 Commit what it prints unchanged, including a `- none` file, so a collector can tell "nothing
 found" from "never run". Keep its stderr line (`sparkle-findings: <n> finding(s) ...`) for the
 report. Nothing is sent anywhere: a person decides whether a finding reaches the Sparkle repo.
+
+The records miss what only the person saw, so ask once, in these words and no others:
+
+> Anything Sparkle got wrong on this task?
+
+Add the answer to the findings file before it is committed, under a `## Reported` heading, in the
+person's own words and unedited. A "no", an empty answer, or no one to ask adds nothing, and the
+question is not asked again.
 
 ## 6. Commit and push
 
@@ -284,8 +292,9 @@ commit, then push again (`branch-routing.md` § Auto-Branching Sequence, step 6)
 
 One PR from `sparkle/learning` to `<metadata_branch>`, opened by the first run and extended
 by every run after it until someone merges it. Title per
-`${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (for example
-`chore(sparkle): learned rules`), label `sparkle:learning-consolidation` (provision it first, §
+`${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3, rewritten on every run from the rules the
+PR now carries (for example `chore: learned rules (3)`), so it never keeps the first run's words
+(`gh pr edit <n> --title "<title>"`). Label `sparkle:learning-consolidation` (provision it first, §
 2.5). Its body follows § 1.2, so `scripts/pr-body-guard.sh` checks it like any other:
 
 ```markdown
@@ -319,7 +328,7 @@ REVIEW: learned rules — read each one: a merged rule is pasted into every matc
   Fix a failing body and run it again; there is no skip flag.
 - **Publish the checked file**: `gh pr create --base <metadata_branch> --head sparkle/learning
   --label sparkle:learning-consolidation --title "<title>" --body-file <body-file>`, or
-  `gh pr edit <n> --body-file <body-file>` when one is open. Read the body back and compare it
+  `gh pr edit <n> --title "<title>" --body-file <body-file>` when one is open. Read the body back and compare it
   with the file.
 - **No `gh`, or not signed in**: leave the branch pushed, print its URL, and go on. Never fall back
   to committing rules on the task's branch or on a protected branch.

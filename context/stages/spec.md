@@ -11,7 +11,7 @@ task in place.
 
 Before specifying, read the project profile (baseline state — read from the metadata branch, never a local working-tree copy) to understand the product context:
 ```
-git show <metadata_branch>:.sparkle/profile.md
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md
 ```
 
 This provides:

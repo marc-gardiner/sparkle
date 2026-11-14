@@ -137,8 +137,8 @@ Any fix-loop re-dispatch in this step (always the TDD Agent) passes the
 task's `model` and `effort`, as Step 3 does, carries a fresh Rules block
 (`scripts/agent-rules-select.sh --inject` on the files the phase has changed so far, with its
 refusal handled as `step3-tdd.md` § The Rules block says), and is a
-**synchronous** subagent dispatch (`run_in_background: false`) whose structured
-return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
+subagent dispatch whose completion notification you wait for, then act on its structured
+return — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
 #### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch in this step, and in Steps 8a/8b)
 
@@ -273,7 +273,7 @@ validator over it. **The verifier runs it; you decide.**
 
 ```bash
 CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
-git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md > "$CFG" || { rm -f "$CFG"; exit 1; }
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config "$CFG" [WORKTREE_PATH]
 ```
 

@@ -210,3 +210,73 @@ t "BUG-403 control: the fast path stays shut for git's own commands and for text
     HOOK_COMMAND=$c; hook_mentions_git commit && echo "open: $c"; done; echo done' _ "$LIB")
   expect_out "done"
   expect_no_out "open:"
+
+# --- here-documents: the text of a body is not a command (run log items 13 and 41) ---------
+#
+# segs <command> -- hook_segments over the command, one segment per line, into OUTPUT.
+segs() {
+  OUTPUT=$(bash -c '. "$1"; hook_segments "$2"' _ "$LIB" "$1")
+}
+
+t "heredoc: a quoted-delimiter body is skipped, the command before it and the lines after it are read"
+  segs $'git commit -F - <<\'EOF\'\ngit merge feature\nEOF\ngit status'
+  expect_out "git commit -F - <<'EOF'"
+  expect_out "git status"
+  expect_no_out "git merge feature"
+
+t "heredoc: an unquoted-delimiter body with no expansion is skipped too"
+  segs $'cat >> note.md <<EOF\nwe ran git merge feature\nEOF\ngit status'
+  expect_no_out "git merge feature"
+  expect_out "git status"
+
+t "heredoc: <<- strips leading tabs from the closing line, and a CRLF closing line still closes"
+  segs $'cat <<-\'EOF\'\n\tgit merge z\n\tEOF\ngit status'
+  expect_no_out "git merge z"
+  expect_out "git status"
+  segs $'cat <<\'EOF\'\r\ngit merge z\r\nEOF\r\ngit status'
+  expect_no_out "git merge z"
+  expect_out "git status"
+
+t "heredoc: two here-documents on one line each lose their body"
+  segs $'cat <<A <<B\nx git merge\nA\ny git push\nB\ngit status'
+  expect_no_out "git merge"
+  expect_no_out "git push"
+  expect_out "git status"
+
+t "heredoc: a commit message in \$(cat <<'EOF') loses its body; the commit is still a segment"
+  segs $'git commit -m "$(cat <<\'EOF\'\nfix: git merge words\nEOF\n)"'
+  expect_out "git commit -m"
+  expect_no_out "git merge words"
+
+# Each case below keeps the body, because it can run (the refused twin of every skip above).
+t "heredoc twin: a body fed to a shell is still read (bash <<EOF, cat <<EOF | sh)"
+  segs $'bash <<\'EOF\'\ngit merge feature\nEOF'
+  expect_out "git merge feature"
+  segs $'cat <<\'EOF\' | sh\ngit merge feature\nEOF'
+  expect_out "git merge feature"
+
+t "heredoc twin: an unquoted body that expands \$(...) or a backtick is still read"
+  segs $'cat <<EOF\n$(git merge feature)\nEOF'
+  expect_out "git merge feature"
+  segs $'cat <<EOF\n`git merge feature`\nEOF'
+  expect_out "git merge feature"
+
+t "heredoc twin: a quoted delimiter is not an expansion, so the same \$(...) body is skipped"
+  segs $'cat <<\'EOF\'\n$(git merge feature)\nEOF'
+  expect_no_out "git merge feature"
+
+t "heredoc twin: a body with no closing line is read, not skipped"
+  segs $'cat <<\'EOF\'\ngit merge feature'
+  expect_out "git merge feature"
+
+t "heredoc twin: a << inside quotes, after a #, or in <<< is not a here-document"
+  segs $'echo "a <<EOF"\ngit merge feature\nEOF'
+  expect_out "git merge feature"
+  segs $'# note <<EOF\ngit merge feature\nEOF'
+  expect_out "git merge feature"
+  segs $'cat <<< foo\ngit merge feature'
+  expect_out "git merge feature"
+
+t "heredoc: a command with no << is returned as it was"
+  segs $'git status && git log'
+  expect_out "$(printf 'git status \n git log')"

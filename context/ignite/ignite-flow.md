@@ -64,7 +64,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:verify` adds them on its first browser run (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
-- `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
+- `.gitignore` - Gains `.sparkle/.local/`, `.sparkle/.test-logs/` and `.untracked/` entries
 
 **Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
@@ -151,9 +151,9 @@ every dispatch for no behavior change. `agent-rules/` is the user's extension po
 `docs/agent-rules-examples.md` holds copy-and-adapt starting points for when a project has a
 convention the model keeps getting wrong.
 
-**Add `.sparkle/.local/` to `.gitignore`:**
+**Add `.sparkle/.local/` and `.sparkle/.test-logs/` to `.gitignore`:**
 
-If `.gitignore` exists and does not already contain a `.sparkle/.local/` line, append it. If `.gitignore` does not exist, create it with that single line. (`.local/` is an advisory cache — it must never sync between machines.)
+For each of the two paths, if `.gitignore` exists and does not already contain that line, append it. If `.gitignore` does not exist, create it with the two lines. (`.local/` is an advisory cache and `.test-logs/` holds a task's fix-loop and adversarial logs, which only the build guard, the capture and the findings script read before the merge. Neither may sync between machines. An un-ignored `.test-logs/` file would be swept into the task PR by `git add -A`.)
 
 **Create sparkle-config.md with version stamp:**
 
@@ -191,6 +191,16 @@ The `## Git & Branching (v2)` section is added in `§ Git Environment Detection`
 - **Default branch** — probe `default_branch:` (the probe tries `origin/HEAD`, then the remote's own HEAD, then the current branch, then `main`, so the last two are only for a repo with no remote answer).
 
   (If you genuinely need a value the probe didn't capture, run a single targeted command rather than re-running the whole detection battery.)
+
+- **On a re-run, show the saved answers first** (only if git repo)
+
+  When `.sparkle/sparkle-config.md` already holds `close_strategy`, `metadata_branch`,
+  `protected_branches` and `pr_target`, and perhaps `universe_path`, from an earlier run, show them
+  in one block and ask once: keep these answers (the default) or change them. Keep: skip Determine
+  Close Strategy, the Multi-Stage Promotion Question and the universe pick in `§ Story Complete Spec
+  Gate Offer`, and write the same values back. Change: ask those questions as written below. Asking
+  four questions again whose answers are on disk only costs the person time. With no saved answers
+  (a first run), ask as written below.
 
 - **Determine Close Strategy** (only if git repo)
 
@@ -250,20 +260,6 @@ a person who wants their worktrees elsewhere puts one path in the gitignored `.s
 (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Location). These keys are read by every sparkle command for branch routing and protected-branch enforcement (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
 
 Then, still within Git Environment Detection:
-
-- **Initialize the rolling `sparkle/admin` branch** (only if git repo with at least one commit)
-
-  Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, all admin operations (roadmap edits, version management, learning curation) land on a single long-lived rolling branch:
-
-  ```bash
-  # Skip if the branch already exists locally or on the remote (check discovery results)
-  git branch --no-track sparkle/admin origin/<metadata_branch> 2>/dev/null \
-    || git branch sparkle/admin <metadata_branch>
-  ```
-
-  - Branch off `origin/<metadata_branch>` when a remote exists; otherwise off the local `<metadata_branch>`. `--no-track` keeps the branch from tracking `<metadata_branch>`, so a plain push from it cannot aim at that branch; the first push uses `-u` and sets its own upstream.
-  - Do NOT switch to it — just create it. Do NOT push or open a PR yet; the first admin operation does that.
-  - Skip silently if the branch already exists, if the repo has no commits yet (nothing to branch from — `/sparkle:roadmap` will create it on first use), or if this is not a git repo.
 
 - **Check current branch status** (if git repo)
   ```bash
@@ -372,22 +368,30 @@ The template is one block, wrapped in `<!-- sparkle:begin -->` and `<!-- sparkle
 as it is: add no heading, no `# CLAUDE.md` title and no intro line of your own. The markers, not a
 heading, say whether Sparkle is already there.
 
-Run this with the Bash tool, so the user's own text is never retyped. It handles all three cases:
+Run this with the Bash tool, so the user's own text is never retyped. It handles all three cases,
+and it keeps the file's own line endings: a file with CRLF line endings stays CRLF (the markers are
+matched with the carriage returns taken off, so a CRLF file's block is found, not appended twice).
 
 ```bash
 T="${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md"
 if [ ! -f CLAUDE.md ]; then
   cp "$T" CLAUDE.md                                   # no file: it holds just the block
-elif grep -q '^<!-- sparkle:begin -->$' CLAUDE.md && grep -q '^<!-- sparkle:end -->$' CLAUDE.md; then
-  # block present: replace exactly the lines from begin to end, in place
-  awk -v tpl="$T" '
-    /^<!-- sparkle:begin -->$/ && !done { while ((getline l < tpl) > 0) print l; skip = 1; done = 1; next }
-    skip && /^<!-- sparkle:end -->$/ { skip = 0; next }
-    !skip { print }
-  ' CLAUDE.md > CLAUDE.md.sparkle-new && mv CLAUDE.md.sparkle-new CLAUDE.md
 else
-  # no block: append it after the user's text, one blank line between
-  { cat CLAUDE.md; printf '\n'; cat "$T"; } > CLAUDE.md.sparkle-new && mv CLAUDE.md.sparkle-new CLAUDE.md
+  CRLF=no; [ "$(tr -cd '\r' < CLAUDE.md | wc -c)" -gt 0 ] && CRLF=yes
+  tr -d '\r' < CLAUDE.md > CLAUDE.md.sparkle-lf
+  if grep -q '^<!-- sparkle:begin -->$' CLAUDE.md.sparkle-lf && grep -q '^<!-- sparkle:end -->$' CLAUDE.md.sparkle-lf; then
+    # block present: replace exactly the lines from begin to end, in place
+    awk -v tpl="$T" '
+      /^<!-- sparkle:begin -->$/ && !done { while ((getline l < tpl) > 0) print l; skip = 1; done = 1; next }
+      skip && /^<!-- sparkle:end -->$/ { skip = 0; next }
+      !skip { print }
+    ' CLAUDE.md.sparkle-lf > CLAUDE.md.sparkle-new
+  else
+    # no block: append it after the user's text, one blank line between
+    { cat CLAUDE.md.sparkle-lf; printf '\n'; cat "$T"; } > CLAUDE.md.sparkle-new
+  fi
+  if [ "$CRLF" = yes ]; then awk '{ printf "%s\r\n", $0 }' CLAUDE.md.sparkle-new > CLAUDE.md; else cp CLAUDE.md.sparkle-new CLAUDE.md; fi
+  rm -f CLAUDE.md.sparkle-lf CLAUDE.md.sparkle-new
 fi
 ```
 
@@ -404,8 +408,8 @@ CLAUDE.md: created | updated the Sparkle block in place | appended the Sparkle b
 
 #### Verify CLAUDE.md Installation
 
-Use the **Grep** tool (not Bash): search `CLAUDE.md` for `^<!-- sparkle:begin -->$` and for
-`^<!-- sparkle:end -->$`. Each must match exactly once. If either does not:
+Use the **Grep** tool (not Bash): search `CLAUDE.md` for `^<!-- sparkle:begin -->\r?$` and for
+`^<!-- sparkle:end -->\r?$`. Each must match exactly once. If either does not:
 
 ```
 CLAUDE.MD VERIFICATION WARNING
@@ -448,7 +452,7 @@ Each subfolder of the universes folder is one universe. If there are none, say n
 Otherwise list them and ask which one to gate on, or none. On a pick, add a `## Story Complete`
 section to `.sparkle/sparkle-config.md` with `- **universe_path**: <repo-relative path>`
 (format: `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Story Complete), then
-confirm with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence`. Show its `spec:` line; on
+confirm with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence .` (the script needs the project root as its last argument). Show its `spec:` line; on
 `ERROR` (for example `nsm-validate` is not installed) keep the key and print the line, since it
 names the fix. When nobody can be asked (a non-interactive run), write nothing and add one line to
 the summary naming the universes found and how to set the key by hand.
@@ -519,7 +523,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Sparkle's own branches skip worktrees and use stash-around-checkout):
 
 1. Create `sparkle/ignite` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Ignite's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` stays uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.sparkle/.test-logs/` stay uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -531,7 +535,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
    ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-6. Open a PR to `<metadata_branch>` via `gh`, title per `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (the project's own commit style, e.g. `chore(sparkle): initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
+6. Open a PR to `<metadata_branch>` via `gh`, title per `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (the project's own commit style, e.g. `chore: initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
    The body follows § 1.2 and two more rules, both written for this PR:
    - **Name the profile** (`pr-conventions.md` § 1.3). `Verification` gets one bullet for `.sparkle/profile.md` (the one agent-written document this PR adds): what it was built from (the project docs the doc explorer digested, the code and config the code explorer read, and what the human gave), its `## Sources` table in a line (how many answers are `derived`, `value`, `owner`, `gap` and `none`), and the 3-5 values most worth a human checking (a command, a count, a version). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out.
    - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Step 2: Two explorers, in parallel`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
@@ -575,9 +579,8 @@ Files created/updated:
     - sparkle-config.md      - Machine-config: version, git (E2E defaults after /sparkle:verify's first browser run)
     - agent-rules/ + _learned/ - appear when a rule is first written
   Git:
-    - .gitignore             - .sparkle/.local/, .untracked/ entries added
+    - .gitignore             - .sparkle/.local/, .sparkle/.test-logs/, .untracked/ entries added
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not offered — your CI already runs <commands> / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
-    - sparkle/admin    - Rolling admin branch [created / already exists]
     - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines step 5 ran>) [or: skipped — no PR CLI]
     - Init PR: [URL]         - sparkle:ignite → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)

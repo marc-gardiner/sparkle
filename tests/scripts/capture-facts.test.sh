@@ -86,12 +86,40 @@ $P2"
 t "ledger: tests are summed over phases"
   expect_out "Verifier: 10/11 tests passing"
 
-t "ledger: survivors are total minus killed, and an n/a mutation line adds nothing"
-  expect_out "Mutation: 5/6 killed; 1 survivor(s)"
+t "ledger: not killed is total minus killed, listed survivors are counted apart, and an n/a mutation line adds nothing"
+  expect_out "Mutation: 5/6 killed; 1 not killed; 1 survivor(s) listed in the Trust Ledger"
 
 t "ledger: adversarial tests kept and rule violations fixed are summed"
   expect_out "Adversarial tests kept: 2"
   expect_out "Rule violations fixed in-loop: 2"
+
+t "ledger: a mutant that lived but is not listed is not a survivor (RUN-LOG item 28: 6 not killed, 2 listed)"
+  ledger_task l5 '- phase: 1
+  verifier: {tests: 4/4, build: pass}
+  adversarial:
+    mutation: "29/35 killed on phase diff"
+    survivors: [a.py:3 — nothing asserts x, b.py:9 — nothing asserts y]
+  phase_gate: {verdict: approved}'
+  run_cf --root "$TEST_TMP" demo "$TASK"
+  expect_out "Mutation: 29/35 killed; 6 not killed; 2 survivor(s) listed in the Trust Ledger"
+
+t "ledger: survivors written as a list under the key are counted too, and the next phase's block is not"
+  ledger_task l6 '- phase: 1
+  verifier: {tests: 4/4, build: pass}
+  adversarial:
+    mutation: "5/6 killed on phase diff"
+    survivors:
+      - a.py:3 — nothing asserts x
+      - b.py:9 — nothing asserts y
+  phase_gate: {verdict: approved}
+- phase: 2
+  verifier: {tests: 1/1, build: pass}
+  adversarial:
+    mutation: "1/1 killed on phase diff"
+    survivors: []
+  phase_gate: {verdict: approved}'
+  run_cf --root "$TEST_TMP" demo "$TASK"
+  expect_out "Mutation: 6/7 killed; 1 not killed; 2 survivor(s) listed in the Trust Ledger"
 
 t "ledger: a task that drops spec writes one 'phase: -' block, counted as one unit built"
   ledger_task l4 '- phase: -
@@ -104,7 +132,7 @@ t "ledger: a task that drops spec writes one 'phase: -' block, counted as one un
   run_cf --root "$TEST_TMP" demo "$TASK"
   expect_out "Phases built: 1; gates approved: 0/1"
   expect_out "Verifier: 5/5 tests passing"
-  expect_out "Mutation: 3/4 killed; 1 survivor(s)"
+  expect_out "Mutation: 3/4 killed; 1 not killed; 0 survivor(s) listed in the Trust Ledger"
 
 t "ledger: no mutation line anywhere says none recorded, not 0"
   ledger_task l3 '- phase: 1

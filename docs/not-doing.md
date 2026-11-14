@@ -24,3 +24,4 @@ already has, it does not get a new command or agent.
 | Hooks that run the tests | A hook that runs a suite on every commit costs minutes and does not prove the tests are the right ones. Step 7 and `/sparkle:verify` run them where the result is recorded. | Batch 4, quality research |
 | CRAP and duplication tools | They measure function-level shape, which feeds no reading Sparkle acts on. File size counts as context cost, and Scout's budgets already count it. | Batch 4, skills research |
 | Compatibility aliases for renamed commands or flags | There is one user. Renames are clean. | Standing rule |
+| Folding `/sparkle:reflect` into close, or deleting it | Reflect is how a failed run is salvaged: when a task cannot be finished, it at least pulls out what the run taught. A run that succeeds does not need it, so 'no run has used it' is not a reason to cut it. | Marc, 2026-11-14 |

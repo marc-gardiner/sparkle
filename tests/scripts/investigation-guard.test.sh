@@ -541,3 +541,20 @@ t "BUG-115 control: 'Root Cause: N/A' fails I4"
 t "BUG-115 control: a real root cause that ends in a full stop passes"
   run_cmd bash "$IVG" "$(ivlog tdd-p4-iter-1.md 'the fixture resolved paths against the wrong cwd.')"
   expect_exit 0
+
+# --- the failure log: scripts/sparkle-findings.sh reads what a failing run records ----------
+
+t "a failing run appends its rule ids to the check-failure log, under the branch's task slug"
+  R=$(mk_repo); git -C "$R" checkout -q -b fix/demo
+  mkdir -p "$R/.sparkle/.test-logs"; printf 'TDD FIX - p1 - Iteration 1\nRun: FAIL\n' > "$R/.sparkle/.test-logs/loop-iter-1.md"
+  run_guard "$R/.sparkle/.test-logs/loop-iter-1.md"
+  expect_exit 1
+  run_cmd cat "$R/.git/sparkle-check-failures.log"
+  expect_out "investigation-guard	demo	I1"
+
+t "a passing run writes no check-failure log"
+  R=$(mk_repo); git -C "$R" checkout -q -b fix/demo
+  mkdir -p "$R/.sparkle/.test-logs"; printf '%s' "$PASSING_FIX" > "$R/.sparkle/.test-logs/loop-iter-1.md"
+  run_guard "$R/.sparkle/.test-logs/loop-iter-1.md"
+  expect_exit 0
+  [ ! -e "$R/.git/sparkle-check-failures.log" ] && _ok || _no "log" "a pass wrote sparkle-check-failures.log"

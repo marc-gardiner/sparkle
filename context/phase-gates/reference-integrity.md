@@ -15,7 +15,7 @@ These checks are NOT a separate audit step. They are performed **inline** whenev
 
 **When**: Discovery lists an in-flight `<type>/<slug>` branch and a command needs its task state.
 
-**Check**: Verify the task file exists on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> .sparkle/tasks/` — verify there instead.)
+**Check**: Verify the task file exists on the branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> .sparkle/tasks/` — verify there instead.)
 
 **If missing**:
 ```
@@ -32,14 +32,21 @@ Resolution options:
 
 **When**: A command reads a task file and encounters design decision references marked as complete.
 
-**Check**: For each design decision marked `[x]` in `## Design Decisions`, verify the corresponding file exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/design/` filtered for `<slug>-*`.
+**Check**: For each design decision marked `[x]` in `## Design Decisions`, the decision is on record when any one of these holds:
+
+- a file on the branch tip matches `<slug>-*` in `git ls-tree <branch> --name-only .sparkle/design/`;
+- a file there matches `<feat-slug>-*`, where `<feat-slug>` is the task file's `feature:` value: the feature's own design document answers it (a task whose slug differs from its feature's is the usual case);
+- the entry itself carries the decision: text after the `→` that says what was decided (anything but `pending`), or an indented line under the entry that does.
+
+Only a `[x]` entry with none of the three is a broken reference.
 
 **If missing**:
 ```
 REFERENCE ERROR: <slug> has design decision "[phase name]" marked complete,
 but no corresponding document found in .sparkle/design/ on <branch>.
 
-Expected pattern: .sparkle/design/<slug>-*-[type].md
+Expected: .sparkle/design/<slug>-*-[type].md or <feat-slug>-*, or the decision written
+under the entry in the task file
 
 Resolution options:
 - Re-run the options stage: /sparkle:spec <slug>
@@ -51,7 +58,7 @@ Resolution options:
 
 **When**: A command needs the task's capture (close's close-out reads it).
 
-**Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-capture.md`.
+**Check**: Verify the document exists on the branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/reflection/<slug>-capture.md`.
 
 **If missing**:
 ```
@@ -66,7 +73,7 @@ Resolution: run verify, which writes it — /sparkle:verify <slug>
 
 **When**: A command reads a task file whose frontmatter names a feature (`feature: <feat-slug>`).
 
-**Check**: Verify the feature's Scout graph lists the task — `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `sparkle/admin` tip) has a `tasks:` entry with `slug: <slug>`. The other direction is not checked: a graph entry with no task file is a task nobody has started yet, which is normal.
+**Check**: Verify the feature's Scout graph lists the task — `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (falling back to the `sparkle/admin` tip) has a `tasks:` entry with `slug: <slug>`. The other direction is not checked: a graph entry with no task file is a task nobody has started yet, which is normal.
 
 **If missing**:
 ```

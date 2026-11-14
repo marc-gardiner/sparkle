@@ -308,6 +308,9 @@ for mode in spec spec-dropped; do
       printf '%s: %s, ' "${i//-/_}" "$v"; done)
     mkdir -p "$repo/.git/sparkle-reports/demo"
     printf -- '- Lens results: {%s}\n' "${results%, }" > "$repo/.git/sparkle-reports/demo/dg.md"
+    # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+    git -C "$repo" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$repo" rev-parse --show-toplevel)/#" \
+      > "$repo/.git/sparkle-reports/demo/dg.reads"
     for w in $pinned; do
       if [ "$w" = build-standards-agent ]; then
         printf '%s\t%s\t%s\t\tlenses=%s\treport=dg\trules=none\n' "$(date +%s)" "$w" demo "${lenses%,}" >> "$repo/.git/sparkle-dispatches.log"

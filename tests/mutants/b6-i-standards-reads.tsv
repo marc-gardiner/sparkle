@@ -1,0 +1,21 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of batch 6, task I: the standards report check SR10 (every changed text file was opened with Read), the hook that lists the files the agent opened from its own transcript, and the path spelling both read. Each exemption has the break that removes it and a test of the nearby unsafe case.
+# SR10 in scripts/standards-report-check.sh
+sr10-never-fails	scripts/standards-report-check.sh	  [ "$nu" -eq 0 ] ||	  [ "$nu" -ge 0 ] ||	tests/scripts/standards-report-check
+sr10-missing-list-not-named	scripts/standards-report-check.sh	  if [ ! -f "$READS" ]; then	  if false; then	tests/scripts/standards-report-check
+sr10-no-file-to-judge-needs-list	scripts/standards-report-check.sh	  [ -s "$TMPD/judged" ] || return 0	  [ -s "$TMPD/judged" ] || true	tests/scripts/standards-report-check
+sr10-deleted-file-judged	scripts/standards-report-check.sh	    [ -f "$WT/$f" ] || continue	    true || continue	tests/scripts/standards-report-check
+sr10-binary-file-judged	scripts/standards-report-check.sh	    sr_is_binary "$WT/$f" && continue	    false && continue	tests/scripts/standards-report-check
+sr10-sparkle-file-judged	scripts/standards-report-check.sh	    case "$f" in .sparkle/*) continue ;; esac	    case "$f" in .sparkle-x/*) continue ;; esac	tests/scripts/standards-report-check
+# The transcript reader and the path spelling, scripts/lib/lens-block.sh
+reads-grep-and-glob-count	scripts/lib/lens-block.sh	.name == "Read" and (.id as $i | $ok | index($i) != null)) | .input.file_path | strings	(.name == "Read" or .name == "Grep" or .name == "Glob") and (.id as $i | $ok | index($i) != null)) | (.input.file_path // .input.path) | strings	tests/hooks/dispatch-record
+reads-failed-read-counts	scripts/lib/lens-block.sh	select(.type == "tool_result" and .is_error != true)	select(.type == "tool_result")	tests/hooks/dispatch-record
+reads-unanswered-read-counts	scripts/lib/lens-block.sh	(.id as $i | $ok | index($i) != null)	true	tests/hooks/dispatch-record
+reads-unreadable-transcript-gives-empty-list	scripts/lib/lens-block.sh	  [ -r "$1" ] || return 1	  [ -r "$1" ] || :	tests/hooks/dispatch-record
+path-gitbash-drive-not-joined	scripts/lib/lens-block.sh	; s#^/([A-Za-z])/#\1:/#	<EMPTY>	tests/scripts/standards-report-check
+path-backslash-kept	scripts/lib/lens-block.sh	tr '\\' '/' |	cat |	tests/scripts/standards-report-check
+path-drive-case-kept	scripts/lib/lens-block.sh	tolower(substr($0, 1, 1))	substr($0, 1, 1)	tests/scripts/standards-report-check
+# The hook, hooks/dispatch-record.sh and hooks/lib/hook-common.sh
+hook-reads-not-filed-with-report	hooks/dispatch-record.sh	  [ ! -f "$REPORTS/.pending/$rid.reads" ] || mv -f "$REPORTS/.pending/$rid.reads" "$REPORTS/$slug/$rid.reads" 2>/dev/null	  true	tests/hooks/dispatch-record
+hook-reads-from-any-transcript-name	hooks/dispatch-record.sh	 && [ "${HOOK_AGENT_TRANSCRIPT##*[/\\]}" = "agent-$HOOK_AGENT_ID.jsonl" ]; then	; then	tests/hooks/dispatch-record
+hook-reads-for-any-agent	hooks/dispatch-record.sh	  if [ "$AGENT" = "$REPORTED_AGENT" ] && [ "${HOOK_AGENT_TRANSCRIPT	  if [ -n "$AGENT" ] && [ "${HOOK_AGENT_TRANSCRIPT	tests/hooks/dispatch-record
+hook-transcript-path-not-read	hooks/lib/hook-common.sh	    @sh "HOOK_AGENT_TRANSCRIPT=\(.agent_transcript_path // "" | tostring)",	<EMPTY>	tests/hooks/dispatch-record

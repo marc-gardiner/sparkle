@@ -55,11 +55,11 @@ IF --topic was passed:
 
 IF the first word is a slug (kebab-case, no spaces), RESOLVE it:
     ├─> task_match  = slug in the discovery index (in-flight <type>/<slug>)
-    │                 OR git show <metadata_branch>:.sparkle/tasks/<slug>.md exists
+    │                 OR bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/tasks/<slug>.md exists
     ├─> graph_match = git grep -l -F "  - slug: <slug>" <metadata_branch> -- .sparkle/roadmap/
     │                 (fall back to the sparkle/admin tip, where a graph waits until
     │                 its admin PR merges — context/scout.md S6)
-    └─> feat_match  = git show <metadata_branch>:.sparkle/roadmap/<slug>.md exists
+    └─> feat_match  = bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<slug>.md exists
                       (same fallback)
 
     task_match or graph_match → TASK SPEC (Step 1; with --mode, research runs at Step 1.3)
@@ -112,12 +112,12 @@ then its acceptance criteria, the tests, and the order of the work. Scout alread
 task covers and that it fits one session; this stage does not re-scope it.
 
 **Reads (via `git show` — never the local working tree, invariant 6):**
-- `git show <type>/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state
-- `git show <metadata_branch>:.sparkle/tasks/<slug>.md` - Completed-task lookups
-- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - The feature, its `success_criteria:` and Scout's `tasks:` graph (this task's goal, covers, steps, files, model)
-- `git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md` - The approved design, when the feature has a feature spec
-- `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
-- `git show <metadata_branch>:.sparkle/profile.md`, `quality.md`, `agent-rules/_learned/*.md` - read by the spec writer (Step 3.1)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md` - In-flight task state
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/tasks/<slug>.md` - Completed-task lookups
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` - The feature, its `success_criteria:` and Scout's `tasks:` graph (this task's goal, covers, steps, files, model)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/design/<feat-slug>-design.md` - The approved design, when the feature has a feature spec
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md`, `quality.md`, `agent-rules/_learned/*.md` - read by the spec writer (Step 3.1)
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 
 **Updates (on `<type>/<slug>` — committed and pushed, no PR yet; `/sparkle:close` opens it):**
@@ -178,7 +178,8 @@ Write the task file the first time a task from a graph is specified.
    │   - Roadmap: [feat_slug]
    │   - Branch: <type>/<slug>
    │   - Task Description: [the graph entry's goal, the success criteria it covers
-   │     (id and text, from the feature file), its files, and the feature description]
+   │     (id and text, from the feature file), its files, and the feature description;
+   │     then a line `**Covers**: SC-1, SC-2`, the entry's `covers` ids, or `none` for `[]`]
    └─> Write to .sparkle/tasks/<slug>.md
 
 4. LOG:
@@ -250,7 +251,7 @@ Task:     <slug> ([feature name])
 Branch:   <type>/<slug> (pushed to origin)
 Decision: [the option chosen, one line] → .sparkle/design/<slug>-<type>.md
 
-Next likely: /sparkle:close <slug>   (its close-out unblocks the tasks waiting on this answer)
+Next likely: /sparkle:close <slug>   (in a fresh session; its close-out unblocks the tasks waiting on this answer)
 ```
 
 Any other task carries on to Step 3, and the spec writer reads the options chosen.
@@ -283,10 +284,9 @@ codebase analysis, for human review.
 (`context/model-selection-strategy.md` § Scenario: Planning Phase). The task's `model` field is
 for the agents that implement it (`context/model-map.md`).
 
-**Agent tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
+**Agent tool call** (wait for its completion notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:spec-writer-agent"  # methodology = system prompt (cached)
-- run_in_background: false      # blocks; the written spec + return come back as the tool result — consume it directly
 - description: "OH · Write spec for <slug>"
 - prompt: [See Spec Writer Agent Prompt below — variable task context only]
 ```
@@ -306,7 +306,7 @@ Generate a draft specification for: [SLUG] - [TASK_NAME]
   criteria together deliver these
 
 ## Approved Design
-[ONLY when git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md exists —
+[ONLY when bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/design/<feat-slug>-design.md exists —
 the feature has a feature spec. PASTE it. Omit this whole section otherwise.]
 
 ## Options Chosen
@@ -326,13 +326,13 @@ Your methodology is your **system prompt** (dispatched as `sparkle:spec-writer-a
 already loaded; do NOT read it from disk. Your FIRST action
 issues ALL of the following reads TOGETHER in a single message (parallel calls), never
 one-per-turn — none of their paths depend on another's contents:
-1. git show <metadata_branch>:.sparkle/profile.md — purpose, personas, principles,
+1. bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md — purpose, personas, principles,
    architecture, layout, testing, stack, external systems (a section is absent when the
    project has no answer for it; its `## Sources` table says why)
-1b. git show <metadata_branch>:.sparkle/quality.md — the quality topology (absent is
+1b. bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/quality.md — the quality topology (absent is
    normal: every dimension keeps its registry default)
-2. git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md — feature context
-   (and its version file: git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md)
+2. bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md — feature context
+   (and its version file: bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/versions/<version-slug>.md)
 
 Then explore the codebase to find:
 - Existing UI components, pages, navigation structure
@@ -509,7 +509,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ### Step 4: Analyze Codebase
 
-1. **Read the profile** (`git show <metadata_branch>:.sparkle/profile.md`) for the Principles and Architecture sections: established patterns and Guiding Principles
+1. **Read the profile** (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md`) for the Principles and Architecture sections: established patterns and Guiding Principles
 2. **Identify relevant files and components**
 3. **Understand existing patterns** and verify they align with the profile's Principles and Architecture
 4. **Note integration points for user journey**
@@ -540,7 +540,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 4. **Plan test strategy (REQUIRED — fills the Test Strategy section in task file):**
 
-   a. **Read the Testing section** of `git show <metadata_branch>:.sparkle/profile.md` to understand project conventions
+   a. **Read the Testing section** of `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md` to understand project conventions
    b. **Identify existing test files** for the components being modified — prefer extending these over creating new files
    c. **Fill the Test Strategy section** in `tasks/<slug>.md`:
       - Set overall emphasis and target test count (guided by the profile's Testing section)
@@ -559,7 +559,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 4b. **Pin new source files (REQUIRED — fills the "New Source Files" list in the Implementation Roadmap):**
 
-   a. **Read the Layout section** of `git show <metadata_branch>:.sparkle/profile.md` (its `New files` column) to learn the binding extension for each target directory/role.
+   a. **Read the Layout section** of `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md` (its `New files` column) to learn the binding extension for each target directory/role.
    b. **List EVERY new source file** the plan will create — including hooks, utilities, types, and schemas, not just components — each with its **explicit path AND extension** resolved from that convention. Mark files being modified as "extend".
    c. **Never leave a new file's extension to be guessed at build time.** If the convention is silent for a directory, resolve it as the **dominant extension of that directory** (`git ls-files <dir>` mode) and record that — do NOT defer to "match nearby files," which can anchor on a wrong-role neighbor (e.g. a `.jsx` component next to a `.ts` hook).
 
@@ -640,7 +640,7 @@ Obey the exit code, as in Step 3.2a:
    Phases: [N]
    Options: [the decisions recorded in Step 2 | none open]
 
-   Next likely: /sparkle:build <slug>
+   Next likely: /sparkle:build <slug>   (in a fresh session)
    ```
 
 ## Usage

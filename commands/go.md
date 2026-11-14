@@ -44,12 +44,11 @@ not restate them, so they cannot drift apart.
    a path, so materialize the feature file from `<metadata_branch>` first (the
    `sparkle/admin` tip for a graph pending merge):
 
-   Resolve the branch to a commit id first and read the file through that id, not the branch name: Git Bash rewrites a slashed name like `fix/x:path` into a Windows path.
+   `show-at.sh` resolves the branch to a commit id and reads the file through that id: Git Bash rewrites a slashed name like `fix/x:path` into a Windows path.
 
    ```bash
    GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")
-   mb=$(git rev-parse --verify "<metadata_branch>^{commit}")
-   git show "$mb":.sparkle/roadmap/<feat-slug>.md > "$GRAPH"
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md > "$GRAPH" || { rm -f "$GRAPH"; exit 1; }
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> \
      --base origin/<pr_target> --checks --outcomes --as-of "$(date -u +%F)" \
      "$GRAPH"

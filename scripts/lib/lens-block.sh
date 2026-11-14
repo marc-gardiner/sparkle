@@ -39,7 +39,8 @@ lens_print_block() {
 # lens_last_standards <log> <slug> <since> -- the lens list (its `lenses=` field, found by that key
 # and taken off; a report= field can sit beside it) of the LAST
 # build-standards-agent dispatch the hook logged for <slug> at or after epoch <since>: the one
-# whose verdict stands. Exit 1 when there is no such dispatch.
+# whose verdict stands. A background dispatch is logged when it finishes, so this is the last to
+# finish, and one still running is not read. Exit 1 when there is no such dispatch.
 lens_last_standards() {
   local out
   [ -f "$1" ] || return 1
@@ -63,6 +64,21 @@ lens_last_report() {
   [ -n "$out" ] || return 1
   out="${out#x}"
   printf '%s' "${out#report=}"
+}
+
+# dispatch_launched <git common dir> <agent> <slug> -- the agent ids of <agent>'s background
+# launches for <slug> that hooks/dispatch-record.sh parked and no finish has claimed, one per
+# line: an agent that started and has not finished, so its dispatch has no log line yet. The
+# file's first two lines are the agent and the slug. commit-guard C6 and
+# scripts/standards-report-check.sh SR1 name such a launch in their failure; it never passes a
+# check.
+dispatch_launched() {
+  local f
+  for f in "$1"/sparkle-launches/*.launch; do
+    [ -f "$f" ] || continue
+    awk -v a="$2" -v s="$3" 'NR == 1 { ok = ($0 == a) } NR == 2 { ok = ok && ($0 == s) } END { exit !(NR >= 2 && ok) }' "$f" || continue
+    f="${f##*/}"; printf '%s\n' "${f%.launch}"
+  done
 }
 
 # lens_record -- read a prompt on stdin, print what its lens blocks carried, comma-separated:
@@ -89,4 +105,31 @@ lens_record() {
   fi
   rm -rf "$dir"
   printf '%s' "$out"
+}
+
+# reads_from_transcript <transcript file> -- the files a subagent opened with its Read tool, one
+# path per line, as the tool call spelled it. hooks/dispatch-record.sh runs it when the standards
+# agent stops, on the agent's own transcript (SubagentStop's `agent_transcript_path`,
+# https://code.claude.com/docs/en/hooks#subagentstop), and scripts/standards-report-check.sh SR10
+# compares the paths with the phase's files. A Read counts when its tool call has a result that is
+# not an error: a call that failed (a file that does not exist) opened nothing. Grep, Glob and
+# shell commands do not count, whatever they print. A transcript line that is not JSON (a
+# half-written last line) is skipped; a path with a line break is dropped, since it would read as
+# two. Exit 1 when the file cannot be read or jq fails, so that no list is written.
+reads_from_transcript() {
+  [ -r "$1" ] || return 1
+  jq -c -R 'fromjson? // empty' "$1" 2>/dev/null | jq -r -s '
+    def blocks: .message.content | arrays | .[] | select(type == "object");
+    ([.[] | select(.type == "user") | blocks | select(.type == "tool_result" and .is_error != true) | .tool_use_id]) as $ok
+    | .[] | select(.type == "assistant") | blocks
+    | select(.type == "tool_use" and .name == "Read" and (.id as $i | $ok | index($i) != null)) | .input.file_path | strings
+    | select(contains("\n") | not)' 2>/dev/null | tr -d '\r'
+}
+
+# reads_norm_path -- paths on stdin, one per line, in one spelling: `\` as `/`, and a drive as
+# `<lower-case letter>:/` whether it came as `C:\`, `C:/` or Git Bash's `/c/`. Claude Code on
+# Windows reports `C:\Users\...`, git prints `C:/Users/...`, and Git Bash `/c/Users/...`.
+reads_norm_path() {
+  tr -d '\r' | tr '\\' '/' | sed -E 's#^([A-Za-z]):/#\1:/#; s#^/([A-Za-z])/#\1:/#' \
+    | awk '/^[A-Za-z]:/ { $0 = tolower(substr($0, 1, 1)) substr($0, 2) } { print }'
 }

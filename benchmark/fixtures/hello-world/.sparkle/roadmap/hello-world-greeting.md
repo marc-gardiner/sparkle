@@ -19,7 +19,7 @@ tasks:
     est_context_tokens: 20000
     files: [hello.py, test_hello.py]
     measured_tokens: 153
-    dependents: 6
+    dependents: 0
     covering_tests: 1
     design_questions: 0
 ---

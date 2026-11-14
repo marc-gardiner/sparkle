@@ -40,11 +40,10 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-misses.sh --ref <metadata_branch>
 It prints earlier tasks that missed their budget or their estimate, as numbers with their own
 instructions, or nothing. On exit 2 carry on with no report: the report is context, not a gate.
 
-Dispatch the Scout agent (synchronous — `context/subagent-dispatch.md`):
+Dispatch the Scout agent, then wait for its completion notification (`context/subagent-dispatch.md`):
 
 ```
 - subagent_type: "sparkle:scout-agent"
-- run_in_background: false
 - description: "OM · Scout <feat-slug>"
 - prompt: the request (or approved feature spec / feature description), the feat-slug, the
           discovery projection and, last and unchanged, whatever the script printed. Add
@@ -65,7 +64,8 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-measure.sh <file>...
 
 Copy the `total` line's three numbers into `measured_tokens`, `dependents` and
 `covering_tests`. **Copy, never type.** The gate re-runs the script and fails any number that
-does not match.
+does not match. The script counts a test by file name, and also when a test names the file's own
+folder path (src/auth for src/auth/login.ts); docs (markdown files) are not dependents.
 
 ### S3. Assign
 
@@ -74,7 +74,7 @@ does not match.
 | `model`, `effort` | read them off `context/model-map.md`, using the numbers from S2 and the agent's estimate |
 | `covers` | the success criteria the task delivers, from the file's `success_criteria:` list. See "Covers" below |
 | `steps`, `dropped` | the agent's lists, checked by the gate (S4). Every step starts kept; see "Steps" below |
-| `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title, `<type>(<slug>): …` (`context/pr-conventions.md` § 2.3) |
+| `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title's type, `<type>: …` or `<type>(<scope>): …` with the project's own scope (`context/pr-conventions.md` § 2.3) |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 
 There is no `route` field. Which command starts a task
@@ -150,6 +150,10 @@ Then:
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-slug>.md
 ```
+
+A value that starts with a backtick, `@`, `%`, `!`, `&`, `*`, `|` or `>` goes in double quotes
+(`goal: "@mention support"`): a YAML parser fails the file on an unquoted one, and the gate (G2)
+refuses it for that reason.
 
 Run it here, when Scout writes or changes `tasks:`, and nowhere else: G10 compares the measured
 numbers with the code as it is now, and once a task has started, its files have moved.

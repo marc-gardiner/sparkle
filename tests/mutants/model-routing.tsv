@@ -6,7 +6,6 @@ a4-ignores-effort-override	scripts/agent-registry-guard.sh	[ "$ef" != "-" ] || e
 a4-tdd-takes-letters	scripts/agent-registry-guard.sh	want="<me>"	want="SM"	tests/scripts/agent-registry-guard
 a4-sonnet-letter	scripts/agent-registry-guard.sh	sonnet) ml=S	sonnet) ml=H	tests/scripts/agent-registry-guard
 a4-medium-letter	scripts/agent-registry-guard.sh	medium) el=M	medium) el=L	tests/scripts/agent-registry-guard
-# batch 3: A5 (run_in_background pin) reads the same window with a copy of these lines, below A4's; these two rows rely on the first occurrence, A4's.
 a4-window-ignores-next-dispatch	scripts/agent-registry-guard.sh	        flush()	        ;	tests/scripts/agent-registry-guard
 a4-window-ignores-blank-line	scripts/agent-registry-guard.sh	($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]*```/)	($0 ~ /^[[:space:]]*```/)	tests/scripts/agent-registry-guard
 l4-never-reports	scripts/model-tier-lint.sh	"") report "L4	"") : "L4	tests/scripts/model-tier-lint

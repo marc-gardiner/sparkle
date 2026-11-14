@@ -84,7 +84,6 @@ Otherwise dispatch via Task tool. This single dispatch produces TWO files (lean 
 - `subagent_type: "sparkle:c4-container-agent"`
 - `model: "sonnet"`
 - `description: "SH · C4 container master synthesis"`
-- `run_in_background: false`
 - the prompt includes (the agent has no other source for these):
   1. **IaC adapter rules**: read `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md` (REQUIRED — defines recognition rules, resource taxonomy, image-cross-reference rules)
   2. **External-integration discovery rules**: read `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (REQUIRED — discovery sources including profile.md § External systems and § Architecture, plus non-API patterns: message bus, webhooks, event sources, OAuth/OIDC, file transfer; Material-Change Taxonomy; USER-MANAGED markers spec)
@@ -101,7 +100,7 @@ Otherwise dispatch via Task tool. This single dispatch produces TWO files (lean 
      - `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-master-template.md`
      - `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-relationships-template.md`
 
-The dispatch returns synchronously — parse the `C4-CONTAINER STATUS` line for:
+When its completion notification arrives, parse the `C4-CONTAINER STATUS` line for:
 - Status: `COMPLETE | APPROVAL_REQUIRED | APPROVAL_DEFERRED | WROTE_WITH_OVERRIDES`
 - Inventory rows (Compute / Stateful / Messaging / Inferred) — used in Step 5c to dispatch one per-container detail per row
 - Component → container mapping — used in Step 5c to pass each per-container the right component subset
@@ -143,7 +142,6 @@ Dispatch ONE c4-glossary-aggregator agent via Task tool:
 - `subagent_type: "sparkle:c4-glossary-aggregator-agent"`
 - `model: "haiku"`
 - `description: "HM · C4 glossary aggregation"`
-- `run_in_background: false`
 - the prompt includes (the agent has no other source for these):
   1. Run metadata: `run_id`, plugin version, ISO 8601 timestamp
   2. c4-code doc paths — pre-globbed by the orchestrator
@@ -156,7 +154,7 @@ Dispatch ONE c4-glossary-aggregator agent via Task tool:
   9. Approval flags: `accept_all = <bool>`, `reject_all = <bool>` (from `--accept-all` / `--reject-all` / default-interactive)
   10. Terms input hash: the value computed pre-dispatch, above
 
-The dispatch returns synchronously — parse the `C4-GLOSSARY-AGGREGATOR STATUS` line for:
+When its completion notification arrives, parse the `C4-GLOSSARY-AGGREGATOR STATUS` line for:
 - Status: `COMPLETE | PENDING_AMBIGUITY_REVIEW | COMPLETE_WITH_OVERRIDES | ABORTED`
 - Input hash (persisted to manifest)
 - Counters: per-category counts, canonical total, pending ambiguities, carryover-ratified ambiguities, variants-changed ambiguities, bounded-context exclusions
@@ -196,7 +194,7 @@ For `[D]Defer`: the file remains in `PENDING_AMBIGUITY_REVIEW` status; Step 9's 
 
 For **every** container in the inventory (including managed/external resources with no source code AND inferred containers), dispatch a per-container c4-container agent in `per-container` mode. There is no minimum-component threshold — even zero-component containers (managed databases, queues, caches) get their own detail file.
 
-Dispatch in parallel batches within a single assistant message (cap at 8 concurrent dispatches), each with `subagent_type: "sparkle:c4-container-agent"`, `model: "sonnet"`, `run_in_background: false` and `description: "SH · C4 container detail: <name>"`. Each dispatch's prompt includes the following, since the agent has no other source for them:
+Dispatch in parallel batches within a single assistant message (cap at 8 concurrent dispatches), each with `subagent_type: "sparkle:c4-container-agent"`, `model: "sonnet"` and `description: "SH · C4 container detail: <name>"`. Each dispatch's prompt includes the following, since the agent has no other source for them:
 1. **External-integration discovery rules**: `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (used by per-container Step 3.6 approval gate logic — Material-Change Taxonomy + USER-MANAGED markers spec)
 2. Mode: `per-container`
 3. Container name (humanized from inventory `resource_id`)
@@ -211,7 +209,7 @@ Dispatch in parallel batches within a single assistant message (cap at 8 concurr
 10. Run metadata
 11. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-template.md`
 
-All per-container dispatches were issued `run_in_background: false` in one message, so they all return together in that turn — verify each final output exists (either at the canonical path or as `.proposed.md` for any container with `APPROVAL_REQUIRED`).
+All per-container dispatches were issued in one message; once every one's completion notification has arrived, verify each final output exists (either at the canonical path or as `.proposed.md` for any container with `APPROVAL_REQUIRED`).
 
 **Approval gate handling**: aggregate all per-container statuses. For each container reporting `APPROVAL_REQUIRED`, run the Approval Gate Sub-Procedure (consolidated — present all containers' diffs in one prompt to avoid prompt fatigue). For containers reporting `APPROVAL_DEFERRED` or `WROTE_WITH_OVERRIDES`, log to the run report.
 

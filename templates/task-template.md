@@ -20,6 +20,8 @@ status: INITIALIZED
 
 [Spec task description and context]
 
+**Covers**: [the SC ids the graph entry covers, or none]
+
 ## Specification
 
 <!-- Section and sub-header names are a closed set, and so are AC prefixes and
@@ -66,22 +68,28 @@ status: INITIALIZED
      in a one-line list item. AC-ENTRY and AC-HAPPY are End-User only (T-008).
      Every dimension .sparkle/quality.md raises to enforce gets a block of its own,
      with **Dimension**: <id> and **Verified by**: <checker | n/a — <reason>>, and
-     no threshold: T-005 fails the file without it (canonical-taxonomy.md). -->
+     no threshold: T-005 fails the file without it (canonical-taxonomy.md).
+     Every other block carries **Covers**: the SC ids from the Task Description's
+     **Covers** line that it delivers, and each of those ids is named by some block:
+     T-011 and T-012 fail the file otherwise. -->
 
 #### AC-ENTRY-1: [user can find the feature]
 **Priority**: MUST
+**Covers**: [SC ids this criterion delivers]
 **Given** [starting state]
 **When** [user navigates to the feature]
 **Then** [they see the entry point at the specified location]
 
 #### AC-HAPPY-1: [user completes primary journey]
 **Priority**: MUST
+**Covers**: [SC ids this criterion delivers]
 **Given** [user at entry point]
 **When** [they complete the primary journey]
 **Then** [they see the success indicator and data is persisted]
 
 #### AC-ERROR-1: [error handling]
 **Priority**: MUST
+**Covers**: [SC ids this criterion delivers]
 **Given** [user in journey]
 **When** [error condition]
 **Then** [user sees the error and can recover]

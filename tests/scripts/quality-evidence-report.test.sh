@@ -74,6 +74,9 @@ dispatch() {
   fi
   { printf '## Standards Review\n\n%s\n' "${2:-}"
     printf -- '- Lens results: {%s}\n' "$1"; } > "$R/.git/sparkle-reports/r/$id.md"
+  # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  git -C "$R" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$R" rev-parse --show-toplevel)/#" \
+    > "$R/.git/sparkle-reports/r/$id.reads"
   printf '%s\tbuild-standards-agent\tr\t\t%s\treport=%s\n' "${AT:-$(date +%s)}" "$field" "$id" >> "$R/.git/sparkle-dispatches.log"
   RID="$id"
 }
@@ -168,7 +171,7 @@ t "a dispatch that kept no report is not covered"
   NOREPORT=1 dispatch "$CLEAN"
   run_r
   expect_exit 0
-  expect_line operability 'enforce | context/lenses/operability.md | - | 0 | not covered — no standards report: the last standards dispatch kept none (hooks/dispatch-record.sh keeps a foreground dispatch'"'"'s report)'
+  expect_line operability 'enforce | context/lenses/operability.md | - | 0 | not covered — no standards report: the last standards dispatch kept none (hooks/dispatch-record.sh files it when the agent finishes)'
 
 t "a kept report that is missing from disk is not covered"
   mk_rrepo

@@ -27,10 +27,9 @@ Work Item Type is `Technology`, a value no task file carries yet, so it never fi
 committed, uncommitted and untracked changes since `<base>`. Paste its output into the prompt below as it is. Exit 2
 is a usage error; fix the invocation.
 
-**Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
+**Task tool call** (wait for its completion notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-adversarial-verifier-agent"  # methodology = system prompt (cached)
-- run_in_background: false      # blocks; the structured verdict returns as the tool result
 - description: "OH · Adversarial verify <slug> phase [N]"
 - prompt: [variable task context only — see template below]
 ```
@@ -69,7 +68,10 @@ Single test: [how to run one test in this project]
 
 1. **`verdict: DEFECT_FOUND`** (a candidate test failed against unmodified production
    code — a real bug) → route the `defects` list into the standards fix loop, exactly
-   like a Step 8a Blocker finding. The TDD Agent's fix runs at the task's `model` and
+   like a Step 8a Blocker finding. Name the defect class in the dispatch (for example "a name
+   check that accepts an empty or `.` value"), not only the instance the test showed, and ask for
+   the fix to cover the class: a fix for one instance gets its next sibling found by the next 8b
+   run, one more fix loop later. The TDD Agent's fix runs at the task's `model` and
    `effort`, with a fresh Rules block (`scripts/agent-rules-select.sh --inject`, as Step 3), under
    `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`; its records are gated by
    `scripts/investigation-guard.sh`. After the fix, Step 8a re-runs, then this step.

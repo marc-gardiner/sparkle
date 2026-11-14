@@ -53,7 +53,12 @@ t "/sparkle:verify reads § Known Failures from profile.md, and the entry point 
   OUTPUT=$(flat "$REPO_ROOT/commands/verify.md")
   expect_out 'A failing test listed in `.sparkle/profile.md` § Known Failures does not count'
   OUTPUT=$(flat "$ENTRY")
-  expect_out 'Read `.sparkle/profile.md` § Commands → `### Run`.'
+  expect_out '2. `.sparkle/profile.md` § Commands → `### Run`.'
+
+t "the entry point takes the task's own Invocation Method first, and the profile's Run second (RUN-LOG item 28)"
+  OUTPUT=$(flat "$ENTRY")
+  expect_out "1. The task's own \`### Invocation Method\` in its \`## Specification\`"
+  expect_out 'Use the first one found. Print which source it came from.'
 
 t "Step 8a writes a deferred security upgrade as a proposed roadmap item"
   OUTPUT=$(flat "$S8A")

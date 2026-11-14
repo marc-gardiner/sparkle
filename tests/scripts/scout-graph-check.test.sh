@@ -242,6 +242,24 @@ run_guard --root "$r" "$f"
 expect_exit 1
 expect_out "G10 measured"
 
+t "G10: numbers from scout-measure.sh for a new file under a golden-tested folder pass, and a typed 0 fails"
+rg=$(mk_repo)
+mkdir -p "$rg/src/render" "$rg/tests" "$rg/.sparkle/roadmap"
+printf '%s
+' "export const a = 1" > "$rg/src/render/alpha.ts"
+printf '%s
+' "// golden: every file under src/render" > "$rg/tests/golden.test.ts"
+git -C "$rg" add -A && git -C "$rg" commit -qm "golden fixture"
+f=$(graph "$rg" "$(task login-form '[]' '[src/render/beta.ts]' "$rg")
+")
+run_guard --root "$rg" "$f"
+expect_exit 0
+f=$(graph "$rg" "$(task login-form '[]' '[src/render/beta.ts]' "$rg" | sed 's/covering_tests: .*/covering_tests: 0/')
+")
+run_guard --root "$rg" "$f"
+expect_exit 1
+expect_out "covering_tests is 0, but scout-measure.sh reports 1"
+
 t "D1: --drift reports the change and still exits 0"
 run_guard --root "$r" --drift login-form "$f"
 expect_exit 0
@@ -1184,3 +1202,73 @@ t "BUG-443: a task that drops close fails G14, never approved silently"
   expect_out "G14 accounted"
   expect_out "drops 'close'"
   expect_no_out "approval  silent"
+
+# --- (11): a value that starts with a YAML indicator must be quoted ---
+#
+# A goal or criterion that opens with a backtick is plain text to the awk readers and a syntax
+# error to a YAML parser. The gate refuses it unquoted; a quoted one reads as the same text.
+
+PARSER="$ROOT_DIR/scripts/lib/scout-graph-parse.awk"
+
+t "G2: an unquoted goal that starts with a backtick fails and says to quote it"
+  g=$(task login-form '[]' '[src/login.ts]' "$r" | sed 's#goal: .*#goal: `login()` returns a session#')
+  f=$(graph "$r" "$g
+")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_out "G2 shape"
+  expect_out "double quotes"
+  expect_no_out "approval  silent"
+
+t "G2: the same goal in double quotes passes"
+  g=$(task login-form '[]' '[src/login.ts]' "$r" | sed 's#goal: .*#goal: "`login()` returns a session"#')
+  f=$(graph "$r" "$g
+")
+  run_guard --root "$r" "$f"
+  expect_exit 0
+  expect_no_out "G2 shape"
+
+t "G2: every indicator character fails unquoted, and a backtick in the middle of a value does not"
+  for ch in '`' '@' '%' '!' '&' '*' '|' '>'; do
+    g=$(task login-form '[]' '[src/login.ts]' "$r" | awk -v c="$ch" '/^    goal: /{ print "    goal: " c "word"; next } { print }')
+    f=$(graph "$r" "$g
+")
+    run_guard --root "$r" "$f"
+    expect_exit 1
+    expect_out "G2 shape"
+  done
+  g=$(task login-form '[]' '[src/login.ts]' "$r" | sed 's#goal: .*#goal: returns `login()` first#')
+  f=$(graph "$r" "$g
+")
+  run_guard --root "$r" "$f"
+  expect_exit 0
+
+t "G2: an unquoted success criterion that starts with a backtick fails; quoted passes"
+  G_SC_BEFORE='success_criteria:
+  - SC-1: `login()` works
+'
+  g=$(task login-form '[]' '[src/login.ts]' "$r" | sed 's#covers: .*#covers: [SC-1]#')
+  f=$(graph "$r" "$g
+")
+  run_guard --root "$r" "$f"
+  expect_exit 1
+  expect_out "G2 shape"
+  G_SC_BEFORE='success_criteria:
+  - SC-1: "`login()` works"
+'
+  f=$(graph "$r" "$g
+")
+  run_guard --root "$r" "$f"
+  expect_exit 0
+  unset G_SC_BEFORE
+
+t "G2: a quoted value reads as the same text in the shared parser every reader uses"
+  printf -- '---\ntasks:\n  - slug: a\n    goal: "`x` works"\n  - slug: b\n    goal: `x` works\nsuccess_criteria:\n  - SC-1: "`y` works"\n---\n' > "$TEST_TMP/q.md"
+  OUTPUT=$(awk -f "$PARSER" "$TEST_TMP/q.md"); STATUS=$?
+  expect_out "$(printf 'F\t1\t3\tslug\ta')"
+  expect_out "$(printf 'F\t1\t4\tgoal\t`x` works')"
+  expect_out "$(printf 'F\t2\t6\tgoal\t`x` works')"
+  expect_out "$(printf 'SC\t8\tSC-1\t`y` works')"
+  expect_out "$(printf 'BARE\t6\t')"
+  expect_no_out "$(printf 'BARE\t4\t')"
+  expect_no_out "$(printf 'BARE\t8\t')"

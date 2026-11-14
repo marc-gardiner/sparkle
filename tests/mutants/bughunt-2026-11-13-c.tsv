@@ -17,7 +17,6 @@ cr522-template-three	templates/quality-template.md	Four are advised (reported, n
 cr522-template-no-testability	templates/quality-template.md	`code-smells`, `testability` and `naming-glossary`	`code-smells` and `naming-glossary`	tests/scripts/quality-topology-check
 cr420-routing-tracks	context/branch-routing.md	with `git switch --no-track -c <branch> <base ref>`	with `git switch -c <branch> <base ref>`	tests/context/git-upstream
 cr420-routing-push	context/branch-routing.md	Push to origin with `git push -u origin <branch>`	Push to origin with `git push origin <branch>`	tests/context/git-upstream
-cr420-ignite-admin	context/ignite/ignite-flow.md	git branch --no-track sparkle/admin origin/<metadata_branch> 2>/dev/null	git branch sparkle/admin origin/<metadata_branch> 2>/dev/null	tests/context/git-upstream
 cr420-spec-branch	commands/spec.md	with `git switch --no-track -c <type>/<slug> origin/<pr_target>`, so it does not	with `git switch -c <type>/<slug> origin/<pr_target>`, so it does not	tests/context/git-upstream
 cr420-spec-push	commands/spec.md	Push with `git push -u origin <type>/<slug>`	Push to origin	tests/context/git-upstream
 cr420-learning-branch	context/learning.md	with `git checkout --no-track -b	with `git checkout -b	tests/context/git-upstream

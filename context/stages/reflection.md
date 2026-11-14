@@ -10,7 +10,7 @@ What Sparkle did on this task (re-runs, guard failures, fix loops, Scout misses)
 records by `scripts/sparkle-findings.sh` at `/sparkle:close`.
 
 **Task state reads**: read the task file from the task branch tip,
-`git show <type>/<slug>:.sparkle/tasks/<slug>.md`, never from a local working-tree copy
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md`, never from a local working-tree copy
 (invariant 6).
 
 **Phase-gate verdicts are grounded evidence: cite them, don't re-derive them.** The task file's
