@@ -46,7 +46,9 @@
 #                       TDD, verifier, standards and
 #                       adversarial agents each have a dispatch recorded for this item since
 #                       the commit this one is built on, i.e. in this phase -- by
-#                       hooks/dispatch-record.sh, not by anything the model writes. On a task
+#                       hooks/dispatch-record.sh, not by anything the model writes. A background
+#                       dispatch is recorded when its agent finishes (SubagentStop), so one that
+#                       was launched and never finished fails, named as launched. On a task
 #                       that drops `spec` (a task branch whose task file has no
 #                       Implementation Roadmap, and whose entry in Scout's approved graph does
 #                       not keep `spec`, or has no graph entry to read) the same agents are
@@ -265,18 +267,23 @@ PHASE_BASE=$(git -C "$WT" rev-parse --short "$REF^1" 2>/dev/null) || PHASE_BASE=
 
 # c6_check_workers <slug> <common-dir> <worker>... -- one add_fail per worker with no record
 # in this phase. awk exits 0 = logged in this phase, 2 = logged only before it, 1 = never.
+# A background dispatch is logged only when the agent finishes (hooks/dispatch-record.sh, WHEN A
+# LINE IS WRITTEN): one that was launched and has not finished has no line, so it fails like one
+# never dispatched, and the failure names the launch (dispatch_launched, scripts/lib/lens-block.sh).
 c6_check_workers() {
-  local slug="$1" common="$2" w log rc; shift 2
+  local slug="$1" common="$2" w log rc pend; shift 2
   log="$common/sparkle-dispatches.log"
   for w in "$@"; do
-    if [ ! -f "$log" ]; then
+    rc=1
+    [ -f "$log" ] && { awk -F'\t' -v a="$w" -v s="$slug" -v t="$PHASE_SINCE" \
+      '$2==a && $3==s { if ($1+0 >= t+0) now=1; else old=1 } END { exit now ? 0 : (old ? 2 : 1) }' "$log"; rc=$?; }
+    [ "$rc" -eq 0 ] && continue
+    pend=$(dispatch_launched "$common" "$w" "$slug" | head -n 1)
+    if [ -n "$pend" ]; then
+      add_fail "C6 workers-dispatched: $w was launched for $slug (agent $pend) but its finish is not on record -- a background dispatch counts once the agent finishes. Wait for its completion notification, or dispatch it again"
+    elif [ ! -f "$log" ]; then
       add_fail "C6 workers-dispatched: no dispatch log at $log, so no dispatch of $w can be shown (are the plugin hooks running? they need jq)"
-      continue
-    fi
-    awk -F'\t' -v a="$w" -v s="$slug" -v t="$PHASE_SINCE" \
-      '$2==a && $3==s { if ($1+0 >= t+0) now=1; else old=1 } END { exit now ? 0 : (old ? 2 : 1) }' "$log"
-    rc=$?
-    if [ "$rc" -eq 2 ]; then
+    elif [ "$rc" -eq 2 ]; then
       add_fail "C6 workers-dispatched: $w was dispatched for $slug only before this phase began (before $PHASE_BASE, the commit this phase is built on) -- each phase dispatches its own workers"
     elif [ "$rc" -ne 0 ]; then
       add_fail "C6 workers-dispatched: no dispatch of $w is recorded for $slug -- the phase did that step itself instead of dispatching the agent"

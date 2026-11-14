@@ -130,7 +130,7 @@ Paste the probe's whole output into each prompt.
 not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`, the PR body step), and keeps them in `.sparkle/roadmap/doc-drift.md` (Step 4b), so they outlive the PR.
 
 **E1: Code facts**
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `run_in_background: false`, `description: "SM · Explore code facts"`
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore code facts"`
 ~~~
 Prompt: "Read this codebase and report the facts it holds. Use only the code, the manifests and
 the CI files; leave prose docs to someone else. Return one labelled block per item below, each
@@ -175,7 +175,7 @@ Say nothing about purpose, principles, personas or architecture."
 ~~~
 
 **E2: Doc digests**
-Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `run_in_background: false`, `description: "SM · Explore doc digests"`
+Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore doc digests"`
 ~~~
 Prompt: "Digest this project's own docs for six questions: purpose, personas, principles,
 architecture, testing and external-systems. The list of docs is below; read only those and

@@ -5,8 +5,8 @@
 #
 # The wiring is prose, so these cases read it. What the lints already hold is not repeated:
 # scripts/agent-registry-guard.sh (A4) fails a dispatch whose description letters disagree with its
-# model and effort lines, A5 fails one with no run_in_background pin, and scripts/model-tier-lint.sh
-# (L5) fails an Explore dispatch with no model or effort. These cases pin the shape of this stage.
+# model and effort lines, and scripts/model-tier-lint.sh (L5) fails an Explore dispatch with no
+# model or effort. These cases pin the shape of this stage.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -45,7 +45,6 @@ t "the four web lanes are one agent, the lane named in the prompt"
   OUTPUT=$(section "$STAGE" '^\*\*The four web lanes\*\*' '^\*\*The codebase lane\*\*')
   expect_out 'subagent_type: "sparkle:research-lane-agent"'
   expect_out 'lane: <academic | oss-production | practitioner-discourse | docs>'
-  expect_out 'run_in_background: false'
 
 t "the lane agent has a section for each lane and for the deep probe, and no Bash"
   OUTPUT=$(grep -E '^## (Lane|Mode):' "$LANE" | tr '\n' ' ')
@@ -66,7 +65,6 @@ t "the codebase lane runs on Explore at sonnet / medium, and the session writes 
   expect_out 'subagent_type: "Explore"'
   expect_out '- model: "sonnet"'
   expect_out '- effort: "medium"'
-  expect_out 'run_in_background: false'
   expect_out 'Write what Explore returns, unchanged, to `.sparkle/research/<work_slug>-codebase-card.md`'
 
 t "both challenge passes use the one challenge agent"

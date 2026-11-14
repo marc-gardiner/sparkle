@@ -39,7 +39,8 @@ lens_print_block() {
 # lens_last_standards <log> <slug> <since> -- the lens list (its `lenses=` field, found by that key
 # and taken off; a report= field can sit beside it) of the LAST
 # build-standards-agent dispatch the hook logged for <slug> at or after epoch <since>: the one
-# whose verdict stands. Exit 1 when there is no such dispatch.
+# whose verdict stands. A background dispatch is logged when it finishes, so this is the last to
+# finish, and one still running is not read. Exit 1 when there is no such dispatch.
 lens_last_standards() {
   local out
   [ -f "$1" ] || return 1
@@ -63,6 +64,21 @@ lens_last_report() {
   [ -n "$out" ] || return 1
   out="${out#x}"
   printf '%s' "${out#report=}"
+}
+
+# dispatch_launched <git common dir> <agent> <slug> -- the agent ids of <agent>'s background
+# launches for <slug> that hooks/dispatch-record.sh parked and no finish has claimed, one per
+# line: an agent that started and has not finished, so its dispatch has no log line yet. The
+# file's first two lines are the agent and the slug. commit-guard C6 and
+# scripts/standards-report-check.sh SR1 name such a launch in their failure; it never passes a
+# check.
+dispatch_launched() {
+  local f
+  for f in "$1"/sparkle-launches/*.launch; do
+    [ -f "$f" ] || continue
+    awk -v a="$2" -v s="$3" 'NR == 1 { ok = ($0 == a) } NR == 2 { ok = ok && ($0 == s) } END { exit !(NR >= 2 && ok) }' "$f" || continue
+    f="${f##*/}"; printf '%s\n' "${f%.launch}"
+  done
 }
 
 # lens_record -- read a prompt on stdin, print what its lens blocks carried, comma-separated:

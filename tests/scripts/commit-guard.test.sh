@@ -752,6 +752,53 @@ t "C6 per phase: a root commit has no boundary, so every logged dispatch counts"
   run_guard "$P5"
   expect_exit 0
 
+# C6 and a background dispatch (B6-1). Claude Code starts a subagent in the background by
+# default, and the Agent call returns when it starts. hooks/dispatch-record.sh writes the line
+# only when SubagentStop reports that agent id finished. These cases run the real hook on the
+# two payloads a probe on Claude Code 2.1.325 saw: the launch, then the finish.
+# bg_launch <repo> <agent> <agentId> / bg_finish <repo> <agent> <agentId> -- the hook, fired.
+bg_launch() {
+  (cd "$1" && jq -cn --arg a "sparkle:$2" --arg id "$3" \
+    '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{subagent_type:$a, prompt:"slug: demo", run_in_background:true},
+      tool_response:{isAsync:true, status:"async_launched", agentId:$id}}' | bash "$CG_ROOT/hooks/dispatch-record.sh")
+}
+bg_finish() {
+  (cd "$1" && jq -cn --arg a "sparkle:$2" --arg id "$3" \
+    '{hook_event_name:"SubagentStop", stop_hook_active:false, agent_id:$id, agent_type:$a}' | bash "$CG_ROOT/hooks/dispatch-record.sh")
+}
+
+t "C6 background: a worker launched with no finish on record fails, named as launched"
+  R6bg=$(mk_build feat/demo)
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$R6bg" "$w" demo; done
+  bg_launch "$R6bg" build-adversarial-verifier-agent abg1
+  run_guard "$R6bg"
+  expect_exit 1
+  expect_out "C6 workers-dispatched: build-adversarial-verifier-agent was launched for demo (agent abg1) but its finish is not on record"
+
+t "C6 background: the same launch, once its finish is on record, passes (twin)"
+  bg_finish "$R6bg" build-adversarial-verifier-agent abg1
+  run_guard "$R6bg"
+  expect_exit 0
+  expect_no_out "C6"
+
+t "C6 background: a finish for another agent id does not finish this launch"
+  R6bh=$(mk_build feat/demo)
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$R6bh" "$w" demo; done
+  bg_launch "$R6bh" build-adversarial-verifier-agent abg1
+  bg_finish "$R6bh" build-adversarial-verifier-agent abg2
+  run_guard "$R6bh"
+  expect_exit 1
+  expect_out "build-adversarial-verifier-agent was launched for demo (agent abg1)"
+
+t "C6 background: a launch for another task does not excuse this one"
+  R6bi=$(mk_build feat/demo)
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$R6bi" "$w" demo; done
+  (cd "$R6bi" && jq -cn '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{subagent_type:"sparkle:build-adversarial-verifier-agent", prompt:"slug: other"},
+    tool_response:{status:"async_launched", agentId:"abg3"}}' | bash "$CG_ROOT/hooks/dispatch-record.sh")
+  run_guard "$R6bi"
+  expect_exit 1
+  expect_out "no dispatch of build-adversarial-verifier-agent is recorded for demo"
+
 t "C6: a branch that is not a task branch is untouched"
   R6g=$(mk_repo)
   commit_files "$R6g" src/a.py

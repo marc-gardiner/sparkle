@@ -13,10 +13,9 @@ human, with the hand-off naming the assumption the failed fixes shared, per
 architecture, security checklist, 12-factor/observability requirements, API-doc
 requirements, glossary, and change-scope discipline.
 
-**Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
+**Task tool call** (wait for its completion notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-standards-agent"  # methodology = system prompt (cached)
-- run_in_background: false      # blocks; the standards verdict returns as the tool result — consume it directly
 - description: "SL · Standards check"
 - prompt: [See Standards Agent Prompt below — variable task context only]
 ```

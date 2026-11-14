@@ -168,7 +168,7 @@ t "a dispatch that kept no report is not covered"
   NOREPORT=1 dispatch "$CLEAN"
   run_r
   expect_exit 0
-  expect_line operability 'enforce | context/lenses/operability.md | - | 0 | not covered — no standards report: the last standards dispatch kept none (hooks/dispatch-record.sh keeps a foreground dispatch'"'"'s report)'
+  expect_line operability 'enforce | context/lenses/operability.md | - | 0 | not covered — no standards report: the last standards dispatch kept none (hooks/dispatch-record.sh files it when the agent finishes)'
 
 t "a kept report that is missing from disk is not covered"
   mk_rrepo

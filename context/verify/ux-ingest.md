@@ -61,10 +61,9 @@ in the map. Resolve its email and auth reference the way the run does (token pat
 
 ### Dispatch the runner in draft mode
 
-Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
+Use the **Task tool**, then wait for its completion notification (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 - `subagent_type: "sparkle:e2e-runner-agent"`
 - `model: "sonnet"`
-- `run_in_background: false`   # blocks; consume the agent's return directly (no polling, no notification wait)
 - `description: "SH · E2E runner drafting ux-patterns.md from <base-url>"`
 - the prompt must include:
   0. The first line `MODE: draft-ux-patterns` (the runner's draft mode; see `agents/e2e-runner-agent.md` § Draft mode)
@@ -75,7 +74,7 @@ Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subage
   5. Output path: `.sparkle/.local/ux-patterns-draft.md` (the gitignored scratch folder: the draft must not dirty the task's tree)
   6. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
 
-The dispatch returns synchronously. Read its `RUNNER STATUS` line. On `INCOMPLETE` (auth failed,
+When its completion notification arrives, read its `RUNNER STATUS` line. On `INCOMPLETE` (auth failed,
 for example), write nothing to Sparkle, say so in one line in the run's closing report, and stop here: the
 next run finds no file and tries again.
 

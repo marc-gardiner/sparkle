@@ -40,11 +40,10 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-misses.sh --ref <metadata_branch>
 It prints earlier tasks that missed their budget or their estimate, as numbers with their own
 instructions, or nothing. On exit 2 carry on with no report: the report is context, not a gate.
 
-Dispatch the Scout agent (synchronous — `context/subagent-dispatch.md`):
+Dispatch the Scout agent, then wait for its completion notification (`context/subagent-dispatch.md`):
 
 ```
 - subagent_type: "sparkle:scout-agent"
-- run_in_background: false
 - description: "OM · Scout <feat-slug>"
 - prompt: the request (or approved feature spec / feature description), the feat-slug, the
           discovery projection and, last and unchanged, whatever the script printed. Add

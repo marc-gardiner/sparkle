@@ -27,10 +27,9 @@ Work Item Type is `Technology`, a value no task file carries yet, so it never fi
 committed, uncommitted and untracked changes since `<base>`. Paste its output into the prompt below as it is. Exit 2
 is a usage error; fix the invocation.
 
-**Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
+**Task tool call** (wait for its completion notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-adversarial-verifier-agent"  # methodology = system prompt (cached)
-- run_in_background: false      # blocks; the structured verdict returns as the tool result
 - description: "OH · Adversarial verify <slug> phase [N]"
 - prompt: [variable task context only — see template below]
 ```
