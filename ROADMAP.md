@@ -320,6 +320,17 @@ questions moved here. The per-finding verdict moved to Phase 22, which owns outc
       already structured YAML (`templates/task-template.md` § Trust Ledger). A script could render
       every line except `### Not covered`, replacing a model step. Check a few real packages
       against their ledgers first (Phase 15), and whether the verbatim summary line above makes it moot.
+- [ ] **Tie each agent review to the code it reviewed.** Added 2026-11-14 (bug hunt 2026-11-13,
+      CR-8). A proof counts only for the code it ran on. C10 already holds test runs to this (each
+      run carries a code hash), and kept readings do too. Agent reviews do not:
+      `hooks/dispatch-record.sh` logs no code state, so C6, C7 and C8 accept the last standards or
+      adversarial dispatch since the phase began, even when the code changed after it. A mutation
+      score from Step 8b, or a standards pass from 8a, can describe code that is no longer there,
+      and the prompt's "run 8a again after an 8b fix" is not checked. Two tasks built side by side
+      (`max_parallel` above 1) widen it: each proves its work on its own branch, and nothing
+      proves it again once the other merges. Record a code hash with each dispatch; C6 requires
+      the last standards and adversarial dispatch on the committed code. Count the cost first: a
+      late fix then means another agent run.
 
 ### Parked: the picture half (was Phase 84)
 
