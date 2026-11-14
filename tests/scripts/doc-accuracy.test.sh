@@ -696,7 +696,7 @@ t "path: a glob that matched a non-ASCII file name at the base still counts when
   run_da
   expect_exit 1
   expect_out "path docs/gu*.md"
-  expect_out "(it resolved at HEAD)"
+  expect_out "not counted: 0 reference(s) already broken at HEAD"
 
 t "command: a script in a non-ASCII workspace folder that resolved at the base still counts when removed (CR-3)"
   mk_d; put "packagé/package.json" '{"scripts":{"lint":"x"}}'; put README.md 'Run `npm run lint -w a`.'; base
