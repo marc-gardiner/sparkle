@@ -949,3 +949,64 @@ t "B6 control: editing a reference document the base already has needs no naming
   b6_run "$R" "$(good_body)"
   expect_exit 0
   expect_no_out "B6"
+
+# --- the rolling admin PR body (context/pr-conventions.md § 2.4) ---------------------------------
+# The admin body has the full shape: Intent, Story, then the running `## Changes` list, then
+# Verification. The old shape (only the Changes list) is no longer an exception.
+
+t "admin body: Intent, Story, Changes, Verification passes"
+  b=$(mk_body "$ADD_REPO" admin-new.md <<'BODY'
+## Intent
+
+Roadmap changes for the newsletter feature, including its success criteria, which this PR approves.
+
+## Story
+
+- 🎯 **Goal** — add the newsletter feature to the roadmap.
+- 🚀 **Impact** — the feature's tasks can be built once this merges.
+
+## Changes
+
+- Created roadmap feature: newsletter-distribution
+
+## Verification
+
+- ✅ The roadmap file parses — `scout-graph-check.sh` exit 0
+BODY
+)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B1"
+  expect_no_out "WARN"
+
+t "admin body: the old shape, a bare Changes list with no Intent or Story, FAILS"
+  b=$(mk_body "$ADD_REPO" admin-old.md <<'BODY'
+## Changes
+
+- Created roadmap feature: newsletter-distribution
+BODY
+)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Intent(missing)"
+  expect_out "Story(missing)"
+  expect_out "Verification(missing)"
+
+t "admin body: the Changes list under the new shape does not stand in for Verification"
+  b=$(mk_body "$ADD_REPO" admin-nover.md <<'BODY'
+## Intent
+
+Roadmap changes.
+
+## Story
+
+- 🎯 **Goal** — add a feature.
+
+## Changes
+
+- Created roadmap feature: newsletter-distribution
+BODY
+)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Verification(missing)"

@@ -143,14 +143,15 @@ Every mutating operation in this command writes through this sequence, per `${CL
    via gh. If one is open: the push extends it.
    (PR CLI missing/unauthed: halt here, leave the branch pushed, print the
    branch URL — never fall back to a direct commit.)
-8. Update the PR description's running "## Changes" list with this
-   operation (e.g., "- Created roadmap feature: newsletter-distribution").
+8. Update the PR's body and title: add this operation to the running "## Changes" list
+   (e.g., "- Created roadmap feature: newsletter-distribution"), and say in Intent and in the
+   title when the PR now carries a feature's design or success criteria.
 9. Return to the previous branch (pop the stash if one was made).
 ```
 
 The rolling PR is *expected* to stay open and accumulate commits; review-and-merge happens on the team's rhythm.
 
-PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per § 2.3 (the project's own commit style), label `sparkle:admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
+PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per § 2.3 (the project's own commit style, with a scope from `scripts/pr-title-scopes.sh` or none), body per § 2.4 (`Intent`, `Story`, `## Changes`, `Verification`, checked by `scripts/pr-body-guard.sh <body-file> origin/<metadata_branch>` before it is published), label `sparkle:admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
 
 ---
 

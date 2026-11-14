@@ -136,23 +136,43 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 - A beat driven by a specific `/sparkle:*` command cites that command, sourced from the branch's commits (each command commits under its own message, e.g. `build(<slug>): …`) or the Trust Ledger — e.g. "🔀 **Pivot** — after `/sparkle:build` phase 2 surfaced X." The citation is derived from those, never asserted freehand; if nothing on the branch ties a command to that beat, the beat states the fact without inventing one.
 - `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and E2E report status directly rather than re-describing them.
 - A closing line — `Related: roadmap/<feat-slug>.md` — names the roadmap feature or task slug, when one exists.
+- A task PR whose graph entry covers success criteria lists them in `Intent` or a `Story` beat: each id with its text, read from the `**Covers**` line of `tasks/<slug>.md`, and where they were approved: the admin PR that carried `.sparkle/roadmap/<feat-slug>.md` onto `<metadata_branch>` (`git log -1 --format=%H origin/<metadata_branch> -- .sparkle/roadmap/<feat-slug>.md`, then `gh pr list --state merged --search <that sha>`), or that commit when no PR is found. A task with `**Covers**: none` lists none. A project with no success criteria has none to list.
 
 ## 2.3 Titles
 
 A Sparkle PR's title follows the project's own commit style, not a Sparkle prefix. Read the last ~20 commit subjects on the target branch (`git log --format=%s -20 origin/<target>`):
 
-- If most use Conventional Commits (`type(scope): …` or `type: …`), use that: `chore(sparkle): initialize sparkle`, `<type>(<slug>): <task description>`, `chore(sparkle): <admin operation>`. A task PR's `<type>` is the task's `type` in Scout's graph, the first word of its branch `<type>/<slug>`: `fix(login-form): …` from `fix/login-form`, never `feat` for every task.
+- If most use Conventional Commits (`type(scope): …` or `type: …`), use that. A task PR's `<type>` is the task's `type` in Scout's graph, the first word of its branch `<type>/<slug>`: `fix: …` from `fix/login-form`, never `feat` for every task.
 - Otherwise, a plain sentence: `Initialize Sparkle`, `Fix null pointer in auth`.
+
+**The scope is the project's, not Sparkle's.** A task slug is Sparkle's name for the work and means nothing to the project's other contributors, so it is never the scope. Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pr-title-scopes.sh --ref origin/<target> <the PR's changed files>` (with no files it reads the branch's own changes). It prints the scopes the project's recent commits used for those files, most used first. Use the first one in `type(scope): …`. When it prints nothing, the title has no scope: `fix: …`. Admin and setup PRs are the same: `chore(sparkle): …` only when the project's history already uses a `sparkle` scope, otherwise `chore: …`.
+
+The rolling PRs describe a changing set, so their titles are rewritten whenever their body is:
+
+- `sparkle/learning`: from its rules, `chore: learned rules (<n>)` or a short phrase naming the newest rule, in the style above.
+- `sparkle/admin`: from what it carries. A PR that carries a feature's design or success criteria says so in the title (`chore: roadmap, design and success criteria for <feature>`), so a reviewer knows to read them before the tasks that build on them.
 
 The `sparkle:*` label (2.5) is what marks a PR as Sparkle's and says its category. The title never carries it. Every command that opens a PR (`/sparkle:close`, `/sparkle:roadmap`, `/sparkle:ignite`, `/sparkle:doctor --normalize`) reads this section and writes no title of its own. A PR opened by hand follows the same rule.
 
-## 2.4 The rolling admin PR is the one exception to § 1.2
+## 2.4 The rolling admin PR
 
-`sparkle/admin`'s body is an append-only batch log of small, individually-minor admin operations. There is no single coherent intent to state, and forcing one would restate "batch of admin operations" every time. It keeps its existing shape: no `Intent`, no `Story`. If a specific entry is itself significant, say so inline in that entry.
+`sparkle/admin`'s body follows § 1.2 like every other PR, with the running operation list added between `Story` and `Verification`:
 
-The body is **regenerated on every push** — the operation list is append-only, newest last, so the description always reflects the full pending change set. Never rewrite or reorder prior entries, matching the branch's append-only commit policy (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling).
+```markdown
+## Intent
+## Story
+## Changes
+## Verification
+```
 
-The rolling **learning** PR (`sparkle/learning`) is not an exception: its rules reach every later task's agents, so its body follows § 1.2 and passes `scripts/pr-body-guard.sh`, B5's `REVIEW: learned rules` line included. Its Story is append-only in the same way, one beat per run. The shape is in `${CLAUDE_PLUGIN_ROOT}/context/learning.md` § 7.
+- **Intent** says what the PR carries now, in plain words. When it carries a feature's design or success criteria, it says so first, names the feature, and says these are what the task PRs that follow are built and checked against. A reviewer who reads only the `Intent` then knows whether to read the spec.
+- **Story** has one beat per run of an admin operation worth narrating, oldest first, the same append-only rule as the list below.
+- **`## Changes`** is the batch log of small admin operations, one line each, newest last. It is **regenerated on every push**, so the description always reflects the full pending change set. Never rewrite or reorder prior entries, matching the branch's append-only commit policy (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling).
+- **Verification** states what was checked, for example that the feature file passes `scripts/scout-graph-check.sh`.
+
+`scripts/pr-body-guard.sh` checks it: B1 fails a body with no `Intent`, `Story` or `Verification`, and the `## Changes` heading sits between them without upsetting that check.
+
+The rolling **learning** PR (`sparkle/learning`) follows the same shape. Its rules reach every later task's agents, so its body passes `scripts/pr-body-guard.sh`, B5's `REVIEW: learned rules` line included. Its Story is append-only in the same way, one beat per run. The shape is in `${CLAUDE_PLUGIN_ROOT}/context/learning.md` § 7.
 
 ## 2.5 Labels
 
