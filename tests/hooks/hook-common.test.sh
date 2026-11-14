@@ -272,7 +272,7 @@ t "heredoc twin: a body with no closing line is read, not skipped"
 t "heredoc twin: a << inside quotes, after a #, or in <<< is not a here-document"
   segs $'echo "a <<EOF"\ngit merge feature\nEOF'
   expect_out "git merge feature"
-  segs $'# <<EOF\ngit merge feature'
+  segs $'# note <<EOF\ngit merge feature\nEOF'
   expect_out "git merge feature"
   segs $'cat <<< foo\ngit merge feature'
   expect_out "git merge feature"
