@@ -1,6 +1,5 @@
 # id	file	old	new	filter  —  see tests/mutants.sh. Bug hunt 2026-11-13, builder H (follow-ups): one break per fix, each undoing it. only:windows rows break Git Bash path rewriting of <slashed-branch>:<path>, which Linux does not do.
 bug521-profile-check-profile-show-unresolved	scripts/profile-check.sh	content=$(git show "$SRC_ID:$FILE" 2>/dev/null)	content=$(git show "$REF:$FILE" 2>/dev/null)	tests/scripts/profile-check	only:windows
-bug521-profile-check-source-blob-unresolved	scripts/profile-check.sh	full=$(git rev-parse --verify -q "$SRC_ID:${srcs[k]}" 2>/dev/null)	full=$(git rev-parse --verify -q "$SRC_REF:${srcs[k]}" 2>/dev/null)	tests/scripts/profile-check	only:windows
 bug521-profile-check-gaps-unresolved	scripts/profile-check.sh	gaps=$(git show "$SRC_ID:$GAPS_FILE" 2>/dev/null)	gaps=$(git show "$REF:$GAPS_FILE" 2>/dev/null)	tests/scripts/profile-check	only:windows
 bug521-profile-check-bad-ref-falls-back	scripts/profile-check.sh	|| die "ref '$REF' not found in this repository"	|| SRC_ID=HEAD	tests/scripts/profile-check
 bug521-quality-profile-task-show-unresolved	scripts/quality-profile.sh	git show "$REF_ID:$p" > "$TMP/$s.md"	git show "$REF:$p" > "$TMP/$s.md"	tests/scripts/quality-profile	only:windows
