@@ -5,7 +5,7 @@ g18-written-twice-passes	scripts/scout-graph-check.sh	if [ "${#MP_VALUES[@]}" -g
 g18-key-unread-by-parser	scripts/lib/scout-graph-parse.awk	printf "MP\t%d\t%s\n", NR, unquote(v)	v = v	tests/scripts/scout-graph-check
 g18-parallel-line-removed	scripts/scout-graph-check.sh	printf 'parallel  max_parallel %s\n' "$PARALLEL_FROM"	:	tests/scripts/scout-graph-check
 n2-max-parallel-above-one-stays-silent	scripts/scout-graph-check.sh	elif [ "$MAXPAR" -gt 1 ]; then	elif false; then	tests/scripts/scout-graph-check
-p3-together-line-ignores-the-limit	scripts/scout-ready.sh	[ "${GROUP_COUNT[$g]}" -lt "$MAXPAR" ] || continue	:	tests/scripts/scout-ready
+p3-together-line-ignores-the-limit	scripts/scout-ready.sh	[ "${GROUP_COUNT[$g]}" -lt "$ROOM" ] || continue	:	tests/scripts/scout-ready
 p3-no-max-parallel-means-unlimited	scripts/scout-ready.sh	MAXPAR=1; MAXPAR_SEEN=0	MAXPAR=99; MAXPAR_SEEN=0	tests/scripts/scout-ready
 p3-unreadable-max-parallel-trusted	scripts/scout-ready.sh	[[ "$b" =~ ^[1-9][0-9]*$ ]] && MAXPAR="$b"	MAXPAR="$b"	tests/scripts/scout-ready
 p3-join-does-not-count	scripts/scout-ready.sh	GROUP_COUNT[g]=$(( GROUP_COUNT[g] + 1 ))	:	tests/scripts/scout-ready
