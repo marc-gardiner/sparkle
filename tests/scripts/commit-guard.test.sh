@@ -632,7 +632,14 @@ std_report() {
   mkdir -p "$1/.git/sparkle-reports/$2"
   # shellcheck disable=SC2086  # one lens id per word
   printf 'STANDARDS AGENT COMPLETE: PASS\n\n- Lens results: {%s}\n' "$(clean_results $ids)" > "$1/.git/sparkle-reports/$2/$rid.md"
+  write_reads "$1" "$2" "$rid"
   printf 'report=%s' "$rid"
+}
+# write_reads <repo> <slug> <id> -- the list hooks/dispatch-record.sh files beside a report: every
+# file the repo holds, opened (standards-report-check SR10). Its own rule has its own tests.
+write_reads() {
+  git -C "$1" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$1" rev-parse --show-toplevel)/#" \
+    > "$1/.git/sparkle-reports/$2/$3.reads"
 }
 # log_tests <repo> <slug> [epoch] -- what hooks/test-run-record.sh writes for a phase whose tests
 # failed and then passed on the code HEAD holds (C10, below): a fail line, then a pass line with
@@ -1576,6 +1583,7 @@ log_report() {
   mkdir -p "$1/.git/sparkle-reports/$2"
   # shellcheck disable=SC2086  # one lens id per word
   printf '%s\n\n- Lens results: {%s}\n' "$3" "$(clean_results $ALL_LENSES)" > "$1/.git/sparkle-reports/$2/r8.md"
+  write_reads "$1" "$2" r8
   printf '%s\tbuild-standards-agent\t%s\t\t%s\treport=r8\trules=none\n' "$(date +%s)" "$2" "$(lens_field_except)" >> "$1/.git/sparkle-dispatches.log"
 }
 

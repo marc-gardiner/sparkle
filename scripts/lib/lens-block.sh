@@ -106,3 +106,30 @@ lens_record() {
   rm -rf "$dir"
   printf '%s' "$out"
 }
+
+# reads_from_transcript <transcript file> -- the files a subagent opened with its Read tool, one
+# path per line, as the tool call spelled it. hooks/dispatch-record.sh runs it when the standards
+# agent stops, on the agent's own transcript (SubagentStop's `agent_transcript_path`,
+# https://code.claude.com/docs/en/hooks#subagentstop), and scripts/standards-report-check.sh SR10
+# compares the paths with the phase's files. A Read counts when its tool call has a result that is
+# not an error: a call that failed (a file that does not exist) opened nothing. Grep, Glob and
+# shell commands do not count, whatever they print. A transcript line that is not JSON (a
+# half-written last line) is skipped; a path with a line break is dropped, since it would read as
+# two. Exit 1 when the file cannot be read or jq fails, so that no list is written.
+reads_from_transcript() {
+  [ -r "$1" ] || return 1
+  jq -c -R 'fromjson? // empty' "$1" 2>/dev/null | jq -r -s '
+    def blocks: .message.content | arrays | .[] | select(type == "object");
+    ([.[] | select(.type == "user") | blocks | select(.type == "tool_result" and .is_error != true) | .tool_use_id]) as $ok
+    | .[] | select(.type == "assistant") | blocks
+    | select(.type == "tool_use" and .name == "Read" and (.id as $i | $ok | index($i) != null)) | .input.file_path | strings
+    | select(contains("\n") | not)' 2>/dev/null | tr -d '\r'
+}
+
+# reads_norm_path -- paths on stdin, one per line, in one spelling: `\` as `/`, and a drive as
+# `<lower-case letter>:/` whether it came as `C:\`, `C:/` or Git Bash's `/c/`. Claude Code on
+# Windows reports `C:\Users\...`, git prints `C:/Users/...`, and Git Bash `/c/Users/...`.
+reads_norm_path() {
+  tr -d '\r' | tr '\\' '/' | sed -E 's#^([A-Za-z]):/#\1:/#; s#^/([A-Za-z])/#\1:/#' \
+    | awk '/^[A-Za-z]:/ { $0 = tolower(substr($0, 1, 1)) substr($0, 2) } { print }'
+}

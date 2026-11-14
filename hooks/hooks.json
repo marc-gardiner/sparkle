@@ -71,7 +71,7 @@
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",
-            "description": "Record that a Sparkle agent finished (https://code.claude.com/docs/en/hooks#subagentstop). A background dispatch is logged to <git common dir>/sparkle-dispatches.log only once its finish is on record, and the standards agent's report is filed then. Never blocks"
+            "description": "Record that a Sparkle agent finished (https://code.claude.com/docs/en/hooks#subagentstop). A background dispatch is logged to <git common dir>/sparkle-dispatches.log only once its finish is on record, and the standards agent's report is filed then, with the list of files it opened (read from its own transcript). Never blocks"
           }
         ]
       }

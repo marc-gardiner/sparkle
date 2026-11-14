@@ -36,7 +36,8 @@
 # HOOK_AGENT_TYPE (the subagent a hook fired inside), HOOK_RESP_AGENT_ID and HOOK_RESP_TEXT (an
 # Agent call's tool_response.agentId, and its content's text blocks joined by newlines),
 # HOOK_RESP_STATUS (its tool_response.status: `completed`, or `async_launched` for a background
-# launch) and HOOK_LAST_MESSAGE (a SubagentStop's last_assistant_message). A
+# launch), HOOK_LAST_MESSAGE (a SubagentStop's last_assistant_message) and HOOK_AGENT_TRANSCRIPT
+# (its agent_transcript_path, the subagent's own transcript). A
 # tool_response that is not an object gives those empty, never a jq error: an error
 # here would empty every field, and the guards would allow on a payload they could have read.
 # For hooks/test-run-record.sh: HOOK_EVENT (hook_event_name), HOOK_ERROR (the first line of a
@@ -58,7 +59,7 @@ hook_read_input() {
   HOOK_INPUT=$(cat)
   HOOK_TOOL=""; HOOK_COMMAND=""; HOOK_FILE_PATH=""; HOOK_SUBAGENT=""; HOOK_PROMPT=""; HOOK_CWD=""; HOOK_SESSION=""
   HOOK_MESSAGE=""; HOOK_AGENT_ID=""; HOOK_AGENT_TYPE=""; HOOK_RESP_AGENT_ID=""; HOOK_RESP_TEXT=""
-  HOOK_RESP_STATUS=""; HOOK_LAST_MESSAGE=""
+  HOOK_RESP_STATUS=""; HOOK_LAST_MESSAGE=""; HOOK_AGENT_TRANSCRIPT=""
   HOOK_EVENT=""; HOOK_ERROR=""; HOOK_INTERRUPT=""; HOOK_BACKGROUND=""
   command -v jq >/dev/null 2>&1 || { hook_no_jq; return 0; }
   local assign
@@ -79,6 +80,7 @@ hook_read_input() {
       else "" end)",
     @sh "HOOK_RESP_STATUS=\(.tool_response | if type == "object" then (.status // "" | tostring) else "" end)",
     @sh "HOOK_LAST_MESSAGE=\(.last_assistant_message // "" | tostring)",
+    @sh "HOOK_AGENT_TRANSCRIPT=\(.agent_transcript_path // "" | tostring)",
     @sh "HOOK_EVENT=\(.hook_event_name // "" | tostring)",
     @sh "HOOK_ERROR=\(.error // "" | tostring | split("\n") | .[0] // "")",
     @sh "HOOK_INTERRUPT=\(if (.is_interrupt == true) or ((.tool_response | type) == "object" and .tool_response.interrupted == true) then "true" else "" end)",

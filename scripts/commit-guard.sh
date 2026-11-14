@@ -73,7 +73,7 @@
 #                       3.2); under an older `bash` on PATH it exits 2 and C7 FAILS, never passes.
 #   C8 report-agrees    wherever C7 runs and a standards dispatch is recorded in this phase, the
 #                       report hooks/dispatch-record.sh kept for the LAST one agrees with itself:
-#                       scripts/standards-report-check.sh's rules SR1-SR9 (each lens's
+#                       scripts/standards-report-check.sh's rules SR1-SR10 (each lens's
 #                       `Lens results:` value against the findings tagged with it, by the lens's
 #                       mode; no finding under a lens the dispatch did not carry; a key for every
 #                       carried lens and none other; strict finding headings; naming-glossary

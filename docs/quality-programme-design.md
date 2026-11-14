@@ -1782,6 +1782,7 @@ The rules, each a failure line of its own:
 | SR7 advise | A Blocker under an advise lens, or a value other than its number of findings, of any severity |
 | SR8 count | readability-complexity, code-smells, process-integrity or naming-glossary giving anything but its number of findings, in either mode; observability's or naming-glossary's `n/a` over a finding of its own |
 | SR9 naming | The lint finds more RENAMEs than there are naming-glossary findings, or the agent answered `n/a` where the metadata branch has a glossary |
+| SR10 reads | A file of the phase that can be read as text (not under `.sparkle/`, not deleted, not binary) that the agent did not open with its Read tool. The hook lists the agent's Reads from its own transcript when it stops and files the list beside the report; a Grep, a Glob or a shell command does not count, and a missing list fails closed |
 
 Calls, not settled by § 28:
 

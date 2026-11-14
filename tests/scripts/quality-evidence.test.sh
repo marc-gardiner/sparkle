@@ -135,6 +135,9 @@ deliver() {
   local slug id; slug=$(basename "$1" .md); id="r$RANDOM$RANDOM"
   mkdir -p "$TEST_TMP/.git/sparkle-reports/$slug"
   mk_report "$2" > "$TEST_TMP/.git/sparkle-reports/$slug/$id.md"
+  # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  git -C "$TEST_TMP" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$TEST_TMP" rev-parse --show-toplevel)/#" \
+    > "$TEST_TMP/.git/sparkle-reports/$slug/$id.reads"
   printf '%s\tbuild-standards-agent\t%s\t\t%s\treport=%s\n' "${3:-$(date +%s)}" "$slug" "$2" "$id" \
     >> "$TEST_TMP/.git/sparkle-dispatches.log"
 }

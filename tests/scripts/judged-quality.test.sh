@@ -169,6 +169,9 @@ session_dispatch() {
   mkdir -p "$R/.git/sparkle-reports/demo"
   printf 'STANDARDS CHECK: PASS\n\nSummary:\n- Files Reviewed: 1\n\nNo findings.\n\nSTANDARDS AGENT COMPLETE: PASS\n\nStandards Summary:\n- Lens results: {%s}\n' "$lr" \
     > "$R/.git/sparkle-reports/demo/agent1.md"
+  # ...with the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  git -C "$R" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$R" rev-parse --show-toplevel)/#" \
+    > "$R/.git/sparkle-reports/demo/agent1.reads"
   printf '%s\tbuild-standards-agent\tdemo\tsess\tlenses=%s\treport=agent1\n' "$(date +%s)" "$lf" \
     >> "$R/.git/sparkle-dispatches.log"
 }

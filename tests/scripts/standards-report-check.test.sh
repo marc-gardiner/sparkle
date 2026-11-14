@@ -53,12 +53,31 @@ mk_sr() {
   printf 'def greet():\n    return "hi"\n' > "$R/hello.py"
 }
 
+# put_reads <repo> [<id>] [<file>...] -- the list the hook files beside a report (<id>.reads): the
+# absolute path of each given file, or of every file the repo holds, one per line (SR10).
+put_reads() {
+  local repo="$1" id="${2:-agent1}" top f out
+  top=$(git -C "$repo" rev-parse --show-toplevel)
+  out="$repo/.git/sparkle-reports/demo/$id.reads"
+  mkdir -p "$repo/.git/sparkle-reports/demo"
+  if [ $# -gt 2 ]; then
+    shift 2
+    : > "$out"
+    for f in "$@"; do printf '%s/%s\n' "$top" "$f" >> "$out"; done
+  else
+    git -C "$repo" ls-files --cached --others --exclude-standard | while IFS= read -r f; do
+      printf '%s/%s\n' "$top" "$f"
+    done > "$out"
+  fi
+}
+
 # put_report <repo> <body-file> [<epoch>] [<lenses field>] [<id>] -- keep the report as the hook
 # does and log its dispatch for slug demo.
 put_report() {
   local id="${5:-agent1}"
   mkdir -p "$1/.git/sparkle-reports/demo"
   cp "$2" "$1/.git/sparkle-reports/demo/$id.md"
+  put_reads "$1" "$id"
   # shellcheck disable=SC2046,SC2086  # one lens id per word
   printf '%s\tbuild-standards-agent\tdemo\tsess\t%s\treport=%s\n' "${3:-$(date +%s)}" "${4:-$(lens_field $LENS12)}" "$id" \
     >> "$1/.git/sparkle-dispatches.log"
@@ -399,9 +418,25 @@ bg_standards() {
   (cd "$1" && jq -cn --rawfile m "$3" --arg id "$2" \
     '{hook_event_name:"PostToolUse", tool_name:"SubagentHandback", agent_id:$id, agent_type:"sparkle:build-standards-agent",
       tool_input:{message:$m}, tool_response:{success:true}}' | bash "$REPO_ROOT/hooks/dispatch-record.sh")
+  if [ "${4:-}" = finish-bare ]; then
+    # A stop whose payload carries no transcript path: nothing shows what the agent opened.
+    (cd "$1" && jq -cn --arg id "$2" \
+      '{hook_event_name:"SubagentStop", stop_hook_active:false, agent_id:$id, agent_type:"sparkle:build-standards-agent"}' \
+      | bash "$REPO_ROOT/hooks/dispatch-record.sh")
+    return 0
+  fi
   [ "${4:-}" = finish ] || return 0
-  (cd "$1" && jq -cn --arg id "$2" \
-    '{hook_event_name:"SubagentStop", stop_hook_active:false, agent_id:$id, agent_type:"sparkle:build-standards-agent"}' \
+  # The agent's own transcript: a Read of every file the repo holds, each answered (SR10).
+  local tdir="$TEST_TMP/sess/subagents" top f n=0
+  mkdir -p "$tdir"; : > "$tdir/agent-$2.jsonl"
+  top=$(git -C "$1" rev-parse --show-toplevel)
+  while IFS= read -r f; do
+    n=$((n + 1))
+    jq -cn --arg id "r$n" --arg p "$top/$f" '{type:"assistant", message:{content:[{type:"tool_use", id:$id, name:"Read", input:{file_path:$p}}]}}' >> "$tdir/agent-$2.jsonl"
+    jq -cn --arg id "r$n" '{type:"user", message:{content:[{type:"tool_result", tool_use_id:$id, content:"x"}]}}' >> "$tdir/agent-$2.jsonl"
+  done < <(git -C "$1" ls-files --cached --others --exclude-standard)
+  (cd "$1" && jq -cn --arg id "$2" --arg tp "$tdir/agent-$2.jsonl" \
+    '{hook_event_name:"SubagentStop", stop_hook_active:false, agent_id:$id, agent_type:"sparkle:build-standards-agent", agent_transcript_path:$tp}' \
     | bash "$REPO_ROOT/hooks/dispatch-record.sh")
 }
 
@@ -412,6 +447,14 @@ t "SR1 background: a standards dispatch that finished has its report filed and p
   run_sr "$R" demo
   expect_exit 0
   expect_out "standards-report-check: demo report abg1"
+
+t "SR10 background: the same finished dispatch with no transcript path in its stop fails closed (twin)"
+  mk_sr
+  report "" "$(lens_results)"
+  bg_standards "$R" abg1 "$TEST_TMP/r.md" finish-bare
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR10 reads: nothing is on record of which files the standards agent opened"
 
 t "SR1 background: the same dispatch launched and not finished fails, named as launched (twin)"
   mk_sr
@@ -754,3 +797,162 @@ t "a passing run writes no check-failure log"
   run_sr "$R" demo
   expect_exit 0
   [ ! -e "$R/.git/sparkle-check-failures.log" ] && _ok || _no "log" "a pass wrote sparkle-check-failures.log"
+
+# ---------------------------------------------------------------------------
+# SR10: the standards agent opened the files it judged (the hook lists them from the agent's own
+# transcript when it stops; put_reads writes the same list)
+# ---------------------------------------------------------------------------
+
+# mk_sr10 -- mk_sr plus a second changed file, other.py, and a clean report for the lot. Sets R.
+mk_sr10() {
+  mk_sr
+  printf 'x = 1\n' > "$R/other.py"
+  report "" "$(lens_results)"
+}
+
+t "SR10: a changed file the agent never opened fails, naming it and the count"
+  mk_sr10
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 other.py
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR10 reads: the standards agent opened 1 of this phase's 2 files"
+  expect_out "not opened: hello.py."
+
+t "SR10 control: every changed file opened passes"
+  mk_sr10
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 hello.py other.py
+  run_sr "$R" demo
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "SR10: a list with nothing in it fails when a file is changed"
+  mk_sr10
+  put_report "$R" "$TEST_TMP/r.md"
+  : > "$R/.git/sparkle-reports/demo/agent1.reads"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR10 reads: the standards agent opened 0 of this phase's 2 files"
+
+t "SR10: no list on record fails closed, and says why"
+  mk_sr10
+  put_report "$R" "$TEST_TMP/r.md"
+  rm -f "$R/.git/sparkle-reports/demo/agent1.reads"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR10 reads: nothing is on record of which files the standards agent opened"
+
+t "SR10 twin: with no file to judge there is nothing to have opened, so no list is needed"
+  R=$(mk_repo)
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  rm -f "$R/.git/sparkle-reports/demo/agent1.reads"
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR10: a file outside the diff opened does not stand in for one inside it"
+  mk_sr10
+  put_report "$R" "$TEST_TMP/r.md"
+  printf '%s/hello.py\n%s/other.py\n' "$TEST_TMP/elsewhere" "$TEST_TMP/elsewhere" > "$R/.git/sparkle-reports/demo/agent1.reads"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR10 reads: the standards agent opened 0 of this phase's 2 files"
+
+t "SR10: a relative path is not an opened file (the Read tool takes an absolute one)"
+  mk_sr10
+  put_report "$R" "$TEST_TMP/r.md"
+  printf 'hello.py\nother.py\n' > "$R/.git/sparkle-reports/demo/agent1.reads"
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "SR10 reads:"
+
+t "SR10: extra files opened beside the changed ones are fine"
+  mk_sr10
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 hello.py other.py .baseline
+  run_sr "$R" demo
+  expect_exit 0
+
+# mk_sr10_gone -- mk_sr10 in a repo whose phase also deleted gone.py, a committed file.
+mk_sr10_gone() {
+  R=$(mk_repo)
+  commit_files "$R" gone.py
+  rm "$R/gone.py"
+  printf 'def greet():\n    return "hi"\n' > "$R/hello.py"
+  printf 'x = 1\n' > "$R/other.py"
+  report "" "$(lens_results)"
+}
+
+t "SR10 twin: a file the phase deleted needs no opening"
+  mk_sr10_gone
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 hello.py other.py
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR10 twin: a deleted file is left out of the count while a live unopened one still fails"
+  mk_sr10_gone
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 other.py
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "opened 1 of this phase's 2 files"
+  expect_out "not opened: hello.py."
+
+t "SR10 twin: a binary file needs no opening"
+  mk_sr10
+  printf 'PK\000\001\002binary' > "$R/blob.bin"
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 hello.py other.py
+  run_sr "$R" demo
+  expect_exit 0
+
+t "SR10 twin: a text file with a high byte but no NUL is not binary, and is checked"
+  mk_sr10
+  printf 'caf\303\251\n' > "$R/utf8.txt"
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 hello.py other.py
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "not opened: utf8.txt."
+
+t "SR10 twin: files under .sparkle/ need no opening, and any other unopened file still fails"
+  mk_sr10
+  mkdir -p "$R/.sparkle"
+  printf 'state\n' > "$R/.sparkle/note.md"
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 hello.py other.py
+  run_sr "$R" demo
+  expect_exit 0
+  put_reads "$R" agent1 hello.py
+  run_sr "$R" demo
+  expect_exit 1
+  expect_out "not opened: other.py."
+
+t "SR10: with a <ref>, the files of that phase commit are the ones judged"
+  mk_sr10
+  git -C "$R" add -A
+  git -C "$R" commit -qm phase
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 other.py
+  run_sr "$R" demo HEAD
+  expect_exit 1
+  expect_out "not opened: hello.py."
+  put_reads "$R" agent1 hello.py other.py
+  run_sr "$R" demo HEAD
+  expect_exit 0
+
+t "SR10: a failing run logs the rule id in the check-failure log"
+  mk_sr10
+  put_report "$R" "$TEST_TMP/r.md"
+  put_reads "$R" agent1 other.py
+  run_sr "$R" demo
+  expect_exit 1
+  run_cmd cat "$R/.git/sparkle-check-failures.log"
+  expect_out "standards-report-check	demo	SR10"
+
+t "SR10: a path is one path whether it is spelled C:\\x, C:/x or /c/x"
+  run_cmd bash -c '. "$1"; printf "%s\n" "C:\\Users\\m\\a.py" "C:/Users/m/a.py" "/c/Users/m/a.py" "c:/Users/m/a.py" | reads_norm_path | sort -u' _ "$REPO_ROOT/scripts/lib/lens-block.sh"
+  expect_exit 0
+  [ "$OUTPUT" = "c:/Users/m/a.py" ] && _ok || _no "spellings" "the four spellings did not collapse to one: $OUTPUT"
