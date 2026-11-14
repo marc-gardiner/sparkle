@@ -173,7 +173,7 @@ done)
 # or gateway module, or an interface schema. Matched on the lowercased path.
 CONTRACT=$( { [ -z "$TASK_HIT" ] || printf '%s\n' "$TASK_HIT"
   printf '%s\n' "$PROD" | cut -f1 | SCHEMA_DOCS="$SCHEMA_DOCS" awk -v schema="$API_SCHEMA_ERE" '
-    BEGIN { n = split(ENVIRON["SCHEMA_DOCS"], d, "\n"); for (i = 1; i <= n; i++) if (d[i] != "") isdoc[d[i]] = 1 }
+    BEGIN { ndoc = split(ENVIRON["SCHEMA_DOCS"], docarr, "\n"); for (k = 1; k <= ndoc; k++) if (docarr[k] != "") isdoc[docarr[k]] = 1 }
     $0 == "" || seen[$0]++ { next }
     {
       p = tolower($0); b = p; sub(/.*\//, "", b)
