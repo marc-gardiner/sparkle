@@ -163,7 +163,7 @@ hook_strip_heredocs() {
                 e = index(substr(L, k + 1), c2); if (e == 0) break
                 w = w substr(L, k + 1, e - 1); k += e + 1; q = 1
               } else if (c2 == "\\") { q = 1; k++; w = w substr(L, k, 1); k++ }
-              else if (c2 ~ /[ \t;&|()<>]/) break
+              else if (c2 ~ /[ \t\r;&|()<>]/) break
               else { w = w c2; k++ }
             }
             if (w != "") { nd++; dw[nd] = w; dq[nd] = q; ds[nd] = strip }
