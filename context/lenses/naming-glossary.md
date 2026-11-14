@@ -16,7 +16,7 @@ before writing any `naming-glossary` finding by hand:
    NAMING CONVENTIONS text block:
    ```bash
    GLOSSARY=$(mktemp "${TMPDIR:-/tmp}/sparkle-glossary.XXXXXX")
-   git show <metadata_branch>:.sparkle/c4/c4-glossary.md > "$GLOSSARY" 2>/dev/null
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/c4/c4-glossary.md > "$GLOSSARY" 2>/dev/null || { rm -f "$GLOSSARY"; exit 1; }
    ```
    Note the path `mktemp` printed: a variable does not last between Bash calls, so step 2 uses
    that path if it runs in a later call.

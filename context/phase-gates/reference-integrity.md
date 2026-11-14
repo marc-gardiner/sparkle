@@ -15,7 +15,7 @@ These checks are NOT a separate audit step. They are performed **inline** whenev
 
 **When**: Discovery lists an in-flight `<type>/<slug>` branch and a command needs its task state.
 
-**Check**: Verify the task file exists on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> .sparkle/tasks/` — verify there instead.)
+**Check**: Verify the task file exists on the branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> .sparkle/tasks/` — verify there instead.)
 
 **If missing**:
 ```
@@ -58,7 +58,7 @@ Resolution options:
 
 **When**: A command needs the task's capture (close's close-out reads it).
 
-**Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-capture.md`.
+**Check**: Verify the document exists on the branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/reflection/<slug>-capture.md`.
 
 **If missing**:
 ```
@@ -73,7 +73,7 @@ Resolution: run verify, which writes it — /sparkle:verify <slug>
 
 **When**: A command reads a task file whose frontmatter names a feature (`feature: <feat-slug>`).
 
-**Check**: Verify the feature's Scout graph lists the task — `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `sparkle/admin` tip) has a `tasks:` entry with `slug: <slug>`. The other direction is not checked: a graph entry with no task file is a task nobody has started yet, which is normal.
+**Check**: Verify the feature's Scout graph lists the task — `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (falling back to the `sparkle/admin` tip) has a `tasks:` entry with `slug: <slug>`. The other direction is not checked: a graph entry with no task file is a task nobody has started yet, which is normal.
 
 **If missing**:
 ```

@@ -29,7 +29,7 @@ prints the wrong thing. Verify does not repeat build's lint, type, build and tes
 ```
 IF $ARGUMENTS names a task slug:
     READ the Worktree path from the task file header:
-         git show <task-branch>:.sparkle/tasks/<slug>.md
+         bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/tasks/<slug>.md
     IF a worktree path exists AND is not "N/A": working_directory = that path
     ELSE: working_directory = project root
     CHECK the task file's `## Implementation Roadmap` has at least one phase. If not, STOP with:
@@ -44,7 +44,7 @@ ELSE (journey-id, or nothing the preflight could resolve):
 
 The command comes from the first of these that has one:
 
-1. The task's own `### Invocation Method` in its `## Specification` (`git show <task-branch>:.sparkle/tasks/<slug>.md`). It names how a user starts this work, and the spec writer and the person approving the spec have both read it, so it is the most specific source and is right even when the profile predates the work.
+1. The task's own `### Invocation Method` in its `## Specification` (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/tasks/<slug>.md`). It names how a user starts this work, and the spec writer and the person approving the spec have both read it, so it is the most specific source and is right even when the profile predates the work.
 2. `.sparkle/profile.md` § Commands → `### Run`.
 
 | What is there | Do this |
@@ -65,7 +65,7 @@ Run the command from `working_directory`.
 
 ## Step 2: Choose what to exercise
 
-Read the task's `## Specification` acceptance criteria (`git show <task-branch>:.sparkle/tasks/<slug>.md`).
+Read the task's `## Specification` acceptance criteria (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/tasks/<slug>.md`).
 Keep the criteria a user could see from outside: output, exit code, a response, a file
 written. Leave out internal ones (a function's return value that no command surfaces). Say how many you
 kept and how many you left out, and why.

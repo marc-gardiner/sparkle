@@ -18,8 +18,8 @@ rolling `sparkle/admin` PR, not on the task's branch
 working tree yet. Everywhere verify reads one, it takes the first place that has it:
 
 1. the working tree
-2. `git show origin/sparkle/admin:.sparkle/<file>` (after the preflight's fetch)
-3. `git show <metadata_branch>:.sparkle/<file>`
+2. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" origin/sparkle/admin .sparkle/<file>` (after the preflight's fetch)
+3. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/<file>`
 
 "Exists" below means found in one of those three.
 
@@ -100,7 +100,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
      ```bash
      TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-e2e.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
      TASK="$TASKDIR/<slug>.md"
-     git show <branch>:.sparkle/tasks/<slug>.md > "$TASK"
+     bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md > "$TASK" || { rm -f "$TASK"; exit 1; }
      bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "$TASK" --all-built
      ```
      and for a task that drops `spec` (no Implementation Roadmap), a commit on `<branch>` that

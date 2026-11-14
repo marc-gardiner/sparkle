@@ -15,11 +15,11 @@ behind it costs more trust than an honest gap (Lens 4 § Prove).
 
 | Source | Path | Contributes |
 |---|---|---|
-| Trust Ledger | `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, the `spec` result, standards result, mutation score, survivors, adversarial tests kept, `techniques_resolved` / `techniques_run`, `deliberately_not_tested`, phase-gate verdicts, and each phase's `quality:` evidence lines (read only through `scripts/quality-evidence.sh --render`, below) |
+| Trust Ledger | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, the `spec` result, standards result, mutation score, survivors, adversarial tests kept, `techniques_resolved` / `techniques_run`, `deliberately_not_tested`, phase-gate verdicts, and each phase's `quality:` evidence lines (read only through `scripts/quality-evidence.sh --render`, below) |
 | Trust Ledger, `phase: -` | same file, § Trust Ledger (a task that drops `spec` has the one block, no phase number) | the same `quality:` evidence lines, through the same script |
 | Guard & Recovery Log | same file, § Guard & Recovery Log (absent if the commit guard passed every phase) | commit-guard FAILs and the recovery taken |
-| E2E report | `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
-| Capture | `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run) | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
+| E2E report | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/e2e/e2e-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
+| Capture | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run) | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
 | Sparkle profile | `scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE"` (below) | where the project stands on every quality dimension it chose: the latest reading from every task file on `<metadata_branch>`, with this task's file laid over them as the newest (`docs/quality-programme-design.md` § 22) |
 
 The Trust Ledger and capture reads are the same ones the learning step and the
@@ -101,7 +101,7 @@ from the task branch:
 ```bash
 TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-task.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
 TASK_FILE="$TASKDIR/<slug>.md"
-git show <task_branch>:.sparkle/tasks/<slug>.md > "$TASK_FILE"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/tasks/<slug>.md > "$TASK_FILE" || { rm -f "$TASK_FILE"; exit 1; }
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --render "$TASK_FILE"
 ```
 

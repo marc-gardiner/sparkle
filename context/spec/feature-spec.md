@@ -12,7 +12,7 @@ the next session would have to undo if the graph changes.
 
 ## Knowledge load (before any question)
 
-Read the following from the metadata branch via `git show <metadata_branch>:...` (invariant 6).
+Read the following from the metadata branch via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> ...` (invariant 6).
 Use what you load to shape every question, every proposed approach and the final design. A
 missing file is skipped with a one-line note; it never blocks the conversation.
 

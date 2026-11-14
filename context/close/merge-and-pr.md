@@ -1,6 +1,6 @@
 ### Step 5.1: Determine Close Strategy
 
-Read `close_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `git show <metadata_branch>:.sparkle/sparkle-config.md` (Git & Branching section).
+Read `close_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md` (Git & Branching section).
 
 **Protected-branch override (invariant 5 — checked FIRST):**
 

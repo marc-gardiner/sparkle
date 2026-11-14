@@ -142,12 +142,12 @@ The order after Step 0.3:
 | drops `spec` | branch sync (existing branch only) → Step 0.5 → Step 0.6 → the phase gate → the rules-index check → Step 2 → Loaders → § A task that drops spec: one pass |
 
 `metadata_branch`, `protected_branches` and `pr_target` come from
-`git show <metadata_branch>:.sparkle/sparkle-config.md`. The worktree root does not: it is
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md`. The worktree root does not: it is
 `scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): Scout's graph from
-`git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the
-`sparkle/admin` tip), the task file and design docs from `git show <branch>:…`, baseline
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (falling back to the
+`sparkle/admin` tip), the task file and design docs from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> …`, baseline
 docs (`profile.md`, `c4/c4-glossary.md`, agent rules) from
-`git show <metadata_branch>:…`. The task file this command creates at Step 0.6 is the one
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> …`. The task file this command creates at Step 0.6 is the one
 exception: it is written in the worktree. The writes this command makes land in the build's
 worktree and are committed to `<type>/<slug>` (Step 12's verdict in its own small commit).
 
@@ -266,7 +266,7 @@ evidence and a human's approval. Read the task file off the item's branch and ru
 ```bash
 TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-gate.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
 GATE="$TASKDIR/<slug>.md"
-git show <branch>:.sparkle/tasks/<slug>.md > "$GATE"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md > "$GATE" || { rm -f "$GATE"; exit 1; }
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "$GATE"
 ```
 
@@ -451,7 +451,7 @@ Carry on: the local branch carries the state.
 
 ## Step 1: Read the task; find the phase
 
-*A task that keeps `spec`.* From the task file (`git show <branch>:.sparkle/tasks/<slug>.md`):
+*A task that keeps `spec`.* From the task file (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md`):
 
 1. The phase to build is the **first unchecked `[ ]` phase** in `## Implementation Roadmap`
    → `### Phases`. With a single implementation and no phase list, build that.
@@ -472,7 +472,7 @@ which workers ran to the end is recorded for you by `hooks/dispatch-record.sh`.
 ## Step 2: Read the task's graph entry
 
 *Both routes.* The task file's `feature:` names the feature whose graph holds this task. Read
-the task's entry from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to the
+the task's entry from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (fall back to the
 `sparkle/admin` tip) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
 `files` to the TDD agent as the expected scope, and to the rules selector at Step 3
 (`step3-tdd.md` § The Rules block). Work that needs files outside
@@ -563,7 +563,7 @@ the affected tests pass and before the commit:
 
 ```bash
 CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
-git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md > "$CFG" || { rm -f "$CFG"; exit 1; }
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh \
   --config "$CFG" <worktreePath>
 ```
@@ -663,7 +663,7 @@ reports; the decision is yours.
 
 **The spec gate is yours, not the verifier's.** Before dispatching,
 materialize the config the spec check reads —
-`CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX"); git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"`
+`CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX"); bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md > "$CFG" || { rm -f "$CFG"; exit 1; }`
 — and pass that path (the one `mktemp` printed or `$CFG`). The verifier returns a `spec:` line beside its `verdict`, never inside
 it. Per Step 7.4:
 

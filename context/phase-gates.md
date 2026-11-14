@@ -13,7 +13,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 ## How to Use This File
 
-Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation**. Checks on Sparkle state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
+Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation**. Checks on Sparkle state read from branch tips via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
 `<branch>` below means the task's routed branch from discovery: `<type>/<slug>`, the one branch every task uses. `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
@@ -28,7 +28,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks:**
 
 1. **Task file exists on the task branch tip**
-   - Run `git show <branch>:.sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
+   - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
    - If the file does NOT exist on the branch tip:
      ```
      PHASE GATE FAILED: .sparkle/tasks/<slug>.md does not exist on <branch>.
@@ -71,7 +71,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```bash
      TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-lint.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
      LINT="$TASKDIR/<slug>.md"
-     git show <branch>:.sparkle/tasks/<slug>.md > "$LINT"
+     bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md > "$LINT" || { rm -f "$LINT"; exit 1; }
      Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" "$LINT"
@@ -98,7 +98,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      non-blocking notice and continue.
 
 1. **Task has a populated plan, or drops `spec`**
-   - Read the task file from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
+   - Read the task file from the branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md`
    - Check that the `## Implementation Roadmap` section contains at least one phase entry (e.g., `- [ ] Phase 1:` or `- [x] Phase 1:`)
    - If it has none, read the task's entry in Scout's approved graph (`scripts/lib/approved-graph.sh`, through `scripts/step-dropped.sh`; a commit id, not the branch name, because Git Bash rewrites `fix/x:path`):
      ```bash
@@ -138,7 +138,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      `--presence` mode against the work item's checkout:
      ```bash
      CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
-     git show <metadata_branch>:.sparkle/sparkle-config.md > "$CFG"
+     bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md > "$CFG" || { rm -f "$CFG"; exit 1; }
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence \
        --config "$CFG" <worktree path>
      ```
@@ -196,7 +196,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```bash
      TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-reflect.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
      TASK="$TASKDIR/<slug>.md"
-     git show <branch>:.sparkle/tasks/<slug>.md > "$TASK"
+     bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md > "$TASK" || { rm -f "$TASK"; exit 1; }
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "$TASK" --all-built
      ```
    - A task that dropped `spec` has no Implementation Roadmap, so the script passes it and says so.
@@ -226,7 +226,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks (Task Close-Out / Mode B only):**
 
 1. **The capture exists** *(it replaces the reflection document)*
-   - Check the branch tip: `git show <branch>:.sparkle/reflection/<slug>-capture.md`
+   - Check the branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/reflection/<slug>-capture.md`
    - `/sparkle:verify` writes it as its last step, once verify passed or was dropped with a
      reason (`context/verify/capture.md`), so its presence also means the build was finished
      and approved: verify's own gate ran `phase-approval-check.sh --all-built` first.
@@ -246,7 +246,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      **STOP** — do not proceed.
 
 2. **Verify ran, or Scout's approved graph dropped it with a reason**
-   - Read the report: `git show <branch>:.sparkle/e2e/e2e-<slug>.md`, and its `**Result**` field.
+   - Read the report: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/e2e/e2e-<slug>.md`, and its `**Result**` field.
      It is the same path for a browser run and an entry-point run.
    - `Result` is `PASS` or `PASS_WITH_MAJOR_FINDINGS` → the check passes.
    - `Result` is `FAIL`:
