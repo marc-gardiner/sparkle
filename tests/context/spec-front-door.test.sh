@@ -109,7 +109,7 @@ t "research's init check looks for .sparkle/profile.md"
 
 t "the task spec's startup reads take the profile, not the four old files"
   OUTPUT=$(section "$SPEC" '^## Startup Reads' '^Then explore' | flat)
-  expect_out 'git show <metadata_branch>:.sparkle/profile.md'
+  expect_out 'show-at.sh" <metadata_branch> .sparkle/profile.md'
   expect_no_out '.sparkle/standards.md'
   expect_no_out '.sparkle/technology.md'
 

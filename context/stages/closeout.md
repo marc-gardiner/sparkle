@@ -27,13 +27,13 @@ carry it):
 
 ```bash
 GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")
-git show "$(git rev-parse <metadata_branch>)":.sparkle/roadmap/<feat-slug>.md > "$GRAPH"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md > "$GRAPH" || { rm -f "$GRAPH"; exit 1; }
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/closeout-usage.sh <slug> "$GRAPH"
 ```
 
-The branch is turned into a commit id first, here and below: Git Bash rewrites an argument shaped
-like `fix/x:.sparkle/y` (a slash before the colon) as a Windows path list before git sees it, and
-`git show` then finds no such revision. A commit id has no slash.
+`show-at.sh` turns the branch into a commit id first, here and below: Git Bash rewrites an argument
+shaped like `fix/x:.sparkle/y` (a slash before the colon) as a Windows path list before git sees it,
+and `git show` then finds no such revision. A commit id has no slash.
 
 Paste its six lines into `## Metadata` exactly as printed. Do not round, edit or fill them in by
 hand: the tokens are read from the session transcripts and Scout's numbers from the graph, and a

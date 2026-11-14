@@ -33,9 +33,9 @@ Each run reads its own document only. Close does not re-read a reflection's lear
 proposed those itself, before or after close.
 
 Read the document from the task branch, whichever branch is checked out:
-`git show "$(git rev-parse <task-branch>)":.sparkle/reflection/<slug>-<capture|reflection>.md`.
-A commit id, not the branch name: Git Bash rewrites an argument shaped like `fix/x:.sparkle/y` (a
-slash before the colon) as a Windows path list before git sees it.
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/reflection/<slug>-<capture|reflection>.md`.
+The script turns the branch into a commit id first, because Git Bash rewrites an argument shaped like
+`fix/x:.sparkle/y` (a slash before the colon) as a Windows path list before git sees it.
 
 **Skip the rules part** when every item under the document's `### Extractable Learnings` reads
 `None — …`. At close the findings file is still committed (§ 5), so close always runs this step;
@@ -250,9 +250,9 @@ through git:
 ```bash
 TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-task.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
 TASK="$TASKDIR/<slug>.md"
-git show "$(git rev-parse <task-branch>)":.sparkle/tasks/<slug>.md > "$TASK"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/tasks/<slug>.md > "$TASK" || { rm -f "$TASK"; exit 1; }
 CLOSEOUT=$(mktemp "${TMPDIR:-/tmp}/sparkle-closeout.XXXXXX")
-git show "$(git rev-parse <the branch holding the close-out>)":.sparkle/completed/<slug>-closeout.md > "$CLOSEOUT"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <the branch holding the close-out> .sparkle/completed/<slug>-closeout.md > "$CLOSEOUT" || { rm -f "$CLOSEOUT"; exit 1; }
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/sparkle-findings.sh --root <task worktree or checkout> \
      --ref <metadata_branch> --closeout "$CLOSEOUT" <slug> "$TASK" \
      > .sparkle/completed/<slug>-sparkle-findings.md

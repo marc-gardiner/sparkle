@@ -50,7 +50,7 @@ t "the template has a folded Sparkle profile subsection, after Not covered, hold
 t "the task file is saved under its own slug, and the profile runs on it with --task"
   OUTPUT=$(section "$TP" '^[*][*]The Quality bullet' '^[*][*]The known-gaps line')
   expect_out 'TASK_FILE="$TASKDIR/<slug>.md"'
-  expect_out 'git show <task_branch>:.sparkle/tasks/<slug>.md > "$TASK_FILE"'
+  expect_out 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/tasks/<slug>.md > "$TASK_FILE" || { rm -f "$TASK_FILE"; exit 1; }'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --quality "$Q" --task "$TASK_FILE" --as-of "$(date -u +%Y-%m-%d)" 2>&1'
   expect_out 'any other name would count the task twice'

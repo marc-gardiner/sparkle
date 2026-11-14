@@ -222,7 +222,7 @@ t "ratchet: the invocation finder sees the prose (8a's lenses call is found)"
   expect_out "step8a-standards-check.md"
 
 t "ratchet: no prose step fills a quality file by git show of the metadata branch"
-  OUTPUT=$(grep -rn -E 'git show <metadata_branch>:\.sparkle/quality\.md >' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md'); STATUS=0
+  OUTPUT=$(grep -rn -E '(git show <metadata_branch>:|show-at\.sh" <metadata_branch> )\.sparkle/quality\.md >' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md'); STATUS=0
   expect_no_out "quality.md"
 
 t "ratchet: every quality-lenses.sh call passes the judged file"

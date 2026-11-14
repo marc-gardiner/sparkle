@@ -63,10 +63,10 @@ reflect. Deltas for this command:
 ## Sparkle Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show <type>/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, the `## Trust Ledger` and `## Guard & Recovery Log` (post-rebase tip)
-- `git show <type>/<slug>:.sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree <type>/<slug> .sparkle/design/`)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, the `## Trust Ledger` and `## Guard & Recovery Log` (post-rebase tip)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree <type>/<slug> .sparkle/design/`)
 - `git log <pr_target>..<type>/<slug>` - Phase completion timeline, commit history (the task's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..<type>/<slug>`)
-- `git show <type>/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree <type>/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the Extractable Learnings can draw on (`context/verify/e2e.md` § Never touches)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree <type>/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the Extractable Learnings can draw on (`context/verify/e2e.md` § Never touches)
 - `.sparkle/reflection/<slug>-capture.md` - Verify's capture of the task (on the task branch, once verify has run), and Claude Code's own session transcripts for what went wrong and how it was recovered (`~/.claude/projects/<project>/<session-id>.jsonl`, [where transcripts are stored](https://code.claude.com/docs/en/sessions#where-transcripts-are-stored); local files, not Sparkle files; if available)
 
 **Creates (in the task's checkout):**

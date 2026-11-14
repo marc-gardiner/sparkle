@@ -25,7 +25,7 @@ Treat the change set as **UI-touching** if any line matches:
 
 If none match, stop here and return to the close-out.
 
-**Read Patterns File Last-Updated Date.** Read the `**Last Updated**` field from `git show <metadata_branch>:.sparkle/ux-patterns.md`. If absent or unparseable, treat as `unknown`.
+**Read Patterns File Last-Updated Date.** Read the `**Last Updated**` field from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/ux-patterns.md`. If absent or unparseable, treat as `unknown`.
 
 **Emit Soft Warning.** Display (do NOT block):
 

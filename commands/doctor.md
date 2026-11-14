@@ -183,7 +183,7 @@ that sizing, so the name has one clear job.
 ### C14: Glossary staleness
 
 Applies only when `.sparkle/c4/c4-glossary.md` exists on the metadata branch
-(`git show <metadata_branch>:.sparkle/c4/c4-glossary.md` succeeds) → else ℹ
+(`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/c4/c4-glossary.md` succeeds) → else ℹ
 INFO skip (`no glossary yet — run /sparkle:c4`). A missing glossary is
 correctly silent everywhere it's consulted; this
 check is the one place a glossary that **exists but no longer reflects the

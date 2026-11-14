@@ -166,7 +166,7 @@ Before drafting, read these files in order:
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective "$Q" | awk -F'\t' '$2 == "enforce" || $2 == "advise"'
    ```
    Each row is: id, mode, `named`/`default`, threshold, checkers, the registry's default mode. A row whose mode is `enforce` and whose last field is not is a **raised** dimension: see § Quality Dimension Criteria
-5. **Roadmap** (`.sparkle/roadmap/<feat-slug>.md` — read from `<metadata_branch>` via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`) — feature context and linked requirements
+5. **Roadmap** (`.sparkle/roadmap/<feat-slug>.md` — read from `<metadata_branch>` via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md`) — feature context and linked requirements
 6. **Learned rules** (`.sparkle/agent-rules/_learned/*.md`) — any learned patterns relevant to this domain (if they exist)
 
 Then **explore the codebase** to understand:

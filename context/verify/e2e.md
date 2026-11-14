@@ -50,8 +50,8 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
 ## Sparkle Integration
 
 **Reads from:**
-- `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show <type>/<slug>:.sparkle/tasks/<slug>.md`
-- `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
+- `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md`
+- `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
 - `.sparkle/design/<slug>-*-user-journey.md` — primary journey location (the options stage's user-journey lens output)
 - `.sparkle/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
 - `.sparkle/sparkle-config.md` — `## E2E` section (default_sections, default_skip_ux_check, etc.); optional, written by the setup interview (`e2e-init.md`). No section means every key takes its fallback below, with no error
@@ -128,9 +128,9 @@ Validate sections are in the vocabulary; unknown values STOP with usage error.
 **Journey resolution order**:
 1. `--journey <id>` flag → look in `.sparkle/e2e-journeys/<id>.md` (use **Glob**); else error
 2. Positional task `<slug>`:
-   a. Read the task file from the task's branch tip: `git show <type>/<slug>:.sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
+   a. Read the task file from the task's branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
    b. Otherwise, **Glob** `.sparkle/design/<slug>-*-user-journey.md` and drop a match that belongs to a longer task slug (`${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files) — if exactly one match is left, use it
-   c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
+   c. Otherwise, resolve the task's `feature:` frontmatter and read `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
    d. Otherwise: STOP with creation instructions (run `/sparkle:spec` for a task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
 3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 

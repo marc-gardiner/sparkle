@@ -17,7 +17,7 @@ It never blocks. A missing glossary skips the step; a new term is reported, not 
 
 ## 1. Read the glossary
 
-`git show <metadata_branch>:.sparkle/c4/c4-glossary.md` — the metadata branch, never the
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/c4/c4-glossary.md` — the metadata branch, never the
 working tree. Parse its `## Canonical Terms` per-category tables and its `## Bounded Contexts`
 table.
 
@@ -34,7 +34,7 @@ The command names one of two rules:
 - **System-wide** — no component scope.
 - **Component-scoped when resolvable** — the command says where the component comes from
   (the task file, the phase's Implementation Roadmap entry, or a component name in the request
-  that matches `git show <metadata_branch>:.sparkle/c4/c4-component.md`). One or more
+  that matches `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/c4/c4-component.md`). One or more
   components resolved → component-scoped; none → system-wide.
 
 ## 3. Build the glossary excerpt
