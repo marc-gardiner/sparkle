@@ -20,8 +20,9 @@
 #
 # Which reading counts (§ 22 D2). A reading is a line whose result is pass or fail. Inside a
 # task the last such line wins. Across tasks, walking back from the newest: a task whose lines
-# for the dimension are all `skipped` is passed over (the dimension did not apply to it); a task
-# with no line, or only `not covered` / `pending` lines, is a miss. The first task with a
+# for the dimension are all `skipped` is passed over (the dimension did not apply to it), and so
+# is a task with no evidence line for any dimension (it never built: a Scout design task); a task
+# with lines but none for the dimension, or only `not covered` / `pending` lines, is a miss. The first task with a
 # reading supplies it; two or more misses after it make it stale. No reading at all, with only
 # skips behind it, is `not-applied` ("did not apply lately") and is not counted; with any miss,
 # it is hollow. A human-attested one is hollow until an attestation record exists (§ 22 D7).
@@ -252,7 +253,8 @@ if [ -n "$TASKF" ]; then SLUGS+=("$overlay_slug"); FILES+=("$TASKF"); fi
 # --- each task's lines: checked, then folded to one status per dimension --------------------
 # TREAL[t:id] = "<measured>\x1f<line threshold>\x1f<result>\x1f<from>" (its last reading)
 # TSEEN[t:id] = 1 when the task has any line for id; TMISS[t:id] = 1 when one is not skipped
-declare -A TREAL=() TSEEN=() TMISS=() TKEY=()
+# TANY[t] = 1 when the task has any evidence line at all
+declare -A TREAL=() TSEEN=() TMISS=() TKEY=() TANY=()
 nt="${#FILES[@]}"
 ANY_LINE=0 # 1 once any task, on the branch or --task, holds an evidence line of any result (§ 30)
 for ((t = 0; t < nt; t++)); do
@@ -268,6 +270,7 @@ for ((t = 0; t < nt; t++)); do
     [ "$kind" = Q ] || continue
     IFS=$'\x1f' read -r id _ _ m thr res <<< "${rest// | /$'\x1f'}"
     TSEEN[$t:$id]=1
+    TANY[$t]=1
     ANY_LINE=1
     case "$res" in
       pass|fail)
@@ -283,8 +286,10 @@ done
 
 # distance <measured> <threshold> <unit> <direction> <line result> -> 1.00, 0.xx, or ERR
 distance() {
+  # A ratio QT6 accepts may be written `.8`: read as a number, not ERR (bug hunt 2026-11-13,
+  # BUG-462: a met target read as "the reading is not a number").
   awk -v m="$1" -v t="$2" -v u="$3" -v d="$4" -v r="$5" 'BEGIN {
-    num = "^[0-9]+([.][0-9]+)?$"
+    num = "^([0-9]+([.][0-9]*)?|[.][0-9]+)$"
     if (t == "-" || t == "") { print (r == "pass") ? "1.00" : "0.00"; exit }
     if (u == "yes/no") { print (m == t) ? "1.00" : "0.00"; exit }
     if (m !~ num || t !~ num) { print "ERR"; exit }
@@ -344,12 +349,21 @@ over() {
 #   1 rerun  hollow, and a checker exists that can read it: re-run it
 #   2 fix    below, on a count or a yes/no: fix the findings the reading names
 #   3 raise  below, on a ratio: raise it to the target (no count says how much work that is)
-#   4 build  nothing can read it today: the registry lists no checker, or it is hollow by design
-#            (human-attested, or a release cadence no checker records); build that first
+#   4 build  nothing can read it today: the registry lists no checker, it is hollow by design
+#            (human-attested, or a release cadence no checker records), or it is read per task
+#            and scripts/quality-evidence.sh has no row for it (--reads); build that first
 GAPKEYS=()
+# The dimensions quality-evidence.sh reads per task. A per-task dimension outside them, such as
+# accessibility, has a checker but no reading a re-run could record (bug hunt 2026-11-13, CR-460).
+EVID_READS=" $(bash "$EVID" --reads 2>/dev/null | tr -d '\r' | tr '\n' ' ') "
+[ "$EVID_READS" != "  " ] || die "scripts/quality-evidence.sh --reads gave no dimensions"
 gap_add() {
-  local rung size=- k cost
-  if [ "${CHK[$id]:-[]}" = "[]" ] || [ "$design" = 1 ]; then rung=4 cost=build
+  local rung size=- k cost readable=1
+  case "${CAD[$id]:-per-phase}" in
+    nightly|weekly) ;;
+    *) case "$EVID_READS" in *" $id "*) ;; *) readable=0 ;; esac ;;
+  esac
+  if [ "${CHK[$id]:-[]}" = "[]" ] || [ "$design" = 1 ] || [ "$readable" = 0 ]; then rung=4 cost=build
   elif [ "$state" = hollow ]; then rung=1 cost=rerun
   elif [ "$unit" = ratio ]; then rung=3 cost=raise
   else rung=2 cost=fix size=$(over "$meas" "$thr" "$unit" "$dir"); fi
@@ -388,6 +402,11 @@ for fam in "${FAMS[@]}"; do
       misses=0 found=""
       for ((t = nt - 1; t >= 0; t--)); do
         if [ -n "${TREAL[$t:$id]+x}" ]; then found="${TREAL[$t:$id]}"; break; fi
+        # A task with no evidence line at all never built: a Scout design task (`steps: [spec,
+        # close]`), or a task file put on the branch before its build. It is passed over, as an
+        # all-skipped one is, not counted a miss for every dimension (bug hunt 2026-11-13,
+        # BUG-461). A task with lines, but none for this dimension, is still a miss.
+        [ -n "${TANY[$t]+x}" ] || continue
         if [ -z "${TSEEN[$t:$id]+x}" ] || [ -n "${TMISS[$t:$id]+x}" ]; then misses=$((misses + 1)); fi
       done
       if [ -n "$found" ]; then

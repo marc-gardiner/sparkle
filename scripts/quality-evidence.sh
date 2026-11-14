@@ -122,6 +122,8 @@
 #       (context/build-steps/spec-dropped.md). --quality is the project's quality.md (left out: the topology
 #       check's own default, .sparkle/quality.md in the current directory, or the registry's
 #       defaults when there is none).
+#   quality-evidence.sh --reads
+#       Print the dimensions THE TABLE has a row for, one per line, and exit 0.
 #   quality-evidence.sh --guard-exit <0|1> <task-file> <phase|->
 #       Fill process-integrity from scripts/commit-guard.sh's exit code: 0 is yes, 1 is no.
 #       Build Step 12 runs it in the commit that records the phase gate.
@@ -174,9 +176,22 @@ TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 . "$SCRIPT_DIR/lib/approved-graph.sh"
 TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
 
+# THE TABLE's dimensions: the ids measure() below has a row for, the one list. measure() returns 1
+# for any other id, so a dimension reads "not covered — no per-phase reading is recorded for it
+# yet" exactly when it is not here. --reads prints it: scripts/quality-profile.sh uses it to tell
+# a gap a re-run can close from one only new work can (bug hunt 2026-11-13, CR-460: accessibility
+# has a checker and no row, and was labelled "re-run its checker").
+READS="functional-correctness regression-safety observability code-security naming-glossary licence-compliance readability-complexity testability documentation-accuracy interoperability api-compatibility latency diff-coverage output-accuracy-evals grounding api-security llm-security functional-completeness resource-use fault-tolerance operability structure-drift code-smells test-effectiveness process-integrity"
+
 ACTION=write QUALITY="" GEXIT="" TASK="" WHERE=""
-USAGE="usage: quality-evidence.sh [--quality <quality.md>] <task-file> <phase|-> | --guard-exit <0|1> <task-file> <phase|-> | --verify [--quality <quality.md>] <task-file> [<run-dir>] | --render <task-file>"
+USAGE="usage: quality-evidence.sh [--quality <quality.md>] <task-file> <phase|-> | --guard-exit <0|1> <task-file> <phase|-> | --verify [--quality <quality.md>] <task-file> [<run-dir>] | --render <task-file> | --reads"
 [ $# -gt 0 ] || die "$USAGE"
+if [ "$1" = --reads ]; then
+  [ $# -eq 1 ] || die "--reads takes nothing else — $USAGE"
+  # shellcheck disable=SC2086  # one id per word
+  printf '%s\n' $READS
+  exit 0
+fi
 while [ $# -gt 0 ]; do
   case "$1" in
     --quality) [ $# -ge 2 ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
@@ -308,6 +323,7 @@ skip_reason() { # <value> <default reason>
 measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <id>
   local id="$1" thr="$2" mode="${3:-enforce}" step field v fails key want
   C="" M="-" R=""
+  case " $READS " in *" $id "*) ;; *) return 1 ;; esac
   case "$id" in
     functional-correctness) C=agents/build-tdd-agent.md; step=verifier; field=verifier.tests ;;
     regression-safety) C=agents/build-verifier-agent.md; step=verifier; field=verifier.tests ;;

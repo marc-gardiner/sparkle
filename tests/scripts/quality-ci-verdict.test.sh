@@ -272,3 +272,81 @@ t "BUG-271: the step hands the profile a --quality file, never leaving it to the
   new_pr; pr_commit src/app.js; runner
   run_v --ref main --base main
   expect_out "--verdict --quality "
+
+# --- bug hunt 2026-11-13 ----------------------------------------------------------
+#
+# BUG-520: the rules are the metadata branch's quality.md, the copy commit-guard C7, the standards
+# report check, G16 and the prose steps read, not the base branch's. In a dev/main layout a
+# release pull request into main was judged by main's older quality.md.
+
+t "BUG-520: the verdict reads the metadata branch's quality.md, not the base branch's"
+  # main (the base) has no quality.md, so code-security is enforced there and its reading of 2
+  # fails; dev (the metadata branch) sets every default-enforced dimension to advise.
+  mk_verdict_pr 0
+  pr_head=$(git -C "$PRC" rev-parse HEAD)
+  git -C "$PRC" checkout -q --detach origin/main
+  printf '%s\n' "$ADVISE_ALL" > "$PRC/.sparkle/quality.md"
+  git -C "$PRC" add -A && git -C "$PRC" commit -qm "dev: advise all"
+  git -C "$PRC" update-ref refs/remotes/origin/dev HEAD
+  git -C "$PRC" checkout -q --detach "$pr_head"
+  run_real_v --ref dev --base main
+  expect_exit 0
+  expect_out "quality rules from dev's .sparkle/quality.md, not this pull request's"
+
+# BUG-460: QT11 held the pull request's own (regenerated) workflows to the rules file the verdict
+# hands the profile. A pull request that changed the topology, in a project that enforces a
+# scheduled dimension, was failed by "QT11 … QC4 stale" whatever its evidence said.
+
+# q460 <extra entries> -- a quality.md that enforces supply-chain (nightly), plus <extra entries>.
+q460() { printf '# Quality\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: enforce\n%s```\n' "$1"; }
+
+# pr460 <topology|readme> -- R460: main enforces supply-chain with its workflows generated, `dev`
+# is the metadata branch, and HEAD is a pull request branch off main that either adds an enforced
+# code-smells entry and regenerates the workflows, or changes a README only.
+pr460() {
+  R460=$(mk_repo pr460)
+  git -C "$R460" config core.autocrlf false
+  git -C "$R460" branch -qM main
+  mkdir -p "$R460/.sparkle"
+  printf '# Sparkle config\n\n```yaml\nmetadata_branch: dev\npr_target: main\n```\n' > "$R460/.sparkle/sparkle-config.md"
+  printf '# Project profile\n\n## Commands\n### Full Suite\n```bash\ntrue\n```\n' > "$R460/.sparkle/profile.md"
+  q460 "" > "$R460/.sparkle/quality.md"
+  (cd "$R460" && bash "$REPO_ROOT/scripts/quality-ci.sh" > /dev/null 2>&1)
+  git -C "$R460" add -A && git -C "$R460" commit -qm "base: supply-chain enforced, workflows generated"
+  git -C "$R460" branch -q dev
+  git -C "$R460" checkout -qb feat
+  case "$1" in
+    topology)
+      q460 $'  - id: code-smells\n    mode: enforce\n' > "$R460/.sparkle/quality.md"
+      (cd "$R460" && bash "$REPO_ROOT/scripts/quality-ci.sh" > /dev/null 2>&1) ;;
+    readme) printf 'readme\n' > "$R460/README.md" ;;
+  esac
+  git -C "$R460" add -A && git -C "$R460" commit -qm "pr"
+}
+
+t "BUG-460: a PR that changes the topology gets the profile's own verdict, not a QT11 failure"
+  pr460 topology
+  OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" --ref dev --base main --as-of 2026-11-13 2>&1); STATUS=$?
+  expect_exit 0
+  expect_no_out "QT11"
+  expect_out "nothing measured yet"
+
+t "BUG-460: quality-lenses (commit-guard C7's lens list) runs with another commit's quality.md in a checkout whose workflows the PR regenerated"
+  pr460 topology
+  git -C "$R460" show main:.sparkle/quality.md > "$TEST_TMP/base-quality-460.md"
+  OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-lenses.sh" --quality "$TEST_TMP/base-quality-460.md" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_no_out "QT11"
+
+t "BUG-460 control: a PR that changes no topology gets 'nothing measured yet', exit 0"
+  pr460 readme
+  OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" --ref dev --base main --as-of 2026-11-13 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "nothing measured yet"
+
+t "BUG-460 control: the checkout's own quality.md is still held to its workflows (QT11 runs)"
+  pr460 topology
+  git -C "$R460" show main:.github/workflows/sparkle-quality-nightly.yml > "$R460/.github/workflows/sparkle-quality-nightly.yml"
+  OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-topology-check.sh" .sparkle/quality.md 2>&1); STATUS=$?
+  expect_exit 1
+  expect_out "QT11 scheduled supply-chain"

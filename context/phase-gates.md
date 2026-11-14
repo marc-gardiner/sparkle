@@ -73,8 +73,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      LINT="$TASKDIR/<slug>.md"
      git show <branch>:.sparkle/tasks/<slug>.md > "$LINT"
      Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
-     git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-     bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} "$LINT"
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" "$LINT"
      ```
      A variable does not last between Bash calls: when a later check needs the task file, use the
      path `mktemp` printed here.

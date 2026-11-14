@@ -427,9 +427,9 @@ c7_check_lenses() {
   local -a files=() qopt=()
   last=$(lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE") || return 0
   while IFS= read -r -d '' path; do files+=("$path"); done < "$CHANGED_FILE"
-  # Which lenses are owed comes from the base's quality.md (origin/HEAD's), never the phase's own
-  # copy: setting a dimension off in the working tree must not shrink what C7 owes (bug hunt
-  # 2026-11-07, CR-1). With no origin remote there is no base, and the working tree's is read.
+  # Which lenses are owed comes from the metadata branch's quality.md (mb_base_quality), never the
+  # phase's own copy: setting a dimension off in the working tree must not shrink what C7 owes
+  # (bug hunt 2026-11-07, CR-1). With no origin remote, the working tree's is read.
   mb_base_quality "$WT" "$BASE_QUALITY"; rc=$?
   case "$rc" in
     0) qopt=(--quality "$BASE_QUALITY") ;;
