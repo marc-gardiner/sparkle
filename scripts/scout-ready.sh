@@ -29,8 +29,9 @@
 #
 #   owner  the author of the branch's latest commit that is not on <base>
 #          (context/discovery.md § Owner Attribution), shown by its git author name.
-#          A branch with no commits of its own shows the tip author and says
-#          "(no branch commits yet)".
+#          A branch with no commits of its own shows the tip author and, when --base
+#          was given, says "(no branch commits yet)". Without --base there is nothing
+#          to count from, so it says nothing.
 #   step   the command to run next, worked out from what is on the branch tip. The
 #          first word is always the command; the rest says why. First rule that
 #          matches wins:
@@ -211,12 +212,12 @@ set -uo pipefail
 die() { printf 'scout-ready: %s\n' "$1" >&2; exit 2; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT=""; REF="HEAD"; BASE=""; GRAPH=""; CHECKS=0; OUTCOMES=0; ASOF=""
+ROOT=""; REF="HEAD"; BASE=""; BASE_GIVEN=0; GRAPH=""; CHECKS=0; OUTCOMES=0; ASOF=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) [ $# -ge 2 ] || die "--root requires a directory"; ROOT="$2"; shift 2 ;;
     --ref)  [ $# -ge 2 ] || die "--ref requires a git ref"; REF="$2"; shift 2 ;;
-    --base) [ $# -ge 2 ] || die "--base requires a git ref"; BASE="$2"; shift 2 ;;
+    --base) [ $# -ge 2 ] || die "--base requires a git ref"; BASE="$2"; BASE_GIVEN=1; shift 2 ;;
     --checks) CHECKS=1; shift ;;
     --outcomes) OUTCOMES=1; shift ;;
     --as-of) [ $# -ge 2 ] || die "--as-of requires a date"; ASOF="$2"; shift 2 ;;
@@ -336,7 +337,8 @@ owner_of() {
   line=$(git -C "$ROOT" log -1 --format='%ae|%an' "$BASE..$1" 2>/dev/null)
   if [ -z "$line" ]; then
     line=$(git -C "$ROOT" log -1 --format='%ae|%an' "$1")
-    note=" (no branch commits yet)"
+    # Without --base the base is the ref itself, so every branch would read as having no commits.
+    [ "$BASE_GIVEN" -eq 0 ] || note=" (no branch commits yet)"
   fi
   printf '%s%s' "${line#*|}" "$note"
 }

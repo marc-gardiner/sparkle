@@ -143,3 +143,50 @@ t "BUG-442 control: ./ in front of a path is the same file"
   expect_exit 0
   expect_out "src/auth/login.ts	"
   expect_out "	exists"
+
+# Folder tests and docs. A golden test names a folder, so a new file in it is covered with no stem
+# match; a markdown file that names a file does not depend on it (Phase 15 run, items 16 and 10).
+rF=$(mk_repo scoutF)
+mkdir -p "$rF/src/render" "$rF/tests/golden" "$rF/docs"
+printf '%s
+' "export const a = 1" > "$rF/src/render/alpha.ts"
+printf '%s
+' "// compares every file under src/render with its saved output" > "$rF/tests/golden/render.test.ts"
+printf '%s
+' "# docs mention beta here" > "$rF/docs/notes.md"
+printf '%s
+' "import './beta'" > "$rF/src/user.ts"
+printf '%s
+' "export const top = 1" > "$rF/top.ts"
+printf '%s
+' "// golden over src/renderer only" > "$rF/tests/golden/other.test.ts"
+git -C "$rF" add -A && git -C "$rF" commit -qm "fixture"
+
+t "F1: a new file under a folder a golden test names gets a non-zero test count"
+run_guard --root "$rF" src/render/beta.ts
+expect_exit 0
+case "$(line_for src/render/beta.ts)" in
+  "src/render/beta.ts"$'	0	'*$'	1	new') _ok ;;
+  *) _no "got: $(line_for src/render/beta.ts)" ;;
+esac
+
+t "F1 twin: a test that names only a longer folder (src/renderer) does not count"
+run_guard --root "$rF" src/render/beta.ts
+expect_out "total	0	"
+case "$(line_for total)" in
+  *$'	1	-') _ok ;;
+  *) _no "got: $(line_for total)" ;;
+esac
+
+t "F2: a markdown file that names the file is not a dependent; a source file is"
+case "$(line_for src/render/beta.ts)" in
+  "src/render/beta.ts"$'	0	1	'*) _ok ;;
+  *) _no "got: $(line_for src/render/beta.ts)" ;;
+esac
+
+t "F3: a top-level file uses no folder rule"
+run_guard --root "$rF" top.ts
+case "$(line_for top.ts)" in
+  "top.ts"$'	'*$'	0	0	exists') _ok ;;
+  *) _no "got: $(line_for top.ts)" ;;
+esac

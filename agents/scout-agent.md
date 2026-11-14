@@ -22,7 +22,10 @@ a script, writes it, gates it, and shows it to a human.
    description, plus a feature slug. A feature spec's file has a `success_criteria:` list in its
    frontmatter (`SC-1`, `SC-2`, ...); read it.
 2. **Trace it into the code.** Batch independent reads into one turn. Find the files the change touches, the symbols in
-   them, who calls those symbols, and which tests cover them. Read `.sparkle/profile.md`
+   them, who calls those symbols, and which tests cover them. Look for golden, snapshot and
+   approval tests too: they check every file in a folder (or compare a folder's output with a saved
+   copy) without naming the file, so a new file there changes their result. Name each such test and the folder
+   it covers in your trace. Read `.sparkle/profile.md`
    (its Architecture, Layout and Principles sections) if it exists.
 3. **Name the open design questions.** A question is open when two reasonable implementations
    would differ in a way the human would care about and nothing in the code or the Sparkle files

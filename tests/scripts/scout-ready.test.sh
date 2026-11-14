@@ -154,10 +154,14 @@ git -C "$r" add -A && git -C "$r" commit -qm "config"
 run_guard --root "$r" "$F"
 expect_out "feat/a-task	Sarah Dev	"
 
-t "P4: a branch with no commits of its own falls back to the tip author, and says so"
+t "P4: with --base, a branch with no commits of its own falls back to the tip author, and says so"
 git -C "$r" branch -q feat/b-task
-run_guard --root "$r" "$F"
+run_guard --root "$r" --base HEAD "$F"
 expect_out "b-task	in-progress	spec	a-task	feat/b-task	Sparkle Test (no branch commits yet)	spec"
+t "P4b: without --base the base is the ref itself, so no note is printed (twin of P4)"
+run_guard --root "$r" "$F"
+expect_out "b-task	in-progress	spec	a-task	feat/b-task	Sparkle Test	spec"
+expect_no_out "no branch commits yet"
 
 t "P5: a branch that exists only on the remote counts"
 on_branch "$r" feat/c-task .sparkle/tasks/c-task.md "# c-task"
@@ -188,7 +192,7 @@ run_guard --root "$r" "$F"
 expect_out "a-task	done	build	-	-	-	-	-	-"
 
 t "D4: rows that are not done carry - in the model and tokens columns"
-expect_out "b-task	in-progress	spec	-	feat/b-task	Sparkle Test (no branch commits yet)	spec	-	-"
+expect_out "b-task	in-progress	spec	-	feat/b-task	Sparkle Test	spec	-	-"
 expect_out "d-task	blocked	spec	b-task	-	-	-	-	-"
 
 # --- the step column, a task that keeps spec ---
