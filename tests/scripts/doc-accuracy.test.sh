@@ -159,6 +159,19 @@ t "scope: a doc outside scope is not read; the same link under docs/ counts"
   expect_no_out "CLAUDE.md"
   expect_out "docs: 1 unresolved reference(s) in 2 doc(s)"
 
+t "scope: a CHANGELOG or ROADMAP under docs/ is not read, an edited one included; a guide beside them is"
+  mk_d; put README.md '# R'; put docs/CHANGELOG.md '[old](gone-a.md)'; put docs/sub/Roadmap.md '[old](gone-b.md)'; base
+  put docs/CHANGELOG.md '[old](gone-a.md) and more'
+  put docs/sub/Roadmap.md '[old](gone-b.md) and more'
+  put docs/guide.md '[x](gone-c.md)'
+  put docs/changelog-notes.md '[x](gone-d.md)'
+  run_da
+  expect_exit 1
+  expect_out "unresolved: docs/guide.md:1: link gone-c.md"
+  expect_out "unresolved: docs/changelog-notes.md:1: link gone-d.md"
+  expect_no_out "gone-a.md"
+  expect_no_out "gone-b.md"
+
 t "scope: a package README and a CONTRIBUTING file in any directory are read"
   mk_d; put README.md '# R'; base
   put packages/a/README.md '[x](gone.md)'

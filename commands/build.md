@@ -67,8 +67,10 @@ workers do the work.
    (`Step 7.0 → PASS · 14 affected tests`), a blocker, or the result
    (`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`). This terseness is for
    bookkeeping only, never for the workers' output.
-10. **Tool use.** Follow `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`: no
-    chained commands, no heredocs, `tee` expensive output to `.claude-logs/`.
+10. **Tool use.** For commands you compose yourself, follow
+    `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`: no chained commands, no heredocs,
+    `tee` expensive output to `.claude-logs/`. A snippet in a step file runs as written, even
+    when it chains commands or uses a heredoc: it was written and checked that way.
 
 ## The pipeline
 
