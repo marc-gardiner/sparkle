@@ -375,7 +375,7 @@ This file determines the close strategy from `sparkle-config.md` (or asks the us
 
 Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`. For this command specifically:
 
-- **Title**: the project's own commit style, per `pr-conventions.md` § 2.3 (e.g. `fix(fix-auth-null-pointer): <task description>` in a Conventional Commits project)
+- **Title**: the project's own commit style, per `pr-conventions.md` § 2.3 (e.g. `fix(auth): <task description>` in a Conventional Commits project whose history uses an `auth` scope, or `fix: <task description>` when none fits)
 - **Labels**: `sparkle:feature`
 - **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
 - **The body is gated, not trusted**: `context/close/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh --require-trust-package` over the composed body (the flag adds the B4 trust-package check — it is mode selection, not an override) and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
