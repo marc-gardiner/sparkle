@@ -17,8 +17,10 @@ echo "=== UNTRACKED FILES (new files not in git) ==="
 git status --porcelain 2>/dev/null | grep "^??"
 
 echo ""
-echo "=== STASHED CHANGES ==="
-git stash list
+echo "=== STASHED CHANGES (made on this branch) ==="
+# git stash list is repo-wide; keep only the stashes made on the task branch
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+git stash list | grep -F -e ": WIP on ${BRANCH}:" -e ": On ${BRANCH}:"
 
 # Also check for any work-in-progress
 echo ""
@@ -46,7 +48,7 @@ UNTRACKED FILES: [count] files
   ?? docs/notes.md
 
 STASHED CHANGES: [count] stashes
-[List any stashes that might be forgotten]
+[List the stashes made on this branch; stashes from other branches belong to other work and are left out]
 
 UNPUSHED COMMITS: [count] commits
 [List commits on branch not yet pushed to remote]
@@ -349,7 +351,7 @@ Handle based on selection, then continue checking.
 ```bash
 cd "${WORKTREE}"
 STATUS=$(git status --porcelain)
-STASHES=$(git stash list)
+STASHES=$(git stash list | grep -F -e ": WIP on ${BRANCH}:" -e ": On ${BRANCH}:")
 
 if [[ -n "$STATUS" ]] || [[ -n "$STASHES" ]]; then
     echo "ERROR: Worktree is still not clean after handling. Cannot proceed."

@@ -696,3 +696,23 @@ t "CR-1: an origin remote with no origin/HEAD fails SR1 closed, with the fix"
   run_sr "$R" demo
   expect_exit 1
   expect_out "SR1 readable: origin/HEAD is not set, so the quality rules cannot be read from the default branch"
+
+# ---------------------------------------------------------------------------
+# The failure log: scripts/sparkle-findings.sh reads what a failing run records
+# ---------------------------------------------------------------------------
+
+t "a failing run appends its rule ids to the check-failure log, under the slug it was given"
+  mk_sr
+  put_report "$R" "$LIVE"
+  run_sr "$R" demo
+  expect_exit 1
+  run_cmd cat "$R/.git/sparkle-check-failures.log"
+  expect_out "standards-report-check	demo	SR2"
+
+t "a passing run writes no check-failure log"
+  mk_sr
+  report "" "$(lens_results)"
+  put_report "$R" "$TEST_TMP/r.md"
+  run_sr "$R" demo
+  expect_exit 0
+  [ ! -e "$R/.git/sparkle-check-failures.log" ] && _ok || _no "log" "a pass wrote sparkle-check-failures.log"

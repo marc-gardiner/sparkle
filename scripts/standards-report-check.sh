@@ -73,6 +73,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/lib/lens-block.sh"
 # shellcheck source=lib/metadata-branch.sh
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
+# shellcheck source=lib/task-records.sh
+. "$SCRIPT_DIR/lib/task-records.sh"
 
 USAGE="usage: standards-report-check.sh <worktree> <slug> [<ref>]"
 for a in "$@"; do case "$a" in -*) die "unknown flag $a -- this check has no flags ($USAGE)" ;; esac; done
@@ -97,6 +99,7 @@ add_fail() { fail=1; reasons="$reasons
 finish() {
   printf 'standards-report-check: %s%s\n' "$SLUG" "${REPORT_ID:+ report $REPORT_ID}"
   if [ "$fail" -eq 1 ]; then
+    tr_log_check_failure standards-report-check "$WT" "$reasons" "$SLUG"
     echo "VERDICT: FAIL"
     printf '%s\n' "$reasons" | sed '/^$/d'
     exit 1

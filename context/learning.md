@@ -262,6 +262,14 @@ Commit what it prints unchanged, including a `- none` file, so a collector can t
 found" from "never run". Keep its stderr line (`sparkle-findings: <n> finding(s) ...`) for the
 report. Nothing is sent anywhere: a person decides whether a finding reaches the Sparkle repo.
 
+The records miss what only the person saw, so ask once, in these words and no others:
+
+> Anything Sparkle got wrong on this task?
+
+Add the answer to the findings file before it is committed, under a `## Reported` heading, in the
+person's own words and unedited. A "no", an empty answer, or no one to ask adds nothing, and the
+question is not asked again.
+
 ## 6. Commit and push
 
 Before committing, count the rules by `kind` against the branch tip as it was before this run:

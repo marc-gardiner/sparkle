@@ -42,12 +42,15 @@ ELSE (journey-id, or nothing the preflight could resolve):
 
 ## Step 1: Find the command a user would run
 
-Read `.sparkle/profile.md` § Commands → `### Run`.
+The command comes from the first of these that has one:
+
+1. The task's own `### Invocation Method` in its `## Specification` (`git show <task-branch>:.sparkle/tasks/<slug>.md`). It names how a user starts this work, and the spec writer and the person approving the spec have both read it, so it is the most specific source and is right even when the profile predates the work.
+2. `.sparkle/profile.md` § Commands → `### Run`.
 
 | What is there | Do this |
 |---|---|
-| A command | Use it. This is the one that runs. |
-| No such subsection | Discover one, in this order, and **say what you found before you run it**: `package.json` (`bin`, then `scripts.start`), `pyproject.toml` (`[project.scripts]`), a `Makefile` `run` or `start` target, the project's main file. Print: `Verify found "<command>" (not recorded in profile.md ### Run).` |
+| A command in either place | Use the first one found. Print which source it came from. |
+| Neither | Discover one, in this order, and **say what you found before you run it**: `package.json` (`bin`, then `scripts.start`), `pyproject.toml` (`[project.scripts]`), a `Makefile` `run` or `start` target, the project's main file. Print: `Verify found "<command>" (not recorded in profile.md ### Run).` |
 | Nothing found | **STOP** with the block below. Do not write a report. |
 
 ```

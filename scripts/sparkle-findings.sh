@@ -19,6 +19,7 @@
 #   re-dispatch   <git common dir>/sparkle-dispatches.log           (the hook's own format)
 #   step-skipped  Scout's approved graph + the dispatch log         lib/approved-graph.sh
 #   scout-miss    the close-out's usage lines                       scripts/scout-misses.sh
+#   check-fail    <git common dir>/sparkle-check-failures.log       lib/task-records.sh
 #
 # What each kind counts:
 #   guard-fail    each Log entry (commands/build.md: one per commit-guard FAIL or recovery-ladder
@@ -34,11 +35,14 @@
 #                 recorded, so no line says why.
 #   step-skipped  a quality step Scout's graph keeps whose agent has no dispatch for the task.
 #   scout-miss    scout-misses.sh's over-budget, under-estimate and over-estimate lines, as printed.
+#   check-fail    each of standards-report-check.sh, investigation-guard.sh and adversarial-guard.sh
+#                 that failed for the task: how many runs failed and the rule ids (SR1, I2, AV3)
+#                 they named. The checks write the log themselves when they exit 1; only the ids
+#                 are kept, since the rest of their output is free text.
 #
 # Not read, because nothing records them today: per-agent tokens (closeout-usage.sh prints totals
-# only), the exits of investigation-guard.sh, adversarial-guard.sh and standards-report-check.sh
-# (only the commit guard's FAILs are logged), and a step dropped late (the graph is not dated
-# against the task's start).
+# only), a check that failed in a clone other than this one, and a step dropped late (the graph
+# is not dated against the task's start).
 #
 # Usage:
 #   sparkle-findings.sh [--root <dir>] [--ref <ref>] [--closeout <file>] <slug> <task-file>
@@ -202,6 +206,15 @@ else
   done < <(bash "$SCRIPT_DIR/scout-misses.sh" --root "$ROOT" --ref "$REF_ARG" --closeout "$CLOSEOUT" 2>/dev/null)
 fi
 
+# --- check-fail: the three checks' own failure log ------------------------------------------------
+while IFS=$'\t' read -r check n ids; do
+  [ -n "$check" ] || continue
+  finding "scripts/$check.sh" check-fail "failed $n run(s) for this task${ids:+: $ids}"
+done < <(tr_check_failures "$ROOT" "$SLUG" | awk -F'\t' '
+  { n[$1]++; if ($2 != "-") { n2 = split($2, a, ","); for (i = 1; i <= n2; i++) if (!seen[$1, a[i]]++) ids[$1] = ids[$1] (ids[$1] == "" ? "" : ", ") a[i] }
+    if (!($1 in order)) { order[$1] = ++k; name[k] = $1 } }
+  END { for (i = 1; i <= k; i++) { c = name[i]; printf "%s\t%d\t%s\n", c, n[c], ids[c] } }')
+
 # --- the file ----------------------------------------------------------------------------------
 printf '# Sparkle findings: %s\n\n' "$SLUG"
 printf 'Sparkle %s. Written by scripts/sparkle-findings.sh on %s from records on disk; no model wrote or rated a line.\n' \
@@ -209,7 +222,7 @@ printf 'Sparkle %s. Written by scripts/sparkle-findings.sh on %s from records on
 printf 'Nothing here was sent anywhere. Dispatches and fix-loop logs are this clone'"'"'s only, and why a step ran again is not recorded.\n\n'
 printf '## Findings\n\n'
 if [ "${#FINDINGS[@]}" -eq 0 ]; then
-  printf -- '- none: no guard failure, fix, re-dispatch, skipped step or Scout miss is on record for %s.\n' "$SLUG"
+  printf -- '- none: no guard failure, check failure, fix, re-dispatch, skipped step or Scout miss is on record for %s.\n' "$SLUG"
 else
   printf '%s\n' "${FINDINGS[@]}"
 fi

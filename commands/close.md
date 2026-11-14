@@ -271,11 +271,19 @@ it judges each item and routes what names a future cost to `.sparkle/roadmap/` a
 Runs after the structural observations. **Skip if** no `DOC MISMATCH:` line came back from the TDD
 agent for this task. Build copies them into each phase's Trust Ledger block (`doc_mismatch:`),
 so collect them from `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger, every
-phase. Add each one as a bullet to
+phase. Add one bullet per `doc_mismatch:` line to
 `.sparkle/roadmap/doc-drift.md`, creating the file when it is absent, in the shape of
-`${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md` § Step 4b (one `proposed` item, one
-bullet per mismatch). Skip a bullet the file already holds or a human marked `dismissed:`, and edit
-none of the documents. It never fails the close.
+`${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md` § Step 4b (one `proposed` item).
+Copy the line's text into the bullet as the ledger has it, because the check below looks for that
+text. Skip a line whose text the file already holds or a human marked `dismissed:`, and edit
+none of the documents. Then prove every line arrived:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/doc-drift-check.sh <the task file read above> .sparkle/roadmap/doc-drift.md
+```
+
+It prints `MISSING: <text>` for each line the file lacks and exits 1: add those bullets and run it
+again. It never fails the close: a line you cannot add goes in § Report instead.
 
 #### Mark Task Complete + Update Roadmap
 
@@ -333,14 +341,9 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 If not a git repository, skip to § Report.
 
-Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`. Read the task header (the branch-tip state from the checkout) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
+Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`. Read the task header (the branch-tip state from the checkout) for **Branch** and **Worktree** path. The commit to close is the tip of the task branch (`git rev-parse <branch>`); the header carries no commit field, so a task with no commits ahead of its base stops here:
 ```
-⚠️  ERROR: No git commit found
-
-Expected to find commit SHA in tasks/<slug>.md header Latest Commit field.
-Cannot close without a commit.
-
-Please ensure /sparkle:build <slug> and /sparkle:verify <slug> completed successfully.
+No commits on <branch> ahead of <base>. Run /sparkle:build <slug> and /sparkle:verify <slug> first.
 ```
 
 **If git repository with commit:**
