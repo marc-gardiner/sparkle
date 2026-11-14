@@ -85,7 +85,12 @@ total_tokens=0
 printf 'file\ttokens\tdependents\ttests\tstate\n'
 
 for f in "${FILES[@]}"; do
-  f="${f#./}"
+  while [[ "$f" == ./* ]]; do f="${f#./}"; done
+  # A glob or an absolute path names real files, but `[ -f ]` below would call it "new" and 0
+  # tokens, and the gate would copy that 0 (BUG-442). Refuse it: one relative path per file.
+  case "$f" in
+    /* | [A-Za-z]:[/\\]* | *[\*\?\[]*) die "$f is not a plain path — list each file as a path relative to the repo root" ;;
+  esac
   # An existing directory is not a file the task creates: `[ -f ]` alone called it
   # "new" and 0 tokens, and the gate copied that 0 (bug hunt 2026-11-06, BUG-200).
   [ -d "$ROOT/$f" ] && die "$f is a directory — list the files the task touches"

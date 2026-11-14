@@ -368,3 +368,32 @@ t "--ref reads another branch, not HEAD"
   expect_no_out "login"
   run_og --root "$r" --as-of "$LATE" --ref main
   expect_out "login${TAB}clean${TAB}"
+
+# --- CR-5 (bug hunt 2026-11-13): no newline in an `awk -v` value ----------------------------------
+# BSD awk (macOS) stops with "newline in string" on `awk -v files="a<newline>b"`, so a task with two
+# or more files silently got no `refixed` finding. This awk stands in for it: it refuses a -v value
+# that holds a newline, and otherwise runs the real awk.
+
+t "CR-5: refixed still finds a fix on a two-file task when awk refuses a newline in a -v value"
+  shim=$(mktemp -d "$TEST_TMP/awkshim.XXXXXX")
+  real_awk=$(command -v awk)
+  cat > "$shim/awk" <<SHIM
+#!/usr/bin/env bash
+prev=""
+for a in "\$@"; do
+  if [ "\$prev" = "-v" ]; then
+    case "\$a" in *\$'\n'*) echo "awk: newline in string \${a%%=*}" >&2; exit 2 ;; esac
+  fi
+  prev="\$a"
+done
+exec "$real_awk" "\$@"
+SHIM
+  chmod +x "$shim/awk"
+  r=$(new_repo)
+  land_merge "$r" login "$M" src/login.sh src/session.sh
+  edit "$r" 2026-10-07 "fix: login drops the session" src/session.sh
+  OUTPUT=$(PATH="$shim:$PATH" bash "$OG" --root "$r" --as-of "$LATE" 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_out "login${TAB}refixed${TAB}"
+  expect_out "src/session.sh"

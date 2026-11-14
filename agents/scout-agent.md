@@ -103,7 +103,7 @@ Then one line: `split: <n> task(s)`.
   open it or leave it out.
 - **Every step is kept or dropped, never silent.** Each step in the closed set appears in `steps` or in
   `dropped` with a reason (the four quality steps may be left out of both when `build` is
-  dropped). Separate `dropped` entries with `;`, not `,`: a reason may contain commas.
+  dropped). `close` is always kept: a task is done only when its close-out is written. Separate `dropped` entries with `;`, not `,`: a reason may contain commas.
 - **No levels.** Do not say Level 1-4 or classify the request by size. The script measures; you
   trace and split.
 - **No acceptance criteria.** They are written when the task starts. You assign the feature's

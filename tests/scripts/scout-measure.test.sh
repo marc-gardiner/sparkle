@@ -119,3 +119,27 @@ t "BUG-200 control: a path that does not exist yet is new and 0"
   expect_exit 0
   expect_out "src/auth/logout.ts	0	"
   expect_out "	new"
+
+# BUG-442: a glob or an absolute path names real files, so measuring it as a new, 0-token file hid
+# the task's real size from G10 and G9. It is refused (exit 2) instead; a leading ./ stays one file.
+t "BUG-442: a glob in files is refused, not measured as a new, empty file"
+  run_guard --root "$r200" 'src/auth/*.ts'
+  expect_exit 2
+  expect_out "not a plain path"
+  expect_no_out "	new"
+
+t "BUG-442: an absolute path to a real file is refused"
+  run_guard --root "$r200" "$r200/src/auth/login.ts"
+  expect_exit 2
+  expect_out "not a plain path"
+
+t "BUG-442: a drive-letter path is refused"
+  run_guard --root "$r200" 'C:/work/src/auth/login.ts'
+  expect_exit 2
+  expect_out "not a plain path"
+
+t "BUG-442 control: ./ in front of a path is the same file"
+  run_guard --root "$r200" ./src/auth/login.ts
+  expect_exit 0
+  expect_out "src/auth/login.ts	"
+  expect_out "	exists"

@@ -71,7 +71,9 @@
 #                    `build` itself is dropped: the reason for that covers it.
 #   G14 accounted    every step is kept or dropped. A step in neither is dropped
 #                    without a word, which is the thing the reasons exist to stop.
-#                    The quality steps are exempt when `build` is dropped.
+#                    The quality steps are exempt when `build` is dropped. `close` is never
+#                    dropped: a task is done only when its close-out is on the metadata
+#                    branch, and only `close` writes it.
 #   G15 needs-build  no quality step is kept while `build` is dropped
 #   G16 quality      the project's quality topology, when it has one, passes
 #                    scripts/quality-topology-check.sh. Its QT8 refuses a dimension
@@ -188,14 +190,16 @@ NOFM=0
 while IFS=$'\t' read -r kind a b c d; do
   case "$kind" in
     NOFM) NOFM=1 ;;
-    BAD)  fail "G2 shape      line $a: cannot read '$b' (expected '  - key: value' or '    key: value')" ;;
+    BAD)  hint=""; [[ "$b" == -* ]] && hint=" — indent the list two spaces under 'tasks:'"
+          fail "G2 shape      line $a: cannot read '$b' (expected '  - key: value' or '    key: value')$hint" ;;
     SC)
       if [ -n "${SC_LINE[$b]+x}" ]; then
         SC_PROBLEMS+=("$b is listed twice in success_criteria (lines ${SC_LINE[$b]} and $a)")
       else
         SC_IDS+=("$b"); SC_LINE[$b]="$a"; SC_TEXT[$b]="$c"
       fi ;;
-    SCBAD) SC_PROBLEMS+=("success_criteria line $a: cannot read '$b' (expected '  - SC-<n>: text')") ;;
+    SCBAD) hint=""; [[ "$b" == -* ]] && hint=" — indent the list two spaces under 'success_criteria:'"
+           SC_PROBLEMS+=("success_criteria line $a: cannot read '$b' (expected '  - SC-<n>: text')$hint") ;;
     MP)   MP_LINES+=("$a"); MP_VALUES+=("$b") ;;
     F)
       [ "$a" -gt "$N" ] && N="$a"
@@ -439,6 +443,8 @@ check_steps() {
     [ -n "${kept[$st]+x}" ] || [ -n "${drop[$st]+x}" ] \
       || fail "G14 accounted    $s: '$st' is in neither steps nor dropped — keep it, or drop it with a reason (dropped entries are joined by ';', not ',')"
   done
+  [ -z "${drop[close]+x}" ] \
+    || fail "G14 accounted    $s: drops 'close' — every task ends at close: its close-out is what marks the task done, so keep it"
 
   if [ "$no_build" = 0 ]; then
     for st in "${SCOUT_QUALITY_STEPS[@]}"; do
