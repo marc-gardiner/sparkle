@@ -151,6 +151,10 @@ Then:
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-slug>.md
 ```
 
+A value that starts with a backtick, `@`, `%`, `!`, `&`, `*`, `|` or `>` goes in double quotes
+(`goal: "@mention support"`): a YAML parser fails the file on an unquoted one, and the gate (G2)
+refuses it for that reason.
+
 Run it here, when Scout writes or changes `tasks:`, and nowhere else: G10 compares the measured
 numbers with the code as it is now, and once a task has started, its files have moved.
 `/sparkle:close` sets the file's `status` line and does not run the gate.
