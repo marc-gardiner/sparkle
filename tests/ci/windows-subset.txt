@@ -27,14 +27,15 @@ tests/hooks/command-shapes.test.sh
 tests/hooks/powershell-git-guard.test.sh
 # Batch 6 (2026-11-14): path, line-ending and heredoc handling the hooks and scripts gained.
 tests/scripts/show-at.test.sh
-tests/scripts/commit-guard.test.sh
 tests/scripts/standards-report-check.test.sh
 tests/scripts/doc-drift-check.test.sh
 tests/context/close-fixes.test.sh
 tests/context/ignite-b6-h.test.sh
 # Files that failed on Windows before. status-helper: jq's CRLF output.
 # closeout-usage: BUG-204, the python3 alias.
-# Not here: glossary-hash (its Windows break was in the test's own fixture, not
+# Not here: commit-guard (its 476 cases take about 40 minutes under Git Bash while the
+# other files run beside it, twice the rest of the half; tests-windows.yml's full run covers
+# it). glossary-hash (its Windows break was in the test's own fixture, not
 # shipped code, and it takes over 4 minutes); the full run covers it.
 tests/tools/context-status-line/status-helper.test.sh
 tests/scripts/closeout-usage.test.sh

@@ -61,8 +61,9 @@ machine (since 2026-11-10, when the free plan's GitHub Actions minutes ran short
   broke on Windows before, and pytest. The list, with the reason for each file, is
   `tests/ci/windows-subset.txt`. A line that names a file which no longer exists fails, so a
   rename cannot drop a file from it unseen. The files run side by side, up to half the machine's
-  cores (2 to 8 at once), so the half takes about as long as its slowest file
-  (`tests/scripts/commit-guard.test.sh`, about 20 minutes under Git Bash).
+  cores (2 to 8 at once), biggest first, so the half takes about as long as its slowest file:
+  about 18 minutes in all (2026-11-14). `tests/scripts/commit-guard.test.sh` is left out, since
+  it alone took 40 minutes there; the full Windows run covers it.
 - **The whole suite on Windows** runs only when started by hand on GitHub,
   `gh workflow run tests-windows.yml -f full=true`, in four shards. Its first run (2026-11-08)
   passed in 17 to 28 minutes a shard, far faster than the 3 hours the suite takes under Git
