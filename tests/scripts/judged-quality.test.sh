@@ -241,8 +241,25 @@ t "ratchet: every taxonomy-lint.sh call with a quality file passes the judged fi
   OUTPUT=$(invocations 'taxonomy-lint\.sh .*--quality' | grep -v -F -- '[--quality' | grep -v -- '--quality "\$Q"'); STATUS=0
   expect_no_out "taxonomy-lint.sh"
 
+t "ratchet: every taxonomy-lint.sh call in the prose (not a usage line) passes the judged file"
+  OUTPUT=$(invocations 'taxonomy-lint\.sh' | grep -v -F -- '[--quality' | grep -v -- '--quality "\$Q"'); STATUS=0
+  expect_no_out "taxonomy-lint.sh"
+
+t "ratchet: every quality-profile.sh call passes the judged file"
+  OUTPUT=$(invocations 'quality-profile\.sh' | grep -v -- '--quality "\$Q"'); STATUS=0
+  expect_no_out "quality-profile.sh"
+  OUTPUT=$(invocations 'quality-profile\.sh'); STATUS=0
+  expect_out "commands/go.md"
+  expect_out "context/close/trust-package.md"
+
+t "ratchet: every quality-evidence.sh --verify call passes the judged file"
+  OUTPUT=$(invocations 'quality-evidence\.sh --verify' | grep -v -- '--quality "\$Q"'); STATUS=0
+  expect_no_out "quality-evidence.sh"
+  OUTPUT=$(invocations 'quality-evidence\.sh --verify'); STATUS=0
+  expect_out "context/verify/capture.md"
+
 t "ratchet: each prose call that passes the judged file runs judged-quality.sh just before it"
   OUTPUT=$(grep -rn -B1 -E -- '^[[:space:]]*bash .*(--quality|--effective) "\$Q"' \
       "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md' \
-    | awk '/^--$/ { next } /\.md-[0-9]+-/ { prev = $0; next } { if (prev !~ /judged-quality\.sh \. "\$Q" &&/) print "no helper before: " $0; prev = "" }'); STATUS=0
+    | awk '/^--$/ { next } /\.md-[0-9]+-/ { prev = $0; next } { if (prev !~ /judged-quality\.sh"? \. "\$Q" &&/) print "no helper before: " $0; prev = "" }'); STATUS=0
   expect_no_out "no helper before"

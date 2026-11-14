@@ -137,7 +137,9 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$REF" ] || die "$USAGE"
 [ "$ROWS" = 0 ] || [ "$VERDICT" = 0 ] || die "--verdict and --rows are two different questions; ask one. $USAGE"
-git rev-parse --verify -q "$REF^{commit}" > /dev/null 2>&1 || die "ref '$REF' not found in this repository — run from the project root, and name the metadata branch"
+# BUG-521: `git show feat/x:path` is rewritten as a path list under Git Bash on Windows, so the task
+# files below are read through the commit id (`<id>:<path>` passes through untouched).
+REF_ID=$(git rev-parse --verify -q "$REF^{commit}" 2>/dev/null) || die "ref '$REF' not found in this repository — run from the project root, and name the metadata branch"
 # The task order below is read from the history of $REF. A shallow clone has cut that history
 # (actions/checkout's default fetch-depth is 1), so every task would look equally new and the
 # path would decide which reading counts: refuse instead (BUG-152).
@@ -244,7 +246,7 @@ nbranch=0
 while IFS=$'\t' read -r _ p; do
   s=$(basename "$p"); s="${s%.md}"
   [ "$s" = "$overlay_slug" ] && continue
-  git show "$REF:$p" > "$TMP/$s.md" 2>/dev/null || die "cannot read $p from $REF"
+  git show "$REF_ID:$p" > "$TMP/$s.md" 2>/dev/null || die "cannot read $p from $REF"
   SLUGS+=("$s"); FILES+=("$TMP/$s.md"); nbranch=$((nbranch + 1))
 done < <(git ls-tree --name-only "$REF" .sparkle/tasks/ 2>/dev/null | tr -d '\r' | grep '^\.sparkle/tasks/[^/]*\.md$' \
            | while IFS= read -r p; do printf '%s\t%s\n' "${RANK[$p]:-$((idx + 1))}" "$p"; done | sort -t$'\t' -k1,1nr -k2,2)

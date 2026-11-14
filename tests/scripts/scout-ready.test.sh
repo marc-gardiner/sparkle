@@ -1157,6 +1157,8 @@ t "MD2: Scout's S4 says which tasks run alone"
 if grep -q '\*\*Runs alone:\*\*' "$PLUGIN_DIR/context/scout.md"; then _ok; else _no "context/scout.md S4 has no 'Runs alone' rule"; fi
 t "MD3: /sparkle:go says the together lines are held to max_parallel"
 if grep -q "graph's \`max_parallel\`" "$PLUGIN_DIR/commands/go.md"; then _ok; else _no "commands/go.md does not mention max_parallel"; fi
+t "MD3b: /sparkle:go says the tasks in progress count against max_parallel"
+if tr -d '\r' < "$PLUGIN_DIR/commands/go.md" | grep -q "counting the tasks already in progress against it"; then _ok; else _no "commands/go.md does not say in-progress tasks count against max_parallel"; fi
 t "MD4: the user guide tells the reader about max_parallel"
 if grep -q 'max_parallel: N' "$PLUGIN_DIR/docs/user-guide.md"; then _ok; else _no "docs/user-guide.md has no max_parallel: N line"; fi
 

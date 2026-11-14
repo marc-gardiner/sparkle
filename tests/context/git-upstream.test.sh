@@ -62,3 +62,10 @@ t "CR-543: discovery's fetch runs under git's low-speed limit"
   expect_out 'GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 git fetch origin --prune'
   expect_out 'An aborted call is a failed one'
   expect_out 'https://git-scm.com/docs/git-config'
+
+t "BUG-420: roadmap's admin write path and spec's design stage push a new branch with -u"
+  OUTPUT=$(flat commands/roadmap.md)
+  expect_out 'git push -u origin sparkle/admin'
+  OUTPUT=$(flat context/spec/design-options.md)
+  expect_out 'git push -u origin <type>/<slug>'
+  expect_no_out 'git push origin <type>/<slug>'

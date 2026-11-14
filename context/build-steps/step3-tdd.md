@@ -86,6 +86,10 @@ output into the prompt's `## Agent Rules` section, unedited: a summary, an excer
 `hooks/dispatch-record.sh` re-hashes each `=== RULE` block in the prompt you send and logs it as
 `rules=` (`docs/quality-programme-design.md` §§ 47, 56).
 
+When the TDD agent writes a test file that Scout's `files` did not list, C9 may select a rule the
+Step 3 dispatch did not carry and refuse the commit; the fix is to dispatch the TDD agent again with
+the selected rules, and this fails closed by design.
+
 **A refusal is not skipped.** Exit 1: the index is missing or stale. Rebuild it,
 `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle` (the index
 it writes rides the work branch, as the preflight's rebuild does), then run the

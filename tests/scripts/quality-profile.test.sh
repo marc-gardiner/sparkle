@@ -288,6 +288,12 @@ run_qp "$r" --ref no-such-branch
 expect_exit 2
 expect_out "no-such-branch"
 
+t "BUG-521: a slashed branch name as --ref reads its task files (Git Bash would rewrite feat/x:path)"
+git -C "$r" branch feat/dev dev
+run_qp "$r" --ref feat/dev --rows
+expect_exit 0
+[ "$OUTPUT" = "$ROWS" ] && _ok || _no "rows from feat/dev differ from the rows from dev" "$OUTPUT"
+
 t "U3: there is no override flag"
 run_qp "$r" --ref dev --force
 expect_exit 2

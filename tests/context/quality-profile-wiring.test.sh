@@ -51,11 +51,12 @@ t "the task file is saved under its own slug, and the profile runs on it with --
   OUTPUT=$(section "$TP" '^[*][*]The Quality bullet' '^[*][*]The known-gaps line')
   expect_out 'TASK_FILE="$TASKDIR/<slug>.md"'
   expect_out 'git show <task_branch>:.sparkle/tasks/<slug>.md > "$TASK_FILE"'
-  expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE" --as-of "$(date -u +%Y-%m-%d)" 2>&1'
+  expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&'
+  expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --quality "$Q" --task "$TASK_FILE" --as-of "$(date -u +%Y-%m-%d)" 2>&1'
   expect_out 'any other name would count the task twice'
 
 t "exit 0 is pasted word for word, with nothing added"
-  expect_out '- **Exit 0** → paste everything it printed inside the `<details>` block, word for word.'
+  expect_out '- **Exit 0** → paste everything the profile script printed inside the `<details>` block, word for word.'
   expect_out 'there is no overall score'
 
 t "exit 1 shows the FAIL lines in place of the table and says so in Not covered"
@@ -80,9 +81,10 @@ t "the one-screen bound leaves the folded profile out"
 
 t "status runs the profile over the whole project, with no --task"
   OUTPUT=$(section "$GO" '^## `status`' '^## Usage')
-  expect_out 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh" --ref <metadata_branch> --as-of "$(date -u +%Y-%m-%d)" 2>&1'
+  expect_out 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh" . "$Q" &&'
+  expect_out 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh" --ref <metadata_branch> --quality "$Q" --as-of "$(date -u +%Y-%m-%d)" 2>&1'
   expect_no_out 'quality-profile.sh" --ref <metadata_branch> --task'
-  expect_out 'paste what it prints, word for word'
+  expect_out 'paste what the profile script prints, word for word'
 
 t "status's format shows where the profile goes, before Next likely"
   sp=$(printf '%s\n' "$OUTPUT" | grep -n '^Sparkle profile' | head -1 | cut -d: -f1)
