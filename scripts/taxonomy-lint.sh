@@ -496,7 +496,8 @@ fi
 
 sc_ids_of() { printf '%s\n' "$1" | grep -oE 'SC-[0-9]+' | sort -u || true; }
 
-if [ "$SPEC_LINE" -gt 0 ]; then
+JUDGE_COVERS=0; [ "$SPEC_LINE" -gt 0 ] && JUDGE_COVERS=1
+if [ "$JUDGE_COVERS" -eq 1 ]; then
   if [ "$COVERS_LINE" -eq 0 ]; then
     if [ "$HAS_FEATURE" -eq 1 ] && [ "${#BLK_LINE[@]}" -gt 0 ]; then
       add "$SPEC_LINE" WARNING T-011 "(no **Covers** line in ## Task Description)" \

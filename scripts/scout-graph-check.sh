@@ -195,7 +195,7 @@ while IFS=$'\t' read -r kind a b c d; do
     NOFM) NOFM=1 ;;
     BAD)  hint=""; [[ "$b" == -* ]] && hint=" — indent the list two spaces under 'tasks:'"
           fail "G2 shape      line $a: cannot read '$b' (expected '  - key: value' or '    key: value')$hint" ;;
-    BARE) fail "G2 shape      line $a: '${b#"${b%%[![:space:]]*}"}' has an unquoted value that starts with a character YAML reads as syntax � put the value in double quotes" ;;
+    BARE) fail "G2 shape      line $a: '${b#"${b%%[![:space:]]*}"}' has an unquoted value that starts with a character YAML reads as syntax — put the value in double quotes" ;;
     SC)
       if [ -n "${SC_LINE[$b]+x}" ]; then
         SC_PROBLEMS+=("$b is listed twice in success_criteria (lines ${SC_LINE[$b]} and $a)")

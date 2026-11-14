@@ -982,3 +982,9 @@ t "T-012: a dimension criterion checks a quality dimension, so it needs no Cover
   run_lint "$TASK_PATH"
   expect_no_out "T-012"
   expect_no_out "T-011"
+
+t "T-011: a Covers line outside ## Task Description is not the task's list"
+  mk_task "cov-elsewhere.md" "$(covers_task '-' '' '' | sed 's/^\*\*Work Item Type\*\*: End-User Feature$/&\n\n**Covers**: SC-5/')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "no **Covers** line in ## Task Description"
