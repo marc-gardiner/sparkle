@@ -220,6 +220,11 @@ fi
 # used to pass with no bump (bug hunt 2026-11-06, BUG-110) -- not any
 # incidental use of the word in prose — a Story beat describing risk/breaking
 # status as "a pure function of the diff" must not itself trip this check.
+# BUG-502: any bold span (`**` or `__`) whose text starts with the word, wherever
+# it closes, so the "one bolded sentence" § 1.2 asks for
+# (`**Breaking: installs must re-run ignite.**`) and `__Breaking__:` count too.
+# The word must touch the opening marker, as Markdown's own bold does: a closing
+# `**` then a space then "breaking" (`**Risk:** breaking status ...`) is prose.
 #
 # Scoped to .claude-plugin/plugin.json specifically -- CLAUDE.md's "Updating
 # the Plugin" section requires THAT file's own version field to move. Scanning
@@ -229,7 +234,7 @@ fi
 #
 # --no-color --no-ext-diff: with a repo's `color.ui = always` every added line
 # started with a colour code, so a real bump failed this gate (BUG-118).
-B3_RE='\*\*[[:space:]]*breaking([[:space:]]+changes?)?[[:space:]]*[:.!]?[[:space:]]*\*\*'
+B3_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'
 if [[ $TEXT =~ $B3_RE ]]; then
   if git diff --no-color --no-ext-diff "$BASE"...HEAD -- '.claude-plugin/plugin.json' 2>/dev/null | grep -qE '^\+.*"version"'; then
     pass B3 "breaking change carries a version bump"

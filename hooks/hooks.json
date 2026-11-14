@@ -29,6 +29,17 @@
             "description": "Run scripts/commit-guard.sh on a git commit of code to a task branch before the commit is made, and block it when the guard fails. Every PreToolUse guard sets onFailure block, so a guard that crashes, cannot start or times out blocks the call instead of allowing it (https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails)"
           }
         ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/powershell-git-guard.sh",
+            "onFailure": "block",
+            "description": "Block a git commit or push run through the PowerShell tool (https://code.claude.com/docs/en/hooks#powershell) and say to use the Bash tool: the commit guards above read Bash commands only"
+          }
+        ]
       }
     ],
     "PostToolUse": [

@@ -79,6 +79,12 @@ hook_read_input() {
     @sh "HOOK_INTERRUPT=\(if (.is_interrupt == true) or ((.tool_response | type) == "object" and .tool_response.interrupted == true) then "true" else "" end)",
     @sh "HOOK_BACKGROUND=\(if .tool_input.run_in_background == true then "true" else "" end)"' 2>/dev/null) || assign=""
   [ -n "$assign" ] && eval "$assign"
+  # BUG-404: a backslash at the end of a line continues the command on the next one, and bash
+  # joins the two. Every reader below works line by line, so `git -C <dir> \` then `commit -m x`
+  # on the next line had no line holding `git … commit`: the fast path let it through, and the
+  # walk read the verb as `\`. Joined once here, every reader sees the command bash runs.
+  HOOK_COMMAND=${HOOK_COMMAND//$'\\\r\n'/ }
+  HOOK_COMMAND=${HOOK_COMMAND//$'\\\n'/ }
   # Claude Code on Windows reports a file path with backslashes
   # (C:\Users\x\.sparkle\tasks\y.md). Every path match in the hooks is written
   # with forward slashes, so a backslash path never matched `*/.sparkle/*` and the
@@ -153,9 +159,88 @@ HOOK_GIT_TOKENS='git([[:space:]]+("[^"]*"|'"'"'[^'"'"']*'"'"'|[^[:space:]]+))*[[
 # the overwhelming majority of Bash calls. A superset, never the verdict:
 # `git` may follow a space, the start, a `;`, `&`, `|`, `(`, `{`, a backtick or
 # a `/`, or the quote that opens a `bash -c`/`eval` script (BUG-103).
+#
+# A git alias runs a verb under another name, and the name is all the command shows
+# (BUG-403), so it is also true when any git invocation's subcommand is not one of git's
+# own (_hook_maybe_alias): the walk then reads the alias (_hook_resolve_alias).
+# A `\git` (bash's way past a shell alias) is git too.
 hook_mentions_git() {
   printf '%s' "$HOOK_COMMAND" | grep -qE \
-    "(^|[;&|({\`/]|[[:space:]]|-[a-zA-Z]*c[[:space:]]+[\"']|eval[[:space:]]+[\"'])${HOOK_GIT_TOKENS}($1)([[:space:];&|)\`'\"]|\$)"
+    "(^|[;&|({\`/\\\\]|[[:space:]]|-[a-zA-Z]*c[[:space:]]+[\"']|eval[[:space:]]+[\"'])${HOOK_GIT_TOKENS}($1)([[:space:];&|)\`'\"]|\$)" \
+    && return 0
+  _hook_maybe_alias
+}
+
+# _hook_git_own <word> — true when <word> is one of git's own commands. Git never lets an
+# alias hide one of them (https://git-scm.com/docs/git-config#Documentation/git-config.txt-alias),
+# so its name is the verb as written. A subset of `git --list-cmds=builtins`: a command left
+# out only costs one `git config` read.
+_hook_git_own() {
+  case $1 in
+    add|am|apply|archive|bisect|blame|branch|bundle|cat-file|check-ignore|checkout|cherry|\
+    cherry-pick|clean|clone|commit|config|describe|diff|diff-tree|fetch|for-each-ref|\
+    format-patch|fsck|gc|grep|hash-object|help|init|log|ls-files|ls-remote|ls-tree|merge|\
+    merge-base|mv|notes|pull|push|range-diff|rebase|reflog|remote|replay|reset|restore|\
+    rev-list|rev-parse|revert|rm|shortlog|show|show-ref|sparse-checkout|stage|stash|status|\
+    switch|symbolic-ref|tag|update-index|update-ref|var|version|worktree) return 0 ;;
+  esac
+  return 1
+}
+
+# _hook_maybe_alias — true when HOOK_COMMAND has a git invocation whose subcommand is not
+# one of git's own (_hook_git_own): it may be an alias for a guarded verb. Pure bash, a
+# superset: quotes become spaces (so a `bash -c 'git ci'` script is read too) and the shell's
+# separators become line breaks. A command that never names git returns at the first test.
+_hook_maybe_alias() {
+  local s=$HOOK_COMMAND line
+  [[ $s =~ (^|[^[:alnum:]_.-])git([^[:alnum:]_.-]|$) ]] || return 1
+  s=${s//[\"\']/ }
+  s=${s//[;&|()\`\{\}]/$'\n'}
+  while IFS= read -r line; do
+    case $line in *git*) ;; *) continue ;; esac
+    hook_git_parse "$line" || continue
+    [ -n "$HG_VERB" ] && ! _hook_git_own "$HG_VERB" && return 0
+  done <<< "$s"
+  return 1
+}
+
+# _hook_resolve_alias <dir> — after hook_git_parse, when HG_VERB is not one of git's own
+# commands, reads it as git would an alias: the last `-c alias.<verb>=…` of the segment,
+# else `git config --get alias.<verb>` in <dir>, each also in the `alias.<verb>.command`
+# spelling (https://git-scm.com/docs/git-config#Documentation/git-config.txt-alias, which
+# also says an alias may start with options such as `-c`). The alias's first word that is not an
+# option becomes HG_VERB, and its other words go in front of HG_ARGS; an alias of an alias is
+# followed too. An alias that starts with `!` runs a shell command, not a git verb, and is
+# left as it is (BUG-403).
+_hook_resolve_alias() {
+  local k=0 a v w take=""
+  local -a rest
+  while [ "$k" -lt 5 ] && [ -n "$HG_VERB" ] && ! _hook_git_own "$HG_VERB"; do
+    v=""
+    for a in ${HG_CFGS[@]+"${HG_CFGS[@]}"}; do
+      case $a in
+        "alias.$HG_VERB="*) v=${a#"alias.$HG_VERB="} ;;
+        "alias.$HG_VERB.command="*) v=${a#"alias.$HG_VERB.command="} ;;
+      esac
+    done
+    [ -n "$v" ] || v=$(git -C "$1" config --get "alias.$HG_VERB" 2>/dev/null)
+    [ -n "$v" ] || v=$(git -C "$1" config --get "alias.$HG_VERB.command" 2>/dev/null)
+    case $v in ""|'!'*) return 0 ;; esac
+    hook_words "$v"
+    HG_VERB=""; rest=()
+    for w in "${HOOK_WORDS[@]}"; do
+      if [ -n "$HG_VERB" ]; then rest+=("$w"); continue; fi
+      if [ -n "$take" ]; then take=""; continue; fi
+      case $w in
+        -c|-C|--git-dir|--work-tree|--namespace|--config-env) take=yes ;;
+        -*) ;;
+        *) HG_VERB=$w ;;
+      esac
+    done
+    HG_ARGS=(${rest[@]+"${rest[@]}"} ${HG_ARGS[@]+"${HG_ARGS[@]}"})
+    k=$((k + 1))
+  done
+  return 0
 }
 
 # hook_words <segment> — the segment's shell words, quotes removed, into the
@@ -188,6 +273,7 @@ hook_words() {
 #   HG_DASHC  the directory the global `-C` options name, each relative to the one
 #             before, as git joins them; empty when there is none
 #   HG_ARGS   the words after the subcommand
+#   HG_CFGS   the values of the global `-c` options, in order (an alias may be one)
 #   HG_GITDIR / HG_WORKTREE  the repository and work tree the segment names some
 #             other way: a `GIT_DIR=`/`GIT_WORK_TREE=` word before `git` (also
 #             after `env`), then `--git-dir`/`--work-tree`, which win, as git's
@@ -207,12 +293,12 @@ hook_words() {
 # BUG-273).
 hook_git_parse() {
   local i=0 n w v
-  HG_VERB=""; HG_DASHC=""; HG_ARGS=(); HG_GITDIR=""; HG_WORKTREE=""
+  HG_VERB=""; HG_DASHC=""; HG_ARGS=(); HG_GITDIR=""; HG_WORKTREE=""; HG_CFGS=()
   hook_words "$1"
   n=${#HOOK_WORDS[@]}
   while [ "$i" -lt "$n" ]; do
     case ${HOOK_WORDS[$i]} in
-      git|*/git|git.exe|*/git.exe) break ;;
+      git|*/git|git.exe|*/git.exe|'\git'|'\git.exe') break ;;
       GIT_DIR=*) HG_GITDIR=${HOOK_WORDS[$i]#GIT_DIR=} ;;
       GIT_WORK_TREE=*) HG_WORKTREE=${HOOK_WORDS[$i]#GIT_WORK_TREE=} ;;
     esac
@@ -236,7 +322,8 @@ hook_git_parse() {
       --git-dir=*) HG_GITDIR=${w#--git-dir=} ;;
       --work-tree) i=$((i + 1)); HG_WORKTREE=${HOOK_WORDS[$i]-} ;;
       --work-tree=*) HG_WORKTREE=${w#--work-tree=} ;;
-      -c|--namespace|--super-prefix|--config-env|--attr-source) i=$((i + 1)) ;;
+      -c) i=$((i + 1)); HG_CFGS+=("${HOOK_WORDS[$i]-}") ;;
+      --namespace|--super-prefix|--config-env|--attr-source) i=$((i + 1)) ;;
       -*) ;;
       *) HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}"); return 0 ;;
     esac
@@ -407,6 +494,7 @@ hook_each_git_segment() {
       _hook_repo_env "$dir"
       [ -n "$HG_ENV_WORKTREE" ] && dir=$HG_ENV_WORKTREE
     fi
+    hook_in_repo _hook_resolve_alias "$dir"
     case $HG_VERB in
       checkout|switch)
         c=$(hook_in_repo _hook_switch_target "$dir")

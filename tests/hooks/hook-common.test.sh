@@ -163,3 +163,50 @@ t "BUG-273 control: with no --git-dir, the callback sees no GIT_DIR"
   OUTPUT=$(bash -c '. "$1"; unset GIT_DIR GIT_WORK_TREE; HOOK_CWD="$2"; HOOK_COMMAND="git commit -m x"
     cb() { printf "%s|[%s]\n" "$1" "${GIT_DIR-}"; }; hook_each_git_segment commit cb' _ "$LIB" "$R")
   expect_out "commit|[]"
+
+# --- bug hunt 2026-11-13 ------------------------------------------------------------------
+
+t "BUG-404: a backslash at the end of a line joins it to the next, LF or CRLF, as bash does"
+  J=$(jq -n --arg c "git -C x "$'\\\n'"  commit -m y" '{tool_input:{command:$c}}')
+  OUTPUT="[$(read_field "$J" HOOK_COMMAND)]"
+  expect_out "[git -C x    commit -m y]"
+  J=$(jq -n --arg c "git -C x "$'\\\r\n'"commit" '{tool_input:{command:$c}}')
+  OUTPUT="[$(read_field "$J" HOOK_COMMAND)]"
+  expect_out "[git -C x  commit]"
+
+t "BUG-404 control: a line break with no backslash still splits the command"
+  J=$(jq -n --arg c $'git status\ngit commit -m y' '{tool_input:{command:$c}}')
+  OUTPUT="[$(read_field "$J" HOOK_COMMAND)]"
+  expect_out "$(printf '[git status\ngit commit -m y]')"
+
+t "BUG-403: an alias is read as its verb, with its own words in front of the command's"
+  OUTPUT=$(bash -c '. "$1"; HOOK_CWD=/base; HOOK_COMMAND="git -c '"'"'alias.ci=commit -v'"'"' ci -m x"
+    cb() { printf "%s|%s\n" "$1" "${HG_ARGS[*]}"; }; hook_each_git_segment commit cb' _ "$LIB")
+  expect_out "commit|-v -m x"
+
+t "BUG-403: an alias in the repo config is read, and the fast path lets it through to the walk"
+  R=$(mk_repo)
+  git -C "$R" config alias.co checkout
+  git -C "$R" config alias.ci commit
+  git -C "$R" branch other
+  OUTPUT=$(bash -c '. "$1"; HOOK_CWD="$2"; HOOK_COMMAND="git co other && git ci -m x"
+    hook_mentions_git commit && echo fast-yes
+    cb() { printf "%s|%s\n" "$1" "$HOOK_BRANCH"; }; hook_each_git_segment commit cb' _ "$LIB" "$R")
+  expect_out "fast-yes"
+  expect_out "commit|other"
+
+t "BUG-403: a \\git word is git, so its -C is read (every guard's no-git fallback judges the cwd instead)"
+  OUTPUT=$(bash -c '. "$1"; hook_git_parse "\\git -C inner commit -m x"; printf "%s|%s" "$HG_VERB" "$HG_DASHC"' _ "$LIB")
+  expect_out "commit|inner"
+
+t "BUG-403 control: git's own command is never read as an alias, and a shell alias is left as it is"
+  OUTPUT=$(bash -c '. "$1"; HOOK_CWD=/base; HOOK_COMMAND="git -c alias.status=commit status; git -c alias.sh=\"!git commit\" sh"
+    cb() { printf "%s\n" "$1"; }; hook_each_git_segment "commit|status|sh" cb' _ "$LIB")
+  expect_out "$(printf 'status\nsh')"
+  expect_no_out "commit"
+
+t "BUG-403 control: the fast path stays shut for git's own commands and for text that only names git"
+  OUTPUT=$(bash -c '. "$1"; for c in "git status" "git log --format=%h" "cat .github/x" "echo git"; do
+    HOOK_COMMAND=$c; hook_mentions_git commit && echo "open: $c"; done; echo done' _ "$LIB")
+  expect_out "done"
+  expect_no_out "open:"
