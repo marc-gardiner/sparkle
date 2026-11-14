@@ -1,5 +1,5 @@
 # id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the spec-gate offer and the Known Failures list (tests/context/ignite-spec-known-failures.test.sh).
-presence-confirm-gone	context/ignite/ignite-flow.md	confirm with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence`.	confirm it.	tests/context/ignite-spec-known-failures
+presence-confirm-gone	context/ignite/ignite-flow.md	confirm with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence .` (the script needs the project root as its last argument).	confirm it.	tests/context/ignite-spec-known-failures
 headless-writes-key	context/ignite/ignite-flow.md	write nothing and add one line to	write the key and add one line to	tests/context/ignite-spec-known-failures
 target-compare-gone	context/ignite/ignite-flow.md	run that test alone on the target branch (`pr_target`)	run that test again	tests/context/ignite-spec-known-failures
 verifier-ignores-list	agents/build-verifier-agent.md	A listed id that ran and passed goes under `known_now_passing:`.	<EMPTY>	tests/context/ignite-spec-known-failures
