@@ -100,7 +100,13 @@ if [ "$run_windows" = 1 ]; then
   mkdir -p "$LOGS/windows"
   wpids=()
   w_running() { local c=0 p; for p in "${wpids[@]}"; do kill -0 "$p" 2>/dev/null && c=$((c + 1)); done; echo "$c"; }
-  for i in "${!wfiles[@]}"; do
+  # Start the biggest files first (by size, which tracks how long a file runs), so the slowest
+  # one is not left to run alone at the end. A filter that is not a file (`python`) goes last.
+  worder=$(for i in "${!wfiles[@]}"; do
+    s=0; [ -f "${wfiles[$i]}" ] && s=$(wc -c <"${wfiles[$i]}" | tr -d ' ')
+    printf '%s %s\n' "$s" "$i"
+  done | sort -rn | cut -d' ' -f2)
+  for i in $worder; do
     while [ "$(w_running)" -ge "$wjobs" ]; do sleep 1; done
     ( bash tests/run.sh "${wfiles[$i]}" >"$LOGS/windows/$i.log" 2>&1; echo $? >"$LOGS/windows/$i.rc" ) &
     wpids+=("$!")
