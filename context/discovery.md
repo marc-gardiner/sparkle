@@ -127,6 +127,8 @@ For commands that continue work on an existing task branch (`spec`, `build`, `re
 3. Re-read task state from the task branch tip (post-rebase)
 ```
 
+A rebase rewrites the task branch's commits, so when the branch is already on the remote its next push needs `git push --force-with-lease origin <type>/<slug>`: a plain push is rejected as non-fast-forward. This happens after an admin PR merges and the task branch is rebased onto the new `metadata_branch`. The lease makes the push fail when someone else pushed to the branch since you last fetched, so it never overwrites their work. Use it on the task branch only, never on `sparkle/admin` or another rolling branch.
+
 Auto-rebase is local to the task branch — it never writes to a protected branch. (Distinct from auto-merge, which is forbidden under all conditions.)
 
 ---

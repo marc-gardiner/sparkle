@@ -10,8 +10,8 @@
 # design), anything under a node_modules/ or vendor/ directory (someone else's docs), and every
 # other Markdown file. CLAUDE.md is left out on purpose: Sparkle's template writes it, and it
 # names plugin paths (${CLAUDE_PLUGIN_ROOT}/...) and placeholders that are not in the project.
-# CHANGELOG and ROADMAP files at the root are left out as reference-guard leaves Sparkle's out:
-# naming paths that are gone or not built yet is their job.
+# CHANGELOG and ROADMAP files, at the root or under docs/, are left out as reference-guard leaves
+# Sparkle's out: naming paths that are gone or not built yet is their job.
 #
 # THE PHASE. What changed between <base> (default HEAD) and the working tree, tracked or
 # untracked, as scripts/quality-evidence.sh reads a phase before it is committed:
@@ -168,6 +168,7 @@ in_scope() {
   lc="${p##*/}"; lc="${lc,,}"
   case "$lc" in *.md|*.markdown) ;; *) return 1 ;; esac
   case "$lc" in readme.md|readme.markdown|contributing.md|contributing.markdown) return 0 ;; esac
+  case "$lc" in changelog.md|changelog.markdown|roadmap.md|roadmap.markdown) return 1 ;; esac
   case "$p" in docs/*|doc/*) return 0 ;; esac
   return 1
 }

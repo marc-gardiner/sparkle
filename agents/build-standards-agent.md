@@ -288,6 +288,9 @@ content.
 
 The **`Lens results:`** line in the completion signal carries one entry for **every lens block
 your prompt carried**, none left out, and none for a lens it did not carry or marked `skip`.
+The line appears once in the whole report, in the Standards Summary of the completion signal, and
+the findings above it do not repeat it. Only one of the two signals below is sent, so only one
+carries the line.
 The key is the lens id with `-` as `_`; each lens's Result section gives its value:
 
 `{code_security: …, api_security: …, llm_security: …, observability: …, operability: …,

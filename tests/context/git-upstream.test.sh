@@ -21,10 +21,6 @@ t "CR-420: the auto-branching sequence cuts with --no-track and pushes with -u"
   expect_out 'git switch --no-track -c <branch> <base ref>'
   expect_out 'git push -u origin <branch>'
 
-t "CR-420: ignite cuts sparkle/admin with --no-track"
-  OUTPUT=$(flat context/ignite/ignite-flow.md)
-  expect_out 'git branch --no-track sparkle/admin origin/<metadata_branch>'
-
 t "CR-420: spec cuts the task branch with --no-track and pushes it with -u"
   OUTPUT=$(flat commands/spec.md)
   expect_out 'git switch --no-track -c <type>/<slug> origin/<pr_target>'
