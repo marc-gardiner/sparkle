@@ -14,4 +14,4 @@ eval-nightly-no-grounding-case-passes	scripts/eval-nightly.sh	      if [ "$GN" -
 eval-nightly-failed-install-ignored	scripts/eval-nightly.sh	"install: ok"|"install: none — "*) ;;	"install: ok"|"install: none — "|"install: failed — "*) ;;	tests/scripts/eval-nightly
 eval-nightly-no-watchdog	scripts/eval-nightly.sh	( sleep "$TIMEOUT"; : > "$flag";	( sleep 100000; : > "$flag";	tests/scripts/eval-nightly
 eval-nightly-ratio-rounds-up	scripts/eval-nightly.sh	ratio() { local q=$(( $1 * 10000 / $2 ));	ratio() { local q=$(( ($1 * 10000 + $2 - 1) / $2 ));	tests/scripts/eval-nightly
-eval-nightly-untagged-cases-dropped	scripts/eval-nightly.sh	    printf "%s\t%s\t%s\t-\n", w[1], w[2], tags > out	    if (tags == "") next; printf "%s\t%s\t%s\t-\n", w[1], w[2], tags > out	tests/scripts/eval-nightly
+eval-nightly-untagged-cases-dropped	scripts/lib/eval-cases.sh	      printf "%s\t%s\t%s\t%s\n", w[1], w[2], tags, tk > out	      if (tags == "") next; printf "%s\t%s\t%s\t%s\n", w[1], w[2], tags, tk > out	tests/scripts/eval-nightly

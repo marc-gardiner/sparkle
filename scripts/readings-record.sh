@@ -99,6 +99,9 @@ while IFS= read -r l || [ -n "$l" ]; do
     continue
   fi
   [[ "$l" == *" | "* ]] || continue
+  # BUG-312: the stored line is tab-separated, so a tab copied from a tool's output (a
+  # `not covered — <why>` that quotes it) would make an extra column that no later run can read.
+  l="${l//$'\t'/ }"
   first="${l%% | *}"
   [ -n "${WANT[$first]+x}" ] || continue
   readings_evidence_split "$l" || die "the line for $first cannot be recorded: $RL_WHY"

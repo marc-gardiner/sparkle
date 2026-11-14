@@ -78,7 +78,7 @@ FILES=()
 while IFS= read -r -d '' f; do
   [ -n "$f" ] && FILES+=("$f")
 done < <(api_spec_changed "$ROOT")
-surf=$(bash "$SCRIPT_DIR/api-surface.sh" --task "$TASK" "${FILES[@]+"${FILES[@]}"}" 2>&1 < /dev/null); src=$?
+surf=$(bash "$SCRIPT_DIR/api-surface.sh" --task "$TASK" --root "$ROOT" "${FILES[@]+"${FILES[@]}"}" 2>&1 < /dev/null); src=$?
 surf=$(printf '%s\n' "$surf" | head -n 1 | tr -d '\r')
 case "$src" in
   0) ;;
@@ -101,6 +101,22 @@ for f in "${DOCS[@]}"; do
   if ! git -C "$ROOT" cat-file -e "HEAD:$f" 2>/dev/null; then NEW=$((NEW + 1))
   elif ! git -C "$ROOT" diff --quiet HEAD -- "$f" 2>/dev/null; then CHANGED+=("$f")
   fi
+done
+# BUG-481: a split document keeps its operations in files that carry no root field. A changed
+# file some document `$ref`s changes the contract, and oasdiff is not shown it here, so the
+# answer is not covered, never "no document changed". A document that is itself in CHANGED is
+# compared as a whole.
+declare -A IS_CHANGED=() IS_DOC=()
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do IS_CHANGED[$f]=1; done
+for f in "${DOCS[@]}"; do IS_DOC[$f]=1; done
+for f in "${FILES[@]+"${FILES[@]}"}"; do
+  api_spec_candidate "$f" && [ -f "$ROOT/$f" ] && [ -z "${IS_DOC[$f]+x}" ] || continue
+  for d in "${DOCS[@]}"; do
+    [ -z "${IS_CHANGED[$d]+x}" ] || continue
+    if grep -F '$ref' "$ROOT/$d" 2>/dev/null | grep -qF -- "${f##*/}"; then
+      uncovered "$f changed and $d refers to it with \$ref: compare the bundled document, since oasdiff is not shown this file"
+    fi
+  done
 done
 [ "${#CHANGED[@]}" -gt 0 ] \
   || answer 0 "skipped — no OpenAPI document changed since HEAD (${#DOCS[@]} checked, $NEW new, with no earlier version to compare)"

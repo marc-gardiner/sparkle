@@ -110,6 +110,17 @@ t "record: the only ref pushed is sparkle-readings"
   OUTPUT=$(git -C "$O" for-each-ref --format='%(refname)' | tr '\n' ' ')
   expect_out "refs/heads/main refs/heads/sparkle-readings "
 
+t "record: a tab inside the evidence line is stored as a space, and the next run is recorded"
+  new_proj; out "$TEST_TMP/o5t" "supply-chain | enforce | scripts/dependency-audit.sh | - | 0 | not covered — osv-scanner:${TAB}command not found"
+  rec --date 2026-11-06 --run 1 --from "$TEST_TMP/o5t" supply-chain
+  expect_exit 1
+  OUTPUT=$(remote_file supply-chain)
+  expect_out "not covered — osv-scanner: command not found"
+  [ "$(printf '%s\n' "$OUTPUT" | awk -F'\t' '{ print NF }')" = 4 ] && _ok || _no "the stored line is not four tab-separated fields" "$OUTPUT"
+  out "$TEST_TMP/o5u" "$SC_PASS"
+  rec --date 2026-11-07 --run 2 --from "$TEST_TMP/o5u" supply-chain
+  expect_exit 0
+
 # ---------------------------------------------------------------------------
 # Exit codes: an enforced reading that fails turns the run red, an advise one never does
 # ---------------------------------------------------------------------------

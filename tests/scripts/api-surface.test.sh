@@ -91,6 +91,38 @@ t "schema: a schema that no longer exists (deleted in the phase) still counts"
   run_guard "$TEST_TMP/gone/openapi.yaml"
   expect_exit 0
 
+# An OpenAPI document is known by its root field, whatever its name (ASP.NET writes MyApi.json).
+# The file is looked for under --root.
+OAS_ROOT="$TEST_TMP/oasroot"
+mkdir -p "$OAS_ROOT/spec"
+printf 'openapi: 3.0.3\ninfo:\n  title: x\n  version: "1"\npaths: {}\n' > "$OAS_ROOT/api.yaml"
+printf '{\n  "openapi": "3.0.1",\n  "info": {"title": "x", "version": "1"},\n  "paths": {}\n}\n' > "$OAS_ROOT/MyApi.json"
+printf 'openapi: 3.0.3\ninfo: {}\n' > "$OAS_ROOT/spec/shop.yaml"
+printf '\xef\xbb\xbfopenapi: 3.0.3\ninfo: {}\n' > "$OAS_ROOT/bom.yaml"
+printf 'name: x\nversion: 1\n' > "$OAS_ROOT/config.yaml"
+printf '{"name": "x"}\n' > "$OAS_ROOT/package.json"
+
+for f in api.yaml MyApi.json spec/shop.yaml bom.yaml; do
+  t "schema: $f, an OpenAPI document by its root field, fires"
+    run_guard --root "$OAS_ROOT" "$f"
+    expect_exit 0
+    expect_out "$f  schema  an OpenAPI document (root field)"
+done
+
+for f in config.yaml package.json; do
+  t "schema: $f, with no OpenAPI root field, does not fire"
+    run_guard --root "$OAS_ROOT" "$f"
+    expect_exit 1
+done
+
+t "schema: a file with the root field that is gone from the phase is matched by name only"
+  run_guard --root "$OAS_ROOT" gone/api.yaml
+  expect_exit 1
+
+t "usage: --root with no folder exits 2"
+  run_guard --root
+  expect_exit 2
+
 t "both: a flag and a schema are each a signal"
   task 'REST API: Yes'
   run_guard --task "$TF" src/app.py api/openapi.yaml

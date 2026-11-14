@@ -1,15 +1,15 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.27.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md §§ 62 and 64): the eval runner, output-accuracy-evals and grounding.
 ratio-rounds-up	scripts/eval-run.sh	ratio() { local q=$(( $1 * 10000 / $2 ));	ratio() { local q=$(( ($1 * 10000 + $2 - 1) / $2 ));	tests/scripts/eval-run
-any-verdict	scripts/eval-run.sh	(w[1] != "pass" && w[1] != "fail")	(0)	tests/scripts/eval-run
-case-id-twice	scripts/eval-run.sh	if (w[2] in seen) bad(	if (0) bad(	tests/scripts/eval-run
-case-id-any	scripts/eval-run.sh	if (w[2] !~ /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/) bad(	if (0) bad(	tests/scripts/eval-run
-field-is-a-tag	scripts/eval-run.sh	if (w[i] ~ /=/) {	if (0) {	tests/scripts/eval-run
-field-any-shape	scripts/eval-run.sh	if (w[i] !~ /^[A-Za-z][A-Za-z0-9_]*=[^=]+$/) bad(	if (0) bad(	tests/scripts/eval-run
-tokens-not-number	scripts/eval-run.sh	if (w[i] !~ /^tokens=[0-9]+$/) bad(	if (0) bad(	tests/scripts/eval-run
-tokens-twice	scripts/eval-run.sh	if (tk != "-") bad(	if (0) bad(	tests/scripts/eval-run
-tag-any-shape	scripts/eval-run.sh	else bad("a tag is not letters, digits and . _ -")	else tags = tags " " w[i]	tests/scripts/eval-run
+any-verdict	scripts/lib/eval-cases.sh	(w[1] != "pass" && w[1] != "fail")	(0)	tests/scripts/eval-run
+case-id-twice	scripts/lib/eval-cases.sh	if (w[2] in seen) bad(	if (0) bad(	tests/scripts/eval-run
+case-id-any	scripts/lib/eval-cases.sh	if (w[2] !~ /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/) bad(	if (0) bad(	tests/scripts/eval-run
+field-is-a-tag	scripts/lib/eval-cases.sh	if (w[i] ~ /=/) {	if (0) {	tests/scripts/eval-run
+field-any-shape	scripts/lib/eval-cases.sh	if (w[i] !~ /^[A-Za-z][A-Za-z0-9_]*=[^=]+$/) bad(	if (0) bad(	tests/scripts/eval-run
+tokens-not-number	scripts/lib/eval-cases.sh	if (w[i] !~ /^tokens=[0-9]+$/) bad(	if (0) bad(	tests/scripts/eval-run
+tokens-twice	scripts/lib/eval-cases.sh	if (tk != "-") bad(	if (0) bad(	tests/scripts/eval-run
+tag-any-shape	scripts/lib/eval-cases.sh	else bad("a tag is not letters, digits and . _ -")	else tags = tags " " w[i]	tests/scripts/eval-run
 tokens-partial-sum	scripts/eval-run.sh	(notk || n == 0 ? "" : tok)	(n == 0 ? "" : tok)	tests/scripts/eval-run
-zero-lines-read	scripts/eval-run.sh	[ "$N" -gt 0 ] || { WHY=	[ "$N" -ge 0 ] || { WHY=	tests/scripts/eval-run
+zero-lines-read	scripts/lib/eval-cases.sh	[ "$N" -gt 0 ] || { WHY=	[ "$N" -ge 0 ] || { WHY=	tests/scripts/eval-run
 no-lines-exit-unnamed	scripts/eval-run.sh	if [ "$rc" -ne 0 ] && ! grep -q . "$out"; then	if false; then	tests/scripts/eval-run
 exit-with-lines-refused	scripts/eval-run.sh	if [ "$rc" -ne 0 ] && ! grep -q . "$out"; then	if [ "$rc" -ne 0 ]; then	tests/scripts/eval-run
 exit-not-named	scripts/eval-run.sh	[ "$rc" -eq 0 ] || line="$line; the command exited $rc"	:	tests/scripts/eval-run

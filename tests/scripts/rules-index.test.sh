@@ -101,6 +101,75 @@ priority: high'
   expect_out '| `*.py` |'
   expect_out '| `*.pyi` |'
 
+# More valid YAML shapes of a list. Each one used to lose its items, and the rule was indexed
+# with no glob, so no task ever selected it.
+t "a comment line or a blank line inside a block list does not end it"
+  mem=$(mk_mem)
+  add_rule "$mem" commented.md 'name: Commented
+globs:
+  # TypeScript
+  - "*.ts"
+
+  # and its JSX form
+  - "*.tsx"
+priority: high'
+  run_index "$mem"
+  expect_exit 0
+  OUTPUT=$(index_of "$mem")
+  expect_out '| `*.ts` |'
+  expect_out '| `*.tsx` |'
+
+t "an inline list written over several lines is read in full"
+  mem=$(mk_mem)
+  add_rule "$mem" multiline.md 'name: Multi
+globs: [
+  "*.ts",   # scripts
+  "*.tsx"
+]
+priority: high'
+  run_index "$mem"
+  expect_exit 0
+  OUTPUT=$(index_of "$mem")
+  expect_out '| `*.ts` |'
+  expect_out '| `*.tsx` |'
+  expect_no_out '| `[` |'
+
+t "an inline list's key after a multi-line one is still read"
+  mem=$(mk_mem)
+  add_rule "$mem" after.md 'name: After
+globs: [
+  "*.ts"
+]
+topics: ["auth"]
+priority: high'
+  run_index "$mem"
+  OUTPUT=$(index_of "$mem")
+  expect_out '| `*.ts` |'
+  expect_out '| `auth` |'
+
+# A quote opens only where an item starts: an apostrophe inside an item opens nothing, and a
+# comma inside a quoted item does not split it, whichever awk runs.
+t "an apostrophe inside an unquoted inline item opens no quote"
+  mem=$(mk_mem)
+  add_rule "$mem" apostrophe.md "name: Apostrophe
+topics: [don't-panic, auth]
+priority: high"
+  run_index "$mem"
+  OUTPUT=$(index_of "$mem")
+  expect_out '| `auth` |'
+  expect_out "| \`don't-panic\` |"
+
+t "a comma inside a quoted inline item does not split it, also right after a comma"
+  mem=$(mk_mem)
+  add_rule "$mem" quoted.md 'name: Quoted
+topics: ["auth, sessions", db,"x, y"]
+priority: high'
+  run_index "$mem"
+  OUTPUT=$(index_of "$mem")
+  expect_out '| `auth, sessions` |'
+  expect_out '| `db` |'
+  expect_out '| `x, y` |'
+
 t "auto_generated: true is classified as learned, everything else as human-authored"
   mem=$(mk_mem)
   add_rule "$mem" hand.md 'name: Hand
