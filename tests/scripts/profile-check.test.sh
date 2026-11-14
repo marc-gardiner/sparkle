@@ -293,6 +293,10 @@ t "P7: a test line like [ -f x ] is a command, not a placeholder"
   mk_prof; swap 'pip install -e ".[dev]"' '[ -f package-lock.json ] && npm ci'; chk
   expect_exit 0
 
+t "P7: a [[ -f x ]] && test line is a command, not a placeholder (BUG-330)"
+  mk_prof; swap 'pip install -e ".[dev]"' '[[ -f package-lock.json ]] && npm ci'; chk
+  expect_exit 0
+
 # --- P8 filler ------------------------------------------------------------------------------
 t "P8: To be determined, TBD, N/A and **Assessed** fail, in any case"
   for w in "To be determined" "tbd" "N/A" "**Assessed**"; do

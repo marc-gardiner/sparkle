@@ -416,7 +416,7 @@ if [ "${SSTATE[commands]:-}" = value ] && [ -n "${SECIDX[commands]+x}" ]; then
       '```'*) if [ "$infence" = 0 ]; then infence=1; blocks=$((blocks + 1)); else infence=0; fi; continue ;;
     esac
     if [ "$infence" = 1 ]; then
-      if ! [[ "$l" =~ ^[[:space:]]*(#|\[[^[:space:]]|$) ]]; then cmds=$((cmds + 1)); fi
+      if ! [[ "$l" =~ ^[[:space:]]*(#|$) ]] && ! profile_is_placeholder "$l"; then cmds=$((cmds + 1)); fi
     else
       [[ "$l" == 'None:'* ]] && nones=$((nones + 1))
       [[ "$l" =~ ^Report:\ +[^[:space:]] ]] && rep=1

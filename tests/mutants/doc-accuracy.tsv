@@ -20,7 +20,7 @@ url-not-recognised	scripts/doc-accuracy.sh	  if [[ "$t" =~ ^[A-Za-z][A-Za-z0-9+.
 anchor-unchecked	scripts/doc-accuracy.sh	    has_anchor "$where" "$target" "$frag" || {	    true || {	tests/scripts/doc-accuracy
 anchor-source-file-checked	scripts/doc-accuracy.sh	    case "${target,,}" in *.md|*.markdown) ;; *) return 0 ;; esac	<EMPTY>	tests/scripts/doc-accuracy
 anchor-no-dup-suffix	scripts/doc-accuracy.sh	  if (seen[out]++) out = out "-" (seen[out] - 1)	<EMPTY>	tests/scripts/doc-accuracy
-anchor-fence-heading	scripts/doc-accuracy.sh	indent(line) < 4 && (substr(t, 1, 3) == "```" || substr(t, 1, 3) == "~~~") { fch = substr(t, 1, 1); infence = 1; prev = ""; next }	<EMPTY>	tests/scripts/doc-accuracy
+anchor-fence-heading	scripts/doc-accuracy.sh	fence_opens(line, 3) { infence = 1; prev = ""; next }	<EMPTY>	tests/scripts/doc-accuracy
 anchor-no-html-id	scripts/doc-accuracy.sh	  while (match(s, /(id|name)="[^"]+"/)) {	  while (0) {	tests/scripts/doc-accuracy
 anchor-no-setext	scripts/doc-accuracy.sh	prev != "" && indent(line) < 4 && (t ~ /^=+[ \t]*$/ || t ~ /^-+[ \t]*$/) { slug(prev); prev = ""; next }	<EMPTY>	tests/scripts/doc-accuracy
 path-any-span	scripts/doc-accuracy.sh	      [ "$ok" = 0 ] || return 3 ;;	      : ;;	tests/scripts/doc-accuracy

@@ -68,6 +68,31 @@ t "profile_command: comments, blank lines and [placeholders] are left out; [ -f 
 ```'
   [ "$(profile_command "$PF" Install)" = "[ -f package-lock.json ] && npm ci" ] && _ok || _no "got '$(profile_command "$PF" Install)'"
 
+t "profile_command: a [[ ]] test, a [ ] test and a [Type]:: call are commands (BUG-330)"
+  mk_pf '## Commands
+### Test
+```bash
+[[ -f package.json ]] && npm test
+[Environment]::Exit(0)
+[your test command]
+```'
+  [ "$(profile_command "$PF" Test)" = "[[ -f package.json ]] && npm test
+[Environment]::Exit(0)" ] && _ok || _no "got '$(profile_command "$PF" Test)'"
+
+t "profile_command_state: a block of one [[ ]] line is a command (BUG-330)"
+  mk_pf '## Commands
+### Test
+```bash
+[[ -f package.json ]] && npm test
+```'
+  [ "$(profile_command_state "$PF" Test)" = command ] && _ok || _no "got '$(profile_command_state "$PF" Test)'"
+
+t "profile_is_placeholder: only a whole [..] line is one (BUG-330)"
+  profile_is_placeholder "[your command]" && _ok || _no "[your command] is a placeholder"
+  profile_is_placeholder "  [your command]  " && _ok || _no "indented placeholder"
+  profile_is_placeholder "[[ -f x ]] && y" && _no "[[ ]] && is a command" || _ok
+  profile_is_placeholder "[Environment]::Exit(0)" && _no "a type literal is a command" || _ok
+
 t "profile_command: a # comment line inside another block is never taken for a heading"
   mk_pf '## Commands
 ### Build
@@ -196,6 +221,12 @@ t "profile_docs: docs/ is capped at the first 40, ADR files at 40 more"
   mk_docs "${files[@]}"
   n=$(profile_docs "$R" | grep -c '^docs/g'); [ "$n" = 40 ] && _ok || _no "docs: $n"
   n=$(profile_docs "$R" | grep -c '^docs/adr/'); [ "$n" = 40 ] && _ok || _no "adr: $n"
+
+t "profile_docs: a doc whose name has a non-ASCII letter is listed (BUG-331)"
+  mk_docs "docs/guía.md" docs/guide.md
+  OUTPUT=$(profile_docs "$R")
+  expect_out "docs/guide.md"
+  expect_out "docs/guía.md"
 
 t "profile_docs: not a git checkout prints nothing"
   d=$(mktemp -d "$TEST_TMP/plain.XXXXXX"); printf '# x\n' > "$d/README.md"

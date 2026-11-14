@@ -308,13 +308,85 @@ t "a package.json with no lockfile in its folder or above: supply-chain not cove
   osv_raw ''
   OSV_RC=128 run_audit --quality "$Q" "$R"
   expect_exit 2
-  expect_out "not covered — package.json has no lockfile OSV-Scanner reads (bun.lock, package-lock.json, pnpm-lock.yaml, yarn.lock) in its folder or above"
+  expect_out "not covered — package.json has no lockfile OSV-Scanner reads (bun.lock, package-lock.json, pnpm-lock.yaml, yarn.lock) in its folder, or in a folder above that lists it as a workspace"
 
 t "control: a workspace's package.json is covered by the root bun.lock"
   mk_bun; mk_q advise off
+  printf '{"name":"app","workspaces":["packages/*"]}\n' > "$R/package.json"
   mkdir -p "$R/packages/ui"; printf '{"name":"ui"}\n' > "$R/packages/ui/package.json"
   git -C "$R" add -A && git -C "$R" commit -qm ws
   osv "$R/bun.lock" "$(pkg npm a 1.0.0)"
+  run_audit --quality "$Q" "$R"
+  expect_exit 0
+  expect_out "supply-chain | advise | scripts/dependency-audit.sh | 0 | 0 | pass"
+
+t "a nested package.json the root declares no workspace for is not covered by the root lockfile (BUG-503)"
+  mk_bun; mk_q advise off
+  mkdir -p "$R/app"; printf '{"name":"app","dependencies":{"lodash":"4.17.15"}}\n' > "$R/app/package.json"
+  git -C "$R" add -A && git -C "$R" commit -qm nested
+  osv "$R/bun.lock" "$(pkg npm a 1.0.0)"
+  run_audit --quality "$Q" "$R"
+  expect_exit 2
+  expect_out "supply-chain | advise | scripts/dependency-audit.sh | - | 0 | not covered — app/package.json has no lockfile"
+  expect_no_out "| 0 | 0 | pass"
+
+t "a workspace list that does not name the folder, and a ! pattern, leave it uncovered (BUG-503)"
+  mk_bun; mk_q advise off
+  printf '{"name":"app","workspaces":["packages/*","!packages/ui"]}\n' > "$R/package.json"
+  mkdir -p "$R/packages/ui" "$R/tools/x"
+  printf '{"name":"ui"}\n' > "$R/packages/ui/package.json"; printf '{"name":"x"}\n' > "$R/tools/x/package.json"
+  git -C "$R" add -A && git -C "$R" commit -qm ws
+  osv "$R/bun.lock" "$(pkg npm a 1.0.0)"
+  run_audit --quality "$Q" "$R"
+  expect_exit 2
+  expect_out "not covered — packages/ui/package.json has no lockfile"
+
+t "a * pattern names one folder level: a package two levels down is not covered (BUG-503)"
+  mk_bun; mk_q advise off
+  printf '{"name":"app","workspaces":["packages/*"]}\n' > "$R/package.json"
+  mkdir -p "$R/packages/a/inner"; printf '{"name":"inner"}\n' > "$R/packages/a/inner/package.json"
+  git -C "$R" add -A && git -C "$R" commit -qm deep
+  osv "$R/bun.lock" "$(pkg npm a 1.0.0)"
+  run_audit --quality "$Q" "$R"
+  expect_exit 2
+  expect_out "not covered — packages/a/inner/package.json has no lockfile"
+
+t "a pnpm-workspace.yaml and the object form of workspaces cover the folders they list (BUG-503)"
+  mk_bun; mk_q advise off
+  rm -f "$R/bun.lock"; printf 'lockfileVersion: 9\n' > "$R/pnpm-lock.yaml"
+  printf 'packages:\n  - "apps/**"\n  - libs/*\n' > "$R/pnpm-workspace.yaml"
+  mkdir -p "$R/apps/web/deep" "$R/libs/a"
+  printf '{"name":"w"}\n' > "$R/apps/web/deep/package.json"; printf '{"name":"a"}\n' > "$R/libs/a/package.json"
+  git -C "$R" add -A && git -C "$R" commit -qm pnpm
+  osv "$R/pnpm-lock.yaml" "$(pkg npm a 1.0.0)"
+  run_audit --quality "$Q" "$R"
+  expect_exit 0
+  expect_out "supply-chain | advise | scripts/dependency-audit.sh | 0 | 0 | pass"
+  mk_bun; mk_q advise off
+  printf '{"name":"app","workspaces":{"packages":["packages/*"]}}\n' > "$R/package.json"
+  mkdir -p "$R/packages/ui"; printf '{"name":"ui"}\n' > "$R/packages/ui/package.json"
+  git -C "$R" add -A && git -C "$R" commit -qm ws2
+  osv "$R/bun.lock" "$(pkg npm a 1.0.0)"
+  run_audit --quality "$Q" "$R"
+  expect_exit 0
+
+t "a pyproject.toml that lists dependencies with no lockfile beside it: supply-chain not covered (CR-500)"
+  R=$(mk_repo); mk_q advise off
+  printf '[project]\nname = "app"\ndependencies = [\n  "requests>=2",\n]\n' > "$R/pyproject.toml"
+  printf 'pytest==8.0.0\n' > "$R/requirements-dev.txt"
+  git -C "$R" add -A && git -C "$R" commit -qm py
+  osv_raw '{"results":[{"source":{"path":"requirements-dev.txt","type":"lockfile"},"packages":[{"package":{"name":"pytest","version":"8.0.0","ecosystem":"PyPI"}}]}]}'
+  run_audit --quality "$Q" "$R"
+  expect_exit 2
+  expect_out "not covered — pyproject.toml lists dependencies but has no uv.lock, poetry.lock, pdm.lock, Pipfile.lock, pylock.toml or requirements.txt beside it"
+
+t "control: a pyproject.toml with a uv.lock, or with no dependencies, is not flagged (CR-500)"
+  R=$(mk_repo); mk_q advise off
+  printf '[project]\nname = "app"\ndependencies = ["requests>=2"]\n' > "$R/pyproject.toml"
+  printf 'version = 1\n' > "$R/uv.lock"
+  mkdir -p "$R/tool"; printf '[tool.ruff]\nline-length = 100\n' > "$R/tool/pyproject.toml"
+  git -C "$R" add -A && git -C "$R" commit -qm py
+  osv "$R/uv.lock" "$(pkg PyPI requests 2.0.0)"
   run_audit --quality "$Q" "$R"
   expect_exit 0
   expect_out "supply-chain | advise | scripts/dependency-audit.sh | 0 | 0 | pass"

@@ -138,6 +138,9 @@
 
 set -uo pipefail
 
+# The fence rule (scripts/lib/md-fence.awk) is joined in front of both awk programs below.
+FENCE_AWK=$(cat "$(dirname "${BASH_SOURCE[0]}")/lib/md-fence.awk")$'\n'
+
 die() { printf 'doc-accuracy: %s\n' "$1" >&2; exit 2; }
 nc() { printf 'docs: not covered — %s\n' "$1"; exit 2; }
 
@@ -320,23 +323,21 @@ function span(s,   p) {
 FNR == 1 { infence = 0; shell = 0 }
 { sub(/\r$/, ""); line = $0 }
 infence {
-  t = line; sub(/^ */, "", t)
-  if (indent(line) < 4 && substr(t, 1, 3) == fch fch fch && t ~ /^(`+|~+)[ \t]*$/ && length(trim(t)) >= flen) { infence = 0; next }
+  if (fence_closes(line, 3)) { infence = 0; next }
   if (shell) commands(line)
   next
 }
 {
   t = line; sub(/^ */, "", t)
-  if (indent(line) < 4 && (substr(t, 1, 3) == "```" || substr(t, 1, 3) == "~~~")) {
-    fch = substr(t, 1, 1); match(t, (fch == "`") ? "^`+" : "^~+"); flen = RLENGTH
-    lang = tolower(trim(substr(t, flen + 1))); sub(/[ \t{].*$/, "", lang)
+  if (fence_opens(line, 3)) {
+    lang = tolower(trim(finfo)); sub(/[ \t{].*$/, "", lang)
     infence = 1; CD = ""
     shell = (lang == "" || lang == "bash" || lang == "sh" || lang == "shell" || lang == "console" || lang == "zsh" || lang == "terminal")
     next
   }
 }
-# A reference definition: [id]: target
-indent(line) < 4 && match(t, /^\[[^]]+\]:[ \t]*/) {
+# A reference definition: [id]: target. A footnote definition, [^id]: text, is not one.
+indent(line) < 4 && match(t, /^\[[^]^][^]]*\]:[ \t]*/) {
   r = substr(t, RLENGTH + 1)
   if (substr(r, 1, 1) == "<") { j = index(r, ">"); if (j) emit("L", substr(r, 2, j - 2), "", "") }
   else { match(r, /^[^ \t]*/); if (RLENGTH > 0) emit("L", substr(r, 1, RLENGTH), "", "") }
@@ -358,30 +359,57 @@ indent(line) < 4 && match(t, /^\[[^]]+\]:[ \t]*/) {
 ANCHOR_AWK='
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 function indent(s) { return match(s, /[^ ]/) ? RSTART - 1 : length(s) }
-function slug(h,   P, out, i, c, t) {
+# GitHub drops punctuation, symbols and emoji from a heading anchor, whatever their script, and
+# keeps letters and digits. This program runs under LC_ALL=C so it reads bytes the same way on
+# every awk; it decodes UTF-8 itself.
+function lowercp(cp) {
+  if ((cp >= 192 && cp <= 222 && cp != 215) || (cp >= 913 && cp <= 929) || (cp >= 931 && cp <= 939) || (cp >= 1040 && cp <= 1071)) return cp + 32
+  if (cp >= 1024 && cp <= 1039) return cp + 80
+  return cp
+}
+function dropcp(cp) {
+  if (cp < 192) return (cp != 170 && cp != 181 && cp != 186)
+  if (cp == 215 || cp == 247) return 1
+  return ((cp >= 8192 && cp <= 8303) || (cp >= 8352 && cp <= 8399) || (cp >= 8448 && cp <= 8527) ||
+          (cp >= 8592 && cp <= 9215) || (cp >= 9472 && cp <= 10175) || (cp >= 10496 && cp <= 11263) ||
+          (cp >= 11776 && cp <= 11903) || (cp >= 12288 && cp <= 12292) || (cp >= 12296 && cp <= 12351) ||
+          (cp >= 65024 && cp <= 65039) || (cp >= 65072 && cp <= 65135) || (cp >= 65280 && cp <= 65295) ||
+          (cp >= 65306 && cp <= 65312) || (cp >= 65339 && cp <= 65344) || (cp >= 65371 && cp <= 65381) ||
+          (cp >= 65520 && cp <= 65535) || (cp >= 126976 && cp <= 131071) || (cp >= 917504 && cp <= 917631))
+}
+function encode(cp) { return CHR[192 + int(cp / 64)] CHR[128 + cp % 64] }
+function slug(h,   P, out, i, n, c, b, k, j, cp, seq, ok, t) {
   while (match(h, /\[[^]]*\]\([^)]*\)/)) {
     t = substr(h, RSTART, RLENGTH); sub(/\]\(.*$/, "", t); t = substr(t, 2)
     h = substr(h, 1, RSTART - 1) t substr(h, RSTART + RLENGTH)
   }
   gsub(/<[^>]*>/, "", h)
-  h = tolower(trim(h))
+  h = trim(h)   # tolower runs per ASCII byte below: some awks lower-case high bytes by code page
   P = "!\"#$%&\047()*+,./:;<=>?@[\\]^`{|}~"
-  out = ""
-  for (i = 1; i <= length(h); i++) {
+  out = ""; n = length(h)
+  for (i = 1; i <= n; i++) {
     c = substr(h, i, 1)
     if (c == " ") { out = out "-"; continue }
     if (c == "\t" || index(P, c)) continue
-    out = out c
+    b = ORD[c]
+    if (b < 192) { out = out ((b < 128) ? tolower(c) : c); continue }
+    k = (b >= 240) ? 4 : (b >= 224) ? 3 : 2
+    seq = substr(h, i, k)
+    cp = b - ((k == 2) ? 192 : (k == 3) ? 224 : 240); ok = (length(seq) == k)
+    for (j = 2; ok && j <= k; j++) { b = ORD[substr(seq, j, 1)]; if (b < 128 || b > 191) ok = 0; else cp = cp * 64 + b - 128 }
+    if (!ok) { out = out c; continue }
+    i += k - 1
+    if (dropcp(cp)) continue
+    cp = lowercp(cp)
+    out = out ((k == 2) ? encode(cp) : seq)
   }
   if (seen[out]++) out = out "-" (seen[out] - 1)
   print out
 }
+BEGIN { for (i = 1; i < 256; i++) { CHR[i] = sprintf("%c", i); ORD[CHR[i]] = i } }
 { sub(/\r$/, ""); line = $0; t = line; sub(/^ */, "", t) }
-infence {
-  if (indent(line) < 4 && substr(t, 1, 3) == fch fch fch && t ~ /^(`+|~+)[ \t]*$/) infence = 0
-  next
-}
-indent(line) < 4 && (substr(t, 1, 3) == "```" || substr(t, 1, 3) == "~~~") { fch = substr(t, 1, 1); infence = 1; prev = ""; next }
+infence { if (fence_closes(line, 3)) infence = 0; next }
+fence_opens(line, 3) { infence = 1; prev = ""; next }
 {
   s = line
   while (match(s, /(id|name)="[^"]+"/)) {
@@ -397,7 +425,7 @@ prev != "" && indent(line) < 4 && (t ~ /^=+[ \t]*$/ || t ~ /^-+[ \t]*$/) { slug(
 { prev = (t == "" || t ~ /^([-*+>|#]|[0-9]+[.)])/ || indent(line) >= 4) ? "" : line }
 '
 
-( cd "$ROOT" && printf '%s\0' "${DOCS[@]}" | xargs -0 awk "$EXTRACT_AWK" ) > "$LIST.refs" ||
+( cd "$ROOT" && printf '%s\0' "${DOCS[@]}" | xargs -0 awk "$FENCE_AWK$EXTRACT_AWK" ) > "$LIST.refs" ||
   nc "the docs could not be read (awk failed)"
 
 # --- resolving ----------------------------------------------------------------------------
@@ -430,7 +458,7 @@ exists_at() {
     fi
     if [ "$BASE_LIST_READ" = 0 ]; then
       BASE_LIST_READ=1
-      while IFS= read -r f; do BASE_FILES+=("$f"); done < <(git -C "$ROOT" ls-tree -r --name-only "$BASE_ID" 2>/dev/null)
+      while IFS= read -r f; do BASE_FILES+=("$f"); done < <(git -C "$ROOT" -c core.quotepath=off ls-tree -r --name-only "$BASE_ID" 2>/dev/null)
     fi
     for f in "${BASE_FILES[@]+"${BASE_FILES[@]}"}"; do
       # shellcheck disable=SC2053  # the pattern is the point
@@ -455,7 +483,7 @@ declare -A ANCHORS=()
 has_anchor() {
   local key="$1:$2"
   if [ -z "${ANCHORS[$key]+x}" ]; then
-    ANCHORS[$key]=$'\n'"$(read_at "$1" "$2" 2>/dev/null | awk "$ANCHOR_AWK")"$'\n'
+    ANCHORS[$key]=$'\n'"$(read_at "$1" "$2" 2>/dev/null | LC_ALL=C awk "$FENCE_AWK$ANCHOR_AWK")"$'\n'
   fi
   [[ "${ANCHORS[$key]}" == *$'\n'"$3"$'\n'* ]]
 }
@@ -585,7 +613,7 @@ resolve_script() { # <where> <doc> <name> <cd> <npm|pnpm [any]>
         while IFS= read -r d; do
           case "/$d" in */node_modules/*) continue ;; esac
           case "$d" in package.json|*/package.json) ALL_PKGS_READ+=("base:$d") ;; esac
-        done < <(git -C "$ROOT" ls-tree -r --name-only "$BASE_ID" 2>/dev/null)
+        done < <(git -C "$ROOT" -c core.quotepath=off ls-tree -r --name-only "$BASE_ID" 2>/dev/null)
       fi
     fi
     for d in "${ALL_PKGS_READ[@]+"${ALL_PKGS_READ[@]}"}"; do [ "${d%%:*}" = "$where" ] && pkgs+=("${d#*:}"); done
@@ -628,7 +656,7 @@ dir_names() { # <where> <dir> -- the names of the files directly in <dir>
   if [ "$1" = now ]; then
     tr '\0' '\n' < "$LIST.all" | awk -v d="$2" '{ if (d == "") { if (index($0, "/") == 0) print } else if (index($0, d "/") == 1) { r = substr($0, length(d) + 2); if (index(r, "/") == 0) print r } }'
   else
-    git -C "$ROOT" ls-tree --name-only "$BASE_ID" ${2:+"$2/"} 2>/dev/null | awk -v d="$2" '{ r = (d == "") ? $0 : substr($0, length(d) + 2); if (index(r, "/") == 0) print r }'
+    git -C "$ROOT" -c core.quotepath=off ls-tree --name-only "$BASE_ID" ${2:+"$2/"} 2>/dev/null | awk -v d="$2" '{ r = (d == "") ? $0 : substr($0, length(d) + 2); if (index(r, "/") == 0) print r }'
   fi
 }
 # dir_version <where> <dir> -- DV: the version its manifests name; 0 one, 1 none, 2 conflict or unreadable.

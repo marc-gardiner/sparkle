@@ -28,7 +28,8 @@ unignored() {
   local all ign
   all=$(cat)
   if [ -n "$all" ] && q git rev-parse --is-inside-work-tree | grep -q true; then
-    ign=$(printf '%s\n' "$all" | q git check-ignore --stdin)
+    # core.quotepath=off keeps a non-ASCII path as written, so it matches the find line (BUG-501)
+    ign=$(printf '%s\n' "$all" | q git -c core.quotepath=off check-ignore --stdin)
     if [ -n "$ign" ]; then
       printf '%s\n' "$all" | grep -vxFf <(printf '%s\n' "$ign")
       return 0
@@ -40,6 +41,18 @@ unignored() {
 echo "Sparkle-PROBE v1"
 echo "probe_time_epoch: $(q date +%s)"
 
+# ---- Synchronous fetch (mutating command policy) ----
+# Run first, reported under === FETCH ===, so the default branch below is read after it: a repo
+# that was never cloned has no refs/remotes/origin/HEAD until a fetch (or a remote query) gives it.
+fetch_line="fetched: false (no remote)"
+if q git remote get-url origin >/dev/null; then
+  if q git fetch origin --prune >/dev/null 2>&1; then
+    fetch_line="fetched: true"
+  else
+    fetch_line="fetched: false (offline or no access)"
+  fi
+fi
+
 # ---- GIT base ----
 echo "=== GIT ==="
 if q git rev-parse --is-inside-work-tree | grep -q true; then
@@ -48,8 +61,13 @@ if q git rev-parse --is-inside-work-tree | grep -q true; then
   echo "repo_name: $(basename "$(q git rev-parse --show-toplevel)")"
   echo "current_branch: $(q git branch --show-current)"
   echo "remote_url: $(q git remote get-url origin || echo '(none)')"
-  # default branch (origin/HEAD target), falling back to main
+  # default branch, first that answers: the origin/HEAD target; the remote's own HEAD
+  # (`ref: refs/heads/<branch>`); the current branch; main
   defbranch="$(q git symbolic-ref --quiet refs/remotes/origin/HEAD | sed 's#refs/remotes/origin/##')"
+  if [ -z "$defbranch" ] && [ "$fetch_line" = "fetched: true" ]; then
+    defbranch="$(q git ls-remote --symref origin HEAD | awk '/^ref:/ { sub("^refs/heads/", "", $2); print $2; exit }')"
+  fi
+  [ -z "$defbranch" ] && defbranch="$(q git symbolic-ref --quiet --short HEAD)"
   [ -z "$defbranch" ] && defbranch="main"
   echo "default_branch: $defbranch"
 else
@@ -66,13 +84,8 @@ echo "porcelain_sparkle:"
 q git status --porcelain -- .sparkle/ | sed 's/^/  /'
 echo "porcelain_all_count: $(q git status --porcelain | wc -l | tr -d ' ')"
 
-# ---- Synchronous fetch (mutating command policy) ----
 echo "=== FETCH ==="
-if q git remote get-url origin >/dev/null; then
-  q git fetch origin --prune >/dev/null 2>&1 && echo "fetched: true" || echo "fetched: false (offline or no access)"
-else
-  echo "fetched: false (no remote)"
-fi
+echo "$fetch_line"
 
 # ---- In-flight work (local + remote) ----
 # A task's branch is <type>/<slug>. The types come from scripts/lib/task-branch.sh, the one reader
@@ -249,8 +262,7 @@ if [ -n "$docs" ]; then
     [ -n "$blob" ] || blob=$(q git ls-files -s -- "$f" | awk '{ print substr($2, 1, 12) }')
     case "$f" in
       *.yml|*.yaml|.editorconfig|*/.editorconfig) h1="-" ;;
-      *) h1=$(grep -m1 '^# ' "$f" 2>/dev/null | sed 's/^# *//' | tr -d '
-'); [ -n "$h1" ] || h1="-" ;;
+      *) h1=$(grep -m1 '^# ' "$f" 2>/dev/null | sed 's/^# *//' | tr -d '\r'); [ -n "$h1" ] || h1="-" ;;
     esac
     echo "doc: $f | ${lines:-0} | blob ${blob:--} | $h1"
   done <<< "$docs"
