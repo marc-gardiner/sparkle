@@ -1,0 +1,15 @@
+# id	file	old	new	filter  —  see tests/mutants.sh. Bug hunt 2026-11-13, builder H (follow-ups): one break per fix, each undoing it. only:windows rows break Git Bash path rewriting of <slashed-branch>:<path>, which Linux does not do.
+bug521-profile-check-profile-show-unresolved	scripts/profile-check.sh	content=$(git show "$SRC_ID:$FILE" 2>/dev/null)	content=$(git show "$REF:$FILE" 2>/dev/null)	tests/scripts/profile-check	only:windows
+bug521-profile-check-gaps-unresolved	scripts/profile-check.sh	gaps=$(git show "$SRC_ID:$GAPS_FILE" 2>/dev/null)	gaps=$(git show "$REF:$GAPS_FILE" 2>/dev/null)	tests/scripts/profile-check	only:windows
+bug521-profile-check-bad-ref-falls-back	scripts/profile-check.sh	|| die "ref '$REF' not found in this repository"	|| SRC_ID=HEAD	tests/scripts/profile-check
+bug521-quality-profile-task-show-unresolved	scripts/quality-profile.sh	git show "$REF_ID:$p" > "$TMP/$s.md"	git show "$REF:$p" > "$TMP/$s.md"	tests/scripts/quality-profile	only:windows
+bug520-go-profile-reads-worktree-quality	commands/go.md	 --ref <metadata_branch> --quality "$Q" --as-of	 --ref <metadata_branch> --as-of	tests/scripts/judged-quality
+bug520-go-no-judged-helper-before	commands/go.md	scripts/judged-quality.sh" . "$Q" &&	scripts/judged-quality.sh" . "$Q" ;	tests/scripts/judged-quality
+bug520-trust-package-profile-reads-worktree-quality	context/close/trust-package.md	 --ref <metadata_branch> --quality "$Q" --task	 --ref <metadata_branch> --task	tests/scripts/judged-quality
+bug520-capture-verify-reads-worktree-quality	context/verify/capture.md	--verify --quality "$Q" .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/	--verify .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/	tests/scripts/judged-quality
+bug520-verify-taxonomy-reads-worktree-quality	commands/verify.md	taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md	taxonomy-lint.sh .sparkle/tasks/<slug>.md	tests/scripts/judged-quality
+cr523-step3-fail-closed-note-gone	context/build-steps/step3-tdd.md	and this fails closed by design.	and that is all.	tests/context/rules-wiring
+bug420-roadmap-admin-push-no-upstream	commands/roadmap.md	git push -u origin sparkle/admin	git push origin sparkle/admin	tests/context/git-upstream
+bug420-design-options-push-no-upstream	context/spec/design-options.md	git push -u origin <type>/<slug>	git push origin <type>/<slug>	tests/context/git-upstream
+bug445-go-in-progress-not-counted	commands/go.md	, counting the tasks already in progress against it (a `closed` task does not count),	,	tests/scripts/scout-ready
+bug480-adversarial-name-only	scripts/adversarial-techniques.sh	      if (b ~ schema || ($0 in isdoc)) {	      if (b ~ schema) {	tests/scripts/adversarial-techniques

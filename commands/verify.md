@@ -51,7 +51,9 @@ Classify by argument parsing alone — no bash, no tool call.
 ```
 /sparkle:verify --taxonomy has been retired. The taxonomy lint runs at the end of
 /sparkle:spec and again before /sparkle:build starts. To run it by hand:
-  bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+  Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md
 ```
 
 `e2e` notice (printed once, then the run runs as normal):

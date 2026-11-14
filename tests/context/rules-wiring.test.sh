@@ -234,3 +234,10 @@ t "the real selector's --inject prints the markers the agents' text names"
   OUTPUT=$(flat "$STD")
   expect_out '`=== RULE <rule> sha256:<hash> ===` and `=== END RULE <rule> ===`'
   expect_out '`=== RULES <n> ===`'
+
+t "CR-523: Step 3 says a test file Scout did not list can make C9 refuse, and the fix is a second TDD dispatch"
+  OUTPUT=$(flat "$REPO_ROOT/context/build-steps/step3-tdd.md")
+  expect_out "test file that Scout's \`files\` did not list"
+  expect_out "C9 may select a rule the Step 3 dispatch did not carry"
+  expect_out 'dispatch the TDD agent again with the selected rules'
+  expect_out 'fails closed by design'

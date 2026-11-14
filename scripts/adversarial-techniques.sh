@@ -16,7 +16,8 @@
 #                         name, or a clients/ adapters/ gateways/ folder; a bare
 #                         client/ folder is a web front end, so it does not count)
 #                         or an interface schema (openapi*, swagger*, asyncapi*,
-#                         .proto, .graphql); or the task file flags `REST API: Yes`
+#                         .proto, .graphql, or a JSON or YAML file whose first 4 KB carry
+#                         the OpenAPI root field, whatever its name); or the task file flags `REST API: Yes`
 #                         / `GraphQL API: Yes`, or names OpenAPI, Swagger, AsyncAPI,
 #                         gRPC, protobuf, a webhook, or an external or third-party
 #                         API, service or system
@@ -58,6 +59,8 @@ die() { printf 'adversarial-techniques: %s\n' "$1" >&2; exit 2; }
 # The API flag and the interface-schema names, shared with scripts/api-surface.sh.
 # shellcheck source=lib/api-patterns.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/api-patterns.sh"
+# shellcheck source=lib/api-spec.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/api-spec.sh"
 
 case "${1:-}" in
   -*) die "unknown flag '$1' — this script has no flags" ;;
@@ -158,14 +161,23 @@ TASK_HIT=$(awk -v flag="$API_FLAG_ERE" '
     exit
   }' "$TASK") || die "could not read task file: $TASK"
 
+# BUG-480: an OpenAPI document is known by its root field as well as its name (api.yaml, or
+# MyApi.json from ASP.NET Core), the way scripts/api-surface.sh reads it, through the same
+# scripts/lib/api-spec.sh helpers. SCHEMA_DOCS lists the changed production files that carry it.
+SCHEMA_DOCS=$(printf '%s\n' "$PROD" | cut -f1 | sort -u | while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  api_spec_candidate "$f" && [ -f "$REPO/$f" ] && api_spec_is_doc "$REPO/$f" && printf '%s\n' "$f"
+done)
+
 # Contract, from the diff: each changed production file that is a client, adapter
 # or gateway module, or an interface schema. Matched on the lowercased path.
 CONTRACT=$( { [ -z "$TASK_HIT" ] || printf '%s\n' "$TASK_HIT"
-  printf '%s\n' "$PROD" | cut -f1 | awk -v schema="$API_SCHEMA_ERE" '
+  printf '%s\n' "$PROD" | cut -f1 | SCHEMA_DOCS="$SCHEMA_DOCS" awk -v schema="$API_SCHEMA_ERE" '
+    BEGIN { ndoc = split(ENVIRON["SCHEMA_DOCS"], docarr, "\n"); for (k = 1; k <= ndoc; k++) if (docarr[k] != "") isdoc[docarr[k]] = 1 }
     $0 == "" || seen[$0]++ { next }
     {
       p = tolower($0); b = p; sub(/.*\//, "", b)
-      if (b ~ schema) {
+      if (b ~ schema || ($0 in isdoc)) {
         print $0 " (interface schema)"
       } else if (match(b, /client|adapter|gateway/)) {
         print $0 " (" substr(b, RSTART, RLENGTH) " module)"

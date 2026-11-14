@@ -15,12 +15,12 @@ scan-lockfiles-dropped	scripts/licence-scan.sh	"${LIC_MANIFESTS[@]}" ${LIC_LOCKF
 probe-no-csproj	templates/sparkle-probe.sh	-o -name '*.csproj' -o -name '*.fsproj'	-o -name '*.fsproj'	tests/scripts/licence-scan
 probe-no-sln	templates/sparkle-probe.sh	\( -name '*.sln' -o -name '*.slnx'	\( -name '*.slnx'	tests/scripts/licence-scan
 probe-no-central-props	templates/sparkle-probe.sh	-o -name Directory.Packages.props -o	-o	tests/scripts/licence-scan
-# batch 3: the probe's .csproj web-framework search repeats this find twice; these four rows rely on the first occurrence, the manifest walk.
-probe-bin-not-pruned	templates/sparkle-probe.sh	-maxdepth 4 \( -name bin -o -name obj -o	-maxdepth 4 \( -name obj -o	tests/scripts/licence-scan
-probe-obj-not-pruned	templates/sparkle-probe.sh	-name bin -o -name obj -o -name .git	-name bin -o -name .git	tests/scripts/licence-scan
-probe-node-modules-not-pruned	templates/sparkle-probe.sh	-name obj -o -name .git -o -name node_modules	-name obj -o -name .git	tests/scripts/licence-scan
+# batch 3: the probe's .csproj web-framework search repeats this find twice; the next rows end at the manifest walk's line break (-prune -o -type f, then a backslash) so each old text occurs once.
+probe-bin-not-pruned	templates/sparkle-probe.sh	-maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \	-maxdepth 4 \( -name obj -o -name .git -o -name node_modules \) -prune -o -type f \	tests/scripts/licence-scan
+probe-obj-not-pruned	templates/sparkle-probe.sh	-name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \	-name bin -o -name .git -o -name node_modules \) -prune -o -type f \	tests/scripts/licence-scan
+probe-node-modules-not-pruned	templates/sparkle-probe.sh	-name obj -o -name .git -o -name node_modules \) -prune -o -type f \	-name obj -o -name .git \) -prune -o -type f \	tests/scripts/licence-scan
 probe-leading-dot-slash-kept	templates/sparkle-probe.sh	-o -name packages.config \) -print | unignored | sed 's#^\./##' | LC_ALL=C sort	-o -name packages.config \) -print | unignored | LC_ALL=C sort	tests/scripts/licence-scan
-probe-too-shallow	templates/sparkle-probe.sh	q find . -maxdepth 4 \( -name bin	q find . -maxdepth 1 \( -name bin	tests/scripts/licence-scan
+probe-too-shallow	templates/sparkle-probe.sh	q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \	q find . -maxdepth 1 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \	tests/scripts/licence-scan
 # The MATURITY count (coordinator, 2026-11-06): C# and Vue files count as source, build output does not.
 probe-cs-not-counted	templates/sparkle-probe.sh	-o -name '*.cs' -o -name '*.vue'	-o -name '*.vue'	tests/templates/sparkle-probe
 probe-vue-not-counted	templates/sparkle-probe.sh	-o -name '*.cs' -o -name '*.vue'	-o -name '*.cs'	tests/templates/sparkle-probe

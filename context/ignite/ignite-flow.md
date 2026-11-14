@@ -188,7 +188,7 @@ The `## Git & Branching (v2)` section is added in `§ Git Environment Detection`
   - `remote_url` contains `github.com` → GitHub
   - other/none → Unknown or Local-only
 
-- **Default branch** — probe `default_branch:` (falls back to current branch / `main` when there's no remote).
+- **Default branch** — probe `default_branch:` (the probe tries `origin/HEAD`, then the remote's own HEAD, then the current branch, then `main`, so the last two are only for a repo with no remote answer).
 
   (If you genuinely need a value the probe didn't capture, run a single targeted command rather than re-running the whole detection battery.)
 

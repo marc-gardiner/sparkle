@@ -138,7 +138,7 @@ Every mutating operation in this command writes through this sequence, per `${CL
    roadmap(feature): move payment-integration to v1.1.0
    roadmap(version): release v1.0.0
 5. Append-only: do not rebase or force-push sparkle/admin, so commits already on the open PR are not dropped.
-6. Push to origin.
+6. Push to origin with `git push -u origin sparkle/admin`, so the branch tracks its own origin copy.
 7. If no PR from sparkle/admin to <metadata_branch> is open: create it
    via gh. If one is open: the push extends it.
    (PR CLI missing/unauthed: halt here, leave the branch pushed, print the
