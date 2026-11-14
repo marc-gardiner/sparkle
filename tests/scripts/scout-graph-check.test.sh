@@ -1212,7 +1212,7 @@ t "G2: the same goal in double quotes passes"
 
 t "G2: every indicator character fails unquoted, and a backtick in the middle of a value does not"
   for ch in '`' '@' '%' '!' '&' '*' '|' '>'; do
-    g=$(task login-form '[]' '[src/login.ts]' "$r" | sed "s#goal: .*#goal: ${ch}word#")
+    g=$(task login-form '[]' '[src/login.ts]' "$r" | awk -v c="$ch" '/^    goal: /{ print "    goal: " c "word"; next } { print }')
     f=$(graph "$r" "$g
 ")
     run_guard --root "$r" "$f"

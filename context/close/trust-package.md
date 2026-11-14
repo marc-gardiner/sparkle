@@ -52,6 +52,10 @@ Generated from `tasks/<slug>.md` § Trust Ledger, `e2e/e2e-<slug>.md`, and the r
 <the QUALITY BULLET lines from `scripts/quality-evidence.sh --render`, verbatim>
 - **E2E** — <Result> (`e2e-<slug>.md`). <sections run>. <"M Major findings open" if any>.
   (omit this bullet entirely if no E2E report exists)
+- **Spec criteria** — <the ids on the task file's `**Covers**` line, e.g. SC-1, SC-2> each named by
+  an acceptance criterion, and every acceptance criterion naming one (`scripts/taxonomy-lint.sh`
+  T-011 and T-012, which the spec step and the build gate pass before any code is written).
+  (omit this bullet entirely when the task file has no `**Covers**` line, or it says `none`)
 - **Spec** — `nsm-validate` <PASS | PASS with warnings> on the Story Complete universe in
   every phase (`scripts/spec-gate.sh`, via `build-verifier-agent`). <"with warnings in
   phase N" if any phase recorded `pass-with-warnings`>.

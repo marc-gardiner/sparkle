@@ -175,6 +175,15 @@ ALLOWED VALUES (exact strings, case-sensitive):
   COULD    Nice-to-have; defer if necessary
 ```
 
+**Covers.** A task from a Scout graph lists the success criteria it delivers on a `**Covers**:`
+line in `## Task Description` (`SC-1, SC-2`, or `none`), copied from its graph entry's `covers`. Every
+`#### AC` block without a `**Dimension**:` line carries its own `**Covers**: SC-<n>` line, naming
+ids from that list. `scripts/taxonomy-lint.sh` T-011 (ERROR) fails an id no block names and a
+`**Covers**` with no ids; T-012 (ERROR) fails a block that names none, or one the task does not
+cover. The check is the same with or without a Story Complete universe: both lists come from the
+feature file. A file with no `**Covers**` line, or no `## Specification`, is not judged beyond a T-011
+warning when it names a feature.
+
 ---
 
 ## `taxonomy://TASK_SECTIONS` — Task-File Top-Level Sections

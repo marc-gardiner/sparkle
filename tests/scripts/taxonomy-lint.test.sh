@@ -865,3 +865,120 @@ t "BUG-27 control: a genuinely missing Priority is still an error"
   write_task "$TEST_TMP/noprio.md" '' '**Given** a logged-in user'
   run_cmd bash "$TAXONOMY_LINT" "$TEST_TMP/noprio.md"
   expect_out "T-003"
+
+# --- T-011 / T-012: the task's success criteria and its acceptance criteria agree ---------------
+#
+# The task file lists the success criteria it delivers on a `**Covers**:` line, and each AC block
+# names the ones it delivers. The check holds for a project with no Story Complete universe: both
+# lists come from the feature file. Each case below is a pair with a twin that must still pass.
+
+# covers_task <task covers line, or "-" for none> <AC1 extra line, or ""> <AC2 extra line, or ""> [<frontmatter feature>]
+covers_task() {
+  local feature="${4-feature: sign-in}"
+  printf -- '---\nslug: sample-feature\n%s\n---\n## Task Description\n\nSign in with a password.\n\n' "$feature"
+  [ "$1" != "-" ] && printf '%s\n\n' "$1"
+  cat <<'SPEC'
+## Specification
+
+**Work Item Type**: End-User Feature
+
+### Invocation Method
+- **Location**: the sign-in page
+
+### Acceptance Criteria
+
+#### AC-ENTRY-1: User can find the sign-in page
+**Priority**: MUST
+SPEC
+  [ -n "$2" ] && printf '%s\n' "$2"
+  printf '**Given** a visitor\n**When** they open the site\n**Then** they see the form\n\n#### AC-HAPPY-1: User signs in\n**Priority**: MUST\n'
+  [ -n "$3" ] && printf '%s\n' "$3"
+  printf '**Given** the form\n**When** they submit a good password\n**Then** they are signed in\n'
+}
+
+t "T-011/T-012: every success criterion is named by a block and every block names one: clean"
+  mk_task "cov-ok.md" "$(covers_task '**Covers**: SC-1, SC-2' '**Covers**: SC-1' '**Covers**: SC-2')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_no_out "T-011"
+  expect_no_out "T-012"
+
+t "T-011: a success criterion no acceptance criterion names fails, and the id is named"
+  mk_task "cov-uncovered.md" "$(covers_task '**Covers**: SC-1, SC-2' '**Covers**: SC-1' '**Covers**: SC-1')"
+  run_lint "$TASK_PATH"
+  expect_exit 1
+  expect_out "T-011"
+  expect_out "(no acceptance criterion covers SC-2)"
+
+t "T-012: an acceptance criterion with no Covers line fails, and the block is named"
+  mk_task "cov-blockless.md" "$(covers_task '**Covers**: SC-1, SC-2' '**Covers**: SC-1, SC-2' '')"
+  run_lint "$TASK_PATH"
+  expect_exit 1
+  expect_out "T-012"
+  expect_out "AC-HAPPY-1: (no **Covers** naming a success criterion)"
+  expect_no_out "T-011"
+
+t "T-012: a Covers line that names no SC id is the same as none"
+  mk_task "cov-noid.md" "$(covers_task '**Covers**: SC-1' '**Covers**: SC-1' '**Covers**: the sign-in')"
+  run_lint "$TASK_PATH"
+  expect_exit 1
+  expect_out "T-012"
+
+t "T-012: an acceptance criterion naming a success criterion the task does not cover fails"
+  mk_task "cov-stray.md" "$(covers_task '**Covers**: SC-1' '**Covers**: SC-1' '**Covers**: SC-9')"
+  run_lint "$TASK_PATH"
+  expect_exit 1
+  expect_out "T-012"
+  expect_out "**Covers**: SC-9"
+
+t "T-011/T-012: a bulleted Covers line is read like the plain one"
+  mk_task "cov-bullet.md" "$(covers_task '- **Covers**: SC-1' '- **Covers**: SC-1' '- **Covers**: SC-1')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+
+t "T-011/T-012: none on the task's line means no block has to name one"
+  mk_task "cov-none.md" "$(covers_task '**Covers**: none' '' '')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_no_out "T-012"
+
+t "T-012: none on the task's line, and a block that names a success criterion, fails"
+  mk_task "cov-none-named.md" "$(covers_task '**Covers**: none' '**Covers**: SC-1' '')"
+  run_lint "$TASK_PATH"
+  expect_exit 1
+  expect_out "T-012"
+
+t "T-011: a Covers line that is neither ids nor none fails"
+  mk_task "cov-garbage.md" "$(covers_task '**Covers**: the sign-in work' '' '')"
+  run_lint "$TASK_PATH"
+  expect_exit 1
+  expect_out "T-011"
+
+t "T-011: an unfilled template placeholder on the Covers line warns and does not block"
+  mk_task "cov-placeholder.md" "$(covers_task '**Covers**: [the SC ids the graph entry covers, or none]' '' '')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "T-011"
+  expect_out "WARNING"
+
+t "T-011: a task from a graph with no Covers line warns, and an older file with no feature is left alone"
+  mk_task "cov-absent.md" "$(covers_task '-' '' '')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "no **Covers** line in ## Task Description"
+  mk_task "cov-absent-nofeature.md" "$(covers_task '-' '' '' '')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_no_out "T-011"
+
+t "T-011/T-012: a task that drops spec has no ## Specification, and is not judged"
+  mk_task "cov-nospec.md" "$(printf -- '---\nslug: fix-one\nfeature: sign-in\n---\n## Task Description\n\nFix it.\n\n**Covers**: SC-1\n')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_no_out "T-011"
+
+t "T-012: a dimension criterion checks a quality dimension, so it needs no Covers"
+  mk_task "cov-dim.md" "$(covers_task '**Covers**: SC-1, SC-2' '**Covers**: SC-1' '**Covers**: SC-2'; printf '\n#### AC-VERIFY-1: it holds to the accessibility standard\n**Priority**: SHOULD\n**Dimension**: accessibility\n**Verified by**: n/a — no UI in this task\n**Given** the page\n**When** it is checked\n**Then** it meets the threshold in the quality topology\n')"
+  run_lint "$TASK_PATH"
+  expect_no_out "T-012"
+  expect_no_out "T-011"

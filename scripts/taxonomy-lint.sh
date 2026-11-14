@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deterministic taxonomy lint for a Sparkle task file — rules T-001..T-010,
+# Deterministic taxonomy lint for a Sparkle task file — rules T-001..T-012,
 # previously executed by an agent reading context/taxonomy-linter.md and
 # self-reporting what it found.
 #
@@ -120,6 +120,9 @@ IS_NFR=0
 SPEC_LINE=0   # line of "## Specification"; 0 when the file has none (a task that drops spec)
 FT_LINE=0
 FT_CANON=""   # "" when the file declares no recognisable Work Item Type
+COVERS_LINE=0 # line of the task's `**Covers**:` in ## Task Description; 0 when it has none
+COVERS_VAL=""
+HAS_FEATURE=0 # 1 when the frontmatter names a feature (the task came from a Scout graph)
 declare -a SECTION_OF
 section=""
 
@@ -130,6 +133,12 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
     [ "$section" = Specification ] && [ "$SPEC_LINE" -eq 0 ] && SPEC_LINE=$((i + 1))
   fi
   SECTION_OF[i]="$section"
+
+  if [ -z "$section" ] && [[ "$line" =~ ^feature:[[:space:]]*[^[:space:]] ]]; then HAS_FEATURE=1; fi
+  if [ "$COVERS_LINE" -eq 0 ] && [ "$section" = "Task Description" ] \
+     && [[ "$line" =~ ^[[:space:]]*[-*]?[[:space:]]*\*\*Covers\*\*:(.*)$ ]]; then
+    COVERS_LINE=$((i + 1)); COVERS_VAL="$(trim_ws "${BASH_REMATCH[1]}")"
+  fi
 
   if [[ "$line" =~ ^(\*\*Work[[:space:]]Item[[:space:]]Type\*\*|Work[[:space:]]Item[[:space:]]Type):(.*)$ ]]; then
     ft_val="$(trim_ws "${BASH_REMATCH[2]}")"
@@ -158,6 +167,9 @@ declare -a AC_BLOCK_START   # line indices of "#### AC-*" headings, for T-003/T-
 # block, filled in pass 3: the dimension and its line, the block's heading line, and the
 # **Verified by** value and its line (0 when the block has none).
 CRIT_DIM=() CRIT_LINE=() CRIT_AC_LINE=() CRIT_VB=() CRIT_VB_LINE=()
+# Every #### AC block, for T-011 and T-012: its token, its heading line, whether it is a
+# dimension criterion, and its **Covers** value and line (0 when it has none).
+BLK_TOKEN=() BLK_LINE=() BLK_DIM=() BLK_COV=() BLK_COV_LINE=()
 
 for ((i = 0; i < ${#LINES[@]}; i++)); do
   line="${LINES[i]}"
@@ -289,12 +301,18 @@ for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
   dim_val=""
   vb_line=0
   vb_val=""
+  cov_line=0
+  cov_val=""
   has_given=0
   has_when=0
   has_then=0
 
   for ((j = start + 1; j < end; j++)); do
     body="${LINES[j]}"
+    if [ "$cov_line" -eq 0 ] && [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*\*\*Covers\*\*:(.*)$ ]]; then
+      cov_line=$((j + 1))
+      cov_val="$(trim_ws "${BASH_REMATCH[1]}")"
+    fi
     if [ "$prio_line" -eq 0 ] && [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*\*\*Priority\*\*:(.*)$ ]]; then
       prio_line=$((j + 1))
       prio_val="$(trim_ws "${BASH_REMATCH[1]}")"
@@ -322,6 +340,10 @@ for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
       "$(taxonomy_join AC_PRIORITIES | sed 's/, / | /g')" \
       "Correct the priority value."
   fi
+
+  blk_token="${LINES[start]#\#\#\#\# }"; blk_token="${blk_token%%:*}"
+  BLK_TOKEN+=("$blk_token"); BLK_LINE+=("$ac_line"); BLK_COV+=("$cov_val"); BLK_COV_LINE+=("$cov_line")
+  if [ "$dim_line" -gt 0 ]; then BLK_DIM+=(1); else BLK_DIM+=(0); fi
 
   if [ "$dim_line" -gt 0 ]; then
     CRIT_DIM+=("$dim_val"); CRIT_LINE+=("$dim_line"); CRIT_AC_LINE+=("$ac_line")
@@ -451,6 +473,76 @@ if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
         add "$SPEC_LINE" ERROR T-005 "(no criterion for $d, which quality.md raises to enforce)" \
           "a #### AC block with **Dimension**: $d and **Verified by**: <checker | n/a — reason>" \
           "Add it under ### Acceptance Criteria: AC-PERF for a performs-and-scales dimension, otherwise AC-VERIFY. Name the dimension, never its threshold."
+      done
+    fi
+  fi
+fi
+
+# --- pass 6: T-011 and T-012, the task's success criteria and its acceptance criteria agree ----
+#
+# The feature spec numbers the success criteria (SC-1, SC-2, ...) and Scout's graph hands each task
+# the ones it covers. The task file repeats that list on a `**Covers**:` line in
+# ## Task Description, and each #### AC block names the ids it delivers on its own `**Covers**:`
+# line. Nothing else ties the two together, so the same capability is stated twice with no check
+# that the statements agree. T-011: an id on the task's list that no block names. T-012: a block
+# that names no id, or one the task does not cover. A block with a **Dimension** line checks a
+# quality dimension, not a success criterion, and is left out of T-012.
+#
+# Judged only in a file with a ## Specification and a **Covers** line: a task that drops spec has
+# no criteria to carry one (scope decision 6), and an older task file with no line is not judged
+# beyond the warning below, so nothing written before this rule starts failing. A project with no
+# Story Complete universe is judged the same way: the lists come from the feature file, not from a
+# universe.
+
+sc_ids_of() { printf '%s\n' "$1" | grep -oE 'SC-[0-9]+' | sort -u || true; }
+
+if [ "$SPEC_LINE" -gt 0 ]; then
+  if [ "$COVERS_LINE" -eq 0 ]; then
+    if [ "$HAS_FEATURE" -eq 1 ] && [ "${#BLK_LINE[@]}" -gt 0 ]; then
+      add "$SPEC_LINE" WARNING T-011 "(no **Covers** line in ## Task Description)" \
+        "**Covers**: SC-<n>[, SC-<m>] | none" \
+        "Copy the graph entry's covers into ## Task Description, and name the ids in each AC block; until then nothing checks that the criteria agree."
+    fi
+  else
+    mapfile -t TASK_SC < <(sc_ids_of "$COVERS_VAL")
+    declare -A TASK_HAS NAMED_BY
+    for sc in ${TASK_SC[@]+"${TASK_SC[@]}"}; do TASK_HAS[$sc]=1; done
+    covers_lc="${COVERS_VAL,,}"
+    if [ "${#TASK_SC[@]}" -eq 0 ] && [[ "$covers_lc" != none* ]]; then
+      if [[ "$COVERS_VAL" == \[* ]]; then
+        add "$COVERS_LINE" WARNING T-011 "**Covers**: $COVERS_VAL" \
+          "**Covers**: SC-<n>[, SC-<m>] | none" \
+          "Fill in the task's covers from its graph entry."
+      else
+        add "$COVERS_LINE" ERROR T-011 "**Covers**: $COVERS_VAL" \
+          "**Covers**: SC-<n>[, SC-<m>] | none" \
+          "List the success criteria as SC-<n> ids, or write none when the graph entry's covers is []."
+      fi
+    else
+      for ((b = 0; b < ${#BLK_LINE[@]}; b++)); do
+        mapfile -t blk_sc < <(sc_ids_of "${BLK_COV[b]}")
+        for sc in ${blk_sc[@]+"${blk_sc[@]}"}; do NAMED_BY[$sc]=1; done
+        [ "${BLK_DIM[b]}" -eq 1 ] && continue
+        if [ "${#blk_sc[@]}" -eq 0 ]; then
+          found="(no **Covers** naming a success criterion)"
+          [ "${BLK_COV_LINE[b]}" -gt 0 ] && found="**Covers**: ${BLK_COV[b]}"
+          add "${BLK_LINE[b]}" ERROR T-012 "${BLK_TOKEN[b]}: $found" \
+            "**Covers**: an id from the task's list (line $COVERS_LINE): ${TASK_SC[*]:-none}" \
+            "Add **Covers**: <an SC id from the task's list> after **Priority**; a criterion that delivers none of them has no reason to be in this task."
+          continue
+        fi
+        for sc in "${blk_sc[@]}"; do
+          [ -n "${TASK_HAS[$sc]+x}" ] && continue
+          add "${BLK_COV_LINE[b]}" ERROR T-012 "${BLK_TOKEN[b]}: **Covers**: $sc" \
+            "an id from the task's **Covers** (line $COVERS_LINE): ${TASK_SC[*]:-none}" \
+            "Name a success criterion this task covers, or fix the task's **Covers** line to match its graph entry."
+        done
+      done
+      for sc in ${TASK_SC[@]+"${TASK_SC[@]}"}; do
+        [ -n "${NAMED_BY[$sc]+x}" ] && continue
+        add "$COVERS_LINE" ERROR T-011 "(no acceptance criterion covers $sc)" \
+          "an #### AC block with **Covers**: $sc" \
+          "Add an acceptance criterion for $sc, or name it on one that already delivers it."
       done
     fi
   fi
