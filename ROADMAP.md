@@ -47,6 +47,21 @@ Sparkle already holds the principle — `context/model-selection-strategy.md:56`
 
 ---
 
+## Ready when
+
+Sparkle is ready for a team outside when all five hold. Until then, the queue's first rule
+stands: prove it, price it, make it honest, before anything new.
+
+1. **Three real runs in a row, each with five or fewer new friction items and no hand fix.**
+   The first run (Story Complete, 2026-11-13) logged 41.
+2. **Those runs cover at least two repos, and one of them is a graph of several tasks.**
+3. **A bug hunt finds no HIGH**, and nothing that lets a commit pass a check it should fail.
+4. **A small task costs less than a price set after the second run**, measured from that
+   run's telemetry on the recommended models.
+5. **Fourteen days with no release that stops an existing project.**
+
+---
+
 ## The queue
 
 The order of work, top to bottom, and the only one: the open phases below follow it. Set
@@ -1900,6 +1915,11 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
 - **A branch named exactly `sparkle`.** Git cannot hold `sparkle` beside `sparkle/admin`, so a
   project with one gets a git error when Sparkle first makes its own branches. Doctor or ignite
   could say so. Source: batch 5 plan, 2026-11-13.
+- **Reflect runs on a task that did not finish.** Reflect exists to salvage a failed run, but its
+  phase gate (`phase-approval-check.sh --all-built`) and its Step 1 both stop when a build phase is
+  unfinished, and its description says 'finished work'. Open design questions: what it reads when
+  there is no capture, and how the learning PR marks rules that came from a failed run. Source:
+  Marc, 2026-11-14.
 
 ---
 
