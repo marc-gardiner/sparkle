@@ -200,10 +200,10 @@ t "js: a file name with glob characters reaches StrykerJS escaped"
   R=$(mk_repo); mkdir -p "$R/.sparkle"; printf '# c\n' > "$R/.sparkle/mutation.md"
   printf '{"name":"x","scripts":{"test":"true"}}\n' > "$R/package.json"
   commit_at "$R" 2026-10-01 "chore: setup" package.json .sparkle/mutation.md
-  commit_at "$R" 2026-11-02 "fix: route" 'app/[id]/page.tsx' 'app/(grp)/x.ts'
+  commit_at "$R" 2026-11-02 "fix: route" 'app/x/[id]/page.tsx' 'app/x/(grp)/y.ts'
   : > "$STUB_LOG"
   sweep .
-  grep -aqF 'mutate: ["app/\\(grp\\)/x.ts","app/\\[id\\]/page.tsx"]' "$STUB_LOG" && _ok || _no "the mutate list: $(grep -a mutate: "$STUB_LOG")"
+  grep -aqF 'mutate: ["app/x/\\(grp\\)/y.ts","app/x/\\[id\\]/page.tsx"]' "$STUB_LOG" && _ok || _no "the mutate list: $(grep -a mutate: "$STUB_LOG")"
 
 # ---------------------------------------------------------------------------
 # The suspect module
