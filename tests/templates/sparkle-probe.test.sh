@@ -556,3 +556,74 @@ t "INFLIGHT: task branches of every type and the admin branch are listed; a non-
   expect_no_out "feature/old"
   expect_no_out "wip/x"
   expect_no_out "task_types: unknown"
+
+# ---------------------------------------------------------------------------
+# The default branch is read after the fetch, and falls back to the repo's own branch (BUG-500)
+# ---------------------------------------------------------------------------
+
+# branch_repo <branch> -- a repo whose only branch is <branch>, with one commit.
+branch_repo() {
+  repo=$(mktemp -d "$TEST_TMP/branch.XXXXXX")
+  git -C "$repo" init -q -b "$1"
+  git -C "$repo" config user.email "test@example.invalid"
+  git -C "$repo" config user.name "Sparkle Test"
+  git -C "$repo" config commit.gpgsign false
+  git -C "$repo" commit -q --allow-empty -m base
+}
+
+t "default branch: a repo on main with no remote says main"
+  branch_repo main
+  OUTPUT=$(cd "$repo" && bash "$PROBE" 2>&1 | tr -d '\r')
+  expect_out "default_branch: main"
+  expect_out "assumed_metadata_branch: main"
+
+t "default branch: a repo on master with no remote says master, not main (BUG-500)"
+  branch_repo master
+  OUTPUT=$(cd "$repo" && bash "$PROBE" 2>&1 | tr -d '\r')
+  expect_out "default_branch: master"
+  expect_out "assumed_metadata_branch: master"
+  expect_no_out "default_branch: main"
+
+t "default branch: a pushed master repo with no origin/HEAD says master on the first run (BUG-500)"
+  branch_repo master
+  origin=$(mktemp -d "$TEST_TMP/origin.XXXXXX")
+  git init -q --bare -b master "$origin"
+  git -C "$repo" remote add origin "$origin"
+  git -C "$repo" config remote.origin.followRemoteHEAD never
+  git -C "$repo" push -q origin master 2>/dev/null
+  git -C "$repo" update-ref -d refs/remotes/origin/HEAD 2>/dev/null
+  OUTPUT=$(cd "$repo" && bash "$PROBE" 2>&1 | tr -d '\r')
+  expect_out "default_branch: master"
+  expect_out "fetched: true"
+
+t "default branch: the remote's HEAD wins over the checked-out branch (BUG-500)"
+  branch_repo master
+  origin=$(mktemp -d "$TEST_TMP/origin.XXXXXX")
+  git init -q --bare -b master "$origin"
+  git -C "$repo" remote add origin "$origin"
+  git -C "$repo" config remote.origin.followRemoteHEAD never
+  git -C "$repo" push -q origin master 2>/dev/null
+  git -C "$repo" checkout -q -b feat/x
+  OUTPUT=$(cd "$repo" && bash "$PROBE" 2>&1 | tr -d '\r')
+  expect_out "current_branch: feat/x"
+  expect_out "default_branch: master"
+
+# ---------------------------------------------------------------------------
+# Gitignored files under a non-ASCII folder are not read (BUG-501); a CRLF doc's H1 loses its \r (CR-7)
+# ---------------------------------------------------------------------------
+
+t "unignored: an OpenAPI document in a gitignored non-ASCII folder is not a surface (BUG-501)"
+  branch_repo main
+  mkdir -p "$repo/scrätch"
+  printf 'scrätch/\n' > "$repo/.gitignore"
+  printf 'openapi: 3.0.0\ninfo:\n  title: t\n' > "$repo/scrätch/openapi.yaml"
+  OUTPUT=$(cd "$repo" && bash "$PROBE" 2>&1 | tr -d '\r')
+  expect_no_out "surface: api"
+
+t "docs: a CRLF doc's first H1 carries no carriage return (CR-7)"
+  repo=$(mk_repo)
+  printf '# Story Complete\r\n\r\nline\r\n' > "$repo/README.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm docs
+  OUTPUT=$(cd "$repo" && bash "$PROBE" 2>&1 | awk '/^doc: README.md/')
+  case "$OUTPUT" in *$'\r'*) _no "the doc line still holds a carriage return" ;; *) _ok ;; esac
+  expect_out "| Story Complete"

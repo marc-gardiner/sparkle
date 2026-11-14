@@ -260,3 +260,31 @@ t "usage: an unknown flag or check id exits 2"
   run_check --repo "$T" --blocking "nonsense"
   expect_exit 2
   expect_out "unknown check id 'nonsense'"
+
+# --- fences ---------------------------------------------------------------------------------
+
+t "fences: an example inside a longer fence is code, not prose (BUG-504)"
+  T=$(mk_docs)
+  put_doc "$T" docs/a.md "# A\n\nA command block looks like this.\n\n\`\`\`\`markdown\n\`\`\`\nsimply run make\n\`\`\`\n\`\`\`\`\n"
+  run_check --repo "$T"
+  expect_exit 0
+  expect_no_out "[filler]"
+
+t "fences: prose after a longer fence closes is still read (BUG-504)"
+  T=$(mk_docs)
+  put_doc "$T" docs/a.md "# A\n\n\`\`\`\`markdown\n\`\`\`\ncode\n\`\`\`\n\`\`\`\`\n\nSimply run it.\n"
+  run_check --repo "$T"
+  expect_out '[filler] "simply"'
+
+t "fences: a tilde line does not close a backtick fence, and a closer takes no text after it (BUG-504)"
+  T=$(mk_docs)
+  put_doc "$T" docs/a.md "# A\n\n\`\`\`\nsimply one\n~~~\nsimply two\n\`\`\` text\nsimply three\n\`\`\`\n\nDone.\n"
+  run_check --repo "$T"
+  expect_exit 0
+  expect_no_out "[filler]"
+
+t "fences: the user guide's example inside a longer fence counts as a code example (BUG-504)"
+  T=$(mk_docs)
+  put_doc "$T" docs/user-guide.md "# Guide\n\n\`\`\`\`md\n\`\`\`\n/sparkle:go\n\`\`\`\n\`\`\`\`\n"
+  run_check --repo "$T"
+  expect_no_out "shows no example of /sparkle:go"

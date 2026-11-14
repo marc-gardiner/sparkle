@@ -600,3 +600,110 @@ t "stamp: an untouched doc already stale at the base is not this change's doing"
   run_da
   expect_exit 0
   expect_out "not counted: 1 reference(s) already broken"
+
+# ---------------------------------------------------------------------------
+# Footnotes, nested fences, emoji and non-ASCII names
+# ---------------------------------------------------------------------------
+
+t "link: a footnote definition [^1]: text is not a link reference (BUG-310)"
+  mk_d; put README.md '# R'; base
+  put README.md '# Title
+
+A claim.[^1]
+
+[^1]: Footnote text goes here.
+
+[real]: gone.md'
+  run_da
+  expect_exit 1
+  expect_out "link gone.md"
+  expect_no_out "link Footnote"
+  expect_out "docs: 1 unresolved"
+
+t "anchor: a heading after a four-backtick block that shows a three-backtick block is still an anchor (BUG-311)"
+  mk_d; put README.md '# R'; base
+  put README.md '# Title
+
+Markdown about Markdown:
+
+````md
+```js
+x = 1
+```
+````
+
+## Real Heading
+
+[ok](#real-heading) [bad](#nope)'
+  run_da
+  expect_exit 1
+  expect_no_out "#real-heading"
+  expect_out "anchor #nope"
+  expect_out "docs: 1 unresolved"
+
+t "anchor: a fence closes only on its own character, at least as long, with nothing after it (BUG-311)"
+  mk_d; put README.md '# R'; base
+  put README.md '# Title
+
+```sh
+echo hi
+~~~
+```` not a closer
+## Hidden
+
+```
+
+## Shown
+
+[a](#hidden) [b](#shown)'
+  run_da
+  expect_exit 1
+  expect_out "anchor #hidden"
+  expect_no_out "#shown"
+
+# anchor_case <heading> <fragment> -- README with that heading and a link to <fragment>.
+anchor_case() {
+  mk_d; put README.md '# R'; base
+  put README.md "# Title
+
+## $1
+
+[x](#$2)"
+  run_da
+}
+for loc in C C.UTF-8; do
+  t "anchor: an emoji or non-ASCII punctuation in a heading is dropped, as GitHub does (CR-4, LC_ALL=$loc)"
+    export LC_ALL="$loc"
+    anchor_case "🚀 Features" "-features"
+    expect_exit 0
+    anchor_case "Ship it — now" "ship-it--now"
+    expect_exit 0
+    anchor_case "“Quoted” text…" "quoted-text"
+    expect_exit 0
+    anchor_case "Café menu" "café-menu"
+    expect_exit 0
+    anchor_case "Éclair ÜBER" "éclair-über"
+    expect_exit 0
+    anchor_case "Done ✅" "done-"
+    expect_exit 0
+    anchor_case "🚀 Features" "🚀-features"
+    expect_exit 1
+    unset LC_ALL
+done
+
+t "path: a glob that matched a non-ASCII file name at the base still counts when the file is gone (CR-3)"
+  mk_d; put "docs/guía.md" '# G'; put README.md '# R'; base
+  rm "$D/docs/guía.md"
+  put README.md 'See `docs/gu*.md`.'
+  run_da
+  expect_exit 1
+  expect_out "path docs/gu*.md"
+  expect_out "(it resolved at HEAD)"
+
+t "command: a script in a non-ASCII workspace folder that resolved at the base still counts when removed (CR-3)"
+  mk_d; put "packagé/package.json" '{"scripts":{"lint":"x"}}'; put README.md 'Run `npm run lint -w a`.'; base
+  put "packagé/package.json" '{"scripts":{}}'
+  run_da
+  expect_exit 1
+  expect_out "no script 'lint'"
+  expect_out "(it resolved at HEAD)"

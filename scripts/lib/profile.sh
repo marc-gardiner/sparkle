@@ -12,18 +12,27 @@
 # Docs: scripts/profile-check.sh --provenance and templates/sparkle-probe.sh's DOCS section both
 # use profile_docs, so what the probe lists and what the provenance scan compares are one list.
 
+# A placeholder line is only `[...]`, as in `[your test command]` (BUG-330). The bracket pairs avoid
+# backslashes, so awk's -v reads the pattern as written. profile_command and profile-check.sh's P7
+# both use this one pattern.
+PROFILE_PLACEHOLDER_RE='^[[:space:]]*[[][^]]*[]][[:space:]]*$'
+
+# profile_is_placeholder <line> -- succeeds when the line is a [placeholder].
+profile_is_placeholder() { [[ "$1" =~ $PROFILE_PLACEHOLDER_RE ]]; }
+
 # profile_command <profile.md> <Name> -- the command lines of the first fenced block under the
 # first `### <Name>` heading that sits inside `## Commands`. A `### Install` in any other section
 # is never read. Fences are tracked everywhere, so a `# comment` inside a block is never taken
-# for a heading. Lines that are blank, a `#` comment or a [placeholder] (a `[` with no space after
-# it, so a `[ -f x ] && ...` test line is kept) are left out. Prints nothing when the file, the
-# section, the heading or a command is missing, or when the heading holds `None: <reason>`.
+# for a heading. Lines that are blank, a `#` comment or a [placeholder] (a line that is only
+# `[...]`, such as `[your test command]`) are left out; `[[ -f x ]] && ...`, `[ -f x ] && ...` and
+# `[Environment]::...` are commands and are kept. Prints nothing when the file, the section, the
+# heading or a command is missing, or when the heading holds `None: <reason>`.
 profile_command() {
   [ -f "$1" ] || return 0
-  awk -v want="$2" '
+  awk -v want="$2" -v ph="$PROFILE_PLACEHOLDER_RE" '
     { sub(/\r$/, "") }
     /^```/ { fence = !fence; if (inl && !fence) done = 1; next }
-    fence { if (inl && !done && $0 !~ /^[[:space:]]*(#|\[[^[:space:]]|$)/) print; next }
+    fence { if (inl && !done && $0 !~ /^[[:space:]]*(#|$)/ && $0 !~ ph) print; next }
     /^# / { inc = 0; inl = 0; next }
     /^## / { inc = ($0 ~ /^## +Commands[[:space:]]*$/); inl = 0; next }
     /^### / { h = $0; sub(/^### +/, "", h); sub(/[[:space:]]+$/, "", h)
@@ -64,7 +73,7 @@ profile_command_state() {
 #   CI workflow files: .github/workflows/*.yml and *.yaml, and .gitlab-ci.yml
 # Names match without regard to case. Prints nothing when <repo> is not a git checkout.
 profile_docs() {
-  git -C "${1:-.}" ls-files 2>/dev/null | tr -d '\r' | LC_ALL=C sort | awk '
+  git -C "${1:-.}" -c core.quotepath=off ls-files 2>/dev/null | tr -d '\r' | LC_ALL=C sort | awk '
     { p = $0; lp = tolower(p); n = split(lp, a, "/"); base = a[n]
       if (n == 1) {
         if (base ~ /^(readme|contributing|architecture|adr)/ || base == "agents.md" || base == "claude.md" || base == ".editorconfig" || base == ".gitlab-ci.yml") { print p; next }
