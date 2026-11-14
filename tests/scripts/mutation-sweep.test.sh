@@ -263,6 +263,7 @@ t "module: a folder whose name is not plain ASCII is chosen like any other (git 
   commit_at "$R" 2026-11-04 "fix: oops" "mod$(printf '\303\251')/a.ts"
   sweep .
   expect_out "sweep: module mod$(printf '\303\251') (1 fix: commit(s)"
+  expect_out "sweep: StrykerJS over 1 file(s) of mod$(printf '\303\251')"
 
 t "module: with no fix: commit, the most-changed module wins"
   R=$(mk_repo); mkdir -p "$R/.sparkle"; printf '# c\n' > "$R/.sparkle/mutation.md"
