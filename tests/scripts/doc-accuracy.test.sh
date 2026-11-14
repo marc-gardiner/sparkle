@@ -678,6 +678,7 @@ for loc in C C.UTF-8; do
     expect_exit 0
     anchor_case "Ship it — now" "ship-it--now"
     expect_exit 0
+    # shellcheck disable=SC1111  # the curly quotes are the heading under test, not shell quoting
     anchor_case "“Quoted” text…" "quoted-text"
     expect_exit 0
     anchor_case "Café menu" "café-menu"

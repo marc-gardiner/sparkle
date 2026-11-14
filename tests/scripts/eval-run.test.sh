@@ -335,6 +335,13 @@ t "--tag phase: tokens are summed over the counted cases only"
   run_er --tag phase
   expect_out "tokens: 10;"
 
+t "--tag phase: tokens are not summed when a counted case has none"
+  mk_q "$Q_ON"; mk_l "$(lines "pass a phase tokens=10" "pass b phase" "pass c tokens=5")"
+  run_er --tag phase
+  expect_exit 0
+  expect_out "evals: 2 of 2 case(s) passed (1.0000)"
+  expect_no_out "tokens:"
+
 t "no --tag: the run counts every case and names no tag, as before"
   mk_q "$Q_ON"; mk_l "$TAGGED"
   run_er
