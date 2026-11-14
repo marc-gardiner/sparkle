@@ -293,6 +293,26 @@ t "a file name is matched case-insensitively (OpenAPI.yml)"
   run_tech "$repo" "$base" "$NOTASK"
   expect_out "$CONTRACT_ONLY"
 
+t "BUG-480: an OpenAPI document under any name fires (MyApi.json, api.yaml), found by its root field"
+  for pair in 'src/MyApi.json|{ "openapi": "3.0.1", "paths": {} }\n' 'api.yaml|openapi: 3.1.0\ninfo: {}\n'; do
+    f=${pair%%|*}
+    repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+    mkdir -p "$repo/$(dirname "$f")"
+    put "$repo" "$f" "${pair#*|}"
+    commit "$repo"
+    run_tech "$repo" "$base" "$NOTASK"
+    expect_out "$CONTRACT_ONLY"
+    expect_out "why: contract: $f (interface schema)"
+  done
+
+t "BUG-480: a JSON or YAML file with no OpenAPI root field does not fire"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" config/settings.json '{ "name": "rates", "version": 1 }\n'
+  put "$repo" config/other.yaml 'name: rates\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "why: contract: not run"
+
 # --- contract does NOT fire: the diff ---------------------------------------
 
 t "a front end's client/ folder does not fire — it is the web app, not an API client"

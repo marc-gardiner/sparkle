@@ -12,3 +12,4 @@ cr523-step3-fail-closed-note-gone	context/build-steps/step3-tdd.md	and this fail
 bug420-roadmap-admin-push-no-upstream	commands/roadmap.md	git push -u origin sparkle/admin	git push origin sparkle/admin	tests/context/git-upstream
 bug420-design-options-push-no-upstream	context/spec/design-options.md	git push -u origin <type>/<slug>	git push origin <type>/<slug>	tests/context/git-upstream
 bug445-go-in-progress-not-counted	commands/go.md	, counting the tasks already in progress against it (a `closed` task does not count),	,	tests/scripts/scout-ready
+bug480-adversarial-name-only	scripts/adversarial-techniques.sh	      if (b ~ schema || ($0 in isdoc)) {	      if (b ~ schema) {	tests/scripts/adversarial-techniques
