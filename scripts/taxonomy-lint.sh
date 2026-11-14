@@ -524,6 +524,7 @@ if [ "$SPEC_LINE" -gt 0 ]; then
         for sc in ${blk_sc[@]+"${blk_sc[@]}"}; do NAMED_BY[$sc]=1; done
         [ "${BLK_DIM[b]}" -eq 1 ] && continue
         if [ "${#blk_sc[@]}" -eq 0 ]; then
+          [ "${#TASK_SC[@]}" -eq 0 ] && continue   # the task covers none, so a block names none
           found="(no **Covers** naming a success criterion)"
           [ "${BLK_COV_LINE[b]}" -gt 0 ] && found="**Covers**: ${BLK_COV[b]}"
           add "${BLK_LINE[b]}" ERROR T-012 "${BLK_TOKEN[b]}: $found" \

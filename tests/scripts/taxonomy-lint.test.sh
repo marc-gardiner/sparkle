@@ -739,7 +739,7 @@ t "the template's NFR branch warns on exactly the End-User-only blocks"
 
 t "deleting the inapplicable block makes a template-derived file fully clean"
   # The end state the template's instruction is asking for.
-  from_template "from-template-clean.md" '/^### Verification Method$/,/^### Acceptance Criteria$/{/^### Acceptance Criteria$/!d;}'
+  from_template "from-template-clean.md" '/^### Verification Method$/,/^### Acceptance Criteria$/{/^### Acceptance Criteria$/!d;}; s/^\*\*Covers\*\*: \[the SC ids.*$/**Covers**: none/'
   run_lint "$TASK_PATH"
   expect_exit 0
   expect_out "TAXONOMY LINT CLEAN"
