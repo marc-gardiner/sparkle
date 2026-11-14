@@ -1084,6 +1084,9 @@ t "§ 29 control: a task with no feature: key still reads its own dropped line, 
   F26=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   sed '/^feature: /d' "$F26/.sparkle/tasks/demo.md" > "$F26/t.tmp"; mv "$F26/t.tmp" "$F26/.sparkle/tasks/demo.md"
   git -C "$F26" add -A; git -C "$F26" commit -qm "no feature"
+  # The phase commit is built on a task file with no feature: key (C6 reads the parent's, BUG-400).
+  printf 'def greet(): pass\n' > "$F26/greet.py"
+  git -C "$F26" add -A; git -C "$F26" commit -qm "build(demo): implement"
   git -C "$F26" symbolic-ref --delete refs/remotes/origin/HEAD
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F26" "$w" demo; done
   run_guard "$F26"
