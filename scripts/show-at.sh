@@ -31,10 +31,15 @@ REF="$1"; FILE="$2"
 case "$REF" in ""|-*) echo "show-at: not a ref: '$REF'" >&2; exit 2 ;; esac
 case "$FILE" in ""|-*|/*|./*|../*) echo "show-at: the path is from the repo root, with no leading '/', './' or '../': '$FILE'" >&2; exit 2 ;; esac
 
-ID=$(MSYS_NO_PATHCONV=1 git -C "$DIR" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) \
+# Enter the repository with cd, not git -C: MSYS_NO_PATHCONV (which keeps Git Bash from
+# rewriting <ref>:<path>) would also stop it turning a /tmp/... directory into the Windows
+# path that git needs.
+cd "$DIR" 2>/dev/null || { echo "show-at: cannot enter $DIR" >&2; exit 1; }
+
+ID=$(MSYS_NO_PATHCONV=1 git rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) \
   || { echo "show-at: cannot resolve '$REF' to a commit in $DIR" >&2; exit 1; }
 
 # cat-file reads the object before it writes a byte, so a miss leaves stdout empty. A
 # directory, which `git show` would list, is a miss here: this reads one file.
-MSYS_NO_PATHCONV=1 git -C "$DIR" cat-file blob "$ID:$FILE" 2>/dev/null \
+MSYS_NO_PATHCONV=1 git cat-file blob "$ID:$FILE" 2>/dev/null \
   || { echo "show-at: '$FILE' is not a file at $REF ($ID)" >&2; exit 1; }
