@@ -77,6 +77,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/lib/apdex.sh"
 # shellcheck source=lib/profile.sh
 . "$SCRIPT_DIR/lib/profile.sh"
+# shellcheck source=lib/kept-record.sh
+. "$SCRIPT_DIR/lib/kept-record.sh"
 
 die() { printf 'latency-apdex: %s\n' "$1" >&2; exit 2; }
 answer() { printf 'latency: %s\n' "$2"; exit "$1"; }
@@ -133,7 +135,7 @@ while IFS= read -r -d '' f; do
   [ -n "$f" ] && FILES+=("$f")
 done < <({ git -C "$ROOT" diff -z --name-only "$DIFF_BASE" 2>/dev/null
            git -C "$ROOT" ls-files -z --others --exclude-standard 2>/dev/null; } | sort -zu)
-surf=$(bash "$SCRIPT_DIR/api-surface.sh" --task "$TASK" "${FILES[@]+"${FILES[@]}"}" 2>&1 < /dev/null); src=$?
+surf=$(bash "$SCRIPT_DIR/api-surface.sh" --task "$TASK" --root "$ROOT" "${FILES[@]+"${FILES[@]}"}" 2>&1 < /dev/null); src=$?
 surf=$(printf '%s\n' "$surf" | head -n 1 | tr -d '\r')
 UI_FILE=""
 for f in "${FILES[@]+"${FILES[@]}"}"; do
@@ -210,6 +212,9 @@ if [ "$READ" = 1 ]; then
     fi
     [ "$ok" = 1 ] || uncovered "the latency run on record is for commit ${rec_head:0:7}, not HEAD ${HEAD_ID:0:7}: it was not run for this code"
   fi
+  # BUG-343: HEAD does not move inside a phase, so the record also has to be for this code.
+  kept_record_ok "$REC" "$ROOT" \
+    || uncovered "the code changed after the latency run Step 7 kept: run Step 7 again"
   status=$(sed -n 's/^status: //p' "$REC" | head -n 1 | tr -d '\r')
   case "$status" in
     ran) ;;
@@ -227,6 +232,7 @@ fi
 keep() {
   mkdir -p "$(dirname "$REC")" || die "cannot write $REC"
   { printf 'head: %s\n' "$HEAD_ID"
+    kept_code_line "$ROOT"
     printf 't_ms: %s\n' "$T"
     printf 'status: %s\n' "$1"
     printf 'samples:\n'

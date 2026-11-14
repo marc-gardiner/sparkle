@@ -28,7 +28,9 @@ API_SPEC_RULESETS=(.spectral.yaml .spectral.yml .spectral.json .spectral.js)
 
 # api_spec_is_doc <file> -- true when the file's first 4 KB carry the OpenAPI root field.
 api_spec_is_doc() {
-  head -c 4096 "$1" 2>/dev/null | grep -qE "$API_SPEC_OAS_ERE"
+  # CR-480: a YAML document saved with a UTF-8 byte-order mark opens with those three bytes, which
+  # would sit in front of the anchored root field.
+  head -c 4096 "$1" 2>/dev/null | LC_ALL=C sed $'1s/^\xEF\xBB\xBF//' | grep -qE "$API_SPEC_OAS_ERE"
 }
 
 # api_spec_candidate <path> -- true for a JSON or YAML file outside node_modules, vendor and
@@ -56,7 +58,7 @@ api_spec_head_docs() {
   local root="$1" f
   while IFS= read -r -d '' f; do
     api_spec_candidate "$f" || continue
-    git -C "$root" show "HEAD:$f" 2>/dev/null | head -c 4096 | grep -qE "$API_SPEC_OAS_ERE" && printf '%s\n' "$f"
+    git -C "$root" show "HEAD:$f" 2>/dev/null | head -c 4096 | LC_ALL=C sed $'1s/^\xEF\xBB\xBF//' | grep -qE "$API_SPEC_OAS_ERE" && printf '%s\n' "$f"
   done < <(git -C "$root" ls-tree -r -z --name-only HEAD 2>/dev/null)
 }
 

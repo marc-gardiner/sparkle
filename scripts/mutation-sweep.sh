@@ -269,7 +269,7 @@ while IFS= read -r l; do
   SEEN[$m]=1
   ALL[$m]=$(( ${ALL[$m]:-0} + 1 ))
   [ "$is_fix" = 0 ] || FIX[$m]=$(( ${FIX[$m]:-0} + 1 ))
-done < <(git -C "$ROOT" log --no-merges --format=$'\x01%cs %s' --name-only HEAD 2>/dev/null)
+done < <(git -C "$ROOT" -c core.quotepath=off log --no-merges --format=$'\x01%cs %s' --name-only HEAD 2>/dev/null)
 
 [ "${#ALL[@]}" -gt 0 ] || uncovered "no source file changed in the $SWEEP_WINDOW days to $ASOF, so no module is suspect"
 MODULE=$(for m in "${!ALL[@]}"; do printf '%s\t%s\t%s\n' "${FIX[$m]:-0}" "${ALL[$m]}" "$m"; done \
@@ -287,7 +287,7 @@ while IFS= read -r f; do
   [ "$(modof "$f")" = "$MODULE" ] && is_source "$f" || continue
   e=$(eco_of "$f"); ECN[$e]=$(( ${ECN[$e]:-0} + 1 ))
   FILES+=("$f")
-done < <(git -C "$ROOT" ls-files -- "$([ "$MODULE" = . ] && printf ':/' || printf '%s/' "$MODULE")" 2>/dev/null)
+done < <(git -C "$ROOT" -c core.quotepath=off ls-files -- "$([ "$MODULE" = . ] && printf ':/' || printf '%s/' "$MODULE")" 2>/dev/null)
 ECO="" best=-1
 for e in js dotnet python other; do
   [ "${ECN[$e]:-0}" -gt "$best" ] || continue
@@ -384,6 +384,19 @@ stryker_rows() {
       (.mutatorName | flat), $miss, ($orig | flat), ($mut | flat) ] | @tsv' "$1"
 }
 
+# glob_escape <path> -- <path> with a backslash before each character a glob reads as syntax.
+glob_escape() {
+  local s="$1" out="" c i
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    case "$c" in
+      '\'|'['|']'|'('|')'|'{'|'}'|'*'|'?'|'!') out+="\\$c" ;;
+      *) out+="$c" ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+
 # rel_to <dir> -- <dir> relative to the repo root, with a trailing slash ("" for the root).
 rel_to() { local r="${1#"$ROOT"}"; r="${r#/}"; [ -z "$r" ] || r="$r/"; printf '%s' "$r"; }
 
@@ -394,7 +407,10 @@ case "$ECO" in
     while [ ! -f "$d/package.json" ] && [ "$d" != "$ROOT" ]; do d="${d%/*}"; done
     [ -f "$d/package.json" ] || uncovered "no package.json at or above $MODULE, so StrykerJS has no project to run in"
     pre=$(rel_to "$d")
-    rels=(); for f in "${MFILES[@]}"; do rels+=("${f#"$pre"}"); done
+    # CR-6: StrykerJS reads `mutate` as glob patterns
+    # (https://stryker-mutator.io/docs/stryker-js/configuration/), so a path such as
+    # app/[id]/page.tsx would match no file. Each glob character gets a backslash.
+    rels=(); for f in "${MFILES[@]}"; do rels+=("$(glob_escape "${f#"$pre"}")"); done
     # testRunner `command` (StrykerJS's default) runs `npm test` and reads its exit code.
     jq -n --arg out "$WORK/mutation.json" '{mutate: $ARGS.positional, testRunner: "command",
       reporters: ["json", "clear-text"], jsonReporter: {fileName: $out}}' --args "${rels[@]}" > "$WORK/stryker.sweep.conf.json" \
@@ -406,7 +422,7 @@ case "$ECO" in
     stryker_rows "$WORK/mutation.json" "$pre" > "$ROWS" 2>/dev/null || uncovered "StrykerJS's report could not be read as a mutation-testing report"
     ;;
   dotnet)
-    mapfile -t slns < <(git -C "$ROOT" ls-files -- '*.sln' '*.slnx' 2>/dev/null | tr -d '\r')
+    mapfile -t slns < <(git -C "$ROOT" -c core.quotepath=off ls-files -- '*.sln' '*.slnx' 2>/dev/null | tr -d '\r')
     [ "${#slns[@]}" -eq 1 ] || uncovered "Stryker.NET is run on a solution, and the repo tracks ${#slns[@]} .sln or .slnx files, not one"
     sln="${slns[0]}"; sd="$ROOT"; case "$sln" in */*) sd="$ROOT/${sln%/*}" ;; esac
     margs=()

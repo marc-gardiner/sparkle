@@ -79,8 +79,12 @@ EVAL_TIMEOUT=600
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/eval-grounding.sh
 . "$SCRIPT_DIR/lib/eval-grounding.sh"
+# shellcheck source=lib/eval-cases.sh
+. "$SCRIPT_DIR/lib/eval-cases.sh"
 # shellcheck source=lib/profile.sh
 . "$SCRIPT_DIR/lib/profile.sh"
+# shellcheck source=lib/kept-record.sh
+. "$SCRIPT_DIR/lib/kept-record.sh"
 
 die() { printf 'eval-run: %s\n' "$1" >&2; exit 2; }
 answer() { printf 'evals: %s\n' "$2"; exit "$1"; }
@@ -154,51 +158,6 @@ TMPS=()
 trap 'rm -f "${TMPS[@]+"${TMPS[@]}"}"' EXIT
 tmp() { local f; f=$(mktemp "${TMPDIR:-/tmp}/evals.XXXXXX") || die "cannot make a temp file"; TMPS+=("$f"); printf '%s' "$f"; }
 
-# parse <lines file> <cases file> -- the command's lines as cases, one tab-separated row each
-# (verdict, case id, tags, tokens or -), into <cases file>. Sets N (cases), P (passed) and TOK
-# (the token sum, or empty when a line has none); or returns 1 with WHY, naming the line.
-parse() {
-  local res kind n v
-  WHY=""
-  res=$(awk -v out="$2" '
-    function bad(why) { printf "BAD\t%d\t%s\t%s\n", NR, why, substr($0, 1, 60); exit }
-    { sub(/\r$/, "") }
-    {
-      k = split($0, w, /[ \t]+/)
-      if (w[1] == "") { for (i = 1; i < k; i++) w[i] = w[i + 1]; k-- }
-      if (k >= 1 && w[k] == "") k--
-      if (k < 2 || (w[1] != "pass" && w[1] != "fail")) bad("not `pass|fail <case-id> [<tag>...]`")
-      if (w[2] !~ /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/) bad("the case id is not letters, digits and . _ : / -")
-      if (w[2] in seen) bad("case " w[2] " appears twice")
-      seen[w[2]] = 1
-      tags = ""; tk = "-"
-      for (i = 3; i <= k; i++) {
-        if (w[i] ~ /=/) {
-          # A field, never a tag. tokens is the one defined; another is kept in the raw lines
-          # and read by nothing yet.
-          if (w[i] !~ /^[A-Za-z][A-Za-z0-9_]*=[^=]+$/) bad("a field is not <key>=<value>")
-          if (w[i] ~ /^tokens=/) {
-            if (w[i] !~ /^tokens=[0-9]+$/) bad("tokens= takes a whole number")
-            if (tk != "-") bad("tokens= appears twice")
-            tk = substr(w[i], 8) + 0
-          }
-        } else if (w[i] ~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) tags = tags (tags == "" ? "" : " ") w[i]
-        else bad("a tag is not letters, digits and . _ -")
-      }
-      printf "%s\t%s\t%s\t%s\n", w[1], w[2], tags, tk > out
-      n++; if (w[1] == "pass") p++
-      if (tk == "-") notk = 1; else tok += tk
-    }
-    END { printf "OK\t%d\t%d\t%s\n", n, p, (notk || n == 0 ? "" : tok) }' "$1")
-  case "$res" in
-    BAD*)
-      IFS=$'\t' read -r _ n kind v <<< "$res"
-      WHY="line $n of the eval command's output is not a case line ($kind): '$v'"; return 1 ;;
-  esac
-  IFS=$'\t' read -r _ N P TOK <<< "$res"
-  [ "$N" -gt 0 ] || { WHY="the eval command printed no case lines"; return 1; }
-}
-
 # apply_tag <cases file> <tag> -- count only the cases carrying <tag>: the file is cut down to them and
 # N, P and TOK are counted again, with NOTE saying which. When no case carries it, nothing is cut.
 NOTE=""
@@ -220,6 +179,9 @@ if [ -n "$READ" ]; then
   rec_head=$(sed -n 's/^head: //p' "$REC" | head -n 1 | tr -d '\r')
   [ "$rec_head" = "$HEAD_ID" ] \
     || uncovered "the eval run on record is for commit ${rec_head:0:7}, not HEAD ${HEAD_ID:0:7}: Step 7 did not run it for this phase"
+  # BUG-342: HEAD does not move inside a phase, so the record also has to be for this code.
+  kept_record_ok "$REC" "$ROOT" \
+    || uncovered "the code changed after the eval run Step 7 kept: run Step 7 again"
   status=$(sed -n 's/^status: //p' "$REC" | head -n 1 | tr -d '\r')
   case "$status" in
     ran) ;;
@@ -228,7 +190,7 @@ if [ -n "$READ" ]; then
   esac
   lines=$(tmp) cases=$(tmp)
   sed -n '/^lines:$/,$p' "$REC" | sed 1d > "$lines"
-  parse "$lines" "$cases" || uncovered "$WHY"
+  eval_parse_cases "$lines" "$cases" || uncovered "$WHY"
   rec_tag=$(sed -n 's/^tag: //p' "$REC" | head -n 1 | tr -d '\r')
   [ -z "$rec_tag" ] || apply_tag "$cases" "$rec_tag"
   note=""; [ -z "$NOTE" ] || note=" ($NOTE)"
@@ -246,6 +208,7 @@ fi
 keep() {
   mkdir -p "$(dirname "$REC")" || die "cannot write $REC"
   { printf 'head: %s\n' "$HEAD_ID"
+    kept_code_line "$ROOT"
     printf 'status: %s\n' "$1"
     printf 'exit: %s\n' "${2:--}"
     [ -z "$TAG" ] || printf 'tag: %s\n' "$TAG"
@@ -288,7 +251,7 @@ if [ "$rc" -ne 0 ] && ! grep -q . "$out"; then
 fi
 cases=$(tmp)
 # A run whose lines cannot be read is kept as not covered, so Step 10 reads the same answer.
-parse "$out" "$cases" || fail_kept "$WHY"
+eval_parse_cases "$out" "$cases" || fail_kept "$WHY"
 keep ran "$rc" "$out"
 [ -z "$TAG" ] || apply_tag "$cases" "$TAG"
 read -r gp gn < <(eval_grounding "$cases")

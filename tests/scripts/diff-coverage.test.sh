@@ -374,6 +374,31 @@ t "kept: a run kept before the last commit is not this phase's"
   expect_exit 1
   expect_last "coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
 
+t "kept: the run's reading is printed while the code is what it ran on"
+  mk_crepo; change_a
+  printf 'TN:\nSF:src/a.py\nDA:2,1\nDA:5,1\nend_of_record\n' > "$TEST_TMP/rep.info"
+  run_dc --run "cp '$TEST_TMP/rep.info' lcov.info" --report lcov.info
+  run_dc --kept
+  expect_exit 0
+  expect_last "coverage: 1 (2 of 2 changed executable lines covered)"
+
+t "kept: code changed after the run (HEAD has not moved) is not covered, never the old reading"
+  mk_crepo; change_a
+  printf 'TN:\nSF:src/a.py\nDA:2,1\nDA:5,1\nend_of_record\n' > "$TEST_TMP/rep.info"
+  run_dc --run "cp '$TEST_TMP/rep.info' lcov.info" --report lcov.info
+  printf 'def c():\n    return 3\n' >> "$R/src/a.py"
+  run_dc --kept
+  expect_exit 1
+  expect_last "coverage: not covered — the code changed after the coverage run Step 7 kept; run Step 7 again"
+
+t "kept: a change under .sparkle/ after the run does not stale it"
+  mk_crepo; change_a
+  printf 'TN:\nSF:src/a.py\nDA:2,1\nDA:5,1\nend_of_record\n' > "$TEST_TMP/rep.info"
+  run_dc --run "cp '$TEST_TMP/rep.info' lcov.info" --report lcov.info
+  mkdir -p "$R/.sparkle/tasks"; printf '# t\n' > "$R/.sparkle/tasks/t.md"
+  run_dc --kept
+  expect_exit 0
+
 # ---------------------------------------------------------------------------
 # The evidence line (scripts/quality-evidence.sh)
 # ---------------------------------------------------------------------------

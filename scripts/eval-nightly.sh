@@ -62,6 +62,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 # shellcheck source=lib/eval-grounding.sh
 . "$SCRIPT_DIR/lib/eval-grounding.sh"
+# shellcheck source=lib/eval-cases.sh
+. "$SCRIPT_DIR/lib/eval-cases.sh"
 # shellcheck source=lib/profile.sh
 . "$SCRIPT_DIR/lib/profile.sh"
 
@@ -172,37 +174,8 @@ if [ "$crc" -ne 0 ] && ! grep -q . "$out"; then
   stop 2 "the eval command exited $crc and printed no case lines${last:+ (its last error line: ${last:0:120})}"
 fi
 
-# --- the cases (the line format scripts/eval-run.sh documents) -------------------------------
-res=$(awk -v out="$cases" '
-  function bad(why) { printf "BAD\t%d\t%s\t%s\n", NR, why, substr($0, 1, 60); exit }
-  { sub(/\r$/, "") }
-  {
-    k = split($0, w, /[ \t]+/)
-    if (w[1] == "") { for (i = 1; i < k; i++) w[i] = w[i + 1]; k-- }
-    if (k >= 1 && w[k] == "") k--
-    if (k < 2 || (w[1] != "pass" && w[1] != "fail")) bad("not `pass|fail <case-id> [<tag>...]`")
-    if (w[2] !~ /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/) bad("the case id is not letters, digits and . _ : / -")
-    if (w[2] in seen) bad("case " w[2] " appears twice")
-    seen[w[2]] = 1
-    tags = ""
-    for (i = 3; i <= k; i++) {
-      if (w[i] ~ /=/) {
-        if (w[i] !~ /^[A-Za-z][A-Za-z0-9_]*=[^=]+$/) bad("a field is not <key>=<value>")
-        if (w[i] ~ /^tokens=/ && w[i] !~ /^tokens=[0-9]+$/) bad("tokens= takes a whole number")
-      } else if (w[i] ~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) tags = tags (tags == "" ? "" : " ") w[i]
-      else bad("a tag is not letters, digits and . _ -")
-    }
-    printf "%s\t%s\t%s\t-\n", w[1], w[2], tags > out
-    n++; if (w[1] == "pass") p++
-  }
-  END { printf "OK\t%d\t%d\n", n, p }' "$out")
-case "$res" in
-  BAD*)
-    IFS=$'\t' read -r _ bn kind v <<< "$res"
-    stop 2 "line $bn of the eval command's output is not a case line ($kind): '$v'" ;;
-esac
-IFS=$'\t' read -r _ N P <<< "$res"
-[ "$N" -gt 0 ] || stop 2 "the eval command printed no case lines"
+# --- the cases (parsed by scripts/lib/eval-cases.sh, the parser scripts/eval-run.sh uses) ---------
+eval_parse_cases "$out" "$cases" || stop 2 "$WHY"
 read -r GP GN < <(eval_grounding "$cases")
 
 # ratio <passed> <total> -- floored to four places, never rounded up to a pass.

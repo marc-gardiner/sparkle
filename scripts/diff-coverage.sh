@@ -49,6 +49,10 @@ set -uo pipefail
 
 die() { printf 'diff-coverage: %s\n' "$1" >&2; exit 2; }
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/kept-record.sh
+. "$SCRIPT_DIR/lib/kept-record.sh"
+
 USAGE="usage: diff-coverage.sh [--run <command>] --report <path> [<repo>] | --kept [<repo>]"
 REPORT="" CMD="" RUN=0 KEPT=0 REPO=""
 while [ $# -gt 0 ]; do
@@ -78,7 +82,12 @@ if [ "$KEPT" = 1 ]; then
     printf 'coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)\n'
     exit 1
   fi
-  body=$(sed -n '2,$p' "$KEEP" | tr -d '\r')
+  # BUG-341: HEAD does not move inside a phase, so the record also has to be for this code.
+  if ! kept_record_ok "$KEEP" "$ROOT"; then
+    printf 'coverage: not covered — the code changed after the coverage run Step 7 kept; run Step 7 again\n'
+    exit 1
+  fi
+  body=$(sed -n '3,$p' "$KEEP" | tr -d '\r')
   printf '%s\n' "$body"
   case "$(printf '%s\n' "$body" | tail -n 1)" in "coverage: not covered — "*|"") exit 1 ;; esac
   exit 0
@@ -163,7 +172,7 @@ finish() { # <last line>: print it (after OUT), keep it after --run, and exit
   OUT+=("$1")
   for l in "${OUT[@]}"; do printf '%s\n' "$l"; done
   if [ "$RUN" = 1 ]; then
-    { printf 'head: %s\n' "$HEAD_ID"; printf '%s\n' "${OUT[@]}"; } > "$KEEP" || die "cannot write $KEEP"
+    { printf 'head: %s\n' "$HEAD_ID"; kept_code_line "$ROOT"; printf '%s\n' "${OUT[@]}"; } > "$KEEP" || die "cannot write $KEEP"
     exit "$CMD_RC"
   fi
   case "$1" in "coverage: not covered — "*) rc=1 ;; *) rc=0 ;; esac
