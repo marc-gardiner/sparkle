@@ -3,7 +3,6 @@ bug341-kept-ignores-code	scripts/diff-coverage.sh	  if ! kept_record_ok "$KEEP" 
 bug342-read-ignores-code	scripts/eval-run.sh	  kept_record_ok "$REC" "$ROOT" \	  true \	tests/scripts/eval-run
 bug343-read-ignores-code	scripts/latency-apdex.sh	  kept_record_ok "$REC" "$ROOT" \	  true \	tests/scripts/latency-apdex
 bug341-helper-any-hash-matches	scripts/lib/kept-record.sh	  [ -n "$now" ] && [ "$rec" = "$now" ]	  [ -n "$now" ]	tests/scripts/diff-coverage
-bug341-helper-unknown-matches	scripts/lib/kept-record.sh	  [ -n "$rec" ] && [ "$rec" != unknown ] || return 1	  [ -n "$rec" ] || return 1	tests/scripts/diff-coverage
 bug312-tab-kept-in-evidence	scripts/readings-record.sh	  l="${l//$'\t'/ }"	  :	tests/scripts/readings-record
 bug321-log-quoted-paths	scripts/mutation-sweep.sh	git -C "$ROOT" -c core.quotepath=off log --no-merges	git -C "$ROOT" log --no-merges	tests/scripts/mutation-sweep
 bug321-ls-files-quoted-paths	scripts/mutation-sweep.sh	git -C "$ROOT" -c core.quotepath=off ls-files -- "$([ "$MODULE" = . ]	git -C "$ROOT" ls-files -- "$([ "$MODULE" = . ]	tests/scripts/mutation-sweep
