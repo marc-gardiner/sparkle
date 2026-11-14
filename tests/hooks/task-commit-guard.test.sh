@@ -179,3 +179,32 @@ t "hooks.json runs it on PreToolUse for Bash, and every PreToolUse guard sets on
   for h in protected-branch-guard secrets-scan-guard learned-rules-guard; do
     expect_out "bash \${CLAUDE_PLUGIN_ROOT}/hooks/$h.sh|block"
   done
+
+# mk_listed_no_task -- a repo whose base branch (origin/HEAD, the metadata branch) holds Scout's
+# graph listing task `demo` (drops only spec); feat/demo has no task file and a code change in
+# the work tree, not committed. Build's Step 0.6, which commits the task file, was skipped.
+mk_listed_no_task() {
+  local repo base
+  repo=$(mk_repo)
+  base=$(git -C "$repo" symbolic-ref --short HEAD)
+  mkdir -p "$repo/.sparkle/roadmap"
+  printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
+  printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: demo\n    type: feat\n    dropped: [spec: a one-file change]\n---\n\n# Feature\n' \
+    > "$repo/.sparkle/roadmap/feat-x.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm "config and approved graph"
+  set_origin_head "$repo" "$base"
+  git -C "$repo" checkout -qb "$1"
+  printf 'def greet(): pass\n' > "$repo/greet.py"
+  printf '%s' "$repo"
+}
+
+t "BUG-401: a code commit on Scout's task branch with no task file committed is blocked"
+  R20=$(mk_listed_no_task feat/demo)
+  run_hook "git add -A && git commit -m 'build(demo): implement'" "$R20"
+  expect_exit 2
+  expect_out "feat/demo is Scout's task demo (feature feat-x), but no task file is committed for it"
+
+t "BUG-401 control: a code commit on a task branch whose slug no graph lists is allowed"
+  R21=$(mk_listed_no_task fix/typo)
+  run_hook "git add -A && git commit -m 'fix: typo'" "$R21"
+  expect_exit 0

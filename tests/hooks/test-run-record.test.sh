@@ -161,3 +161,103 @@ t "hooks.json runs it on PostToolUse and PostToolUseFailure for Bash, and never 
     OUTPUT=$(jq -r --arg e "$e" '.hooks[$e][]? | select(.matcher == "Bash") | .hooks[]? | "\(.command)|\(.onFailure // "-")"' "$ROOT/hooks/hooks.json" | tr -d '\r'); STATUS=$?
     expect_out "bash \${CLAUDE_PLUGIN_ROOT}/hooks/test-run-record.sh|-"
   done
+
+# with_profile <repo> <test command> -- a profile.md whose § Commands Test block is <test command>.
+with_profile() {
+  mkdir -p "$1/.sparkle"
+  printf '# Profile\n\n## Commands\n### Test\n```bash\n%s\n```\n' "$2" > "$1/.sparkle/profile.md"
+}
+
+t "BUG-301: the profile's prefix keeps its option words -- 'python manage.py check', 'pnpm install', 'node scripts/seed.js' are no test runs"
+  R14=$(on_branch feat/greet)
+  with_profile "$R14" "python -m pytest"; fire PostToolUse "python manage.py check" "$R14"
+  with_profile "$R14" "pnpm --filter web test"; fire PostToolUse "pnpm install" "$R14"
+  with_profile "$R14" "node --test"; fire PostToolUse "node scripts/seed.js" "$R14"
+  OUTPUT=$(runs "$R14"); STATUS=0
+  [ -z "$OUTPUT" ] && _ok || _no "a command of the profile's program that runs no test was recorded" "$OUTPUT"
+
+t "BUG-301: a profile prefix of program and wrapper words only is not used: 'python -m <module>', 'npm run <script>', 'make <target>'"
+  R15=$(on_branch feat/greet)
+  with_profile "$R15" "python -m <module>"; fire PostToolUse "python -m http.server" "$R15"
+  with_profile "$R15" "npm run <script>"; fire PostToolUse "npm run build" "$R15"
+  with_profile "$R15" "make <target>"; fire PostToolUse "make install" "$R15"
+  OUTPUT=$(runs "$R15"); STATUS=0
+  [ -z "$OUTPUT" ] && _ok || _no "a bare program prefix made a non-test command a test run" "$OUTPUT"
+
+t "the profile's prefix leaves out leading NAME=value words and a trailing -- before a placeholder"
+  R20=$(on_branch feat/greet)
+  with_profile "$R20" "CI=1 make check <files>"; fire PostToolUse "make check FILES=greet.py" "$R20"
+  with_profile "$R20" "./run-tests.sh -- <files>"; fire PostToolUse "./run-tests.sh" "$R20"
+  OUTPUT=$(runs "$R20" | awk -F'\t' '{print $4 "|" $6}' | tr '\n' ' '); STATUS=0
+  expect_out "pass|make check FILES=greet.py pass|./run-tests.sh"
+
+# The ratchet for BUG-301: for each common real-world profile Test command, the command itself is
+# recorded, and `<program> install` and `<program> --version` never are.
+t "BUG-301 ratchet: for common profile Test commands, '<program> install' and '<program> --version' are never recorded"
+  R16=$(on_branch feat/greet)
+  rows=0
+  while IFS= read -r tc; do
+    [ -n "$tc" ] || continue
+    rows=$((rows + 1))
+    with_profile "$R16" "$tc"
+    read -r -a ws <<< "$tc"; i=0
+    while [[ ${ws[$i]} =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do i=$((i + 1)); done
+    prog=${ws[$i]}
+    fire PostToolUse "$prog install" "$R16"
+    fire PostToolUse "$prog --version" "$R16"
+    fire PostToolUse "${tc//<files>/src/a.test.ts}" "$R16"
+  done <<'TABLE'
+python -m pytest
+python3 -m pytest tests/unit
+py -m pytest <files>
+pnpm --filter web test
+pnpm -r test
+npm -w api test
+npm test -- <files>
+yarn --cwd api test
+yarn test
+node --test
+node --test <files>
+bun test
+deno test -A
+dotnet test --no-build
+go test ./...
+cargo test --workspace
+./gradlew --offline test
+mvn -q test
+make test
+uv run pytest
+poetry run pytest -x
+npx jest --ci
+npx vitest run
+bundle exec rspec
+CI=1 npm run test:ci
+TABLE
+  OUTPUT=$(runs "$R16" | cut -f6 | grep -E ' (install|--version)$'); STATUS=0
+  [ -z "$OUTPUT" ] && _ok || _no "a program's install or --version was recorded as a test run" "$OUTPUT"
+  OUTPUT=$(runs "$R16" | wc -l | tr -d ' ')
+  [ "$OUTPUT" = "$rows" ] && _ok || _no "each of the $rows profile commands should be recorded once, got $OUTPUT" "$(runs "$R16" | cut -f6)"
+
+t "BUG-302: a pytest run that ran no test is no RED: exit 5 (none collected), exit 4 (a path that does not exist yet)"
+  R17=$(on_branch feat/greet)
+  fire PostToolUseFailure "pytest -k new_feature" "$R17" "" '{"error":"Exit code 5\n=== 3 deselected in 0.01s ==="}'
+  fire PostToolUseFailure "python -m pytest tests/test_new.py" "$R17" "" '{"error":"Exit code 4\nERROR: file or directory not found: tests/test_new.py"}'
+  OUTPUT=$(runs "$R17"); STATUS=0
+  [ -z "$OUTPUT" ] && _ok || _no "a pytest run that ran no test was recorded" "$OUTPUT"
+
+t "control: a pytest run whose tests failed (exit 1), and another runner's exit 4, are each a RED"
+  R18=$(on_branch feat/greet)
+  fire PostToolUseFailure "pytest -k new_feature" "$R18" "" '{"error":"Exit code 1\n=== 1 failed in 0.02s ==="}'
+  fire PostToolUseFailure "npx jest" "$R18" "" '{"error":"Exit code 4"}'
+  OUTPUT=$(runs "$R18" | awk -F'\t' '{print $4 "|" $6}' | tr '\n' ' '); STATUS=0
+  expect_out "fail|pytest -k new_feature fail|npx jest"
+
+t "CR-1: a runner asked to print, not run, its tests is no test run: --version, --help, --collect-only, --co, --listTests, --list-tests"
+  R19=$(on_branch feat/greet)
+  fire PostToolUseFailure "pytest" "$R19"
+  for c in "pytest --version" "pytest --collect-only -q" "python -m pytest --co" "npx jest --listTests" \
+           "dotnet test --list-tests" "npm test -- --help"; do
+    fire PostToolUse "$c" "$R19"
+  done
+  OUTPUT=$(runs "$R19" | awk -F'\t' '{print $4}' | tr '\n' ' '); STATUS=0
+  [ "$OUTPUT" = "fail " ] && _ok || _no "only the failing pytest run should be recorded" "$(runs "$R19" | cut -f4,6)"

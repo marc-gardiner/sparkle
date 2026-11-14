@@ -31,8 +31,24 @@
 #   - npm, pnpm, yarn, bun, dotnet, deno, go or cargo with a later word `test` (npm also `t`), or
 #     `run`/`run-script` followed by a word starting with `test`;
 #   - or it starts with the leading words of a command .sparkle/profile.md § Commands records
-#     under Test, Full Suite or Coverage (scripts/lib/profile.sh), up to the first placeholder or
-#     option word. The profile is the nearest .sparkle/profile.md above the payload's cwd.
+#     under Test, Full Suite or Coverage (scripts/lib/profile.sh): every word up to the first
+#     placeholder (`<files>`, `[path]`), leading `NAME=value` words and a trailing `--` left out.
+#     Option words are kept: `pnpm --filter web test` is the whole prefix, so `pnpm install` is
+#     no test run (BUG-301). A prefix made only of program and wrapper words (`python -m`,
+#     `npm run`, a bare `node` or `make`) is not used at all: it would make every command of
+#     that program a test run. The profile is the nearest .sparkle/profile.md above the
+#     payload's cwd.
+# Not a test run either, though the runner matches: a command with a word that makes the runner
+# print instead of run tests -- `--version`, `--help`, pytest's `--collect-only`/`--co`
+# (https://docs.pytest.org/en/stable/reference/reference.html#command-line-flags), jest's
+# `--listTests` (https://jestjs.io/docs/cli#--listtests), dotnet test's `--list-tests`
+# (https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest#options).
+# NO TEST RAN. pytest exits 4 on a usage error (a test path that does not exist yet) and 5 when
+# it collected no test (https://docs.pytest.org/en/stable/reference/exit-codes.html). Neither is a
+# failing test, so neither is recorded: a RED from a test that was never written would let C10
+# pass a phase whose new test never failed (BUG-302). Other runners do not tell "no test ran"
+# apart from "a test failed" by exit code, only by their output, which this hook does not read:
+# for them every non-zero exit is a failing run.
 # Missed: a runner neither list names (`make check` with no profile entry), a test script the
 # profile does not record, and a test filter that matches no test and exits 0 (dotnet test's
 # --filter does; affected-test-selection.md says to check the count), which is recorded as a pass.
@@ -85,7 +101,9 @@ trr_skip_opts() {
 # trr_cmd_word <word> -- the program name of <word>: its last path part, `.exe`/`.cmd` removed.
 trr_cmd_word() { local c=${1##*/}; c=${c##*\\}; c=${c%.exe}; c=${c%.cmd}; printf '%s' "$c"; }
 
-# trr_builtin -- 0 when HOOK_WORDS (one simple command) runs a known test runner.
+# trr_builtin -- 0 when HOOK_WORDS (one simple command) runs a known test runner. Sets TRR_RUNNER
+# to the runner's name when it is one of the direct runners (pytest, jest, ...).
+TRR_RUNNER=""
 trr_builtin() {
   local n=${#HOOK_WORDS[@]} c next j w
   TRR_I=0
@@ -106,7 +124,7 @@ trr_builtin() {
   [ "$TRR_I" -lt "$n" ] || return 1
   c=$(trr_cmd_word "${HOOK_WORDS[$TRR_I]}")
   case $c in
-    pytest|py.test|jest|vitest|mocha) return 0 ;;
+    pytest|py.test|jest|vitest|mocha) TRR_RUNNER=$c; return 0 ;;
     playwright) [ "${HOOK_WORDS[$((TRR_I + 1))]-}" = test ]; return ;;
     npm|pnpm|yarn|bun|dotnet|deno|go|cargo) ;;
     *) return 1 ;;
@@ -142,13 +160,37 @@ trr_profile_prefixes() {
       line=${line##*&&}; line=${line##*;}; line=${line%%|*}
       hook_words "$line"
       local -a keep=()
+      # BUG-301: cut at the first placeholder only. Cutting at the first option word too made
+      # `python -m pytest` the prefix `python`, so `python manage.py check` was a test run.
       for w in "${HOOK_WORDS[@]}"; do
-        case $w in "<"*|*"<"*|"["*|-*) break ;; esac
+        case $w in "<"*|*"<"*|"["*) break ;; esac
+        [ "${#keep[@]}" -eq 0 ] && [[ $w =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && continue
         keep+=("$w")
       done
-      [ "${#keep[@]}" -gt 0 ] && TRR_PREFIXES+="${keep[*]}"$'\n'
+      while [ "${#keep[@]}" -gt 0 ] && [ "${keep[$((${#keep[@]} - 1))]}" = -- ]; do
+        unset "keep[$((${#keep[@]} - 1))]"
+      done
+      [ "${#keep[@]}" -gt 0 ] || continue
+      trr_bare_prefix "${keep[@]}" && continue
+      TRR_PREFIXES+="${keep[*]}"$'\n'
     done < <(profile_command "$p" "$name")
   done
+}
+
+# trr_bare_prefix <word>... -- 0 when every word is a program or wrapper word, so the prefix
+# names no test command: `python`, `python -m`, `npm run`, `uv run`, `make`. Matching on it would
+# make every command of that program a test run (BUG-301).
+trr_bare_prefix() {
+  local w
+  for w in "$@"; do
+    case $(trr_cmd_word "$w") in
+      python|python3|python3.*|py|-m|node|npm|pnpm|yarn|bun|deno|dotnet|go|cargo|bash|sh|\
+      npx|bunx|uv|uvx|pipx|poetry|pipenv|hatch|pdm|env|timeout|make|bundle|mvn|mvnw|gradle|gradlew|\
+      run|run-script|exec|dlx) ;;
+      *) return 1 ;;
+    esac
+  done
+  return 0
 }
 
 # trr_profile_match -- 0 when HOOK_WORDS start with one of the profile's prefixes.
@@ -195,8 +237,21 @@ if ! trr_builtin; then
   trr_profile_match || exit 0
 fi
 
-# WHICH TASK: the work tree of a `cd`, else of the first absolute path word that lies in one.
 hook_words "$last"
+# A runner asked to print instead of run tests (IS IT A TEST RUN, CR-1).
+for w in "${HOOK_WORDS[@]}"; do
+  case $w in --version|--help|--collect-only|--co|--listTests|--list-tests) exit 0 ;; esac
+done
+# pytest's "no test ran" exits (NO TEST RAN, BUG-302).
+if [ "$result" = fail ]; then
+  case $TRR_RUNNER in
+    pytest|py.test)
+      code=${HOOK_ERROR#Exit code }; code=${code%%[!0-9]*}
+      case $code in 4|5) exit 0 ;; esac ;;
+  esac
+fi
+
+# WHICH TASK: the work tree of a `cd`, else of the first absolute path word that lies in one.
 top=""
 for w in "${HOOK_WORDS[@]}"; do
   w=${w#--*=}; w=${w//\\//}
