@@ -12,3 +12,7 @@ b6-added-only	scripts/pr-body-guard.sh	--diff-filter=A \	--diff-filter=AM \	test
 b6-reads-verification-only	scripts/pr-body-guard.sh	b6_ver=$(section_of Verification)	b6_ver=$VISIBLE	tests/scripts/pr-body-guard
 b6-checks-each-name	scripts/pr-body-guard.sh	[[ $b6_ver == *"${b6_path##*/}"* ]] ||	[[ -n $b6_ver ]] ||	tests/scripts/pr-body-guard
 b6-can-fail	scripts/pr-body-guard.sh	if [ -n "$b6_missing" ]; then	if false; then	tests/scripts/pr-body-guard
+pts-limit-ignored	scripts/pr-title-scopes.sh	-n "$LIMIT" "$REF"	-n 100000 "$REF"	tests/scripts/pr-title-scopes
+pts-any-file-counts	scripts/pr-title-scopes.sh	scope != "" && ($0 in want)	scope != ""	tests/scripts/pr-title-scopes
+pts-least-used-first	scripts/pr-title-scopes.sh	-k1,1nr -k2,2	-k1,1n -k2,2	tests/scripts/pr-title-scopes
+pts-missing-ref-passes	scripts/pr-title-scopes.sh	|| die "ref not found: $REF"	|| true	tests/scripts/pr-title-scopes

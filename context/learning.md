@@ -284,8 +284,9 @@ commit, then push again (`branch-routing.md` § Auto-Branching Sequence, step 6)
 
 One PR from `sparkle/learning` to `<metadata_branch>`, opened by the first run and extended
 by every run after it until someone merges it. Title per
-`${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (for example
-`chore(sparkle): learned rules`), label `sparkle:learning-consolidation` (provision it first, §
+`${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3, rewritten on every run from the rules the
+PR now carries (for example `chore: learned rules (3)`), so it never keeps the first run's words
+(`gh pr edit <n> --title "<title>"`). Label `sparkle:learning-consolidation` (provision it first, §
 2.5). Its body follows § 1.2, so `scripts/pr-body-guard.sh` checks it like any other:
 
 ```markdown
@@ -319,7 +320,7 @@ REVIEW: learned rules — read each one: a merged rule is pasted into every matc
   Fix a failing body and run it again; there is no skip flag.
 - **Publish the checked file**: `gh pr create --base <metadata_branch> --head sparkle/learning
   --label sparkle:learning-consolidation --title "<title>" --body-file <body-file>`, or
-  `gh pr edit <n> --body-file <body-file>` when one is open. Read the body back and compare it
+  `gh pr edit <n> --title "<title>" --body-file <body-file>` when one is open. Read the body back and compare it
   with the file.
 - **No `gh`, or not signed in**: leave the branch pushed, print its URL, and go on. Never fall back
   to committing rules on the task's branch or on a protected branch.
