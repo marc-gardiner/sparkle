@@ -242,6 +242,24 @@ run_guard --root "$r" "$f"
 expect_exit 1
 expect_out "G10 measured"
 
+t "G10: numbers from scout-measure.sh for a new file under a golden-tested folder pass, and a typed 0 fails"
+rg=$(mk_repo)
+mkdir -p "$rg/src/render" "$rg/tests"
+printf '%s
+' "export const a = 1" > "$rg/src/render/alpha.ts"
+printf '%s
+' "// golden: every file under src/render" > "$rg/tests/golden.test.ts"
+git -C "$rg" add -A && git -C "$rg" commit -qm "golden fixture"
+f=$(graph "$rg" "$(task login-form '[]' '[src/render/beta.ts]' "$rg")
+")
+run_guard --root "$rg" "$f"
+expect_exit 0
+f=$(graph "$rg" "$(task login-form '[]' '[src/render/beta.ts]' "$rg" | sed 's/covering_tests: .*/covering_tests: 0/')
+")
+run_guard --root "$rg" "$f"
+expect_exit 1
+expect_out "covering_tests is 0, but scout-measure.sh reports 1"
+
 t "D1: --drift reports the change and still exits 0"
 run_guard --root "$r" --drift login-form "$f"
 expect_exit 0
