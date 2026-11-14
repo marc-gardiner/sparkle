@@ -102,12 +102,14 @@ next phase starts.
 #### The evidence lines
 
 Once the block is written, run the script; it inserts the `quality:` lines just above
-`phase_gate`. Pass the project's `quality.md` from the metadata branch when there is one;
-without it, the registry's defaults apply (fourteen dimensions enforced and four advised by default).
+`phase_gate`. Pass the `quality.md` the phase is judged by, which `judged-quality.sh` writes (the
+metadata branch's; where that branch has none, the registry's defaults apply: fourteen dimensions
+enforced and four advised). Exit 2 from it: stop and show its message.
 
 ```bash
-Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md <N>
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --quality "$Q" .sparkle/tasks/<slug>.md <N>
 ```
 
 One line per dimension the project chose, `dimension | mode | checker | measured | threshold |

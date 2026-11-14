@@ -787,6 +787,52 @@ t "BUG-156 control: a file with no dimensions: key still fails QT1"
   expect_exit 1
   expect_out "QT1 shape"
 
+# --- BUG-340 (bug hunt 2026-11-13) -------------------------------------------------------
+# YAML allows a list at its key's own indent. The parser took a column-0 `- id: x` for the next
+# top-level key, so the list ended at its first item: every entry was dropped without a word,
+# the check printed `ok    0 entries` and PASS, and every reader used the registry defaults.
+# Ruling: refuse that shape with a clear QT1 message, rather than read a second shape.
+
+t "BUG-340: a column-0 list item fails QT1 and says to indent two spaces"
+  q="$TEST_TMP/q340a.md"; printf '# Quality\n\n```yaml\ndimensions:\n- id: totally-bogus\n  mode: enforce\n```\n' > "$q"
+  run_check "$q"
+  expect_exit 1
+  expect_out "QT1 shape     line 5: '- id: totally-bogus' is a list item in column 0"
+  expect_out "indented two spaces"
+  expect_no_out "0 entries"
+
+t "BUG-340: --effective refuses a column-0 list rather than give the registry default"
+  q="$TEST_TMP/q340b.md"; printf 'dimensions:\n- id: observability\n  mode: advise\n' > "$q"
+  run_check --effective "$q"
+  expect_exit 1
+  expect_no_out "observability	enforce	default"
+
+t "BUG-340: list shapes are each read or refused, never silently empty"
+  for shape in two-space column-0 four-space; do
+    q="$TEST_TMP/q340-$shape.md"
+    case "$shape" in
+      two-space)  printf 'dimensions:\n  - id: observability\n    mode: advise\n' > "$q" ;;
+      column-0)   printf 'dimensions:\n- id: observability\n  mode: advise\n' > "$q" ;;
+      four-space) printf 'dimensions:\n    - id: observability\n      mode: advise\n' > "$q" ;;
+    esac
+    OUTPUT=$(bash "$CHECK_SH" --effective "$q" 2>&1); STATUS=$?
+    case "$STATUS:$OUTPUT" in
+      0:*"observability	advise"*) printf '%s read\n' "$shape" ;;
+      1:*"QT1 shape"*) printf '%s refused\n' "$shape" ;;
+      *) printf '%s SILENT rc=%s\n' "$shape" "$STATUS" ;;
+    esac
+  done > "$TEST_TMP/q340-shapes.txt"
+  OUTPUT=$(cat "$TEST_TMP/q340-shapes.txt"); STATUS=0
+  expect_out "two-space read"
+  expect_out "column-0 refused"
+  expect_out "four-space refused"
+  expect_no_out "SILENT"
+
+t "BUG-340 control: a two-space list is read as before"
+  q="$TEST_TMP/q340c.md"; printf 'dimensions:\n  - id: observability\n    mode: advise\n' > "$q"
+  run_check "$q"
+  expect_exit 0
+
 # --- BUG-160 ---------------------------------------------------------------------------
 # `--propose <surfaces>` with no `--covered` (the call context/ignite/quality-topology.md makes
 # whenever the probe printed `covered: (none)`) read `${#COV_BY[@]}` on an associative array

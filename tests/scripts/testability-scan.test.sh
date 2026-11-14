@@ -118,6 +118,43 @@ t "the count agrees with scripts/scout-measure.sh's tests column for the same fi
   run_scan "$PR" -- src/billing.ts
   expect_out "FILE=src/billing.ts tests:$M"
 
+# BUG-303 (bug hunt 2026-11-13): the scan skipped a changed file with is_test and counted tests
+# with is_test_path, two rules that disagreed. A pytest file beside its code and a C# *Test.cs
+# were measured as untested source files, so adding tests failed an enforced testability.
+t "BUG-303: a pytest file beside its code and a C# *Test.cs are tests, not untested source"
+  R1=$(mk_repo)
+  mkdir -p "$R1/app" "$R1/src/Cart.Tests"
+  printf 'def test_total():\n    assert 1\n' > "$R1/app/test_cart.py"
+  printf 'public class CartServiceTest {}\n' > "$R1/src/Cart.Tests/CartServiceTest.cs"
+  git -C "$R1" add -A
+  run_scan "$R1" -- app/test_cart.py src/Cart.Tests/CartServiceTest.cs
+  expect_exit 0
+  expect_out "UNTESTED_FILES=0"
+
+t "BUG-303: is_test and is_test_path give the same answer for every path in the table"
+  LIB=$(cd "$(dirname "$SCAN_SH")" && pwd)/lib
+  OUTPUT=$(bash -c '
+    . "$1/source-files.sh"; . "$1/stem-match.sh"; shift
+    for p in "$@"; do
+      a=no; b=no
+      is_test "$p" && a=yes
+      is_test_path "$p" && b=yes
+      printf "%s %s %s\n" "$p" "$a" "$b"
+    done' _ "$LIB" app/test_cart.py test_cart.py src/Cart.Tests/CartServiceTest.cs \
+      src/CartTests.cs src/FooTest.java a/b/tests/x.py a/specs/y.ts a/__tests__/z.js \
+      src/x_spec.rb src/x.spec.ts src/x_test.go src/cart.py src/latest.js src/Contest.cs \
+      lib/ShopSpec.scala 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "app/test_cart.py yes yes"
+  expect_out "src/Cart.Tests/CartServiceTest.cs yes yes"
+  expect_out "a/specs/y.ts yes yes"
+  expect_out "src/x_spec.rb yes yes"
+  expect_out "src/cart.py no no"
+  expect_out "src/latest.js no no"
+  expect_out "src/Contest.cs no no"
+  expect_no_out " yes no"
+  expect_no_out " no yes"
+
 # ---------------------------------------------------------------------------
 # The evidence line (scripts/quality-evidence.sh reads this count)
 # ---------------------------------------------------------------------------

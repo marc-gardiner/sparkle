@@ -78,18 +78,19 @@
 #                    set to enforce that nothing checks, so the plan is refused before
 #                    any code is written, for a task that drops spec as for one that
 #                    keeps it (taxonomy-lint.sh T-005 asks again at /sparkle:spec). The
-#                    topology is the .sparkle/quality.md on origin/HEAD, read as G8 reads
-#                    the budgets, through lib/metadata-branch.sh's mb_base_quality into a
-#                    temp file. Never the working tree's or the branch's own copy: a task
+#                    topology is the metadata branch's .sparkle/quality.md (origin/HEAD's
+#                    when its config names none), through lib/metadata-branch.sh's
+#                    mb_base_quality into a temp file, the one reader every quality.md
+#                    consumer uses. Never the working tree's or the branch's own copy: a task
 #                    branch could switch a dimension off there and be checked against its
-#                    own edit (docs/quality-programme-design.md § 49). No quality.md on
-#                    origin/HEAD is nothing to check. No origin remote at all reads the
+#                    own edit (docs/quality-programme-design.md § 49). No quality.md
+#                    there is nothing to check. No origin remote at all reads the
 #                    working tree's quality.md, as commit-guard C7 does (§ 42): a project
 #                    with no remote has no default branch. An origin remote with no
 #                    origin/HEAD is exit 2, with the fix `git remote set-head origin
 #                    --auto`. There is no --quality flag: a caller could hand G16 a file
 #                    of its own. The `quality` line says which copy was checked. The fix
-#                    is the human's, in quality.md on the default branch, not Scout's in
+#                    is the human's, in quality.md on the metadata branch, not Scout's in
 #                    the graph.
 #   G17 criteria     every success criterion is covered. The feature file may carry a
 #                    `success_criteria:` list beside `tasks:`, one `  - SC-<n>: <text>` line
@@ -247,10 +248,11 @@ config_budget() {
 }
 
 # g16_topology -- which quality.md G16 checks (docs/quality-programme-design.md § 49):
-# origin/HEAD's, written to a temp file by lib/metadata-branch.sh's mb_base_quality, the reader
-# commit-guard C7 and the standards report check use, so they cannot disagree. Sets QUALITY (the
-# file to check; empty when there is none), QLABEL (what the G16 lines call it) and QUALITY_FROM
-# (the `quality` line). Dies (exit 2) when there is an origin remote but no origin/HEAD.
+# the metadata branch's, written to a temp file by lib/metadata-branch.sh's mb_base_quality, the
+# reader commit-guard C7 and the standards report check use, so they cannot disagree. Sets
+# QUALITY (the file to check; empty when there is none), QLABEL (what the G16 lines call it) and
+# QUALITY_FROM (the `quality` line). Dies (exit 2) when there is an origin remote but no
+# origin/HEAD, or the metadata branch is not there.
 QUALITY=""; QLABEL=""; QUALITY_FROM=""; QTMP=""
 trap '[ -z "$QTMP" ] || rm -f "$QTMP"' EXIT
 g16_topology() {
@@ -258,12 +260,12 @@ g16_topology() {
   QTMP=$(mktemp "${TMPDIR:-/tmp}/scout-graph-quality.XXXXXX") || die "cannot make a temp file"
   mb_base_quality "$ROOT" "$QTMP"; rc=$?
   case "$rc" in
-    0) id=$(mb_origin_head "$ROOT")
+    0) id=$MB_QUALITY_AT
        if git -C "$ROOT" cat-file -e "$id:.sparkle/quality.md" 2>/dev/null; then
-         QUALITY=$QTMP; QLABEL="origin/HEAD (${id:0:12})'s .sparkle/quality.md"
+         QUALITY=$QTMP; QLABEL="${MB_QUALITY_FROM%%, which*}'s .sparkle/quality.md"
          QUALITY_FROM="read from $QLABEL"
        else
-         QUALITY_FROM="none: origin/HEAD (${id:0:12}) has no .sparkle/quality.md, so G16 has nothing to check"
+         QUALITY_FROM="none: ${MB_QUALITY_FROM%%, which*} has no .sparkle/quality.md, so G16 has nothing to check"
        fi ;;
     1) if [ -f "$ROOT/.sparkle/quality.md" ]; then
          QUALITY="$ROOT/.sparkle/quality.md"; QLABEL=$QUALITY
@@ -546,7 +548,7 @@ fi
 
 # G16: the project's quality topology passes its own check. A dimension enforced
 # with nothing to check it (QT8) is refused here, when the plan is made, and not
-# after the code is written. origin/HEAD's quality.md (g16_topology); none, nothing to check.
+# after the code is written. The metadata branch's quality.md (g16_topology); none, nothing to check.
 g16_topology
 if [ -n "$QUALITY" ]; then
   qout=$(bash "$TOPO" "$QUALITY" 2>&1); qrc=$?

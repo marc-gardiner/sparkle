@@ -13,9 +13,10 @@
 #   2. Resolves both branches to commit ids with scripts/lib/metadata-branch.sh's mb_commit
 #      (origin/<branch> first). A pull request's runner checks out a detached merge commit and
 #      has no local branch, so `--ref <branch>` alone would not resolve there.
-#   3. Reads the quality rules from the base branch's .sparkle/quality.md (the registry defaults
-#      when it has none) and passes them as --quality, so the pull request is never judged by
-#      its own copy (bug hunt 2026-11-07, BUG-271).
+#   3. Reads the quality rules from the metadata branch's .sparkle/quality.md (the registry
+#      defaults when it has none) and passes them as --quality, so the pull request is never
+#      judged by its own copy (bug hunt 2026-11-07, BUG-271), and is judged by the copy every
+#      other reader uses (bug hunt 2026-11-13, BUG-520).
 # Then it runs scripts/quality-profile.sh --verdict and exits with its code: 0 sparkles,
 # 1 does not (or the evidence fails its check), 2 could not run. It passes --as-of on, so a
 # nightly or weekly reading on the sparkle-readings branch is judged against the run's own
@@ -83,18 +84,22 @@ case "$n" in
      printf '%s\n' "$tasks" | sed 's/^/  /' ;;
 esac
 
-# The rules are the base branch's: its .sparkle/quality.md (or the registry defaults when it has
-# none), never the pull request's own copy. quality-profile.sh used to read the checkout's
+# The rules are the metadata branch's: its .sparkle/quality.md (or the registry defaults when it
+# has none), never the pull request's own copy. quality-profile.sh used to read the checkout's
 # quality.md, the pull request's tree, so a pull request that set its enforced dimensions to
 # `advise` was judged by that edit and sparkled (bug hunt 2026-11-07, BUG-271). A change to
-# quality.md takes effect from the next pull request, once it is merged.
+# quality.md takes effect from the next pull request, once it is merged. The metadata branch's
+# copy, not the base's, because every other reader judges a change by it (commit-guard C7, the
+# standards report check, G16 and the prose steps, through mb_base_quality and
+# scripts/judged-quality.sh): in a dev/main layout the base of a release pull request is main,
+# and its quality.md lags dev's (bug hunt 2026-11-13, BUG-520).
 BASE_QUALITY=$(mktemp "${TMPDIR:-/tmp}/quality-ci-verdict.XXXXXX") || die "cannot make a temp file"
 trap 'rm -f "$BASE_QUALITY"' EXIT
-mb_quality_at . "$base_id" "$BASE_QUALITY"
-if git cat-file -e "$base_id:.sparkle/quality.md" 2>/dev/null; then
-  printf "quality-ci-verdict: quality rules from %s's .sparkle/quality.md, not this pull request's\n" "$BASE"
+mb_quality_at . "$ref_id" "$BASE_QUALITY"
+if git cat-file -e "$ref_id:.sparkle/quality.md" 2>/dev/null; then
+  printf "quality-ci-verdict: quality rules from %s's .sparkle/quality.md, not this pull request's\n" "$REF"
 else
-  printf 'quality-ci-verdict: %s has no .sparkle/quality.md — every dimension keeps its registry default\n' "$BASE"
+  printf 'quality-ci-verdict: %s has no .sparkle/quality.md — every dimension keeps its registry default\n' "$REF"
 fi
 
 bash "$SCRIPT_DIR/quality-profile.sh" --ref "$ref_id" --verdict ${TASK[@]+"${TASK[@]}"} --quality "$BASE_QUALITY" --as-of "$AS_OF"

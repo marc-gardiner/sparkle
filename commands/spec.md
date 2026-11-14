@@ -358,8 +358,8 @@ and apply the rules yourself; the script replaces that model-judgment step.
 
 ```bash
 Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
-git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md
 ```
 
 The topology goes in because T-005 checks the spec against it: every dimension `quality.md`
@@ -578,8 +578,8 @@ check `/sparkle:build` runs again at its phase gate.
 
 ```bash
 Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
-git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md
 ```
 
 Obey the exit code, as in Step 3.2a:

@@ -22,7 +22,8 @@ Exit 0 (verify dropped) in the task's last phase: `suite: full`. Any other case,
 (the task keeps verify): `suite: affected`.
 
 **Each check runs only at its effective cadence.** A dimension's cadence is in the topology
-(`bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective`, the cadence column), and
+(`quality-topology-check.sh --effective "$Q"`, the cadence column, with `$Q` from
+`judged-quality.sh` as in the diff-coverage read below), and
 Step 7 runs a check only when that cadence is `per-phase` (or `per-pr` or `per-push`: nothing stores
 those readings anywhere else yet, so they are read here, as per-phase ones are): the tests, build, lint,
 spec check, CI parity report, coverage, the API lint and breaking-change checks (Step 7.4d), the SBOM
@@ -105,8 +106,9 @@ human, and remove the row in the same commit when they agree.
 `docs/quality-programme-design.md` § 36). Before dispatching, read the dimension's mode:
 
 ```bash
-Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective ${Q:+"$Q"} | awk -F'\t' '$1 == "diff-coverage" { print $2 }'
+Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective "$Q" | awk -F'\t' '$1 == "diff-coverage" { print $2 }'
 ```
 
 When it prints `enforce` or `advise` and `.sparkle/profile.md` § Commands §
@@ -323,8 +325,8 @@ A project that turns licence-compliance on (enforce or advise in `quality.md`), 
 `per-phase` (Step 7 runs only a check whose effective cadence is `per-phase`), has its
 dependencies' licences read against its allow-list at Step 10, from the CycloneDX SBOMs this step
 builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` §§ 31 and 42). Materialize the topology beside the config —
-`Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX"); git show <metadata_branch>:.sparkle/quality.md > "$Q"`, or
-`none` when the branch has no `quality.md` — and pass that path to the verifier (the one `mktemp` printed). It runs
+`Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX"); bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q"` —
+and pass that path to the verifier (the one `mktemp` printed). It runs
 `scripts/licence-scan.sh --needs-sbom`, which says whether SBOMs are needed (the dimension is on
 and the phase changed a manifest or lockfile) and lists each one and where it goes: one per
 folder of each ecosystem (`node.cdx.json` for the repo root, `node/e2e.cdx.json` for `e2e/`), one

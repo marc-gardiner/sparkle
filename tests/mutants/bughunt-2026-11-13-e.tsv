@@ -1,0 +1,17 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the bug hunt 2026-11-13 fixes, builder E (BUG-303, 304, 340, 344, 460, 461, 462, 520, CR-460); each undoes one fix.
+BUG-303-pytest-beside-code	scripts/lib/source-files.sh	test_*|*_test.*|*_spec.*	*_test.*|*_spec.*	tests/scripts/testability-scan
+BUG-303-csharp-test	scripts/lib/source-files.sh	|*Test.*|*Tests.*|*Spec.scala)	|*Tests.*|*Spec.scala)	tests/scripts/testability-scan
+BUG-303-two-rules	scripts/lib/stem-match.sh	is_test_path() { is_test "$1"; }	is_test_path() { case "/$1" in */tests/*) return 0 ;; esac; return 1; }	tests/scripts/testability-scan
+BUG-304-pytest-beside-code	scripts/lib/source-files.sh	test_*|*_test.*|*_spec.*	*_test.*|*_spec.*	tests/scripts/structure-scan
+BUG-344-leading-bytes	scripts/standards-report-check.sh	sub(/^[^A-Za-z]+/, "", w)	sub(/^[*_[:space:]]+/, "", w)	tests/scripts/standards-report-check
+BUG-340-column0-read-as-key	scripts/lib/quality-registry-parse.awk	/^- / {	/^-- / {	tests/scripts/quality-topology-check
+BUG-340-message	scripts/quality-topology-check.sh	          -\ *) fail	          NOMATCH*) fail	tests/scripts/quality-topology-check
+BUG-460-qt11-other-file	scripts/quality-topology-check.sh	  QT11_HERE=0	  QT11_HERE=1	tests/scripts/quality-ci-verdict
+BUG-460-qt11-own-file	scripts/quality-topology-check.sh	QT11_HERE=1	QT11_HERE=0	tests/scripts/quality-ci-verdict
+BUG-520-metadata-branch	scripts/lib/metadata-branch.sh	if _mb_lookup "$1"; then	if false; then	tests/scripts/judged-quality
+BUG-520-verdict-base	scripts/quality-ci-verdict.sh	mb_quality_at . "$ref_id" "$BASE_QUALITY"	mb_quality_at . "$base_id" "$BASE_QUALITY"	tests/scripts/quality-ci-verdict
+BUG-520-8a-prose	context/build-steps/step8a-standards-check.md	--inject --quality "$Q" --task	--inject --task	tests/scripts/judged-quality
+BUG-461-design-task-miss	scripts/quality-profile.sh	        [ -n "${TANY[$t]+x}" ] || continue	<EMPTY>	tests/scripts/quality-profile
+BUG-462-bare-dot-ratio	scripts/quality-profile.sh	    num = "^([0-9]+([.][0-9]*)?|[.][0-9]+)$"	    num = "^[0-9]+([.][0-9]+)?$"	tests/scripts/quality-profile
+CR-460-rerun-unreadable	scripts/quality-profile.sh	 || [ "$readable" = 0 ]; then rung=4 cost=build	; then rung=4 cost=build	tests/scripts/quality-profile
+CR-460-reads-list	scripts/quality-evidence.sh	observability code-security naming-glossary	observability naming-glossary	tests/scripts/quality-evidence

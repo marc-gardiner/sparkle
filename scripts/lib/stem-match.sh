@@ -5,9 +5,8 @@
 # two agree on what "has a test" means. One rule for every language, on purpose: a per-language
 # parser in bash would be a third copy of logic that already drifts.
 #
-#   is_test_path <path>        exit 0 when the path is a test file: one under a test/, tests/,
-#                              spec/ or __tests__/ directory, or named test_*, *_test.*, *.test.*,
-#                              *.spec.*, *Test.* or *Tests.*
+#   is_test_path <path>        exit 0 when the path is a test file: is_test from
+#                              scripts/lib/source-files.sh, the one rule
 #   stem_of <path>             the name a dependent would use to refer to the file: the basename
 #                              without its last extension; a generic stem (index, main, mod,
 #                              __init__, init) is replaced by its directory's name
@@ -19,16 +18,11 @@
 #                              which adds files git does not track yet (a test the phase just
 #                              wrote). Nothing found is no output and exit 0, not an error.
 
-is_test_path() {
-  local p="$1" base="${1##*/}"
-  case "/$p" in
-    */test/*|*/tests/*|*/spec/*|*/__tests__/*) return 0 ;;
-  esac
-  case "$base" in
-    test_*|*_test.*|*.test.*|*.spec.*|*Test.*|*Tests.*) return 0 ;;
-  esac
-  return 1
-}
+# shellcheck source=source-files.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/source-files.sh"
+
+# One rule, not two copies that drift apart (bug hunt 2026-11-13, BUG-303).
+is_test_path() { is_test "$1"; }
 
 stem_of() {
   local p="$1" base stem dir

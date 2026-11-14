@@ -743,3 +743,14 @@ t "BUG-272 control: a file kind that is not source (.md) is still not measured"
   mk_grown Big.md
   run_scan "$SR" --per-file HEAD -- src/Big.md
   expect_out "FILES_MEASURED=0"
+
+# BUG-304 (bug hunt 2026-11-13): is_test matched test_*.py only at the repository root, so a
+# large pytest file kept beside its code was measured as an over-long source file.
+t "BUG-304: a large pytest file beside its code is not measured by --per-file"
+  R2=$(mk_repo)
+  mkdir -p "$R2/app"
+  awk 'BEGIN { for (i = 1; i <= 1200; i++) printf "def test_%d():\n", i }' > "$R2/app/test_cart.py"
+  git -C "$R2" add -A; git -C "$R2" commit -qm "a big colocated test"
+  run_scan "$R2" --per-file HEAD~1 -- app/test_cart.py
+  expect_exit 0
+  expect_out "COUNTED_FILES=0"

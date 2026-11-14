@@ -100,7 +100,11 @@
 #                 cadence is verify is never scheduled: its reading lives in the task file, like a
 #                 per-phase one, so QT11 does not apply to it. Release has no generated job,
 #                 so an enforced release dimension is always refused
-#                 (docs/quality-programme-design.md §§ 38 and 45)
+#                 (docs/quality-programme-design.md §§ 38 and 45). The workflow half is
+#                 asked only of the current directory's own .sparkle/quality.md (or a file
+#                 with the same text, or any file where there is none): a file from another
+#                 commit, such as the metadata branch's copy a reader is handed as --quality,
+#                 is not held to this checkout's workflows
 #
 # On a pass it prints the effective topology: the enforce, advise and n/a dimensions, in
 # registry order, after the file's entries are applied to the defaults.
@@ -346,7 +350,12 @@ else
   while IFS=$'\t' read -r kind a b c d; do
     case "$kind" in
       NOLIST) NOLIST=1 ;;
-      BAD) fail "QT1 shape     line $a: cannot read '$b' (expected '  - key: value' or '    key: value')" ;;
+      BAD)
+        case "$b" in
+          # BUG-340: valid YAML, but one shape only; refused rather than silently read as no list.
+          -\ *) fail "QT1 shape     line $a: '$b' is a list item in column 0 — write list items indented two spaces ('  - key: value', its other fields '    key: value')" ;;
+          *) fail "QT1 shape     line $a: cannot read '$b' (expected '  - key: value' or '    key: value')" ;;
+        esac ;;
       F)
         [ "$a" -gt "$N" ] && N="$a"
         if [ -n "${LINE_OF[$a:$c]+x}" ]; then
@@ -460,10 +469,27 @@ fi
 
 # --- QT11: the scheduled workflow that records an enforced scheduled dimension (§ 46) -------
 # Not under --ci-rows: quality-ci.sh writes and checks that workflow from those rows.
+# The workflow half (is the file there, does it run the dimension, does --check pass) asks about
+# THIS checkout's .github/workflows, which were generated from this checkout's own
+# .sparkle/quality.md. A named file whose text differs from that one is another commit's rules
+# (the metadata branch's, handed in as --quality by the CI verdict, commit-guard C7 and build
+# Step 10), and holding this checkout's workflows to it failed every change to the topology:
+# the change regenerates its workflows, as QC4 asks, and their hash is no longer the other
+# file's (bug hunt 2026-11-13, BUG-460). That half is skipped there. A missing or stale workflow
+# still shows: no fresh reading reaches the profile, which counts the dimension hollow. The
+# cadence half reads the file alone, and always runs.
+QT11_HERE=1
+if [ "$NAMED" = 1 ] && [ -f .sparkle/quality.md ] \
+   && [ "$(tr -d '\r' < "$FILE")" != "$(tr -d '\r' < .sparkle/quality.md)" ]; then
+  QT11_HERE=0
+fi
 if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then
   QT11_ADV="set it to advise (reported, never blocks) or off"
-  ci_out=$(bash "$SCRIPT_DIR/quality-ci.sh" --check ${FILE:+--quality "$FILE"} 2>&1 < /dev/null); ci_rc=$?
-  ci_first=$(printf '%s\n' "$ci_out" | tr -d '\r' | grep -m 1 -E '^FAIL|^quality-ci:' | sed 's/^FAIL  //')
+  ci_rc=0 ci_first=""
+  if [ "$QT11_HERE" = 1 ]; then
+    ci_out=$(bash "$SCRIPT_DIR/quality-ci.sh" --check ${FILE:+--quality "$FILE"} 2>&1 < /dev/null); ci_rc=$?
+    ci_first=$(printf '%s\n' "$ci_out" | tr -d '\r' | grep -m 1 -E '^FAIL|^quality-ci:' | sed 's/^FAIL  //')
+  fi
   for id in "${SCHED_ENF[@]}"; do
     cad=${CAD_OF[$id]:-${REG_CAD[$id]}}
     wf=".github/workflows/sparkle-quality-$cad.yml"
@@ -472,7 +498,9 @@ if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then
       *) fail "QT11 scheduled $id: mode is enforce, the registry runs it ${REG_CAD[$id]}, and its cadence here is $cad: Sparkle generates a job that records a reading only at nightly and weekly, so no reading would ever reach the sparkle-readings branch and --verdict would fail every run — $QT11_ADV"
          continue ;;
     esac
-    if [ ! -f "$wf" ]; then
+    if [ "$QT11_HERE" = 0 ]; then
+      :
+    elif [ ! -f "$wf" ]; then
       fail "QT11 scheduled $id: mode is enforce at $cad, and there is no $wf to run it and record its reading — run scripts/quality-ci.sh to generate it, or $QT11_ADV"
     elif ! tr -d '\r' < "$wf" | grep -qF "#   runs: $id ("; then
       fail "QT11 scheduled $id: mode is enforce at $cad, and $wf does not run it: Sparkle has no script that reads $id on a schedule yet, so no reading would be recorded — $QT11_ADV"

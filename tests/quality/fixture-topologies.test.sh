@@ -175,15 +175,17 @@ plan_refuses() {
     expect_out "G16 quality   $r/.sparkle/quality.md: QT8 enforce   $id"
     expect_no_out "approval"
 
-  t "$name: with an origin, the topology on origin/HEAD is checked, even when the branch has none"
+  t "$name: with an origin, the metadata branch's topology is checked, even when the branch has none"
     r=$(mk_sut "$Q")
-    set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
+    # The fixture's config names main as the metadata branch: G16 reads that branch's copy.
+    git -C "$r" branch -qM main
+    set_origin_head "$r" main
     git -C "$r" checkout -qb feat/hello
     git -C "$r" rm -q .sparkle/quality.md && git -C "$r" commit -qm "no topology on my branch"
     f=$(mk_graph "$r")
     run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
     expect_exit 1
-    expect_out "G16 quality   origin/HEAD ("
+    expect_out "G16 quality   the metadata branch main ("
     expect_out "'s .sparkle/quality.md: QT8 enforce   $id"
 
   t "$name: a spec task against it fails T-005 at /sparkle:spec"

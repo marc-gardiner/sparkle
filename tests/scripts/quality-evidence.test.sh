@@ -1433,3 +1433,18 @@ t "docs: a count with exit 2 is not covered -- exit 2 is the script's can-not-ru
   stub_da 'echo "docs: 0 unresolved reference(s) in 1 doc(s)"; exit 2'
   mk_erepo; run_e "$DSTUB/scripts/quality-evidence.sh"
   expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | not covered — scripts/doc-accuracy.sh could not run (exit 2): docs: 0 unresolved reference(s) in 1 doc(s)'
+
+# CR-460 (bug hunt 2026-11-13): --reads prints THE TABLE's dimensions, which quality-profile.sh
+# reads to tell a gap a re-run can close from one only new work can. It must be exactly the ids
+# measure()'s case arms name, or the profile and the evidence lines disagree.
+t "CR-460: --reads lists exactly the dimensions measure() has a row for"
+  arms=$(awk '/^measure\(\)/ { f = 1 } f && /^  esac/ { exit } f' "$QE" | grep -oE '^    [a-z|-]+\)' | tr -d ' )' | tr '|' '\n' | sort)
+  reads=$(bash "$QE" --reads | tr -d '\r' | sort)
+  OUTPUT="$reads"; STATUS=0
+  expect_out "code-security"
+  expect_no_out "accessibility"
+  if [ -n "$arms" ] && [ "$arms" = "$reads" ]; then _ok; else _no "--reads and the table differ" "$(diff <(printf '%s\n' "$arms") <(printf '%s\n' "$reads"))"; fi
+
+t "CR-460: --reads takes nothing else"
+  run_cmd bash "$QE" --reads extra
+  expect_exit 2
