@@ -1085,6 +1085,12 @@ t "item 40 twin: a local branch that shadows the remote-tracking name is not the
   run_hook "git merge --ff-only refs/remotes/origin/main" "$PLC"
   expect_exit 0
 
+t "item 40 twin: a tag that shadows the remote-tracking name is not the own ref either"
+  mk_pull_main
+  git -C "$PLC" tag origin/main origin/feat/x
+  run_hook "git merge --ff-only origin/main" "$PLC"
+  expect_exit 2
+
 t "item 40 twin: a remote-tracking ref that does not exist is not allowed"
   mk_pull_main
   git -C "$PLC" update-ref -d refs/remotes/origin/main

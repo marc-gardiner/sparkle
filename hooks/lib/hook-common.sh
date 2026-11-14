@@ -123,8 +123,9 @@ hook_no_jq() {
 #   * its delimiter is unquoted and the body holds `$(` or a backtick, which the shell
 #     expands (https://www.gnu.org/software/bash/manual/html_node/Here-Documents.html);
 #   * it has no closing line, so where it ends is a guess.
-# A `<<` inside quotes, after a `#`, or in `<<<` is not a here-document. Quote and `$(`
-# state carries across lines, so a multi-line quoted message cannot hide a command.
+# A `<<` inside quotes, after a `#`, or in `<<<` (a here-string, which has no word to close
+# on) is not a here-document. Quote and `$(` state carries across lines, so a multi-line
+# quoted message cannot hide a command.
 hook_strip_heredocs() {
   case $1 in *'<<'*) ;; *) printf '%s' "$1"; return 0 ;; esac
   printf '%s\n' "$1" | awk '
@@ -152,7 +153,6 @@ hook_strip_heredocs() {
           if (ch == ")") { if (sp > 1) sp--; k++; continue }
           if (ch == "#" && (k == 1 || substr(L, k - 1, 1) ~ /[[:space:];&|(]/)) break
           if (ch == "<" && substr(L, k + 1, 1) == "<") {
-            if (substr(L, k + 2, 1) == "<") { k += 3; continue }
             k += 2; strip = 0
             if (substr(L, k, 1) == "-") { strip = 1; k++ }
             while (substr(L, k, 1) ~ /[ \t]/) k++
