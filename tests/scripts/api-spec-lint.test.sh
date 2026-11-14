@@ -147,6 +147,15 @@ t "lint: a changed OpenAPI document is the API surface with no flag"
   expect_exit 0
   expect_out "api-lint: 0 error(s)"
 
+t "lint: a changed OpenAPI document with another name (MyApi.json) is the API surface with no flag"
+  mk_api; mk_q enforce off; results
+  printf '{\n  "openapi": "3.0.1",\n  "info": {"title": "x", "version": "1"},\n  "paths": {}\n}\n' > "$R/MyApi.json"
+  git -C "$R" add -A && git -C "$R" commit -qm myapi
+  printf '{\n  "openapi": "3.0.1",\n  "info": {"title": "x", "version": "2"},\n  "paths": {}\n}\n' > "$R/MyApi.json"
+  run_lint --quality "$Q" --task "$T" "$R"
+  expect_exit 0
+  expect_out "api-lint: 0 error(s), 0 warning(s) in 2 OpenAPI document(s)"
+
 # ---------------------------------------------------------------------------
 # api-spec-lint.sh: the reading
 # ---------------------------------------------------------------------------
@@ -277,6 +286,48 @@ t "break: a new document has no earlier version to compare: skipped"
   expect_exit 0
   expect_out "api-break: skipped — no OpenAPI document changed since HEAD (2 checked, 1 new"
 
+t "break: a changed document with another name (api.yaml) is compared with no task flag, not skipped"
+  mk_api; mk_q off enforce
+  git -C "$R" mv openapi.yaml api.yaml && git -C "$R" commit -qm rename
+  printf '%s\n# changed\n' "$OAS" > "$R/api.yaml"
+  OASDIFF_OUT='1 changes: 1 error, 0 warning, 0 info'; export OASDIFF_OUT
+  run_break --quality "$Q" --task "$T" "$R"
+  expect_exit 1
+  last_is "api-break: 1 breaking change(s), 0 warning(s) in 1 changed OpenAPI document(s)"
+  unset OASDIFF_OUT
+
+# A split document keeps its operations in files that carry no root field.
+mk_split() {
+  mk_api flag; mk_q off enforce
+  mkdir -p "$R/paths"
+  printf 'openapi: 3.0.3\ninfo:\n  title: Shop\n  version: "1"\npaths:\n  /v1/refunds:\n    $ref: "./paths/refunds.yaml"\n' > "$R/openapi.yaml"
+  printf 'post:\n  responses:\n    "201":\n      description: created\n' > "$R/paths/refunds.yaml"
+  git -C "$R" add -A && git -C "$R" commit -qm split
+}
+
+t "break: a changed file the document \$refs is not covered, never read as no document changed"
+  mk_split
+  printf '{}\n' > "$R/paths/refunds.yaml"
+  run_break --quality "$Q" --task "$T" "$R"
+  expect_exit 3
+  expect_out "api-break: not covered — paths/refunds.yaml changed and openapi.yaml refers to it with \$ref"
+  no_call
+
+t "break: a changed JSON or YAML file no document refers to does not stop the skip"
+  mk_split
+  printf '{"name": "x"}\n' > "$R/package.json"
+  run_break --quality "$Q" --task "$T" "$R"
+  expect_exit 0
+  expect_out "api-break: skipped — no OpenAPI document changed since HEAD"
+
+t "break: a referenced file and its document both changed: the document is compared"
+  mk_split
+  printf '{}\n' > "$R/paths/refunds.yaml"
+  printf '# changed\n' >> "$R/openapi.yaml"
+  run_break --quality "$Q" --task "$T" "$R"
+  OUTPUT=$(cat "$LOG")
+  expect_out "oasdiff breaking HEAD:openapi.yaml openapi.yaml --format singleline"
+
 t "break: a changed document is compared with HEAD's by its git revision; ERR is the reading, exit 1"
   mk_api; mk_q off enforce
   printf '%s\n# changed\n' "$OAS" > "$R/openapi.yaml"
@@ -401,6 +452,19 @@ t "probe: scripts/lib/api-spec.sh finds OpenAPI documents with the probe's own p
   probe_re=$(eval "$(grep -E '^oas_re=' "$PROBE")"; printf '%s' "$oas_re")
   if [ -n "$lib_re" ] && [ "$lib_re" = "$probe_re" ]; then _ok; else _no "the two patterns differ" "lib:   $lib_re
 probe: $probe_re"; fi
+
+t "lib: a YAML OpenAPI document saved with a byte-order mark is found, by the library and by the probe"
+  R=$(mk_repo)
+  printf '\xef\xbb\xbfopenapi: 3.0.3\ninfo: {title: x, version: "1"}\npaths: {}\n' > "$R/bom.yaml"
+  printf 'name: x\n' > "$R/plain.yaml"
+  git -C "$R" add -A && git -C "$R" commit -qm bom
+  OUTPUT=$(. "$LIB"; api_spec_docs "$R")
+  expect_out "bom.yaml"
+  expect_no_out "plain.yaml"
+  OUTPUT=$(. "$LIB"; api_spec_head_docs "$R")
+  expect_out "bom.yaml"
+  OUTPUT=$(cd "$R" && bash "$PROBE" 2>&1)
+  expect_out "surface: api bom.yaml"
 
 t "template: every Sparkle rule in the ruleset template is named in its header, and errors fail"
   OUTPUT=$(grep -oE '^  sparkle-[a-z0-9-]+:' "$TEMPLATE" | tr -d ' :' | sort -u)

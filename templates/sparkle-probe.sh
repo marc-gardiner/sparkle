@@ -232,7 +232,7 @@ oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:sp
 oas=$(q find . -maxdepth 4 \( -name .git -o -name node_modules -o -name .venv -o -name vendor \) -prune -o \
         -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' \) -print | unignored | sed 's#^\./##' | LC_ALL=C sort |
       while IFS= read -r f; do
-        head -c 4096 "$f" 2>/dev/null | grep -qE "$oas_re" && printf '%s\n' "$f"
+        head -c 4096 "$f" 2>/dev/null | LC_ALL=C sed $'1s/^\xEF\xBB\xBF//' | grep -qE "$oas_re" && printf '%s\n' "$f"
       done)
 if [ -n "$oas" ]; then
   while IFS= read -r f; do
