@@ -113,11 +113,87 @@ hook_no_jq() {
   exit 2
 }
 
+# hook_strip_heredocs <command> — the command without the text of its here-documents. A
+# `<<EOF` body is data handed to a command, not commands: a note appended to a file, or a
+# commit message, that names `git merge` was read as a merge and blocked. The line carrying
+# `<<EOF` stays, so the command before it is still read; the body and its closing line go.
+# A body is kept, and read as before, when it can run:
+#   * the command line feeds a shell (`bash <<EOF`, `cat <<EOF | sh`, `. /dev/stdin`,
+#     `eval`, `source`, `xargs`);
+#   * its delimiter is unquoted and the body holds `$(` or a backtick, which the shell
+#     expands (https://www.gnu.org/software/bash/manual/html_node/Here-Documents.html);
+#   * it has no closing line, so where it ends is a guess.
+# A `<<` inside quotes, after a `#`, or in `<<<` is not a here-document. Quote and `$(`
+# state carries across lines, so a multi-line quoted message cannot hide a command.
+hook_strip_heredocs() {
+  case $1 in *'<<'*) ;; *) printf '%s' "$1"; return 0 ;; esac
+  printf '%s\n' "$1" | awk '
+    function shellish(s) {
+      return (s ~ /(^|[^[:alnum:]_.\/-])(bash|sh|zsh|dash|ksh|eval|source|xargs)([^[:alnum:]_-]|$)/ \
+        || s ~ /\/dev\/(stdin|fd)/ || s ~ /(^|[[:space:];&|(])\.[[:space:]]/)
+    }
+    { line[NR] = $0 }
+    END {
+      n = NR; sp = 1; stk[1] = "c"; i = 1
+      while (i <= n) {
+        L = line[i]; len = length(L); nd = 0; k = 1
+        while (k <= len) {
+          ch = substr(L, k, 1); top = stk[sp]
+          if (top == "s") { if (ch == "\047") sp--; k++; continue }
+          if (ch == "\\") { k += 2; continue }
+          if (top == "d") {
+            if (ch == "\"") sp--
+            else if (ch == "$" && substr(L, k + 1, 1) == "(") { stk[++sp] = "p"; k++ }
+            k++; continue
+          }
+          if (ch == "\047") { stk[++sp] = "s"; k++; continue }
+          if (ch == "\"") { stk[++sp] = "d"; k++; continue }
+          if (ch == "(") { stk[++sp] = "p"; k++; continue }
+          if (ch == ")") { if (sp > 1) sp--; k++; continue }
+          if (ch == "#" && (k == 1 || substr(L, k - 1, 1) ~ /[[:space:];&|(]/)) break
+          if (ch == "<" && substr(L, k + 1, 1) == "<") {
+            if (substr(L, k + 2, 1) == "<") { k += 3; continue }
+            k += 2; strip = 0
+            if (substr(L, k, 1) == "-") { strip = 1; k++ }
+            while (substr(L, k, 1) ~ /[ \t]/) k++
+            w = ""; q = 0
+            while (k <= len) {
+              c2 = substr(L, k, 1)
+              if (c2 == "\047" || c2 == "\"") {
+                e = index(substr(L, k + 1), c2); if (e == 0) break
+                w = w substr(L, k + 1, e - 1); k += e + 1; q = 1
+              } else if (c2 == "\\") { q = 1; k++; w = w substr(L, k, 1); k++ }
+              else if (c2 ~ /[ \t;&|()<>]/) break
+              else { w = w c2; k++ }
+            }
+            if (w != "") { nd++; dw[nd] = w; dq[nd] = q; ds[nd] = strip }
+            continue
+          }
+          k++
+        }
+        print L
+        i++
+        sh = shellish(L)
+        for (d = 1; d <= nd; d++) {
+          j = i; found = 0; body = ""
+          while (j <= n) {
+            t = line[j]; sub(/\r$/, "", t); if (ds[d]) sub(/^\t+/, "", t)
+            if (t == dw[d]) { found = 1; break }
+            body = body "\n" line[j]; j++
+          }
+          keep = (!found || sh || (!dq[d] && body ~ /\$\(|`/))
+          if (keep) { for (m = i; m <= (found ? j : n); m++) print line[m]; i = (found ? j + 1 : n + 1) }
+          else i = j + 1
+        }
+      }
+    }'
+}
+
 # hook_segments <command> — the command's simple commands, one per line: split
 # on `&&`, `||`, `;`, `|`, backticks, newlines and a `{` or `}` standing alone as
 # a word. A subshell's `(` (or a `$(`) and its `)` come out as lines of their
 # own, so hook_each_git_segment can undo a `cd` made inside one. Empty segments
-# are dropped.
+# are dropped. The text of a here-document is not a command (hook_strip_heredocs).
 #
 # A `bash -c '<script>'` (or sh, zsh, dash, ksh, with any `-<flags>c`) is opened
 # up into `( <script> )`, and an `eval '<script>'` into `<script>`, first: the git
@@ -128,7 +204,7 @@ hook_no_jq() {
 _HOOK_SHELL_C='(^|[[:space:];&|(])(bash|sh|zsh|dash|ksh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c[[:space:]]+'
 _HOOK_EVAL='(^|[[:space:];&|(])eval[[:space:]]+'
 hook_segments() {
-  printf '%s\n' "$1" | sed -E \
+  printf '%s\n' "$(hook_strip_heredocs "$1")" | sed -E \
       -e "s/${_HOOK_SHELL_C}'([^']*)'/\\1 ( \\4 ) /g" \
       -e "s/${_HOOK_SHELL_C}\"([^\"]*)\"/\\1 ( \\4 ) /g" \
       -e "s/${_HOOK_EVAL}'([^']*)'/\\1 \\2 /g" \
