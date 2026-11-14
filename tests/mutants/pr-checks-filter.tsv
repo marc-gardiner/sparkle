@@ -3,3 +3,7 @@ filter-not-passed-to-run-sh	tests/pr-checks.sh	bash tests/run.sh "$1"; t=$?	bash
 filtered-run-goes-on-to-shellcheck	tests/pr-checks.sh	if [ -n "$1" ]; then echo "tests exit $t"; exit "$t"; fi	<EMPTY>	tests/scripts/pr-checks
 empty-filter-accepted	tests/pr-checks.sh	[ -n "$filter" ] || { echo	true || { echo	tests/scripts/pr-checks
 no-bundle-of-head	tests/pr-checks.sh	  git bundle create -q "$LOGS/head.bundle" HEAD 2>"$LOGS/bundle.log" || {	  true || {	tests/scripts/pr-checks
+# Breaks of the Windows half running the subset side by side.
+windows-one-at-a-time	tests/pr-checks.sh	  [ "$wjobs" -le 8 ] || wjobs=8	  wjobs=1	tests/scripts/pr-checks
+windows-shared-log	tests/pr-checks.sh	>"$LOGS/windows/$i.log" 2>&1;	>>"$LOGS/windows.log" 2>&1;	tests/scripts/pr-checks
+windows-failure-ignored	tests/pr-checks.sh	if [ "$(cat "$LOGS/windows/$i.rc" 2>/dev/null)" != 0 ]; then	if false; then	tests/scripts/pr-checks

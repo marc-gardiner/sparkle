@@ -55,13 +55,14 @@ machine (since 2026-11-10, when the free plan's GitHub Actions minutes ran short
   that container, on a clone of HEAD: no shellcheck, no Windows half. On a failure it prints the
   failing cases. Use it instead of a filtered run under Git Bash, where one slow file
   (`agent-registry-guard`) took 40 minutes; in the container it took under 2.5 minutes, building the image included (2026-11-12).
-- **Windows: a subset**, under Git Bash: the harness itself (`tests/lib/`), all six hook test
-  files (a hook runs inside every session, so a Windows break there breaks every session), the
-  two files whose shipped code broke on Windows before (status-helper,
-  closeout-usage), and pytest. The list, with the reason for each file, is
+- **Windows: a subset**, under Git Bash: the harness itself (`tests/lib/`), every hook test
+  file (a hook runs inside every session, so a Windows break there breaks every session), the
+  files that cover a Windows path form, line endings or a heredoc, the files whose shipped code
+  broke on Windows before, and pytest. The list, with the reason for each file, is
   `tests/ci/windows-subset.txt`. A line that names a file which no longer exists fails, so a
-  rename cannot drop a file from it unseen. Locally the first list took about 11 minutes, all
-  passing (2026-11-07).
+  rename cannot drop a file from it unseen. The files run side by side, up to half the machine's
+  cores (2 to 8 at once), so the half takes about as long as its slowest file
+  (`tests/scripts/commit-guard.test.sh`, about 20 minutes under Git Bash).
 - **The whole suite on Windows** runs only when started by hand on GitHub,
   `gh workflow run tests-windows.yml -f full=true`, in four shards. Its first run (2026-11-08)
   passed in 17 to 28 minutes a shard, far faster than the 3 hours the suite takes under Git

@@ -84,11 +84,35 @@ fi
 fail=0
 results=()
 if [ "$run_windows" = 1 ]; then
-  wfail=0
+  # The subset's files run side by side, up to half this machine's cores (2 to 8 at once).
+  # Under Git Bash a file is slow because it starts thousands of processes, so running them
+  # one after another left every file waiting behind the slowest. Each file already works in
+  # its own mktemp folder. Each writes its own log, and windows.log joins them in the subset's
+  # order, so the log reads as it did when they ran in turn.
+  wfiles=()
   while IFS= read -r f; do
     case "$f" in ''|'#'*) continue ;; esac
-    bash tests/run.sh "$f" >>"$LOGS/windows.log" 2>&1 || { wfail=1; echo "FAILED: $f" >>"$LOGS/windows.log"; }
+    wfiles+=("$f")
   done < tests/ci/windows-subset.txt
+  wjobs=$(( $(nproc 2>/dev/null || echo 4) / 2 ))
+  [ "$wjobs" -ge 2 ] || wjobs=2
+  [ "$wjobs" -le 8 ] || wjobs=8
+  mkdir -p "$LOGS/windows"
+  wpids=()
+  w_running() { local c=0 p; for p in "${wpids[@]}"; do kill -0 "$p" 2>/dev/null && c=$((c + 1)); done; echo "$c"; }
+  for i in "${!wfiles[@]}"; do
+    while [ "$(w_running)" -ge "$wjobs" ]; do sleep 1; done
+    ( bash tests/run.sh "${wfiles[$i]}" >"$LOGS/windows/$i.log" 2>&1; echo $? >"$LOGS/windows/$i.rc" ) &
+    wpids+=("$!")
+  done
+  for p in "${wpids[@]}"; do wait "$p"; done
+  wfail=0
+  for i in "${!wfiles[@]}"; do
+    cat "$LOGS/windows/$i.log" >>"$LOGS/windows.log"
+    if [ "$(cat "$LOGS/windows/$i.rc" 2>/dev/null)" != 0 ]; then
+      wfail=1; echo "FAILED: ${wfiles[$i]}" >>"$LOGS/windows.log"
+    fi
+  done
   if [ "$wfail" = 0 ]; then results+=("ok    windows subset"); else results+=("FAIL  windows subset ($LOGS/windows.log)"); fail=1; fi
 fi
 
