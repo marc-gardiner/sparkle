@@ -200,14 +200,14 @@ if [ -n "$EXPECT" ]; then
   # Every line must read as a repo path. A source file passed by mistake is read line by line
   # as a list of paths and floods the report with one C3 failure per code line; refuse it once,
   # at the first line that cannot be a path. A path that is indented, starts a comment or a
-  # shebang, is absolute, climbs out with `..`, or holds one of { } ; < > | " ` * ? cannot be.
+  # shebang, is absolute, climbs out with `..`, or holds one of { } ; < > | " ` cannot be. (`*`, `?` and `[ ]` can be: C3 matches them literally.)
   ef_n=0
   while IFS= read -r ef || [ -n "$ef" ]; do
     ef_n=$((ef_n + 1))
     ef="${ef%$'\r'}"
     [ -z "$ef" ] && continue
     case "$ef" in
-      [[:space:]]*|'#'*|/*|[A-Za-z]:*|*'..'/*|*/'..'|'..'|*[\{\}\;\<\>\|\"\`\*\?]*)
+      [[:space:]]*|'#'*|/*|[A-Za-z]:*|*'..'/*|*/'..'|'..'|*[\{\}\;\<\>\|\"\`]*)
         echo "commit-guard: --expect manifest $EXPECT line $ef_n is not a repo path: $(printf '%s' "$ef" | cut -c1-80)" >&2
         echo "commit-guard: --expect takes a file with one repo-relative path per line, not a source file." >&2
         exit 2 ;;
