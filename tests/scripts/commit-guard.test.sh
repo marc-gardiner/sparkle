@@ -273,6 +273,67 @@ t "C3: a nonexistent expect file exits 2, it does not disappear"
   expect_out "--expect file not found"
   expect_no_out "VERDICT: PASS"
 
+# A relative --expect path is read from the worktree being checked, not from the shell's
+# directory (run log item 27). The twin: a relative path with no such file in the worktree is
+# still the exit-2 "not found", and the same names still fail C3 when the commit lacks one.
+t "C3: a relative manifest path is read from the worktree, not the shell directory"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  printf 'src/a.py\n' > "$repo/phase-files.txt"
+  run_guard "$repo" --expect phase-files.txt
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "C3: a relative manifest path with no such file in the worktree exits 2"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  printf 'src/a.py\n' > "$TEST_TMP/outside-manifest.txt"
+  run_guard "$repo" --expect outside-manifest.txt
+  expect_exit 2
+  expect_out "--expect file not found"
+
+t "C3: a relative manifest that names a file missing from the commit still fails"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  printf 'src/a.py\nsrc/forgotten.py\n' > "$repo/phase-files.txt"
+  run_guard "$repo" --expect phase-files.txt
+  expect_exit 1
+  expect_out "src/forgotten.py"
+
+# A source file passed as the manifest used to be read line by line as paths: one C3 failure
+# per code line (36 KB in the run). It is refused once, at the first line that cannot be a path.
+t "C3: a manifest that is a source file exits 2 with one short message, not a flood of C3 lines"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  {
+    printf 'import os\n\n'
+    printf 'def main():\n'
+    printf '    print("hello")\n'
+  } > "$TEST_TMP/source-as-manifest.py"
+  run_guard "$repo" --expect "$TEST_TMP/source-as-manifest.py"
+  expect_exit 2
+  expect_out "is not a repo path"
+  expect_no_out "C3 reported-present"
+  expect_no_out "VERDICT"
+
+t "C3: an indented line, a brace, an absolute path and a .. path each make the manifest unusable"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  for bad in '    src/a.py' 'x = {1}' '/etc/passwd' '../outside.py' 'C:/Users/x.py' '# comment' 'a;b.py'; do
+    printf 'src/a.py\n%s\n' "$bad" > "$TEST_TMP/bad-manifest"
+    run_guard "$repo" --expect "$TEST_TMP/bad-manifest"
+    expect_exit 2
+    expect_out "line 2 is not a repo path"
+  done
+
+t "C3: real repo paths with a space, brackets, parentheses or non-ASCII letters are still read as paths"
+  repo=$(mk_repo)
+  commit_files "$repo" "src/my file.py" "app/(auth)/[id]/page.tsx" "docs/caf$(printf '\303\251').md" src/a.py
+  printf 'src/my file.py\napp/(auth)/[id]/page.tsx\ndocs/caf\303\251.md\nsrc/a.py\n' > "$TEST_TMP/odd-manifest"
+  run_guard "$repo" --expect "$TEST_TMP/odd-manifest"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
 # ---------------------------------------------------------------------------
 # Merge commits (ROADMAP.md Phase 2)
 #

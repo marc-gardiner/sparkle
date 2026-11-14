@@ -1,0 +1,31 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of batch 6, task G: the safe read, the empty --config refusal, the --expect manifest checks, the here-document skip and the own-ref fast-forward, each with the refused twin that catches it.
+# show-at.sh
+show-at-miss-exits-0	scripts/show-at.sh	|| { echo "show-at: '$FILE' is not a file at $REF ($ID)" >&2; exit 1; }	|| true	tests/scripts/show-at
+show-at-flag-ref-accepted	scripts/show-at.sh	case "$REF" in ""|-*)	case "$REF" in "")	tests/scripts/show-at
+show-at-path-leaves-repo	scripts/show-at.sh	case "$FILE" in ""|-*|/*|./*|../*)	case "$FILE" in "")	tests/scripts/show-at
+# spec-gate.sh: an empty --config is a failed read, not "no universe"
+spec-gate-empty-config-is-na	scripts/spec-gate.sh	if [ ! -r "$CONFIG" ] || ! grep -q '[^[:space:]]' "$CONFIG" 2>/dev/null; then	if false; then	tests/scripts/spec-gate
+# commit-guard.sh --expect
+expect-relative-from-shell-dir	scripts/commit-guard.sh	    *) EXPECT="$WT/$EXPECT" ;;	    *) ;;	tests/scripts/commit-guard
+expect-indent-comment-absolute-lines-pass	scripts/commit-guard.sh	[[:space:]]*|'#'*|/*|	<EMPTY>	tests/scripts/commit-guard
+expect-code-characters-pass	scripts/commit-guard.sh	|*[\{\}\;\<\>\|\"\`]*)	)	tests/scripts/commit-guard
+# protected-branch-guard.sh: the own-ref fast-forward
+pbg-ff-own-ref-blocked	hooks/protected-branch-guard.sh	|| merge_is_own_ff "$2" ||	||	tests/hooks/protected-branch-guard
+pbg-ff-flag-not-required	hooks/protected-branch-guard.sh	[ -n "$ff" ] && [ "$k" -eq 1 ] || return 1	[ "$k" -ge 1 ] || return 1	tests/hooks/protected-branch-guard
+pbg-ff-other-options-pass	hooks/protected-branch-guard.sh	      -*) return 1 ;;	      -*) ;;	tests/hooks/protected-branch-guard
+pbg-ff-any-ref-is-own	hooks/protected-branch-guard.sh	  [ -n "$own" ] || return 1	  :	tests/hooks/protected-branch-guard
+pbg-ff-branch-shadow-ignored	hooks/protected-branch-guard.sh	"refs/heads/$spec" >/dev/null 2>&1 && return 1	"refs/heads/$spec" >/dev/null 2>&1 && :	tests/hooks/protected-branch-guard
+pbg-ff-tag-shadow-ignored	hooks/protected-branch-guard.sh	"refs/tags/$spec" >/dev/null 2>&1 && return 1	"refs/tags/$spec" >/dev/null 2>&1 && :	tests/hooks/protected-branch-guard
+pbg-ff-missing-ref-allowed	hooks/protected-branch-guard.sh	  git -C "$1" rev-parse --verify --quiet "refs/remotes/$spec" >/dev/null 2>&1	  true	tests/hooks/protected-branch-guard
+pbg-merge-route-unnamed	hooks/protected-branch-guard.sh	            echo "'git pull' needs an upstream: 'git branch --set-upstream-to=<remote>/$current $current' sets it." ;;	            : ;;	tests/hooks/protected-branch-guard
+# protected-branch-guard.sh and hook-common.sh: here-documents
+pbg-heredoc-body-read	hooks/protected-branch-guard.sh	HOOK_COMMAND=$(hook_strip_heredocs "$HOOK_COMMAND")	:	tests/hooks/protected-branch-guard
+heredoc-body-read-by-splitter	hooks/lib/hook-common.sh	printf '%s\n' "$(hook_strip_heredocs "$1")" | sed -E \	printf '%s\n' "$1" | sed -E \	tests/hooks/hook-common
+heredoc-shell-fed-body-skipped	hooks/lib/hook-common.sh	keep = (!found || sh ||	keep = (!found ||	tests/hooks/hook-common
+heredoc-expanding-body-skipped	hooks/lib/hook-common.sh	 || (!dq[d] && body ~ /\$\(|`/))	)	tests/hooks/hook-common
+heredoc-unterminated-body-skipped	hooks/lib/hook-common.sh	keep = (!found ||	keep = (	tests/hooks/hook-common
+heredoc-quote-state-ignored	hooks/lib/hook-common.sh	if (ch == "\"") { stk[++sp] = "d"; k++; continue }	if (0) { k++; continue }	tests/hooks/hook-common
+heredoc-comment-read-as-operator	hooks/lib/hook-common.sh	if (ch == "#" && (k == 1 || substr(L, k - 1, 1) ~ /[[:space:];&|(]/)) break	if (0) break	tests/hooks/hook-common
+heredoc-dash-tabs-kept	hooks/lib/hook-common.sh	if (ds[d]) sub(/^\t+/, "", t)	if (0) sub(/^\t+/, "", t)	tests/hooks/hook-common
+heredoc-cr-in-delimiter	hooks/lib/hook-common.sh	else if (c2 ~ /[ \t\r;&|()<>]/) break	else if (c2 ~ /[ \t;&|()<>]/) break	tests/hooks/hook-common	only:linux
+heredoc-cr-on-closing-line	hooks/lib/hook-common.sh	t = line[j]; sub(/\r$/, "", t);	t = line[j];	tests/hooks/hook-common	only:linux

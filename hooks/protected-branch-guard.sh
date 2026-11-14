@@ -20,7 +20,10 @@
 #    allowed (bug hunt 2026-11-06, BUG-108). That allowance is for "get latest",
 #    the branch's own upstream: a pull that names any other branch lands that
 #    branch's commits, so it is judged like the `git merge` it runs, with or
-#    without `--ff-only` or `--rebase` (bug hunt 2026-11-07, BUG-277).
+#    without `--ff-only` or `--rebase` (bug hunt 2026-11-07, BUG-277). The same
+#    "get latest" is allowed spelled as a merge: `git merge --ff-only <remote>/<this
+#    branch>`, for a branch with no upstream set (merge_is_own_ff). A here-document's
+#    text is not read as commands (hook_strip_heredocs).
 #
 # 2. Never merge a PR -- unconditional, no config lookup. commands/close.md
 #    and context/close/merge-and-pr.md both state "never auto-merge the PR
@@ -146,6 +149,10 @@ fi
 # Fast path: not a git invocation that can land or rewrite a commit.
 # No I/O below this line for the overwhelming majority of Bash calls.
 VERBS_RE='commit|merge|revert|cherry-pick|am|pull|rebase|push'
+# The text of a here-document is not a command: a note that names `git merge` is not a merge
+# (hook_strip_heredocs says when a body is kept). The PR-merge check above reads the whole
+# command, so a GraphQL query fed in a here-document is still found.
+HOOK_COMMAND=$(hook_strip_heredocs "$HOOK_COMMAND")
 hook_mentions_git "$VERBS_RE" || exit 0
 
 # EVERY git invocation in the command is judged on its own (hook_each_git_segment
@@ -299,6 +306,11 @@ check_protected() {  # <commit|merge> <dir>
         echo "protected-branch-guard: blocked a $verb on '$current', which is in protected_branches ($list)."
         echo "All writes to a protected branch go through a PR -- see \${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md."
         echo "Branch to <type>/<slug> (feat/<slug>, fix/<slug>, ...) or sparkle/admin instead."
+        case $verb in
+          merge|pull*)
+            echo "To bring '$current' up to date with its remote, run 'git fetch' and then 'git merge --ff-only <remote>/$current', or 'git pull --ff-only'."
+            echo "'git pull' needs an upstream: 'git branch --set-upstream-to=<remote>/$current $current' sets it." ;;
+        esac
       } >&2
       exit 2
     fi
@@ -396,13 +408,56 @@ pull_names_other() {
   return 1
 }
 
+# merge_is_own_ff <dir> — true when the `git merge` hook_git_parse just read (HG_ARGS) is a
+# fast-forward-only merge of the current branch's own remote-tracking ref and nothing else:
+# `git merge --ff-only origin/main` while on main. It lands only commits the remote already
+# holds for this branch, which is what `git pull --ff-only` of the branch's own upstream does
+# (and that is allowed), and it cannot create a merge commit: git refuses a merge that is not
+# a fast-forward. Any other option, a second branch, another branch's ref, or a local branch
+# or tag that shadows the name (git reads refs/heads and refs/tags before refs/remotes) is
+# judged as the merge it is.
+merge_is_own_ff() {
+  local a ff="" k=0 cur spec r up_remote up_branch own=""
+  local -a pos=()
+  for a in "${HG_ARGS[@]}"; do
+    case $a in
+      --ff-only) ff=yes ;;
+      -q|--quiet|-v|--verbose|--no-edit|--stat|--no-stat|-n) ;;
+      -*) return 1 ;;
+      *) pos+=("$a"); k=$((k + 1)) ;;
+    esac
+  done
+  [ -n "$ff" ] && [ "$k" -eq 1 ] || return 1
+  cur=${HOOK_BRANCH:-$(git -C "$1" symbolic-ref --quiet --short HEAD 2>/dev/null)}
+  [ -n "$cur" ] || return 1
+  spec=${pos[0]}
+  case $spec in
+    refs/remotes/*) spec=${spec#refs/remotes/} ;;
+    *) git -C "$1" rev-parse --verify --quiet "refs/heads/$spec" >/dev/null 2>&1 && return 1
+       git -C "$1" rev-parse --verify --quiet "refs/tags/$spec" >/dev/null 2>&1 && return 1 ;;
+  esac
+  for r in $(git -C "$1" remote 2>/dev/null); do
+    [ "$spec" = "$r/$cur" ] && own=yes
+  done
+  if [ -z "$own" ]; then
+    up_remote=$(git -C "$1" config --get "branch.$cur.remote" 2>/dev/null)
+    up_branch=$(git -C "$1" config --get "branch.$cur.merge" 2>/dev/null)
+    up_branch=${up_branch#refs/heads/}
+    [ -n "$up_remote" ] && [ -n "$up_branch" ] && [ "$spec" = "$up_remote/$up_branch" ] && own=yes
+  fi
+  [ -n "$own" ] || return 1
+  git -C "$1" rev-parse --verify --quiet "refs/remotes/$spec" >/dev/null 2>&1
+}
+
 judged=0
 judge() {  # <verb> <dir> <segment>
   judged=$((judged + 1))
   case "$1" in
     commit) check_protected commit "$2" ;;
     # `git merge --abort` discards, it does not land -- not the risk this guards.
-    merge)  hook_unquoted "$3" | grep -qE -- '(^|[[:space:]])--abort([[:space:]]|$)' || check_protected merge "$2" ;;
+    # A fast-forward-only merge of the branch's own remote-tracking ref is "get latest"
+    # (merge_is_own_ff).
+    merge)  hook_unquoted "$3" | grep -qE -- '(^|[[:space:]])--abort([[:space:]]|$)' || merge_is_own_ff "$2" || check_protected merge "$2" ;;
     # Each lands a commit without `git commit` (BUG-108). Abandoning one in flight
     # lands nothing, and nor does `--no-commit`, which leaves the result staged
     # for a `git commit` this hook then judges; `--continue` does commit.

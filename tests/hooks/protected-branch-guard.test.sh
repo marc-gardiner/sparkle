@@ -1013,3 +1013,156 @@ t "BUG-277 control: pulling another branch into an unprotected branch is allowed
   expect_exit 0
   run_hook "git pull origin feat/x" "$PLC"
   expect_exit 0
+
+# ---------------------------------------------------------------------------
+# Run log items 7 and 40: `git merge --ff-only <remote>/<this branch>` on a protected branch
+# lands only what the remote already holds for that branch, the same as `git pull --ff-only` of
+# its own upstream (allowed), and a branch with no upstream set cannot use the pull. It is
+# allowed. Every other merge is still blocked: each allowed case below has a refused twin.
+# ---------------------------------------------------------------------------
+
+t "item 40: 'git merge --ff-only origin/main' on protected main is allowed"
+  mk_pull_main
+  run_hook "git merge --ff-only origin/main" "$PLC"
+  expect_exit 0
+
+t "item 40: the same merge is allowed on a main that has no upstream set"
+  mk_pull_main
+  git -C "$PLC" branch -q --unset-upstream main
+  run_hook "git merge --ff-only origin/main" "$PLC"
+  expect_exit 0
+  run_hook "git merge --ff-only refs/remotes/origin/main" "$PLC"
+  expect_exit 0
+
+t "item 40: a quiet fast-forward of the own ref, chained after a fetch, is allowed"
+  mk_pull_main
+  run_hook "git fetch origin && git merge --ff-only -q origin/main" "$PLC"
+  expect_exit 0
+
+t "item 40 twin: a fast-forward-only merge of another branch's ref is still blocked"
+  mk_pull_main
+  run_hook "git merge --ff-only origin/feat/x" "$PLC"
+  expect_exit 2
+  run_hook "git merge --ff-only feat/x" "$PLC"
+  expect_exit 2
+
+t "item 40 twin: a merge of the own ref without --ff-only is still blocked"
+  mk_pull_main
+  run_hook "git merge origin/main" "$PLC"
+  expect_exit 2
+  expect_out "blocked a merge on 'main'"
+
+t "item 40 twin: --no-ff, --squash, a message or any other option still blocks"
+  mk_pull_main
+  run_hook "git merge --ff-only --no-ff origin/main" "$PLC"
+  expect_exit 2
+  run_hook "git merge --ff-only --squash origin/main" "$PLC"
+  expect_exit 2
+  run_hook "git merge --ff-only -m note origin/main" "$PLC"
+  expect_exit 2
+  run_hook "git merge --ff-only -s ours origin/main" "$PLC"
+  expect_exit 2
+
+t "item 40 twin: two branches in one merge still block, even when one is the own ref"
+  mk_pull_main
+  run_hook "git merge --ff-only origin/main origin/feat/x" "$PLC"
+  expect_exit 2
+  run_hook "git merge --ff-only" "$PLC"
+  expect_exit 2
+
+t "item 40 twin: another protected branch's own ref is not this branch's"
+  mk_pull_main
+  printf 'metadata_branch: main\nprotected_branches: [main, dev]\n' > "$PLC/.sparkle/sparkle-config.md"
+  git -C "$PLC" checkout -qb dev
+  run_hook "git merge --ff-only origin/main" "$PLC"
+  expect_exit 2
+
+t "item 40 twin: a local branch that shadows the remote-tracking name is not the own ref"
+  mk_pull_main
+  git -C "$PLC" branch -q origin/main origin/feat/x
+  run_hook "git merge --ff-only origin/main" "$PLC"
+  expect_exit 2
+  run_hook "git merge --ff-only refs/remotes/origin/main" "$PLC"
+  expect_exit 0
+
+t "item 40 twin: a tag that shadows the remote-tracking name is not the own ref either"
+  mk_pull_main
+  git -C "$PLC" tag origin/main origin/feat/x
+  run_hook "git merge --ff-only origin/main" "$PLC"
+  expect_exit 2
+
+t "item 40 twin: a remote-tracking ref that does not exist is not allowed"
+  mk_pull_main
+  git -C "$PLC" update-ref -d refs/remotes/origin/main
+  run_hook "git merge --ff-only origin/main" "$PLC"
+  expect_exit 2
+
+t "item 40: the block message names the route (fast-forward merge, and the upstream to set)"
+  mk_pull_main
+  run_hook "git merge origin/feat/x" "$PLC"
+  expect_exit 2
+  expect_out "git merge --ff-only <remote>/main"
+  expect_out "--set-upstream-to"
+
+t "item 40: a commit's block message does not carry the merge route"
+  mk_pull_main
+  run_hook "git commit -m x" "$PLC"
+  expect_exit 2
+  expect_no_out "--set-upstream-to"
+
+# ---------------------------------------------------------------------------
+# Run log items 13 and 41: the guard read the text of a here-document as commands, so a note
+# that named `git merge` blocked a plain file append. The body of a here-document is data; the
+# command carrying it, and every command after it, is still judged. A body that can run is
+# still read (hooks/lib/hook-common.sh, hook_strip_heredocs).
+# ---------------------------------------------------------------------------
+
+t "items 13, 41: a here-document that only mentions git commands is allowed on protected main"
+  mk_pull_main
+  run_hook $'cat >> notes.md <<\'EOF\'\nnext: git merge feature, then git commit -m x and git push\nEOF' "$PLC"
+  expect_exit 0
+  run_hook $'cat >> notes.md <<EOF\nnext: git merge feature\nEOF' "$PLC"
+  expect_exit 0
+  run_hook $'echo done\ncat >> notes.md <<\'EOF\'\ngh pr merge 5 later\nEOF' "$PLC"
+  expect_exit 0
+
+t "items 13, 41 twin: the command before the here-document is still judged"
+  mk_pull_main
+  run_hook $'git commit -F - <<\'EOF\'\nmessage\nEOF' "$PLC"
+  expect_exit 2
+  run_hook $'git commit -m "$(cat <<\'EOF\'\nmessage\nEOF\n)"' "$PLC"
+  expect_exit 2
+  run_hook $'git merge feature <<\'EOF\'\nbody\nEOF' "$PLC"
+  expect_exit 2
+
+t "items 13, 41 twin: a command after the here-document is still judged"
+  mk_pull_main
+  run_hook $'cat > f <<\'EOF\'\nbody\nEOF\ngit commit -m x' "$PLC"
+  expect_exit 2
+  run_hook $'cat > f <<\'EOF\' && git commit -m x\nbody\nEOF' "$PLC"
+  expect_exit 2
+
+t "items 13, 41 twin: a body fed to a shell, or that expands a command, is still read"
+  mk_pull_main
+  run_hook $'bash <<\'EOF\'\ngit commit -m x\nEOF' "$PLC"
+  expect_exit 2
+  run_hook $'cat <<\'EOF\' | sh\ngit commit -m x\nEOF' "$PLC"
+  expect_exit 2
+  run_hook $'cat <<EOF\n$(git commit -m x)\nEOF' "$PLC"
+  expect_exit 2
+
+t "items 13, 41 twin: a here-document that never closes, or a << that is only quoted text, hides nothing"
+  mk_pull_main
+  run_hook $'cat <<\'EOF\'\ngit commit -m x' "$PLC"
+  expect_exit 2
+  run_hook $'echo "a <<EOF"\ngit commit -m x\nEOF' "$PLC"
+  expect_exit 2
+
+t "items 13, 41 twin: a PR merge fed in a here-document is still blocked, a mention of one is not"
+  mk_pull_main
+  run_hook $'gh pr merge 5 <<\'EOF\'\nbody\nEOF' "$PLC"
+  expect_exit 2
+  run_hook $'gh api graphql -F query=@- <<\'EOF\'\nmutation { mergePullRequest(input: {}) { clientMutationId } }\nEOF' "$PLC"
+  expect_exit 2
+  run_hook $'gh pr create --body-file - <<\'EOF\'\nrun gh pr merge 5 yourself\nEOF' "$PLC"
+  expect_exit 0

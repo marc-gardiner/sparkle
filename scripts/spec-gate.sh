@@ -13,7 +13,9 @@
 #     --config <file>  read `universe_path` from this file instead of
 #                      <project-root>/.sparkle/sparkle-config.md. Callers that must read
 #                      config from a branch tip (invariant 6) materialize it with
-#                      `git show <metadata_branch>:.sparkle/sparkle-config.md > <file>`.
+#                      `scripts/show-at.sh <metadata_branch> .sparkle/sparkle-config.md > <file>`
+#                      (stopping when that fails). A file that is empty or unreadable is
+#                      `spec: ERROR`, never `n/a`: a failed read must not switch the gate off.
 #     --presence       the build-entry check: confirm a universe exists and can be
 #                      validated, without validating it. "Refuse to build without a
 #                      universe", for projects that opted in.
@@ -103,6 +105,14 @@ ROOT=$(cd "$ROOT" && pwd) || usage "cannot enter project root: $ROOT"
 
 if [ "$config_set" = 1 ]; then
   [ -f "$CONFIG" ] || usage "--config file does not exist: $CONFIG"
+  # A config the caller passed is a config the caller meant to read. An empty one is a read
+  # that failed (`git show ... > file` leaves an empty file on a miss), and reading "no
+  # universe_path" out of it would turn the gate off without a word.
+  if [ ! -r "$CONFIG" ] || ! grep -q '[^[:space:]]' "$CONFIG" 2>/dev/null; then
+    echo "spec-gate: --config file is empty or unreadable: $CONFIG" >&2
+    echo "spec-gate: read it with scripts/show-at.sh and stop when that fails; an empty file is not 'no universe_path'." >&2
+    result 2 "ERROR (--config file is empty or unreadable: $CONFIG)"
+  fi
 else
   CONFIG="$ROOT/.sparkle/sparkle-config.md"
 fi

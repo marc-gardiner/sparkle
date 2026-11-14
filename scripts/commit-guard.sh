@@ -22,7 +22,9 @@
 #   * a flag in --expect's value position (`--expect --test-optional` once set EXPECT to the
 #     flag, found no such file, skipped C3, and printed PASS — the self-waive the design forbids)
 #   * --expect with no value at all
-#   * an --expect manifest that does not exist
+#   * an --expect manifest that does not exist (a relative path is read from <worktree>)
+#   * an --expect manifest with a line that cannot be a repo path, such as a source file
+#     passed by mistake
 #   * a third positional argument (it used to silently replace the ref, so the guard checked a
 #     commit the caller never named)
 #
@@ -188,7 +190,29 @@ fi
 if [ -n "$EXPECT" ]; then
   # A manifest written to the wrong path used to skip C3 silently and print PASS — the check
   # disappearing rather than failing. An unusable argument is an error, like any other.
+  # A relative manifest path is read from the worktree being checked, not from the shell's
+  # directory: the phase's files are written there, so that is where the caller means.
+  case "$EXPECT" in
+    /*|\\*|[A-Za-z]:*) ;;
+    *) EXPECT="$WT/$EXPECT" ;;
+  esac
   [ -f "$EXPECT" ] || { echo "commit-guard: --expect file not found: $EXPECT" >&2; exit 2; }
+  # Every line must read as a repo path. A source file passed by mistake is read line by line
+  # as a list of paths and floods the report with one C3 failure per code line; refuse it once,
+  # at the first line that cannot be a path. A path that is indented, starts a comment or a
+  # shebang, is absolute, climbs out with `..`, or holds one of { } ; < > | " ` cannot be. (`*`, `?` and `[ ]` can be: C3 matches them literally.)
+  ef_n=0
+  while IFS= read -r ef || [ -n "$ef" ]; do
+    ef_n=$((ef_n + 1))
+    ef="${ef%$'\r'}"
+    [ -z "$ef" ] && continue
+    case "$ef" in
+      [[:space:]]*|'#'*|/*|[A-Za-z]:*|*'..'/*|*/'..'|'..'|*[\{\}\;\<\>\|\"\`]*)
+        echo "commit-guard: --expect manifest $EXPECT line $ef_n is not a repo path: $(printf '%s' "$ef" | cut -c1-80)" >&2
+        echo "commit-guard: --expect takes a file with one repo-relative path per line, not a source file." >&2
+        exit 2 ;;
+    esac
+  done < "$EXPECT"
   # The commit's names are read ONCE, into a single string with a unit separator
   # (\037) around every name. C3 used to re-read the whole NUL-delimited list for every
   # manifest line — expected × changed iterations of a bash `read`, so a 2,000-file
