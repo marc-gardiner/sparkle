@@ -53,7 +53,7 @@ carried() {
     id="${path##*/}"; id="${id%.md}"
     case "$skip" in *" $id "*) continue ;; esac
     out="${out:+$out,}$id:$(lens_hash_file "$REPO_ROOT/$path"):ok"
-  done < <(cd "$R" && bash "$REPO_ROOT/scripts/quality-lenses.sh" --task "$T" 2>/dev/null | tr -d '\r')
+  done < <(cd "$R" && bash "$REPO_ROOT/scripts/quality-lenses.sh" --task "$T" "$R/.sparkle/service-stub.py" 2>/dev/null | tr -d '\r')
   printf 'lenses=%s' "$out"
 }
 
@@ -96,7 +96,7 @@ got:  $got
 $OUTPUT"
 }
 
-AS_SKIP='enforce | context/lenses/api-security.md | - | 0 | skipped — api: api-surface: no — 1 changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
+AS_SKIP='enforce | context/lenses/api-security.md | - | 0 | skipped — api: api-surface: no — 2 changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
 
 # ---------------------------------------------------------------------------
 # The value comes from the report
