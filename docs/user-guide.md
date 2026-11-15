@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 24.2.0 (Claude Code plugin)
+**Covers:** Sparkle 24.3.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
@@ -390,7 +390,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 
 ### /sparkle:go
 
-Start here. With no argument it reads git and tells you where your work stands. If you are on a task branch, it runs the next step for you. If you are not, it shows team status.
+Start here. With no argument it reads git and tells you where your work stands. If you are on a task branch, it runs the next step for you. If you are not, it shows team status. Given a request in quotes, it hands it to Scout, the same as `/sparkle:build "<request>"`.
 
 ```
 /sparkle:go status
@@ -402,6 +402,9 @@ Start here. With no argument it reads git and tells you where your work stands. 
 In-flight features:
   feat/hello-world-greeting-arg  @you  build phase 2/2   updated 12m ago  checks: failing: tests
   fix/fix-blank-name-greeting    @you  close             updated 2h ago   checks: passing
+
+Merge next:
+  1. https://github.com/acme/hello-world/pull/55 → main   learning PR: learned rules take effect
 
 Sparkle profile:
   <a table of your quality dimensions: how close each is to its target, and how fresh the reading is>

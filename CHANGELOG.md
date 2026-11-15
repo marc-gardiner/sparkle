@@ -7,6 +7,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.3.0] - 2026-11-15
+
+What Sparkle shows you gets shorter and plainer: each fact once, one way to say "done" and
+"next", and a fix line on every stop. The build gate and the PR's trust package stop repeating
+the same evidence, `/sparkle:go` takes a request and shows which PRs to merge first, and a new
+plugin major no longer stops a project whose `.sparkle/` files did not change format. Two checks
+are new: the PR's "Where it deviated" must carry the task file's own facts, and every fenced stop
+must end with a `Fix:` line. No `.sparkle/` file changes format.
+
+### Added
+
+- **`/sparkle:go "<request>"`** sends the request to Scout unread, as `/sparkle:build
+  "<request>"` does; `go` still never picks a command from what the words mean. A single word
+  that is not `status` stops with the usage line, so a typo does not start a Scout run.
+- **Merge next.** `scripts/scout-ready.sh` prints `merge <slug> unblocks <slugs>` for each closed
+  task other tasks wait on, most waiting tasks first. `/sparkle:go status` shows them as "Merge
+  next", with the learning and admin PRs, above "Pending review", and close's report leads with
+  the same lines.
+- **"Where it deviated" comes from the task file.** `phase-approval-check.sh --deviations
+  <task-file>` prints phases planned, phases built, and each changes-requested gate answer with its
+  note. Close pastes those lines at the top of the section, and `pr-body-guard.sh --task
+  <task-file>` (B7) fails a body that does not carry them word for word, or carries a different
+  phase count or gate answer. Close passes `--task` on every task PR.
+- **The verifier quotes the test runner.** `build-verifier-agent` returns the runner's own last
+  summary line (`runner_summary`) beside its counts; the Trust Ledger keeps it and the trust package
+  quotes it.
+- **Two prompt lints** in `tests/context/prompt-hygiene.test.sh`: a footer other than `Next
+  likely:` fails, and a fenced stop line (a sentence ending in its `[id]`) with no `Fix:` line after
+  it fails. Stops written as prose are not matched: only the fenced form has one shape a check can
+  read without guessing.
+
+### Changed
+
+- **The version check stops on a format floor, not on the plugin's major.** A project stops only
+  when its Sparkle major is below 22, the last major that changed `.sparkle/` files. The floor
+  covers files, not branch names, so 24.0.0's rename still needed its hand step. A release that
+  changes `.sparkle/` files raises the floor to its own major.
+- **The build phase gate shows each piece of evidence once:** the committed Trust Ledger block,
+  "Left for you to judge:" with only the items that exist, the pushed commit, and "The checks above
+  passed. What is left is whether the decisions match what you meant." A one-pass task ends the same
+  way. Step 11's summaries carry only the branch, commit, push and phases-done facts.
+- **The PR states its evidence once.** The trust package drops the hand-written Tests and
+  Standards bullets and folds mutation and adversarial tests into one line citing the ledger;
+  `Verification` on a Sparkle PR is "See Trust package below" plus anything checked by hand.
+- **The Quality lines fold what did not apply** into one line that still names each dimension. A
+  skip caused by a dropped step, a scheduled one, and test-effectiveness's skip keep their own lines.
+- **Close's report leads with what you do next:** Merge next, then findings, then `Next likely:`.
+  The futures-ledger counts and the worktree line move into the close-out file's `## Close`
+  section.
+- **Every stop says what happened, then one fix.** Stops in `commands/` and `context/` read in two
+  parts: what happened in plain words with the internal id in brackets, then one `Fix:` line. When a
+  command stops for a missing or old version stamp and a `sparkle/ignite` PR is open, the fix line
+  says to merge it first, with its link.
+- **One footer and one banner.** Every footer is `Next likely:`, and every completion banner reads
+  `<slug> · <step> done` (the repo name for `c4` and `ignite`). `DECISION_NEEDED`, `HALT` and
+  `ESCALATION`, which the benchmark reads, are unchanged.
+- A command `/sparkle:go` starts counts as the same invocation, so the context line prints once.
+- The user guide's typical path starts with `/sparkle:go`, and its samples show the new banners,
+  footers and close report.
+
+### Removed
+
+- `context/build-steps/completion-checklists.md`, which repeated the gate's results a third time,
+  and `BUILD_COMPLETE` from the benchmark harness's status markers: nothing printed it any more.
+- The project-wide Sparkle profile from the task PR's trust package (`/sparkle:go status` shows
+  it), which saves close about 6 s plus 0.75 s per task file.
+- Close's "Waiting on this merge" line, replaced by Merge next.
+
 ## [24.2.0] - 2026-11-14
 
 Fixes from the first real run (Phase 15: one task on Story Complete, from ignite to close, on
