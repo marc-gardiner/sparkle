@@ -40,6 +40,9 @@ mk_rrepo() {
   printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
   printf -- '%s\n' "${STEPS:-$LEDGER_STD}" >> "$T"
   printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
+  # A changed file with a request handler, so observability and operability apply (the service
+  # surface). Under .sparkle/, no structure reading measures it.
+  printf 'from flask import Flask\napp = Flask(__name__)\n\n@app.route("/")\ndef index():\n    return "ok"\n' > "$R/.sparkle/service-stub.py"
 }
 
 # carried [<id>...] -- the lenses= field for the lenses the loader loads for T, less <id>s.
@@ -50,7 +53,7 @@ carried() {
     id="${path##*/}"; id="${id%.md}"
     case "$skip" in *" $id "*) continue ;; esac
     out="${out:+$out,}$id:$(lens_hash_file "$REPO_ROOT/$path"):ok"
-  done < <(cd "$R" && bash "$REPO_ROOT/scripts/quality-lenses.sh" --task "$T" 2>/dev/null | tr -d '\r')
+  done < <(cd "$R" && bash "$REPO_ROOT/scripts/quality-lenses.sh" --task "$T" "$R/.sparkle/service-stub.py" 2>/dev/null | tr -d '\r')
   printf 'lenses=%s' "$out"
 }
 
@@ -93,7 +96,7 @@ got:  $got
 $OUTPUT"
 }
 
-AS_SKIP='enforce | context/lenses/api-security.md | - | 0 | skipped — api: api-surface: no — 1 changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
+AS_SKIP='enforce | context/lenses/api-security.md | - | 0 | skipped — api: api-surface: no — 2 changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
 
 # ---------------------------------------------------------------------------
 # The value comes from the report

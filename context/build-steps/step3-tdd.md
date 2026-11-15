@@ -99,8 +99,9 @@ send the dispatch without the block, and never with a block you wrote yourself.
 
 **The dispatch blocks and returns the agent's final message.** From that return,
 **verify it contains both `RED CONFIRMED:` and `GREEN:` lines**. Those lines are the agent's own
-words; the proof is `hooks/test-run-record.sh`'s record of a failing run and then a passing one,
-which `scripts/commit-guard.sh` C10 checks at Step 11.
+words; the proof is a record of a failing run and then a passing one. A hook writes it on its own
+whenever a test command runs through Bash, and `scripts/commit-guard.sh` C10 checks it at Step 11;
+there is nothing for you to read or call.
 Capture test files, source files, and the source→test mapping (Step 7.0's affected-test
 run selects from them). Do NOT poll the agent's output file for a completion marker and do NOT wait
 for a background notification — the blocking dispatch already delivered the result.

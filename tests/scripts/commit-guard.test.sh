@@ -1359,7 +1359,7 @@ t "C7: a standards dispatch that carried no lens text fails, naming each lens an
   run_guard "$L1"
   expect_exit 1
   expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
-  expect_out "lens operability"
+  expect_out "lens resource-use"
   expect_out "paste the output of scripts/quality-lenses.sh --inject into the standards prompt"
   expect_no_out "C6 workers-dispatched"
 
@@ -1373,19 +1373,19 @@ t "C7: with every lens pasted at its file's hash, it passes"
 t "C7: one lens left out fails and names only that lens"
   L3=$(mk_build feat/demo)
   log_others "$L3" demo
-  log_raw "$L3" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability)"
+  log_raw "$L3" build-standards-agent demo "$(date +%s)" "$(lens_field_except resource-use)"
   run_guard "$L3"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens operability "
+  expect_out "C7 lenses-delivered: lens resource-use "
   expect_no_out "lens code-security"
 
 t "C7: a lens pasted with different text fails, and says the text differs"
   L4=$(mk_build feat/demo)
   log_others "$L4" demo
-  log_raw "$L4" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability),operability:$(printf 'edited\n' | lens_canon | _lens_sha256):altered"
+  log_raw "$L4" build-standards-agent demo "$(date +%s)" "$(lens_field_except resource-use),resource-use:$(printf 'edited\n' | lens_canon | _lens_sha256):altered"
   run_guard "$L4"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens operability reached the last standards dispatch for demo with different text"
+  expect_out "C7 lenses-delivered: lens resource-use reached the last standards dispatch for demo with different text"
   expect_out "paste scripts/quality-lenses.sh --inject's output unedited"
 
 t "C7: the last standards dispatch counts -- an earlier one that carried the lenses does not cover it"
@@ -1421,10 +1421,10 @@ t "C7: a standards dispatch from an earlier phase is not judged -- C6 refuses, C
 t "C7: a lens the project's quality.md turns off is not demanded"
   L7=$(mk_build feat/demo)
   mkdir -p "$L7/.sparkle"
-  printf '# Quality\n\n```yaml\ndimensions:\n  - id: observability\n    mode: off\n```\n' > "$L7/.sparkle/quality.md"
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: resource-use\n    mode: off\n```\n' > "$L7/.sparkle/quality.md"
   git -C "$L7" add -A; git -C "$L7" commit -qm "phase 1: quality"
   log_others "$L7" demo
-  log_raw "$L7" build-standards-agent demo "$(date +%s)" "$(lens_field_except observability)"
+  log_raw "$L7" build-standards-agent demo "$(date +%s)" "$(lens_field_except resource-use)"
   run_guard "$L7"
   expect_exit 0
 
@@ -1444,6 +1444,23 @@ t "C7: the phase's own files reach the loader -- an API schema demands the API l
   log_others "$L8b" demo
   log_raw "$L8b" build-standards-agent demo "$(date +%s)" "$(lens_field_except api-security llm-security)"
   run_guard "$L8b"
+  expect_exit 0
+
+t "C7: a request handler in the phase demands the service lenses, and a CLI file does not"
+  L8c=$(mk_build feat/demo)
+  printf 'from flask import Flask\napp = Flask(__name__)\n\n@app.route("/")\ndef index():\n    return "ok"\n' > "$L8c/app.py"
+  git -C "$L8c" add -A; git -C "$L8c" commit -qm "phase 2: handler"
+  log_others "$L8c" demo
+  log_raw "$L8c" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability)"
+  run_guard "$L8c"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens operability "
+  L8d=$(mk_build feat/demo)
+  printf 'import sys\nprint(sys.argv)\n' > "$L8d/cli.py"
+  git -C "$L8d" add -A; git -C "$L8d" commit -qm "phase 2: cli"
+  log_others "$L8d" demo
+  log_raw "$L8d" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability observability)"
+  run_guard "$L8d"
   expect_exit 0
 
 t "C7: a lens the loader rules out (no journey design, no API) is not owed -- and is once its condition holds"
@@ -1484,6 +1501,95 @@ t "C7: a quality.md that fails its own check refuses, with the fix"
   run_guard "$L10"
   expect_exit 1
   expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 1"
+
+# --- C7 and the fill line (docs/quality-programme-design.md § 20, "The hook fills the blocks") --
+#
+# The session writes `=== FILL LENSES ...` and hooks/dispatch-fill.sh puts the loader's output in
+# its place before the agent starts; hooks/dispatch-record.sh then re-hashes the prompt that was
+# sent. These cases run both real hooks, in the order Claude Code runs them, so each case is what
+# C7 makes of one way a standards prompt can reach the agent. Twins: a filled line passes and an
+# unfilled one fails; a hand paste passes and a hand paste with one changed line fails.
+
+# std_send <repo> <prompt file> -- one standards dispatch: dispatch-fill.sh on PreToolUse (when it
+# allows, its updatedInput prompt is the one sent; otherwise the prompt goes out as written, as when
+# the hook could not run), then dispatch-record.sh on PostToolUse for a completed call whose report
+# is clean for every lens the sent prompt carried. Sets FILL_DECISION.
+std_send() {
+  local repo="$1" pf="$2" rid="std$RANDOM$RANDOM" out ids report
+  out=$(cd "$repo" && jq -cn --rawfile p "$pf" --arg c "$repo" \
+    '{hook_event_name:"PreToolUse", tool_name:"Agent", cwd:$c, tool_input:{subagent_type:"sparkle:build-standards-agent", description:"SL · Standards check", prompt:$p}}' \
+    | bash "$CG_ROOT/hooks/dispatch-fill.sh" 2>/dev/null)
+  FILL_DECISION=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // "none"' 2>/dev/null)
+  FILL_DECISION=${FILL_DECISION:-none}
+  if [ "$FILL_DECISION" = allow ]; then printf '%s' "$out" | jq -j '.hookSpecificOutput.updatedInput.prompt' > "$pf.sent"
+  else cp "$pf" "$pf.sent"; fi
+  ids=$(tr -d '\r' < "$pf.sent" | awk '/^=== LENS / { print $3 }' | tr '\n' ' ')
+  # shellcheck disable=SC2086  # one lens id per word
+  report=$(printf 'STANDARDS AGENT COMPLETE: PASS\n\n- Lens results: {%s}\n' "$(clean_results $ids)")
+  (cd "$repo" && jq -cn --rawfile p "$pf.sent" --arg c "$repo" --arg id "$rid" --arg r "$report" \
+    '{hook_event_name:"PostToolUse", tool_name:"Agent", cwd:$c, tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:$p},
+      tool_response:{status:"completed", agentId:$id, content:[{type:"text", text:$r}]}}' \
+    | bash "$CG_ROOT/hooks/dispatch-record.sh")
+  [ -f "$repo/.git/sparkle-reports/demo/$rid.md" ] && write_reads "$repo" demo "$rid"
+}
+# fill_prompt <repo> <lens part> -- a standards prompt for demo whose Lenses section is <lens part>
+# and whose Agent Rules section is the empty block, in a file outside <repo> (so it is not a file
+# of the phase); prints the path.
+fill_prompt() {
+  local f
+  f=$(mktemp "$TEST_TMP/prompt.XXXXXX")
+  printf 'slug: demo\n\n## Lenses\n%s\n\n## Agent Rules\n=== RULES 0 ===\n=== END RULES ===\n' "$2" > "$f"
+  printf '%s' "$f"
+}
+# phase_files <repo> -- the files the phase commit changed, space-separated, as C7 gives the loader.
+phase_files() { git -C "$1" diff --name-only HEAD~1 HEAD | tr '\n' ' '; }
+
+t "C7 fill: a fill line the hook filled passes C7, and the whole guard"
+  F1=$(mk_build feat/demo)
+  log_others "$F1" demo
+  pf=$(fill_prompt "$F1" "=== FILL LENSES dir=$F1 task=.sparkle/tasks/demo.md $(phase_files "$F1")===")
+  std_send "$F1" "$pf"
+  OUTPUT=$FILL_DECISION; STATUS=0; expect_out allow
+  run_guard "$F1"
+  expect_exit 0
+  expect_no_out "C7"
+
+t "C7 fill: a fill line the hook could not fill fails C7: the dispatch carried no lens"
+  F2=$(mk_build feat/demo)
+  log_others "$F2" demo
+  pf=$(fill_prompt "$F2" "=== FILL LENSES dir=$F2 task=\$(touch pwned) $(phase_files "$F2")===")
+  std_send "$F2" "$pf"
+  OUTPUT=$FILL_DECISION; STATUS=0; expect_out deny
+  run_guard "$F2"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
+
+t "C7 fill: a hand paste of the loader's output still passes"
+  F3=$(mk_build feat/demo)
+  log_others "$F3" demo
+  # shellcheck disable=SC2046  # one file per word
+  pasted=$(cd "$F3" && bash "$CG_ROOT/scripts/quality-lenses.sh" --inject --task .sparkle/tasks/demo.md $(phase_files "$F3") 2>/dev/null)
+  pf=$(fill_prompt "$F3" "$pasted")
+  std_send "$F3" "$pf"
+  OUTPUT=$FILL_DECISION; STATUS=0; expect_out none
+  run_guard "$F3"
+  expect_exit 0
+  expect_no_out "C7"
+
+t "C7 fill: a hand paste with one line changed is still recorded altered, and fails"
+  F4=$(mk_build feat/demo)
+  log_others "$F4" demo
+  # shellcheck disable=SC2046  # one file per word
+  pasted=$(cd "$F4" && bash "$CG_ROOT/scripts/quality-lenses.sh" --inject --task .sparkle/tasks/demo.md $(phase_files "$F4") 2>/dev/null)
+  # One line of the code-security lens's text, after its header, changed.
+  pasted=$(printf '%s\n' "$pasted" | awk '/^=== LENS code-security / { n = NR } n && NR == n + 1 { print "# edited by hand"; next } { print }')
+  pf=$(fill_prompt "$F4" "$pasted")
+  std_send "$F4" "$pf"
+  OUTPUT=$(tr -d '\r' < "$F4/.git/sparkle-dispatches.log"); STATUS=0
+  expect_out ":altered"
+  run_guard "$F4"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens code-security reached the last standards dispatch for demo with different text"
 
 t "C7 spec dropped: a kept standards step demands the lenses"
   L11=$(mk_fast demo "")

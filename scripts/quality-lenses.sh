@@ -15,8 +15,8 @@
 #
 # A dimension that applies only to some surfaces (applies_when other than `always`) loads when
 # a fact script says the change has one of them: scripts/api-surface.sh for `api`,
-# scripts/llm-surface.sh for `llm` (Wave 2 item 6b), each given the task file and the changed
-# files, and its first line is the reason. When every surface's script says no, the lens is
+# scripts/llm-surface.sh for `llm` (Wave 2 item 6b), the `service_surface` check below for
+# `service`, each given the task file and the changed files, and its first line is the reason. When every surface's script says no, the lens is
 # skipped. A surface with no fact script yet (ui, data-store, ...), or a script that could not
 # answer (exit 2), follows Wave 0 § 7: a security dimension (family protects-people-and-data)
 # fails closed and loads, every other one fails open and is skipped. Either way the line says so.
@@ -106,6 +106,35 @@ done < <(awk -f "$PARSE_AWK" "$REGISTRY" | awk -F'\t' '
   $1 == "F" { v[$2, $4] = $5; if ($2 > n) n = $2 }
   END { for (i = 1; i <= n; i++) print v[i, "id"] "\t" v[i, "applies_when"] "\t" v[i, "family"] }')
 
+# service_surface -- sets SURF_RC and SURF_LINE: does the change touch a request handler, a
+# background job or a call to another service? A fact about the changed files, never the agent's
+# judgment. Three signals, any one is enough: scripts/api-surface.sh says yes (an API is served
+# by a service); a changed code file registers a route or handler; a changed code file starts a
+# background job or calls another service over HTTP. Documentation files are skipped. With no
+# changed code file to read and no API signal, the surface is uncertain (exit 2 in effect), and
+# § 7 decides. The patterns are a starting list a test exercises, not a complete one.
+SERVICE_PATTERNS='@(app|router|bp|blueprint)\.(get|post|put|patch|delete|route)\(|\b(app|router)\.(get|post|put|patch|delete|use)\(|\[Http(Get|Post|Put|Patch|Delete)|\.Map(Get|Post|Put|Patch|Delete)\(|createServer\(|http\.server|HTTPServer|FastAPI\(|Flask\(|express\(|@(Get|Post|Controller)\(|BackgroundService|IHostedService|celery|apscheduler|node-cron|bullmq|setInterval\(|requests\.(get|post|put|patch|delete)\(|httpx\.|urllib\.request|http\.client|aiohttp|\bfetch\(|axios|HttpClient|grpc'
+service_surface() {
+  local f n=0 hit="" out rc
+  out=$(bash "$SCRIPT_DIR/api-surface.sh" ${TASK:+--task "$TASK"} "${FILES[@]}" 2>&1 < /dev/null); rc=$?
+  if [ "$rc" = 0 ]; then
+    SURF_RC=0; SURF_LINE="service-surface: yes — an API is served ($(printf '%s\n' "$out" | head -n 1 | tr -d '\r'))"; return
+  fi
+  for f in "${FILES[@]}"; do
+    case "$f" in *.md|*.MD|*.markdown|*.rst|*.txt|*.adoc) continue ;; esac
+    [ -f "$f" ] || continue
+    n=$((n + 1))
+    if grep -q -E -e "$SERVICE_PATTERNS" "$f" 2> /dev/null; then hit="$f"; break; fi
+  done
+  if [ -n "$hit" ]; then
+    SURF_RC=0; SURF_LINE="service-surface: yes — $hit registers a request handler, starts a background job or calls another service"
+  elif [ "$n" -gt 0 ]; then
+    SURF_RC=1; SURF_LINE="service-surface: no — $n changed code file(s) checked; no request handler, background job or call to another service"
+  else
+    SURF_RC=2; SURF_LINE="service-surface: no changed code file to read"
+  fi
+}
+
 # surface <name> -- sets SURF_RC (0 yes, 1 no, 2 could not answer, 3 no fact script) and
 # SURF_LINE (the script's first line). Each script runs once per loader run.
 declare -A SURF_RC_OF SURF_LINE_OF
@@ -114,12 +143,17 @@ surface() {
   case "$s" in
     api) script=api-surface.sh ;;
     llm) script=llm-surface.sh ;;
+    service) script=service ;;
     *) SURF_RC=3; SURF_LINE=""; return ;;
   esac
   if [ -z "${SURF_RC_OF[$s]+x}" ]; then
-    out=$(bash "$SCRIPT_DIR/$script" ${TASK:+--task "$TASK"} "${FILES[@]}" 2>&1 < /dev/null)
-    SURF_RC_OF[$s]=$?
-    SURF_LINE_OF[$s]=$(printf '%s\n' "$out" | head -n 1 | tr -d '\r')
+    if [ "$script" = service ]; then
+      service_surface; SURF_RC_OF[$s]=$SURF_RC; SURF_LINE_OF[$s]=$SURF_LINE
+    else
+      out=$(bash "$SCRIPT_DIR/$script" ${TASK:+--task "$TASK"} "${FILES[@]}" 2>&1 < /dev/null)
+      SURF_RC_OF[$s]=$?
+      SURF_LINE_OF[$s]=$(printf '%s\n' "$out" | head -n 1 | tr -d '\r')
+    fi
   fi
   SURF_RC="${SURF_RC_OF[$s]}"; SURF_LINE="${SURF_LINE_OF[$s]}"
   case "$SURF_RC" in 0|1) ;; *) SURF_RC=2 ;; esac

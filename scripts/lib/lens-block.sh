@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # The lens block: how a lens's text travels into the standards agent's prompt, and how that
 # is proven (docs/quality-programme-design.md § 20). Sourced by scripts/quality-lenses.sh
-# (--inject prints the blocks), hooks/dispatch-record.sh (re-hashes what was pasted),
+# (--inject prints the blocks), hooks/dispatch-fill.sh (puts them in place of a fill line, below),
+# hooks/dispatch-record.sh (re-hashes what was sent),
 # scripts/commit-guard.sh C7 and scripts/quality-evidence.sh (compare with the file on disk), and
 # scripts/standards-report-check.sh (which lenses the dispatch carried, and its report).
 #
@@ -132,4 +133,73 @@ reads_from_transcript() {
 reads_norm_path() {
   tr -d '\r' | tr '\\' '/' | sed -E 's#^([A-Za-z]):/#\1:/#; s#^/([A-Za-z])/#\1:/#' \
     | awk '/^[A-Za-z]:/ { $0 = tolower(substr($0, 1, 1)) substr($0, 2) } { print }'
+}
+
+# THE FILL LINE (docs/quality-programme-design.md § 20, "The hook fills the blocks"). Instead of
+# typing the loader's output into the dispatch, the session writes one line naming the loader's
+# arguments, and hooks/dispatch-fill.sh runs the loader and puts its output in place of the line:
+#   === FILL LENSES dir=<worktree> quality=<quality.md> task=<task file> <changed file>... ===
+#   === FILL RULES dir=<worktree> task=<task file> <changed file>... ===
+# The words are split on spaces and handed to the loader as separate arguments, never through a
+# shell. So a line is refused when it holds any character a path here does not use: only letters,
+# digits, `.`, `_`, `/`, `:`, `@`, `+`, `-` and the `=` of a key (a `\` is read as `/` first). A
+# word that starts with `-` is refused, so no word can become a loader option; so are an unknown
+# key, a key given twice, an empty value, and a dir that is not a directory. A path with a space
+# cannot be written on the line: the session pastes the loader's output by hand instead.
+
+# FILL_LINE_RE -- a line that is a fill line (or is trying to be one, so a malformed one is
+# refused, not sent): `=== FILL LENSES` or `=== FILL RULES`, the words, `===`.
+# shellcheck disable=SC2034  # read by hooks/dispatch-fill.sh, which sources this file
+FILL_LINE_RE='^[[:blank:]]*=== FILL (LENSES|RULES)([[:blank:]].*)?===[[:blank:]]*$'
+
+# fill_parse <words> <base dir> -- read a fill line's words (the text between the kind and the
+# closing `===`) into FILL_DIR (resolved against <base dir> when relative), FILL_QUALITY,
+# FILL_TASK and the array FILL_FILES. Exit 1 with FILL_WHY set when the line is refused.
+fill_parse() {
+  local s="${1//\\//}" w k v
+  local -a words=()
+  FILL_DIR="" FILL_QUALITY="" FILL_TASK="" FILL_WHY=""; FILL_FILES=()
+  s="${s#"${s%%[![:blank:]]*}"}"; s="${s%"${s##*[![:blank:]]}"}"
+  case "$s" in
+    *[!A-Za-z0-9._/:@+=\ -]*) FILL_WHY="it holds a character a path here does not use (only letters, digits, . _ / : @ + - and the = of a key, words split by spaces)"; return 1 ;;
+  esac
+  IFS=' ' read -r -a words <<< "$s"
+  for w in ${words[@]+"${words[@]}"}; do
+    case "$w" in
+      -*) FILL_WHY="the word '$w' starts with -"; return 1 ;;
+      *=*)
+        k="${w%%=*}" v="${w#*=}"
+        case "$v" in "") FILL_WHY="$k= has no value"; return 1 ;; -*|*=*) FILL_WHY="the value in '$w' starts with - or holds ="; return 1 ;; esac
+        case "$k" in
+          dir) [ -z "$FILL_DIR" ] || { FILL_WHY="dir= is given twice"; return 1; }; FILL_DIR="$v" ;;
+          quality) [ -z "$FILL_QUALITY" ] || { FILL_WHY="quality= is given twice"; return 1; }; FILL_QUALITY="$v" ;;
+          task) [ -z "$FILL_TASK" ] || { FILL_WHY="task= is given twice"; return 1; }; FILL_TASK="$v" ;;
+          *) FILL_WHY="'$k=' is not one of dir=, quality=, task="; return 1 ;;
+        esac ;;
+      *) FILL_FILES+=("$w") ;;
+    esac
+  done
+  [ -n "$FILL_DIR" ] || { FILL_WHY="it names no dir=<worktree>"; return 1; }
+  case "$FILL_DIR" in /*|[A-Za-z]:/*) ;; *) FILL_DIR="${2%/}/$FILL_DIR" ;; esac
+  [ -d "$FILL_DIR" ] || { FILL_WHY="dir=$FILL_DIR is not a directory"; return 1; }
+  return 0
+}
+
+# lens_fill <plugin root> -- after fill_parse, run quality-lenses.sh --inject with the line's
+# arguments in its dir, and set FILL_OUT to what it printed. Exit 1 with FILL_WHY set (the
+# loader's exit and last line) when the loader fails. Not run in `$(...)`, so the two survive.
+# shellcheck disable=SC2034  # FILL_OUT and FILL_WHY are read by hooks/dispatch-fill.sh, which sources this file
+lens_fill() {
+  local err rc
+  FILL_OUT=""
+  err=$(mktemp "${TMPDIR:-/tmp}/lens-fill.XXXXXX") || { FILL_WHY="no temporary file"; return 1; }
+  FILL_OUT=$(cd "$FILL_DIR" && bash "$1/scripts/quality-lenses.sh" --inject \
+    ${FILL_QUALITY:+--quality "$FILL_QUALITY"} ${FILL_TASK:+--task "$FILL_TASK"} -- \
+    ${FILL_FILES[@]+"${FILL_FILES[@]}"} 2>"$err" < /dev/null); rc=$?
+  if [ "$rc" -ne 0 ]; then
+    FILL_WHY="scripts/quality-lenses.sh exited $rc: $(tr -d '\r' < "$err" | tail -n 1 | cut -c1-300)"
+    FILL_OUT=""; rm -f "$err"; return 1
+  fi
+  rm -f "$err"
+  return 0
 }

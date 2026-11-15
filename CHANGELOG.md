@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.5.0] - 2026-11-15
+
+What one Hello World smoke run cost, and what it wasted. The run cost $23.43 at API rates and
+needed a compaction, on the smallest target there is. The session no longer types the lens text
+into each standards dispatch (a hook fills it in), the observability and operability lenses load
+only for service code, verify runs each case once, and the smoke harness now measures what a user
+would run: a fresh session per command, each on the model Sparkle recommends. No `.sparkle/` file
+changes format.
+
+### Added
+
+- **`hooks/dispatch-fill.sh`**, a `PreToolUse` hook on the Agent tool. The session writes one line,
+  `=== FILL LENSES ...` or `=== FILL RULES ...`, and the hook puts the output of
+  `quality-lenses.sh --inject` or `agent-rules-select.sh --inject` in its place, so the session no
+  longer types about 40 KB per standards dispatch (16,071 output tokens down to 187 in a measured
+  run on a probe project). It passes the arguments with no shell and denies a placeholder it
+  cannot fill. A crash lets the call through unfilled, and C7 refuses the commit. C7, C9,
+  `dispatch-record.sh` and `quality-evidence.sh` are unchanged; a hand paste still works and is
+  still re-hashed. In auto mode the hook approves the filled call, so auto mode's classifier does
+  not review that Agent call (deny and ask rules still apply).
+- **A `service` surface** (a request handler, a background job or a call to another service), read
+  by `scripts/quality-lenses.sh` from the changed files.
+- **The smoke harness records the model** on every `phase_start` and `phase_end`. A passing
+  `scripts/hello-world-check.sh` run copies its harness log beside the run folder and prints the
+  `benchmark/metrics.py` command that prices it.
+- **`metrics.py` prices Fable 5.2** and warns, naming the model, when a run used one with no rate
+  row. It used to price it as Sonnet 5.5 in silence.
+
+### Changed
+
+- **Observability and operability load only for service code.** A CLI-only change, such as the
+  Hello World files, skips both with a reason line (10 lenses and 40,813 characters down to 8 and
+  36,824). An unclear surface skips them, as for any non-security dimension. Security lenses do
+  not change.
+- **The smoke harness starts a fresh session for every command** (an answer to a stop resumes its
+  own command's session) and pins each command's model: Opus for `spec`, the task's `model` from
+  Scout's graph for `build`, `verify` and `close`, a `model` in the config over all of them. A run
+  no longer inherits the person's default model.
+- **Verify runs each case once**, with stdout, stderr and the exit code written apart, instead of
+  twice.
+- **Build steps 3 and 11 and the affected-test note** say what the test-run hook records, so a
+  session has no reason to read Sparkle's hook source.
+- Step 8a and the spec-dropped page tell the session to write the placeholder line. The standards
+  agent stops on a placeholder that was never filled.
+
+### Fixed
+
+- **`.claude-logs/`**, where the verifier agent saves each command's output, is now gitignored:
+  ignite adds it, `/sparkle:doctor` C2 checks it, the Hello World fixture ignores it, and build
+  step 11 says it needs no action. A project set up earlier gets the line from doctor.
+- The smoke harness reads the task's model with the full path to `bash`. On Windows a bare `bash`
+  from Python is WSL's launcher, which has no distro, so the lookup returned nothing.
+
 ## [24.4.0] - 2026-11-15
 
 What the Chronium ignite run found. Ignite and c4 stop pinning Sonnet, which held only until the

@@ -23,16 +23,16 @@ flat() { tr -d '\r' < "$REPO_ROOT/$1" | tr '\n' ' ' | tr -s ' '; }
 
 t "ignite adds both .sparkle/.local/ and .sparkle/.test-logs/ to .gitignore"
   OUTPUT=$(flat context/ignite/ignite-flow.md)
-  expect_out '**Add `.sparkle/.local/` and `.sparkle/.test-logs/` to `.gitignore`:**'
-  expect_out 'For each of the two paths, if `.gitignore` exists and does not already contain that line, append it.'
-  expect_out '`.sparkle/.local/` and `.sparkle/.test-logs/` stay uncommitted'
-  expect_out '- .gitignore - .sparkle/.local/, .sparkle/.test-logs/, .untracked/ entries added'
+  expect_out '**Add `.sparkle/.local/`, `.sparkle/.test-logs/` and `.claude-logs/` to `.gitignore`:**'
+  expect_out 'For each of the three paths, if `.gitignore` exists and does not already contain that line, append it.'
+  expect_out '`.sparkle/.local/`, `.sparkle/.test-logs/` and `.claude-logs/` stay uncommitted'
+  expect_out '- .gitignore - .sparkle/.local/, .sparkle/.test-logs/, .claude-logs/, .untracked/ entries added'
 
 t "doctor C2 checks .sparkle/.test-logs/ as well as .sparkle/.local/"
   OUTPUT=$(flat commands/doctor.md)
-  expect_out '### C2: .gitignore covers .sparkle/.local/ and .sparkle/.test-logs/'
+  expect_out '### C2: .gitignore covers .sparkle/.local/, .sparkle/.test-logs/ and .claude-logs/'
   expect_out "grep -E '(^|/)\\.sparkle/\\.test-logs' .gitignore"
-  expect_out "fix: \`Add '.sparkle/.local/' to .gitignore\` (or \`'.sparkle/.test-logs/'\`)"
+  expect_out "fix: \`Add '.sparkle/.local/' to .gitignore\` (or \`'.sparkle/.test-logs/'\`, \`'.claude-logs/'\`)"
 
 # ---------------------------------------------------------------------------
 # The admin branch, the spec-gate root

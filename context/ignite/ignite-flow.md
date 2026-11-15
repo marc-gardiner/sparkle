@@ -65,7 +65,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, and E2E defaults once `/sparkle:verify` adds them on its first browser run (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
-- `.gitignore` - Gains `.sparkle/.local/`, `.sparkle/.test-logs/` and `.untracked/` entries
+- `.gitignore` - Gains `.sparkle/.local/`, `.sparkle/.test-logs/`, `.claude-logs/` and `.untracked/` entries
 
 **Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
@@ -152,9 +152,9 @@ every dispatch for no behavior change. `agent-rules/` is the user's extension po
 `docs/agent-rules-examples.md` holds copy-and-adapt starting points for when a project has a
 convention the model keeps getting wrong.
 
-**Add `.sparkle/.local/` and `.sparkle/.test-logs/` to `.gitignore`:**
+**Add `.sparkle/.local/`, `.sparkle/.test-logs/` and `.claude-logs/` to `.gitignore`:**
 
-For each of the two paths, if `.gitignore` exists and does not already contain that line, append it. If `.gitignore` does not exist, create it with the two lines. (`.local/` is an advisory cache and `.test-logs/` holds a task's fix-loop and adversarial logs, which only the build guard, the capture and the findings script read before the merge. Neither may sync between machines. An un-ignored `.test-logs/` file would be swept into the task PR by `git add -A`.)
+For each of the three paths, if `.gitignore` exists and does not already contain that line, append it. If `.gitignore` does not exist, create it with the three lines. (`.local/` is an advisory cache and `.test-logs/` holds a task's fix-loop and adversarial logs, which only the build guard, the capture and the findings script read before the merge. `.claude-logs/` holds the full output the verifier agent saves from each command it runs. None may sync between machines. An un-ignored log file would be swept into the task PR by `git add -A`.)
 
 **Create sparkle-config.md with version stamp:**
 
@@ -524,7 +524,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Sparkle's own branches skip worktrees and use stash-around-checkout):
 
 1. Create `sparkle/ignite` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Ignite's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.sparkle/.test-logs/` stay uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/`, `.sparkle/.test-logs/` and `.claude-logs/` stay uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -580,7 +580,7 @@ Files created/updated:
     - sparkle-config.md      - Machine-config: version, git (E2E defaults after /sparkle:verify's first browser run)
     - agent-rules/ + _learned/ - appear when a rule is first written
   Git:
-    - .gitignore             - .sparkle/.local/, .sparkle/.test-logs/, .untracked/ entries added
+    - .gitignore             - .sparkle/.local/, .sparkle/.test-logs/, .claude-logs/, .untracked/ entries added
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not offered — your CI already runs <commands> / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
     - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines step 5 ran>) [or: skipped — no PR CLI]
     - Init PR: [URL]         - sparkle:ignite → <metadata_branch>

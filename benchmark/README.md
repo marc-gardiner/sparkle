@@ -64,6 +64,29 @@ gives structured JSON per turn instead of scraped terminal text. Every
 command uses the qualified `/sparkle:<command>` form per
 `automation-notes.md` §1 — required for scripted/verbatim input.
 
+**One fresh session and one pinned model per command.** Sparkle tells a person to start a
+fresh session for each command and to run each on the model it recommends, so the harness
+does the same, and a run measures that and not whatever the person's own default is. The
+2026-11-14 smoke run drove all five commands through one resumed session on Fable 5.2,
+because nothing was passed, so its cost could not be compared with the Opus baselines.
+
+- **Session.** Each command in the sequence gets a new `--session-id` (a new uuid;
+  [CLI reference](https://code.claude.com/docs/en/cli-reference): "Use a specific session ID
+  for the conversation (must be a valid UUID)"). A session id cannot be used twice: a probe on
+  2026-11-15 got `Session ID ... is already in use`. Only a `DECISION_NEEDED` answer uses
+  `--resume`, and it resumes the session of the command that asked. `metrics.py` already reads
+  every session id in the harness log, so it sums them.
+- **Model.** Each turn passes `--model` ([CLI reference](https://code.claude.com/docs/en/cli-reference):
+  "Sets the model for the current session with a model alias such as `sonnet`, `opus`, `haiku`,
+  or `fable`, or a model's full name"). The rule is the one `hooks/session-notice.sh` warns by:
+  `spec` runs on `opus`; `build`, `verify` and `close` run on the `model` Scout's graph gives
+  the task, read with `scripts/task-model.sh` from the task's branch (which `spec` creates).
+  A command the table does not name, and a task with no usable graph entry, run on `opus`:
+  the pin is never empty. A `model` in the config overrides every command. The answer to a
+  `DECISION_NEEDED` runs on its command's model.
+- **The log records it.** Every `phase_start` and `phase_end` carries `session_id` and
+  `model`, and `metrics.py`'s `phases` windows carry the model.
+
 **Runs against your Claude subscription only — the Anthropic API is not,
 and will not be, a supported path.** Confirmed via `claude --help`: only
 `--bare` mode restricts auth to `ANTHROPIC_API_KEY`/`apiKeyHelper` ("OAuth
@@ -131,6 +154,17 @@ never ran.
 bash scripts/hello-world-check.sh
 ```
 
+A run that passes removes its folder, and its harness log is copied beside it first, to
+`benchmark/.runs/<label>.harness.log`; the script prints the path and the `metrics.py`
+command to price it:
+
+```
+python benchmark/metrics.py --run-dir benchmark/.runs --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json
+```
+
+`--cwd` names a folder that is gone by then. That is fine: `metrics.py` finds each transcript by
+its session id. A run that fails keeps its whole folder, log included.
+
 ## Quality topologies (ROADMAP.md Phase 87, Wave 2 item 7)
 
 The fixture has no `.sparkle/quality.md`, so a default run gets the registry's defaults and
@@ -161,14 +195,15 @@ run: an `enforce` dimension with no checker is refused at plan time, and an `off
 
 ## What's still open (see ROADMAP.md Phase 14)
 
-- **`RATES` in `metrics.py` were verified on 2026-10-23** against Anthropic's
-  pricing page for Opus 5.5, Sonnet 5.5 and Haiku 5.5, so `rates_verified`
-  is now `true`. Metrics JSON written before that date carries `false` and
+- **`RATES` in `metrics.py` were verified on 2026-11-15** against Anthropic's
+  pricing page for Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5, so `rates_verified`
+  is `true`. Metrics JSON written before that date carries `false` and
   placeholder costs; don't compare against it. Two known gaps, both noted in
   `metrics.py`: cache writes are priced at the 1-hour rate (what Claude Code
   wrote in every local transcript checked), and Haiku 5.5's higher rate for
   prompts over 100K tokens is not applied, so long Haiku prompts are
-  under-costed. A model with no row is priced as Sonnet 5.5.
+  under-costed. A model with no row is priced as Sonnet 5.5, and `metrics.py`
+  prints a warning naming it, so that is never silent.
 - **Every baseline recorded so far ran an earlier sequence: one task that drops `spec`, run by `task`
   (before 20.0.0) or by one `build`. None is comparable with a run of the current one
   (`spec` → `build` → `build` → `verify` → `close`, a task that keeps `spec`, two phases).** Smoke is the only check re-pointed for now; re-recording the baselines waits until the roadmap is clear.

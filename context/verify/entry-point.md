@@ -76,7 +76,14 @@ run is on record and a reader can disagree with it.
 For each kept criterion, turn its Given/When into a concrete invocation, run it, and note:
 the exact command (or request), the exit code, and the output that bears on the Then.
 
-- **A command that exits:** run it; capture both streams.
+- **A command that exits:** run it once, with stdout, stderr and the exit code written apart in that one call, so a second run (plain, then `2>/dev/null`) is never needed:
+  ```bash
+  out=$(mktemp); err=$(mktemp)
+  <command> >"$out" 2>"$err"; echo "exit=$?"
+  echo '--- stdout'; cat "$out"; echo '--- stderr'; cat "$err"
+  ```
+  Do this once per bad-input case too. One run answers both questions: what the user sees, and
+  whether the error went to stderr.
 - **A server or long-running process:** start it in the background and capture its PID, wait
   for it to answer (a readiness poll, never a bare `sleep`), send the request, then
   kill that PID. Follow `${CLAUDE_PLUGIN_ROOT}/context/process-management.md`.

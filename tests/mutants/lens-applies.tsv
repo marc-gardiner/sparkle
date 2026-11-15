@@ -15,3 +15,13 @@ evidence-agent-reason-kept	scripts/quality-evidence.sh	      if loader_skips "$C
 evidence-no-changed-files	scripts/quality-evidence.sh	      [ -n "$f" ] && files+=("$PHASE_ROOT/$f")	      :	tests/scripts/quality-evidence
 checker-observability-old	scripts/quality-evidence.sh	    observability|code-security) C="context/lenses/$id.md";	    observability) C=context/observability-checklist.md; step=standards ;; code-security) C="context/lenses/$id.md";	tests/scripts/quality-evidence.test
 checker-code-security-old	scripts/quality-evidence.sh	    observability|code-security) C="context/lenses/$id.md";	    code-security) C=agents/build-standards-agent.md; step=standards ;; observability) C="context/lenses/$id.md";	tests/scripts/quality-evidence.test
+# The service surface (observability and operability apply to service code only). Each break switches off one rule of scripts/quality-lenses.sh's service check or the registry entries. The two registry rows of service-lenses-always are one break: both occurrences of the line, in turn. obs-applies-always changes the first occurrence, observability's.
+service-not-asked	scripts/quality-lenses.sh	    service) script=service ;;	    service) SURF_RC=3; SURF_LINE=""; return ;;	tests/scripts/quality-lenses
+service-api-ignored	scripts/quality-lenses.sh	  if [ "$rc" = 0 ]; then	  if [ "$rc" = 9 ]; then	tests/scripts/quality-lenses
+service-docs-scanned	scripts/quality-lenses.sh	    case "$f" in *.md|*.MD|*.markdown|*.rst|*.txt|*.adoc) continue ;; esac	    :	tests/scripts/quality-lenses
+service-handler-missed	scripts/quality-lenses.sh	    if grep -q -E -e "$SERVICE_PATTERNS" "$f"	    if grep -q -E -e "zzznomatchzzz" "$f"	tests/scripts/quality-lenses
+service-cli-loads	scripts/quality-lenses.sh	    SURF_RC=1; SURF_LINE="service-surface: no — $n changed	    SURF_RC=0; SURF_LINE="service-surface: no — $n changed	tests/scripts/quality-lenses
+service-uncertain-loads	scripts/quality-lenses.sh	    SURF_RC=2; SURF_LINE="service-surface: no changed code file to read"	    SURF_RC=0; SURF_LINE="service-surface: no changed code file to read"	tests/scripts/quality-lenses
+obs-applies-always	context/quality-registry.yaml	applies_when: [service]	applies_when: [always]	tests/scripts/quality-lenses
+service-lenses-always	context/quality-registry.yaml	applies_when: [service]	applies_when: [always]	tests/scripts/quality-lenses
+service-lenses-always	context/quality-registry.yaml	applies_when: [service]	applies_when: [always]	tests/scripts/quality-lenses

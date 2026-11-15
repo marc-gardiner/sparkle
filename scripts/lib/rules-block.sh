@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # The rules block: how the agent rules a dispatch carries travel into its prompt, and how that
 # is proven (ROADMAP.md Phase 56, item 56a). Sourced by scripts/agent-rules-select.sh (--inject
-# prints the block) and hooks/dispatch-record.sh (re-hashes what was pasted). The text form and
+# prints the block), hooks/dispatch-fill.sh (puts it in place of a `=== FILL RULES` line, the fill
+# line in scripts/lib/lens-block.sh) and hooks/dispatch-record.sh (re-hashes what was sent). The text form and
 # the hash are scripts/lib/lens-block.sh's (lens_canon, _lens_sha256), so a rule and a lens are
 # canonicalised and hashed one way.
 #
@@ -71,4 +72,25 @@ rules_record() {
   fi
   rm -rf "$dir"
   printf '%s' "$out"
+}
+
+# rules_fill <plugin root> -- after fill_parse (scripts/lib/lens-block.sh) read a `=== FILL RULES`
+# line, run agent-rules-select.sh --inject with its task file and files in its dir, and set
+# FILL_OUT to what it printed. Exit 1 with FILL_WHY set (the selector's exit and last line) when
+# the selector fails: exit 1 is an index that is missing or stale, which the session rebuilds
+# before it dispatches again. A quality= word has no meaning here and is refused.
+# shellcheck disable=SC2034  # FILL_OUT and FILL_WHY are read by hooks/dispatch-fill.sh, which sources this file
+rules_fill() {
+  local err rc
+  FILL_OUT=""
+  [ -z "$FILL_QUALITY" ] || { FILL_WHY="quality= belongs on the FILL LENSES line, not FILL RULES"; return 1; }
+  err=$(mktemp "${TMPDIR:-/tmp}/rules-fill.XXXXXX") || { FILL_WHY="no temporary file"; return 1; }
+  FILL_OUT=$(cd "$FILL_DIR" && bash "$1/scripts/agent-rules-select.sh" --inject \
+    ${FILL_TASK:+--task "$FILL_TASK"} -- ${FILL_FILES[@]+"${FILL_FILES[@]}"} 2>"$err" < /dev/null); rc=$?
+  if [ "$rc" -ne 0 ]; then
+    FILL_WHY="scripts/agent-rules-select.sh exited $rc: $(tr -d '\r' < "$err" | tail -n 1 | cut -c1-300)"
+    FILL_OUT=""; rm -f "$err"; return 1
+  fi
+  rm -f "$err"
+  return 0
 }

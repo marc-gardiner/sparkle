@@ -7,6 +7,8 @@
 
 ## When it applies
 
+`scripts/quality-lenses.sh` loads this lens when the change has a `service` surface:
+
 - Any code that handles HTTP/GraphQL/gRPC requests
 - Background workers or job processors
 - Code that makes external service calls

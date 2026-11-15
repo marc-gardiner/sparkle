@@ -39,5 +39,7 @@ tests/context/ignite-b6-h.test.sh
 # shipped code, and it takes over 4 minutes); the full run covers it.
 tests/tools/context-status-line/status-helper.test.sh
 tests/scripts/closeout-usage.test.sh
+tests/hooks/dispatch-fill.test.sh
+tests/context/hwc-p-small-fixes.test.sh
 # pytest: Phase 54's python3 failure and the cp1252 decoding crash.
 python
