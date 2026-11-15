@@ -53,9 +53,6 @@ too (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md` § Order and di
   ceiling of 2, shared with test, build and lint fixes (I9). On its return, run the guard,
   then run the affected tests again, then go on to Step 7.1.
 
-Say which suite ran (`suite: affected`, or `suite: full`) in the phase summary you show the
-human at the phase gate (`commands/build.md` Step 12).
-
 #### Step 7.1: Run Tests (the affected tests; the full suite only when verify is dropped)
 
 The verifier runs the phase's tests once more, as the authoritative run. Choose the suite as

@@ -118,27 +118,14 @@ Output:
 PHASE COMPLETE - BUILD PAUSED
 
 Phase: [N/TOTAL] - [PHASE NAME]
-Status: COMPLETE
+Task Branch: [task_branch]
+Commit: [commit id] "Phase [N]: [phase name]" ([pushed | not pushed])
+Phases done: [N/TOTAL]
 
-Affected Tests: [N] PASS, [F] fixes
-Integration Verification: PASS
-Standards Check: [PASS / PASS WITH NOTES]
-Adversarial Verification: [CLEAN] — mutation [K]/[M] killed, [N] edge-case tests added, [S] survivor(s) logged
-Trust Ledger: this phase's block written
-
-Git Status:
-  Task Branch: [task_branch]
-  Commit: "Phase [N]: [phase name]"
-
-Implementation Progress: [N/TOTAL] phases complete
-Next Phase: Phase [N+1]: [next phase name]
-
-READY FOR NEXT PHASE — review the commit, then run /sparkle:build for next phase
-
-Next likely: /sparkle:build <slug>
+Next likely: /sparkle:build <slug>   (in a fresh session)
 ```
 
-**Then go to the phase gate** (`commands/build.md` Step 12): it shows this result with the Trust Ledger block and asks the human to approve the phase. Never start the next phase in this run. The final display ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
+**Then go to the phase gate** (`commands/build.md` Step 12): it shows the Trust Ledger block and what is left for the human to judge, and asks the human to approve the phase. Never start the next phase in this run. The final display ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
 
 **CASE B: All Phases Complete (or Single-Phase Task)**
 
@@ -150,22 +137,11 @@ Output:
 ```
 ALL IMPLEMENTATION PHASES COMPLETE
 
-Final Phase: Phase [N/N] - [PHASE NAME]
-Status: COMPLETE
+Task Branch: [task_branch]
+Commit: [commit id] ([pushed | not pushed])
+Phases done: [N/N]
 
-Implementation Progress: [N/N] phases complete
-Total Tests: [count] passing
-Total Files: [count] created/modified
-
-Git Status:
-  Task Branch: [task_branch]
-  All phase commits on task branch
-
-Next Steps:
-  1. Run /sparkle:verify to run it the way a user would (/sparkle:reflect is an optional deeper look)
-  2. Then run /sparkle:close to open the PR to pr_target
-
-Next likely: /sparkle:verify <slug>
+Next likely: /sparkle:verify <slug>   (in a fresh session)
 ```
 
 **Then go to the phase gate** (`commands/build.md` Step 12) for this last phase. Do not run `/sparkle:verify` yourself. The final display ends with the `Next likely: /sparkle:verify <slug>` breadcrumb.
