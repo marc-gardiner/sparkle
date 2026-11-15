@@ -3,7 +3,7 @@
 commit -> PR-gate handoff chain still work end to end?
 
 Drives the Hello World fixture through `harness.RunConfig`'s default
-sequence — spec -> build -> verify -> close. No cost/token analysis (that's
+sequence — spec -> build -> build -> verify -> close. No cost/token analysis (that's
 benchmark/metrics.py + compare.py) — this is a pass/fail check, meant to
 run before a PR against the Sparkle repo itself
 (`scripts/hello-world-check.sh`).
@@ -36,7 +36,7 @@ import sys
 import uuid
 from pathlib import Path
 
-from harness import RunConfig, HarnessHalt, run_lifecycle, teardown
+from harness import RunConfig, HarnessHalt, keep_log, run_lifecycle, teardown
 
 # The phases the fixture's task asks for (its feature file's description) and that
 # harness.RunConfig's default sequence builds, one `/sparkle:build` run each.
@@ -141,6 +141,7 @@ def run_smoke(label: str = None) -> bool:
     # harness.py's main() after BUG-82: a failed run's dir is kept for
     # post-mortem, whatever the failure was.
     ok = False
+    kept = None
     try:
         results = run_lifecycle(config)
         failures = check_end_state(config.run_dir() / "sut", config.slug)
@@ -151,11 +152,26 @@ def run_smoke(label: str = None) -> bool:
         print(f"FAIL: unexpected halt — {e}", file=sys.stderr)
         results = []
     finally:
-        teardown(config, keep=not ok)
+        # A pass removes its run folder, and with it the only record metrics.py can
+        # read the run's sessions from. The log is copied beside the folder first; if
+        # that fails, the folder stays.
+        keep_dir = not ok
+        if ok:
+            try:
+                kept = keep_log(config)
+            except OSError as e:
+                print(f"warning: could not keep the harness log — {e}", file=sys.stderr)
+                keep_dir = True
+        teardown(config, keep=keep_dir)
 
     for phase in results:
         print(f"phase: {phase.command} -> marker={phase.status_marker} "
               f"turns={phase.num_turns} cost=${phase.cost_usd}", file=sys.stderr)
+    if kept is not None:
+        print(f"harness log kept: {kept}\n"
+              f"  price it: python benchmark/metrics.py --run-dir {kept.parent} --label {label} "
+              f"--cwd {config.run_dir() / 'sut'} --out runs/{label}.metrics.json",
+              file=sys.stderr)
     return ok
 
 

@@ -2,7 +2,8 @@
 """Drive a real, non-interactive Claude Code session through a Sparkle task
 lifecycle against a disposable SUT (ROADMAP.md Phase 14).
 
-Reuses `claude -p`/`--resume` (confirmed present via `claude --help`) rather
+Reuses `claude -p`/`--session-id`/`--resume`/`--model` (confirmed present via
+`claude --help` and https://code.claude.com/docs/en/cli-reference) rather
 than the tmux/capture-pane pattern `docs/automation-notes.md` describes for
 TUI automation — headless mode gives structured JSON per turn and avoids the
 ghost-text failure mode that pattern exists to work around.
@@ -507,9 +508,13 @@ def build_claude_argv(
     *,
     session_id: str,
     resume: bool,
+    model: Optional[str] = None,
 ) -> list:
     """Pure argv builder — kept separate from execution so it's unit-testable
-    without spawning a real `claude` process."""
+    without spawning a real `claude` process.
+
+    `model` is the model this turn runs on, as run_lifecycle() chose it; a
+    caller that sets none (the c4 agent evals) gets `config.model`."""
     argv = ["claude", "-p", prompt, "--output-format", "json"]
     if resume:
         argv += ["--resume", session_id]
@@ -518,8 +523,9 @@ def build_claude_argv(
     argv += ["--plugin-dir", str(config.plugin_dir)]
     if config.settings_file:
         argv += ["--settings", str(config.settings_file)]
-    if config.model:
-        argv += ["--model", config.model]
+    chosen = model if model is not None else config.model
+    if chosen:
+        argv += ["--model", chosen]
     argv += ["--permission-mode", config.permission_mode]
     return argv
 
@@ -628,6 +634,7 @@ def _dispatch_turn(
     sut_dir: Path,
     run_dir: Path,
     session_id: str,
+    model: str,
     child_env: dict,
     execute,
 ) -> PhaseResult:
@@ -637,11 +644,11 @@ def _dispatch_turn(
     the same parse-record-check path as the turn that raised the decision;
     it previously went through none of it (BUG-25).
     """
-    argv = build_claude_argv(config, prompt, session_id=session_id, resume=resume)
+    argv = build_claude_argv(config, prompt, session_id=session_id, resume=resume, model=model)
 
     started_at = _now()
     _append_log(run_dir, config.label, {
-        "event": "phase_start", "phase": phase, "timestamp": started_at,
+        "event": "phase_start", "phase": phase, "timestamp": started_at, "model": model,
         "session_id": session_id,
     })
 
@@ -674,8 +681,8 @@ def _dispatch_turn(
     )
     _append_log(run_dir, config.label, {
         "event": "phase_end", "phase": phase, "timestamp": ended_at,
-        "session_id": session_id, "status_marker": marker, "is_error": is_error,
-        "cost_usd": phase_result.cost_usd, "num_turns": phase_result.num_turns,
+        "session_id": session_id, "model": model, "status_marker": marker,
+        "is_error": is_error, "cost_usd": phase_result.cost_usd, "num_turns": phase_result.num_turns,
         # Truncated so a stalled/narrating phase (no marker, no error —
         # exactly what happened on the first live run) is diagnosable
         # from the harness log alone, without archaeology through
@@ -715,28 +722,115 @@ def _guard_turn(
         )
 
 
-def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
-    """Drive `config.commands` in sequence via `claude -p`/`--resume`.
+# The model each command runs on, so a run measures what Sparkle recommends and
+# not whatever the person's own default happens to be (the 2026-11-14 run ran on
+# Fable 5.2 because nothing was passed). The rule is
+# context/model-selection-strategy.md, Command-Level Model Selection, the one
+# hooks/session-notice.sh warns by: `spec` runs on Opus; `build`, `verify` and
+# `close` run on the `model` Scout's graph gives the task. Any other command, and
+# a task with no usable graph entry, runs on Opus: the pin is never empty.
+SPEC_MODEL = "opus"
+FALLBACK_MODEL = "opus"
+TASK_MODEL_COMMANDS = frozenset({"build", "verify", "close"})
+_TASK_MODELS = ("opus", "sonnet", "haiku")
 
-    `execute` is injected so tests can stub the subprocess call; production
-    callers should leave it as `subprocess.run`.
+
+def read_task_model(config: RunConfig, sut_dir: Path) -> Optional[str]:
+    """The `model` Scout's approved graph gives `config.slug`, read with the plugin's
+    own scripts/task-model.sh, or None when it gives none.
+
+    task-model.sh reads the feature's name from the task file, so it is asked
+    of the task's branch (`<type>/<slug>`, which `spec` creates) and the answer
+    is None before `spec` has run. None also covers a missing `bash` and any
+    answer outside opus/sonnet/haiku: the caller falls back, it never guesses."""
+    script = Path(config.plugin_dir) / "scripts" / "task-model.sh"
+    try:
+        refs = _run(
+            ["git", "for-each-ref", "--format=%(refname:short)", f"refs/heads/*/{config.slug}"],
+            cwd=sut_dir,
+        ).stdout.split()
+        if not refs:
+            return None
+        # The bash found on PATH, by full path: on Windows a bare "bash" is resolved from
+        # System32 first, which is WSL's launcher (no distro installed), not Git Bash.
+        bash = shutil.which("bash")
+        if bash is None:
+            return None
+        proc = subprocess.run(
+            [bash, script.as_posix(), Path(sut_dir).as_posix(), config.slug, refs[0]],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    for line in proc.stdout.splitlines():
+        if line.startswith("model: "):
+            value = line[len("model: "):].strip()
+            return value if value in _TASK_MODELS else None
+    return None
+
+
+def command_model(config: RunConfig, command: str, sut_dir: Path, task_model=read_task_model) -> str:
+    """The `--model` value for one command: the config's `model` when it sets one (it
+    overrides every command), else the table above."""
+    if config.model:
+        return config.model
+    if command in TASK_MODEL_COMMANDS:
+        model = task_model(config, sut_dir)
+        if not model:
+            print(f"warning: no model for task '{config.slug}' in Scout's graph, so "
+                  f"'{command}' runs on {FALLBACK_MODEL}", file=sys.stderr)
+        return model or FALLBACK_MODEL
+    if command == "spec":
+        return SPEC_MODEL
+    return FALLBACK_MODEL
+
+
+def keep_log(config: RunConfig) -> Optional[Path]:
+    """Copy the run's harness log from its run folder to the scratch root, beside it, and
+    return the copy (None when there is no log). teardown() removes the run folder, and
+    the log is the only record metrics.py can read a run's sessions from, so a run that
+    is not kept leaves this copy behind. Point metrics.py at it with
+    `--run-dir <scratch root> --label <label>`."""
+    log = config.run_dir() / f"{config.label}.harness.log"
+    if not log.is_file():
+        return None
+    dest = Path(config.scratch_root) / log.name
+    shutil.copyfile(log, dest)
+    return dest
+
+
+def run_lifecycle(config: RunConfig, *, execute=subprocess.run, task_model=read_task_model) -> list:
+    """Drive `config.commands` in sequence via `claude -p`, one fresh session per command.
+
+    Each command starts its own session (`--session-id`, a new uuid), the way
+    Sparkle tells a person to run it, so a command's context is not carried and
+    paid for by the next. Only a DECISION_NEEDED resolution turn resumes
+    (`--resume`), and it resumes the session of the command that asked.
+    Each turn also names its model (`command_model()`), so the run never
+    inherits the person's default.
+
+    `execute` and `task_model` are injected so tests can stub the `claude` call
+    and the model lookup; production callers leave both as they are.
     """
     _check_subscription_auth()
     sut_dir = stage(config)
     run_dir = config.run_dir()
-    session_id = str(uuid.uuid4())
     results: list = []
     child_env = _clean_subprocess_env()
-    turn = dict(
-        sut_dir=sut_dir, run_dir=run_dir, session_id=session_id,
-        child_env=child_env, execute=execute,
-    )
+    turn = dict(sut_dir=sut_dir, run_dir=run_dir, child_env=child_env, execute=execute)
 
-    for i, (command, args_template) in enumerate(config.commands):
+    for command, args_template in config.commands:
         args = args_template.format(slug=config.slug, brief=config.feature_brief)
         prompt = f"/sparkle:{command} {args}".strip()
+        session_id = str(uuid.uuid4())
+        model = command_model(config, command, sut_dir, task_model)
 
-        phase = _dispatch_turn(config, phase=command, prompt=prompt, resume=i > 0, **turn)
+        phase = _dispatch_turn(
+            config, phase=command, prompt=prompt, resume=False,
+            session_id=session_id, model=model, **turn,
+        )
         results.append(phase)
         _guard_turn(
             phase, run_dir=run_dir, command=command, description=f"'{command}'",
@@ -761,7 +855,7 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
         resolution_phase = f"{command}{RESOLUTION_PHASE_SUFFIX}"
         resolved = _dispatch_turn(
             config, phase=resolution_phase, prompt=f"resolutions: {resolution}",
-            resume=True, **turn,
+            resume=True, session_id=session_id, model=model, **turn,
         )
         results.append(resolved)
         _guard_turn(

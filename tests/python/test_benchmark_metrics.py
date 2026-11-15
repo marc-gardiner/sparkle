@@ -50,7 +50,7 @@ class TestUsageAccounting:
         assert cost == expected
 
     def test_bucket_cost_prices_each_5_5_model_at_its_published_rate(self):
-        # Pinned against the pricing page's own figures (checked 2026-10-23),
+        # Pinned against the pricing page's own figures (checked 2026-11-15),
         # not against RATES, so a typo in the table or a model id that misses
         # its key fails here. One million tokens on each line, so the cost is
         # the sum of the four $/MTok rates; cache_creation is the 1-hour write.
@@ -64,7 +64,7 @@ class TestUsageAccounting:
     def test_rates_are_marked_verified_with_their_source(self):
         assert bm.RATES_VERIFIED is True
         assert bm.RATES_SOURCE == "https://platform.claude.com/docs/en/about-claude/pricing"
-        assert bm.RATES_CHECKED == "2026-10-23"
+        assert bm.RATES_CHECKED == "2026-11-15"
 
 
 # ---------------------------------------------------------------------------
@@ -155,8 +155,10 @@ class TestPhaseWindows:
         ]
         windows = bm.phase_windows(records)
         assert windows == [
-            {"phase": "task", "start": "t0", "end": "t1", "status_marker": "TASK SLUG:", "is_error": False},
-            {"phase": "build", "start": "t2", "end": "t3", "status_marker": "BUILD_COMPLETE", "is_error": False},
+            {"phase": "task", "start": "t0", "end": "t1", "status_marker": "TASK SLUG:", "is_error": False,
+             "model": None},
+            {"phase": "build", "start": "t2", "end": "t3", "status_marker": "BUILD_COMPLETE", "is_error": False,
+             "model": None},
         ]
 
 
