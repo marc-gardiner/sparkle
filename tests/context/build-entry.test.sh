@@ -62,7 +62,7 @@ t "a free-text argument that is no graph slug goes to Scout"
 t "a task that keeps spec with no branch is sent to /sparkle:spec"
   OUTPUT=$(section "$BUILD" '^## Step 0.3: Route' '^### Can it start' | flat)
   expect_out '**It keeps `spec`.**'
-  expect_out '`Next likely: /sparkle:spec <slug>`, and STOP. Create nothing.'
+  expect_out 'and `Fix: /sparkle:spec <slug>`, and STOP. Create nothing.'
 
 t "a task that drops spec loads context/build-steps/spec-dropped.md, one pass"
   OUTPUT=$(section "$BUILD" '^## A task that drops spec: one pass' '^### The spec check' | flat)

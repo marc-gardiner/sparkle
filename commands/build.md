@@ -168,8 +168,8 @@ Parse $ARGUMENTS:
     IF it contains `--ci-repair`:
         The argument must be the slug of a task that has a branch and an open pull request
         (otherwise STOP and show: "--ci-repair repairs the failing checks of a task's open
-        pull request, and <argument> is not one." then "Fix: /sparkle:build <slug> --ci-repair",
-        with the slug of a task whose pull request is open). Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and
+        pull request, and <argument> is not one." then "Fix: pass its slug, as in
+        /sparkle:build <slug> --ci-repair"). Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and
         nothing else in this command: Steps 0.2 onward do not run, whether the task keeps
         `spec` or drops it.
 

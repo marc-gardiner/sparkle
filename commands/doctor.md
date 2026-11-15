@@ -347,7 +347,7 @@ Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTO
 Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, and **C15** the pre-rename E2E config/runtime paths. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
 
 **Pre-conditions** (halt if unmet):
-- Run discovery + the clean-tree gate first (invariant 7). Uncommitted Sparkle edits → HALT.
+- Run discovery + the clean-tree gate first (invariant 7). Uncommitted Sparkle edits → HALT with `Uncommitted Sparkle edits are in <path>, so --normalize did not run. [clean-tree gate]` and `Fix: commit or stash them, then run /sparkle:doctor --normalize again`.
 
 **Sequence:**
 
