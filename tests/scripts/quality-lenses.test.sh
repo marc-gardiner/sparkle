@@ -21,8 +21,9 @@ TAB=$(printf '\t')
 # every surface and the task has a journey design.
 ALL_LENSES="context/lenses/functional-completeness.md context/lenses/resource-use.md context/lenses/fault-tolerance.md context/lenses/observability.md context/lenses/operability.md context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/readability-complexity.md context/lenses/structure-drift.md context/lenses/code-smells.md context/lenses/documentation-accuracy.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
 # What it loads with no task and no files: the two security lenses fail closed and load, the two
-# lenses with a condition of their own fail open and are skipped (§ 7, § 21).
-DEFAULT_LENSES=$(printf '%s' "$ALL_LENSES" | sed 's|context/lenses/functional-completeness.md ||; s| context/lenses/documentation-accuracy.md||')
+# lenses with a condition of their own fail open and are skipped (§ 7, § 21), and so are the
+# two lenses for service code, whose surface cannot be told without a changed file.
+DEFAULT_LENSES=$(printf '%s' "$ALL_LENSES" | sed 's|context/lenses/functional-completeness.md ||; s| context/lenses/documentation-accuracy.md||; s| context/lenses/observability.md||; s| context/lenses/operability.md||')
 # Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, § 16),
 # and naming-glossary, advised by default since § 37.
 ADVISE_LENSES="context/lenses/readability-complexity.md context/lenses/code-smells.md context/lenses/naming-glossary.md"
@@ -61,12 +62,12 @@ t "usage: a --quality file that does not exist exits 2, never the defaults"
 
 # --- the default topology ------------------------------------------------------------------
 
-t "default: with no quality.md and no task or files, twelve lenses load, in registry order"
+t "default: with no quality.md and no task or files, ten lenses load, in registry order"
   in_empty_project "$LOADER"
   expect_exit 0
   [ "$(loaded)" = "$DEFAULT_LENSES" ] && _ok || _no "loaded [$(loaded)], expected [$DEFAULT_LENSES]" "$OUTPUT"
   expect_out "load${TAB}context/lenses/code-security.md${TAB}code-security${TAB}enforce${TAB}applies always"
-  [ "$(printf '%s\n' "$OUTPUT" | grep -c '^skip')" = 2 ] && _ok || _no "expected exactly two skip lines" "$OUTPUT"
+  [ "$(printf '%s\n' "$OUTPUT" | grep -c '^skip')" = 4 ] && _ok || _no "expected exactly four skip lines" "$OUTPUT"
 
 t "default: with no task, the two lenses with a condition of their own are skipped, failing open, and say why"
   in_empty_project "$LOADER"
@@ -78,7 +79,7 @@ t "default: the two lenses that only ever raised Major and the naming lens load 
   got=$(printf '%s\n' "$OUTPUT" | awk -F'\t' '$1 == "load" && $4 == "advise" { printf "%s%s", s, $2; s = " " }')
   [ "$got" = "$ADVISE_LENSES" ] && _ok || _no "advise lenses [$got], expected [$ADVISE_LENSES]" "$OUTPUT"
   expect_out "load${TAB}context/lenses/structure-drift.md${TAB}structure-drift${TAB}enforce${TAB}applies always"
-  expect_out "load${TAB}context/lenses/operability.md${TAB}operability${TAB}enforce${TAB}applies always"
+  expect_out "skip${TAB}context/lenses/operability.md${TAB}operability${TAB}enforce${TAB}applies to service; surface uncertain for service (its check could not answer: service-surface: no changed code file to read), and a non-security dimension fails open"
 
 t "default: only lens files are listed, never the other checkers"
   in_empty_project "$LOADER"
@@ -257,7 +258,103 @@ t "condition: --inject carries no block for a lens its condition skipped"
   in_project --inject --task .sparkle/tasks/demo.md src/app.py
   expect_no_out "=== LENS functional-completeness "
   expect_no_out "=== LENS documentation-accuracy "
+  expect_out "=== LENS code-security sha256:"
+
+# --- the service surface: observability and operability (docs/quality-programme-design.md § 21) ---
+#
+# Both lenses apply to service code only. The loader reads a request handler, a background job or
+# a call to another service from the changed files; a CLI change skips both with a reason line.
+
+# mk_service_dir -- a project dir (D) with a Flask handler, a Celery job, an outbound call, a
+# plain CLI file and a README that only quotes handler code. Paths are relative to D.
+mk_service_dir() {
+  D=$(mktemp -d "$TEST_TMP/svc.XXXXXX")
+  mkdir -p "$D/src"
+  printf 'from flask import Flask\napp = Flask(__name__)\n\n@app.route("/hello")\ndef hello():\n    return "hi"\n' > "$D/src/app.py"
+  printf 'from celery import Celery\n\ndef work():\n    pass\n' > "$D/src/job.py"
+  printf 'import requests\n\ndef pull():\n    return requests.get("http://other/x")\n' > "$D/src/client.py"
+  printf 'import sys\n\nprint(sys.argv)\n' > "$D/src/cli.py"
+  printf '# Notes\n\n    @app.route("/x")\n    requests.get(url)\n' > "$D/src/NOTES.md"
+}
+in_service_dir() { OUTPUT=$(cd "$D" && bash "$@" 2>&1); STATUS=$?; }
+
+HELLO_DIR="$REPO_ROOT/benchmark/fixtures/hello-world"
+
+t "service: the Hello World files skip observability and operability, with the reason"
+  OUTPUT=$(cd "$HELLO_DIR" && bash "$LOADER" hello.py test_hello.py 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "skip${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}service: service-surface: no — 2 changed code file(s) checked; no request handler, background job or call to another service"
+  expect_out "skip${TAB}context/lenses/operability.md${TAB}operability${TAB}enforce${TAB}service: service-surface: no — 2 changed code file(s) checked"
+
+t "service: every security lens still loads on the Hello World files, and the api and llm lenses answer as before"
+  OUTPUT=$(cd "$HELLO_DIR" && bash "$LOADER" hello.py test_hello.py 2>&1)
+  expect_out "load${TAB}context/lenses/code-security.md${TAB}code-security${TAB}enforce${TAB}applies always"
+  expect_out "skip${TAB}context/lenses/api-security.md${TAB}api-security${TAB}enforce${TAB}api: api-surface: no — 2 changed file(s) checked"
+  expect_out "skip${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}enforce${TAB}llm: llm-surface: no — 2 files checked"
+
+t "service: a security dimension never turns on the service surface, so an uncertain one still fails closed"
+  grep -A3 'id: code-security$' "$REPO_ROOT/context/quality-registry.yaml" | grep -q 'applies_when: \[always\]' && _ok || _no "code-security no longer applies always"
+  grep -A3 'id: api-security$' "$REPO_ROOT/context/quality-registry.yaml" | grep -q 'applies_when: \[api\]' && _ok || _no "api-security changed"
+  grep -A3 'id: llm-security$' "$REPO_ROOT/context/quality-registry.yaml" | grep -q 'applies_when: \[llm\]' && _ok || _no "llm-security changed"
+
+t "service: a request handler loads both lenses, naming the file"
+  mk_service_dir
+  in_service_dir "$LOADER" src/app.py
+  expect_out "load${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}service: service-surface: yes — src/app.py registers a request handler"
+  expect_out "load${TAB}context/lenses/operability.md${TAB}operability${TAB}enforce${TAB}service: service-surface: yes — src/app.py"
+
+t "service: a background job loads both lenses"
+  mk_service_dir
+  in_service_dir "$LOADER" src/job.py
+  expect_out "load${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}service: service-surface: yes — src/job.py"
+  expect_out "load${TAB}context/lenses/operability.md${TAB}operability${TAB}enforce${TAB}service: service-surface: yes — src/job.py"
+
+t "service: a call to another service loads both lenses"
+  mk_service_dir
+  in_service_dir "$LOADER" src/client.py
+  expect_out "load${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}service: service-surface: yes — src/client.py"
+
+t "service: a plain CLI file skips both lenses"
+  mk_service_dir
+  in_service_dir "$LOADER" src/cli.py
+  expect_out "skip${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}service: service-surface: no — 1 changed code file(s) checked"
+  expect_out "skip${TAB}context/lenses/operability.md${TAB}operability${TAB}enforce${TAB}service: service-surface: no — 1 changed code file(s) checked"
+
+t "service: one service file among CLI files is enough"
+  mk_service_dir
+  in_service_dir "$LOADER" src/cli.py src/app.py
+  expect_out "load${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}service: service-surface: yes — src/app.py"
+
+t "service: handler code quoted in a documentation file is not a signal"
+  mk_service_dir
+  in_service_dir "$LOADER" src/NOTES.md
+  expect_out "skip${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}applies to service; surface uncertain for service (its check could not answer: service-surface: no changed code file to read), and a non-security dimension fails open"
+
+t "service: an API flag in the task file counts as a service, even with no code file to read"
+  mk_task_file '**REST API**: Yes'
+  in_empty_project "$LOADER" --task "$TF" src/app.py
+  expect_out "load${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}service: service-surface: yes — an API is served (api-surface: yes"
+
+t "service: an uncertain surface (no changed file, a file that is gone) skips both lenses, failing open"
+  in_empty_project "$LOADER" src/gone.py
+  expect_out "skip${TAB}context/lenses/observability.md${TAB}observability${TAB}enforce${TAB}applies to service; surface uncertain for service (its check could not answer: service-surface: no changed code file to read), and a non-security dimension fails open"
+  expect_out "skip${TAB}context/lenses/operability.md${TAB}operability${TAB}enforce${TAB}applies to service; surface uncertain for service"
+
+t "service: --inject carries both blocks for a handler and neither for a CLI file"
+  mk_service_dir
+  in_service_dir "$LOADER" --inject src/app.py
+  expect_out "=== LENS observability sha256:"
   expect_out "=== LENS operability sha256:"
+  in_service_dir "$LOADER" --inject src/cli.py
+  expect_no_out "=== LENS observability "
+  expect_no_out "=== LENS operability "
+  expect_out "=== LENS code-security sha256:"
+
+t "service: fault-tolerance and resource-use are not narrowed, they load on a CLI file"
+  mk_service_dir
+  in_service_dir "$LOADER" src/cli.py
+  expect_out "load${TAB}context/lenses/fault-tolerance.md${TAB}fault-tolerance${TAB}enforce${TAB}applies always"
+  expect_out "load${TAB}context/lenses/resource-use.md${TAB}resource-use${TAB}enforce${TAB}applies always"
 
 # --- surfaces with no fact script yet (Wave 0 § 7), on a throwaway plugin root -------------
 
@@ -329,7 +426,8 @@ t "inject: every load lens gets one block, in the loader's order, after the usua
   expect_out "=== END LENS code-security ==="
 
 t "inject: a block's header hash is the SHA-256 of its body, and the body is the lens file's text"
-  in_empty_project "$LOADER" --inject
+  mk_service_dir
+  in_service_dir "$LOADER" --inject src/app.py
   hdr=$(printf '%s\n' "$OUTPUT" | sed -n 's/^=== LENS operability sha256:\([0-9a-f]*\) ===$/\1/p')
   got=$(block_body operability | sha)
   [ -n "$hdr" ] && [ "$hdr" = "$got" ] && _ok || _no "header [$hdr], body hashes to [$got]" "$OUTPUT"
@@ -339,7 +437,8 @@ t "inject: a block's header hash is the SHA-256 of its body, and the body is the
 t "inject: a skipped lens gets no block"
   mk_quality '  - id: observability
     mode: off'
-  in_empty_project "$LOADER" --inject --quality "$QF"
+  mk_service_dir
+  in_service_dir "$LOADER" --inject --quality "$QF" src/app.py
   expect_exit 0
   expect_out "skip${TAB}context/lenses/observability.md"
   expect_no_out "=== LENS observability "

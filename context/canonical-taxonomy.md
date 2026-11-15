@@ -534,6 +534,7 @@ SURFACE VALUES (exact strings, case-sensitive):
   llm          the project calls a model or runs an agent loop
   data-store   the project stores data it owns
   dependencies the project declares third-party dependencies in a manifest context/licence-sbom-tools.md's table names
+  service      the change touches a request handler, a background job or a call to another service
   always       every project
 ```
 

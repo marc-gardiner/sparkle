@@ -855,6 +855,14 @@ loader meanwhile printed "applies always" for both. Now a script makes the call.
   and demands only the `load` lenses, so a lens the loader ruled out is never owed, and its
   evidence line can never read `not delivered`. `tests/scripts/commit-guard.test.sh` pins it.
 
+- **A `service` surface (decided 2026-11-14).** Observability and operability said `always`
+  because the surface set had no value for service code, so both loaded on a three-file CLI.
+  The set now has `service`: the change touches a request handler, a background job or a call to
+  another service, which the loader reads from the changed files (an API surface counts too).
+  Both dimensions say `applies_when: [service]`. An uncertain surface skips them, as § 7 says
+  for any non-security dimension. fault-tolerance and resource-use stay `always`: their lens
+  text does not limit them to service code. No security lens changed.
+
 Decisions the record did not settle:
 
 - **My call; flagged.** The condition belongs to the lens, not the dimension, so the registry's

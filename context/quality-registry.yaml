@@ -255,13 +255,12 @@ dimensions:
     threshold:
     direction:
 
-  # The checklist's own "When it applies" narrows this to service code (requests, background
-  # jobs, calls to other services). The surface set has no `service` value, so the entry says
-  # `always` and the checklist keeps deciding, as it does today.
+  # Observability and operability apply to service code: a request handler, a background job or
+  # a call to another service. scripts/quality-lenses.sh decides that from the changed files.
   - id: observability
     family: stays-up
     asks: "Can the people running it see what it is doing, through logs, traces and metrics?"
-    applies_when: [always]
+    applies_when: [service]
     evidence: agent-lens
     checker: [context/lenses/observability.md, context/observability-checklist.md]
     default_standard: "none — Sparkle's own checklist, context/observability-checklist.md"
@@ -274,7 +273,7 @@ dimensions:
   - id: operability
     family: stays-up
     asks: "Can someone who did not write it deploy, configure and run it?"
-    applies_when: [always]
+    applies_when: [service]
     evidence: agent-lens
     checker: [context/lenses/operability.md]
     default_standard: "none — Sparkle's own checklist, in its lens"
