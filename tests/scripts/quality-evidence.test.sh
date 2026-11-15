@@ -861,6 +861,114 @@ $(blk 2)"
 t "render: a pending line is not covered, naming the phase"
   expect_out '- `process-integrity` — still pending: never filled from the commit guard (phase 1, phase 2).'
 
+t "render: an advise lens that found something says it does not block"
+  reset_fields; lr code_smells=3
+  mk_task "$(blk 1)"; run_qe "$T" 1
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out '  - `code-smells` (advise, does not block) — context/lenses/code-smells.md — 3 vs 0: fail'
+  expect_out '  - `structure-drift` (enforce) — context/lenses/structure-drift.md — 0 vs 0: pass'
+
+t "render: advise says it does not block; off and n/a show their reasons"
+  reset_fields
+  mk_topology '  - id: accessibility
+    mode: advise
+  - id: llm-security
+    mode: "n/a — the product makes no model calls"
+  - id: latency
+    mode: off'
+  mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out '  - `accessibility` (advise, does not block) — agents/e2e-runner-agent.md — not covered — no per-phase reading is recorded for it yet'
+  expect_no_out '  - `llm-security` (n/a)'
+  expect_out '`llm-security`'
+  expect_out 'did not apply to this change: '
+  expect_out '- `latency` — off in quality.md (phase 1).'
+  expect_out '- `accessibility` — no per-phase reading is recorded for it yet (phase 1).'
+  expect_out "- 33 other dimensions"
+
+t "render: a task with no evidence lines gets a not-covered block, not an empty section"
+  reset_fields; mk_task "$(blk 1)"
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "- **Quality** — no evidence lines in this task file."
+  expect_out "- No quality dimension was checked for this task: the task file has no evidence lines"
+
+t "render: a task whose every dimension is off or n/a gets the not-covered block"
+  reset_fields
+  mk_topology '  - id: functional-correctness
+    mode: off
+  - id: regression-safety
+    mode: off
+  - id: observability
+    mode: "n/a — no services"
+  - id: code-security
+    mode: off
+  - id: api-security
+    mode: off
+  - id: llm-security
+    mode: off
+  - id: naming-glossary
+    mode: off
+  - id: test-effectiveness
+    mode: off
+  - id: process-integrity
+    mode: off
+  - id: functional-completeness
+    mode: off
+  - id: resource-use
+    mode: off
+  - id: fault-tolerance
+    mode: off
+  - id: operability
+    mode: off
+  - id: readability-complexity
+    mode: off
+  - id: structure-drift
+    mode: off
+  - id: code-smells
+    mode: off
+  - id: testability
+    mode: off
+  - id: documentation-accuracy
+    mode: off'
+  mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "- No quality dimension was checked for this task: every dimension listed is off or n/a in quality.md."
+
+t "render: the 'phase: -' block renders with no phase numbers"
+  mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
+- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
+- adversarial: CLEAN {guard: pass}'
+  run_qe "$T" -; run_qe --guard-exit 0 "$T" -
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "- **Quality** — 18 dimension(s), a task that drops spec"
+  expect_out '  - `code-security` (enforce) — context/lenses/code-security.md — 0 vs 0: pass'
+  expect_no_out "every phase"
+
+t "render: a ## Quality Steps section is not read: its lines are no evidence"
+  T="$TEST_TMP/oldrender-$RANDOM.md"
+  printf -- '# Task\n\n## Quality Steps\n\n- quality:   # dimension | mode | checker | measured | threshold | result\n  - code-security | enforce | context/lenses/code-security.md | 0 | 0 | pass\n- quality_off_by_default: 36\n' > "$T"
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "no evidence lines in this task file"
+
+t "render: the template's example lines are not read"
+  run_qe --render "$TEMPLATE"
+  expect_exit 0
+  expect_out "no evidence lines in this task file"
+
+# mk_lines <item lines> -- a phase-1 block whose quality list is given as is.
+mk_lines() {
+  mk_task "- phase: 1
+  quality:   # dimension | mode | checker | measured | threshold | result
+$1
+  phase_gate: {verdict: approved, by: human, at: 2026-11-04T00:00:00Z}"
+}
+
 # --- D3: the Quality bullet lists only what applied --------------------------------------------
 # A dimension that did not apply to the change folds into one line that still names it. The unsafe
 # neighbour is a skip with another cause: a step Scout dropped, a dimension read on a schedule, the
@@ -978,114 +1086,6 @@ t "fold: the off-by-default line is kept beside the folded line"
   run_qe --render "$T"
   expect_out '  - 1 did not apply to this change: `observability`'
   expect_out '- 12 other dimensions — off by default, not named in quality.md.'
-
-t "render: an advise lens that found something says it does not block"
-  reset_fields; lr code_smells=3
-  mk_task "$(blk 1)"; run_qe "$T" 1
-  run_qe --render "$T"
-  expect_exit 0
-  expect_out '  - `code-smells` (advise, does not block) — context/lenses/code-smells.md — 3 vs 0: fail'
-  expect_out '  - `structure-drift` (enforce) — context/lenses/structure-drift.md — 0 vs 0: pass'
-
-t "render: advise says it does not block; off and n/a show their reasons"
-  reset_fields
-  mk_topology '  - id: accessibility
-    mode: advise
-  - id: llm-security
-    mode: "n/a — the product makes no model calls"
-  - id: latency
-    mode: off'
-  mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
-  run_qe --render "$T"
-  expect_exit 0
-  expect_out '  - `accessibility` (advise, does not block) — agents/e2e-runner-agent.md — not covered — no per-phase reading is recorded for it yet'
-  expect_no_out '  - `llm-security` (n/a)'
-  expect_out '`llm-security`'
-  expect_out 'did not apply to this change: '
-  expect_out '- `latency` — off in quality.md (phase 1).'
-  expect_out '- `accessibility` — no per-phase reading is recorded for it yet (phase 1).'
-  expect_out "- 33 other dimensions"
-
-t "render: a task with no evidence lines gets a not-covered block, not an empty section"
-  reset_fields; mk_task "$(blk 1)"
-  run_qe --render "$T"
-  expect_exit 0
-  expect_out "- **Quality** — no evidence lines in this task file."
-  expect_out "- No quality dimension was checked for this task: the task file has no evidence lines"
-
-t "render: a task whose every dimension is off or n/a gets the not-covered block"
-  reset_fields
-  mk_topology '  - id: functional-correctness
-    mode: off
-  - id: regression-safety
-    mode: off
-  - id: observability
-    mode: "n/a — no services"
-  - id: code-security
-    mode: off
-  - id: api-security
-    mode: off
-  - id: llm-security
-    mode: off
-  - id: naming-glossary
-    mode: off
-  - id: test-effectiveness
-    mode: off
-  - id: process-integrity
-    mode: off
-  - id: functional-completeness
-    mode: off
-  - id: resource-use
-    mode: off
-  - id: fault-tolerance
-    mode: off
-  - id: operability
-    mode: off
-  - id: readability-complexity
-    mode: off
-  - id: structure-drift
-    mode: off
-  - id: code-smells
-    mode: off
-  - id: testability
-    mode: off
-  - id: documentation-accuracy
-    mode: off'
-  mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
-  run_qe --render "$T"
-  expect_exit 0
-  expect_out "- No quality dimension was checked for this task: every dimension listed is off or n/a in quality.md."
-
-t "render: the 'phase: -' block renders with no phase numbers"
-  mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
-- adversarial: CLEAN {guard: pass}'
-  run_qe "$T" -; run_qe --guard-exit 0 "$T" -
-  run_qe --render "$T"
-  expect_exit 0
-  expect_out "- **Quality** — 18 dimension(s), a task that drops spec"
-  expect_out '  - `code-security` (enforce) — context/lenses/code-security.md — 0 vs 0: pass'
-  expect_no_out "every phase"
-
-t "render: a ## Quality Steps section is not read: its lines are no evidence"
-  T="$TEST_TMP/oldrender-$RANDOM.md"
-  printf -- '# Task\n\n## Quality Steps\n\n- quality:   # dimension | mode | checker | measured | threshold | result\n  - code-security | enforce | context/lenses/code-security.md | 0 | 0 | pass\n- quality_off_by_default: 36\n' > "$T"
-  run_qe --render "$T"
-  expect_exit 0
-  expect_out "no evidence lines in this task file"
-
-t "render: the template's example lines are not read"
-  run_qe --render "$TEMPLATE"
-  expect_exit 0
-  expect_out "no evidence lines in this task file"
-
-# mk_lines <item lines> -- a phase-1 block whose quality list is given as is.
-mk_lines() {
-  mk_task "- phase: 1
-  quality:   # dimension | mode | checker | measured | threshold | result
-$1
-  phase_gate: {verdict: approved, by: human, at: 2026-11-04T00:00:00Z}"
-}
 
 t "QE1 shape: a line without six fields fails"
   mk_lines '    - code-security | enforce | context/lenses/code-security.md | 0 | pass'
