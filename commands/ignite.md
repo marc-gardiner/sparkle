@@ -1,6 +1,5 @@
 ---
 description: Set up Sparkle in this project — its files, git config, optional CI
-model: sonnet
 effort: medium
 disable-model-invocation: true
 ---
@@ -34,6 +33,13 @@ Fix: /sparkle:ignite
 
 **Then run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** Ignite configures a repo rather than advancing a work item, so slug
 resolution, the branch sync and the checkout do not apply.
+
+**The model.** This command is recommended on Sonnet, not pinned: a pin holds only until the
+first agent reports back (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md` § A command's model). When
+the model you run on is not a Sonnet model, print one line and carry on:
+`Sparkle: /sparkle:ignite is recommended on sonnet, and this session is on <family>. Switch with /model sonnet and run it again, or carry on.`
+`hooks/session-notice.sh` prints the same line, but not on a fresh session's first prompt, which
+is where this command usually starts.
 
 **Load and execute in full** `${CLAUDE_PLUGIN_ROOT}/context/ignite/ignite-flow.md`, its named sections run top-to-bottom.
 

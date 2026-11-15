@@ -60,29 +60,29 @@ that carries no `model:` field, the tier of the **primary subagent it dispatches
 § Build Phase Subagents for why this distinction matters for thin-dispatcher commands like
 `/sparkle:build` and `/sparkle:close`.
 
-Two commands set their own session model, in their frontmatter: `/sparkle:ignite` and
-`/sparkle:c4` carry `model: sonnet` and `effort: medium`. Claude Code applies a command's
-`model` and `effort` frontmatter to the turn it starts and puts the session's own model back
-at the next prompt ([Skills, Frontmatter reference](https://code.claude.com/docs/en/skills)).
-Plugin `commands/` files take the same fields: a headless run on 2026-11-11 of a plugin command
-carrying `model: haiku` ran on Haiku under an Opus session. A question asked with the
-`AskUserQuestion` dialog stays inside the turn; a command that stops and waits for a typed reply
-goes back to the session model for the work after it. Before this, ignite ran 97 turns on the
-user's Opus and was 57% of a run's cost. `scripts/model-tier-lint.sh` (L6) fails when either
-command drops the fields, or when a command's `model:` differs from its row below.
+No command sets its session model. Claude Code applies a command's `model` and `effort`
+frontmatter to the turn it starts and puts the session's own model back at the next prompt
+([Skills, Frontmatter reference](https://code.claude.com/docs/en/skills)), and a background
+agent reporting back starts the next turn. `/sparkle:ignite` and `/sparkle:c4` once carried
+`model: sonnet`: on Chronium's ignite (2026-11-14) it held for the first turn, $0.89 of $4.04,
+and the 36 requests after the explorers reported back ran on Opus. No setting a command can carry
+keeps its agents inside the turn (`context/subagent-dispatch.md` § A command's model). Both keep
+`effort: medium`, which costs nothing when it lapses. `scripts/model-tier-lint.sh` (L6) fails a
+command with a `model:` field, and ignite or c4 without `effort:`.
 
 Rows are **invocations, not files.** One command file can dispatch to different work, so
 the rows carry different tiers.
 
-**For every command but those two, this table is a recommendation, not a pin.** A `model:` field
+**This table is a recommendation, not a pin.** A `model:` field
 forces the model for the turn, so a person could not choose another. `hooks/session-notice.sh` instead prints one line when the
 session's model differs from the recommendation, and never blocks. The recommendation is the row
-for `spec` (Opus), `reflect` and `roadmap` (Sonnet), and, for `build`, `verify` and `close`, the
+for `spec` (Opus), `reflect`, `roadmap`, `ignite` and `c4` (Sonnet), and, for `build`, `verify` and `close`, the
 task's `model` in Scout's graph (`scripts/task-model.sh`, `context/model-map.md`), so it follows how
 hard the work is; those three rows are the tier for a task with no graph entry, where the hook
 says nothing because it has no recommendation to compare. The hook learns the session's model from
 a `PostModelSwitch` event (`to_model`) or the last reply in the transcript; the first prompt of a
-fresh session has neither, so it gets no line. The saving depends on the person acting on the line.
+fresh session has neither, so it gets no line; `ignite` and `c4`, which usually start one, print
+the line themselves. The saving depends on the person acting on the line.
 
 | Command | Model | Rationale |
 |---------|-------|-----------|

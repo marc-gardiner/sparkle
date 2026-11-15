@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of the model-routing checks (feedback batch 2, items c, k, l): agent-registry-guard.sh A4 (a dispatch description starts with its model and effort letters) and model-tier-lint.sh L4 (every agent has an effort), L5 (a built-in dispatch names model and effort), L6 (ignite and c4 carry model and effort frontmatter that match the strategy table).
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of the model-routing checks (feedback batch 2, items c, k, l): agent-registry-guard.sh A4 (a dispatch description starts with its model and effort letters) and model-tier-lint.sh L4 (every agent has an effort), L5 (a built-in dispatch names model and effort), L6 (no command carries a model in its frontmatter; ignite and c4 carry effort).
 a4-never-compares	scripts/agent-registry-guard.sh	elif [[ "$desc" != "$want $DOT "* ]]; then	elif false; then	tests/scripts/agent-registry-guard
 a4-missing-description-passes	scripts/agent-registry-guard.sh	if [ "$desc" = "-" ]; then	if false; then	tests/scripts/agent-registry-guard
 a4-ignores-model-override	scripts/agent-registry-guard.sh	[ "$mo" != "-" ] || mo="${AGENT_MODEL[$agent]}"	mo="${AGENT_MODEL[$agent]}"	tests/scripts/agent-registry-guard
@@ -14,6 +14,6 @@ l5-never-reports	scripts/model-tier-lint.sh	report "L5 	echo "L5 	tests/scripts/
 l5-model-alone-is-enough	scripts/model-tier-lint.sh	!(hasm && hase)	!hasm	tests/scripts/model-tier-lint
 l5-window-of-zero	scripts/model-tier-lint.sh	left = 6	left = 0	tests/scripts/model-tier-lint
 l5-placeholder-is-built-in	scripts/model-tier-lint.sh	if (s != "sparkle") {	if (1) {	tests/scripts/model-tier-lint
-l6-never-requires-fields	scripts/model-tier-lint.sh	|| report "L6 commands/$cmd.md: no	|| : "L6 commands/$cmd.md: no	tests/scripts/model-tier-lint
-l6-never-compares-table	scripts/model-tier-lint.sh	elif [ "$want" != "$have" ]; then	elif false; then	tests/scripts/model-tier-lint
-l6-no-row-passes-as-mismatch	scripts/model-tier-lint.sh	if [ -z "$want" ]; then	if false; then	tests/scripts/model-tier-lint
+l6-never-requires-effort	scripts/model-tier-lint.sh	|| report "L6 commands/$cmd.md: no 'effort:'	|| : "L6 commands/$cmd.md: no 'effort:'	tests/scripts/model-tier-lint
+l6-allows-a-model-pin	scripts/model-tier-lint.sh	  report "L6 commands/$cmd.md: model '$have' in frontmatter	  : "L6 commands/$cmd.md: model '$have' in frontmatter	tests/scripts/model-tier-lint
+l6-skips-other-commands	scripts/model-tier-lint.sh	for cf in "$ROOT"/commands/*.md; do	for cf in "$ROOT"/commands/ignite.md; do	tests/scripts/model-tier-lint

@@ -89,6 +89,13 @@
 #       fails its own check writes nothing.
 #   quality-ci.sh --check [--quality <quality.md>] [--out <dir>]
 #       The Tier 0 validator, over the files in <dir>.
+#   quality-ci.sh --summary [--quality <quality.md>]
+#       Writes nothing. Prints, one line each, what the files the first form writes would run
+#       and what fails a pull request: each command of project-checks, the API steps, every
+#       enforced dimension the verdict gates and the advised ones it only shows (each with the
+#       registry's `asks:`), the dimensions not covered in CI, and what each scheduled file
+#       reads. Ignite shows it before it asks to write the workflow, so the question names what
+#       it would check. Exit 0, or 1 and 2 as the first form.
 #
 # ERROR checks (--check; any one fails it, all are reported in one run):
 #   QC1 files     sparkle-quality-per-pr.yml exists, each scheduled file the topology asks for
@@ -176,19 +183,21 @@ else
   die "no sha256 tool found (tried sha256sum, shasum, openssl)"
 fi
 
-CHECK=0 QUALITY="" OUT=".github/workflows"
+CHECK=0 SUMMARY=0 QUALITY="" OUT=".github/workflows"
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) CHECK=1; shift ;;
+    --summary) SUMMARY=1; shift ;;
     --quality|--out)
       [ $# -ge 2 ] && [ -n "$2" ] || die "$1 takes a path"
       if [ "$1" = --quality ]; then QUALITY="$2"; else OUT="$2"; fi
       shift 2 ;;
-    -*) die "unknown flag '$1' — this script takes --check, --quality and --out, and has no override flags (the commands are read from .sparkle/profile.md)" ;;
+    -*) die "unknown flag '$1' — this script takes --check, --summary, --quality and --out, and has no override flags (the commands are read from .sparkle/profile.md)" ;;
     *) die "unexpected argument '$1'" ;;
   esac
 done
 [ -z "$QUALITY" ] || [ -f "$QUALITY" ] || die "not found: $QUALITY"
+[ "$CHECK$SUMMARY" != 11 ] || die "--check and --summary are two different questions; ask one"
 
 # The pin: v<this Sparkle's version>, from its own plugin.json.
 VERSION=$(tr -d '\r' < "$SCRIPT_DIR/../.claude-plugin/plugin.json" 2>/dev/null \
@@ -723,6 +732,87 @@ verdict_job() {
         run: bash $PLUGIN_DIR/scripts/quality-ci-verdict.sh --ref $MB --base "\$BASE_REF" --as-of "\$(date -u +%Y-%m-%d)"
 EOF
 }
+
+# --- summary ---------------------------------------------------------------------
+
+# ASKS[<id>]: the registry's `asks:` for <id>, what the dimension checks, in one line. Filled
+# once, by summary.
+declare -A ASKS=()
+load_asks() {
+  local id q
+  while IFS=$'\t' read -r id q; do ASKS[$id]=$q; done < <(
+    awk -f "$SCRIPT_DIR/lib/quality-registry-parse.awk" "$SCRIPT_DIR/../context/quality-registry.yaml" \
+      | awk -F'\t' '$1 == "F" && $4 == "id" { cur = $5 } $1 == "F" && $4 == "asks" { print cur "\t" $5 }')
+}
+
+# summary_cmd <label> <category> <what fails> -- one line for a command the job runs, or n/a.
+summary_cmd() {
+  if [ -n "${CMD[$2]+x}" ]; then
+    printf '  %-7s %s — %s\n' "$1" "$(printf '%s\n' "${CMD[$2]}" | sed 's/\r$//' | paste -sd ';' - | sed 's/;/; /g')" "$3"
+  else
+    printf '  %-7s n/a — no command recorded in .sparkle/profile.md § Commands\n' "$1"
+  fi
+}
+
+# summary -- what the generated files run and what fails a pull request, in plain lines, from
+# the same values body() and sched_body() write. Ignite shows it before the CI question.
+summary() {
+  local id mode cad chk n=0 l api cad2
+  load_asks
+  printf 'sparkle-quality-per-pr.yml runs on every pull request. Each line is one check; a pull request fails when one fails.\n'
+  printf 'Job project-checks, what /sparkle:build Step 7 runs:\n'
+  if [ -n "$INSTALL_CMD" ]; then
+    printf '  %-7s %s — fails when the install fails\n' install "$(printf '%s\n' "$INSTALL_CMD" | paste -sd ';' - | sed 's/;/; /g')"
+  else
+    printf '  %-7s none recorded\n' install
+  fi
+  summary_cmd tests test "fails when a test fails"
+  summary_cmd build build "fails when the build fails"
+  summary_cmd lint lint "fails on a lint or type error"
+  api=$(api_steps)
+  if printf '%s\n' "$api" | grep -q 'name: api-spec-lint'; then
+    l="fails on a rule the project's Spectral ruleset marks error"
+    printf '%s\n' "$api" | grep -A1 'name: api-spec-lint' | grep -q continue-on-error && l="reported, never fails (advise)"
+    printf '  api-spec-lint  the OpenAPI documents against .spectral.yaml — %s\n' "$l"
+  fi
+  if printf '%s\n' "$api" | grep -q 'name: api-breaking'; then
+    l="fails on a breaking change"
+    printf '%s\n' "$api" | grep -A1 'name: api-breaking' | grep -q continue-on-error && l="reported, never fails (advise)"
+    printf '  api-breaking   each OpenAPI document against the base branch — %s\n' "$l"
+  fi
+  printf '%s\n' "$api" | sed -n 's/^ *# \(api-[a-z-]*: not covered — .*\)$/  \1/p'
+  printf 'Job sparkle-verdict: fails unless every enforced dimension has a fresh reading at its target:\n'
+  while IFS=$'\t' read -r id mode _ _ chk _ cad; do
+    [ "$mode" = enforce ] || continue
+    n=$((n + 1))
+    printf '  %s (%s) — %s\n' "$id" "$cad" "${ASKS[$id]:-}"
+  done <<< "$eff"
+  [ "$n" -gt 0 ] || printf '  none enforced — the job passes\n'
+  n=0
+  while IFS=$'\t' read -r id mode _ _ chk _ cad; do
+    [ "$mode" = advise ] || continue
+    [ "$n" -gt 0 ] || printf 'Advised, shown in the verdict, never fail a pull request:\n'
+    n=$((n + 1))
+    printf '  %s (%s) — %s\n' "$id" "$cad" "${ASKS[$id]:-}"
+  done <<< "$eff"
+  if [ "${#CI_ID[@]}" -gt 0 ]; then
+    printf 'Not covered in CI (Sparkle has no script that runs them there): %s\n' "${CI_ID[*]}"
+  fi
+  for cad2 in "${SCHED_CADENCES[@]}"; do
+    [ -n "${SC_IDS[$cad2]:-}" ] || continue
+    printf 'sparkle-quality-%s.yml, on its schedule, records the reading the verdict reads, and opens an issue while one fails:\n' "$cad2"
+    while IFS= read -r l; do
+      [ -n "$l" ] || continue
+      id=${l%% *}
+      printf '  %s — %s\n' "$l" "${ASKS[$id]:-}"
+    done <<< "${SC_RUNS[$cad2]}"
+  done
+}
+
+if [ "$SUMMARY" = 1 ]; then
+  summary
+  exit 0
+fi
 
 if [ "$CHECK" = 0 ]; then
   tmp=$(mktemp) || die "cannot make a temp file"

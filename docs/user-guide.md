@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 24.3.0 (Claude Code plugin)
+**Covers:** Sparkle 24.4.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
@@ -144,7 +144,7 @@ Open Claude Code inside your project folder and run the setup command. It is a o
 /sparkle:ignite
 ```
 
-You type this one yourself, because it writes files and git settings in your project. Claude does not start it on its own. It takes no arguments, and it runs on Sonnet at medium effort whatever model your session uses.
+You type this one yourself, because it writes files and git settings in your project. Claude does not start it on its own. It takes no arguments. Run it on Sonnet (`/model sonnet` first): it is recommended there, not forced, and it says so in one line when your session is on another model. A command cannot keep its model past the first agent that reports back, so the switch is yours to make.
 
 Ignite does the following:
 

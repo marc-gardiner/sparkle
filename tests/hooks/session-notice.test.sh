@@ -164,6 +164,17 @@ t "reflect and roadmap recommend Sonnet: Opus warns, Sonnet does not"
   fire "$(prompt m5 "$M1" '/sparkle:roadmap view')"
   [ -z "$OUTPUT" ] && _ok || _no "Sonnet matches" "$OUTPUT"
 
+t "ignite and c4 recommend Sonnet, not pin it: Opus warns, Sonnet does not"
+  fire "$(switch m6 "$M1" claude-opus-5-5)"
+  fire "$(prompt m6 "$M1" '/sparkle:ignite')"
+  OUTPUT=$(msg); expect_out "/sparkle:ignite is recommended on sonnet"
+  fire "$(switch m7 "$M1" claude-opus-5-5)"
+  fire "$(prompt m7 "$M1" '/sparkle:c4 --dry-run')"
+  OUTPUT=$(msg); expect_out "/sparkle:c4 is recommended on sonnet"
+  fire "$(switch m8 "$M1" claude-sonnet-5-5)"
+  fire "$(prompt m8 "$M1" '/sparkle:ignite')"
+  [ -z "$OUTPUT" ] && _ok || _no "Sonnet matches" "$OUTPUT"
+
 t "unknown model: no record and no transcript, so nothing is said"
   fire "$(prompt u1 "$M1" '/sparkle:spec x')"
   expect_exit 0

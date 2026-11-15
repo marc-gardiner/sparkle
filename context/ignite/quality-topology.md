@@ -372,8 +372,18 @@ When a command is not found (CI runs it written another way, or not at all), go 
 a wrong "not found" costs one question, and a fuzzy match could hide a real gap.
 
 **e. Ask.** With no workflow yet, show every file in the preview in full. Then, every time
-before the question, show what its `sparkle-verdict` job needs, because the job fails every pull
-request until the human does it (design record § 34):
+before the question, show what the files check, so the human can answer from what they know of
+the project. The script prints it; show its lines as they are, and do not write your own:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --summary
+```
+
+It names each command the per-pr job runs and what fails it, every dimension the
+`sparkle-verdict` job gates with the question that dimension asks, the advised ones it only shows,
+what no file covers, and what each nightly or weekly file reads. Then show what the
+`sparkle-verdict` job needs, because the job fails every pull request until the human does it
+(design record § 34):
 
 ```
 The sparkle-verdict job checks Sparkle out from its private repository, pinned at

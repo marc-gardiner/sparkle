@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.4.0] - 2026-11-15
+
+What the Chronium ignite run found. Ignite and c4 stop pinning Sonnet, which held only until the
+first agent reported back: on Chronium 73% of the cost ran on Opus after that. They now recommend
+Sonnet and say so in one line when the session is on another model. The profile check fails a
+copied credential and a command that cannot run as written, where before the commit guard was the
+first to notice. Ignite's CI question now lists, from a script, each command the workflow runs
+and each quality dimension that can fail a pull request. No `.sparkle/` file changes format.
+
+### Added
+
+- **`scripts/quality-ci.sh --summary`** writes nothing and prints one line per check the CI
+  files would run: each command of the per-pr job and what fails it, the API steps, every
+  dimension the `sparkle-verdict` job gates with the registry's `asks:` question, the advised ones
+  it only shows, what no file covers, and what each nightly or weekly file reads.
+  `context/ignite/quality-topology.md` § 4e shows it before the CI question, so the question
+  names what it would check.
+- **profile-check P10 secrets.** A profile line that matches a pattern the secrets guard blocks a
+  commit for fails the check when ignite writes the profile. The patterns moved to
+  `hooks/lib/secret-patterns.sh`, which the guard and the check both read.
+
+### Changed
+
+- **No command pins a model.** `commands/ignite.md` and `commands/c4.md` drop `model: sonnet` and
+  keep `effort: medium`. A command's model holds for the turn it starts, a background agent
+  reporting back starts the next one, and no setting a command can carry keeps its agents inside
+  the turn (`context/subagent-dispatch.md` § A command's model). `hooks/session-notice.sh`
+  recommends Sonnet for both, and both print the same line themselves, because a fresh session's
+  first prompt has no model the hook can read. `scripts/model-tier-lint.sh` L6 now fails any
+  command with a `model:` field, and ignite or c4 without `effort:`.
+- **profile-check P8** also fails a `<placeholder>` in a `## Commands` block, except Test's file
+  list, which build fills in. A redirection (`<in.txt >out.txt`) is not a placeholder.
+- **The brownfield explorer** writes each command as it runs, names where a credential lives
+  instead of copying it, even from a comment, and states a claim about a file only for the files
+  in its block's SOURCES, never for files it did not read.
+
 ## [24.3.0] - 2026-11-15
 
 What Sparkle shows you gets shorter and plainer: each fact once, one way to say "done" and

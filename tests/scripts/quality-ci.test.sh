@@ -366,6 +366,48 @@ t "verdict job: the generator's last line names the pin and the secret it needs"
 # Generating with a topology that asks for CI
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# --summary: what the per-pr file checks, in plain lines, before ignite asks (Chronium, C1)
+# ---------------------------------------------------------------------------
+
+t "summary: names each command, every enforced dimension with what it asks, and writes nothing"
+  new_proj; PI="npm ci"
+  in_proj --summary --test "npm test" --build "npm run build"
+  expect_exit 0
+  expect_out "install npm ci — fails when the install fails"
+  expect_out "tests   npm test — fails when a test fails"
+  expect_out "build   npm run build — fails when the build fails"
+  expect_out "lint    n/a — no command recorded"
+  expect_out "Job sparkle-verdict: fails unless every enforced dimension"
+  expect_out "functional-correctness (per-phase) — Does the code do what its acceptance criteria say?"
+  expect_out "Advised, shown in the verdict, never fail a pull request:"
+  expect_out "code-smells (per-phase) — "
+  [ ! -e "$P/$WF" ] && _ok || _no "--summary writes no file"
+  # every enforced row of the topology is named, no more and no fewer
+  want=$(cd "$P" && bash "$TOPO_SH" --ci-rows | awk -F'\t' '$2 == "enforce"' | wc -l | tr -d ' ')
+  have=$(printf '%s\n' "$OUTPUT" | sed -n '/^Job sparkle-verdict/,/^Advised/p' | grep -c '^  [a-z-]* (')
+  [ "$want" = "$have" ] && _ok || _no "the verdict lists $want enforced dimensions" "$have"
+
+t "summary: a multi-line command reads as one line; not covered and scheduled dimensions are named"
+  new_proj
+  mk_quality '  - id: usability
+    mode: advise
+  - id: flake-detection
+    mode: advise'
+  in_proj --summary --test "npm test
+npm run e2e"
+  expect_exit 0
+  expect_out "tests   npm test; npm run e2e — fails when a test fails"
+  expect_out "Not covered in CI (Sparkle has no script that runs them there): usability"
+  expect_out "sparkle-quality-nightly.yml, on its schedule, records the reading the verdict reads"
+  expect_out "  flake-detection (advise, nightly) with scripts/flake-scan.sh — "
+
+t "summary: --check and --summary together exit 2"
+  new_proj
+  in_proj --summary --check --test "npm test"
+  expect_exit 2
+  expect_out "two different questions"
+
 t "generate: an enforce dimension at a CI cadence is listed as not covered, with every checker"
   new_proj
   mk_quality '  - id: accessibility
