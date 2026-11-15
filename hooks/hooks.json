@@ -40,6 +40,18 @@
             "description": "Block a git commit or push run through the PowerShell tool (https://code.claude.com/docs/en/hooks#powershell) and say to use the Bash tool: the commit guards above read Bash commands only"
           }
         ]
+      },
+      {
+        "matcher": "Task|Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-fill.sh",
+            "timeout": 120,
+            "onFailure": "continue",
+            "description": "Fill each === FILL LENSES / === FILL RULES line in a Sparkle dispatch with scripts/quality-lenses.sh or scripts/agent-rules-select.sh --inject output, through updatedInput (https://code.claude.com/docs/en/hooks#pretooluse-decision-control), so the session does not type the blocks; deny the dispatch, with the reason, when a line cannot be filled. A failed hook lets the call go out unfilled, which commit-guard C7 refuses, so it does not block every Agent call"
+          }
+        ]
       }
     ],
     "PostToolUse": [

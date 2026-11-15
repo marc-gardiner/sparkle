@@ -828,6 +828,48 @@ saw it. What it cannot prove: that the agent applied it. That stays the agent's 
 at the phase gate. Cost: about 29 KB of lens text in each standards prompt, the same as an agent
 that read them, and one new refusal for every project that keeps the standards step.
 
+### The hook fills the blocks (decided 2026-11-14)
+
+Pasting had a cost the design above did not count: the session typed the lens text. On the
+2026-11-14 Hello World run the loader printed 40 KB, Claude Code saved it to a file, the session
+read it back and copied it into the Agent call: about 17.5k output tokens per standards dispatch,
+three times, a third of the session's output. The rules block was pasted the same way.
+
+- **The session writes one line.** In place of each block it writes
+  `=== FILL LENSES dir=<worktree> quality=<file> task=<file> <changed file>... ===` (or
+  `=== FILL RULES` with no `quality=`), the loader's arguments and nothing else.
+- **A hook puts the text in.** `hooks/dispatch-fill.sh`, a `PreToolUse` hook on the Agent tool,
+  runs `scripts/quality-lenses.sh --inject` (or `scripts/agent-rules-select.sh --inject`) in that
+  directory and returns the call's input with the output in place of the line as `updatedInput`,
+  which "Replaces the entire input object"
+  ([hooks](https://code.claude.com/docs/en/hooks#pretooluse-decision-control)). It returns
+  `permissionDecision: "allow"` with it, because "When your hook returns `updatedInput` with no
+  `permissionDecision` in auto mode, Claude Code can deny the changed call"
+  ([hooks](https://code.claude.com/docs/en/hooks#pretooluse-updatedinput-in-auto-mode)).
+- **What the probe showed** (Claude Code 2.1.325, 2026-11-15, a throwaway hook that swapped one
+  word of an Agent prompt): the subagent's transcript began with the changed prompt, and the Agent
+  call's `PostToolUse` `tool_input.prompt` was the changed prompt, for a foreground and a
+  background call, in default and bypassPermissions modes. In auto mode the changed call was
+  denied unless the hook also returned `"allow"`.
+- **The proof is unchanged.** `hooks/dispatch-record.sh` reads that `PostToolUse` prompt, so it
+  re-hashes the blocks the hook put in exactly as it re-hashes pasted ones, and writes the same
+  `lenses=` and `rules=` fields. C7, C9 and `scripts/quality-evidence.sh` are not changed. A block
+  pasted by hand still works, and one changed line still records as `:altered`.
+- **No shell, and a refusal is a stop.** The words go to the loader as separate arguments. A
+  line holding any character a path here does not use, a word starting with `-`, an unknown key
+  or a missing directory is refused, and so is a loader that fails: the hook denies the dispatch
+  with the reason, so the session hears at once. A path with a space cannot be written on the
+  line, and is pasted by hand. If the hook cannot run at all, the dispatch goes out with the line
+  in it: that dispatch carries no lens block, so C7 refuses the commit, and the agent's Step 0.5
+  stops on the line. The hook does not set `onFailure: block`, so a crash does not stop every
+  Agent call in every project.
+- **Only Sparkle's dispatches.** The hook acts on an Agent call to a `sparkle:` agent, and only on
+  lines that are fill lines; every other call and line goes through untouched.
+
+What it costs: one line of output per block instead of the block, and a loader run inside the
+hook (about 5 to 8 seconds on Windows) before each standards dispatch. What it does not change:
+the agent still gets the full text of every lens, and the hash check is still the only proof.
+
 ## 21. Lenses decide their own n/a (decided 2026-11-05)
 
 Two lenses check only part of their dimension, and each said in its own text when to skip
