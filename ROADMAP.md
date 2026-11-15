@@ -160,6 +160,16 @@ re-measure on the Phase 15 run before acting on a number.
       in their own files whatever the task; together they cost $1.39 here. Let Scout's numbers
       pick their model the way `context/model-map.md` picks the TDD agent's, with Opus kept for a
       design question or two risk signals.
+- [ ] **Ignite's and c4's Sonnet pin lasts the whole command.** On the Chronium ignite run
+      (2026-11-14, $4.04) the pin held for the first turn only: two agent hand-backs and a
+      background task notification each started a new turn, and those ran on the session model,
+      Opus, for $2.89 of the cost. A command's `model` applies to the turn it starts and the
+      session model returns at the next prompt (`context/model-selection-strategy.md`), and a
+      hand-back is a next prompt. Probe first: can a command make its own dispatches finish
+      inside its turn. Yes: keep the pin and do that in ignite and c4. No: drop both pins for a
+      Sonnet recommendation with `session-notice.sh`'s one-line warning, like build, verify and
+      close. Then check it: every request of an ignite session on Sonnet. Marc chose this order
+      on 2026-11-14.
 - [ ] **The lenses reach the standards agent without the model re-typing them.**
       `quality-lenses.sh --inject` printed the lens and rule text (10.7k tokens) and the main
       session copied it into the agent's prompt as output: one turn of 17k output tokens, about
@@ -209,6 +219,34 @@ the 2026-11-11 Phase 69 design note (approved by Marc that day). What is left is
       Move the 25-line limit to the new file and update `tests/context/ignite-b6-h.test.sh`. No
       migration code: the old block in a project already ignited is deleted by hand. From a
       talk with Marc during the Chronium ignite run (2026-11-14).
+- [ ] **The profile never holds a credential.** On the Chronium run the explorer copied the dev
+      database password from a `docker-compose.yml` comment into the Run command; the secrets
+      guard blocked the commit, and nothing before it noticed. One line in
+      `context/ignite/brownfield-exploration.md` § COMMANDS (a command that needs a credential
+      names where it lives, never its value), and a `profile-check.sh` P10 that runs the secrets
+      guard's own patterns over the profile, so it fails when written. Mutant rows.
+- [ ] **No `<…>` placeholder in a recorded command, except Test's file list.** Chronium's Full
+      Suite first held a placeholder for the build-output file (a shell error if run), and its
+      Run command still holds `<the connection string in docker-compose.yml's header comment>`.
+      P8 catches `[bracketed]` filler only. Extend it to `<…>` in every command block but Test.
+      Mutant rows.
+- [ ] **Ignite's CI question says what the workflow checks.** The per-PR question on Chronium
+      said only "the full commit-boundary run on every PR, plus a Sparkle verdict job": no
+      command or quality dimension named, so it could not be answered with knowledge.
+      `scripts/quality-ci.sh` prints one plain line per command and per dimension the workflow
+      runs, and what fails a PR; `context/ignite/quality-topology.md` § 4e shows that list before
+      the question, for the nightly file too. A script, not the model, so no check is left out.
+      Marc chose this on 2026-11-14.
+- [ ] **A profile claim comes from a file in its Sources row.** Chronium's Testing › Parallelism
+      said the Api tests run at 0.75x and Architecture is serial; the Api project has no
+      `xunit.runner.json`, Architecture's is 0.75x, and neither file is in the testing Sources
+      row. It was the one wrong bullet in about 40 claims checked. A prompt line for the
+      explorer: a project whose file was not read is left out, not guessed. A transcript check
+      like the standards agent's SR10 waits for a second case.
+- [ ] **Open question: can reflect look back at an ignite?** `/sparkle:reflect` takes a task slug,
+      and ignite is not a task, so an ignite run's lessons reach nobody unless a person writes
+      them down. Decide later whether reflect takes `ignite` as a target. Reflect stays its own
+      command. Marc chose a roadmap line, not a build, on 2026-11-14.
 
 ---
 
