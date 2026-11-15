@@ -17,7 +17,7 @@ detail is repeated here.
 |---|---|---|
 | The context line | Print the one-line context header. | `context-line.md` |
 | Discovery | Fetch refs, index in-flight branches. | `discovery.md` § Discovery Sequence |
-| The version check | Stop if the project's Sparkle files are from an older major version. | § The version check, below |
+| The version check | Stop if the project's Sparkle files are older than the format floor. | § The version check, below |
 | The clean-tree check | Refuse to run over uncommitted Sparkle edits. | `discovery.md` § Invariants Enforced (7) |
 | Slug resolution | Resolve which work item this is about. | `slug-rules.md` |
 | The branch sync | Rebase the work item branch onto its base ref. | `discovery.md` § Sync-Before-Resume |
@@ -57,7 +57,7 @@ Read the `**Sparkle Version**` line from `.sparkle/sparkle-config.md` and the `v
   ```
 - **A pre-release stamp** (one with a `-` suffix, such as the benchmark fixture's
   `0.0.0-fixture`) — carry on. It marks a test project, not a release to upgrade from.
-- **The project's major version is older than the plugin's** — stop:
+- **The project's major version is below the format floor** — stop:
   ```
   SPARKLE VERSION MISMATCH
 
@@ -67,9 +67,13 @@ Read the `**Sparkle Version**` line from `.sparkle/sparkle-config.md` and the `v
   This project's Sparkle files predate the current major release.
   Run /sparkle:ignite to bring them to the latest format.
   ```
-- **Same major version** — carry on. Minor and patch differences never stop a command. Until
-  17.0.0 three commands stopped on a minor difference too, and Sparkle ships a minor release
-  most days.
+- **At or above the format floor** — carry on. Minor and patch differences never stop a command,
+  and neither does a newer plugin major. Until 17.0.0 three commands stopped on a minor difference
+  too, and Sparkle ships a minor release most days.
+
+The format floor is 22: the last major that changed `.sparkle/` files. Stop only when the project's
+major is below the floor. The floor covers `.sparkle/` files, not branch names. A release that
+changes those files raises the floor to its own major; re-running `/sparkle:ignite` is the way up.
 
 ---
 
@@ -79,7 +83,7 @@ A step whose condition holds is not run. Nothing records that it was skipped.
 
 | Step | Does not apply when |
 |---|---|
-| The context line | the header was already printed in this invocation |
+| The context line | the header was already printed in this invocation; a command started by `/sparkle:go` counts as the same invocation |
 | Discovery | discovery already ran this session and its index is still in memory |
 | The version check | `ignite` (it writes the version stamp) and `doctor` (it reports a missing stamp itself) |
 | The clean-tree check | the invocation only reads — `doctor`, bare `go` |

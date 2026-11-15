@@ -254,7 +254,8 @@ Installed copies compare `version` in `.claude-plugin/plugin.json`, not commits
 reach users bumps it** (SemVer) and adds a dated `## [x.y.z] - YYYY-MM-DD` section to
 `CHANGELOG.md`; draft it with `bash .github/scripts/release-notes.sh <previous tag> <ref> <x.y.z>`.
 The bump moves every "Covers … Sparkle x.y.z" stamp too (`scripts/version-stamp-check.sh`), the cue
-to re-read those docs. Every release is tagged `v<version>` on merge (`release-tag.yml`).
+to re-read those docs. A release that changes `.sparkle/` files raises the format floor in
+`context/preflight.md` to its own major. Every release is tagged `v<version>` on merge (`release-tag.yml`).
 
 ### PRs opened against this repo
 
