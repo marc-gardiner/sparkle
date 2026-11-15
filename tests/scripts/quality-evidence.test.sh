@@ -840,7 +840,10 @@ $(blk 2)"
   expect_out "QUALITY BULLET"
   expect_out "- **Quality** — 18 dimension(s), 2 phase(s)"
   expect_out '  - `regression-safety` (enforce) — agents/build-verifier-agent.md — 0 vs 0: pass, every phase'
-  expect_out '  - `observability` (enforce) — context/lenses/observability.md — skipped — the change touches no service code, every phase'
+  # observability did not apply to the change, in either phase: it folds into one line that names it.
+  expect_no_out '  - `observability` (enforce)'
+  expect_out 'did not apply to this change: '
+  expect_out '`observability`'
   expect_out "NOT COVERED"
   expect_out "- 35 other dimensions — off by default, not named in quality.md."
 
@@ -878,7 +881,9 @@ t "render: advise says it does not block; off and n/a show their reasons"
   run_qe --render "$T"
   expect_exit 0
   expect_out '  - `accessibility` (advise, does not block) — agents/e2e-runner-agent.md — not covered — no per-phase reading is recorded for it yet'
-  expect_out '  - `llm-security` (n/a) — context/lenses/llm-security.md — skipped — the product makes no model calls'
+  expect_no_out '  - `llm-security` (n/a)'
+  expect_out '`llm-security`'
+  expect_out 'did not apply to this change: '
   expect_out '- `latency` — off in quality.md (phase 1).'
   expect_out '- `accessibility` — no per-phase reading is recorded for it yet (phase 1).'
   expect_out "- 33 other dimensions"

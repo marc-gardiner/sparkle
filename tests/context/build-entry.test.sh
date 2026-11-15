@@ -62,7 +62,7 @@ t "a free-text argument that is no graph slug goes to Scout"
 t "a task that keeps spec with no branch is sent to /sparkle:spec"
   OUTPUT=$(section "$BUILD" '^## Step 0.3: Route' '^### Can it start' | flat)
   expect_out '**It keeps `spec`.**'
-  expect_out '`Next likely: /sparkle:spec <slug>`, and STOP. Create nothing.'
+  expect_out 'and `Fix: /sparkle:spec <slug>`, and STOP. Create nothing.'
 
 t "a task that drops spec loads context/build-steps/spec-dropped.md, one pass"
   OUTPUT=$(section "$BUILD" '^## A task that drops spec: one pass' '^### The spec check' | flat)
@@ -87,7 +87,9 @@ t "Step 0.5b calls worktree-setup.sh, with origin/<pr_target> as the base for a 
 t "a missing branch is created for a task that drops spec, and refused for one that keeps it"
   OUTPUT=$(section "$BUILD" '^### Step 0.5a' '^### Step 0.5b')
   expect_out '→ The task drops `spec` (Step 0.3): Step 0.5b creates the branch and its worktree.'
-  expect_out '→ The task keeps `spec`: STOP: "❌ No <type>/<slug> branch. Run /sparkle:spec <slug> first."'
+  expect_out '→ The task keeps `spec`: STOP and show:'
+  expect_out 'There is no <type>/<slug> branch yet. [no task branch]'
+  expect_out 'Fix: /sparkle:spec <slug>'
 
 t "build names one branch prefix"
   OUTPUT=$(tr -d '\r' < "$BUILD")

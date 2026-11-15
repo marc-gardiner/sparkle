@@ -1,25 +1,26 @@
 ---
 description: Start here. Works out where your work stands and what to run next.
-argument-hint: [status]
+argument-hint: [status | "<request>"]
 ---
 
 # GO Command — Single Entrypoint
 
-The one command a team member needs to know. With no argument, `/sparkle:go` inspects discovery state and runs the right thing; `status` shows team status. The commands it points at (`/sparkle:spec`, `/sparkle:build`, ...) can also be run directly.
+The one command a team member needs to know. With no argument, `/sparkle:go` inspects discovery state and runs the right thing; `status` shows team status; a request in quotes goes to Scout. The commands it points at (`/sparkle:spec`, `/sparkle:build`, ...) can also be run directly.
 
 ---
 
 ## Entry
 
-**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** `/sparkle:go`
-is a query — it reports where work is, it does not move it. Deltas:
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** With no argument or
+`status`, `/sparkle:go` is a query: it reports where work is, it does not move it. Given a request it
+starts work, by running `/sparkle:build` with it. Deltas:
 
 - Discovery fetches in the **background** and shows a "syncing…"
   indicator, displaying cached results immediately (`discovery.md` § Fetch
   Policy).
 - The clean-tree check does not apply — bare `go` and `status` write nothing.
 
-When inference dispatches to a mutating command (build/reflect/close), that
+When `go` dispatches to a mutating command (build/reflect/close), that
 command runs its own preflight — do not skip it on the grounds that this one
 already ran. Discovery does not run twice in one session (`preflight.md` § When a
 step does not apply); the rest of the preflight is about the work item, which `go` did not
@@ -27,9 +28,17 @@ resolve.
 
 ---
 
-## Inference (no argument)
+## Inference
 
-**Ask the plan view. Do not keep a routing table here.** Where a task stands is
+**A request.** An argument that is not `status` is a request: run `/sparkle:build "<request>"`,
+announcing it. Build's Step 0.2 sends the request to Scout, exactly as if you had typed that
+command. Whether an argument is a request is a fact about the arguments, not a reading of the words:
+`go` does not look at what the request asks for, and does not pick a command from it.
+
+A single bare word that is not `status` is not a request. It is most likely a typo, and a Scout run
+costs more than a retry, so stop with the usage line (§ Usage).
+
+**No argument: ask the plan view. Do not keep a routing table here.** Where a task stands is
 worked out by `scripts/scout-ready.sh` from git: whether its branch exists, what its
 task file says on that branch, and whether its close-out has landed. The rules for
 the step it is at live in that script's header and are tested there; this file does
@@ -107,10 +116,11 @@ Announce dispatches with the step, not just the command:
 fix-auth-null-pointer · build phase 2/3 → running /sparkle:build fix-auth-null-pointer
 ```
 
-**Domain routing is a considered non-goal, not a missing feature.** This inference
-routes on git and workflow *state* — never on user *intent*. There is deliberately
-no front door that takes an arbitrary request and picks among the commands the way a
-lead agent picks among domain specialists. Staged software workflows are not parallel
+**Domain routing is a considered non-goal, not a missing feature.** With no argument, this
+inference routes on git and workflow *state* — never on user *intent*. There is deliberately
+no front door that reads an arbitrary request and picks among the commands the way a
+lead agent picks among domain specialists. A request given to `go` is passed on, not read: it
+goes to `/sparkle:build` unread, which hands it to Scout. Staged software workflows are not parallel
 domains the way support-agent categories are, so a deterministic state router is the
 correct shape here (`docs/guiding-principles.md` Lens 2 §1 asks for exactly this to
 be decided on purpose rather than left unexamined). Scout (`context/scout.md`) is the
@@ -131,9 +141,13 @@ In-flight features:
   feat/payment-integration            @Kevin   build gate 1      updated 4h ago   checks: failing: tests, lint
   fix/fix-auth-null-pointer           @you     close             updated 12m ago  checks: passing
 
+Merge next:
+  1. https://github.com/acme/myrepo/pull/231   fix/fix-auth-null-pointer   unblocks login-button, logout-button
+  2. https://github.com/acme/myrepo/pull/241   sparkle/learning   learned rules take effect
+  3. https://github.com/acme/myrepo/pull/240   sparkle/admin      graphs and bookkeeping land (12 changes since last review)
+
 Pending review:
   sparkle:feature     feat/payment-integration #234      awaiting review
-  sparkle:admin       sparkle/admin #240                 12 changes since last review
 
 Admin branch: merged & deleted — will recreate fresh off main on the next admin op
 
@@ -148,9 +162,14 @@ Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
 ```
 
 - **In-flight features**: from the discovery index — every task branch, `<type>/<slug>` (local + remote). Owner and step come from the task's `in-progress` row (a `closed` row shows "closed, PR open" in place of a step) in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date. When the row's eleventh column is not `-`, add `checks: <value>` after it, word for word (Inference step 2 says what the values are); a branch no graph lists shows no checks.
-- **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
+- **Merge next** (above Pending review): the order to merge the open PRs in, so the person does not work it out. Skip the block when there is nothing to merge. Three kinds of line, in this order:
+  1. The task PRs. From every `merge <slug> unblocks <slug,slug,...>` line `scripts/scout-ready.sh` printed (run as in Ready to start, for every feature; the script puts the task with the most waiting tasks first, so keep its order). Look up the PR with `gh pr list --state open --head <branch> --json number,url`, where `<branch>` is the fifth column of that slug's `closed` row, and print its link, the branch and `unblocks <slugs>`. A closed task that nothing waits on has no `merge` line and is not listed here: it stays in Pending review.
+  2. The `sparkle/learning` PR, when open: `learned rules take effect`.
+  3. The `sparkle/admin` PR, when open: `graphs and bookkeeping land`, then the count of commits since branch creation as `(N changes since last review)`.
+  These stay separate PRs; Sparkle does not merge or combine them. A PR shown here is not repeated in Pending review. With no PR CLI, print the `merge` lines without links and leave out lines 2 and 3.
+- **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `sparkle/admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
-  - rolling PR open → `Admin branch: sparkle/admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
+  - rolling PR open → `Admin branch: sparkle/admin #<n> open — N changes pending review` (this is also the Merge next line; omit the duplicate line when shown there).
   - branch merged & deleted (no local/remote `sparkle/admin`, its last PR merged) → `Admin branch: merged & deleted — will recreate fresh off <metadata_branch> on the next admin op`.
   - never created yet → omit the line.
   Skip silently if no PR CLI (can't tell merged-vs-never).
@@ -175,6 +194,16 @@ Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
 ```
 /sparkle:go                # infer: status, or next step for the current branch
 /sparkle:go status         # team-aware status display, with the sparkle profile
+/sparkle:go "<request>"    # Scout splits the request into tasks, as /sparkle:build "<request>" does
+```
+
+A lone word that is not `status` stops with this block, so a typo does not start a Scout run.
+Before the block, say what happened, then end with the fix:
+
+```
+"<word>" is not a command go knows, and one word is not a request. [unknown argument]
+<the usage block above>
+Fix: /sparkle:go status, or put the request in quotes: /sparkle:go "<request>"
 ```
 
 Every display ends with a `Next likely:` breadcrumb.

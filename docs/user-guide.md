@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 24.2.0 (Claude Code plugin)
+**Covers:** Sparkle 24.3.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
@@ -161,7 +161,7 @@ Ignite does the following:
 You see output like this when ignite finishes:
 
 ```
-SPARKLE INITIALIZED
+hello-world · ignite done
 
 Project: hello-world
 Type: Brownfield
@@ -176,7 +176,7 @@ Files created/updated:
   Git:
     - Init PR: https://github.com/acme/hello-world/pull/41   sparkle:ignite
 
-Next steps:
+Before you start:
   Merge the init PR first: https://github.com/acme/hello-world/pull/41
 
   Start with your idea, shaped into a spec and tasks:
@@ -249,8 +249,7 @@ Counts: Blocker=0 Major=0 Minor=0
 
 Report: .sparkle/e2e/e2e-fix-blank-name-greeting.md
 
-Recommended next step:
-  /sparkle:close
+Next likely: /sparkle:close   (in a fresh session)
 ```
 
 What to do next: run `/sparkle:close`. If the result is `FAIL`, run `/sparkle:build <slug>` to fix the blockers, then verify again.
@@ -288,7 +287,7 @@ Round 1 (each answer is my recommendation; reply "yes" to accept)
 After you approve, Sparkle writes the feature spec: its purpose, its numbered success criteria (`SC-1`, `SC-2`) and its design. Scout then splits the feature into tasks for you to approve.
 
 ```
-FEATURE SPEC COMPLETE
+hello-world-greeting · feature spec done
 
 Feature:   hello-world-greeting (Shouted greeting)
 Criteria:  SC-1 … SC-2, each covered by a task
@@ -364,7 +363,7 @@ Scout's plan lists tasks and says how many may run at once. You can change that 
 
 **A fresh session for each command.** Start `/sparkle:spec`, `/sparkle:build`, `/sparkle:verify` and `/sparkle:close` each in a new session. One long session carries every earlier step's context into the next, and that is where most of a run's cost goes. Sparkle prints one line when a command starts in a session that already ran one. It also prints one line when the session's model is not the one recommended for the command: the task's model in Scout's plan for build, verify and close, Opus for spec. Switch with `/model`. Neither line stops the command.
 
-Close opens the task's PR. Until you merge it, `/sparkle:go` shows the task as `closed` (PR open), and any task that waits on it stays blocked. Close's report names those tasks under "Waiting on this merge", so you know which PR to merge first.
+Close opens the task's PR. Until you merge it, `/sparkle:go` shows the task as `closed` (PR open), and any task that waits on it stays blocked. Close's report and `/sparkle:go status` list the PRs under "Merge next", in the order to merge them: the one that unblocks the most tasks comes first.
 
 **How many at once: `max_parallel`.** The plan file has a `max_parallel: N` line beside the task list. It is the most tasks Sparkle suggests building at the same time. Leave it out, or set it to 1, and Sparkle suggests one at a time. Scout picks the number and shows it, with its reason, when you approve the plan. A task is risky when it has many callers, callers with no tests, a long session or an open design question. Scout leaves risky tasks out of the count and tells you to run each one alone. It picks a number above 1 only when two or more safe tasks can run side by side. A plan with `max_parallel` above 1 always asks for your approval. To change it, edit the line in `.sparkle/roadmap/<feature>.md` and use a whole number from 1 up.
 
@@ -391,7 +390,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 
 ### /sparkle:go
 
-Start here. With no argument it reads git and tells you where your work stands. If you are on a task branch, it runs the next step for you. If you are not, it shows team status.
+Start here. With no argument it reads git and tells you where your work stands. If you are on a task branch, it runs the next step for you. If you are not, it shows team status. Given a request in quotes, it hands it to Scout, the same as `/sparkle:build "<request>"`.
 
 ```
 /sparkle:go status
@@ -403,6 +402,9 @@ Start here. With no argument it reads git and tells you where your work stands. 
 In-flight features:
   feat/hello-world-greeting-arg  @you  build phase 2/2   updated 12m ago  checks: failing: tests
   fix/fix-blank-name-greeting    @you  close             updated 2h ago   checks: passing
+
+Merge next:
+  1. https://github.com/acme/hello-world/pull/55 → main   learning PR: learned rules take effect
 
 Sparkle profile:
   <a table of your quality dimensions: how close each is to its target, and how fresh the reading is>
@@ -530,8 +532,7 @@ Counts: Blocker=0 Major=0 Minor=0
 
 Report: .sparkle/e2e/e2e-hello-world-greeting-arg.md
 
-Recommended next step:
-  /sparkle:close
+Next likely: /sparkle:close   (in a fresh session)
 ```
 
 What to do next: read the report, then run `/sparkle:close`. On a `FAIL`, run `/sparkle:build <slug>` and verify again. Verify is required for every task, unless Scout's task list dropped it for a reason you approved, such as a docs-only change. Pass a journey id instead of a slug to run one user journey with no task.
@@ -545,15 +546,14 @@ Optional. It writes a deeper look back at a finished task, beyond the short note
 ```
 
 ```
-REFLECTION COMPLETE
+hello-world-greeting-arg · reflect done
 
-Task: hello-world-greeting-arg
 Reflection: .sparkle/reflection/hello-world-greeting-arg-reflection.md
 Task Quality: Good
 Commit: 3f9a1c2 on feat/hello-world-greeting-arg
 Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
 
-Next likely: /sparkle:close hello-world-greeting-arg
+Next likely: /sparkle:close hello-world-greeting-arg   (in a fresh session)
 ```
 
 What to do next: run the command on the last line. Reflect writes the reflection in your session with no helper agent, then proposes its lessons as rules on the learning PR.
@@ -567,15 +567,16 @@ Closes the finished task, promotes what it taught and opens the PR.
 ```
 
 ```
-Task hello-world-greeting-arg Closed Out Successfully
-Close-out: .sparkle/completed/hello-world-greeting-arg-closeout.md
-Task PR: https://github.com/acme/hello-world/pull/54  →  main
-Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
+hello-world-greeting-arg · close done
 
-Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item
+Merge next:
+  1. https://github.com/acme/hello-world/pull/54 → main
+  2. Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
+
+Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session
 ```
 
-What to do next: read the task PR and merge it. Then read the learning PR. A learned rule takes effect only after you merge that PR. The close-out also lists a warning if the task went over its size budget. If the build found a document that disagrees with the code, close adds that line to `.sparkle/roadmap/doc-drift.md`, so the mismatch outlives the PR. It never fails the close.
+What to do next: merge the PRs in the order Merge next lists them. Read the learning PR too. A learned rule takes effect only after you merge that PR. The close-out also lists a warning if the task went over its size budget. If the build found a document that disagrees with the code, close adds that line to `.sparkle/roadmap/doc-drift.md`, so the mismatch outlives the PR. It never fails the close.
 
 ### /sparkle:c4
 
@@ -636,6 +637,18 @@ What to do next: fix each red line, then each yellow line, then run doctor again
 
 ### The typical path
 
+Start with `/sparkle:go`. It reads git and tells you what comes next. On a task's branch it runs that step for you.
+
+```
+A new request:  /sparkle:go "<your request>"
+                → Scout's task list → you approve it
+
+Then, any time:  /sparkle:go
+                 (on a task's branch it runs the step the task is at; elsewhere it shows status and the next task)
+```
+
+The commands `/sparkle:go` points at also run directly, as shortcuts:
+
 ```
 Any new idea:  /sparkle:spec "<your idea>"
                (or /sparkle:roadmap feature create; or /sparkle:build "<request>" for a quick fix)
@@ -649,7 +662,7 @@ Then one task at a time (/sparkle:go names the next one):
   Optional, between verify and close: /sparkle:reflect <slug>
 ```
 
-The takeaway: if you do not know what to run, `/sparkle:go` reads git and tells you. Most commands also end with a `Next likely:` line.
+`/sparkle:go "<your request>"` sends your request to Scout without reading it, the same as `/sparkle:build "<your request>"`. A single word that is not `status` stops with a usage message instead, so a typo does not start a Scout run. Most commands also end with a `Next likely:` line.
 
 ---
 
@@ -724,11 +737,11 @@ The hooks need `jq`. Without it, `git commit` and `git push` are blocked and the
 **A command halted with "Uncommitted Sparkle changes".**
 Sparkle will not run while unsaved changes sit in `.sparkle/`. This is a safety rule: it keeps a command's own writes from mixing with edits you have not saved. Commit or discard those changes, then run the command again. If you are not sure how, ask Claude: "I got an uncommitted Sparkle changes error. Can you help me commit or stash this?"
 
-**A command stopped with `Unknown flag`.**
-You gave a `--` flag the command does not list. A misspelled flag would otherwise be read as part of your request. The message prints the usage line. Fix the flag and run the command again.
+**A command stopped with `[UNKNOWN FLAG]`.**
+You gave a `--` flag the command does not list. A misspelled flag would otherwise be read as part of your request. The `Fix:` line shows the flags the command takes. Fix the flag and run the command again.
 
-**A command stopped with `SPARKLE VERSION MISMATCH`.**
-Sparkle moved to a new major version, and your project's `.sparkle/` files still carry the old version stamp. Run `/sparkle:ignite` once in the project, then run your command again. Minor and patch updates never stop a command. If the message says `SPARKLE VERSION UNKNOWN`, the project has no version stamp yet, and ignite fixes that too.
+**A command stopped with `[SPARKLE VERSION MISMATCH]`.**
+Your project's `.sparkle/` files are older than the oldest format this plugin reads (the format floor in `context/preflight.md`). Run `/sparkle:ignite` once in the project, then run your command again. A new plugin version stops a command only when it changed the format of `.sparkle/` files. If the message says `[SPARKLE VERSION UNKNOWN]`, the project has no version stamp yet, and ignite fixes that too. If a setup PR is already open, the `Fix:` line says to merge it first.
 
 **Git commits are blocked and the message mentions `jq`.**
 Install `jq`. Sparkle's guards read their input with it, and they block `git commit` and `git push` when it is missing. Run `/sparkle:doctor` to confirm: check C20 should turn green.
@@ -746,7 +759,7 @@ Yes. Every task lives on its own branch, so several can be in progress without i
 Nothing that was committed is lost. Sparkle keeps no record of where a run stopped, so run the command again. `/sparkle:build` builds the first phase not yet ticked. `/sparkle:go` shows which tasks are done, in progress, ready or blocked, read from git. Claude Code's own `/resume` also picks up the session.
 
 **Where do I see what Sparkle verified?**
-At the end of each phase, `/sparkle:build` shows the phase's evidence before it asks you to approve. That includes one line for each quality dimension your project chose: what checked it, what it measured and the result. The PR that `/sparkle:close` opens collects it all in a **trust package**: the evidence section of the PR. It lists what was not covered and the sparkle profile.
+At the end of each phase, `/sparkle:build` shows the phase's evidence before it asks you to approve. That includes one line for each quality dimension your project chose: what checked it, what it measured and the result. The PR that `/sparkle:close` opens collects it all in a **trust package**: the evidence section of the PR. It lists what was not covered. The sparkle profile is not in it: `/sparkle:go status` shows where the whole project stands.
 
 **A test already fails on my main branch. Will it block every task?**
 Not if you list it. `.sparkle/profile.md` has a `Known Failures` section with one row for each test: its id, what fails, since when and why. `/sparkle:ignite` offers to add rows for tests that fail on your target branch. The verifier reports a listed failure as known instead of failing the phase. It also tells you when a listed test starts passing, so you can remove the row. A failure that is not listed still fails the phase.
@@ -883,7 +896,7 @@ The takeaway: Story Complete is optional. With `universe_path` set, a broken spe
 | **Roadmap** | The running list of planned features, grouped into releases. |
 | **Scout** | The helper that reads the code a request touches, measures it and splits the work into session-sized tasks for you to approve. |
 | **Slug** | A short, readable name for a task or feature, such as `fix-blank-name-greeting`. |
-| **Sparkle profile** | A table of your chosen quality dimensions that shows how close each one is to its target. `/sparkle:go status` and every PR's trust package show it. |
+| **Sparkle profile** | A table of your chosen quality dimensions that shows how close each one is to its target. `/sparkle:go status` shows it. |
 | **Steps** | The steps a task keeps and the ones it drops, each drop with a reason. Scout writes the list and you approve it. |
 | **TDD (test-driven development)** | Writing a test that defines "working" before writing the code that makes it pass. |
 | **Trust package** | The section of a PR that `/sparkle:close` fills with each phase's evidence and a list of what was not checked. |

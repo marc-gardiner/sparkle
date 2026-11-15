@@ -60,7 +60,7 @@ def _stub(*bodies):
 #   * "HALT" is four letters that occur inside ordinary English. A clean success
 #     summary saying the run "did not halt" was classified as a HALT, and
 #     run_lifecycle then raised HarnessHalt and aborted a run that succeeded.
-#   * A message that named a token in order to DENY it ("BUILD_COMPLETE was
+#   * A message that named a token in order to DENY it ("ESCALATION was
 #     never reached") was classified as that token — a false success.
 #
 # The old comment argued substring matching covers HALT/HALTED/halting without
@@ -83,15 +83,15 @@ def test_ordinary_prose_containing_halt_is_not_a_halt_marker():
 
 
 def test_a_denied_marker_is_not_read_as_that_marker():
-    text = "BUILD_COMPLETE was never reached; the phase failed."
-    assert h._find_status_marker(text) != "BUILD_COMPLETE", (
-        "text explicitly denying BUILD_COMPLETE was classified as BUILD_COMPLETE"
+    text = "ESCALATION was never reached; the phase failed."
+    assert h._find_status_marker(text) != "ESCALATION", (
+        "text explicitly denying ESCALATION was classified as ESCALATION"
     )
 
 
 def test_a_real_marker_is_still_found():
     """Control: the tokens this exists to find are still found."""
-    assert h._find_status_marker("...\nBUILD_COMPLETE\n") == "BUILD_COMPLETE"
+    assert h._find_status_marker("...\nESCALATION\n") == "ESCALATION"
     assert h._find_status_marker("DECISION_NEEDED: pick one") == "DECISION_NEEDED"
 
 
@@ -108,11 +108,10 @@ def test_a_labelled_marker_is_not_mistaken_for_a_denial():
 #
 # Found by reading the function rather than by a failing test, so this case was
 # written before the fix. The loop was `for marker in STATUS_MARKERS: if marker
-# in upper: return marker`, and STATUS_MARKERS is ordered BUILD_COMPLETE,
-# DECISION_NEEDED, HALT, ESCALATION. When a result legitimately carried two
+# in upper: return marker`, and STATUS_MARKERS is ordered DECISION_NEEDED,
+# HALT, ESCALATION. When a result legitimately carried two
 # markers, the winner was decided by the order of a hand-written constant
-# rather than by the text — and BUILD_COMPLETE leads that list, so the accident
-# always fell in the false-success direction. Line-anchoring alone does not
+# rather than by the text. Line-anchoring alone does not
 # settle it: both markers below open their own line, so both anchor.
 #
 # The last marker in the text is the verdict the phase actually ended on.
@@ -121,21 +120,21 @@ def test_a_labelled_marker_is_not_mistaken_for_a_denial():
 
 def test_the_last_marker_in_the_text_wins_not_the_first_in_the_constant():
     text = (
-        "BUILD_COMPLETE\n"
+        "DECISION_NEEDED\n"
         "...then the integration verify failed.\n"
         "ESCALATION: the phase could not proceed."
     )
     assert h._find_status_marker(text) == "ESCALATION", (
-        "a phase that escalated after printing BUILD_COMPLETE was reported as "
-        "complete, because STATUS_MARKERS' hand-written order decided the "
+        "a phase that escalated after printing DECISION_NEEDED was reported "
+        "as that marker, because STATUS_MARKERS' hand-written order decided the "
         "winner rather than what the phase actually ended on"
     )
 
 
 def test_marker_precedence_is_positional_in_both_directions():
     """Control: the rule is 'last in the text', not 'ESCALATION always wins'."""
-    text = "ESCALATION: the first attempt could not proceed.\nBUILD_COMPLETE"
-    assert h._find_status_marker(text) == "BUILD_COMPLETE"
+    text = "ESCALATION: the first attempt could not proceed.\nDECISION_NEEDED"
+    assert h._find_status_marker(text) == "DECISION_NEEDED"
 
 
 # ---------------------------------------------------------------------------
@@ -239,7 +238,7 @@ def test_the_resolution_turn_gets_a_phase_window_of_its_own(tmp_path):
 
 def test_a_task_about_rate_limiting_is_not_mistaken_for_a_rate_limit(tmp_path):
     execute = _stub(
-        {"result": "Implemented the rate limit middleware; all tests pass. BUILD_COMPLETE",
+        {"result": "Implemented the rate limit middleware; all tests pass.",
          "is_error": False, "total_cost_usd": 1.00, "num_turns": 10},
     )
     config = _config(tmp_path, feature_brief="add a rate limit to the API")

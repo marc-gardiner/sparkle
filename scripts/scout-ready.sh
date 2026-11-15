@@ -182,6 +182,14 @@
 # a group of two or more is printed. A task with no `files` shares nothing, so it joins the first
 # group. It is a hint for anyone who runs builders in parallel; it never blocks, and running one
 # task at a time is always allowed.
+# then, for each closed task (its pull request is open) that has dependents not yet done, one line:
+#   merge  <slug>  unblocks <slug,slug,...>
+# What to merge first. A dependent is a task not done whose own `blocked_by` names the closed one.
+# The closed task with the most dependents comes first; two with the same count stay in graph file
+# order, and a task's dependents are listed in file order. A closed task nothing waits on gets no
+# line, and no other state does: an in-progress, ready, blocked or done task never gets one.
+# /sparkle:go and /sparkle:close paste these lines, so both say the same thing. The lines come
+# last, after any `together` lines.
 #
 # The graph's `max_parallel: N` (scripts/scout-graph-check.sh G18; absent, or not a positive
 # whole number, reads as 1) caps the tasks in flight: the in-progress rows count against it (a
@@ -491,6 +499,7 @@ checks_of() {
 
 next="-"
 READY=()
+CLOSED=()
 INPROG=0
 for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
@@ -514,6 +523,7 @@ for ((i = 1; i <= N; i++)); do
   done
   branch=$(branch_of "$s") || exit 2
   if [ -n "$branch" ] && show_at "$branch" ".sparkle/completed/$s-closeout.md" >/dev/null; then
+    CLOSED+=("$i")
     printf '%s\tclosed\t%s\t%s\t%s\t%s\t-\t-\t-\t%s\t%s\t%s\n' "$s" "$entry" "${waiting:--}" \
       "$branch" "$(owner_of "$branch")" "$dropped" "$(checks_of "$branch")" "$outcome"
   elif [ -n "$branch" ]; then
@@ -636,4 +646,25 @@ done
 for g in "${!GROUP_SLUGS[@]}"; do
   case "${GROUP_SLUGS[$g]}" in *,*) printf 'together\t%s\n' "${GROUP_SLUGS[$g]}" ;; esac
 done
+
+# --- what to merge first ----------------------------------------------------
+# One row per closed task that something waits on: the count, its file position, its slug and its
+# dependents. The sort puts the most dependents first and keeps file order among equals.
+MERGE_ROWS=""
+for i in "${CLOSED[@]}"; do
+  si="${VAL[$i:slug]:-task-$i}"
+  waiting_on_si=""; count=0
+  for ((j = 1; j <= N; j++)); do
+    sj="${VAL[$j:slug]:-task-$j}"
+    [ -z "${DONE[$sj]+x}" ] || continue
+    while IFS= read -r dep; do
+      if [ "$dep" = "$si" ]; then waiting_on_si="${waiting_on_si:+$waiting_on_si,}$sj"; count=$((count + 1)); break; fi
+    done < <(list_of "${VAL[$j:blocked_by]:-[]}")
+  done
+  [ "$count" -gt 0 ] || continue
+  MERGE_ROWS="${MERGE_ROWS}${count}"$'\t'"${i}"$'\t'"${si}"$'\t'"${waiting_on_si}"$'\n'
+done
+if [ -n "$MERGE_ROWS" ]; then
+  printf '%s' "$MERGE_ROWS" | sort -t $'\t' -k1,1nr -k2,2n | awk -F'\t' '{ printf "merge\t%s\tunblocks %s\n", $3, $4 }'
+fi
 exit 0

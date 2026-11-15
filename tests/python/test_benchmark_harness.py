@@ -102,8 +102,9 @@ class TestParseResult:
 
 
 class TestFindStatusMarker:
-    def test_plain_build_complete(self):
-        assert bh._find_status_marker("Phase done: BUILD_COMPLETE") == "BUILD_COMPLETE"
+    def test_build_complete_is_not_a_marker(self):
+        # No command prints it; build success is judged by is_error.
+        assert bh._find_status_marker("Phase done: BUILD_COMPLETE") is None
 
     def test_no_marker_present(self):
         assert bh._find_status_marker("just some text") is None
@@ -355,14 +356,14 @@ class TestRunLifecycle:
             # A real /sparkle:build final summary doesn't reliably contain any
             # literal marker -- build-phase success is judged by is_error alone.
             {"result": "Task complete. Slug: hello-world-greeting-arg", "is_error": False, "total_cost_usd": 0.01, "num_turns": 2},
-            {"result": "run summary ... BUILD_COMPLETE", "is_error": False, "total_cost_usd": 0.20, "num_turns": 30},
+            {"result": "run summary ... all done", "is_error": False, "total_cost_usd": 0.20, "num_turns": 30},
         ])
 
         results = bh.run_lifecycle(config, execute=execute)
 
         assert [r.command for r in results] == ["build", "verify"]
         assert results[0].status_marker is None
-        assert results[1].status_marker == "BUILD_COMPLETE"
+        assert results[1].status_marker is None
         assert results[1].cost_usd == 0.20
 
         log_path = config.run_dir() / f"{config.label}.harness.log"
@@ -386,7 +387,7 @@ class TestRunLifecycle:
         )
         execute = fake_execute_factory([
             {"result": "status: DECISION_NEEDED", "is_error": False},
-            {"result": "BUILD_COMPLETE", "is_error": False},
+            {"result": "Phase done", "is_error": False},
         ])
         results = bh.run_lifecycle(config, execute=execute)
         assert len(execute.calls) == 2

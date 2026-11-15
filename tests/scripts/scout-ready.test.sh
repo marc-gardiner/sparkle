@@ -1003,6 +1003,80 @@ run_guard --root "$c" "$CF"
 expect_out "a-task	done"
 expect_no_out "a-task	closed"
 
+# --- MG: merge lines, what to merge first (C5a) ---
+
+# mk_merge_repo -- p-task, q-task and x-task are closed (their PRs are open). r waits on p; s and u
+# wait on q; y waits on x; z waits on q but is done. m is in progress and n waits on it; t is closed
+# and nothing waits on it.
+mk_merge_repo() {
+  local m
+  m=$(mk_repo)
+  mkdir -p "$m/.sparkle/roadmap" "$m/.sparkle/completed"
+  {
+    printf -- '---
+version: next
+tasks:
+'
+    entry p-task '[]' build
+    entry q-task '[]' build
+    entry x-task '[]' build
+    entry r-task '[p-task]' build
+    entry s-task '[q-task]' build
+    entry u-task '[q-task]' build
+    entry y-task '[x-task]' build
+    entry z-task '[q-task]' build
+    entry m-task '[]' build
+    entry n-task '[m-task]' build
+    entry t-task '[]' build
+    printf -- 'created: 2026-10-29
+---
+'
+  } > "$m/.sparkle/roadmap/feat.md"
+  git -C "$m" add -A && git -C "$m" commit -qm "graph"
+  close_out "$m" z-task
+  for s in p-task q-task x-task t-task; do
+    on_branch "$m" "feat/$s" ".sparkle/completed/$s-closeout.md" "done"
+  done
+  on_branch "$m" feat/m-task .sparkle/tasks/m-task.md "# m-task"
+  printf '%s' "$m"
+}
+
+mg=$(mk_merge_repo)
+MGF="$mg/.sparkle/roadmap/feat.md"
+run_guard --root "$mg" "$MGF"
+MG_OUT="$OUTPUT"
+
+t "MG1: a closed task that others wait on gets a merge line naming them, in file order"
+expect_exit 0
+expect_out "merge	q-task	unblocks s-task,u-task"
+expect_out "merge	p-task	unblocks r-task"
+
+t "MG2: the task with the most dependents comes first; equal counts stay in file order"
+OUTPUT=$(printf '%s
+' "$MG_OUT" | grep '^merge')
+if [ "$OUTPUT" = "$(printf 'merge	q-task	unblocks s-task,u-task
+merge	p-task	unblocks r-task
+merge	x-task	unblocks y-task')" ]; then _ok; else _no "merge lines not in order (most dependents, then file order)" "$OUTPUT"; fi
+
+t "MG3: a dependent that is already done is not listed"
+expect_no_out "z-task"
+
+t "MG4: a closed task nothing waits on gets no merge line"
+expect_no_out "merge	t-task"
+
+t "MG5: an in-progress task that others wait on gets no merge line"
+expect_no_out "merge	m-task"
+OUTPUT="$MG_OUT"
+expect_out "m-task	in-progress"
+
+t "MG6: the rows before the merge lines are unchanged: the closed row still has its columns"
+expect_out "p-task	closed	build	-	feat/p-task	"
+expect_out "next	-"
+
+t "MG7: no closed task, no merge line"
+run_guard --root "$r" "$F"
+expect_no_out "merge	"
+
 # --- G: ready tasks that can run together ---
 
 t "G1: ready tasks that share no file are one together line; the one that shares is left out"

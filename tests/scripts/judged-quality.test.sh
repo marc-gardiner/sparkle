@@ -253,7 +253,7 @@ t "ratchet: every quality-profile.sh call passes the judged file"
   expect_no_out "quality-profile.sh"
   OUTPUT=$(invocations 'quality-profile\.sh'); STATUS=0
   expect_out "commands/go.md"
-  expect_out "context/close/trust-package.md"
+  expect_no_out "context/close/trust-package.md"
 
 t "ratchet: every quality-evidence.sh --verify call passes the judged file"
   OUTPUT=$(invocations 'quality-evidence\.sh --verify' | grep -v -- '--quality "\$Q"'); STATUS=0

@@ -145,7 +145,7 @@ Reference: `.sparkle/reflection/<slug>-capture.md`
 ## Checkpoint
 
 ```
-✓ CLOSE-OUT COMPLETE
+✓ <slug> · close-out done
 - Documents consolidated? [YES/NO]
 - completed/<slug>-closeout.md written? [YES/NO]
 - Usage lines pasted from scripts/closeout-usage.sh, unchanged? [YES/NO]

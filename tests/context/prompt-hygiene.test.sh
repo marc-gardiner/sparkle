@@ -31,3 +31,24 @@ t "the swept prompt folders name no roadmap phase or wave"
 t "no prompt file reads a file with git show <ref>:<path>: scripts/show-at.sh does"
   OUTPUT=$(grep -rnE 'git show [^[:space:]]+:[^[:space:]]' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md'); STATUS=0
   expect_no_out "git show"
+
+# One footer: a command's last line is `Next likely:`. These four phrases were the footers that
+# drifted from it; a line that starts with one of them is a second footer form.
+t "no prompt file ends a display with Recommended next step:, Next steps:, Next step: or Next:"
+  OUTPUT=$(grep -rnE '^[[:space:]]*(→[[:space:]]*)?(Recommended next step|Next steps?|Next):' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" "$REPO_ROOT/templates" --include='*.md'); STATUS=0
+  expect_no_out ":"   # a hit is "file:line:text", so any output at all fails
+
+# Every stop ends with one fix line. A stop shown in a fenced block says what happened with its id in
+# brackets at the end of that line ("... branch yet. [no task branch]"), then a line starting `Fix:`
+# (after an optional `->` or `→` in pseudo-code). A stop written as prose is not matched here: only the
+# fenced form has one shape a check can read without guessing.
+t "every fenced stop line (a sentence ending in [<id>]) has a Fix: line after it in its block"
+  # shellcheck disable=SC2016
+  OUTPUT=$(find "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" "$REPO_ROOT/templates" -name '*.md' -print0 \
+    | xargs -0 awk '
+        FNR == 1 { inb = 0; pend = 0 }
+        /^[ \t]*```/ { if (inb && pend) print FILENAME ":" at ": " idl; inb = !inb; pend = 0; next }
+        inb && /^[ \t]*((->|→)[ \t]*)?Fix:/ { pend = 0; next }
+        inb && /[a-z)>`'"'"'"][.] \[[A-Za-z0-9][^]]*\][ \t]*$/ { if (!pend) { at = FNR; idl = $0 } pend = 1 }
+        END { if (inb && pend) print FILENAME ":" at ": " idl }'); STATUS=0
+  expect_no_out ":"   # a hit is "file:line: text", so any output at all fails

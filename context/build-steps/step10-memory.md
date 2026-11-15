@@ -69,6 +69,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
 ```yaml
 - phase: <N>
   verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
+  runner_summary: "<the verifier's runner_summary line, verbatim>"   # the test runner's own last line; "n/a" when the verifier returned n/a
   standards: {rule_violations_fixed: <N>, deferred_upgrades: <N>, llm_surface: yes|no|n/a}   # no lens values: quality-evidence.sh reads them from the kept standards report (step 8a)
   adversarial:
     techniques_resolved: "<scripts/adversarial-techniques.sh's why: lines, joined with '; '>"

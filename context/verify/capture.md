@@ -23,7 +23,7 @@ short version that always happens.
 | Situation | Do this |
 |---|---|
 | The verify run ended `PASS` or `PASS_WITH_MAJOR_FINDINGS` | Write the capture. |
-| The verify run ended `FAIL` | **Do not write it.** The task is going back to build; say `Capture waits for a passing verify.` and stop. Re-running verify writes it. |
+| The verify run ended `FAIL` | **Do not write it.** The task is going back to build; say `Capture waits for a passing verify.` then `Fix: run /sparkle:build <slug> to fix what verify found, then /sparkle:verify <slug> again.` and stop. Re-running verify writes it. |
 | The approved graph drops `verify` for this task | Verify did not run (`commands/verify.md` § Step 0.2). Write the capture anyway, and say so in its header. |
 
 Running it again replaces the file; there is one capture per task.

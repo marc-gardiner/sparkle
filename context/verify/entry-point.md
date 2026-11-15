@@ -33,11 +33,11 @@ IF $ARGUMENTS names a task slug:
     IF a worktree path exists AND is not "N/A": working_directory = that path
     ELSE: working_directory = project root
     CHECK the task file's `## Implementation Roadmap` has at least one phase. If not, STOP with:
-    "PHASE GATE FAILED: <slug> has no implementation to verify. Run /sparkle:spec <slug> and
-    /sparkle:build <slug> first."
+    "<slug> has no implementation to verify. [PHASE GATE FAILED]" and
+    "Fix: run /sparkle:spec <slug>, then /sparkle:build <slug>."
 ELSE (journey-id, or nothing the preflight could resolve):
-    STOP with: "Usage: /sparkle:verify <slug>. Without a browser run, verify needs a task to
-    take its acceptance criteria from."
+    STOP with: "verify needs a task to take its acceptance criteria from. [USAGE]" and
+    "Fix: run /sparkle:verify <slug>."
 ```
 
 ## Step 1: Find the command a user would run
@@ -54,11 +54,8 @@ The command comes from the first of these that has one:
 | Nothing found | **STOP** with the block below. Do not write a report. |
 
 ```
-VERIFY BLOCKED: no command found to run <project> the way a user would.
-
-Record one in .sparkle/profile.md under "## Commands" → "### Run":
-the command a user types (or the request they send), and anything it needs running first.
-Then run /sparkle:verify <slug> again.
+Verify found no command to run <project> the way a user would. [VERIFY BLOCKED]
+Fix: record the command a user types (and anything it needs running first) in .sparkle/profile.md under "## Commands" → "### Run", then run /sparkle:verify <slug> again.
 ```
 
 Run the command from `working_directory`.

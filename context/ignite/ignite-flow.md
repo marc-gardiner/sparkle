@@ -44,7 +44,8 @@ After discovery, enforce invariant 7 — **skip gracefully if `.sparkle/` does n
 IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
    (current checkout; for additional worktrees consult the probe's WORKTREES section):
     HALT with message:
-    "Uncommitted Sparkle changes: <files>. Commit or stash before proceeding."
+    "Uncommitted Sparkle changes: <files>. [UNCOMMITTED SPARKLE EDITS]
+     Fix: commit or stash them, then run /sparkle:ignite again."
 ```
 
 ---
@@ -313,7 +314,7 @@ After Sparkle setup is complete (but before the CLAUDE.md setup below), display
 intermediate summary:
 
 ```
-SPARKLE INITIALIZED
+<repo-name> · Sparkle files done
 
 Project: [Project Name]
 Type: [Brownfield/Greenfield]
@@ -545,7 +546,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
    Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh <body-file>` and publish that same file with `--body-file`.
 7. Print the PR URL, then switch back to the previous branch.
 
-**If the PR CLI is missing or unauthenticated**: halt before PR creation, leave the branch pushed, and print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
+**If the PR CLI is missing or unauthenticated**: halt before PR creation and leave the branch pushed. Print "The PR tool is missing or not signed in, so no PR was opened; your work is pushed on <branch>. [PR CLI NOT AVAILABLE]" and "Fix: open the PR yourself: <branch URL>" (or install and sign in to `gh`, then run /sparkle:ignite again). **Never silently fall back to a direct commit on a protected branch.**
 
 **Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the Sparkle files on the metadata branch. Tell the user to merge the init PR before starting their first task.
 
@@ -556,7 +557,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
 After all setup steps complete (Sparkle, CLAUDE.md), display final summary:
 
 ```
-SPARKLE INITIALIZED
+<repo-name> · ignite done
 
 Project: [Project Name]
 Type: [Brownfield/Greenfield]
@@ -587,7 +588,7 @@ Files created/updated:
   Secrets:
     - [the permissions.deny block from context/ignite/secrets-deny.md, or: already in .claude/settings.json]
 
-Next steps:
+Before you start:
   [If a PR was opened] Merge the init PR first: [URL]
 
   [A linter was found] Optional: turn on its rule for TODO-style markers, so unfinished work is

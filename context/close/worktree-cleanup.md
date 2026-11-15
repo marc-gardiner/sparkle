@@ -88,20 +88,9 @@ git worktree remove "${WORKTREE}"
 
 **If removal fails:**
 ```
-❌ WORKTREE REMOVAL FAILED
-
-The worktree could not be removed. This usually means:
-- There are uncommitted changes (should have been caught in Step 7.0)
-- The worktree is locked by another process
-- File permission issues
-
+The worktree could not be removed. It may have uncommitted changes, be locked by another process, or hit a file permission problem. [WORKTREE REMOVAL FAILED]
 Error: [git error message]
-
-Please resolve the issue manually:
-  cd ${WORKTREE}
-  git status
-
-Then run /sparkle:close again.
+Fix: run `git status` in ${WORKTREE}, clear what it shows, then run /sparkle:close again.
 ```
 **STOP** - Do not proceed. Never use `--force` as it could destroy uncommitted work.
 
@@ -159,7 +148,7 @@ You can delete it later with: git branch -D ${BRANCH}
 ```
 
 **If user selects 3 (Abort):**
-**STOP** - Do not proceed.
+Print "The task branch was left as it is. [CLOSE-OUT ABORTED]" and "Fix: run `git log ${TARGET_BRANCH}..${BRANCH} --oneline` to see the unmerged commits, then run /sparkle:close again." **STOP** - Do not proceed.
 
 #### 7.3: Prune Worktrees (`local-merge` only)
 

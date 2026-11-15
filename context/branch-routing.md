@@ -73,7 +73,7 @@ For protected-branch projects, every mutating command begins:
         onto the shared branch tip. This keeps the *shared* history append-only;
         it never rewrites or force-pushes commits another writer already pushed.
      b. Re-run the clean-tree gate if the rebase touched Sparkle files; on a
-        rebase conflict, HALT with conflict instructions (do not auto-resolve).
+        rebase conflict, HALT with "Another writer pushed to <branch> first and the rebase hit a conflict. [REBASE CONFLICT]" and "Fix: resolve the conflict in the rebase, `git rebase --continue`, and run the command again." (do not auto-resolve).
      c. Re-push. Repeat a–c if it races again.
 7. If branch has no open PR: provision this PR's category label, then open the PR
    via gh with `--label`. Provision first — `gh` silently drops `--label`
@@ -89,7 +89,7 @@ PR title/body/label conventions: `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.m
 
 ---
 
-**If the PR CLI (`gh`) is missing or unauthenticated**: halt before step 6, leave the branch pushed, print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
+**If the PR CLI (`gh`) is missing or unauthenticated**: halt before step 6 and leave the branch pushed. Print "The PR tool is missing or not signed in, so no PR was opened. [PR CLI NOT AVAILABLE]" and "Fix: open the PR yourself: <branch URL>" (or sign in to `gh` and run the command again). **Never silently fall back to a direct commit on a protected branch.**
 
 ---
 

@@ -269,6 +269,198 @@ t "B4: the flag is not an override — B1 still fails a body missing Verificatio
   expect_exit 1
   expect_out "B1"
 
+# --- B1 and B4 with a pointer-only Verification (context/pr-conventions.md § 2.2) ---
+#
+# On a Sparkle PR the trust package states the evidence once, and Verification is a pointer to it.
+# B1 wants Verification non-empty, and a pointer is non-empty: it passes. What keeps the pointer
+# honest is B4 -- a pointer to a package that is missing or empty is refused.
+
+# pointer_body [<trust package block>] -- good_body with its Verification replaced by the pointer.
+pointer_body() {
+  cat <<'EOF'
+## Intent
+
+One sentence of plain-language intent.
+
+## Story
+
+- 🎯 **Goal** — why this started.
+
+## Verification
+
+See Trust package below.
+EOF
+  [ -z "${1:-}" ] || printf '\n%s\n' "$1"
+}
+
+t "D2 twin: a pointer-only Verification passes with --require-trust-package when the package is present"
+  b=$(pointer_body "$(printf '## Trust package\n\n- **E2E** — pass.\n\n### Not covered\n\n- retry path — deferred.')" | mk_body "$ADD_REPO" d2a.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B1"
+  expect_out "ok    B4"
+
+t "D2 twin: a pointer-only Verification fails with --require-trust-package when the package is missing"
+  b=$(pointer_body | mk_body "$ADD_REPO" d2b.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "no '## Trust package' section"
+
+t "D2 twin: a pointer-only Verification fails when the package is only subheadings"
+  b=$(pointer_body "$(printf '## Trust package\n\n### Not covered\n')" | mk_body "$ADD_REPO" d2c.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "B4"
+
+t "D2 twin: an empty Verification still fails B1, pointer allowed or not"
+  b=$( { printf '## Intent\n\nx\n\n## Story\n\n- 🎯 **Goal** — x\n\n## Verification\n\n'; printf '## Trust package\n\n- x\n\n### Not covered\n\n- y\n'; } | mk_body "$ADD_REPO" d2d.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Verification(empty)"
+
+# --- B7: Where it deviated carries the task file's facts (only with --task) ---------
+
+# mk_dev_task <name> <earlier|none> -- a task file with three built phases whose second phase's gate
+# was asked twice (earlier) or once (none). Echoes the path.
+mk_dev_task() {
+  local f="$ADD_REPO/$1-task.md"
+  {
+    printf '# Task: demo\n\n## Implementation Roadmap\n\n### Phases\n- [x] Phase 1: one\n- [x] Phase 2: two\n- [x] Phase 3: three\n\n'
+    printf '## Trust Ledger\n\n```yaml\n- phase: 1\n  phase_gate: {verdict: approved, by: human, at: 2026-11-01T09:00:00Z}\n'
+    if [ "$2" = earlier ]; then
+      printf -- '- phase: 2\n  phase_gate: {verdict: approved, by: human, at: 2026-11-02T09:00:00Z, earlier: "changes-requested at 2026-11-01T10:00:00Z: add a null check"}\n'
+    else
+      printf -- '- phase: 2\n  phase_gate: {verdict: approved, by: human, at: 2026-11-02T09:00:00Z}\n'
+    fi
+    printf -- '- phase: 3\n  phase_gate: {verdict: approved, by: human, at: 2026-11-03T09:00:00Z}\n```\n'
+  } > "$f"
+  printf '%s' "$f"
+}
+
+# dev_body <the lines under "## Where it deviated"> -- a body with that section after Intent.
+dev_body() {
+  printf '## Intent\n\nOne sentence of plain-language intent.\n\n## Where it deviated\n\n%s\n\n' "$1"
+  printf '## Story\n\n- 🎯 **Goal** — why this started.\n\n## Verification\n\nSee Trust package below.\n'
+}
+
+DEV_FACTS='- phases planned: 3
+- phases built: 3
+- phase 2 gate: changes-requested at 2026-11-01T10:00:00Z: add a null check'
+
+t "B7: the task file's lines pasted word for word, with prose after them, pass"
+  tf=$(mk_dev_task b7a earlier)
+  b=$(dev_body "$DEV_FACTS
+
+Phase 2 was redone after review asked for a null check." | mk_body "$ADD_REPO" b7a.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B7"
+
+t "B7: a task whose gates were all approved first time has two lines to paste, and passes"
+  tf=$(mk_dev_task b7b none)
+  b=$(dev_body "- phases planned: 3
+- phases built: 3
+
+No deviations: all 3 phases built as planned." | mk_body "$ADD_REPO" b7b.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B7"
+
+t "B7 twin: a body whose phase count differs from the task file fails"
+  tf=$(mk_dev_task b7c earlier)
+  b=$(dev_body "- phases planned: 4
+- phases built: 3
+- phase 2 gate: changes-requested at 2026-11-01T10:00:00Z: add a null check" | mk_body "$ADD_REPO" b7c.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "FAIL  B7"
+  expect_out "phases planned: 3"
+
+t "B7 twin: the right lines plus a second, wrong phase count fails"
+  tf=$(mk_dev_task b7d earlier)
+  b=$(dev_body "$DEV_FACTS
+- phases planned: 4" | mk_body "$ADD_REPO" b7d.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "FAIL  B7"
+  expect_out "phases planned: 4"
+
+t "B7 twin: a gate answer left out of the body fails"
+  tf=$(mk_dev_task b7e earlier)
+  b=$(dev_body "- phases planned: 3
+- phases built: 3
+
+No deviations." | mk_body "$ADD_REPO" b7e.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "FAIL  B7"
+  expect_out "changes-requested"
+
+t "B7 twin: a gate answer the task file does not show fails"
+  tf=$(mk_dev_task b7f none)
+  b=$(dev_body "- phases planned: 3
+- phases built: 3
+- phase 1 gate: changes-requested at 2026-11-01T10:00:00Z: invented" | mk_body "$ADD_REPO" b7f.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "FAIL  B7"
+
+t "B7 twin: a line that differs only in case does not count as pasted"
+  tf=$(mk_dev_task b7g earlier)
+  b=$(dev_body "- Phases planned: 3
+- phases built: 3
+- phase 2 gate: changes-requested at 2026-11-01T10:00:00Z: add a null check" | mk_body "$ADD_REPO" b7g.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "FAIL  B7"
+
+t "B7 twin: a body with no Where it deviated section fails with --task"
+  tf=$(mk_dev_task b7i none)
+  b=$(good_body | mk_body "$ADD_REPO" b7i.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "no '## Where it deviated' section"
+
+t "B7 twin: without --task the same body is not checked"
+  b=$(good_body | mk_body "$ADD_REPO" b7j.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_no_out "B7"
+
+t "B7 twin: without --task a wrong phase count is not checked"
+  b=$(dev_body "- phases planned: 4" | mk_body "$ADD_REPO" b7k.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_no_out "B7"
+
+t "B7: --task is not an override -- B1 still fails a body missing Verification"
+  tf=$(mk_dev_task b7l none)
+  b=$(dev_body "- phases planned: 3
+- phases built: 3" | sed '/## Verification/,$d' | mk_body "$ADD_REPO" b7l.md)
+  run_pr_guard "$ADD_REPO" --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Verification(missing)"
+
+t "B7 usage: a task file that does not exist exits 2"
+  b=$(dev_body "- phases planned: 3" | mk_body "$ADD_REPO" b7m.md)
+  run_pr_guard "$ADD_REPO" --task "$ADD_REPO/no-such-task.md" "$b" "$ADD_BASE"
+  expect_exit 2
+  expect_out "task file not found"
+
+t "B7 usage: --task with no value exits 2"
+  run_pr_guard "$ADD_REPO" --task
+  expect_exit 2
+  expect_out "--task needs a task file"
+
+t "B7: --task goes with --require-trust-package, as close passes both"
+  tf=$(mk_dev_task b7n none)
+  b=$( { dev_body "- phases planned: 3
+- phases built: 3"; printf '\n## Trust package\n\n- **E2E** — pass.\n\n### Not covered\n\n- retry path — deferred.\n'; } | mk_body "$ADD_REPO" b7n.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package --task "$tf" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B4"
+  expect_out "ok    B7"
+
 # --- regressions -------------------------------------------------------------
 
 t "REGRESSION: a CRLF body does not false-fail every check"

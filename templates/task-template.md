@@ -160,6 +160,7 @@ status: INITIALIZED
 ```yaml
 - phase: [N]
   verifier: {tests: [p]/[t], build: pass, lint: pass, spec: n/a, preexisting_failures: 0}   # spec: pass | pass-with-warnings | n/a (no universe_path)
+  runner_summary: "[the test runner's own last line, verbatim]"
   standards: {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}   # lens values: read from the kept standards report
   adversarial:
     mutation: "[killed]/[total] killed on phase diff"   # or "n/a — <reason>"

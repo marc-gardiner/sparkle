@@ -135,7 +135,7 @@ the graph; each task's own branch carries its work, and `/sparkle:close` opens t
 ## Final display
 
 ```
-FEATURE SPEC COMPLETE
+<feat-slug> · feature spec done
 
 Feature:   <feat-slug> (<feature name>)
 Design:    design/<feat-slug>-design.md

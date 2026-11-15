@@ -66,19 +66,8 @@ this push it tracks nothing, and a later plain `git push` (CI repair does one) g
 
 **If push rejected:**
 ```
-⚠️  PUSH REJECTED
-
-Remote has changes on ${BRANCH} you don't have locally.
-
-Options:
-1. Pull and rebase:
-   git pull --rebase origin ${BRANCH}
-   git push -u origin ${BRANCH}
-
-2. Force push (DANGEROUS - only if you're sure):
-   git push origin ${BRANCH} --force-with-lease
-
-Run /sparkle:close again after resolving.
+The remote has commits on ${BRANCH} that you do not have locally, so the push was rejected. [PUSH REJECTED]
+Fix: run `git pull --rebase origin ${BRANCH}`, then /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
@@ -90,19 +79,13 @@ Detect the provider CLI (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md`):
 **If the CLI is missing or unauthenticated: HALT before PR creation.** The branch stays pushed — there is **no silent fallback to a direct commit** on the target branch. Display and STOP (do not continue to 5A.3–5A.5; Step 7's preserved-worktree note still applies):
 
 ```
-⚠️  PR CLI NOT AVAILABLE (or not authenticated)
-
-Your work is safe: branch ${BRANCH} is pushed to the remote.
-
-Open the PR manually:
-   [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}]
-   Base: ${TARGET_BRANCH}
+The PR tool (gh) is missing or not signed in, so no PR was opened. Your work is safe: branch ${BRANCH} is pushed. [PR CLI NOT AVAILABLE]
+Base: ${TARGET_BRANCH}
 
 Suggested title:  [title per pr-conventions.md § 2.3]
 Suggested body:   [Generated PR description from Step 5A.3]
 
-Install/auth the CLI for automated PR creation:
-- GitHub: https://cli.github.com/  (gh auth login)
+Fix: open the PR yourself at [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}], or install gh (https://cli.github.com/), run `gh auth login` and run /sparkle:close again.
 ```
 
 #### 5A.3: Generate PR Description
@@ -116,6 +99,21 @@ retyped between being checked and being published:
 ```bash
 BODY_FILE="$(mktemp -t sparkle-pr-body.XXXXXX)"   # write the composed body here
 ```
+
+**Print the deviation facts first.** `Where it deviated` opens with lines the task file settles, not
+lines you write. Run, on the task file as it is on the task branch (the same copy the trust package
+reads):
+
+```bash
+TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-task.XXXXXX")
+TASK_FILE="$TASKDIR/<slug>.md"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/tasks/<slug>.md > "$TASK_FILE" || { rm -f "$TASK_FILE"; exit 1; }
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" --deviations "$TASK_FILE"
+```
+
+Paste what it printed at the top of `## Where it deviated`, word for word, one list item per line.
+Nothing is summarised, reworded or reordered. Your own sentences go after them. Exit 2 means the
+task file could not be read: fix that, do not write the lines by hand.
 
 The three sections are mandatory and their order is fixed — Intent first, Verification
 last. `Story` is the main content: do not compress a real narrative into three bullets.
@@ -135,8 +133,9 @@ and will then require a version bump to appear in the diff.]
 
 ## Where it deviated
 
-[Where the work departed from the approved plan, and why. Source: the plan vs.
-execution state in `tasks/<slug>.md`.
+[First, the lines `phase-approval-check.sh --deviations` printed, word for word.
+Then, in your own words: where the work departed from the approved plan, and why. Source:
+the plan vs. execution state in `tasks/<slug>.md`.
 Always present, including when nothing deviated: then it says so ("No deviations —
 all N phases built as planned"), so a reviewer can tell "none" from "forgot".]
 
@@ -156,20 +155,20 @@ phase links its decision document (§ 2.2).]
 
 ## Verification
 
-[✅-prefixed completed facts with the evidence inline — never homework assigned
-to the reviewer, never an author-written checkbox. Cite the phase-gate verdicts,
-`commit-guard.sh` results and E2E report status directly rather than
-re-describing them (§ 2.2). If something was NOT verified, say that plainly
-instead of omitting it.]
+[`See Trust package below.` The evidence is stated once, in the trust package, so
+this section does not re-describe test counts, phase-gate verdicts, `commit-guard.sh` results
+or E2E status (§ 2.2). Add a ✅ bullet only for something a person checked by hand, and the
+reference-document line § 1.3 asks for when the branch adds `.sparkle/profile.md`. If
+something was NOT verified, say that plainly instead of omitting it.]
 
-- ✅ [claim] — [what confirmed it]
+See Trust package below.
 
 ## Trust package
 
 [Generated — assemble it per ${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md from the
 task file's ## Trust Ledger blocks, the E2E report, and the reflection. One screen: one
-line per evidence class (Tests, Mutation, Adversarial tests, Standards, E2E, Human gates),
-then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
+line per evidence class (mutation and adversarial tests with the runner's own summary line,
+the Quality lines, E2E, Human gates), then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
 `pr-body-guard.sh --require-trust-package` (B4, below) fails the body if this section or its
 `### Not covered` subsection is empty.]
 
@@ -194,21 +193,22 @@ dead for every reviewer but the author. B2 blocks it.
 #### 5A.3b: Check the Body Before Publishing It
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" --require-trust-package "$BODY_FILE" "origin/${TARGET_BRANCH}"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" --require-trust-package --task "$TASK_FILE" "$BODY_FILE" "origin/${TARGET_BRANCH}"
 ```
 
 **`--require-trust-package` adds the B4 check** (the trust package and its `### Not covered`
-subsection are present and non-empty). It is **mode selection, not an override** — `/sparkle:close`
-always passes it; a hand-written PR does not. It never removes a check.
+subsection are present and non-empty). **`--task` adds the B7 check** (`## Where it deviated`
+carries the deviation lines, word for word, from the same task file). Both are **mode selection,
+not overrides** — `/sparkle:close` always passes them; a hand-written PR does not. Neither
+removes a check. `$TASK_FILE` is the copy fetched above; fetch it again if the shell lost it.
 
 **Obey the exit code — this command does not decide.** Exit 0 proceeds (warnings may have
 printed and never block). Exit 1 means a blocking check failed: fix the body and re-run.
-Exit 2 is a usage or environment error — HALT and report it rather than publishing unchecked.
+Exit 2 is a usage or environment error — HALT with "The PR body check could not run: <the script's line>. [PR BODY CHECK ERROR]" and "Fix: <what that line names>, then run /sparkle:close again", rather than publishing unchecked.
 
 There is **no `--skip-body-check`**, and no path where a failing body is published anyway.
 Same no-override rule as `commit-guard.sh`: a gate the caller can self-waive is not a gate.
-If the guard cannot run at all (script missing), HALT — leave the branch pushed and report
-it, exactly as the missing-`gh` path does. Do not fall back to publishing unchecked.
+If the guard cannot run at all (script missing), HALT — leave the branch pushed and say "The PR body check is missing, so no PR was opened. [PR BODY CHECK MISSING]" and "Fix: reinstall or update the Sparkle plugin, then run /sparkle:close again", exactly as the missing-`gh` path does. Do not fall back to publishing unchecked.
 
 #### 5A.4: Open or Extend the PR
 
@@ -301,14 +301,8 @@ git rev-list HEAD..origin/${TARGET_BRANCH} --count
 
 **If behind remote (count > 0):**
 ```
-⚠️  LOCAL BRANCH BEHIND REMOTE
-
-Your local ${TARGET_BRANCH} is [N] commits behind origin/${TARGET_BRANCH}.
-
-Please update:
-  git pull origin ${TARGET_BRANCH}
-
-Then run /sparkle:close again.
+Your local ${TARGET_BRANCH} is [N] commits behind origin/${TARGET_BRANCH}. [LOCAL BRANCH BEHIND REMOTE]
+Fix: run `git pull origin ${TARGET_BRANCH}`, then /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
@@ -324,37 +318,10 @@ git merge "${BRANCH}" --no-ff --no-edit
 **If merge conflicts:**
 Display conflict resolution guidance and STOP:
 ```
-⚠️  MERGE CONFLICT
-
+Merging ${BRANCH} into ${TARGET_BRANCH} hit conflicts. [MERGE CONFLICT]
 Conflicts in files:
 [list conflicted files from git status]
-
-Resolution options:
-
-1. Manual Resolution (Recommended):
-   - Edit conflicted files
-   - Resolve conflicts
-   - git add .
-   - git commit
-   - Run /sparkle:close again
-
-2. Accept Target Branch (Discard Feature Changes):
-   - git checkout --theirs .
-   - git add .
-   - git commit
-   - Run /sparkle:close again
-
-3. Accept Feature (Override Target):
-   - git checkout --ours .
-   - git add .
-   - git commit
-   - Run /sparkle:close again
-
-4. Abort Merge:
-   - git merge --abort
-   - Reconsider merge strategy
-
-Please resolve conflicts and run /sparkle:close again.
+Fix: edit the conflicted files, then `git add .` and `git commit`, then run /sparkle:close again (or `git merge --abort` to back out).
 ```
 **STOP** - Do not proceed.
 
