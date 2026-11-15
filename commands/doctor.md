@@ -41,16 +41,17 @@ Run every check; never stop at the first failure. Collect results, then render t
   - `pr_target` is listed in `protected_branches` or equals `metadata_branch` → else YELLOW, fix: `pr_target should normally equal metadata_branch`.
   - `worktree_root` is present and a writable-looking path (no validation beyond non-empty) → else RED, fix: `worktree_root is required — run /sparkle:ignite to set it`.
 
-### C2: .gitignore covers .sparkle/.local/ and .sparkle/.test-logs/
+### C2: .gitignore covers .sparkle/.local/, .sparkle/.test-logs/ and .claude-logs/
 
-- Use Glob to check whether `.sparkle/.local/` and `.sparkle/.test-logs/` exist. Neither → ℹ INFO skip.
+- Use Glob to check whether `.sparkle/.local/`, `.sparkle/.test-logs/` and `.claude-logs/` exist. None → ℹ INFO skip.
 - For each one that exists:
   ```bash
   grep -E '(^|/)\.sparkle/\.local' .gitignore
   grep -E '(^|/)\.sparkle/\.test-logs' .gitignore
+  grep -E '(^|/)\.claude-logs' .gitignore
   ```
   No match for a folder that exists → YELLOW, fix: `Add '.sparkle/.local/' to .gitignore` (or
-  `'.sparkle/.test-logs/'`). An un-ignored `.test-logs/` is swept into the next task PR.
+  `'.sparkle/.test-logs/'`, `'.claude-logs/'`). An un-ignored log folder is swept into the next task PR.
 
 ### C4: PR CLI installed and authenticated
 

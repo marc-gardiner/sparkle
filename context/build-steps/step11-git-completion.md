@@ -11,6 +11,10 @@
    git -C [worktree_path] add -A
    ```
 
+   `.claude-logs/` (the verifier agent's saved command output) is gitignored and needs no action:
+   `add -A` skips it, so leave it alone. A project that predates this line shows it as untracked;
+   run `/sparkle:doctor` (C2) for the one-line fix.
+
    Then run the affected tests once more, with Step 7.0's command on its own (no pipe, `;` or
    `||` after it). Step 10 and the adversarial verifier can change files after Step 7's run,
    and C10 (below) needs the last run to have passed on the code being committed.
@@ -69,8 +73,8 @@ Filename-only git checks (no content reads); it prints the offending files and
   whatever the task file says. Dispatch the worker.
 - **C3 reported-present** — write the files the workers reported for this phase to a temp file
   (newline-separated) and pass `--expect <file>`; each must appear in the commit.
-- **C10 tests-proven** — `hooks/test-run-record.sh` records every test run's pass or fail and the
-  code it ran on. Where the task keeps `tests-first`, this phase needs a failing run before a
+- **C10 tests-proven** — the hook records every test run you start with Bash (pass or fail, and the
+  code it ran on); you need not read it. Where the task keeps `tests-first`, this phase needs a failing run before a
   passing one (RED, then GREEN), and the last run before the commit must have passed on exactly
   the code the commit holds (`.sparkle/` aside). A run piped into another command is not recorded.
 
