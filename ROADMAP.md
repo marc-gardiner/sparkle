@@ -302,12 +302,6 @@ questions moved here. The per-finding verdict moved to Phase 22, which owns outc
 
 **The cheap half — first** (queue row 5). Each swaps a self-report for a fact.
 
-- [ ] **Raw evidence, not a paraphrase, in the verifier's return.** `agents/build-verifier-agent.md`
-      says "Never paste full logs into your return" and returns a compact structured verdict the
-      build session trusts without re-running anything. That is the right token trade, but it
-      makes the verdict an unverified self-report. Require the verifier to quote the test
-      runner's own final summary line verbatim (e.g. `"142 passed, 0 failed"`) beside its
-      structured counts, so a fabricated or wrong claim has one line of raw ground truth next to it.
 - [ ] **One line per acceptance criterion in the trust package.** Added 2026-10-22 from Skill
       Bill's audit stage. `context/acceptance-criteria-requirements.md` tells the TDD agent to
       write a test for every criterion, but `context/close/trust-package.md` never mentions
@@ -315,17 +309,6 @@ questions moved here. The per-finding verdict moved to Phase 22, which owns outc
       passing test. Render `AC-id → test → result` from the task file and the test run,
       transcribed, nothing computed by a model. A criterion with no test is listed as such.
       Phase 18b's universe-side continuity stays blocked as before.
-- [ ] **Tell the human what's left, not just that everything is green.**
-      `context/build-steps/completion-checklists.md`'s Phase Completion Checklist is a wall of
-      `[x]` mechanical checks plus a `Next likely:` breadcrumb. Add one line: the mechanical checks
-      (tests, build, lint, standards, adversarial) passed; what is left is whether the decisions
-      match intent. A wall of green invites rubber-stamping, which defeats the gate.
-- [ ] **Fill `Where it deviated` from the task file, not from the agent** (from Phase 1b).
-      `context/pr-conventions.md` § 2.1 makes the beat mandatory for Sparkle-harnessed projects,
-      but it is self-reported. The task file's phases and per-phase Trust Ledger blocks record
-      what was built (`scripts/phase-approval-check.sh` already reads both); a body claiming three
-      phases where they record four becomes a blocking failure. Do not wire self-reported
-      deviations to a validator.
 
 **The rest.**
 
@@ -341,15 +324,12 @@ questions moved here. The per-finding verdict moved to Phase 22, which owns outc
       tests catch a *broken* implementation, not that nothing was *missing*: a mutant can only be
       planted where code exists. Add one sentence to `build-adversarial-verifier-agent.md`'s Hard
       Rules, so a `CLEAN` verdict is not over-read.
-- [ ] **Should the phase gate show the phase's evidence?** (from Phase 82). `commands/build.md`
-      Step 12 asks "Approve phase N?" with no survivors, no standards result and no "not covered"
-      list beside it; the trust package appears only at close. Decide whether the gate shows the
-      phase's ledger block.
 - [ ] **Trust package sums are model arithmetic** (from Phase 82). `context/close/trust-package.md`
       has the model sum verifier and adversarial fields across phases, from a Trust Ledger that is
       already structured YAML (`templates/task-template.md` § Trust Ledger). A script could render
       every line except `### Not covered`, replacing a model step. Check a few real packages
-      against their ledgers first (Phase 15), and whether the verbatim summary line above makes it moot.
+      against their ledgers first, and whether the runner's own summary line, now in the ledger
+      (`runner_summary`, 24.3.0), makes it moot.
 - [ ] **Tie each agent review to the code it reviewed.** Added 2026-11-14 (bug hunt 2026-11-13,
       CR-8). A proof counts only for the code it ran on, so only code that changed since its last
       proof needs proving again: unchanged code keeps its proof and is not re-run. C10 already
