@@ -31,3 +31,9 @@ t "the swept prompt folders name no roadmap phase or wave"
 t "no prompt file reads a file with git show <ref>:<path>: scripts/show-at.sh does"
   OUTPUT=$(grep -rnE 'git show [^[:space:]]+:[^[:space:]]' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md'); STATUS=0
   expect_no_out "git show"
+
+# One footer: a command's last line is `Next likely:`. These four phrases were the footers that
+# drifted from it; a line that starts with one of them is a second footer form.
+t "no prompt file ends a display with Recommended next step:, Next steps:, Next step: or Next:"
+  OUTPUT=$(grep -rnE '^[[:space:]]*(→[[:space:]]*)?(Recommended next step|Next steps?|Next):' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" "$REPO_ROOT/templates" --include='*.md'); STATUS=0
+  expect_no_out ":"   # a hit is "file:line:text", so any output at all fails

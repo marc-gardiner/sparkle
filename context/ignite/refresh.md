@@ -59,7 +59,7 @@ whole, because it is never edited by hand.
 4. Run `scripts/profile-check.sh` again; it must pass.
 5. Report what changed:
    ```
-   SPARKLE REFRESH COMPLETE
+   <repo-name> · profile refresh done
    - profile.md: <questions refreshed> / current
    - gaps: <N open> / none
    ```

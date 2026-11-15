@@ -31,27 +31,18 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
    - If the file does NOT exist on the branch tip:
      ```
-     PHASE GATE FAILED: .sparkle/tasks/<slug>.md does not exist on <branch>.
-
-     This is unexpected after auto-provisioning. The task file should have been
-     created and committed in Step 0.1 of /sparkle:spec.
-
-     Resolution: Re-run /sparkle:spec <slug>, or run /sparkle:roadmap feature create
-     to set up the feature first.
+     The task file .sparkle/tasks/<slug>.md is not on <branch>, and /sparkle:spec
+     should have created it. [PHASE GATE FAILED]
+     Fix: run /sparkle:spec <slug> again, or /sparkle:roadmap feature create to set up the feature first.
      ```
      **STOP** — do not proceed.
 
 2. **The task keeps `spec`**
    - Read the task's entry in Scout's approved graph (`scripts/lib/approved-graph.sh`). If its `dropped` list names `spec`:
      ```
-     PHASE GATE FAILED: <slug> drops its spec step.
-
-     Scout dropped its spec, so there is nothing to specify. If an open design
-     question turned up now, the graph is out of date.
-
-     Resolution: run /sparkle:build <slug> to implement it as it is, or re-scout the
-     feature (/sparkle:roadmap feature scout <feat-slug>) so the question becomes its
-     own design task ahead of the work it blocks.
+     Scout dropped <slug>'s spec step, so there is nothing to specify. [PHASE GATE FAILED]
+     Fix: run /sparkle:build <slug> to build it as it is. If a design question has turned up, re-scout the
+     feature (/sparkle:roadmap feature scout <feat-slug>) so the question becomes its own task.
      ```
      **STOP** — do not proceed.
 
@@ -84,14 +75,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      allow-lists, or run the topology check, has not found the file clean.
    - If exit `1` (ANY errors, severity = ERROR):
      ```
-     PHASE GATE FAILED: <slug> has taxonomy violations.
-
-     A task file with taxonomy errors cannot enter BUILD phase.
-     This ensures the TDD Agent works from a canonical spec,
-     preventing silent dispatch mismatches.
-
-     Run: bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh <task-file>
-     to see the full violation report, then fix it with /sparkle:spec <slug>.
+     <slug>'s task file has taxonomy errors, so the build cannot start from it. [PHASE GATE FAILED]
+     Fix: run /sparkle:spec <slug>; it shows each error and fixes it.
      ```
      **STOP** — do not proceed.
    - Warnings (severity = WARNING) do NOT block build; surface them in a
@@ -107,12 +92,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      Exit 0 means its `dropped` list names `spec` with a reason: the task has no phases and is built in one pass (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md`). The check passes. Any other exit means the task keeps `spec`.
    - If Implementation Roadmap is empty or contains only template placeholders, and the task keeps `spec`:
      ```
-     PHASE GATE FAILED: <slug> has no implementation plan.
-
-     Cannot build without a plan. The Implementation Roadmap must contain
-     at least one concrete phase before building can start.
-
-     Resolution: Run /sparkle:spec <slug> first.
+     <slug> has no implementation plan: its Implementation Roadmap has no phase. [PHASE GATE FAILED]
+     Fix: run /sparkle:spec <slug>.
      ```
      **STOP** — do not proceed.
 
@@ -122,12 +103,9 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      - Check whether the corresponding design doc exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/design/` filtered for `<slug>-*`
      - If design doc is missing AND design decision is not marked `[x]`:
        ```
-       PHASE GATE FAILED: <slug> has required design decisions that are not complete.
-
-       Incomplete design decisions:
-       - [list incomplete phases]
-
-       Resolution: Run /sparkle:spec <slug> to complete the options stage.
+       <slug> has design decisions that are not complete yet. [PHASE GATE FAILED]
+       Incomplete: [list incomplete phases]
+       Fix: run /sparkle:spec <slug> to complete the options stage.
        ```
        **STOP** — do not proceed.
 
@@ -147,15 +125,10 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      that once the phase's work exists (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`).
    - Obey the exit code. On exit 2:
      ```
-     PHASE GATE FAILED: <slug> is configured for a Story Complete universe that
-     cannot be validated.
-
+     This project set universe_path, but its Story Complete universe cannot be validated. [PHASE GATE FAILED]
      [the script's output — it names the missing directory, the empty universe,
      or the install command for nsm-validate]
-
-     This project set universe_path, so building without its spec is refused.
-     Resolution: fix what the message names, or clear universe_path in
-     sparkle-config.md to opt out.
+     Fix: do what the line above names, or clear universe_path in sparkle-config.md to opt out.
      ```
      **STOP** — do not proceed.
 
@@ -169,15 +142,12 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      not `approved`. Obey the exit code; there is no override flag.
    - `commands/build.md` Step 0.4 runs the same script just before this gate and asks
      the human for a `pending` or `changes-requested` verdict first, so reaching this
-     check with one means that step was skipped. On exit 1:
+     check with one means that step was skipped. A phase with no Trust Ledger block was
+     built without its evidence: tell the human, and do not write one. On exit 1:
      ```
-     PHASE GATE FAILED: <slug> has a built phase that is not approved.
-
+     <slug> has a built phase that is not approved. [PHASE GATE FAILED]
      [the script's output — it names each phase and why]
-
-     Resolution: Run /sparkle:build <slug>; it asks for that phase's verdict first.
-     A phase with no Trust Ledger block was built without its evidence; tell the
-     human rather than writing one.
+     Fix: run /sparkle:build <slug>; it asks for that phase's verdict first.
      ```
      **STOP** — do not proceed.
 
@@ -210,10 +180,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - On a failure, print the script's output (or "no commit on <branch> changes
      anything outside .sparkle/") followed by:
      ```
-     PHASE GATE FAILED: <slug> has not been through the build phase yet.
-
-     Resolution: Run /sparkle:build <slug> to implement it first, and answer each
-     phase's gate.
+     <slug> has not been through the build phase yet. [PHASE GATE FAILED]
+     Fix: run /sparkle:build <slug>, and answer each phase's gate.
      ```
      **STOP** — do not proceed.
 
@@ -234,14 +202,10 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      the capture. `/sparkle:reflect` stays as an optional deeper look.
    - If NOT found:
      ```
-     PHASE GATE FAILED: No capture found for <slug>.
-
-     Expected: .sparkle/reflection/<slug>-capture.md on <branch>
-
-     Task close-out requires the capture, which /sparkle:verify writes when it finishes.
-
-     Resolution: Run /sparkle:verify <slug> first. A FAIL result writes no capture;
-     fix what it found with /sparkle:build <slug>, then run verify again.
+     <slug> has no capture (.sparkle/reflection/<slug>-capture.md on <branch>), and
+     /sparkle:verify writes it when it finishes. [PHASE GATE FAILED]
+     Fix: run /sparkle:verify <slug>. A FAIL result writes no capture; fix what it found with
+     /sparkle:build <slug>, then run verify again.
      ```
      **STOP** — do not proceed.
 
@@ -251,11 +215,9 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - `Result` is `PASS` or `PASS_WITH_MAJOR_FINDINGS` → the check passes.
    - `Result` is `FAIL`:
      ```
-     PHASE GATE FAILED: /sparkle:verify found Blocker findings for <slug>.
-
+     /sparkle:verify found Blocker findings for <slug>. [PHASE GATE FAILED]
      Report: .sparkle/e2e/e2e-<slug>.md
-
-     Resolution: Run /sparkle:build <slug> to fix them, then /sparkle:verify <slug> again.
+     Fix: run /sparkle:build <slug> to fix them, then /sparkle:verify <slug> again.
      ```
      **STOP** — do not proceed.
    - No report: ask the script whether the approved graph dropped `verify` for this task:
@@ -269,13 +231,11 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      reason; no agent adds one to get past this gate.
    - Neither:
      ```
-     PHASE GATE FAILED: <slug> has no verify report.
-
-     Verify is a required stage. Run /sparkle:verify <slug>.
-     If the change has nothing to run (a docs-only change, say), have Scout's graph drop it:
-     add `verify: <one-line reason>` to the task's `dropped` list in
-     .sparkle/roadmap/<feat-slug>.md (and take `verify` out of its `steps`), and get the
-     graph approved (context/scout.md S5).
+     <slug> has no verify report, and verify is a required step. [PHASE GATE FAILED]
+     Fix: run /sparkle:verify <slug>. If the change has nothing to run (a docs-only change, say),
+     have Scout's graph drop it: add `verify: <one-line reason>` to the task's `dropped` list in
+     .sparkle/roadmap/<feat-slug>.md (and take `verify` out of its `steps`), and get the graph
+     approved (context/scout.md S5).
      ```
      **STOP** — do not proceed.
 
@@ -291,26 +251,28 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - Use **Glob** for `.sparkle/sparkle-config.md`
    - If NOT found:
      ```
-     PHASE GATE FAILED: .sparkle/sparkle-config.md not found.
-
-     /sparkle:c4 requires an initialized Sparkle.
-
-     Resolution: Run /sparkle:ignite first.
+     /sparkle:c4 needs an initialized Sparkle, and .sparkle/sparkle-config.md is not there. [PHASE GATE FAILED]
+     Fix: run /sparkle:ignite.
      ```
      **STOP** — do not proceed.
 
 2. **Argument validity**
-   - If `--refresh-from <level>` was passed: value is one of `code`, `component`, `container`, `context`. Otherwise STOP with usage error.
-   - If `--max-parallel-walkers N` was passed: N is an integer in `[1, 10]`. Otherwise STOP with usage error.
-   - If both `--levels` and `--refresh-from` were passed: STOP with: "Use --levels OR --refresh-from, not both."
+   - If `--refresh-from <level>` was passed: value is one of `code`, `component`, `container`, `context`. Otherwise STOP with:
+     `--refresh-from takes code, component, container or context. [PHASE GATE FAILED]` and
+     `Fix: run /sparkle:c4 --refresh-from <one of those>`.
+   - If `--max-parallel-walkers N` was passed: N is an integer in `[1, 10]`. Otherwise STOP with:
+     `--max-parallel-walkers takes a whole number from 1 to 10. [PHASE GATE FAILED]` and
+     `Fix: run /sparkle:c4 --max-parallel-walkers <1 to 10>`.
+   - If both `--levels` and `--refresh-from` were passed: STOP with:
+     `--levels and --refresh-from cannot be used together. [PHASE GATE FAILED]` and
+     `Fix: run /sparkle:c4 again with only one of them.`
 
 3. **Scope path exists** (only when `--scope <path>` is passed)
    - Use **Glob** to confirm `<path>` exists in the repo
    - If NOT found:
      ```
-     PHASE GATE FAILED: --scope path "<path>" not found.
-
-     Resolution: Pass a path relative to the repo root that contains source files.
+     The --scope path "<path>" does not exist. [PHASE GATE FAILED]
+     Fix: run /sparkle:c4 --scope <a path from the repo root that holds source files>
      ```
      **STOP** — do not proceed.
 
@@ -319,14 +281,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - Apply default exclusions: `node_modules/`, `.git/`, `vendor/`, `build/`, `dist/`, `.venv/`, `venv/`, `__pycache__/`, `target/`, `.next/`, `.nuxt/`, `coverage/`, `.cache/`
    - If 0 source files found:
      ```
-     PHASE GATE FAILED: No source files found in scope.
-
-     /sparkle:c4 documents source code; there's nothing to walk.
-
-     Resolution options:
-       - Use --scope <path> to point at a directory with code
-       - Update .sparkle/profile.md § Layout with correct paths
-       - Pass --exclude / glob patterns to refine
+     /sparkle:c4 documents source code, and it found no source files in scope. [PHASE GATE FAILED]
+     Fix: run /sparkle:c4 --scope <a directory with code>
      ```
      **STOP** — do not proceed.
 
@@ -334,10 +290,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - **Read** the manifest header. It contains `## Run Metadata` and `## Counters` sections; the later steps read them.
    - If the manifest is malformed (missing required sections, unparseable):
      ```
-     PHASE GATE FAILED: .sparkle/c4/c4-manifest.md is corrupt or malformed.
-
-     Resolution options:
-       - Delete .sparkle/c4/ and re-run /sparkle:c4 (full regeneration)
-       - Restore manifest from git history if it was hand-edited
+     .sparkle/c4/c4-manifest.md is corrupt or malformed. [PHASE GATE FAILED]
+     Fix: restore it from git history if it was hand-edited, or delete .sparkle/c4/ and run /sparkle:c4 again to rebuild it.
      ```
      **STOP** — do not proceed.

@@ -486,11 +486,7 @@ Proceed to the Step 8a standards check only once all `MUST` acceptance criteria 
 
 Log error to user and STOP build:
 ```
-❌ INTEGRATION VERIFICATION FAILED
-
-[Failed Check]: [Error details]
-- Iterations attempted: [N]
-- Remaining errors: [list]
-
-Human intervention required before proceeding.
+Step 7 still fails after [N] fix attempts: [Failed Check]: [Error details]. [INTEGRATION VERIFICATION FAILED]
+Remaining errors: [list]
+Fix: fix the remaining errors above (or tell me which one to try), then run /sparkle:build <slug> again.
 ```

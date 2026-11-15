@@ -83,7 +83,7 @@ t "the interview file says a headless run writes nothing"
 t "the headless block names the dev URL and the persona accounts as the missing answers"
   OUTPUT=$(section "$INIT" '^### When nobody can be asked' '^## Sparkle Integration')
   case "$OUTPUT" in
-    *'SETUP NEEDED: .sparkle/e2e-config.md is missing'*'Q1  the dev URL'*'Q6  a test account email'*) _ok ;;
+    *'The browser run needs .sparkle/e2e-config.md, it is missing, and nobody can be asked. [SETUP NEEDED]'*'Q1  the dev URL'*'Q6  a test account email'*'Fix: run /sparkle:verify'*) _ok ;;
     *) _no "the SETUP NEEDED block does not name Q1 and Q6" "$OUTPUT" ;;
   esac
 

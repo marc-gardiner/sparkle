@@ -40,16 +40,15 @@ the profile and the project's own docs as in § Discover Project Context, then p
 only the answers that have no default and could not be found, and **STOP** (the run does not run):
 
 ```
-SETUP NEEDED: .sparkle/e2e-config.md is missing and nobody can be asked.
-
-Nothing was written. The browser run needs these answers:
+The browser run needs .sparkle/e2e-config.md, it is missing, and nobody can be asked. [SETUP NEEDED]
+Nothing was written. It needs these answers:
   - Q1  the dev URL to run (none was found in the project's docs or its Run command)
   - Q6  a test account email and auth reference for each persona: <roles from the profile's Personas, or admin and user>
 
 Every other question has a default (auth token+fallback, vault .auth/, 4 tabs, and so on).
 
-To fix it, run /sparkle:verify <slug> once in an interactive session, where you will be asked,
-or write .sparkle/e2e-config.md by hand from templates/e2e-config-template.md.
+Fix: run /sparkle:verify <slug> once in an interactive session, where you will be asked
+(or write .sparkle/e2e-config.md by hand from templates/e2e-config-template.md).
 ```
 
 If Q1's URL was found in the project's docs or its Run command, leave Q1 out of the list. The block is printed even

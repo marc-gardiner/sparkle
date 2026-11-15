@@ -62,7 +62,8 @@ overwritten, and it always starts the run fresh.
    `.sparkle/` directory). If absent, **STOP** immediately with:
 
    ```
-   Sparkle not initialized. Run /sparkle:ignite first.
+   Sparkle is not set up in this project, so there is nowhere to write research. [NOT INITIALIZED]
+   Fix: run /sparkle:ignite.
    ```
 
    No research is attempted. *(Satisfies AC-ERROR-3.)*
@@ -70,8 +71,8 @@ overwritten, and it always starts the run fresh.
 2. **Argument required.** If `/sparkle:spec` handed no slug or topic, **STOP** with:
 
    ```
-   Usage: /sparkle:spec <task-slug>                      # research scoped to an existing task
-          /sparkle:spec <topic-slug> --topic             # ad-hoc research on a free topic
+   Research needs a task slug or a topic. [USAGE]
+   Fix: run /sparkle:spec <task-slug> (research for an existing task) or /sparkle:spec <topic-slug> --topic (a free topic).
    ```
 
 ---
@@ -93,9 +94,8 @@ ELSE (ARG is interpreted as a work slug):
     ELSE:
         STOP immediately (no partial artifact written) with:
 
-        <ARG> not found in .sparkle/tasks/. Create a work file at
-        tasks/<ARG>.md (Scout creates it when it splits a feature) or pass a topic
-        slug directly: /sparkle:spec <ARG> --topic
+        There is no task <ARG> in .sparkle/tasks/ (Scout creates task files when it splits a feature). [TASK NOT FOUND]
+        Fix: run /sparkle:spec <ARG> --topic to research it as a free topic.
 ```
 
 *(Satisfies AC-ERROR-2.)*
@@ -133,9 +133,9 @@ IF an -options-analysis.md exists with `status: approved`:
       If the human re-invoked with the SAME artifact_slug, STOP with:
 
         An approved options analysis already exists at
-        .sparkle/research/<work_slug>-<artifact_slug>-options-analysis.md.
-        Approved artifacts are immutable — re-run with a new artifact slug
-        or a -v2 suffix (e.g. a re-run for <work_slug>  → derive <artifact_slug>-v2).
+        .sparkle/research/<work_slug>-<artifact_slug>-options-analysis.md, and an
+        approved one is never overwritten. [APPROVED ARTIFACT EXISTS]
+        Fix: run the research again with a new artifact slug or a -v2 suffix (<artifact_slug>-v2).
 
       (A different artifact_slug is a fresh re-run — fall through to Step 2.)
 ```
@@ -158,7 +158,9 @@ IF A:
       .sparkle/research/_interrupted/<work_slug>-<run_date>/ (create if absent) — never delete;
       the human can recover them. Then CONTINUE to Step 2 as a clean run.
 IF S:
-    → STOP. Nothing is moved or written.
+    → STOP with "The partial research files were left where they are. [RESEARCH STOPPED]" and
+      "Fix: run /sparkle:spec <work_slug> again and choose A to move them aside and start fresh."
+      Nothing is moved or written.
 ```
 
 If **no** partial signal exists, this is a normal new run — CONTINUE to Step 2 without
@@ -337,7 +339,7 @@ Proceed with these N lane(s) at <depth> depth and the probe dispositions above?
 
 ```
 IF abort:
-    → STOP. Write nothing beyond the framing staging file. Log "Research aborted at Phase 0 gate."
+    → STOP. Write nothing beyond the framing staging file. Log "Research aborted at Phase 0 gate." and tell the human "Research stopped at your request; no artifact was written. [RESEARCH ABORTED]" and "Fix: run /sparkle:spec <work_slug> when you want to start it again."
 IF narrow:
     → Apply the human's narrowing (lanes/depth/objectives, or a probe's question/disposition),
       update the framing staging file, and RE-DISPLAY this gate. Loop until proceed or abort.
@@ -515,7 +517,8 @@ After Step 4 and Step 4b complete, CONTINUE to Step 5.
 ## Step 5: Phase 2 — Synthesis
 
 Dispatch it (`subagent_type: "sparkle:research-synthesis-agent"`, `description: "OH · Research synthesis <work_slug>"`). If its model is unavailable, **STOP and tell the
-user** — do not dispatch it on a weaker one. Synthesis assigns the verdicts the whole
+user** "Synthesis needs <the agent's model>, which is not available. [MODEL UNAVAILABLE]" and
+"Fix: run /sparkle:spec <work_slug> again when that model is back" — do not dispatch it on a weaker one. Synthesis assigns the verdicts the whole
 research run is for, and a downgraded run returns verdicts that look identical and are not.
 Waiting is cheap; a silently weaker decision surface is not. It reads
 all lane cards + DRP staging cards + the framing brief + the shared contract, and writes the decision
@@ -673,7 +676,8 @@ This stage runs end-to-end.
 | 2 Synthesis, 3 Challenge | `research-synthesis-agent`, `research-challenge-agent` | Opus, high |
 
 **There is no automatic downgrade.** If a phase's model is unavailable, STOP and tell the
-user, and re-run the research when the model is back (Step 1.5 moves the partial run aside). Phases 2 and
+user "<phase> needs <model>, which is not available. [MODEL UNAVAILABLE]" and "Fix: run /sparkle:spec <work_slug> again when that
+model is back" (Step 1.5 moves the partial run aside). Phases 2 and
 3 assign the verdicts and then try to refute them — a weaker model produces output in the
 same shape, so a downgrade is invisible at the point where it matters most.
 

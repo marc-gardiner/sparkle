@@ -115,7 +115,7 @@ Read the Implementation Roadmap in `.sparkle/tasks/<slug>.md` (task-branch check
 
 Output:
 ```
-PHASE COMPLETE - BUILD PAUSED
+<slug> · build phase [N/TOTAL] done
 
 Phase: [N/TOTAL] - [PHASE NAME]
 Task Branch: [task_branch]
@@ -135,7 +135,7 @@ that is what tells every later command the build is done (`scripts/phase-approva
 
 Output:
 ```
-ALL IMPLEMENTATION PHASES COMPLETE
+<slug> · build done
 
 Task Branch: [task_branch]
 Commit: [commit id] ([pushed | not pushed])

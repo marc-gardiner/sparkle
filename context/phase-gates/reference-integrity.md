@@ -9,7 +9,7 @@ phase-gates file in behind them.
 
 ## Reference Integrity Checks (Fail-Fast)
 
-These checks are NOT a separate audit step. They are performed **inline** whenever a command naturally reads a reference to another file. If the reference is broken, STOP immediately with a clear error and suggested fix.
+These checks are NOT a separate audit step. They are performed **inline** whenever a command naturally reads a reference to another file. If the reference is broken, STOP immediately with what is broken and one `Fix:` line.
 
 ### Discovery → Task File
 
@@ -19,12 +19,8 @@ These checks are NOT a separate audit step. They are performed **inline** whenev
 
 **If missing**:
 ```
-REFERENCE ERROR: branch <branch> is in flight but carries no task file at
-.sparkle/tasks/<slug>.md.
-
-Resolution options:
-- Create the task file: /sparkle:spec <slug>
-- Delete the orphaned branch if the work was abandoned (`git branch -d`)
+Branch <branch> is in flight but has no task file at .sparkle/tasks/<slug>.md. [REFERENCE ERROR]
+Fix: run /sparkle:spec <slug> to create it (or `git branch -d <branch>` if the work was abandoned).
 ```
 **STOP** — do not proceed.
 
@@ -42,15 +38,10 @@ Only a `[x]` entry with none of the three is a broken reference.
 
 **If missing**:
 ```
-REFERENCE ERROR: <slug> has design decision "[phase name]" marked complete,
-but no corresponding document found in .sparkle/design/ on <branch>.
-
-Expected: .sparkle/design/<slug>-*-[type].md or <feat-slug>-*, or the decision written
-under the entry in the task file
-
-Resolution options:
-- Re-run the options stage: /sparkle:spec <slug>
-- Unmark the phase in the task file if it was not actually completed
+<slug> marks design decision "[phase name]" complete, but .sparkle/design/ on <branch> has no
+document for it. [REFERENCE ERROR]
+Expected: .sparkle/design/<slug>-*-[type].md or <feat-slug>-*, or the decision written under the entry in the task file.
+Fix: run /sparkle:spec <slug> to redo the options stage (or unmark the phase in the task file if it was not completed).
 ```
 **STOP** — do not proceed.
 
@@ -62,10 +53,8 @@ Resolution options:
 
 **If missing**:
 ```
-REFERENCE ERROR: <slug> has no capture at
-.sparkle/reflection/<slug>-capture.md on <branch>.
-
-Resolution: run verify, which writes it — /sparkle:verify <slug>
+<slug> has no capture at .sparkle/reflection/<slug>-capture.md on <branch>. [REFERENCE ERROR]
+Fix: run /sparkle:verify <slug>; it writes the capture.
 ```
 **STOP** — do not proceed.
 
@@ -77,12 +66,7 @@ Resolution: run verify, which writes it — /sparkle:verify <slug>
 
 **If missing**:
 ```
-REFERENCE ERROR: tasks/<slug>.md names feature <feat-slug>, but that feature's
-graph has no task <slug>.
-
-Resolution options:
-- Re-scout the feature so the graph covers this work:
-  /sparkle:roadmap feature scout <feat-slug>
-- Correct the task file's feature: frontmatter
+tasks/<slug>.md names feature <feat-slug>, but that feature's graph has no task <slug>. [REFERENCE ERROR]
+Fix: run /sparkle:roadmap feature scout <feat-slug> so the graph covers this work (or correct the task file's feature: line).
 ```
 **STOP** — do not proceed.

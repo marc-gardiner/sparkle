@@ -63,7 +63,7 @@ Substitutions in every prompt template on those pages:
 - **The standards report check**: when the agent returns, run
   `bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh "$(git rev-parse --show-toplevel)" <slug>`
   as `build-steps/step8a-standards-check.md` § The report check says: one re-dispatch on exit 1,
-  then stop and show the human. C8 checks the task commit's last standards report the same way.
+  then stop and tell the human "The standards report still disagrees with itself. [C8]", show the failure lines, and end with "Fix: tell me to re-run the standards agent, or fix those lines yourself". C8 checks the task commit's last standards report the same way.
 - **Where the Trust Ledger note goes**: the one `## Trust Ledger` block below. There is no phase, so its `phase` is `-`.
 
 **The task's model and effort.** Before the first dispatch, run
@@ -84,7 +84,7 @@ re-run the affected tests, then the step that failed and the ones after it. An `
 of `hypotheses exhausted` or `root cause outside your scope` gets the rescue in
 `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. At the ceiling, or on
 a guard exit 1 that a re-dispatch does not clear, **stop**: leave the work uncommitted on
-`<type>/<slug>`, show what failed, and let the human decide, naming the assumption the failed fixes shared (`model-map.md` § The rescue). A survived mutant is recorded and does
+`<type>/<slug>`. Tell the human "<the failing check> still fails after the fixes. [INVESTIGATION LIMIT]", show what failed and the assumption the failed fixes shared (`model-map.md` § The rescue), and end with "Fix: tell me which approach to try next, or fix it yourself and run /sparkle:build <slug> again". A survived mutant is recorded and does
 not block, as in build.
 
 Run `scripts/adversarial-guard.sh` over the adversarial log, as Step 8b says. You run it; the

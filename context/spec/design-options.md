@@ -132,7 +132,7 @@ git push -u origin <type>/<slug>
 ## Completion checklist
 
 ```
-DESIGN STAGE COMPLETE
+<slug> · design stage done
 
 Designs written:
 - [ ] User Journey: [feature] -> [output file] (first, for a user-facing flow)

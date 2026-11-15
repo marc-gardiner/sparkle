@@ -112,8 +112,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh [WORKTREE_PATH] <sl
 Exit 0: go on to the loop logic. Exit 1: dispatch the standards agent once more (the same
 prompt, a fresh Lenses block and Rules block), with the check's failure lines pasted under a
 `## Your last report did not agree with itself` heading, then run the check again. Exit 1 a
-second time: **stop**, show the failure lines and the report to the human, and let them decide;
-do not act on its verdict. This re-dispatch is not a fix iteration. Exit 2: fix the invocation.
+second time: **stop**. Tell the human "The standards report still disagrees with itself. [C8]", show the failure lines and the report, and end with "Fix: tell me to re-run the standards agent, or fix those lines yourself"; do not act on its verdict. This re-dispatch is not a fix iteration. Exit 2: fix the invocation.
 `scripts/commit-guard.sh` C8 runs the same check on the phase's last standards report
 (`docs/quality-programme-design.md` § 32).
 
