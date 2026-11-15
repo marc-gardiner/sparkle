@@ -119,15 +119,19 @@ t "step 8b: the defect fix's TDD dispatch carries a fresh Rules block"
 
 t "step 8a: the prompt has an Agent Rules section, after the Lenses section"
   OUTPUT=$(tr -d '\r' < "$S8A")
-  expect_out "$PASTE"
+  # The session writes a fill line there, and hooks/dispatch-fill.sh puts the selector's whole
+  # output in its place (docs/quality-programme-design.md § 20, "The hook fills the blocks").
+  expect_out '## Agent Rules
+[one `=== FILL RULES` line, which the hook replaces with agent-rules-select.sh --inject'"'"'s whole output'
   ln=$(printf '%s\n' "$OUTPUT" | grep -n '^## Lenses$' | head -1 | cut -d: -f1)
   rn=$(printf '%s\n' "$OUTPUT" | grep -n '^## Agent Rules$' | head -1 | cut -d: -f1)
   if [ -n "$ln" ] && [ -n "$rn" ] && [ "$rn" -gt "$ln" ]; then _ok
   else _no "expected ## Agent Rules after ## Lenses (lines: lenses=$ln, rules=$rn)"; fi
 
-t "step 8a: the session runs the selector with the Lenses block's task file and files"
+t "step 8a: the selector runs with the Lenses block's task file and files, from the fill line"
   OUTPUT=$(section "$S8A" '^[*][*]The Rules block' '^[*][*]The report check')
   expect_out "$RUN <changed-file-1>"
+  expect_out '=== FILL RULES dir=[WORKTREE_PATH] task=.sparkle/tasks/<slug>.md <changed-file-1>'
   OUTPUT=$(printf '%s' "$OUTPUT" | tr '\n' ' ' | tr -s ' ')
   expect_out 'before every dispatch of this step, fix-loop re-runs included'
   expect_out 'with the same task file and files as the Lenses block'

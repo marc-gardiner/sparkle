@@ -50,10 +50,10 @@ do), into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
 [SYSTEM PATTERNS block here — you inject the profile.md excerpt (P3, from `profile-check.sh --print`); do NOT re-read the file]
 
 ## Lenses
-[the whole output of quality-lenses.sh --inject, pasted unedited — see The Lenses block below]
+[one `=== FILL LENSES` line, which the hook replaces with quality-lenses.sh --inject's whole output — see The Lenses block below]
 
 ## Agent Rules
-[the whole output of agent-rules-select.sh --inject, pasted unedited — see The Rules block below]
+[one `=== FILL RULES` line, which the hook replaces with agent-rules-select.sh --inject's whole output — see The Rules block below]
 
 Your output includes these, because `standards-report-check.sh` reads them:
 1. Standards findings, each opening with its heading line:
@@ -66,38 +66,65 @@ Your output includes these, because `standards-report-check.sh` reads them:
 ```
 
 **The Lenses block (yours, before every dispatch of this step, fix-loop re-runs included).**
-Run, from the worktree, with every file the phase changed:
+Write the `quality.md` the phase is judged by, from the worktree, and note the path it prints:
 
 ```bash
 Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" && echo "$Q"
+```
+
+`judged-quality.sh` writes the copy C7 and the report check read too, never the worktree's own.
+Exit 2: it could not read that copy; stop and show its message. Then put one line in the
+prompt's `## Lenses` section, naming every file the phase changed, and nothing else there:
+
+```
+=== FILL LENSES dir=[WORKTREE_PATH] quality=<the path echoed above> task=.sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...] ===
+```
+
+You do not type the lens text: before the agent starts, `hooks/dispatch-fill.sh` runs
+`quality-lenses.sh --inject` in that `dir` with the line's words, and puts its whole output in
+place of the line. It hands each word to the loader as its own argument, never through a shell,
+so it refuses a line holding a quote, a space inside a path, `$`, `;` or any character other
+than letters, digits, `.`, `_`, `/`, `\`, `:`, `@`, `+`, `-` and the `=` of a key, or a word
+that starts with `-`. Paths are relative to `dir`, or absolute. A line it cannot fill stops the
+dispatch, and the refusal says why: fix the line and dispatch again. A path it cannot take (one
+with a space): run the same two steps yourself, from the worktree, and paste the loader's output
+in place of the line, whole and unedited; a summary, an excerpt or "read context/lenses/x.md"
+does not count:
+
+```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --quality "$Q" --task .sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...]
 ```
 
-`judged-quality.sh` writes the `quality.md` the phase is judged by, the copy C7 and the report
-check read too, never the worktree's own. Paste the lenses output into the prompt's `## Lenses`
-section, whole and unedited: a summary, an excerpt or "read context/lenses/x.md" does not count.
-Exit 2 from `judged-quality.sh`: it could not read that copy; stop and show its message. Exit 1
-from `quality-lenses.sh`: the project's `quality.md` fails its own check, so nothing can say
-which lenses apply; stop and show it. `hooks/dispatch-record.sh`
-re-hashes each `=== LENS` block in the prompt you send, and `scripts/commit-guard.sh` C7
-refuses the phase commit unless the last standards dispatch of the phase carried every `load`
-lens at its file's hash (`docs/quality-programme-design.md` § 20).
+A refusal naming `quality-lenses.sh exited 1`: the
+project's `quality.md` fails its own check, so nothing can say which lenses apply; stop and show
+it. `hooks/dispatch-record.sh` re-hashes each `=== LENS` block in the prompt the agent was given,
+filled or pasted, and `scripts/commit-guard.sh` C7 refuses the phase commit unless the last
+standards dispatch of the phase carried every `load` lens at its file's hash
+(`docs/quality-programme-design.md` § 20).
 
 **The Rules block (yours, before every dispatch of this step, fix-loop re-runs included).**
-Run, from the worktree, with the same task file and files as the Lenses block:
+Put one line in the prompt's `## Agent Rules` section, with the same task file and files as the Lenses block:
+
+```
+=== FILL RULES dir=[WORKTREE_PATH] task=.sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...] ===
+```
+
+The hook runs, in that `dir`, the selector:
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/agent-rules-select.sh --inject --task .sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...]
 ```
 
-Paste its whole output into the prompt's `## Agent Rules` section, unedited, `=== RULES 0 ===`
-included; the agent opens no rule file itself. **A refusal is not skipped.** Exit 1: the index is
-missing or stale; rebuild it, `bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle`, and
-run the selector once more. Exit 1 again: **do not dispatch**; stop the step and show the human
-what the selector printed. Exit 2: the selection could not be made; stop and show its line.
-`hooks/dispatch-record.sh` logs the rules the prompt carried as `rules=`
-(`docs/quality-programme-design.md` §§ 47, 56).
+and puts its whole output in place of the line, unedited, `=== RULES 0 ===` included; the
+agent opens no rule file itself. The line follows the Lenses block's rules, and a path it cannot
+take is pasted by hand the same way. The hook's refusal names the selector's exit.
+**A refusal is not skipped.** Exit 1: the index is missing or stale; rebuild it,
+`bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle`, and dispatch once more. Exit 1
+again: **do not dispatch**; stop the step and show the human what the selector printed. Exit 2:
+the selection could not be made; stop and show its line. `hooks/dispatch-record.sh` logs the
+rules the prompt carried as `rules=` (`docs/quality-programme-design.md` §§ 47, 56).
 
 **The report check (yours, every time the agent returns, before you read its verdict).**
 `hooks/dispatch-record.sh` keeps the agent's report on disk; a script checks that it agrees

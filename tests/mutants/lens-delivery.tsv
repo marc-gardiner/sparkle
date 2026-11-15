@@ -15,3 +15,25 @@ c7-loader-failure-ignored	scripts/commit-guard.sh	    add_fail "C7 lenses-delive
 evidence-pass-trusted	scripts/quality-evidence.sh	        elif [ "$R" = pass ] && ! lens_given "$C"; then M=- R="not covered — lens not delivered to the agent"; fi	        fi	tests/scripts/quality-evidence
 evidence-any-hash	scripts/quality-evidence.sh	  case ",$LENS_REC," in *",$id:$(lens_hash_file "$SCRIPT_DIR/../$lens"):"*) return 0 ;; esac	  case ",$LENS_REC," in *",$id:"*) return 0 ;; esac	tests/scripts/quality-evidence
 evidence-fail-hidden	scripts/quality-evidence.sh	        elif [ "$R" = pass ] && ! lens_given	        elif [ "$R" != pending ] && ! lens_given	tests/scripts/quality-evidence
+fill-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-fill.sh",	"command": "true",	tests/hooks/dispatch-fill
+fill-any-tool	hooks/dispatch-fill.sh	case "$HOOK_TOOL" in Task|Agent) ;; *) exit 0 ;; esac	<EMPTY>	tests/hooks/dispatch-fill
+fill-any-agent	hooks/dispatch-fill.sh	case "$HOOK_SUBAGENT" in sparkle:*) ;; *) exit 0 ;; esac	<EMPTY>	tests/hooks/dispatch-fill
+fill-line-unanchored	scripts/lib/lens-block.sh	FILL_LINE_RE='^[[:blank:]]*=== FILL (LENSES|RULES)([[:blank:]].*)?===[[:blank:]]*$'	FILL_LINE_RE='=== FILL (LENSES|RULES)([[:blank:]].*)?==='	tests/hooks/dispatch-fill
+# Under Git Bash a CRLF fill line is filled even without the CR strip, so this break is proven on Linux.
+fill-cr-kept	hooks/dispatch-fill.sh	  bare="${line%$'\r'}"	  bare="$line"	tests/hooks/dispatch-fill	only:linux
+fill-parse-not-refused	hooks/dispatch-fill.sh	    fill_parse "$words" "$base" || deny "FILL $kind" "$FILL_WHY"	    fill_parse "$words" "$base"	tests/hooks/dispatch-fill
+fill-shell-chars	scripts/lib/lens-block.sh	    *[!A-Za-z0-9._/:@+=\ -]*) FILL_WHY=	    _never_) FILL_WHY=	tests/hooks/dispatch-fill
+fill-dash-word	scripts/lib/lens-block.sh	      -*) FILL_WHY="the word '$w' starts with -"; return 1 ;;	<EMPTY>	tests/hooks/dispatch-fill
+fill-dash-value	scripts/lib/lens-block.sh	-*|*=*) FILL_WHY="the value in	_never_) FILL_WHY="the value in	tests/hooks/dispatch-fill
+fill-empty-value	scripts/lib/lens-block.sh	case "$v" in "") FILL_WHY="$k= has no value"; return 1 ;;	case "$v" in "_never_") FILL_WHY="$k= has no value"; return 1 ;;	tests/hooks/dispatch-fill
+fill-unknown-key	scripts/lib/lens-block.sh	          *) FILL_WHY="'$k=' is not one of dir=, quality=, task="; return 1 ;;	<EMPTY>	tests/hooks/dispatch-fill
+fill-key-twice	scripts/lib/lens-block.sh	          task) [ -z "$FILL_TASK" ] || { FILL_WHY="task= is given twice"; return 1; }; FILL_TASK="$v" ;;	          task) FILL_TASK="$v" ;;	tests/hooks/dispatch-fill
+fill-no-dir	scripts/lib/lens-block.sh	  [ -n "$FILL_DIR" ] || { FILL_WHY="it names no dir=<worktree>"; return 1; }	<EMPTY>	tests/hooks/dispatch-fill
+fill-dir-missing	scripts/lib/lens-block.sh	  [ -d "$FILL_DIR" ] || { FILL_WHY="dir=$FILL_DIR is not a directory"; return 1; }	<EMPTY>	tests/hooks/dispatch-fill
+fill-loader-failure-ignored	scripts/lib/lens-block.sh	    FILL_OUT=""; rm -f "$err"; return 1	    FILL_OUT=""; rm -f "$err"; return 0	tests/hooks/dispatch-fill
+fill-selector-failure-ignored	scripts/lib/rules-block.sh	    FILL_OUT=""; rm -f "$err"; return 1	    FILL_OUT=""; rm -f "$err"; return 0	tests/hooks/dispatch-fill
+fill-rules-takes-quality	scripts/lib/rules-block.sh	  [ -z "$FILL_QUALITY" ] || { FILL_WHY="quality= belongs on the FILL LENSES line, not FILL RULES"; return 1; }	<EMPTY>	tests/hooks/dispatch-fill
+fill-no-allow	hooks/dispatch-fill.sh	{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "allow",	{hookSpecificOutput: {hookEventName: "PreToolUse",	tests/hooks/dispatch-fill
+fill-drops-fields	hooks/dispatch-fill.sh	updatedInput: (.[0].tool_input + {prompt: .[1]})	updatedInput: {prompt: .[1]}	tests/hooks/dispatch-fill
+fill-extra-newline	hooks/dispatch-fill.sh	out="${out%$'\n'}"	<EMPTY>	tests/hooks/dispatch-fill
+fill-twin-not-filled	hooks/dispatch-fill.sh	[ "$filled" -gt 0 ] || exit 0	exit 0	tests/scripts/commit-guard

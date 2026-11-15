@@ -49,17 +49,20 @@ Substitutions in every prompt template on those pages:
 - **Acceptance criteria**: the graph entry's goal. Scout writes none for a task that drops spec.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `<type>/<slug>`.
-- **The standards prompt's Lenses block**: run `quality-lenses.sh --inject` as
-  `build-steps/step8a-standards-check.md` § The Lenses block says, from the task's worktree, with the
-  same files as the diff above, and paste its whole output. `scripts/commit-guard.sh` C7 checks
-  the task commit for it, as it checks a build phase.
+- **The standards prompt's Lenses block**: write the `=== FILL LENSES` line as
+  `build-steps/step8a-standards-check.md` § The Lenses block says, with the task's worktree as
+  `dir` and the same files as the diff above; `hooks/dispatch-fill.sh` runs `quality-lenses.sh
+  --inject` there and puts its whole output in place of the line. `scripts/commit-guard.sh` C7
+  checks the task commit for it, as it checks a build phase.
 - **The Rules block** in every TDD and standards prompt: run `agent-rules-select.sh --inject` as
   `build-steps/step3-tdd.md` § The Rules block says, from the task's worktree (where commit-guard
   C9 runs it again, so a run from another checkout pastes a rule set C9 refuses), with the same task file,
   and paste its whole output. The files: at the first TDD dispatch, the `files` of the task's
   graph entry; at every later dispatch, the same files as the diff above. A refusal is handled
   there too: rebuild the index once and run it again; a second refusal stops the step, with the
-  work left uncommitted on `<type>/<slug>`, and the dispatch does not go out.
+  work left uncommitted on `<type>/<slug>`, and the dispatch does not go out. In the standards
+  prompt, write the `=== FILL RULES` line of `build-steps/step8a-standards-check.md` § The Rules
+  block instead, and the hook runs the selector there.
 - **The standards report check**: when the agent returns, run
   `bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh "$(git rev-parse --show-toplevel)" <slug>`
   as `build-steps/step8a-standards-check.md` § The report check says: one re-dispatch on exit 1,
