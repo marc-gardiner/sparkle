@@ -138,6 +138,16 @@ class TestModelPerCommand:
         bh.run_lifecycle(config, execute=execute, task_model=lambda c, s: None)
         assert flag(execute.calls[0], "--model") == "opus"
 
+    def test_a_fallback_is_said_aloud(self, tmp_path, capsys):
+        config = make_config(tmp_path, commands=FIVE[1:2])
+        bh.run_lifecycle(config, execute=recording_execute(), task_model=lambda c, s: None)
+        assert "no model for task" in capsys.readouterr().err
+
+    def test_a_task_with_a_model_gives_no_fallback_warning(self, tmp_path, capsys):
+        config = make_config(tmp_path, commands=FIVE[1:2])
+        bh.run_lifecycle(config, execute=recording_execute(), task_model=lambda c, s: "sonnet")
+        assert capsys.readouterr().err == ""
+
     def test_a_model_in_the_config_overrides_every_command(self, tmp_path):
         config = make_config(tmp_path, commands=FIVE, model="haiku")
         execute = recording_execute()

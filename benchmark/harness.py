@@ -751,8 +751,13 @@ def read_task_model(config: RunConfig, sut_dir: Path) -> Optional[str]:
         ).stdout.split()
         if not refs:
             return None
+        # The bash found on PATH, by full path: on Windows a bare "bash" is resolved from
+        # System32 first, which is WSL's launcher (no distro installed), not Git Bash.
+        bash = shutil.which("bash")
+        if bash is None:
+            return None
         proc = subprocess.run(
-            ["bash", script.as_posix(), Path(sut_dir).as_posix(), config.slug, refs[0]],
+            [bash, script.as_posix(), Path(sut_dir).as_posix(), config.slug, refs[0]],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
     except (OSError, subprocess.SubprocessError):
@@ -772,7 +777,11 @@ def command_model(config: RunConfig, command: str, sut_dir: Path, task_model=rea
     if config.model:
         return config.model
     if command in TASK_MODEL_COMMANDS:
-        return task_model(config, sut_dir) or FALLBACK_MODEL
+        model = task_model(config, sut_dir)
+        if not model:
+            print(f"warning: no model for task '{config.slug}' in Scout's graph, so "
+                  f"'{command}' runs on {FALLBACK_MODEL}", file=sys.stderr)
+        return model or FALLBACK_MODEL
     if command == "spec":
         return SPEC_MODEL
     return FALLBACK_MODEL

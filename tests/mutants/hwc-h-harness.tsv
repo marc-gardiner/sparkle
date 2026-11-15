@@ -4,8 +4,9 @@ hwc-h-command-resumes	benchmark/harness.py	phase=command, prompt=prompt, resume=
 hwc-h-resolution-new-session	benchmark/harness.py	resume=True, session_id=session_id, model=model, **turn,	resume=True, session_id=str(uuid.uuid4()), model=model, **turn,	py:tests/python/test_benchmark_sessions.py TestSessions
 hwc-h-model-not-passed	benchmark/harness.py	session_id=session_id, resume=resume, model=model)	session_id=session_id, resume=resume)	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
 hwc-h-spec-model	benchmark/harness.py	SPEC_MODEL = "opus"	SPEC_MODEL = "sonnet"	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
-hwc-h-task-model-ignored	benchmark/harness.py	return task_model(config, sut_dir) or FALLBACK_MODEL	return FALLBACK_MODEL	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
-hwc-h-no-fallback	benchmark/harness.py	return task_model(config, sut_dir) or FALLBACK_MODEL	return task_model(config, sut_dir)	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-task-model-ignored	benchmark/harness.py	model = task_model(config, sut_dir)	model = None	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-no-fallback	benchmark/harness.py	return model or FALLBACK_MODEL	return model	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-fallback-silent	benchmark/harness.py	        if not model:	        if False:	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
 hwc-h-config-model-ignored	benchmark/harness.py	        return config.model	        return FALLBACK_MODEL	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
 hwc-h-start-no-model	benchmark/harness.py	"timestamp": started_at, "model": model,	"timestamp": started_at,	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
 hwc-h-end-no-model	benchmark/harness.py	"session_id": session_id, "model": model, "status_marker": marker,	"session_id": session_id, "status_marker": marker,	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
