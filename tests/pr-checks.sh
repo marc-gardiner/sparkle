@@ -84,7 +84,8 @@ fi
 fail=0
 results=()
 if [ "$run_windows" = 1 ]; then
-  # The subset's files run side by side, up to half this machine's cores (2 to 8 at once).
+  # The subset's files run side by side, up to half this machine's cores (2 to 4 at once: more
+  # ran the machine short of memory beside the Linux container).
   # Under Git Bash a file is slow because it starts thousands of processes, so running them
   # one after another left every file waiting behind the slowest. Each file already works in
   # its own mktemp folder. Each writes its own log, and windows.log joins them in the subset's
@@ -96,7 +97,7 @@ if [ "$run_windows" = 1 ]; then
   done < tests/ci/windows-subset.txt
   wjobs=$(( $(nproc 2>/dev/null || echo 4) / 2 ))
   [ "$wjobs" -ge 2 ] || wjobs=2
-  [ "$wjobs" -le 8 ] || wjobs=8
+  [ "$wjobs" -le 4 ] || wjobs=4
   mkdir -p "$LOGS/windows"
   wpids=()
   w_running() { local c=0 p; for p in "${wpids[@]}"; do kill -0 "$p" 2>/dev/null && c=$((c + 1)); done; echo "$c"; }
