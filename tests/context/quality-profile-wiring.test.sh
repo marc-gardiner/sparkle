@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Tests for the wiring that shows the sparkle profile's text table in the trust package and in
-# `/sparkle:go status` (ROADMAP.md Phase 87, Wave 3c item 1c; docs/quality-programme-design.md
-# § 22 D8 and § 23).
+# Tests for the wiring that shows the sparkle profile's text table in `/sparkle:go status`
+# (ROADMAP.md Phase 87, Wave 3c item 1c; docs/quality-programme-design.md § 22 D8 and § 23).
 #
-# The wiring is prose, so most cases read it: context/close/trust-package.md runs
-# scripts/quality-profile.sh with --task on the task being closed and pastes what it prints, word
-# for word, folded under its own heading; commands/go.md's status runs it with no --task. Both say
-# what to do on exit 1 and exit 2, and neither may hand-write the table.
+# The wiring is prose, so most cases read it: commands/go.md's status runs scripts/quality-profile.sh
+# with no --task and pastes what it prints, word for word. It says what to do on exit 1 and exit 2,
+# and may not hand-write the table. The trust package no longer carries the profile (§ 23, update
+# 2026-11-15): the last cases of this file pin that.
 #
-# The last cases run the real script, to prove the facts the prose leans on: the task file must
-# be saved under its own slug, or the task is counted twice; a project with no quality.md and no
-# task file still gets a table; and a metadata branch that is not there is one line, exit 2.
+# The next cases run the real script, to prove the facts the prose leans on: a task file saved
+# under its own slug replaces the branch's copy, or the task is counted twice; a project with no
+# quality.md and no task file still gets a table; and a metadata branch that is not there is one
+# line, exit 2.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -28,52 +28,6 @@ section() {
 }
 
 STATUS=0
-
-# ---------------------------------------------------------------------------
-# The trust package: context/close/trust-package.md
-# ---------------------------------------------------------------------------
-
-t "the trust package lists the profile as a source, read only through the script"
-  OUTPUT=$(section "$TP" '^## Sources' '^---')
-  expect_out '| Sparkle profile | `scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE"` (below)'
-
-t "the template has a folded Sparkle profile subsection, after Not covered, holding the output verbatim"
-  OUTPUT=$(section "$TP" '^## The rendered section' '^[*][*]The Quality bullet')
-  expect_out '### Sparkle profile'
-  expect_out '<details><summary>Where the project stands on every dimension it chose, with this task counted</summary>'
-  expect_out '<the output of `scripts/quality-profile.sh`, verbatim>'
-  nc=$(printf '%s\n' "$OUTPUT" | grep -n '^### Not covered' | cut -d: -f1)
-  sp=$(printf '%s\n' "$OUTPUT" | grep -n '^### Sparkle profile' | cut -d: -f1)
-  if [ -n "$nc" ] && [ -n "$sp" ] && [ "$sp" -gt "$nc" ]; then _ok
-  else _no "expected ### Sparkle profile after ### Not covered (lines: not covered=$nc, profile=$sp)"; fi
-
-t "the task file is saved under its own slug, and the profile runs on it with --task"
-  OUTPUT=$(section "$TP" '^[*][*]The Quality bullet' '^[*][*]The known-gaps line')
-  expect_out 'TASK_FILE="$TASKDIR/<slug>.md"'
-  expect_out 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/tasks/<slug>.md > "$TASK_FILE" || { rm -f "$TASK_FILE"; exit 1; }'
-  expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&'
-  expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --quality "$Q" --task "$TASK_FILE" --as-of "$(date -u +%Y-%m-%d)" 2>&1'
-  expect_out 'any other name would count the task twice'
-
-t "exit 0 is pasted word for word, with nothing added"
-  expect_out '- **Exit 0** → paste everything the profile script printed inside the `<details>` block, word for word.'
-  expect_out 'there is no overall score'
-
-t "exit 1 shows the FAIL lines in place of the table and says so in Not covered"
-  expect_out '- **Exit 1** → a task file'"'"'s evidence lines, or the quality topology, fail their check.'
-  expect_out 'Paste the lines it printed under `### Sparkle profile` in place of the table'
-  expect_out 'The sparkle profile — not shown: `scripts/quality-profile.sh` failed (below).'
-
-t "exit 2 shows its one line in place of the table and says so in Not covered"
-  expect_out '- **Exit 2** → it could not run'
-  expect_out 'paste its one line in place of the table, and add the same `### Not covered` bullet.'
-
-t "the table is never hand-written"
-  expect_out 'Never hand-write the table, and never drop the subsection.'
-
-t "the one-screen bound leaves the folded profile out"
-  OUTPUT=$(section "$TP" '^[*][*]Bound[*][*]' '^[*][*]No new judgement')
-  expect_out 'folded in its `<details>` block'
 
 # ---------------------------------------------------------------------------
 # /sparkle:go status: commands/go.md
@@ -152,16 +106,24 @@ t "a metadata branch that is not there is one line, exit 2"
   n=$(printf '%s\n' "$OUTPUT" | grep -c .)
   if [ "$n" -eq 1 ]; then _ok; else _no "expected one line, got $n" "$OUTPUT"; fi
 
-t "a PR body with the profile pasted after Not covered still passes the trust-package gate (B4)"
-  # The subsection the template adds must not end, or empty, `### Not covered` for
-  # scripts/pr-body-guard.sh --require-trust-package, which /sparkle:close always runs.
-  profile=$(cd "$r2" && bash "$QP" --ref HEAD 2>&1)
+# ---------------------------------------------------------------------------
+# The trust package no longer shows the profile (docs/quality-programme-design.md § 23)
+# ---------------------------------------------------------------------------
+
+t "the trust package does not run the profile or carry its subsection"
+  OUTPUT=$(cat "$TP"); STATUS=0
+  expect_no_out 'quality-profile.sh'
+  expect_no_out '### Sparkle profile'
+  expect_no_out '<details>'
+
+t "the trust package still reads the Quality bullet through quality-evidence.sh --render"
+  OUTPUT=$(cat "$TP"); STATUS=0
+  expect_out 'quality-evidence.sh --render "$TASK_FILE"'
+
+t "B4 does not need a profile subsection: a trust package without one passes the gate"
   body="$r2/body.md"
-  { printf '## Intent\n\nOne sentence.\n\n## Story\n\n- 🎯 **Goal** — why.\n\n## Verification\n\n- ✅ Tests pass\n\n'
-    printf '## Trust package\n\n- **Tests** — 10/10 (`build-verifier-agent`, phase 1).\n\n'
-    printf '### Not covered\n\n- retry path — deferred to the reflection.\n\n'
-    printf '### Sparkle profile\n\n<details><summary>Where the project stands on every dimension it chose, with this task counted</summary>\n\n'
-    printf '%s\n\n</details>\n' "$profile"
+  { printf '## Intent\n\nOne sentence.\n\n## Story\n\n- 🎯 **Goal** — why.\n\n## Verification\n\nSee Trust package below.\n\n'
+    printf '## Trust package\n\n- **E2E** — pass.\n\n### Not covered\n\n- retry path — deferred to the reflection.\n'
   } > "$body"
   OUTPUT=$(cd "$r2" && bash "$REPO_ROOT/scripts/pr-body-guard.sh" --require-trust-package "$body" HEAD 2>&1); STATUS=$?
   expect_exit 0

@@ -94,10 +94,11 @@ Do not add a glyph without retiring one — the vocabulary earns its keep by sta
 
 ## 1.5 The guard
 
-`scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
+`scripts/pr-body-guard.sh [--require-trust-package] [--task <task-file>] <body-file> [base-ref]` checks the body against the repository:
 
 - **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff; a branch whose diff adds, changes or deletes a learned rule (`.sparkle/agent-rules/_learned/`), new rules included, carries a line starting `REVIEW: learned rules` (B5 — read from the diff; in practice the rolling learning PR, `context/learning.md` § 7). With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
 - **Also blocking (B6)** — `.sparkle/profile.md`, when the branch's diff adds it, is named in `Verification` (§ 1.3).
+- **Also blocking (B7)**, only with `--task <task-file>` (which `/sparkle:close` passes beside `--require-trust-package`): `## Where it deviated` carries the lines `scripts/phase-approval-check.sh --deviations <task-file>` prints, word for word, and no other line claiming a phase count or a gate answer (§ 2.1). Like `--require-trust-package`, it is mode selection: it adds a check, never removes one.
 - **Warning** — a heading with nothing under it; an unfilled template placeholder left in.
 
 Blocking checks are facts, not opinions — a missing section or a dead link isn't a matter of taste. Warnings never fail the gate: a check that blocks a teammate's hand-written body on formatting is a check that gets disabled, taking the blocking checks down with it. Inherits the no-override rule from `scripts/commit-guard.sh` — no skip flags.
@@ -128,13 +129,15 @@ Its own section, placed directly after `Intent` and before `Story`: where the wo
 
 **This is the highest-value beat Sparkle can add**, and it is mandatory once the artifacts exist — including when nothing deviated, which is stated explicitly rather than omitted. A reviewer's real question is never "what does this do" (the diff says that); it is *"where did this stop matching the plan, and did anyone notice?"* State it, or the reviewer has to reconstruct it from the diff.
 
-It is not the same beat as `Story`: `Where it deviated` is one specific fact placed where a reviewer looks for it first; `Story` is the fuller narrative. This beat is written by the agent from those sources, and the guard can only check that it is present and non-empty.
+It is not the same beat as `Story`: `Where it deviated` is one specific fact placed where a reviewer looks for it first; `Story` is the fuller narrative.
+
+**It opens with facts printed from the task file, not written.** `/sparkle:close` runs `bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh --deviations <task-file>` and pastes its lines word for word at the top of the section: phases planned, phases built, and each gate answer that was `changes-requested`, with its note. The agent's own sentences follow them, saying what the facts mean. `pr-body-guard.sh --task <task-file>` (B7) fails a body whose section does not carry those lines, or carries a different phase count or gate answer. What the agent's sentences say is prose: the guard cannot read it.
 
 ## 2.2 Beats that gain a link or citation
 
 - A 💡 **Decided** beat that corresponds to a design-decision decision links the decision document (`design/<slug>-*.md`).
 - A beat driven by a specific `/sparkle:*` command cites that command, sourced from the branch's commits (each command commits under its own message, e.g. `build(<slug>): …`) or the Trust Ledger — e.g. "🔀 **Pivot** — after `/sparkle:build` phase 2 surfaced X." The citation is derived from those, never asserted freehand; if nothing on the branch ties a command to that beat, the beat states the fact without inventing one.
-- `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and E2E report status directly rather than re-describing them.
+- **`Verification` points at the trust package.** A Sparkle PR states its evidence once, in the trust package (§ 2.7), so `Verification` is "See Trust package below", plus anything a person checked by hand, plus the reference-document line § 1.3 asks for when the PR adds one. It does not re-describe build state: phase-gate verdicts, `commit-guard.sh` results, test counts and E2E status are in the package, and a second copy here drifts from the first. § 1 still asks every other PR for completed facts with their evidence inline; this is the Sparkle case where the evidence lives in one place.
 - A closing line — `Related: roadmap/<feat-slug>.md` — names the roadmap feature or task slug, when one exists.
 - A task PR whose graph entry covers success criteria lists them in `Intent` or a `Story` beat: each id with its text, read from the `**Covers**` line of `tasks/<slug>.md`, and where they were approved: the admin PR that carried `.sparkle/roadmap/<feat-slug>.md` onto `<metadata_branch>` (`git log -1 --format=%H origin/<metadata_branch> -- .sparkle/roadmap/<feat-slug>.md`, then `gh pr list --state merged --search <that sha>`), or that commit when no PR is found. A task with `**Covers**: none` lists none. A project with no success criteria has none to list.
 
@@ -245,9 +248,9 @@ Code-level impact is deliberately excluded from this table — it is what the ex
 
 **Renders after `Verification`**, last in the body. It is the artifact `docs/guiding-principles.md` Lens 4 (Reviewer Load: Route, Prove, Bound) states — one screen a human reads to decide whether the PR is safe to merge, when an agent-authored change has no track record to lean on (§ 1.1).
 
-`/sparkle:close` assembles it when it opens the PR, per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the E2E report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
+`/sparkle:close` assembles it when it opens the PR, per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict and its `runner_summary`, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the E2E report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
 
-Shape: one line per evidence class — **Tests, Mutation, Adversarial tests, Standards, E2E, Spec, Human gates** (E2E and Spec only when they ran) — then a **`### Not covered`** list. `### Not covered` is not optional: a package that lists only green is an advert. It carries every mutation survivor, every deliberately-untested path, every deferred reflection debt item, every still-open E2E finding, and — when the Story Complete spec check ran — what `nsm-validate` does not check and its known open gaps — each citing its source.
+Shape: one line per evidence class — **Mutation and adversarial tests** (with the test runner's own summary line, quoted), the **Quality** lines `scripts/quality-evidence.sh --render` prints (every dimension measured, failed, pending, or skipped because a step was dropped, and one line naming those that did not apply), **E2E, Spec criteria, Spec, Human gates** (E2E and the Spec lines only when they ran, Spec criteria only when the task covers some) — then a **`### Not covered`** list. Each fact is stated once: the Tests and Standards results are in the Quality lines, and `Verification` points here (§ 2.2). `### Not covered` is not optional: a package that lists only green is an advert. It carries every mutation survivor, every deliberately-untested path, every deferred reflection debt item, every still-open E2E finding, and — when the Story Complete spec check ran — what `nsm-validate` does not check and its known open gaps — each citing its source.
 
 **Bound**: one screen. If the section needs a long body to be navigable, the change probably needed splitting (§ 1.7, Lens 4 § Bound).
 

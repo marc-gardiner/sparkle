@@ -5,7 +5,7 @@
 # the PR runs this and obeys the exit code; it does not decide.
 #
 # Usage:
-#   pr-body-guard.sh [--require-trust-package] <body-file> [base-ref]
+#   pr-body-guard.sh [--require-trust-package] [--task <task-file>] <body-file> [base-ref]
 #     <body-file>   path to the markdown body about to be published
 #     base-ref      what the branch is diffed against (default: origin/HEAD, then main)
 #
@@ -15,6 +15,10 @@
 #     keeps the rest of this gate § 1-universal. Same category as commit-guard's
 #     --expect. There is otherwise NO override/skip flag: a gate the caller can
 #     self-waive is not a gate. Same rule as scripts/commit-guard.sh.
+#
+#   --task <task-file>  adds B7 (the task file's deviations, from phase-approval-check.sh
+#     --deviations, appear word for word under "## Where it deviated"). Mode selection too:
+#     /sparkle:close passes it beside --require-trust-package; without it nothing changes.
 #
 # The body has three sections — Intent, Story, Verification — and nothing here
 # checks their prose. What it checks is structural: are they present, is a
@@ -40,6 +44,9 @@
 #   B6 reference-docs  .sparkle/profile.md, when the branch ADDS it, is named in the
 #                      Verification section (read from the
 #                      diff; what it was built from and the claims to check are prose)
+#   B7 deviations      (only with --task) "## Where it deviated" carries every line of
+#                      `phase-approval-check.sh --deviations <task-file>` verbatim, and no
+#                      other line claiming a phase count or a gate answer
 #
 # WARNING checks (W*):
 #   W1 no-empty        no heading with nothing under it
@@ -62,10 +69,14 @@ die() { printf 'pr-body-guard: %s\n' "$1" >&2; exit 2; }
 # on this repo does not, which is what keeps the rest of this gate § 1-universal.
 # Same category as commit-guard's --expect.
 REQUIRE_TRUST_PACKAGE=0
+TASK_FILE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --require-trust-package) REQUIRE_TRUST_PACKAGE=1; shift ;;
-    --*) die "unknown flag '$1' — the only flag is --require-trust-package, and this gate has no override flags" ;;
+    --task)
+      [ $# -ge 2 ] || die "--task needs a task file"
+      TASK_FILE="$2"; shift 2 ;;
+    --*) die "unknown flag '$1' — the flags are --require-trust-package and --task, and this gate has no override flags" ;;
     *) break ;;
   esac
 done
@@ -75,7 +86,7 @@ BASE="${2:-}"
 
 case "$BODY" in
   -*) die "unknown flag '$BODY' — this gate has no override flags" ;;
-  "") die "usage: pr-body-guard.sh [--require-trust-package] <body-file> [base-ref]" ;;
+  "") die "usage: pr-body-guard.sh [--require-trust-package] [--task <task-file>] <body-file> [base-ref]" ;;
 esac
 [ -f "$BODY" ] || die "body file not found: $BODY"
 [ $# -le 2 ] || die "too many arguments (got $#, expected at most 2)"
@@ -303,6 +314,53 @@ if [ -n "$b6_list" ]; then
     fail B6 "the branch adds agent-written reference document(s) that Verification does not name:$b6_missing (context/pr-conventions.md § 1.3)"
   else
     pass B6 "every added agent-written reference document is named in Verification"
+  fi
+fi
+
+# --- B7 "Where it deviated" carries the task file's own facts (only with --task) ----------------
+# context/pr-conventions.md § 2.1. The facts are what phase-approval-check.sh --deviations prints
+# from the task file: phases planned, phases built, each changes-requested gate answer. The body
+# carries every one word for word, and no other line that claims a phase count or a gate answer, so
+# a body that says three phases when the file says four fails. What the sentences around them say
+# is prose, which this does not read. A task file that cannot be read stops the gate (exit 2).
+if [ -n "$TASK_FILE" ]; then
+  [ -f "$TASK_FILE" ] || die "task file not found: $TASK_FILE"
+  b7_facts=$(bash "$(dirname "${BASH_SOURCE[0]}")/phase-approval-check.sh" --deviations "$TASK_FILE" 2>&1) \
+    || die "B7 cannot read the task file's deviations: $b7_facts"
+  if [[ $'\n'$VISIBLE$'\n' != *$'\n'"## Where it deviated"$'\n'* ]]; then
+    fail B7 "no '## Where it deviated' section (required by --task)"
+  else
+    # Exact match for this check: the facts are case-sensitive text.
+    shopt -u nocasematch
+    b7_have=$'\n'
+    while IFS= read -r line; do
+      while [[ $line == [[:space:]]* ]]; do line=${line#[[:space:]]}; done
+      while [[ $line == *[[:space:]] ]]; do line=${line%[[:space:]]}; done
+      b7_have+="$line"$'\n'
+    done <<< "$(section_of "Where it deviated")"
+    b7_missing=""; b7_set=$'\n'
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      b7_set+="$line"$'\n'
+      [[ $b7_have == *$'\n'"$line"$'\n'* ]] || b7_missing+="${b7_missing:+; }$line"
+    done <<< "$b7_facts"
+    b7_extra=""
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      claim=${line#- }
+      case "$claim" in
+        "phases planned:"*|"phases built:"*|"phase "[0-9]*" gate:"*)
+          [[ $b7_set == *$'\n'"$line"$'\n'* ]] || b7_extra+="${b7_extra:+; }$line" ;;
+      esac
+    done <<< "$b7_have"
+    shopt -s nocasematch
+    if [ -n "$b7_missing" ]; then
+      fail B7 "'## Where it deviated' does not carry the task file's lines word for word (run phase-approval-check.sh --deviations): missing: $b7_missing"
+    elif [ -n "$b7_extra" ]; then
+      fail B7 "'## Where it deviated' has a phase or gate line the task file does not show: $b7_extra"
+    else
+      pass B7 "'## Where it deviated' carries the task file's phase counts and gate answers"
+    fi
   fi
 fi
 

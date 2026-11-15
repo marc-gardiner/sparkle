@@ -100,6 +100,7 @@ for the human, for `/sparkle:verify`'s capture and for the trust package.
 ```yaml
 - phase: -
   verifier: {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
+  runner_summary: "12 passed, 0 failed"
   standards: {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
   adversarial:
     techniques_resolved: "mutation, edge-case: always; fault-injection: not run — no changed production line handles an error"

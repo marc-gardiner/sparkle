@@ -149,7 +149,10 @@
 #   quality-evidence.sh --render <task-file>
 #       Print the trust package's Quality bullet and its Not covered lines from every phase's
 #       evidence lines, checking each line first (QE1-QE5). It transcribes; the grouping of
-#       alike phases is the only thing it does to them.
+#       alike phases is the only thing it does to them, and the one fold: dimensions that did
+#       not apply to the change, in every phase, become one line that still names them ("5 did
+#       not apply to this change: ..."). A skip caused by a dropped step, one read on a
+#       schedule, and test-effectiveness's skip keep their own line (did_not_apply).
 #
 # QE checks on --render (any one fails it; all are reported):
 #   QE1 shape   a line has six ` | `-separated fields
@@ -1161,18 +1164,34 @@ if [ "${#IDS[@]}" -eq 0 ]; then
   exit 0
 fi
 
+# did_not_apply <dimension> <result> -- success when the result is a skip because the dimension
+# did not apply to this change, so the bullet may fold it into one line that still names it. A skip
+# with another cause keeps its own line: a step Scout dropped (`<step> dropped: <why>`), a
+# dimension read on a schedule (`runs <cadence>, not per phase`), and test-effectiveness, whose
+# only skip is the adversarial step saying it did not run. A result this does not recognise stays
+# a line.
+did_not_apply() {
+  case "$2" in
+    "skipped — runs "*|*" dropped: "*) return 1 ;;
+    "skipped — "?*) ;;
+    *) return 1 ;;
+  esac
+  [ "$1" != test-effectiveness ]
+}
+
 np="${#PHASES[@]}"
 if [ "$np" -eq 1 ] && [ "${PHASES[0]}" = - ]; then scope="a task that drops spec"; else scope="$np phase(s)"; fi
 printf -- '- **Quality** — %s dimension(s), %s, from each phase'"'"'s evidence lines (`scripts/quality-evidence.sh`):\n' "${#IDS[@]}" "$scope"
-MISSING=()
+MISSING=() FOLD=()
 for id in "${IDS[@]}"; do
   case "${MODE_L[$id]}" in advise) label="advise, does not block" ;; *) label="${MODE_L[$id]}" ;; esac
   IFS=$'\x1e' read -ra parts <<< "${STR[$id]}"
-  first="" same=1 joined="" nparts=0
+  first="" same=1 joined="" nparts=0 allna=1
   for p in "${parts[@]}"; do
     [ -n "$p" ] || continue
     nparts=$((nparts + 1))
     pph="${p%%$'\x1f'*}" ps="${p#*$'\x1f'}"
+    did_not_apply "$id" "$ps" || allna=0
     if [ -z "$first" ]; then first="$ps"; elif [ "$ps" != "$first" ]; then same=0; fi
     joined+="${joined:+; }$(where_of "$pph"): $ps"
   done
@@ -1181,6 +1200,9 @@ for id in "${IDS[@]}"; do
   if [ "$same" = 1 ] && [ "$nparts" -eq "$np" ]; then
     out="$first"; [ "$np" -gt 1 ] && out+=", every phase"
   else out="$joined"; fi
+  # A dimension that did not apply in every phase folds into one line below. One that applied
+  # in any phase, or has no line in some phase, keeps its own line.
+  if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=("\`$id\`"); continue; fi
   miss=""
   for ph in "${PHASES[@]}"; do
     [ -n "${SEEN[$ph:$id]+x}" ] || miss+="${miss:+, }$(where_of "$ph")"
@@ -1188,6 +1210,12 @@ for id in "${IDS[@]}"; do
   [ -z "$miss" ] || MISSING+=("- \`$id\` — no evidence line in $miss.")
   printf '  - `%s` (%s) — %s — %s\n' "$id" "$label" "${CHK_L[$id]}" "$out"
 done
+
+if [ "${#FOLD[@]}" -gt 0 ]; then
+  fold_list=""
+  for f in "${FOLD[@]}"; do fold_list+="${fold_list:+, }$f"; done
+  printf '  - %s did not apply to this change: %s\n' "${#FOLD[@]}" "$fold_list"
+fi
 
 printf 'NOT COVERED\n'
 [ "$ACTIVE" = 1 ] || printf -- '- No quality dimension was checked for this task: every dimension listed is off or n/a in quality.md.\n'

@@ -29,7 +29,7 @@ Your dispatch prompt provides:
 
 ## Procedure
 1. Run **tests**, **build**, and **lint**. These are independent — run build and lint concurrently where possible. When the dispatch gives a **coverage command and report path** in place of the test command, run the tests as `bash ${CLAUDE_PLUGIN_ROOT}/scripts/diff-coverage.sh --run '<coverage command>' --report <report path> <worktree path>`: its exit code and output are the test command's, and its last line, `coverage: …`, is your `coverage:` line (`step7-integration-verification.md` Step 7.1).
-2. **Preserve output, don't drown in it** (this is the whole point of isolating it here): tee each command's full output to a log under `.claude-logs/` and read back only the summary + failing lines. Never paste full logs into your return.
+2. **Preserve output, don't drown in it** (this is the whole point of isolating it here): tee each command's full output to a log under `.claude-logs/` and read back only the summary + failing lines. Never paste full logs into your return. The one line you do copy is the test command's own final summary line (the runner's `142 passed, 0 failed`, in the runner's words, not yours), for `runner_summary:`: it sits beside your `tests:` counts so a reader has the runner's raw line to check them against. `n/a` when no test command ran or its output ends in no summary line.
 2a. Read `.sparkle/profile.md` § Known Failures in the worktree (absent, empty or an empty table: no known failures). A row's first cell is a test id.
 3. For any failures, capture: the failing test/rule names, the file:line, and a one-line cause. Distinguish **phase-relevant** failures from **pre-existing repo debt** (note the latter separately — it does not fail the phase, but report it). Then sort each failing test by exact id against § Known Failures: a listed id that fails goes under `known_failures:`, not `phase_failures:` or `preexisting_failures:`. Match on the id only; a failure with no row stays where you would have put it. A listed id that ran and passed goes under `known_now_passing:`.
 4. Run the **spec check**, alongside build and lint: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config <spec config> <worktree path>`, teed to `.claude-logs/` like the others. Copy its last line — it starts `spec:` — into your return verbatim, and its exit code. Do not interpret it: the script has already mapped `nsm-validate`'s result, and `n/a` means the project has no universe, which is normal.
@@ -48,6 +48,7 @@ mechanical — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
 ```
 verdict: PASS | FAIL
 tests:  PASS|FAIL|n/a  (<passed>/<total>, <suites> suites)   suite: affected|full   cmd: <command>
+runner_summary: "<the test command's own final summary line, quoted verbatim, e.g. 142 passed, 0 failed | n/a>"
 build:  PASS|FAIL|n/a                                          cmd: <command>
 lint:   PASS|FAIL|n/a                                          cmd: <command>
 coverage: <diff-coverage.sh's last line, minus its "coverage: " prefix | n/a>
