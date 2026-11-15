@@ -155,8 +155,10 @@ class TestPhaseWindows:
         ]
         windows = bm.phase_windows(records)
         assert windows == [
-            {"phase": "task", "start": "t0", "end": "t1", "status_marker": "TASK SLUG:", "is_error": False},
-            {"phase": "build", "start": "t2", "end": "t3", "status_marker": "BUILD_COMPLETE", "is_error": False},
+            {"phase": "task", "start": "t0", "end": "t1", "status_marker": "TASK SLUG:", "is_error": False,
+             "model": None},
+            {"phase": "build", "start": "t2", "end": "t3", "status_marker": "BUILD_COMPLETE", "is_error": False,
+             "model": None},
         ]
 
 

@@ -155,12 +155,14 @@ def run_smoke(label: str = None) -> bool:
         # A pass removes its run folder, and with it the only record metrics.py can
         # read the run's sessions from. The log is copied beside the folder first; if
         # that fails, the folder stays.
+        keep_dir = not ok
         if ok:
             try:
                 kept = keep_log(config)
             except OSError as e:
                 print(f"warning: could not keep the harness log — {e}", file=sys.stderr)
-        teardown(config, keep=not ok or kept is None)
+                keep_dir = True
+        teardown(config, keep=keep_dir)
 
     for phase in results:
         print(f"phase: {phase.command} -> marker={phase.status_marker} "

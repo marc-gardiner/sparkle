@@ -11,8 +11,7 @@ hwc-h-config-model-ignored	benchmark/harness.py	        return config.model	    
 hwc-h-start-no-model	benchmark/harness.py	"timestamp": started_at, "model": model,	"timestamp": started_at,	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
 hwc-h-end-no-model	benchmark/harness.py	"session_id": session_id, "model": model, "status_marker": marker,	"session_id": session_id, "status_marker": marker,	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
 hwc-h-task-model-no-validation	benchmark/harness.py	return value if value in _TASK_MODELS else None	return value	py:tests/python/test_benchmark_sessions.py TestReadTaskModel
-hwc-h-task-model-any-exit	benchmark/harness.py	    if proc.returncode != 0:
-	XX	
+hwc-h-task-model-exit-ignored	benchmark/harness.py	    if proc.returncode != 0:	    if False:	py:tests/python/test_benchmark_sessions.py TestReadTaskModel
 hwc-h-window-no-model	benchmark/metrics.py	"model": rec.get("model"),	"model": None,	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
 hwc-h-fable-output-rate	benchmark/metrics.py	"output": 40.00	"output": 4.00	py:tests/python/test_benchmark_sessions.py TestRates
 hwc-h-fable-row-id	benchmark/metrics.py	"claude-fable-5-2": {	"claude-fable-5-1": {	py:tests/python/test_benchmark_sessions.py TestRates
@@ -20,4 +19,5 @@ hwc-h-no-unpriced-warning	benchmark/metrics.py	    for model in unpriced_models(
 hwc-h-zero-token-warned	benchmark/metrics.py	if m not in RATES and sum(b[k] for k in USAGE_KEYS) > 0	if m not in RATES	py:tests/python/test_benchmark_sessions.py TestUnpricedModelWarning
 hwc-h-log-not-copied	benchmark/harness.py	    shutil.copyfile(log, dest)	    pass	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog
 hwc-h-smoke-log-not-kept	benchmark/smoke.py	kept = keep_log(config)	kept = None	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog
-hwc-h-smoke-folder-removed-without-log	benchmark/smoke.py	teardown(config, keep=not ok or kept is None)	teardown(config, keep=not ok)	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog
+hwc-h-smoke-folder-removed-without-log	benchmark/smoke.py	teardown(config, keep=keep_dir)	teardown(config, keep=not ok)	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog
+hwc-h-smoke-copy-failure-ignored	benchmark/smoke.py	                keep_dir = True	                keep_dir = False	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog
