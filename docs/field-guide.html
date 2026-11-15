@@ -269,7 +269,7 @@ th.us{color:var(--spark-ink)}
           <li><b>Quality:</b> which quality dimensions the project holds itself to, sorted into ready, needs setup and cannot check yet. Each needs-setup answer you skip is tracked in <code>.sparkle/roadmap/quality-gaps.md</code>. It also offers a CI workflow that runs the project’s tests on every pull request. Each is written only if you say yes; then the first sparkle profile, beside any quality tools the project already has</li>
           <li><b>Optional:</b> the Story Complete spec gate and a list of known failing tests. For a large codebase it ends by naming <code>/sparkle:c4</code> as an optional next step, for its own session. Browser E2E setup and UX patterns are not here: verify sets them up the first time it walks the app</li>
         </ul>
-        <p class="why">Every standards check, rule and test later in the pipeline is measured against what ignite records. It runs at Sonnet, medium effort, and ends by pointing you at <code>/sparkle:spec</code>.</p>
+        <p class="why">Every standards check, rule and test later in the pipeline is measured against what ignite records. It is meant for Sonnet (switch with <code>/model sonnet</code>; it tells you when your session is on another model), and it ends by pointing you at <code>/sparkle:spec</code>.</p>
       </div>
       <div class="card"><code class="cmdname">/sparkle:go</code><span class="tag">every time after</span>
         <p>Reads git, shows which tasks are done, closed (PR open, waiting on the merge), in progress, ready or blocked (and what a task’s PR checks say), and runs the next step. It also names ready tasks that share no file, so you can build them at the same time. If you’re not sure what to type, type this.</p>
@@ -372,7 +372,7 @@ th.us{color:var(--spark-ink)}
   </section>
 
 
-  <footer class="foot"><span>Covers Sparkle 24.3.0 · a Claude Code plugin</span><span>Content from the Sparkle repo’s commands, context and docs</span></footer>
+  <footer class="foot"><span>Covers Sparkle 24.4.0 · a Claude Code plugin</span><span>Content from the Sparkle repo’s commands, context and docs</span></footer>
 </div>
 <script>
 (function(){

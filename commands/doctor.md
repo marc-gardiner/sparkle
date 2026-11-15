@@ -139,7 +139,7 @@ No `.sparkle/profile.md` → **ℹ INFO** skip: that is C8's MISSING, not this. 
 
 - Exit 1 → **YELLOW**. The profile no longer holds its own format: a reader that takes a section by
   name, or a script that reads `## Commands`, may get nothing or the wrong thing. Name each `FAIL`
-  line's code (P1-P9); fix: `edit .sparkle/profile.md as the FAIL line says, or re-run
+  line's code (P1-P10); fix: `edit .sparkle/profile.md as the FAIL line says, or re-run
   /sparkle:ignite`.
 - Exit 2 → **YELLOW**, `could not run the profile check — <its message>`.
 - Each `STALE <question> <path>` line → **ℹ INFO**: `<question> was read from <path>, which has

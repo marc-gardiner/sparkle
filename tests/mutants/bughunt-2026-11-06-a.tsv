@@ -27,7 +27,7 @@ BUG-111-no-placeholder-check	scripts/adversarial-guard.sh	         | grep -Eiqx 
 BUG-115-raw-value	scripts/investigation-guard.sh	  [[ $v =~ $EVASIVE_RE ]] && rc=0	  [[ $1 =~ $EVASIVE_RE ]] && rc=0	tests/scripts/investigation-guard
 BUG-109-relative	scripts/worktree-setup.sh	  *) WORKTREE_ROOT="$PWD/$WORKTREE_ROOT" ;;	  *) ;;	tests/scripts/worktree-setup
 BUG-109-tilde	scripts/worktree-setup.sh	  "~/"*) WORKTREE_ROOT="$HOME/${WORKTREE_ROOT#\~/}" ;;	  "~/"*) ;;	tests/scripts/worktree-setup
-BUG-112-pgp	hooks/secrets-scan-guard.sh	((RSA|EC|DSA|OPENSSH|ENCRYPTED) )?PRIVATE KEY-----|-----BEGIN PGP PRIVATE KEY BLOCK-----	(RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----	tests/hooks/secrets-scan-guard
+BUG-112-pgp	hooks/lib/secret-patterns.sh	((RSA|EC|DSA|OPENSSH|ENCRYPTED) )?PRIVATE KEY-----|-----BEGIN PGP PRIVATE KEY BLOCK-{5}	(RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----	tests/hooks/secrets-scan-guard
 BUG-113-flow-only	hooks/protected-branch-guard.sh	    grep -qE '^[[:space:]]*protected_branches:' "$config" || return 0	    return 0	tests/hooks/protected-branch-guard
 BUG-113-block-unread	hooks/protected-branch-guard.sh	    list=$(block_list "$config")	    list=""	tests/hooks/protected-branch-guard
 BUG-116-no-api	hooks/protected-branch-guard.sh	  [ "${pos[0]-}" = api ] || return 1	  return 1	tests/hooks/protected-branch-guard

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/profile-check.sh, the one check of .sparkle/profile.md (ROADMAP.md Phase 69):
-# the nine rules P1..P9, --print, --provenance, and the line between a stale source (a warning) and
+# the ten rules P1..P10, --print, --provenance, and the line between a stale source (a warning) and
 # a failing one. scripts/lib/profile.sh's reader and doc list have their own file,
 # profile-lib.test.sh.
 #
@@ -333,6 +333,37 @@ t "P8: a whole-line [placeholder] command in a block fails"
 
 t "P8: words that only contain tbd or n/a do not fail"
   mk_prof; swap "- \`author\` — writes rules" "- \`author\` — writes rules for a tbdx and an in/arc"; chk
+  expect_exit 0
+
+t "P8: a <placeholder> in a command block fails and names the command (Chronium's Full Suite and Run)"
+  mk_prof; swap 'python -m pytest tests/ -q' 'python -m pytest tests/ -q --junitxml=<the build output file>'; chk
+  expect_exit 1; expect_out "FAIL P8 filler: line"; expect_out "in ### Full Suite, holds a <placeholder>"
+  mk_prof; swap 'pip install -e ".[dev]"' 'pip install -e ".[dev]" --index-url <url>'; chk
+  expect_exit 1; expect_out "in ### Install, holds a <placeholder>"
+
+t "P8: Test's <files> placeholder, a redirection and a <placeholder> outside a block do not fail"
+  mk_prof; chk
+  expect_exit 0
+  mk_prof; swap 'python -m pytest tests/ -q' 'python -m pytest tests/ -q <in.txt >out.txt 2>&1'; chk
+  expect_exit 0
+
+# --- P10 secrets -----------------------------------------------------------------------------
+# Each fake credential is put together at run time, so this file never holds one: the secrets
+# guard reads every commit of it.
+PW="Pass""word=chronium_dev_pw"
+t "P10: a password copied into a command fails, naming the line and the pattern (Chronium's Run)"
+  mk_prof; swap 'python -m pytest tests/ -q' "python -m pytest tests/ -q --db \"Host=localhost;$PW\""; chk
+  expect_exit 1
+  expect_out "FAIL P10 secrets: line"; expect_out "Generic secret-looking assignment"
+  expect_out "never its value"
+
+t "P10: a token in prose fails too, once per line, with the token's own label"
+  mk_prof; swap "- \`author\` — writes rules" "- \`author\` — uses ghp_$(printf 'a%.0s' $(seq 1 36)) $PW"; chk
+  expect_exit 1; expect_out "(GitHub token)"
+  [ "$(printf '%s\n' "$OUTPUT" | grep -c 'FAIL P10')" = 1 ] && _ok || _no "one P10 line for one line" "$OUTPUT"
+
+t "P10: a pointer to where the credential lives passes"
+  mk_prof; swap 'python -m pytest tests/ -q' 'python -m pytest tests/ -q --db "$CHRONIUM_DB"   # the password is in docker-compose.yml'; chk
   expect_exit 0
 
 # --- P9 size --------------------------------------------------------------------------------

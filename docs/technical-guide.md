@@ -109,7 +109,7 @@ Four commands sit outside this flow, because they set up the repo or write knowl
 
 ### The cast: who does each stage
 
-The table follows one task through the stages. Its example is the Hello World fixture, `benchmark/fixtures/hello-world/`: a small Python program with one feature, `hello-world-greeting`, and one task, `hello-world-greeting-arg`, that adds `--shout` and `--times N` to `hello.py`. A command session runs on the model you started with, except `/sparkle:ignite` and `/sparkle:c4`, which pin Sonnet. Each agent's model and effort come from its own frontmatter ([`context/model-selection-strategy.md`](../context/model-selection-strategy.md) gives the reasons).
+The table follows one task through the stages. Its example is the Hello World fixture, `benchmark/fixtures/hello-world/`: a small Python program with one feature, `hello-world-greeting`, and one task, `hello-world-greeting-arg`, that adds `--shout` and `--times N` to `hello.py`. A command session runs on the model you started with; no command pins one, and `hooks/session-notice.sh` says in one line when the session differs from the command's recommendation. Each agent's model and effort come from its own frontmatter ([`context/model-selection-strategy.md`](../context/model-selection-strategy.md) gives the reasons).
 
 | Stage | Who does it | Model | Job |
 |---|---|---|---|
@@ -231,7 +231,7 @@ Sparkle has 17 agents. The other commands that dispatch agents have the same sin
 | `/sparkle:reflect` | None. The session writes the reflection itself | The session's model |
 | `/sparkle:c4` | Code, component, container, backlink and verifier agents, plus the glossary aggregator. The session writes the context level itself (`context/c4-steps/step6-context.md`) | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container) |
 
-`/sparkle:ignite` and `/sparkle:c4` also set their own session to Sonnet at medium effort in their frontmatter. Every other command runs its session on your model. Each dispatch's description starts with two letters for the model and effort it runs at, such as `SM · …`.
+`/sparkle:ignite` and `/sparkle:c4` are recommended on Sonnet and say so when your session is on another model; a frontmatter pin would last only until the first agent reported back ([`context/subagent-dispatch.md`](../context/subagent-dispatch.md)). Every command runs its session on your model. Each dispatch's description starts with two letters for the model and effort it runs at, such as `SM · …`.
 
 The reasons for every tier live in one place, [`context/model-selection-strategy.md`](../context/model-selection-strategy.md). Every agent's `model:` frontmatter should trace to a row in that table, not to a sibling agent it was copied from.
 

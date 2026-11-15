@@ -54,11 +54,19 @@ gets no `SubagentStop`, so it leaves no log line and no report. Running the comm
 reattaches to it: it reads what is on the branch (the task file, plus which output files exist)
 and **dispatches again the step whose output is missing**, from clean state.
 
-## A command's model pin
+## A command's model
 
 A command's `model:` frontmatter holds for the turn it started in. A completion notification
-starts a new turn, so after the first one the session runs on its own model again. The commands
-that pin a model (`ignite`, `c4`) pay that cost knowingly.
+starts a new turn, so after the first one the session runs on its own model again: on Chronium's
+ignite (2026-11-14) the Sonnet pin covered the first turn, and 73% of the cost ran on Opus after
+the explorers reported back. A command cannot keep its dispatches inside its turn. The waiting
+switches are the user's (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, or fork mode off), and a
+skill's `context: fork` with `background: false` runs the whole command as one subagent that
+does not see the conversation, a trade not taken for two commands built around asking the person
+([docs](https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background),
+[skills frontmatter](https://code.claude.com/docs/en/skills)). So no command pins a model:
+`ignite` and `c4` recommend Sonnet, say so in one line when the session is on another, and the
+saving comes from the person switching with `/model sonnet`, which lasts the whole session.
 
 ## Applies to
 

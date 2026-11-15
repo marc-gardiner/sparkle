@@ -40,10 +40,13 @@
 #                         Evals and Latency one command line; Coverage with a block has a
 #                         `Report:` line
 #         P8 filler       no [bracketed placeholder], `To be determined`, `TBD`, `N/A` or
-#                         **Assessed** anywhere
+#                         **Assessed** anywhere; no <placeholder> in a ## Commands block but
+#                         Test's (build fills in its file list)
 #         P9 size         a derived or owner section has at most 15 body lines; the file at most
 #                         250 lines (judgment: sized to keep the build agents' three sections near
 #                         2 KB)
+#         P10 secrets     no line matches a credential pattern hooks/secrets-scan-guard.sh
+#                         blocks (hooks/lib/secret-patterns.sh)
 #       Prints one `FAIL P<n> ...` line per problem, `STALE ...` lines, and a last PASS or FAIL
 #       line. Exit 0 pass (stale lines allowed), 1 fail, 2 usage or no profile.
 #   profile-check.sh --print <id>[,<id>...] [--file <path>] [--ref <ref>]
@@ -67,6 +70,8 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/profile.sh
 . "$SCRIPT_DIR/lib/profile.sh"
+# shellcheck source=../hooks/lib/secret-patterns.sh
+. "$SCRIPT_DIR/../hooks/lib/secret-patterns.sh"
 
 die() { printf 'profile-check: %s\n' "$1" >&2; exit 2; }
 
@@ -77,6 +82,9 @@ GAPS_FILE=".sparkle/roadmap/profile-gaps.md"
 MAX_SECTION=15 MAX_FILE=250
 PROV_WORDS=8 PROV_PCT=30
 BT='`'
+# <word ...>, the last character before the > not a space: `cmd <file>` is a placeholder,
+# `cmd <in.txt >out.txt` is two redirections.
+ANGLE_PLACEHOLDER_RE='<[A-Za-z][^<>]*[^<>[:space:]]>'
 
 # heading_of <id> -- the section heading a question owns.
 heading_of() {
@@ -424,6 +432,11 @@ if [ "${SSTATE[commands]:-}" = value ] && [ -n "${SECIDX[commands]+x}" ]; then
     esac
     if [ "$infence" = 1 ]; then
       if ! [[ "$l" =~ ^[[:space:]]*(#|$) ]] && ! profile_is_placeholder "$l"; then cmds=$((cmds + 1)); fi
+      # A command is run as written, so a <placeholder> in it is a shell error. Test is the
+      # exception: build fills its file list in.
+      if [ "$cur" != Test ] && [[ "$l" =~ $ANGLE_PLACEHOLDER_RE ]]; then
+        fail "P8 filler: line $i, in ### $cur, holds a <placeholder>: write the command as it runs"
+      fi
     else
       [[ "$l" == 'None:'* ]] && nones=$((nones + 1))
       [[ "$l" =~ ^Report:\ +[^[:space:]] ]] && rep=1
@@ -450,6 +463,22 @@ for ((i = 1; i <= N; i++)); do
   stripped="$l"
   while [[ "$stripped" =~ ^(.*)\`[^\`]*\`(.*)$ ]]; do stripped="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; done
   if [[ "$stripped" =~ \[[^]\ ][^]]*\]([^\(]|$) ]]; then fail "P8 filler: line $i holds a [bracketed placeholder]"; fi
+done
+
+# P10 secrets: the patterns hooks/secrets-scan-guard.sh blocks a commit for, over every line, so
+# a credential the explorer copied fails here and not at ignite's commit.
+# One grep per pattern over the whole file, not one per line; the first pattern to match a line
+# names it, as match_label does.
+declare -A SECRET_AT
+while IFS=$'\t' read -r label regex; do
+  [ -n "$label" ] || continue
+  while IFS=: read -r ln _; do [ -n "${SECRET_AT[$ln]+x}" ] || SECRET_AT[$ln]=$label
+  done < <(printf '%s\n' "${LINES[@]:1}" | grep -nE -- "$regex" 2>/dev/null)
+done <<< "$CASE_SENSITIVE_PATTERNS"
+while IFS=: read -r ln _; do [ -n "${SECRET_AT[$ln]+x}" ] || SECRET_AT[$ln]="Generic secret-looking assignment"
+done < <(printf '%s\n' "${LINES[@]:1}" | grep -niE -- "$GENERIC_SECRET_RE" 2>/dev/null)
+for ln in $(printf '%s\n' "${!SECRET_AT[@]}" | sort -n); do
+  fail "P10 secrets: line $ln holds a credential (${SECRET_AT[$ln]}): name where it lives, an environment variable or the file, never its value"
 done
 
 # P9 size

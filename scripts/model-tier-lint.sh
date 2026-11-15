@@ -21,9 +21,11 @@
 #   L5  every dispatch of a built-in agent type (Explore, general-purpose, ...) names a `model` and an
 #       `effort` within six lines of its `subagent_type:`. Such a type has no frontmatter of ours, so
 #       without them it inherits the session's model (an unset Explore dispatch ran on Opus).
-#   L6  /sparkle:ignite and /sparkle:c4 carry `model:` and `effort:` in their frontmatter, and any
-#       command's `model:` equals its row in the strategy's command table
-#       (https://code.claude.com/docs/en/skills, Frontmatter reference).
+#   L6  no command carries `model:` in its frontmatter, and /sparkle:ignite and /sparkle:c4 carry
+#       `effort:`. A command's model holds only for the turn it starts, and a background agent
+#       reporting back starts the next one (https://code.claude.com/docs/en/skills, Frontmatter
+#       reference; context/subagent-dispatch.md § A command's model), so the table is a
+#       recommendation that hooks/session-notice.sh and the command itself say out loud.
 #
 # It does not compare frontmatter with the map in general: the map sets per-task values, and
 # only this agent reads them (context/model-map.md).
@@ -172,28 +174,19 @@ done < <(for f in "${files[@]}"; do
   done)
 
 # L6
-cmd_rows=0
 for cmd in ignite c4; do
   cf="$ROOT/commands/$cmd.md"
   [ -f "$cf" ] || continue
   fm=$(tr -d '\r' < "$cf" | awk 'NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit } { print }')
-  for key in model effort; do
-    printf '%s\n' "$fm" | grep -q "^$key:[[:space:]]*[a-z]" \
-      || report "L6 commands/$cmd.md: no '$key:' in frontmatter -- its session would run at the user's $key"
-  done
+  printf '%s\n' "$fm" | grep -q "^effort:[[:space:]]*[a-z]" \
+    || report "L6 commands/$cmd.md: no 'effort:' in frontmatter -- its first turn would run at the user's effort"
 done
 for cf in "$ROOT"/commands/*.md; do
   [ -f "$cf" ] || continue
   cmd=$(basename "$cf" .md)
   have=$(tr -d '\r' < "$cf" | awk 'NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit } /^model:/ { print $2 }')
   [ -n "$have" ] || continue
-  cmd_rows=$((cmd_rows + 1))
-  want=$(tr -d '\r' < "$STRATEGY" | sed -nE "s/^\| \`\/sparkle:$cmd\` \| \*\*(Haiku|Sonnet|Opus|Fable)\*\* \|.*$/\1/p" | head -n 1 | tr 'A-Z' 'a-z')
-  if [ -z "$want" ]; then
-    report "L6 commands/$cmd.md: model '$have' but model-selection-strategy.md's command table has no row for /sparkle:$cmd"
-  elif [ "$want" != "$have" ]; then
-    report "L6 commands/$cmd.md: model '$have', the command table says $want"
-  fi
+  report "L6 commands/$cmd.md: model '$have' in frontmatter -- it holds one turn, then the session's model returns; recommend it in model-selection-strategy.md's command table instead"
 done
 
 if [ "$fail" -ne 0 ]; then

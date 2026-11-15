@@ -135,7 +135,10 @@ Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `de
 Prompt: "Read this codebase and report the facts it holds. Use only the code, the manifests and
 the CI files; leave prose docs to someone else. Return one labelled block per item below, each
 ready to paste into a file as it stands, and for each block a SOURCES line naming the tracked
-files it came from (comma-separated paths, no line numbers).
+files it came from (comma-separated paths, no line numbers). A line that says what a file
+holds or sets needs that file in its block's SOURCES, because you read it. When a claim would
+cover files you did not read (each test project's runner settings, when you opened only some),
+state it for the ones you read, or leave it out; never extend it to the rest.
 
 1. COMMANDS. The project's commands as Markdown, in exactly this shape, one subsection
    per command you found, in this order: Install, Test, Full Suite, Build, Lint, Type Check,
@@ -150,7 +153,10 @@ files it came from (comma-separated paths, no line numbers).
    and the project has none (no linter configured, no build step), write `None: <reason, naming
    what you checked>` instead of a block. Leave out a command you did not look for. Never invent
    a command: take each from package.json scripts, a Makefile, pyproject.toml, *.sln, CI
-   workflow files or a test config, and say which. In a mono-repo, also the workspace-aware
+   workflow files or a test config, and say which. Write each command as it runs: no
+   `<placeholder>` outside Test's file list. A command that needs a credential (a password, a
+   token, a connection string holding one) names where it lives, an environment variable or the
+   file, and never copies its value, even from a comment. In a mono-repo, also the workspace-aware
    commands (nx run, turbo run, pnpm -r, dotnet build of the solution).
 2. LAYOUT. A Markdown table `| Path | Role | New files | Tests |` with one row per meaningful
    source directory. 'New files' is the DOMINANT extension there: run `git ls-files <dir>` and

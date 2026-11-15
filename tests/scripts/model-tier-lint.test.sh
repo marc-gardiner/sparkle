@@ -234,47 +234,36 @@ t "L5: a placeholder sparkle:<agent> type is not a built-in dispatch"
 # add_cmd <tree> <name> [frontmatter lines] -- a command file; the table row is the caller's.
 add_cmd() { printf -- '---\ndescription: x\n%s\n---\n\n# C\n' "${3:-}" > "$1/commands/$2.md"; }
 
-t "L6: ignite and c4 with model and effort in frontmatter, matching the table, pass"
+t "L6: ignite and c4 with effort and no model in frontmatter pass"
   T=$(mk_tree)
-  printf '| `/sparkle:ignite` | **Sonnet** | why |\n| `/sparkle:c4` | **Sonnet** | why |\n' >> "$T/context/model-selection-strategy.md"
-  add_cmd "$T" ignite 'model: sonnet
-effort: medium'
-  add_cmd "$T" c4 'model: sonnet
-effort: medium'
+  add_cmd "$T" ignite 'effort: medium'
+  add_cmd "$T" c4 'effort: medium'
   run_lint "$T"
   expect_exit 0
 
-t "L6: ignite with no model in frontmatter fails"
+t "L6: ignite with a model in frontmatter fails: a pin holds one turn"
   T=$(mk_tree)
-  add_cmd "$T" ignite 'effort: medium'
+  printf '| `/sparkle:ignite` | **Sonnet** | why |
+' >> "$T/context/model-selection-strategy.md"
+  add_cmd "$T" ignite 'model: sonnet
+effort: medium'
   run_lint "$T"
   expect_exit 1
-  expect_out "L6 commands/ignite.md: no 'model:'"
+  expect_out "L6 commands/ignite.md: model 'sonnet' in frontmatter"
+
+t "L6: any other command with a model in frontmatter fails too"
+  T=$(mk_tree)
+  add_cmd "$T" spec 'model: opus'
+  run_lint "$T"
+  expect_exit 1
+  expect_out "L6 commands/spec.md: model 'opus' in frontmatter"
 
 t "L6: c4 with no effort in frontmatter fails"
   T=$(mk_tree)
-  printf '| `/sparkle:c4` | **Sonnet** | why |\n' >> "$T/context/model-selection-strategy.md"
-  add_cmd "$T" c4 'model: sonnet'
+  add_cmd "$T" c4 'description: y'
   run_lint "$T"
   expect_exit 1
   expect_out "L6 commands/c4.md: no 'effort:'"
-
-t "L6: a command model that disagrees with its table row fails and names both"
-  T=$(mk_tree)
-  printf '| `/sparkle:ignite` | **Haiku** | why |\n' >> "$T/context/model-selection-strategy.md"
-  add_cmd "$T" ignite 'model: sonnet
-effort: medium'
-  run_lint "$T"
-  expect_exit 1
-  expect_out "L6 commands/ignite.md: model 'sonnet', the command table says haiku"
-
-t "L6: a command model with no table row fails"
-  T=$(mk_tree)
-  add_cmd "$T" ignite 'model: sonnet
-effort: medium'
-  run_lint "$T"
-  expect_exit 1
-  expect_out "no row for /sparkle:ignite"
 
 t "every disagreement is reported in one run"
   T=$(mk_tree)
