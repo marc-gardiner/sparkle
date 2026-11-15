@@ -167,8 +167,9 @@ Parse $ARGUMENTS:
     `--fresh` belongs to discovery (Entry). The remainder is the argument.
     IF it contains `--ci-repair`:
         The argument must be the slug of a task that has a branch and an open pull request
-        (otherwise STOP: "--ci-repair repairs the failing checks of a task's open pull
-        request: pass its slug."). Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and
+        (otherwise STOP and show: "--ci-repair repairs the failing checks of a task's open
+        pull request, and <argument> is not one." then "Fix: /sparkle:build <slug> --ci-repair",
+        with the slug of a task whose pull request is open). Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and
         nothing else in this command: Steps 0.2 onward do not run, whether the task keeps
         `spec` or drops it.
 
@@ -213,11 +214,12 @@ Read the graph entry's `steps` and `dropped`. A step is dropped only when `dropp
 a reason (the gate refuses a graph that drops one without a reason).
 
 - **It drops `build`** (a design question: a decision, no code). There is nothing to build:
-  print its reason and `Next likely: /sparkle:spec <slug>`, and STOP. Create nothing.
+  print `<slug> is a design question: there is nothing to build. [drops build]`, its reason,
+  and `Fix: /sparkle:spec <slug>`, and STOP. Create nothing.
 - **It keeps `spec`.** Its spec comes first, and `/sparkle:spec` is where its `<type>/<slug>`
   branch comes into existence. If there is no `<type>/<slug>` branch (not in discovery, not
-  local, not remote), print `<slug> keeps spec — it gets a specification first.` and
-  `Next likely: /sparkle:spec <slug>`, and STOP. Create nothing. Otherwise go on as the order
+  local, not remote), print `<slug> keeps spec, so it gets a specification first. [keeps spec]`
+  and `Fix: /sparkle:spec <slug>`, and STOP. Create nothing. Otherwise go on as the order
   table in Entry says: the branch sync, then Step 0.4.
 - **It drops `spec`.** Check it can start and that its slug is free (below), then go on as the
   order table in Entry says: the branch sync if the branch exists, then Step 0.5.
@@ -225,8 +227,10 @@ a reason (the gate refuses a graph that drops one without a reason).
 ### Can it start (a task that drops `spec`)
 
 Run `scripts/scout-ready.sh --ref <metadata_branch>` on the task's feature file. A task whose
-state is `blocked` cannot start: print the tasks it waits on and stop. A task that is `done`
-has already landed: say so and stop. A task that is `in-progress` already has a branch: the
+state is `blocked` cannot start: print `<slug> waits on <the tasks it waits on>. [blocked]`
+and `Fix: /sparkle:go` (it shows which of them is ready), and stop. A task that is `done`
+has already landed: print `<slug> has already landed. [done]` and `Fix: /sparkle:go` (it
+shows what is next), and stop. A task that is `in-progress` already has a branch: the
 collision check below offers to pick it up.
 
 The slug is the graph entry's slug — the canonical identifier and the display label
@@ -282,9 +286,11 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "$GATE"
     and is the phase approved now?"*. There is no automatic rework: the human makes the
     change (by hand, or by describing it in this session) before answering. Approved →
     re-run the check; changes requested again → end as Step 12.6 says.
-  - **no Trust Ledger block** — STOP and tell the human: the phase is ticked built but there
-    is no record that its verifier, standards and adversarial steps ran. Do not write a block
-    to make the check pass; a block nobody's process produced is a fabricated record.
+  - **no Trust Ledger block** — STOP and tell the human, in two parts. What happened: phase
+    `<n>` is ticked built but there is no record that its verifier, standards and adversarial
+    steps ran. [build missing-evidence] Then `Fix: build phase <n> again with /sparkle:build
+    <slug>, so its steps run and leave their record`. Do not write a block to make the
+    check pass; a block nobody's process produced is a fabricated record.
 
 There is no override flag.
 
@@ -308,7 +314,9 @@ context/git-operations.md §Worktree Location), but adds a short suffix when a f
 there, so the path on disk can differ from that name.
 
 IF the branch is listed in protected_branches:
-    → STOP: "❌ <branch> is a protected branch. Builds run on <type>/<slug> only."
+    → STOP and show:
+        <branch> is a protected branch, and builds run on <type>/<slug> only. [protected branch]
+        Fix: /sparkle:build <slug>
 
 ELSE IF the discovery worktree map lists a worktree checked out on the branch
    AND the entry has no `prunable` line (its directory still exists):
@@ -322,7 +330,9 @@ ELSE IF the branch is checked out in the main repository itself (`git worktree a
 
 ELSE IF the branch does not exist at all (not in discovery, not local, not remote):
     → The task drops `spec` (Step 0.3): Step 0.5b creates the branch and its worktree.
-    → The task keeps `spec`: STOP: "❌ No <type>/<slug> branch. Run /sparkle:spec <slug> first."
+    → The task keeps `spec`: STOP and show:
+        There is no <type>/<slug> branch yet. [no task branch]
+        Fix: /sparkle:spec <slug>
 
 ELSE (the branch exists but has no worktree yet — the first build on this machine,
       or the worktree was pruned or removed):
@@ -352,8 +362,8 @@ there is no retry and no override:
 | Exit | Meaning | Action |
 |---|---|---|
 | 0 | Worktree created | Read `WORKTREE_PATH=` from stdout and use **that** as worktreePath (on a name collision the script adds a short suffix). If the task file's `**Worktree**:` header is empty, fill it in the worktree. Go on |
-| 1 | `git worktree add` (or `mkdir`) failed | STOP and show the human git's own error from stderr, verbatim |
-| 2 | Usage error, or a state the script will not guess at (not a task branch, not a repository, branch nowhere and no base given, both the path and its suffixed form exist) | STOP and show the script's stderr, verbatim: a bug in this call, or a tangle to resolve by hand |
+| 1 | `git worktree add` (or `mkdir`) failed | STOP and show the human git's own error from stderr, verbatim, then `Fix: clear what git reports, then run /sparkle:build <slug> again` |
+| 2 | Usage error, or a state the script will not guess at (not a task branch, not a repository, branch nowhere and no base given, both the path and its suffixed form exist) | STOP and show the script's stderr, verbatim, then `Fix: resolve what it names by hand, then run /sparkle:build <slug> again`: a bug in this call, or a tangle to resolve by hand |
 
 > **The worktree is not where you, or your workers, are.** The worktree defaults to
 > `~/sparkle-wt/<repo-slug>/`, outside the project. A `cd` that leaves the project directory
@@ -574,12 +584,15 @@ Step 7.4 has the table):
 
 - **Exit 0** — `spec: n/a` (no `universe_path`: nothing changes for a project that has not
   opted in) or `spec: PASS`. Commit.
-- **Exit 1** — `spec: FAIL`, the spec has a problem. **Do not commit.** Show the
-  `nsm-validate` `[BLOCK]` lines and stop: the universe needs fixing, and editing it to
-  make the check pass is not this command's call.
-- **Exit 2** — `spec: ERROR`, run wrong or nothing to validate. **Do not commit.** Show the
-  script's message — it names the install command, the missing directory, or the empty
-  universe — and stop.
+- **Exit 1** — `spec: FAIL`, the spec has a problem. **Do not commit.** Show
+  `The Story Complete universe failed its check, so nothing was committed. [spec: FAIL]`, the
+  `nsm-validate` `[BLOCK]` lines, and `Fix: correct the universe by hand, then run
+  /sparkle:build <slug> again`, and stop: editing the universe to make the check pass is
+  not this command's call.
+- **Exit 2** — `spec: ERROR`, run wrong or nothing to validate. **Do not commit.** Show
+  `The universe check could not run, so nothing was committed. [spec: ERROR]`, the script's
+  message — it names the install command, the missing directory, or the empty universe — and
+  `Fix: <the thing that message names>`, and stop.
 
 The work is left uncommitted on `<type>/<slug>` in both failure cases, so nothing is lost:
 fix the spec or the setup, run the spec check again, and commit once it exits 0.
@@ -602,8 +615,9 @@ lines (Step 7.4a), new glossary terms, any `DOC MISMATCH`), then the pushed comm
 `Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT auto-run verify or close.
 
 If the work outgrows the task while it runs — more files, a design question nobody named —
-stop and re-scout the feature (`/sparkle:roadmap feature scout <feat-slug>`) rather than
-widening the task in place. The graph is the plan; change it there, where the human approves it.
+stop and show `This task has grown past what Scout planned: <what grew>. [task outgrew its plan]`
+and `Fix: /sparkle:roadmap feature scout <feat-slug>`, rather than widening the task in place.
+The graph is the plan; change it there, where the human approves it.
 
 ---
 
@@ -670,11 +684,13 @@ materialize the config the spec check reads —
 it. Per Step 7.4:
 
 - `spec: n/a` or `spec: PASS…` — no effect; gate on `verdict`.
-- `spec: FAIL…` (exit 1) — the spec has a problem. **Stop the phase** and show the human the
-  `nsm-validate` findings: fix the universe. No fix loop — a TDD agent may not edit the spec
-  to turn the gate green.
-- `spec: ERROR…` (exit 2) — run wrong, or nothing to validate. **Stop the phase** and show the
-  gate's own message (it names what to install or which path is wrong): fix the setup.
+- `spec: FAIL…` (exit 1) — the spec has a problem. **Stop the phase** and show
+  `The Story Complete universe failed its check. [spec: FAIL]`, the `nsm-validate` findings,
+  and `Fix: correct the universe by hand, then run /sparkle:build <slug> again`. No fix loop
+  — a TDD agent may not edit the spec to turn the gate green.
+- `spec: ERROR…` (exit 2) — run wrong, or nothing to validate. **Stop the phase** and show
+  `The universe check could not run. [spec: ERROR]`, the gate's own message (it names what to
+  install or which path is wrong), and `Fix: <the thing that message names>`.
 
 Never collapse FAIL and ERROR into one message; they send the human to different places.
 
@@ -701,8 +717,9 @@ to the task file's `## Guard & Recovery Log`. Climb only as far as needed:
    `model: opus`, `effort: high` (the first attempt under-produced). A missing file is a lost
    file, not a defect, so this is not the Iron Law's territory and a count is the right
    bound: **once** per file. Then re-run the seam check.
-3. **Ask the human.** Still missing: STOP the phase, show the human what is missing and what
-   was tried, and do not ship the phase.
+3. **Ask the human.** Still missing: STOP the phase and do not ship it. Show `<the files> the
+   worker reported are not in the worktree. [missing worker file]`, what was tried, and
+   `Fix: write <the files> by hand in <worktreePath>, then run /sparkle:build <slug> again`.
 
 ### Guard & Recovery Log
 
@@ -758,7 +775,9 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    `git worktree list --porcelain` (the path whose branch is `refs/heads/<type>/<slug>`).
    Confirm `git -C <worktreePath> rev-parse HEAD` is the phase
    commit (Step 0.4: the branch tip). A mismatch means something else wrote to the worktree:
-   tell the human and stop rather than writing over it.
+   stop rather than writing over it, and show `The worktree is not at the phase commit, so
+   something else wrote to it. [worktree HEAD mismatch]` and `Fix: check what changed with
+   git -C <worktreePath> log --oneline -5, then run /sparkle:build <slug> again`.
 
 3. **Fill the Trust Ledger, in place, on this phase's own block.** In
    `.sparkle/tasks/<slug>.md` § Trust Ledger, find the block whose `phase:` is this phase and
@@ -799,8 +818,8 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    - **Changes requested** — say plainly that the verdict and note are recorded, but the
      phase's commit and its Implementation Roadmap box stand: **there is no automatic
      rework**. Re-running `/sparkle:build <slug>` asks this phase's gate again at Step 0.4
-     before it starts the next phase. Ask what to do now — describe the fix here and continue
-     in this session, or fix it by hand and re-run later.
+     before it starts the next phase. End with `Fix: describe the change here and I will make
+     it, or make it by hand and run /sparkle:build <slug> again`.
 
 ## Usage
 
@@ -864,9 +883,8 @@ User: /sparkle:build update-database-timeout
 
 **Not a git repository.**
 ```
-ERROR: Not a git repository.
-Sparkle v2 requires git — branches are the source of truth for in-flight work.
-Initialize the repository (git init + remote) and re-run /sparkle:build.
+This folder is not a git repository, and Sparkle keeps in-flight work on git branches. [not a git repository]
+Fix: git init and add a remote, then run /sparkle:build again
 ```
 STOP. Create nothing.
 

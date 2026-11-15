@@ -28,7 +28,8 @@ IGNITE - Initialization & Sparkle Setup
 USAGE:
   /sparkle:ignite      Full project initialization (Sparkle files + git + CLAUDE.md)
 
-/sparkle:ignite takes no arguments.
+/sparkle:ignite takes no arguments. [unexpected argument]
+Fix: /sparkle:ignite
 ```
 
 **Then run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** Ignite configures a repo rather than advancing a work item, so slug

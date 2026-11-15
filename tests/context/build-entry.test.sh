@@ -87,7 +87,9 @@ t "Step 0.5b calls worktree-setup.sh, with origin/<pr_target> as the base for a 
 t "a missing branch is created for a task that drops spec, and refused for one that keeps it"
   OUTPUT=$(section "$BUILD" '^### Step 0.5a' '^### Step 0.5b')
   expect_out '→ The task drops `spec` (Step 0.3): Step 0.5b creates the branch and its worktree.'
-  expect_out '→ The task keeps `spec`: STOP: "❌ No <type>/<slug> branch. Run /sparkle:spec <slug> first."'
+  expect_out '→ The task keeps `spec`: STOP and show:'
+  expect_out 'There is no <type>/<slug> branch yet. [no task branch]'
+  expect_out 'Fix: /sparkle:spec <slug>'
 
 t "build names one branch prefix"
   OUTPUT=$(tr -d '\r' < "$BUILD")

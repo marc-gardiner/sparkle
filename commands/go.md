@@ -198,5 +198,12 @@ Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
 ```
 
 A lone word that is not `status` stops with this block, so a typo does not start a Scout run.
+Before the block, say what happened, then end with the fix:
+
+```
+"<word>" is not a command go knows, and one word is not a request. [unknown argument]
+<the usage block above>
+Fix: /sparkle:go status, or put the request in quotes: /sparkle:go "<request>"
+```
 
 Every display ends with a `Next likely:` breadcrumb.
