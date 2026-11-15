@@ -63,7 +63,7 @@ Read the `**Sparkle Version**` line from `.sparkle/sparkle-config.md` and the `v
   `0.0.0-fixture`) — carry on. It marks a test project, not a release to upgrade from.
 - **The project's major version is below the format floor** — stop:
   ```
-  This project's Sparkle files predate the current major release. [SPARKLE VERSION MISMATCH]
+  This project's Sparkle files are older than the format floor this plugin reads. [SPARKLE VERSION MISMATCH]
   Project Sparkle:   v<project_version>
   Installed plugin:  v<plugin_version>
   Fix: run /sparkle:ignite to bring them to the latest format.

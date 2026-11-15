@@ -4,3 +4,6 @@ footer-next-steps	context/ignite/ignite-flow.md	Before you start:	Next steps:	te
 footer-next-step	templates/e2e-report-template.md	Next likely: /sparkle:close   (in a fresh session)	Next step: /sparkle:close   (in a fresh session)	tests/context/prompt-hygiene
 footer-bare-next	context/verify/ux-ingest.md	Next likely: open .sparkle/ux-patterns.md on that PR	Next: open .sparkle/ux-patterns.md on that PR	tests/context/prompt-hygiene
 footer-recommended-next-step-agents	agents/scout-agent.md	description: Scout's model half —	Recommended next step: Scout's model half —	tests/context/prompt-hygiene
+stop-fix-line-dropped-preflight	context/preflight.md	  Fix: run /sparkle:ignite to set up or update Sparkle in this project.	  run /sparkle:ignite to set up or update Sparkle in this project.	tests/context/prompt-hygiene
+stop-fix-line-dropped-pseudocode	commands/close.md	   -> Fix: /sparkle:build <slug> for the phases left	   -> /sparkle:build <slug> for the phases left	tests/context/prompt-hygiene
+stop-fix-line-dropped-nested	context/spec/research.md	        Fix: run the research again with a new artifact slug	        run the research again with a new artifact slug	tests/context/prompt-hygiene

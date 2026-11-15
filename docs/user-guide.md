@@ -249,8 +249,7 @@ Counts: Blocker=0 Major=0 Minor=0
 
 Report: .sparkle/e2e/e2e-fix-blank-name-greeting.md
 
-Recommended next step:
-  /sparkle:close
+Next likely: /sparkle:close   (in a fresh session)
 ```
 
 What to do next: run `/sparkle:close`. If the result is `FAIL`, run `/sparkle:build <slug>` to fix the blockers, then verify again.
@@ -288,7 +287,7 @@ Round 1 (each answer is my recommendation; reply "yes" to accept)
 After you approve, Sparkle writes the feature spec: its purpose, its numbered success criteria (`SC-1`, `SC-2`) and its design. Scout then splits the feature into tasks for you to approve.
 
 ```
-FEATURE SPEC COMPLETE
+hello-world-greeting · feature spec done
 
 Feature:   hello-world-greeting (Shouted greeting)
 Criteria:  SC-1 … SC-2, each covered by a task
@@ -530,8 +529,7 @@ Counts: Blocker=0 Major=0 Minor=0
 
 Report: .sparkle/e2e/e2e-hello-world-greeting-arg.md
 
-Recommended next step:
-  /sparkle:close
+Next likely: /sparkle:close   (in a fresh session)
 ```
 
 What to do next: read the report, then run `/sparkle:close`. On a `FAIL`, run `/sparkle:build <slug>` and verify again. Verify is required for every task, unless Scout's task list dropped it for a reason you approved, such as a docs-only change. Pass a journey id instead of a slug to run one user journey with no task.
@@ -545,15 +543,14 @@ Optional. It writes a deeper look back at a finished task, beyond the short note
 ```
 
 ```
-REFLECTION COMPLETE
+hello-world-greeting-arg · reflect done
 
-Task: hello-world-greeting-arg
 Reflection: .sparkle/reflection/hello-world-greeting-arg-reflection.md
 Task Quality: Good
 Commit: 3f9a1c2 on feat/hello-world-greeting-arg
 Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
 
-Next likely: /sparkle:close hello-world-greeting-arg
+Next likely: /sparkle:close hello-world-greeting-arg   (in a fresh session)
 ```
 
 What to do next: run the command on the last line. Reflect writes the reflection in your session with no helper agent, then proposes its lessons as rules on the learning PR.
@@ -567,15 +564,16 @@ Closes the finished task, promotes what it taught and opens the PR.
 ```
 
 ```
-Task hello-world-greeting-arg Closed Out Successfully
-Close-out: .sparkle/completed/hello-world-greeting-arg-closeout.md
-Task PR: https://github.com/acme/hello-world/pull/54  →  main
-Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
+hello-world-greeting-arg · close done
 
-Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item
+Merge next:
+  1. https://github.com/acme/hello-world/pull/54 → main
+  2. Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
+
+Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session
 ```
 
-What to do next: read the task PR and merge it. Then read the learning PR. A learned rule takes effect only after you merge that PR. The close-out also lists a warning if the task went over its size budget. If the build found a document that disagrees with the code, close adds that line to `.sparkle/roadmap/doc-drift.md`, so the mismatch outlives the PR. It never fails the close.
+What to do next: merge the PRs in the order Merge next lists them. Read the learning PR too. A learned rule takes effect only after you merge that PR. The close-out also lists a warning if the task went over its size budget. If the build found a document that disagrees with the code, close adds that line to `.sparkle/roadmap/doc-drift.md`, so the mismatch outlives the PR. It never fails the close.
 
 ### /sparkle:c4
 
@@ -736,11 +734,11 @@ The hooks need `jq`. Without it, `git commit` and `git push` are blocked and the
 **A command halted with "Uncommitted Sparkle changes".**
 Sparkle will not run while unsaved changes sit in `.sparkle/`. This is a safety rule: it keeps a command's own writes from mixing with edits you have not saved. Commit or discard those changes, then run the command again. If you are not sure how, ask Claude: "I got an uncommitted Sparkle changes error. Can you help me commit or stash this?"
 
-**A command stopped with `Unknown flag`.**
-You gave a `--` flag the command does not list. A misspelled flag would otherwise be read as part of your request. The message prints the usage line. Fix the flag and run the command again.
+**A command stopped with `[UNKNOWN FLAG]`.**
+You gave a `--` flag the command does not list. A misspelled flag would otherwise be read as part of your request. The `Fix:` line shows the flags the command takes. Fix the flag and run the command again.
 
-**A command stopped with `SPARKLE VERSION MISMATCH`.**
-Sparkle moved to a new major version, and your project's `.sparkle/` files still carry the old version stamp. Run `/sparkle:ignite` once in the project, then run your command again. Minor and patch updates never stop a command. If the message says `SPARKLE VERSION UNKNOWN`, the project has no version stamp yet, and ignite fixes that too.
+**A command stopped with `[SPARKLE VERSION MISMATCH]`.**
+Your project's `.sparkle/` files are older than the oldest format this plugin reads (the format floor in `context/preflight.md`). Run `/sparkle:ignite` once in the project, then run your command again. A new plugin version stops a command only when it changed the format of `.sparkle/` files. If the message says `[SPARKLE VERSION UNKNOWN]`, the project has no version stamp yet, and ignite fixes that too. If a setup PR is already open, the `Fix:` line says to merge it first.
 
 **Git commits are blocked and the message mentions `jq`.**
 Install `jq`. Sparkle's guards read their input with it, and they block `git commit` and `git push` when it is missing. Run `/sparkle:doctor` to confirm: check C20 should turn green.
