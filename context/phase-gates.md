@@ -41,8 +41,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - Read the task's entry in Scout's approved graph (`scripts/lib/approved-graph.sh`). If its `dropped` list names `spec`:
      ```
      Scout dropped <slug>'s spec step, so there is nothing to specify. [PHASE GATE FAILED]
-     Fix: run /sparkle:build <slug> to build it as it is. If a design question has turned up, re-scout the
-     feature (/sparkle:roadmap feature scout <feat-slug>) so the question becomes its own task.
+     Fix: run /sparkle:build <slug> to build it as it is, or re-scout the feature (/sparkle:roadmap feature scout <feat-slug>) if a design question has turned up.
      ```
      **STOP** — do not proceed.
 
@@ -204,8 +203,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      <slug> has no capture (.sparkle/reflection/<slug>-capture.md on <branch>), and
      /sparkle:verify writes it when it finishes. [PHASE GATE FAILED]
-     Fix: run /sparkle:verify <slug>. A FAIL result writes no capture; fix what it found with
-     /sparkle:build <slug>, then run verify again.
+     Fix: run /sparkle:verify <slug> (a FAIL result writes no capture: fix what it found with /sparkle:build <slug>, then run verify again).
      ```
      **STOP** — do not proceed.
 
@@ -232,11 +230,11 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - Neither:
      ```
      <slug> has no verify report, and verify is a required step. [PHASE GATE FAILED]
-     Fix: run /sparkle:verify <slug>. If the change has nothing to run (a docs-only change, say),
-     have Scout's graph drop it: add `verify: <one-line reason>` to the task's `dropped` list in
+     Fix: run /sparkle:verify <slug>, or have Scout's graph drop verify for this change (a docs-only change has nothing to run).
+     ```
+     To drop it, add `verify: <one-line reason>` to the task's `dropped` list in
      .sparkle/roadmap/<feat-slug>.md (and take `verify` out of its `steps`), and get the graph
      approved (context/scout.md S5).
-     ```
      **STOP** — do not proceed.
 
 ---

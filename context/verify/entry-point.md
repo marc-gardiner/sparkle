@@ -55,8 +55,7 @@ The command comes from the first of these that has one:
 
 ```
 Verify found no command to run <project> the way a user would. [VERIFY BLOCKED]
-Fix: record one in .sparkle/profile.md under "## Commands" → "### Run" (the command a user types, or the
-request they send, and anything it needs running first), then run /sparkle:verify <slug> again.
+Fix: record the command a user types (and anything it needs running first) in .sparkle/profile.md under "## Commands" → "### Run", then run /sparkle:verify <slug> again.
 ```
 
 Run the command from `working_directory`.

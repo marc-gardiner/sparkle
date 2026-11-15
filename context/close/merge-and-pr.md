@@ -85,8 +85,7 @@ Base: ${TARGET_BRANCH}
 Suggested title:  [title per pr-conventions.md § 2.3]
 Suggested body:   [Generated PR description from Step 5A.3]
 
-Fix: open the PR yourself: [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}]
-(or install gh from https://cli.github.com/, run `gh auth login`, and run /sparkle:close again.)
+Fix: open the PR yourself at [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}], or install gh (https://cli.github.com/), run `gh auth login` and run /sparkle:close again.
 ```
 
 #### 5A.3: Generate PR Description

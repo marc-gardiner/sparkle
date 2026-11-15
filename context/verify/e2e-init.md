@@ -47,8 +47,7 @@ Nothing was written. It needs these answers:
 
 Every other question has a default (auth token+fallback, vault .auth/, 4 tabs, and so on).
 
-Fix: run /sparkle:verify <slug> once in an interactive session, where you will be asked
-(or write .sparkle/e2e-config.md by hand from templates/e2e-config-template.md).
+Fix: run /sparkle:verify <slug> once in an interactive session, where you will be asked, or write .sparkle/e2e-config.md by hand from templates/e2e-config-template.md.
 ```
 
 If Q1's URL was found in the project's docs or its Run command, leave Q1 out of the list. The block is printed even
