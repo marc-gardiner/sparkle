@@ -106,9 +106,8 @@ _RATE_LIMIT_RE = re.compile("|".join(RATE_LIMIT_PATTERNS), re.IGNORECASE)
 # its docstring for why each of those two words is load-bearing.
 #
 # Only the structured protocol tokens a command's own vocabulary echoes
-# back verbatim belong here (commands/build.md's status enum:
-# BUILD_COMPLETE / DECISION_NEEDED / ESCALATION) -- confirmed live these
-# appear reliably. "TASK SLUG:" was removed after the first real
+# back verbatim belong here (DECISION_NEEDED / ESCALATION, and HALT below)
+# -- confirmed live these appear reliably. "TASK SLUG:" was removed after the first real
 # run's final summary never contained it (that string was an internal step
 # label, not something the model's reply is guaranteed to echo) -- build-phase
 # success is judged by `is_error` alone instead, not a marker match. "HALT" (not "HALTED") is
@@ -118,12 +117,9 @@ _RATE_LIMIT_RE = re.compile("|".join(RATE_LIMIT_PATTERNS), re.IGNORECASE)
 # It used to be matched case-INsensitively, which also swept up every
 # lower-case "halt"/"escalation" in ordinary prose — see BUG-24.
 #
-# `AUTO_BUILD_COMPLETE` was removed with /sparkle:auto-build itself
-# (ROADMAP.md Phase 52, PR1) -- it was the one token in this list no
-# surviving command emits, and it existed only to be matched ahead of
-# BUILD_COMPLETE, which it contained as a substring.
+# `BUILD_COMPLETE` is not here: no command prints it any more, and no
+# recorded phase ever matched it.
 STATUS_MARKERS = [
-    "BUILD_COMPLETE",
     "DECISION_NEEDED",
     "HALT",
     "ESCALATION",
@@ -141,7 +137,7 @@ _TRAILING_PUNCTUATION = re.compile(r"[\s.!*:;,)\]\-—]*")
 #
 # `_DENIAL_AFTER` deliberately does not skip a colon: after a colon the marker
 # is a LABEL and what follows is its message, so "ESCALATION: could not
-# proceed" is a real escalation, while "BUILD_COMPLETE was never reached" —
+# proceed" is a real escalation, while "ESCALATION was never reached" —
 # marker as the subject of a negated verb — is not a completion.
 _DENIAL_AFTER = re.compile(
     r"^\s+(?:(?:was|were|is|are|has|have|had|did|does|do|will|would|could|can|should)"
@@ -557,17 +553,15 @@ def _find_status_marker(text: str) -> Optional[str]:
        not the marker.
 
     3. **Not a denial.** A line that names a token in order to say it did
-       NOT happen -- "BUILD_COMPLETE was never reached", "the phase never
-       reached BUILD_COMPLETE" -- is a mention, not a status. Anchoring
+       NOT happen -- "ESCALATION was never reached", "the phase never
+       reached ESCALATION" -- is a mention, not a status. Anchoring
        alone does not catch this: the denial sits at the start of its own
        line, so it anchors perfectly.
 
     When more than one marker survives, the LAST one in the text wins. The
     old loop returned the first entry of `STATUS_MARKERS`, which is a
-    hand-ordered constant, so a phase that escalated after printing
-    BUILD_COMPLETE (or the reverse) was resolved by list order rather than
-    by what the phase actually ended on -- and BUILD_COMPLETE leads the
-    list, so the accident always fell in the false-success direction.
+    hand-ordered constant, so a phase that printed two markers was resolved
+    by list order rather than by what the phase actually ended on.
     """
     best: Optional[tuple] = None
     for marker in STATUS_MARKERS:

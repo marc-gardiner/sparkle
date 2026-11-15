@@ -594,10 +594,12 @@ That commit is what lets `/sparkle:verify` and `/sparkle:reflect` in (their phas
 a commit outside `.sparkle/` on the branch), and what the plan view
 (`scripts/scout-ready.sh`, read by `/sparkle:go`) reads to say "verify next".
 
-Show the human the result of each quality step, the verifier's `ci_not_run:` lines
-(Step 7.4a), any `FLAGGED_FOR_REVIEW:` block, any new glossary terms and any files outside
-Scout's list (Step 2). End with `Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT auto-run verify
-or close.
+Show the human the same three things as the phase gate (Step 12): this phase's `## Trust Ledger`
+block as committed, `Left for you to judge:` with only the items that exist (any
+`FLAGGED_FOR_REVIEW:` block, files outside Scout's list (Step 2), the verifier's `ci_not_run:`
+lines (Step 7.4a), new glossary terms, any `DOC MISMATCH`), then the pushed commit and the line
+`The checks above passed. What is left is whether the decisions match what you meant.` End with
+`Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT auto-run verify or close.
 
 If the work outgrows the task while it runs — more files, a design question nobody named —
 stop and re-scout the feature (`/sparkle:roadmap feature scout <feat-slug>`) rather than
@@ -722,12 +724,15 @@ bad agent). It is committed with the phase.
 ## Step 12: The phase gate (ask the human, record the verdict)
 
 *A task that keeps `spec`.* **Show the evidence first, then ask.** After Step 11's commit guard
-exits 0 and the push lands, show: the phase summary (tests, build, lint, standards, security,
-adversarial; which Step 7.0 mode ran), this phase's `## Trust Ledger` block **as committed** (it
-is what the human approves against — never summarise it away), the completion checklist
-(`${CLAUDE_PLUGIN_ROOT}/context/build-steps/completion-checklists.md`), the pushed commit, any
-`FLAGGED_FOR_REVIEW:` block, any new glossary terms, any files outside Scout's list
-(Step 2), and the verifier's `ci_not_run:` lines (Step 7.4a).
+exits 0 and the push lands, show three things and nothing that repeats them:
+
+1. This phase's `## Trust Ledger` block **as committed**. It is what the human approves against;
+   never summarise it away. Do not restate its results in a summary or a checklist.
+2. `Left for you to judge:` with only the items that exist: any `FLAGGED_FOR_REVIEW:` block,
+   files outside Scout's list (Step 2), the verifier's `ci_not_run:` lines (Step 7.4a), new
+   glossary terms, any `DOC MISMATCH`. Leave the heading out when none exist.
+3. The pushed commit, then one closing line: `The checks above passed. What is left is whether
+   the decisions match what you meant.`
 
 **The verdict is a second commit.** Step 10 writes the block with
 `phase_gate: {verdict: pending}` and the phase commit carries it, already pushed and past the
