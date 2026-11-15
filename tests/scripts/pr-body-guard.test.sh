@@ -323,7 +323,7 @@ t "D2 twin: an empty Verification still fails B1, pointer allowed or not"
 # mk_dev_task <name> <earlier|none> -- a task file with three built phases whose second phase's gate
 # was asked twice (earlier) or once (none). Echoes the path.
 mk_dev_task() {
-  local f="$ADD_REPO/$1.md"
+  local f="$ADD_REPO/$1-task.md"
   {
     printf '# Task: demo\n\n## Implementation Roadmap\n\n### Phases\n- [x] Phase 1: one\n- [x] Phase 2: two\n- [x] Phase 3: three\n\n'
     printf '## Trust Ledger\n\n```yaml\n- phase: 1\n  phase_gate: {verdict: approved, by: human, at: 2026-11-01T09:00:00Z}\n'
