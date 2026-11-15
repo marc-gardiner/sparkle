@@ -203,6 +203,10 @@ Does not finish the task — bookkeeping inside the phase loop.
 - Include ALL phases from Implementation Roadmap
 - Run `scripts/closeout-usage.sh` as `context/stages/closeout.md` § 2 shows and paste its six lines into `## Metadata` unchanged (models, tokens used, peak context, Scout's estimate and measurement, and which sessions were counted)
 - Run `scripts/scout-misses.sh` on it as the same section shows, and keep its `Overrun check:` lines for § Report. It warns and the close carries on
+- End it with a `## Close` section for the facts § Report does not print. Its lines are
+  `Futures ledger: <N> reading(s), <K> threshold(s) crossed` (written once the Futures Ledger step
+  below has run, before the commit) and, when the close strategy is `push-and-pr`,
+  `Worktree: kept for the open PR; removed at the next discovery after it merges`
 - Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the task branch when collapsed, else `sparkle/admin`
 
 #### ux-patterns.md Freshness Check (soft warning)
@@ -406,7 +410,8 @@ handling and worktree cleanup are the end of `/sparkle:close`, not steps someone
 2. **Worktree and branch**, per `${CLAUDE_PLUGIN_ROOT}/context/close/worktree-cleanup.md`:
    - **Strategy A (`push-and-pr`)**: both **stay** — the PR is open and review may need follow-up
      commits. They are removed at the first sparkle discovery after the PR merges
-     (`git worktree remove` and `git branch -d` do it sooner). Print the notice that file shows.
+     (`git worktree remove` and `git branch -d` do it sooner). The notice that file shows is not
+     printed: its one line is in the close-out's `## Close` section.
    - **Strategy B (`local-merge`, non-protected target only)**: the file's final safety check
      runs, then the worktree is removed, the merged branch is deleted and worktrees are pruned.
      Never `--force`.
@@ -415,25 +420,39 @@ handling and worktree cleanup are the end of `/sparkle:close`, not steps someone
 
 ### Report
 
+The report leads with what the person does next, then what needs a decision, then one line on
+what to run after that. Everything else is in the close-out file, not here.
+
+**Merge next.** Ask the plan view which closed tasks wait on a merge, the way `/sparkle:go` does
+(`commands/go.md` § `status`), from the feature file as it is on `<metadata_branch>`:
+
+```bash
+GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md > "$GRAPH" || { rm -f "$GRAPH"; exit 1; }
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> --base origin/<pr_target> "$GRAPH"
+```
+
+Its `merge <slug> unblocks <slug,slug,...>` lines are the order to merge the task PRs in, most
+waiting tasks first. Print one numbered line for each, in that order, with the task's PR link and
+what it unblocks. This task's PR is one of them when something waits on it; when nothing does (or
+the task is in no graph, or the bookkeeping went to the admin branch and the plan view still reads
+the task as in progress), print its PR after the others with no `unblocks`. Then, in this order, the
+admin PR (split only) and the learning PR. Three separate PRs stay three lines.
+
 **Mode B output (push-and-pr):**
 ```
 TASK CLOSED
 
-Task: <slug>                            Status: COMPLETE (on PR)
-Close-out: .sparkle/completed/<slug>-closeout.md
-Futures ledger: [N] reading(s), [K] threshold(s) crossed
-Task PR: [PR URL]  →  [pr_target]   (code + work-specific docs)
-[SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)
-[The lines the learning step handed back, verbatim: the learning PR, when its rules reach
-other tasks, and the Sparkle findings line]
-Worktree: preserved; auto-removed at next discovery after merge
-[Waiting on this merge: <slugs of the tasks in the feature's graph whose blocked_by lists this task and
-that are not done; they stay blocked until the PR merges. Omit the line when there are none.]
-
-(Omit the Admin PR line when collapsed — the bookkeeping rode the task PR.)
+Merge next:
+  1. [Task PR URL] → [pr_target]   unblocks <slug,slug>
+  2. [SPLIT ONLY] [Admin PR URL] → [metadata_branch]   bookkeeping
+  3. [The learning PR line the learning step handed back, verbatim, and the line saying when its
+     rules reach other tasks (plus, split only, the line about <pr_target>)]
 
 [The Overrun check lines from scripts/scout-misses.sh, verbatim. A miss is a finding for the human,
 who decides whether to re-plan or re-scout; the close has already succeeded.]
+
+[The Sparkle findings line the learning step handed back, verbatim.]
 
 [When the Futures Ledger step reported one or more crossings, list them here — verbatim, one per
 line, followed by the roadmap item each was written to. They are findings for planning
@@ -455,16 +474,24 @@ too — the capture wrote it and nobody would otherwise learn it went nowhere.]
 Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session
 ```
 
-**Mode B output (local-merge):**
+**Mode B output (local-merge):** there is no task PR to merge, so Merge next holds only the
+learning PR. The same trim applies.
 ```
 Task <slug> Closed Out Successfully
-Close-out: .sparkle/completed/<slug>-closeout.md
-Merged into [target branch] locally; worktree cleaned up.
-[The lines the learning step handed back, verbatim]
+
+Merge next:
+  1. [The learning PR line the learning step handed back, verbatim, and the line saying when its
+     rules reach other tasks]
+
 [The Overrun check lines from scripts/scout-misses.sh, verbatim.]
+
+[The Sparkle findings line the learning step handed back, verbatim.]
 
 Next likely: /sparkle:build or /sparkle:spec for the next item, in a fresh session
 ```
+
+The close-out path, the futures-ledger counts and the worktree notice are not printed: the
+close-out file carries them (§ Create Task Close-Out).
 
 ---
 
