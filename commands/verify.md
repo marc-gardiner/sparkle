@@ -50,7 +50,8 @@ Classify by argument parsing alone — no bash, no tool call.
 
 ```
 /sparkle:verify --taxonomy has been retired. The taxonomy lint runs at the end of
-/sparkle:spec and again before /sparkle:build starts. To run it by hand:
+/sparkle:spec and again before /sparkle:build starts. [retired flag]
+Fix: run the lint by hand:
   Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
   bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
   bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md
@@ -70,7 +71,7 @@ is a usage error (§ Step 0.2).
 
 | Situation | Mode | Load and execute in full |
 |---|---|---|
-| No argument | none | Print `Usage: /sparkle:verify <slug | journey-id>` and stop |
+| No argument | none | Print `Verify needs a task or a journey to run. [no argument]` and `Fix: /sparkle:verify <slug | journey-id>`, and stop |
 | A task slug whose approved graph drops `verify` (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"` exits 0) | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
 | The argument is a journey id (a file in `.sparkle/e2e-journeys/`) | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug whose user-journey document exists, by `e2e.md` § Step 0's resolution order | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
@@ -80,7 +81,8 @@ A journey document is the signal that the task has a browser flow to run, so a t
 has one gets the browser run even if `e2e-config.md` is missing: the E2E gate then runs the
 setup interview itself (`context/verify/e2e-init.md`), writes the file, and the run goes on. When
 nobody can be asked (a cloud or `claude -p` run) the gate writes nothing, names the answers
-that are missing and stops. Say which mode was chosen, and why, in one line before starting.
+that are missing and stops, ending with `Fix: run /sparkle:verify <slug> in a session where you
+can be asked`. Say which mode was chosen, and why, in one line before starting.
 
 A human approved the graph that drops `verify` (the gate prints `approval  required` for it), so
 the drop wins over a journey document. Nothing is run and no report is written; the capture says
@@ -105,7 +107,9 @@ test, and a dropped verify ran the full suite in build's last phase (`step7-inte
    the failing lines.
 2. A failing test listed in `.sparkle/profile.md` § Known Failures does not count, as in build
    Step 7.1: show the list. Any other failing test **stops verify**: show the failures, do not start
-   the app, write no report and no capture, and tell the human the task goes back to `/sparkle:build`.
+   the app, write no report and no capture, and stop with two parts. What happened: `The full
+   suite has failing tests, so verify did not start. [full suite: FAIL]` and the failures. Then
+   `Fix: /sparkle:build <slug>`, which takes the task back to build.
 3. Green: say `full suite: PASS (<passed>/<total>)` in one line and go on to the mode's own steps.
 
 ## The last step: the capture

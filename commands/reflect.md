@@ -96,16 +96,14 @@ From the task state read at the checkout, verify:
 
 **If Prerequisites NOT Met:**
 ```
-❌ ERROR: Cannot run reflection yet
+Reflection has to wait: these phases are not built yet: [list]. [reflection prerequisites unmet]
 
 Implementation Roadmap Status:
 - Phase 1: [status]
 - Phase 2: [status]
 - ...
 
-Incomplete Phases: [list]
-
-Resolution: Run /sparkle:build <slug> to complete remaining implementation phases.
+Fix: /sparkle:build <slug>
 ```
 Stop here.
 
@@ -166,9 +164,10 @@ Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, the reflection rides the 
    `Claude Sonnet 5`); the template outlives any one model generation.
 4. Push: `git push origin <type>/<slug>`. Keep the short commit id for the report.
 
-If the commit fails, say why and print the manual commands (`git add .sparkle/reflection/`,
-`git commit -m "<slug>: Add task reflection"`), and stop before Step 4: the learning step reads the
-reflection from the task branch.
+If the commit fails, stop before Step 4: the learning step reads the reflection from the task
+branch. Say why it failed, in plain words, with the commit's own error in brackets at the end of
+that line, then `Fix: git add .sparkle/reflection/ && git commit -m "<slug>: Add task
+reflection"`.
 
 ---
 
@@ -185,9 +184,8 @@ report.
 ### Step 5: Report Completion
 
 ```
-REFLECTION COMPLETE
+<slug> · reflect done
 
-Task: <slug>
 Reflection: .sparkle/reflection/<slug>-reflection.md
 Task Quality: [rating]
 Commit: [short sha] on <type>/<slug>

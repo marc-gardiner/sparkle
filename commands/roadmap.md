@@ -141,8 +141,10 @@ Every mutating operation in this command writes through this sequence, per `${CL
 6. Push to origin with `git push -u origin sparkle/admin`, so the branch tracks its own origin copy.
 7. If no PR from sparkle/admin to <metadata_branch> is open: create it
    via gh. If one is open: the push extends it.
-   (PR CLI missing/unauthed: halt here, leave the branch pushed, print the
-   branch URL — never fall back to a direct commit.)
+   (PR CLI missing/unauthed: halt here and leave the branch pushed. Show `The PR was not
+   opened because gh is missing or not signed in. [gh unavailable]`, the branch URL, and
+   `Fix: gh auth login, then run the same /sparkle:roadmap command again` — never fall back
+   to a direct commit.)
 8. Update the PR's body and title: add this operation to the running "## Changes" list
    (e.g., "- Created roadmap feature: newsletter-distribution"), and say in Intent and in the
    title when the PR now carries a feature's design or success criteria.
@@ -374,8 +376,8 @@ Next likely: /sparkle:roadmap feature scout <feat-slug>   (or /sparkle:roadmap v
 ```
 
 **Error cases:**
-- `ERROR: Cannot move feature from released version v1.0.0 [LOCKED]`
-- `ERROR: Cannot add feature to released version v1.0.0 [LOCKED]`
+- Source released: `v1.0.0 is released, so a feature cannot leave it. [LOCKED]`, then `Fix: /sparkle:roadmap feature create <name>` (new work starts in the next version)
+- Target released: `v1.0.0 is released, so a feature cannot join it. [LOCKED]`, then `Fix: /sparkle:roadmap feature move <feat-slug> <an unreleased version>`
 - `WARNING: Version v1.1.0 is active. Adding features may impact timeline. Proceed? (y/n)`
 
 **Display ends with:**
@@ -518,10 +520,8 @@ When a version file's frontmatter has `status: released`:
 ### Error Messages
 
 ```
-ERROR: Version v1.0.0 is released and LOCKED.
-       Released versions cannot have features added or removed.
-
-       To ship additional features, create them in a new version.
+Version v1.0.0 is released, and a released version cannot have features added or removed. [LOCKED]
+Fix: /sparkle:roadmap version create <name>, then add the feature there
 ```
 
 ---

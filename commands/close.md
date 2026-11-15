@@ -145,9 +145,8 @@ From the task state read at the checkout:
 
 **ELSE**:
    ```
-   -> ERROR: Cannot close yet
-   -> Either implementation incomplete or the capture missing
-   -> Guidance: Run /sparkle:build for remaining phases, then /sparkle:verify when all phases complete
+   -> The task is not ready to close: a phase is not built, or the capture is missing. [cannot close yet]
+   -> Fix: /sparkle:build <slug> for the phases left, then /sparkle:verify <slug> once they are all built
    ```
 
 ---
@@ -175,7 +174,7 @@ Does not finish the task — bookkeeping inside the phase loop.
 
 5. **Report**
    ```
-   Phase [N] Closed Out Successfully
+   <slug> · phase [N] close-out done
    Close-out: .sparkle/completed/<slug>-phase[N]-closeout.md
 
    Next likely: /sparkle:build <slug> (in a fresh session, continue with Phase [N+1])
@@ -347,7 +346,8 @@ If not a git repository, skip to § Report.
 
 Read git config from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`. Read the task header (the branch-tip state from the checkout) for **Branch** and **Worktree** path. The commit to close is the tip of the task branch (`git rev-parse <branch>`); the header carries no commit field, so a task with no commits ahead of its base stops here:
 ```
-No commits on <branch> ahead of <base>. Run /sparkle:build <slug> and /sparkle:verify <slug> first.
+There are no commits on <branch> ahead of <base>, so there is nothing to close. [no commits to close]
+Fix: /sparkle:build <slug>, then /sparkle:verify <slug>
 ```
 
 **If git repository with commit:**
@@ -373,7 +373,7 @@ This file determines the close strategy from `sparkle-config.md` (or asks the us
 
 **Protected-branch override (invariant 5)**: if `close_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — enforced by `hooks/protected-branch-guard.sh`. Never auto-merge the PR under any condition — the same hook also blocks `gh pr merge` unconditionally, no config lookup needed.
 
-**PR CLI missing/unauthed (`gh`)**: HALT before PR creation, leave the branch pushed, print the branch URL so the user can open the PR manually. **No silent direct-commit fallback.**
+**PR CLI missing/unauthed (`gh`)**: HALT before PR creation and leave the branch pushed. Show `The PR was not opened because gh is missing or not signed in. [gh unavailable]`, the branch URL, and `Fix: gh auth login, then run /sparkle:close <slug> again` (or open the PR by hand from that URL). **No silent direct-commit fallback.**
 
 #### PR Conventions
 
@@ -441,7 +441,7 @@ admin PR (split only) and the learning PR. Three separate PRs stay three lines.
 
 **Mode B output (push-and-pr):**
 ```
-TASK CLOSED
+<slug> · close done
 
 Merge next:
   1. [Task PR URL] → [pr_target]   unblocks <slug,slug>
@@ -477,7 +477,7 @@ Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next 
 **Mode B output (local-merge):** there is no task PR to merge, so Merge next holds only the
 learning PR. The same trim applies.
 ```
-Task <slug> Closed Out Successfully
+<slug> · close done
 
 Merge next:
   1. [The learning PR line the learning step handed back, verbatim, and the line saying when its

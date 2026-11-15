@@ -122,9 +122,10 @@ expect_out "Merge next:"
 expect_no_out "Close-out: .sparkle/completed"
 expect_no_out "worktree cleaned up"
 
-t "D5: the banner is unchanged"
+t "D5: the banner is one form, <slug> · close done"
 OUTPUT=$(section "$CLOSE" '^### Report' '^## Usage')
-expect_out "TASK CLOSED"
+expect_out "<slug> · close done"
+expect_no_out "TASK CLOSED"
 
 t "D5: the facts the report drops go in the close-out's Close section"
 OUTPUT=$(section "$CLOSE" '^#### Create Task Close-Out' '^#### ux-patterns' | flat)

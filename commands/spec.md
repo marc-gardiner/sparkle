@@ -68,12 +68,12 @@ IF the first word is a slug (kebab-case, no spaces), RESOLVE it:
           A. Its next ready task: <task-slug>   (scripts/scout-ready.sh; when none is
              ready, name what each task waits on instead of offering A)
           B. Rework the feature spec — Scout re-splits it; tasks already done stay"
-        A → TASK SPEC on <task-slug> (a task that drops spec: STOP, "Run /sparkle:build <task-slug>.")
+        A → TASK SPEC on <task-slug> (a task that drops spec: STOP, "<task-slug> drops spec, so it needs none. [drops spec]" then "Fix: /sparkle:build <task-slug>")
         B → FEATURE SPEC on <slug>
     feat_match, no tasks: graph → FEATURE SPEC on <slug>
     no match → STOP with:
-        "No task or feature named <slug>. To shape new work, describe it:
-         /sparkle:spec \"<idea or question>\""
+        "There is no task or feature named <slug>. [unknown slug]
+         Fix: describe the new work: /sparkle:spec \"<idea or question>\""
 
 ELSE (free text):
     --mode was passed                                            → RESEARCH on the
@@ -140,10 +140,10 @@ IF graph_match:
     ├─> SET slug = identifier, feat_slug = the feature file's slug
     ├─> READ the task's graph entry (goal, covers, steps, dropped, files, design_questions)
     ├─> IF `spec` is in the entry's `dropped` list:
-    │       STOP with "<slug> drops spec — it needs none. Run /sparkle:build <slug>."
+    │       STOP with "<slug> drops spec, so it needs none. [drops spec]" then "Fix: /sparkle:build <slug>"
     ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
-    │       blocked → STOP, naming the tasks it waits on
-    │       done    → STOP, "<slug> has already landed"
+    │       blocked → STOP with "<slug> waits on <the tasks it waits on>. [blocked]" then "Fix: /sparkle:go"
+    │       done    → STOP with "<slug> has already landed. [done]" then "Fix: /sparkle:go"
     │       in-progress → continue; its branch already exists and Step 1.1 uses it
     └─> GOTO Step 1.1
 ```
@@ -245,7 +245,8 @@ Commit the option records and the task file on `<type>/<slug>` and push (as Step
 show:
 
 ```
-SPEC COMPLETE — design question answered
+<slug> · spec done
+Design question answered.
 
 Task:     <slug> ([feature name])
 Branch:   <type>/<slug> (pushed to origin)
@@ -376,7 +377,8 @@ Append `[Taxonomy: CLEAN]` to the spec summary header.
 warnings in the human review block so the human can decide whether to accept them.
 
 **If exit 2:** the linter could not read its allow-lists, or the topology check could not
-run. STOP and report the script's own stderr — an unreadable taxonomy is not a clean one.
+run. STOP and report the script's own stderr — an unreadable taxonomy is not a clean one —
+then `Fix: <the thing that stderr names>`.
 
 **If exit 1 (FAIL, one or more errors):**
 
@@ -410,22 +412,16 @@ Rewrite only the affected sections. Preserve all unaffected content.
 **If still FAIL after retry 2:** STOP. Do NOT commit the draft. Output:
 
 ```
-TAXONOMY ENFORCEMENT FAILURE
-Task: <slug>
-
-The Spec Writer Agent failed to produce a taxonomy-clean draft after 2 retries.
+The spec draft for <slug> still breaks the taxonomy after 2 retries, so it was not saved. [TAXONOMY ENFORCEMENT FAILURE]
 Remaining violations:
 [full violation list]
 
-Resolution options:
-  A. Accept the suggested canonical mappings by replying "apply mappings" — the
-     session will apply the Hint suggestions and re-run the linter once more.
-     The linter still decides; applying a hint is a new draft to be re-checked,
-     never a waiver of the violation it came from.
-  B. Amend canonical-taxonomy.md to add a new prefix (for genuinely novel categories)
-     then re-run /sparkle:spec <slug>.
-
-The task file has NOT been updated with a non-canonical draft.
+The task file has NOT been updated with a non-canonical draft. A genuinely new category
+needs a new prefix in canonical-taxonomy.md; that is a change to make by hand, then
+re-run /sparkle:spec <slug>.
+Fix: reply "apply mappings" and the session applies the Hint suggestions, then runs the
+linter once more (the linter still decides: a hint is a new draft to be re-checked, never
+a waiver of the violation it came from)
 ```
 
 STOP — do not proceed to Step 3.2.
@@ -435,9 +431,9 @@ STOP — do not proceed to Step 3.2.
 **After the Spec Writer Agent completes**, present the specification to the human for review:
 
 ```
-SPECIFICATION DRAFT COMPLETE
+<slug> · specification draft done
 
-Task: <slug> - [TASK_NAME]
+Task: [TASK_NAME]
 Spec Writer: [model used]
 
 Please review the specification in .sparkle/tasks/<slug>.md:
@@ -588,9 +584,11 @@ Obey the exit code, as in Step 3.2a:
 
 - **Exit 0** (CLEAN or PASS WITH WARNINGS): continue to Step 7. Show any warnings in the
   final display.
-- **Exit 2**: the linter could not read its allow-lists. STOP and report its stderr.
+- **Exit 2**: the linter could not read its allow-lists. STOP and report its stderr, then
+  `Fix: <the thing that stderr names>`.
 - **Exit 1** (ERROR): fix each violation in the section it names, then run the linter again.
-  Two fixes at most, then STOP and report the remaining violations. If a fix changed the
+  Two fixes at most, then STOP and report the remaining violations, then
+  `Fix: correct <the sections they name> by hand and run /sparkle:spec <slug> again`. If a fix changed the
   Specification, show the changed sections to the human again (Step 3.2) before committing.
   Do NOT commit a file that fails the lint.
 
@@ -633,7 +631,7 @@ Obey the exit code, as in Step 3.2a:
 
 4. **Final display:**
    ```
-   SPEC COMPLETE
+   <slug> · spec done
 
    Task: <slug> ([feature name])
    Branch: <type>/<slug> (pushed to origin)
