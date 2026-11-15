@@ -43,9 +43,10 @@ USAGE_KEYS = {
 }
 
 # Pricing in $ per million tokens, Claude API, checked line by line against
-# https://platform.claude.com/docs/en/about-claude/pricing on 2026-10-23.
+# https://platform.claude.com/docs/en/about-claude/pricing on 2026-11-15.
 # Keys are the model ids Claude Code writes to `message.model` in its
-# transcripts (confirmed 2026-10-23: `claude-opus-5-5`, `claude-sonnet-5-5`).
+# transcripts (confirmed 2026-10-23: `claude-opus-5-5`, `claude-sonnet-5-5`;
+# 2026-11-14: `claude-fable-5-2`).
 #
 # Two choices the page leaves open, decided here:
 # - `cache_creation` is the 1-hour cache write rate, not the 5-minute one.
@@ -56,20 +57,37 @@ USAGE_KEYS = {
 #   usage up per model before pricing it, so it cannot tell which requests
 #   were long; Haiku cost is understated by that much on any long prompt.
 #
-# An unrecognised model falls back to `_default` (Sonnet 5.5's rates).
+# The Fable 5.2 row is the page's `| Claude Fable 5.2 | $8 / MTok | $10 / MTok | $16 / MTok |
+# $0.20 / MTok | $40 / MTok |` (base input, 5m write, 1h write, cache hits, output).
+#
+# An unrecognised model falls back to `_default` (Sonnet 5.5's rates), and
+# summarize_run() warns, naming it, so a run is never priced as Sonnet in silence.
 RATES_VERIFIED = True
 RATES_SOURCE = "https://platform.claude.com/docs/en/about-claude/pricing"
-RATES_CHECKED = "2026-10-23"
+RATES_CHECKED = "2026-11-15"
 RATES: dict = {
+    "claude-fable-5-2": {"input": 8.00, "cache_read": 0.20, "cache_creation": 16.00, "output": 40.00},
     "claude-opus-5-5": {"input": 4.00, "cache_read": 0.20, "cache_creation": 8.00, "output": 20.00},
     "claude-sonnet-5-5": {"input": 2.00, "cache_read": 0.10, "cache_creation": 4.00, "output": 10.00},
     "claude-haiku-5-5": {"input": 0.10, "cache_read": 0.01, "cache_creation": 0.20, "output": 0.50},
     "_default": {"input": 2.00, "cache_read": 0.10, "cache_creation": 4.00, "output": 10.00},
 }
+RATES_DEFAULT_NAME = "Sonnet 5.5"
 
 
 def _rate_for(model: str) -> dict:
     return RATES.get(model, RATES["_default"])
+
+
+def unpriced_models(by_model: dict) -> list:
+    """The models in `by_model` (name -> token bucket) that spent tokens and have no row
+    in RATES, sorted. `unknown` (a response that named no model) counts: it is priced
+    as `_default` too. A model with no tokens, such as Claude Code's `<synthetic>`
+    placeholder messages, costs nothing at any rate, so it is not named."""
+    return sorted(
+        m for m, b in by_model.items()
+        if m not in RATES and sum(b[k] for k in USAGE_KEYS) > 0
+    )
 
 
 def empty_bucket() -> dict:
@@ -278,6 +296,7 @@ def phase_windows(log_records: list) -> list:
                 "end": rec["timestamp"],
                 "status_marker": rec.get("status_marker"),
                 "is_error": rec.get("is_error"),
+                "model": rec.get("model"),
             })
     return windows
 
@@ -375,6 +394,13 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
 
     total_turns = main_loop["turns"] + subagents["turns"]
     total_cost = sum(bucket_cost(b, model) for model, b in by_model.items())
+    for model in unpriced_models(by_model):
+        print(
+            f"warning: no rate for model '{model}' in benchmark/metrics.py RATES, so its tokens "
+            f"are priced as {RATES_DEFAULT_NAME}. Add a row from {RATES_SOURCE} before trusting "
+            "this run's cost.",
+            file=sys.stderr,
+        )
 
     return {
         "metrics_schema": 2,
