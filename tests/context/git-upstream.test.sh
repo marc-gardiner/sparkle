@@ -47,7 +47,8 @@ t "CR-541: the pre-write check names the offline case: local tip, local writes g
   expect_out 'check the local tip with `git rev-parse` only'
   expect_out 'let the local writes (branch checkout, commit) go ahead'
   expect_out 'Push and PR need the network'
-  expect_out 'GitHub cannot be reached; the work is committed locally, push when it is back'
+  expect_out 'GitHub cannot be reached; the work is committed locally. [OFFLINE]'
+  expect_out 'Fix: push it when the network is back'
 
 t "CR-542: the offline rule covers git ls-remote as well as git fetch"
   OUTPUT=$(flat context/discovery.md)

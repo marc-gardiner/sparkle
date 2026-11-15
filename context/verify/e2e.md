@@ -101,7 +101,8 @@ token, if there was one; everything below reads the remainder.
 
 ```
 IF no argument remains:
-    STOP with: "Usage: /sparkle:verify <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]"
+    STOP with: "No task or journey was named. [USAGE]" and
+    "Fix: run /sparkle:verify <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]"
 ```
 
 Parse:
@@ -123,7 +124,7 @@ Parse:
 - `errors` — all "Error Scenarios" from journey
 - `all` — convenience for `happy,mobile,negatives,errors`
 
-Validate sections are in the vocabulary; unknown values STOP with usage error.
+Validate sections are in the vocabulary; an unknown value STOPs with "<value> is not a section name. [USAGE]" and "Fix: use happy, mobile, negatives, errors or all."
 
 **Journey resolution order**:
 1. `--journey <id>` flag → look in `.sparkle/e2e-journeys/<id>.md` (use **Glob**); else error
@@ -131,7 +132,7 @@ Validate sections are in the vocabulary; unknown values STOP with usage error.
    a. Read the task file from the task's branch tip: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
    b. Otherwise, **Glob** `.sparkle/design/<slug>-*-user-journey.md` and drop a match that belongs to a longer task slug (`${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files) — if exactly one match is left, use it
    c. Otherwise, resolve the task's `feature:` frontmatter and read `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
-   d. Otherwise: STOP with creation instructions (run `/sparkle:spec` for a task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
+   d. Otherwise: STOP with "There is no user journey for <slug>. [JOURNEY NOT FOUND]" and "Fix: run /sparkle:spec <slug> to write the task's journey" (or hand-write one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
 3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 
 Set `mode = task | journey` for downstream artifact naming.
@@ -188,7 +189,7 @@ Use `mcp__claude-in-chrome__tabs_context_mcp` to inventory current tabs (per the
 
 Open a new tab via `tabs_create_mcp`; navigate to the resolved base URL; confirm reachability (200 on `/healthz`, root path, or any URL that does not redirect to a 5xx). Record the warm-up tab id.
 
-If unreachable after one retry, emit a Blocker pseudo-finding ("E2E infrastructure failure: base URL unreachable") and STOP.
+If unreachable after one retry, emit a Blocker pseudo-finding ("E2E infrastructure failure: base URL unreachable") and STOP with "The app did not answer at <base URL>. [BASE URL UNREACHABLE]" and "Fix: start the app, or correct the URL in .sparkle/e2e-config.md, then run /sparkle:verify <slug> again."
 
 ---
 
@@ -206,7 +207,7 @@ For each section the user requested, create one runner job:
 1. `--persona-override` flag value matching this job's role
 2. Journey's "Test Accounts Used" table (if it maps role → email directly)
 3. `e2e-config.md` persona-map for this role
-4. STOP with: "Cannot resolve persona for role=<role>. Add to e2e-config.md or use --persona-override."
+4. STOP with: "No test account is set for role=<role>. [PERSONA NOT RESOLVED]" and "Fix: add that role to .sparkle/e2e-config.md, or pass --persona-override <role>=<email>."
 
 **Group runner jobs by resolved persona**. Within a persona group, runners run in parallel up to `max_parallel_tabs`. Across persona groups, runners serialize.
 
@@ -215,7 +216,7 @@ For each section the user requested, create one runner job:
 2. Navigate to base URL + `logout_url` from `e2e-config.md` (or issue `document.cookie` clears for each name in `auth_cookies_to_clear`)
 3. Verify logout by re-navigating to a protected route and confirming redirect to login
 
-If reset fails (no logout URL configured AND cookies persist), emit a Blocker finding and STOP.
+If reset fails (no logout URL configured AND cookies persist), emit a Blocker finding and STOP with "The browser kept the last persona's login. [SESSION RESET FAILED]" and "Fix: set logout_url in .sparkle/e2e-config.md, then run /sparkle:verify <slug> again."
 
 **Dispatch**:
 
@@ -385,15 +386,10 @@ Confidence: high=N medium=N low=N
 
 Blocker findings detected.
 
-Report: .sparkle/e2e/e2e-<id>.md
+Report: .sparkle/e2e/e2e-<id>.md   (the build reads it)
+After the build, run /sparkle:verify again to check the fixes.
 
-Recommended next step:
-  /sparkle:build <slug>
-
-Feed this report path to the build cycle:
-  .sparkle/e2e/e2e-<id>.md
-
-After the build, re-run /sparkle:verify to validate the fixes.
+Next likely: /sparkle:build <slug>   (in a fresh session)
 ```
 
 **On PASS / PASS_WITH_MAJOR_FINDINGS**:
@@ -404,11 +400,10 @@ Counts: Blocker=0 Major=N Minor=N
 
 Report: .sparkle/e2e/e2e-<id>.md
 
-Recommended next step:
-  /sparkle:close
-
-Do NOT auto-invoke /sparkle:build. The user drives the next step.
+Next likely: /sparkle:close   (in a fresh session)
 ```
+
+Do not start the next command yourself: the person runs it.
 
 ### Step 9: The capture
 
@@ -433,7 +428,7 @@ directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills every `pending` 
 | `ux-patterns.md` empty / placeholder                               | Synthesizer skips conformance pass, emits Major finding; does NOT block PASS                      |
 | `ux-patterns.md` missing (first run)                              | Gate sets `ux_first_run`; conformance pass skipped and the report says so; Step 4.5 drafts the file |
 | `e2e-config.md` missing, nobody can be asked                       | Gate prints SETUP NEEDED with the missing answers and STOPs; nothing is written                         |
-| Multiple journeys for same task                                    | STOP and prompt user; user re-invokes with `--journey <id>` to disambiguate                             |
+| Multiple journeys for same task                                    | STOP: "More than one journey matches <slug>." `Fix: run /sparkle:verify <slug> --journey <id>`        |
 | Runner JSON missing reasoning fields after orchestrator strip      | Synthesizer logs warning and proceeds (no impact)                                                       |
 
 ---

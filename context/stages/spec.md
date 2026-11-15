@@ -159,7 +159,7 @@ the changed files):
 ## Checkpoint
 
 ```
-✓ PLANNING COMPLETE
+✓ <slug> · planning done
 - Requirements clearly defined? [YES/NO]
 - Subtasks identified? [YES/NO]
 - Files listed? [YES/NO]
@@ -167,5 +167,5 @@ the changed files):
 - API requirements identified? [YES/NO/N/A]
 - tasks/<slug>.md updated? [YES/NO]
 
-→ Proceed to /sparkle:build
+→ Next likely: /sparkle:build <slug>
 ```

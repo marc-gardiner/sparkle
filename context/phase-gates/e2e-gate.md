@@ -30,15 +30,9 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
    - If a task slug passed: per `/sparkle:verify` Step 0 resolution order — check `design/<slug>-*-user-journey.md` (a match that belongs to a longer task slug is not this task's: `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files), then `e2e-journeys/<feat-slug>.md`
    - If NOT found:
      ```
-     PHASE GATE FAILED: No journey file found for [<slug> | journey-id].
-
-     E2E requires a documented user journey to run. Searched (in order):
-       - .sparkle/design/<slug>-*-user-journey.md
-       - .sparkle/e2e-journeys/<feat-slug>.md
-
-     Resolution:
-       - For task-scoped journey: run /sparkle:spec <slug>
-       - For reusable cross-task journey: hand-author .sparkle/e2e-journeys/<id>.md
+     There is no user journey file for [<slug> | journey-id], and the browser run needs one. [PHASE GATE FAILED]
+     Looked in .sparkle/design/<slug>-*-user-journey.md, then .sparkle/e2e-journeys/<feat-slug>.md.
+     Fix: run /sparkle:spec <slug> to write the task's journey (or hand-write .sparkle/e2e-journeys/<id>.md for one shared across tasks).
      ```
      **STOP** — do not proceed.
 
@@ -74,9 +68,8 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
    - Call `mcp__claude-in-chrome__tabs_context_mcp` (load via `ToolSearch` with `select:mcp__claude-in-chrome__tabs_context_mcp` first); must succeed within 10s
    - If unreachable:
      ```
-     PHASE GATE FAILED: Claude-in-Chrome MCP plugin is not responding.
-
-     Confirm the Chrome extension is installed and connected, then retry.
+     The Claude-in-Chrome plugin is not responding. [PHASE GATE FAILED]
+     Fix: check that the Chrome extension is installed and connected, then run /sparkle:verify <slug> again.
      ```
      **STOP** — do not proceed.
 
@@ -84,11 +77,8 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
    - Probe incognito support: inspect the `tabs_create_mcp` tool schema for an incognito parameter, or attempt a trial incognito-tab creation
    - If unsupported:
      ```
-     PHASE GATE FAILED: Claude-in-Chrome does not currently expose incognito tab creation.
-
-     Resolution options:
-       - Change isolation_strategy to "auto" or "same-persona-only" in .sparkle/e2e-config.md
-       - Upgrade Claude-in-Chrome if a newer release adds incognito support
+     e2e-config.md asks for incognito tabs, and Claude-in-Chrome cannot open them. [PHASE GATE FAILED]
+     Fix: set isolation_strategy to "auto" or "same-persona-only" in .sparkle/e2e-config.md, then run /sparkle:verify <slug> again.
      ```
      **STOP** — do not proceed.
    - **Note**: `isolation_strategy: auto` does not fail this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
@@ -108,11 +98,8 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
    - On a failure → print the script's output (or "no commit on <branch> changes
      anything outside .sparkle/") followed by:
      ```
-     PHASE GATE FAILED: <slug> has not been built yet.
-
-     E2E requires a working implementation to run.
-
-     Resolution: Run /sparkle:build <slug> first.
+     <slug> has not been built yet, and the browser run needs working code. [PHASE GATE FAILED]
+     Fix: run /sparkle:build <slug>.
      ```
      **STOP** — do not proceed.
    - A re-run after an E2E failure passes this check: the phases stay built and
@@ -122,11 +109,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
    - Read the resolved environment from `e2e-config.md` (looked up as above; per `default_environment` in `sparkle-config.md`'s `## E2E` section; no such section or key means the first env marked Default)
    - If the environment row's `name` is `prod`:
      ```
-     PHASE GATE FAILED: /sparkle:verify refuses to run against environments named 'prod'.
-
-     There is no override flag — production E2E must be intentionally invoked
-     via a separate command (future work).
-
-     Resolution: Run E2E against dev or staging.
+     /sparkle:verify does not run against an environment named 'prod', and there is no override. [PHASE GATE FAILED]
+     Fix: set default_environment to dev or staging in sparkle-config.md, then run /sparkle:verify <slug> again.
      ```
      **STOP** — do not proceed.

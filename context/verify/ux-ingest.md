@@ -101,8 +101,7 @@ Sections drafted: <N>
 Sections not observed: <N>
 Cross-file references emitted: <N>
 
-Next:
-  - Open .sparkle/ux-patterns.md on that PR and review every section
+Next likely: open .sparkle/ux-patterns.md on that PR and review every section
   - Replace each "not observed" section with a real rule, or delete it
   - Check that cross-file references resolve to actual sections in
     the profile / the project's token file

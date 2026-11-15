@@ -168,18 +168,9 @@ Re-prompt with the original options.
 
 **If user selects 4 (Abort):**
 ```
-Close-out aborted.
-
-To review your changes:
-  cd ${WORKTREE}
-  git status
-  git diff
-
-To commit manually:
-  git add -A
-  git commit -m "your message"
-
-Run /sparkle:close again when ready.
+Close-out stopped at your request: the worktree still has uncommitted changes. [CLOSE-OUT ABORTED]
+Review them with `git status` and `git diff` in ${WORKTREE}.
+Fix: commit them (`git add -A`, `git commit -m "your message"`), then run /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
@@ -306,17 +297,9 @@ Continue to Step 5.1.
 
 **If user selects 5 (Abort):**
 ```
-Close-out aborted.
-
-To review untracked files:
-  cd ${WORKTREE}
-  git status
-
-To add files manually:
-  git add [files]
-  git commit -m "your message"
-
-Run /sparkle:close again when ready.
+Close-out stopped at your request: the worktree still has untracked files. [CLOSE-OUT ABORTED]
+Review them with `git status` in ${WORKTREE}.
+Fix: add and commit what you want to keep (`git add [files]`, `git commit -m "your message"`), then run /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
@@ -354,7 +337,8 @@ STATUS=$(git status --porcelain)
 STASHES=$(git stash list | grep -F -e ": WIP on ${BRANCH}:" -e ": On ${BRANCH}:")
 
 if [[ -n "$STATUS" ]] || [[ -n "$STASHES" ]]; then
-    echo "ERROR: Worktree is still not clean after handling. Cannot proceed."
+    echo "The worktree is still not clean after handling. [WORKTREE NOT CLEAN]"
+    echo "Fix: run git status in ${WORKTREE}, commit or discard what it lists, then run /sparkle:close again."
     exit 1
 fi
 ```

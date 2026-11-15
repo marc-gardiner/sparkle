@@ -66,19 +66,8 @@ this push it tracks nothing, and a later plain `git push` (CI repair does one) g
 
 **If push rejected:**
 ```
-⚠️  PUSH REJECTED
-
-Remote has changes on ${BRANCH} you don't have locally.
-
-Options:
-1. Pull and rebase:
-   git pull --rebase origin ${BRANCH}
-   git push -u origin ${BRANCH}
-
-2. Force push (DANGEROUS - only if you're sure):
-   git push origin ${BRANCH} --force-with-lease
-
-Run /sparkle:close again after resolving.
+The remote has commits on ${BRANCH} that you do not have locally, so the push was rejected. [PUSH REJECTED]
+Fix: run `git pull --rebase origin ${BRANCH}`, then /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
@@ -90,19 +79,13 @@ Detect the provider CLI (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md`):
 **If the CLI is missing or unauthenticated: HALT before PR creation.** The branch stays pushed — there is **no silent fallback to a direct commit** on the target branch. Display and STOP (do not continue to 5A.3–5A.5; Step 7's preserved-worktree note still applies):
 
 ```
-⚠️  PR CLI NOT AVAILABLE (or not authenticated)
-
-Your work is safe: branch ${BRANCH} is pushed to the remote.
-
-Open the PR manually:
-   [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}]
-   Base: ${TARGET_BRANCH}
+The PR tool (gh) is missing or not signed in, so no PR was opened. Your work is safe: branch ${BRANCH} is pushed. [PR CLI NOT AVAILABLE]
+Base: ${TARGET_BRANCH}
 
 Suggested title:  [title per pr-conventions.md § 2.3]
 Suggested body:   [Generated PR description from Step 5A.3]
 
-Install/auth the CLI for automated PR creation:
-- GitHub: https://cli.github.com/  (gh auth login)
+Fix: open the PR yourself at [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}], or install gh (https://cli.github.com/), run `gh auth login` and run /sparkle:close again.
 ```
 
 #### 5A.3: Generate PR Description
@@ -221,12 +204,11 @@ removes a check. `$TASK_FILE` is the copy fetched above; fetch it again if the s
 
 **Obey the exit code — this command does not decide.** Exit 0 proceeds (warnings may have
 printed and never block). Exit 1 means a blocking check failed: fix the body and re-run.
-Exit 2 is a usage or environment error — HALT and report it rather than publishing unchecked.
+Exit 2 is a usage or environment error — HALT with "The PR body check could not run: <the script's line>. [PR BODY CHECK ERROR]" and "Fix: <what that line names>, then run /sparkle:close again", rather than publishing unchecked.
 
 There is **no `--skip-body-check`**, and no path where a failing body is published anyway.
 Same no-override rule as `commit-guard.sh`: a gate the caller can self-waive is not a gate.
-If the guard cannot run at all (script missing), HALT — leave the branch pushed and report
-it, exactly as the missing-`gh` path does. Do not fall back to publishing unchecked.
+If the guard cannot run at all (script missing), HALT — leave the branch pushed and say "The PR body check is missing, so no PR was opened. [PR BODY CHECK MISSING]" and "Fix: reinstall or update the Sparkle plugin, then run /sparkle:close again", exactly as the missing-`gh` path does. Do not fall back to publishing unchecked.
 
 #### 5A.4: Open or Extend the PR
 
@@ -319,14 +301,8 @@ git rev-list HEAD..origin/${TARGET_BRANCH} --count
 
 **If behind remote (count > 0):**
 ```
-⚠️  LOCAL BRANCH BEHIND REMOTE
-
-Your local ${TARGET_BRANCH} is [N] commits behind origin/${TARGET_BRANCH}.
-
-Please update:
-  git pull origin ${TARGET_BRANCH}
-
-Then run /sparkle:close again.
+Your local ${TARGET_BRANCH} is [N] commits behind origin/${TARGET_BRANCH}. [LOCAL BRANCH BEHIND REMOTE]
+Fix: run `git pull origin ${TARGET_BRANCH}`, then /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
@@ -342,37 +318,10 @@ git merge "${BRANCH}" --no-ff --no-edit
 **If merge conflicts:**
 Display conflict resolution guidance and STOP:
 ```
-⚠️  MERGE CONFLICT
-
+Merging ${BRANCH} into ${TARGET_BRANCH} hit conflicts. [MERGE CONFLICT]
 Conflicts in files:
 [list conflicted files from git status]
-
-Resolution options:
-
-1. Manual Resolution (Recommended):
-   - Edit conflicted files
-   - Resolve conflicts
-   - git add .
-   - git commit
-   - Run /sparkle:close again
-
-2. Accept Target Branch (Discard Feature Changes):
-   - git checkout --theirs .
-   - git add .
-   - git commit
-   - Run /sparkle:close again
-
-3. Accept Feature (Override Target):
-   - git checkout --ours .
-   - git add .
-   - git commit
-   - Run /sparkle:close again
-
-4. Abort Merge:
-   - git merge --abort
-   - Reconsider merge strategy
-
-Please resolve conflicts and run /sparkle:close again.
+Fix: edit the conflicted files, then `git add .` and `git commit`, then run /sparkle:close again (or `git merge --abort` to back out).
 ```
 **STOP** - Do not proceed.
 

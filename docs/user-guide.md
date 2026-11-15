@@ -161,7 +161,7 @@ Ignite does the following:
 You see output like this when ignite finishes:
 
 ```
-SPARKLE INITIALIZED
+hello-world · ignite done
 
 Project: hello-world
 Type: Brownfield
@@ -176,7 +176,7 @@ Files created/updated:
   Git:
     - Init PR: https://github.com/acme/hello-world/pull/41   sparkle:ignite
 
-Next steps:
+Before you start:
   Merge the init PR first: https://github.com/acme/hello-world/pull/41
 
   Start with your idea, shaped into a spec and tasks:
