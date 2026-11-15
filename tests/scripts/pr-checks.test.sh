@@ -130,3 +130,51 @@ t "--help describes --filter"
   run_prc --help
   expect_exit 0
   expect_out "--filter PATTERN runs only"
+
+# The Windows half runs the subset's files side by side. It runs in its own checkout (the
+# script's parent folder), so these cases copy pr-checks.sh into a scratch repo whose
+# tests/run.sh is a stub. Stub files "a" and "b" each mark that they started, then wait for the
+# other's mark: they can both finish only if they ran at the same time. "fail" exits 1.
+WIN=$(mk_repo winhalf)
+mkdir -p "$WIN/tests/ci" "$WIN/marks"
+cp "$PRC" "$WIN/tests/pr-checks.sh"
+cat > "$WIN/tests/run.sh" <<'RUNEOF'
+#!/usr/bin/env bash
+f="$1"; other=""
+case "$f" in a) other=b ;; b) other=a ;; esac
+echo "start $f"
+: > "marks/$f"
+if [ -n "$other" ]; then
+  for _ in $(seq 1 100); do [ -e "marks/$other" ] && break; sleep 0.1; done
+  [ -e "marks/$other" ] || { echo "$f: $other never started"; exit 1; }
+fi
+echo "end $f"
+[ "$f" = fail ] && exit 1
+exit 0
+RUNEOF
+git -C "$WIN" add -A >/dev/null 2>&1 && git -C "$WIN" commit -qm stub >/dev/null 2>&1
+# run_win <subset lines>... -- writes the subset, runs the Windows half, sets WLOG to its log.
+run_win() {
+  rm -f "$WIN"/marks/*
+  printf '%s\n' "# a comment" "$@" > "$WIN/tests/ci/windows-subset.txt"
+  run_cmd bash "$WIN/tests/pr-checks.sh" --windows-only
+  WLOG="$(printf '%s\n' "$OUTPUT" | sed -n 's/.*logs in //p')/windows.log"
+}
+
+t "windows half: the subset's files run side by side, and the half passes"
+  run_win a b
+  expect_exit 0
+  expect_out "ok    windows subset"
+  if grep -q "never started" "$WLOG"; then _no "a and b did not run at the same time" "$(cat "$WLOG")"; else _ok; fi
+
+t "windows half: the log joins each file's output in the subset's order"
+  run_win a b
+  if [ "$(grep -E '^(start|end) ' "$WLOG" | tr '\n' ' ')" = "start a end a start b end b " ]; then _ok
+  else _no "the log is not in the subset's order, one file's output whole" "$(cat "$WLOG")"; fi
+
+t "windows half: a failing file fails the half and is named, the passing ones are not"
+  run_win a fail b
+  expect_exit 1
+  expect_out "FAIL  windows subset"
+  grep -qx "FAILED: fail" "$WLOG" && _ok || _no "the failing file is not named" "$(cat "$WLOG")"
+  grep -q "FAILED: a\|FAILED: b" "$WLOG" && _no "a passing file is named as failed" || _ok

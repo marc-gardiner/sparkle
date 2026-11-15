@@ -28,6 +28,9 @@ raw_has() {
   esac
 }
 
+# Each clock case reads the time just before it runs (NOW=$(date +%s) under its t line): read
+# once at the top, a case run late on a busy machine (the Windows half runs files side by side)
+# was off by a minute.
 NOW=$(date +%s)
 
 t "prints the folder, model and effort, and context used"
@@ -63,30 +66,36 @@ t "context is green below 70%, amber from 70%, red from 90%"
   raw_has "ESC[38;5;203m90% ctx"
 
 t "session use shows the reset's clock time when it is under 5 hours away"
+  NOW=$(date +%s)
   reset=$((NOW + 3600))
   want=$(TZ=UTC date -d "@$reset" +"%l:%M %p" 2>/dev/null | sed 's/^ *//')
   run_helper "{\"rate_limits\":{\"five_hour\":{\"used_percentage\":31,\"resets_at\":$reset}}}"
   expect_out "session: 31% (at $want)"
 
 t "a reset 5 hours or more away shows as a duration"
+  NOW=$(date +%s)
   run_helper "{\"rate_limits\":{\"five_hour\":{\"used_percentage\":5,\"resets_at\":$((NOW + 2*86400 + 1800 + 30))}}}"
   expect_out "session: 5% (2d 0h 30m)"
 
 t "a reset already past shows as now"
+  NOW=$(date +%s)
   run_helper "{\"rate_limits\":{\"five_hour\":{\"used_percentage\":99,\"resets_at\":$((NOW - 10))}}}"
   expect_out "session: 99% (now)"
 
 t "weekly pace: right after a reset, any use is over budget (red, minus)"
+  NOW=$(date +%s)
   run_helper "{\"rate_limits\":{\"seven_day\":{\"used_percentage\":20,\"resets_at\":$((NOW + 604800))}}}"
   expect_out "weekly: 20% (-20%)"
   raw_has "ESC[38;5;203m(-20%)"
 
 t "weekly pace: a full week elapsed, use under 100% is under budget (green, plus)"
+  NOW=$(date +%s)
   run_helper "{\"rate_limits\":{\"seven_day\":{\"used_percentage\":30,\"resets_at\":$NOW}}}"
   expect_out "weekly: 30% (+70%)"
   raw_has "ESC[38;5;114m(+70%)"
 
 t "weekly pace: exactly on budget has no sign and shows blue"
+  NOW=$(date +%s)
   run_helper "{\"rate_limits\":{\"seven_day\":{\"used_percentage\":0,\"resets_at\":$((NOW + 604800))}}}"
   expect_out "weekly: 0% (0%)"
   raw_has "ESC[38;5;75m(0%)"
