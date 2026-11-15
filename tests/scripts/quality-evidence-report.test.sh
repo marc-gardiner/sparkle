@@ -40,6 +40,9 @@ mk_rrepo() {
   printf -- '  verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
   printf -- '%s\n' "${STEPS:-$LEDGER_STD}" >> "$T"
   printf -- '  adversarial: CLEAN {guard: pass}\n  phase_gate: {verdict: n/a — spec dropped}\n```\n\n## Notes\n\nafter\n' >> "$T"
+  # A changed file with a request handler, so observability and operability apply (the service
+  # surface). Under .sparkle/, no structure reading measures it.
+  printf 'from flask import Flask\napp = Flask(__name__)\n\n@app.route("/")\ndef index():\n    return "ok"\n' > "$R/.sparkle/service-stub.py"
 }
 
 # carried [<id>...] -- the lenses= field for the lenses the loader loads for T, less <id>s.
