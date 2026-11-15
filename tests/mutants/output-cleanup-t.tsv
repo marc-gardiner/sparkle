@@ -19,16 +19,16 @@ dev-time-dropped	scripts/phase-approval-check.sh	if (at != "") out = out " at " 
 dev-earlier-not-split	scripts/phase-approval-check.sh	n = split(e, parts, /; /)	n = split(e, parts, /@@@/)	tests/scripts/phase-approval-check
 dev-template-block-counted	scripts/phase-approval-check.sh	cur = (v ~ /^[0-9]+$/) ? v : ""; next	cur = v; next	tests/scripts/phase-approval-check
 dev-takes-other-flag	scripts/phase-approval-check.sh	[ "$DEVIATIONS" -eq 0 ] || [ "$ALL_BUILT" -eq 0 ] || die "--deviations prints facts and takes no other flag"	:	tests/scripts/phase-approval-check
-fold-never	scripts/quality-evidence.sh	if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=	if false; then FOLD+=	tests/scripts/quality-evidence
-fold-names-dropped	scripts/quality-evidence.sh	fold_list+="${fold_list:+, }$f"	fold_list+=""	tests/scripts/quality-evidence
-fold-dropped-step-folds	scripts/quality-evidence.sh	"skipped — runs "*|*" dropped: "*) return 1 ;;	"skipped — runs "*) return 1 ;;	tests/scripts/quality-evidence
-fold-schedule-folds	scripts/quality-evidence.sh	"skipped — runs "*|*" dropped: "*) return 1 ;;	*" dropped: "*) return 1 ;;	tests/scripts/quality-evidence
-fold-test-effectiveness-folds	scripts/quality-evidence.sh	[ "$1" != test-effectiveness ]	true	tests/scripts/quality-evidence
-fold-measured-folds	scripts/quality-evidence.sh	"skipped — "?*) ;;	*) ;;	tests/scripts/quality-evidence
-fold-any-phase-decides	scripts/quality-evidence.sh	did_not_apply "$id" "$ps" || allna=0	did_not_apply "$id" "$ps" && allna=1 || allna=0	tests/scripts/quality-evidence
-fold-first-phase-decides	scripts/quality-evidence.sh	did_not_apply "$id" "$ps" || allna=0	did_not_apply "$id" "$ps" || [ "$nparts" -gt 1 ] || allna=0	tests/scripts/quality-evidence
-fold-missing-phase-folds	scripts/quality-evidence.sh	if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=	if [ "$allna" = 1 ]; then FOLD+=	tests/scripts/quality-evidence
-fold-off-by-default-line-dropped	scripts/quality-evidence.sh	printf -- '- %s other dimensions — off by default, not named in quality.md.\n' "$OFFN"	:	tests/scripts/quality-evidence
+fold-never	scripts/quality-evidence.sh	if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=	if false; then FOLD+=	tests/scripts/quality-evidence-fold
+fold-names-dropped	scripts/quality-evidence.sh	fold_list+="${fold_list:+, }$f"	fold_list+=""	tests/scripts/quality-evidence-fold
+fold-dropped-step-folds	scripts/quality-evidence.sh	"skipped — runs "*|*" dropped: "*) return 1 ;;	"skipped — runs "*) return 1 ;;	tests/scripts/quality-evidence-fold
+fold-schedule-folds	scripts/quality-evidence.sh	"skipped — runs "*|*" dropped: "*) return 1 ;;	*" dropped: "*) return 1 ;;	tests/scripts/quality-evidence-fold
+fold-test-effectiveness-folds	scripts/quality-evidence.sh	[ "$1" != test-effectiveness ]	true	tests/scripts/quality-evidence-fold
+fold-measured-folds	scripts/quality-evidence.sh	"skipped — "?*) ;;	*) ;;	tests/scripts/quality-evidence-fold
+fold-any-phase-decides	scripts/quality-evidence.sh	did_not_apply "$id" "$ps" || allna=0	did_not_apply "$id" "$ps" && allna=1 || allna=0	tests/scripts/quality-evidence-fold
+fold-first-phase-decides	scripts/quality-evidence.sh	did_not_apply "$id" "$ps" || allna=0	did_not_apply "$id" "$ps" || [ "$nparts" -gt 1 ] || allna=0	tests/scripts/quality-evidence-fold
+fold-missing-phase-folds	scripts/quality-evidence.sh	if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=	if [ "$allna" = 1 ]; then FOLD+=	tests/scripts/quality-evidence-fold
+fold-off-by-default-line-dropped	scripts/quality-evidence.sh	printf -- '- %s other dimensions — off by default, not named in quality.md.\n' "$OFFN"	:	tests/scripts/quality-evidence-fold
 tp-runs-profile	context/close/trust-package.md	**No new judgement.**	**No new judgement.** Run scripts/quality-profile.sh over the task.	tests/context/trust-package-evidence-once
 tp-details-block-back	context/close/trust-package.md	One line of the template is a comment marking	<details>One line of the template is a comment marking	tests/context/trust-package-evidence-once
 tp-no-runner-summary	context/close/trust-package.md	`runner_summary`, verbatim>" (`build-verifier-agent`, phase <N>).	runner line>" (`build-verifier-agent`, phase <N>).	tests/context/trust-package-evidence-once
