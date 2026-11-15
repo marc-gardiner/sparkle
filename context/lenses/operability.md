@@ -8,6 +8,12 @@
 
 **Reference**: `${CLAUDE_PLUGIN_ROOT}/context/environment-management.md`.
 
+## When it applies
+
+`scripts/quality-lenses.sh` loads this lens when the change has a `service` surface: it handles
+requests, runs a background job or calls another service. A command-line script has no
+deployment to run, so the lens is skipped for it.
+
 ## What to check
 
 - Are all configurable values externalized?

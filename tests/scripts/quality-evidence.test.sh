@@ -114,6 +114,10 @@ mk_nospec() {
 git -C "$TEST_TMP" init -q
 GIT_COMMITTER_DATE="@1700000000 +0000" git -C "$TEST_TMP" -c user.name=t -c user.email=t@example.com \
   commit -q --allow-empty -m base
+# A changed file with a request handler, so observability and operability apply to every case here
+# (the service surface). Under .sparkle/, no structure reading measures it.
+mkdir -p "$TEST_TMP/.sparkle"
+printf 'from flask import Flask\napp = Flask(__name__)\n\n@app.route("/")\ndef index():\n    return "ok"\n' > "$TEST_TMP/.sparkle/service-stub.py"
 # shellcheck source=../../scripts/lib/lens-block.sh
 . "$REPO_ROOT/scripts/lib/lens-block.sh"
 # lens_field_except <id>... -- the lenses= field for every lens file pasted unedited, but those.

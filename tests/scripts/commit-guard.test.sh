@@ -1359,7 +1359,7 @@ t "C7: a standards dispatch that carried no lens text fails, naming each lens an
   run_guard "$L1"
   expect_exit 1
   expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
-  expect_out "lens operability"
+  expect_out "lens resource-use"
   expect_out "paste the output of scripts/quality-lenses.sh --inject into the standards prompt"
   expect_no_out "C6 workers-dispatched"
 
@@ -1373,19 +1373,19 @@ t "C7: with every lens pasted at its file's hash, it passes"
 t "C7: one lens left out fails and names only that lens"
   L3=$(mk_build feat/demo)
   log_others "$L3" demo
-  log_raw "$L3" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability)"
+  log_raw "$L3" build-standards-agent demo "$(date +%s)" "$(lens_field_except resource-use)"
   run_guard "$L3"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens operability "
+  expect_out "C7 lenses-delivered: lens resource-use "
   expect_no_out "lens code-security"
 
 t "C7: a lens pasted with different text fails, and says the text differs"
   L4=$(mk_build feat/demo)
   log_others "$L4" demo
-  log_raw "$L4" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability),operability:$(printf 'edited\n' | lens_canon | _lens_sha256):altered"
+  log_raw "$L4" build-standards-agent demo "$(date +%s)" "$(lens_field_except resource-use),resource-use:$(printf 'edited\n' | lens_canon | _lens_sha256):altered"
   run_guard "$L4"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens operability reached the last standards dispatch for demo with different text"
+  expect_out "C7 lenses-delivered: lens resource-use reached the last standards dispatch for demo with different text"
   expect_out "paste scripts/quality-lenses.sh --inject's output unedited"
 
 t "C7: the last standards dispatch counts -- an earlier one that carried the lenses does not cover it"
@@ -1421,10 +1421,10 @@ t "C7: a standards dispatch from an earlier phase is not judged -- C6 refuses, C
 t "C7: a lens the project's quality.md turns off is not demanded"
   L7=$(mk_build feat/demo)
   mkdir -p "$L7/.sparkle"
-  printf '# Quality\n\n```yaml\ndimensions:\n  - id: observability\n    mode: off\n```\n' > "$L7/.sparkle/quality.md"
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: resource-use\n    mode: off\n```\n' > "$L7/.sparkle/quality.md"
   git -C "$L7" add -A; git -C "$L7" commit -qm "phase 1: quality"
   log_others "$L7" demo
-  log_raw "$L7" build-standards-agent demo "$(date +%s)" "$(lens_field_except observability)"
+  log_raw "$L7" build-standards-agent demo "$(date +%s)" "$(lens_field_except resource-use)"
   run_guard "$L7"
   expect_exit 0
 
@@ -1444,6 +1444,23 @@ t "C7: the phase's own files reach the loader -- an API schema demands the API l
   log_others "$L8b" demo
   log_raw "$L8b" build-standards-agent demo "$(date +%s)" "$(lens_field_except api-security llm-security)"
   run_guard "$L8b"
+  expect_exit 0
+
+t "C7: a request handler in the phase demands the service lenses, and a CLI file does not"
+  L8c=$(mk_build feat/demo)
+  printf 'from flask import Flask\napp = Flask(__name__)\n\n@app.route("/")\ndef index():\n    return "ok"\n' > "$L8c/app.py"
+  git -C "$L8c" add -A; git -C "$L8c" commit -qm "phase 2: handler"
+  log_others "$L8c" demo
+  log_raw "$L8c" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability)"
+  run_guard "$L8c"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens operability "
+  L8d=$(mk_build feat/demo)
+  printf 'import sys\nprint(sys.argv)\n' > "$L8d/cli.py"
+  git -C "$L8d" add -A; git -C "$L8d" commit -qm "phase 2: cli"
+  log_others "$L8d" demo
+  log_raw "$L8d" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability observability)"
+  run_guard "$L8d"
   expect_exit 0
 
 t "C7: a lens the loader rules out (no journey design, no API) is not owed -- and is once its condition holds"
