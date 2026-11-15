@@ -197,6 +197,18 @@ the 2026-11-11 Phase 69 design note (approved by Marc that day). What is left is
 - [ ] **Open question:** does Sparkle check its own files for redundant, incomplete or misleading
       content? Settle it by hand on a real project before building any checker. The 2026-11-11
       low-value audit is a first pass over Sparkle itself.
+- [ ] **Sparkle's `CLAUDE.md` block becomes an import.** Ignite writes the template to
+      `.sparkle/CLAUDE.md` and adds one bare `@.sparkle/CLAUDE.md` line to the project's
+      `CLAUDE.md` when it is not there yet. A re-run rewrites only Sparkle's own file and never
+      edits the project's. This removes the `<!-- sparkle:begin -->` / `<!-- sparkle:end -->`
+      markers, the awk replace and its CRLF handling, the one-marker case and the marker check
+      (`context/ignite/ignite-flow.md` § Apply the Sparkle block). Claude Code loads an imported
+      file with the `CLAUDE.md` that names it, resolves the path against that file, asks approval
+      only for paths outside the working directory, and skips a path in backticks or quotes
+      ([Import additional files](https://code.claude.com/docs/en/memory#import-additional-files)).
+      Move the 25-line limit to the new file and update `tests/context/ignite-b6-h.test.sh`. No
+      migration code: the old block in a project already ignited is deleted by hand. From a
+      talk with Marc during the Chronium ignite run (2026-11-14).
 
 ---
 
