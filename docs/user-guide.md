@@ -364,7 +364,7 @@ Scout's plan lists tasks and says how many may run at once. You can change that 
 
 **A fresh session for each command.** Start `/sparkle:spec`, `/sparkle:build`, `/sparkle:verify` and `/sparkle:close` each in a new session. One long session carries every earlier step's context into the next, and that is where most of a run's cost goes. Sparkle prints one line when a command starts in a session that already ran one. It also prints one line when the session's model is not the one recommended for the command: the task's model in Scout's plan for build, verify and close, Opus for spec. Switch with `/model`. Neither line stops the command.
 
-Close opens the task's PR. Until you merge it, `/sparkle:go` shows the task as `closed` (PR open), and any task that waits on it stays blocked. Close's report names those tasks under "Waiting on this merge", so you know which PR to merge first.
+Close opens the task's PR. Until you merge it, `/sparkle:go` shows the task as `closed` (PR open), and any task that waits on it stays blocked. Close's report and `/sparkle:go status` list the PRs under "Merge next", in the order to merge them: the one that unblocks the most tasks comes first.
 
 **How many at once: `max_parallel`.** The plan file has a `max_parallel: N` line beside the task list. It is the most tasks Sparkle suggests building at the same time. Leave it out, or set it to 1, and Sparkle suggests one at a time. Scout picks the number and shows it, with its reason, when you approve the plan. A task is risky when it has many callers, callers with no tests, a long session or an open design question. Scout leaves risky tasks out of the count and tells you to run each one alone. It picks a number above 1 only when two or more safe tasks can run side by side. A plan with `max_parallel` above 1 always asks for your approval. To change it, edit the line in `.sparkle/roadmap/<feature>.md` and use a whole number from 1 up.
 
@@ -636,6 +636,18 @@ What to do next: fix each red line, then each yellow line, then run doctor again
 
 ### The typical path
 
+Start with `/sparkle:go`. It reads git and tells you what comes next. On a task's branch it runs that step for you.
+
+```
+A new request:  /sparkle:go "<your request>"
+                → Scout's task list → you approve it
+
+Then, any time:  /sparkle:go
+                 (on a task's branch it runs the step the task is at; elsewhere it shows status and the next task)
+```
+
+The commands `/sparkle:go` points at also run directly, as shortcuts:
+
 ```
 Any new idea:  /sparkle:spec "<your idea>"
                (or /sparkle:roadmap feature create; or /sparkle:build "<request>" for a quick fix)
@@ -649,7 +661,7 @@ Then one task at a time (/sparkle:go names the next one):
   Optional, between verify and close: /sparkle:reflect <slug>
 ```
 
-The takeaway: if you do not know what to run, `/sparkle:go` reads git and tells you. Most commands also end with a `Next likely:` line.
+`/sparkle:go "<your request>"` sends your request to Scout without reading it, the same as `/sparkle:build "<your request>"`. A single word that is not `status` stops with a usage message instead, so a typo does not start a Scout run. Most commands also end with a `Next likely:` line.
 
 ---
 
