@@ -66,6 +66,7 @@ they block `git commit` and `git push` with an install hint):
 | `learned-rules-guard.sh` | blocks a commit while a learned rule fails `rules-safety-guard.sh` |
 | `task-commit-guard.sh` | runs `commit-guard.sh --pending` before a code commit on a task branch |
 | `powershell-git-guard.sh` | blocks a `git commit` or `git push` through the PowerShell tool: use Bash |
+| `dispatch-fill.sh` | before a standards dispatch: puts the lens and rules text in place of a one-line `=== FILL LENSES` / `=== FILL RULES` placeholder; denies a placeholder it cannot fill; a crash lets the call through and C7 refuses the commit |
 | `dispatch-record.sh`, `test-run-record.sh` | record each dispatch (at its `SubagentStop` for a background agent) and each test run; C6, C7, C9 and C10 read them; never block |
 | `session-notice.sh` | on `UserPromptSubmit` and `PostModelSwitch`: one line when a Sparkle command starts in a session that already ran one, or on a model other than the recommended one; never blocks |
 | `auto-approve-plugin-reads.sh` | approves reads of the plugin's own files |
