@@ -746,7 +746,7 @@ Yes. Every task lives on its own branch, so several can be in progress without i
 Nothing that was committed is lost. Sparkle keeps no record of where a run stopped, so run the command again. `/sparkle:build` builds the first phase not yet ticked. `/sparkle:go` shows which tasks are done, in progress, ready or blocked, read from git. Claude Code's own `/resume` also picks up the session.
 
 **Where do I see what Sparkle verified?**
-At the end of each phase, `/sparkle:build` shows the phase's evidence before it asks you to approve. That includes one line for each quality dimension your project chose: what checked it, what it measured and the result. The PR that `/sparkle:close` opens collects it all in a **trust package**: the evidence section of the PR. It lists what was not covered and the sparkle profile.
+At the end of each phase, `/sparkle:build` shows the phase's evidence before it asks you to approve. That includes one line for each quality dimension your project chose: what checked it, what it measured and the result. The PR that `/sparkle:close` opens collects it all in a **trust package**: the evidence section of the PR. It lists what was not covered. The sparkle profile is not in it: `/sparkle:go status` shows where the whole project stands.
 
 **A test already fails on my main branch. Will it block every task?**
 Not if you list it. `.sparkle/profile.md` has a `Known Failures` section with one row for each test: its id, what fails, since when and why. `/sparkle:ignite` offers to add rows for tests that fail on your target branch. The verifier reports a listed failure as known instead of failing the phase. It also tells you when a listed test starts passing, so you can remove the row. A failure that is not listed still fails the phase.
@@ -883,7 +883,7 @@ The takeaway: Story Complete is optional. With `universe_path` set, a broken spe
 | **Roadmap** | The running list of planned features, grouped into releases. |
 | **Scout** | The helper that reads the code a request touches, measures it and splits the work into session-sized tasks for you to approve. |
 | **Slug** | A short, readable name for a task or feature, such as `fix-blank-name-greeting`. |
-| **Sparkle profile** | A table of your chosen quality dimensions that shows how close each one is to its target. `/sparkle:go status` and every PR's trust package show it. |
+| **Sparkle profile** | A table of your chosen quality dimensions that shows how close each one is to its target. `/sparkle:go status` shows it. |
 | **Steps** | The steps a task keeps and the ones it drops, each drop with a reason. Scout writes the list and you approve it. |
 | **TDD (test-driven development)** | Writing a test that defines "working" before writing the code that makes it pass. |
 | **Trust package** | The section of a PR that `/sparkle:close` fills with each phase's evidence and a list of what was not checked. |

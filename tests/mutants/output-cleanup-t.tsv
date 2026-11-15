@@ -1,0 +1,49 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the trust package that states evidence once (output-cleanup batch, D2, D3, D4): pr-body-guard.sh B7 and the pointer-only Verification, phase-approval-check.sh --deviations, quality-evidence.sh --render's fold, and the prose wiring (tests/context/trust-package-evidence-once.test.sh).
+b7-check-never-runs	scripts/pr-body-guard.sh	if [ -n "$TASK_FILE" ]; then	if false; then	tests/scripts/pr-body-guard
+b7-task-value-dropped	scripts/pr-body-guard.sh	TASK_FILE="$2"; shift 2 ;;	TASK_FILE=""; shift 2 ;;	tests/scripts/pr-body-guard
+b7-missing-line-ignored	scripts/pr-body-guard.sh	[[ $b7_have == *$'\n'"$line"$'\n'* ]] || b7_missing+=	true || b7_missing+=	tests/scripts/pr-body-guard
+b7-wrong-count-line-allowed	scripts/pr-body-guard.sh	[[ $b7_set == *$'\n'"$line"$'\n'* ]] || b7_extra+=	true || b7_extra+=	tests/scripts/pr-body-guard
+b7-case-insensitive	scripts/pr-body-guard.sh	b7_have=$'\n'	shopt -s nocasematch; b7_have=$'\n'	tests/scripts/pr-body-guard
+b7-missing-section-passes	scripts/pr-body-guard.sh	fail B7 "no '## Where it deviated' section (required by --task)"	pass B7 "no section"	tests/scripts/pr-body-guard
+d2-missing-package-passes-b4	scripts/pr-body-guard.sh	fail B4 "no '## Trust package' section (required by --require-trust-package)"	pass B4 "no package"	tests/scripts/pr-body-guard
+d2-empty-package-passes-b4	scripts/pr-body-guard.sh	fail B4 "'## Trust package' is empty apart from subheadings"	pass B4 "empty package"	tests/scripts/pr-body-guard
+d2-empty-verification-passes-b1	scripts/pr-body-guard.sh	[ -z "$stripped" ] && missing_or_empty+=" $s(empty)"	true	tests/scripts/pr-body-guard
+dev-flag-not-recognised	scripts/phase-approval-check.sh	--deviations) DEVIATIONS=1 ;;	--deviations) ;;	tests/scripts/phase-approval-check
+dev-never-prints	scripts/phase-approval-check.sh	if [ "$DEVIATIONS" -eq 1 ]; then	if false; then	tests/scripts/phase-approval-check
+dev-planned-miscounted	scripts/phase-approval-check.sh	planned=$((planned + 1));	planned=$((planned + 2));	tests/scripts/phase-approval-check
+dev-built-counts-unticked	scripts/phase-approval-check.sh	[ "$b" = 1 ] && built=$((built + 1))	built=$((built + 1))	tests/scripts/phase-approval-check
+dev-earlier-answers-dropped	scripts/phase-approval-check.sh	if (match(line, /earlier:[[:space:]]*"[^"]*"/)) {	if (0) {	tests/scripts/phase-approval-check
+dev-current-answer-dropped	scripts/phase-approval-check.sh	if (match(line, /verdict:[[:space:]]*"?changes-requested/)) {	if (0) {	tests/scripts/phase-approval-check
+dev-note-dropped	scripts/phase-approval-check.sh	if (note != "") out = out ": " note	<EMPTY>	tests/scripts/phase-approval-check
+dev-time-dropped	scripts/phase-approval-check.sh	if (at != "") out = out " at " at	<EMPTY>	tests/scripts/phase-approval-check
+dev-earlier-not-split	scripts/phase-approval-check.sh	n = split(e, parts, /; /)	n = split(e, parts, /@@@/)	tests/scripts/phase-approval-check
+dev-template-block-counted	scripts/phase-approval-check.sh	cur = (v ~ /^[0-9]+$/) ? v : ""; next	cur = v; next	tests/scripts/phase-approval-check
+dev-takes-other-flag	scripts/phase-approval-check.sh	[ "$DEVIATIONS" -eq 0 ] || [ "$ALL_BUILT" -eq 0 ] || die "--deviations prints facts and takes no other flag"	:	tests/scripts/phase-approval-check
+fold-never	scripts/quality-evidence.sh	if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=	if false; then FOLD+=	tests/scripts/quality-evidence
+fold-names-dropped	scripts/quality-evidence.sh	fold_list+="${fold_list:+, }$f"	fold_list+=""	tests/scripts/quality-evidence
+fold-dropped-step-folds	scripts/quality-evidence.sh	"skipped — runs "*|*" dropped: "*) return 1 ;;	"skipped — runs "*) return 1 ;;	tests/scripts/quality-evidence
+fold-schedule-folds	scripts/quality-evidence.sh	"skipped — runs "*|*" dropped: "*) return 1 ;;	*" dropped: "*) return 1 ;;	tests/scripts/quality-evidence
+fold-test-effectiveness-folds	scripts/quality-evidence.sh	[ "$1" != test-effectiveness ]	true	tests/scripts/quality-evidence
+fold-measured-folds	scripts/quality-evidence.sh	"skipped — "?*) ;;	*) ;;	tests/scripts/quality-evidence
+fold-any-phase-decides	scripts/quality-evidence.sh	did_not_apply "$id" "$ps" || allna=0	did_not_apply "$id" "$ps" && allna=1 || allna=0	tests/scripts/quality-evidence
+fold-first-phase-decides	scripts/quality-evidence.sh	did_not_apply "$id" "$ps" || allna=0	did_not_apply "$id" "$ps" || [ "$nparts" -gt 1 ] || allna=0	tests/scripts/quality-evidence
+fold-missing-phase-folds	scripts/quality-evidence.sh	if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=	if [ "$allna" = 1 ]; then FOLD+=	tests/scripts/quality-evidence
+fold-off-by-default-line-dropped	scripts/quality-evidence.sh	printf -- '- %s other dimensions — off by default, not named in quality.md.\n' "$OFFN"	:	tests/scripts/quality-evidence
+tp-runs-profile	context/close/trust-package.md	**No new judgement.**	**No new judgement.** Run scripts/quality-profile.sh over the task.	tests/context/trust-package-evidence-once
+tp-details-block-back	context/close/trust-package.md	One line of the template is a comment marking	<details>One line of the template is a comment marking	tests/context/trust-package-evidence-once
+tp-no-runner-summary	context/close/trust-package.md	`runner_summary`, verbatim>" (`build-verifier-agent`, phase <N>).	runner line>" (`build-verifier-agent`, phase <N>).	tests/context/trust-package-evidence-once
+tp-folded-line-split	context/close/trust-package.md	- **Mutation and adversarial tests** —	- **Adversarial tests** —	tests/context/trust-package-evidence-once
+tp-criterion-place-gone	context/close/trust-package.md	<!-- per-criterion lines, pasted from a script, go here -->	<EMPTY>	tests/context/trust-package-evidence-once
+tp-render-not-run	context/close/trust-package.md	quality-evidence.sh --render "$TASK_FILE"	quality-evidence.sh --render "$TASKDIR"	tests/context/trust-package-evidence-once
+tp-fold-undescribed	context/close/trust-package.md	Dimensions that did not apply to the change fold into one line	Every dimension keeps its line	tests/context/trust-package-evidence-once
+verifier-no-runner-line	agents/build-verifier-agent.md	runner_summary: "<the test command's own final summary line, quoted verbatim	tests_raw: "<the test command's own final summary line, quoted verbatim	tests/context/trust-package-evidence-once
+ledger-no-runner-summary	context/build-steps/step10-memory.md	runner_summary: "<the verifier's runner_summary line, verbatim>"	runner: "<the verifier's runner_summary line, verbatim>"	tests/context/trust-package-evidence-once
+template-no-runner-summary	templates/task-template.md	runner_summary: "[the test runner's own last line, verbatim]"	runner: "[the test runner's own last line, verbatim]"	tests/context/trust-package-evidence-once
+pc-verification-restated	context/pr-conventions.md	- **`Verification` points at the trust package.**	- **`Verification` restates the evidence.**	tests/context/trust-package-evidence-once
+pc-deviation-written-freehand	context/pr-conventions.md	**It opens with facts printed from the task file, not written.**	**It is written by the agent.**	tests/context/trust-package-evidence-once
+pc-b7-undocumented	context/pr-conventions.md	- **Also blocking (B7)**, only with `--task <task-file>`	- **Also blocking (B6b)**, only with `--task <task-file>`	tests/context/trust-package-evidence-once
+pc-evidence-classes-old	context/pr-conventions.md	**Mutation and adversarial tests** (with the test runner's own summary line, quoted)	**Tests, Mutation, Adversarial tests, Standards**	tests/context/trust-package-evidence-once
+mp-no-deviations-run	context/close/merge-and-pr.md	phase-approval-check.sh" --deviations "$TASK_FILE"	phase-approval-check.sh" "$TASK_FILE"	tests/context/trust-package-evidence-once
+mp-deviations-reworded	context/close/merge-and-pr.md	Paste what it printed at the top of `## Where it deviated`, word for word	Summarise what it printed in `## Where it deviated`	tests/context/trust-package-evidence-once
+mp-guard-without-task	context/close/merge-and-pr.md	pr-body-guard.sh" --require-trust-package --task "$TASK_FILE" "$BODY_FILE"	pr-body-guard.sh" --require-trust-package "$BODY_FILE"	tests/context/trust-package-evidence-once
+close-md-guard-without-task	commands/close.md	pr-body-guard.sh --require-trust-package --task <the task file>	pr-body-guard.sh --require-trust-package	tests/context/trust-package-evidence-once

@@ -37,6 +37,15 @@
 #
 # Usage:
 #   phase-approval-check.sh <task-file> [--all-built]
+#   phase-approval-check.sh --deviations <task-file>
+#
+# --deviations prints facts from the task file and checks nothing: how many phases are planned
+# and built, and each gate answer that was `changes-requested`, with its note, from the
+# `phase_gate:` lines (the current answer, and the `earlier` ones that /sparkle:build Step 12 keeps
+# when a gate is asked again). No verdicts, no prose. /sparkle:close pastes the lines word for
+# word at the top of the PR's `## Where it deviated`, and `pr-body-guard.sh --task` (B7) checks
+# the body still carries them. Exit 0 when it printed, 2 on a usage or read error. The A0-A3
+# checks above do not run, so it prints for a task whose gate has not passed.
 #
 # There is deliberately NO override flag (same convention as scripts/commit-guard.sh).
 # Exit 0 = PASS, 1 = FAIL (prints every violation), 2 = usage/error.
@@ -45,21 +54,59 @@ set -uo pipefail
 
 die() { printf 'phase-approval-check: %s\n' "$1" >&2; exit 2; }
 
-TASK=""; ALL_BUILT=0
+TASK=""; ALL_BUILT=0; DEVIATIONS=0
 for arg in "$@"; do
   case "$arg" in
     --all-built) ALL_BUILT=1 ;;
-    -*) die "unknown flag '$arg' — the only flag is --all-built; there is no override" ;;
+    --deviations) DEVIATIONS=1 ;;
+    -*) die "unknown flag '$arg' — the flags are --all-built and --deviations; there is no override" ;;
     *) [ -z "$TASK" ] || die "one task file only"; TASK="$arg" ;;
   esac
 done
-[ -n "$TASK" ] || die "usage: phase-approval-check.sh <task-file> [--all-built]"
+[ -n "$TASK" ] || die "usage: phase-approval-check.sh <task-file> [--all-built] | --deviations <task-file>"
+[ "$DEVIATIONS" -eq 0 ] || [ "$ALL_BUILT" -eq 0 ] || die "--deviations prints facts and takes no other flag"
 [ -f "$TASK" ] || die "task file not found: $TASK"
 
 # One read, through the parser scout-ready.sh's step column shares
 # (scripts/lib/task-phases.awk lists what it emits).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 parsed=$(awk -f "$SCRIPT_DIR/lib/task-phases.awk" "$TASK")
+
+# --deviations: the facts, from the task file alone. Each line starts "- " so a body pastes it as
+# a list item. A gate answer is printed as the gate wrote it: the current `changes-requested`
+# answer with its time and note, and every `earlier` one, oldest first.
+if [ "$DEVIATIONS" -eq 1 ]; then
+  planned=0 built=0
+  while IFS=$'\t' read -r kind a b _; do
+    if [ "$kind" = P ]; then planned=$((planned + 1)); [ "$b" = 1 ] && built=$((built + 1)); fi
+  done <<< "$parsed"
+  printf -- '- phases planned: %s\n- phases built: %s\n' "$planned" "$built"
+  tr -d '\r' < "$TASK" | awk '
+    /^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); next }
+    sec == "Trust Ledger" && /^[[:space:]]*-[[:space:]]+phase:/ {
+      v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v)
+      cur = (v ~ /^[0-9]+$/) ? v : ""; next
+    }
+    sec == "Trust Ledger" && cur != "" && /^[[:space:]]*phase_gate:/ {
+      line = $0
+      if (match(line, /earlier:[[:space:]]*"[^"]*"/)) {
+        e = substr(line, RSTART, RLENGTH); sub(/^earlier:[[:space:]]*"/, "", e); sub(/"$/, "", e)
+        n = split(e, parts, /; /)
+        for (i = 1; i <= n; i++) print "- phase " cur " gate: " parts[i]
+        line = substr(line, 1, RSTART - 1)
+      }
+      if (match(line, /verdict:[[:space:]]*"?changes-requested/)) {
+        at = ""; note = ""
+        if (match(line, /[ ,{]at:[[:space:]]*[^,}"]+/)) { at = substr(line, RSTART, RLENGTH); sub(/^[ ,{]at:[[:space:]]*/, "", at); sub(/[[:space:]]+$/, "", at) }
+        if (match(line, /note:[[:space:]]*"[^"]*"/)) { note = substr(line, RSTART, RLENGTH); sub(/^note:[[:space:]]*"/, "", note); sub(/"$/, "", note) }
+        out = "- phase " cur " gate: changes-requested"
+        if (at != "") out = out " at " at
+        if (note != "") out = out ": " note
+        print out
+      }
+    }'
+  exit 0
+fi
 
 has_roadmap=0
 declare -A TICKED=() BLOCK=() VERDICT=()

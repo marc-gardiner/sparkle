@@ -1,17 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the sparkle profile's wiring into the trust package and /sparkle:go status (19.2.0; Phase 87 Wave 3c item 1c; tests/context/quality-profile-wiring.test.sh).
-tp-no-source-row	context/close/trust-package.md	| Sparkle profile | `scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE"` (below)	| Sparkle profile | the task file (below)	tests/context/quality-profile-wiring
-tp-no-folded-subsection	context/close/trust-package.md	<details><summary>Where the project stands on every dimension it chose, with this task counted</summary>	<EMPTY>	tests/context/quality-profile-wiring
-tp-template-summarises	context/close/trust-package.md	<the output of `scripts/quality-profile.sh`, verbatim>	<a summary of the profile>	tests/context/quality-profile-wiring
-tp-task-file-any-name	context/close/trust-package.md	TASK_FILE="$TASKDIR/<slug>.md"	TASK_FILE=$(mktemp)	tests/context/quality-profile-wiring
-tp-no-task-overlay	context/close/trust-package.md	--ref <metadata_branch> --quality "$Q" --task "$TASK_FILE" --as-of	--ref <metadata_branch> --quality "$Q" --as-of	tests/context/quality-profile-wiring
-tp-no-twice-reason	context/close/trust-package.md	any other name would count the task twice.	the name does not matter.	tests/context/quality-profile-wiring
-tp-exit0-summarised	context/close/trust-package.md	- **Exit 0** → paste everything the profile script printed inside the `<details>` block, word for word.	- **Exit 0** → summarise what the profile script printed inside the `<details>` block.	tests/context/quality-profile-wiring
-tp-exit0-scores	context/close/trust-package.md	there is no overall score,	add an overall score line,	tests/context/quality-profile-wiring
-tp-exit1-no-fail-lines	context/close/trust-package.md	Paste the lines it printed under `### Sparkle profile` in place of the table (no	Leave out `### Sparkle profile` (no	tests/context/quality-profile-wiring
-tp-exit1-not-in-not-covered	context/close/trust-package.md	"The sparkle profile — not shown: `scripts/quality-profile.sh` failed (below)."	<EMPTY>	tests/context/quality-profile-wiring
-tp-exit2-silent	context/close/trust-package.md	paste its one line in place of the table, and add the same `### Not covered` bullet.	leave the subsection out.	tests/context/quality-profile-wiring
-tp-hand-written	context/close/trust-package.md	Never hand-write the table, and never drop the subsection.	If it fails, write the table by hand.	tests/context/quality-profile-wiring
-tp-bound-counts-profile	context/close/trust-package.md	`### Not covered`, folded in its `<details>` block, a click away.	`### Not covered`, in full.	tests/context/quality-profile-wiring
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the sparkle profile's wiring into /sparkle:go status (the trust package half left in 2026-11-15, § 23) (19.2.0; Phase 87 Wave 3c item 1c; tests/context/quality-profile-wiring.test.sh).
 go-not-run	commands/go.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh" --ref <metadata_branch> --quality "$Q" --as-of "$(date -u +%Y-%m-%d)" 2>&1	<EMPTY>	tests/context/quality-profile-wiring
 go-with-task	commands/go.md	quality-profile.sh" --ref <metadata_branch> --quality "$Q" --as-of	quality-profile.sh" --ref <metadata_branch> --quality "$Q" --task .sparkle/tasks/<slug>.md --as-of	tests/context/quality-profile-wiring
 go-not-verbatim	commands/go.md	and paste what the profile script prints, word for word (	and summarise what the profile script prints (	tests/context/quality-profile-wiring

@@ -354,6 +354,8 @@ adversarial agent's job.
 
 *Update, 2026-11-10: "today's seven" below is out of date. Since § 16 the default topology lists 17 dimensions (14 enforce, 3 advise).*
 
+*Update, 2026-11-15: the trust package no longer prints every skipped line. `--render` still prints a line for each dimension that was measured, failed, is pending, or was skipped because Scout dropped a step, with its reason. Dimensions that did not apply to the change, in every phase, fold into one line that still names them ("5 did not apply to this change: ..."). The package keeps its honesty (every dimension is named) and loses its length. A skip is never folded when a dropped step caused it, when the dimension is read on a schedule (`runs nightly, not per phase`), or when it is test-effectiveness, whose only skip is the adversarial step not running: those keep their line, because a reader acts on them. Anything the fold does not recognise stays a line.*
+
 Item 4 needed five decisions this record did not settle. Marc took the recommendation on each.
 Built in 18.11.0 as `scripts/quality-evidence.sh`.
 
@@ -1018,6 +1020,8 @@ Decisions the record did not settle:
   fixture does not build, so no mutant row covers it.
 
 ## 23. The sparkle profile, wired in (decided 2026-11-05, Wave 3c item 1c)
+
+*Update, 2026-11-15: the profile left the task PR. The trust package no longer carries `### Sparkle profile`, its run, or its exit-code rules: it was a third copy of what the Quality lines already say about this task, and it cost close about 6 s plus 0.75 s per task file. `/sparkle:go status` is where the project-wide table lives. No "dimensions this task moved" view was built. The `/sparkle:go` half below stands. B4 never required the subsection, so `scripts/pr-body-guard.sh` did not change for this.*
 
 1c pastes 1a's text table into two places, word for word, as the trust package already does
 for `quality-evidence.sh --render` (§ 22 D8): `context/close/trust-package.md`, run with `--task`

@@ -293,3 +293,79 @@ t "--all-built: no Implementation Roadmap on a task that drops spec is left to t
   run_in "$GR" "$TASK" --all-built
   expect_exit 0
   expect_out "no Implementation Roadmap"
+
+# --- --deviations: the facts "Where it deviated" starts from -----------------------------
+#
+# The flag prints facts from the task file alone and checks nothing: phases planned, phases built,
+# and each gate answer that was changes-requested with its note. /sparkle:close pastes the lines
+# into the PR body and pr-body-guard.sh --task (B7) checks they are still there. Pinned hardest:
+# the A0-A3 checks are not touched by it, and the lines are the file's facts, not a verdict.
+
+t "deviations: counts planned and built phases, from the file alone"
+  task d1 $'- [x] Phase 1: greet\n- [x] Phase 2: farewell\n- [ ] Phase 3: wave' \
+    "$(block 1 "$APPROVED")"$'\n'"$(block 2 "$APPROVED")"
+  run_check --deviations "$TASK"
+  expect_exit 0
+  expect_out "- phases planned: 3"
+  expect_out "- phases built: 2"
+  expect_no_out "gate:"
+
+t "deviations: prints each changes-requested answer, the earlier ones and the current one, with notes"
+  task d2 $'- [x] Phase 1: greet\n- [x] Phase 2: farewell' \
+    "$(block 1 '{verdict: approved, by: human, at: 2026-10-29T11:00:00Z, earlier: "changes-requested at 2026-10-29T10:00:00Z: rename it; changes-requested at 2026-10-29T10:30:00Z: add a test"}')"$'\n'"$(block 2 '{verdict: changes-requested, by: human, at: 2026-10-30T09:00:00Z, note: "handle empty input"}')"
+  run_check --deviations "$TASK"
+  expect_exit 0
+  expect_out "- phase 1 gate: changes-requested at 2026-10-29T10:00:00Z: rename it"
+  expect_out "- phase 1 gate: changes-requested at 2026-10-29T10:30:00Z: add a test"
+  expect_out "- phase 2 gate: changes-requested at 2026-10-30T09:00:00Z: handle empty input"
+
+t "deviations: a gate approved first time prints no gate line, pending included"
+  task d3 $'- [x] Phase 1: greet\n- [x] Phase 2: farewell' \
+    "$(block 1 "$APPROVED")"$'\n'"$(block 2 '{verdict: pending}')"
+  run_check --deviations "$TASK"
+  expect_exit 0
+  expect_no_out "gate:"
+
+t "deviations: it prints for a task the A1-A3 checks would fail, and does not judge it"
+  task d4 $'- [x] Phase 1: greet\n- [x] Phase 2: farewell' "$(block 1 '{verdict: pending}')"
+  run_check "$TASK"
+  expect_exit 1
+  run_check --deviations "$TASK"
+  expect_exit 0
+  expect_out "- phases planned: 2"
+  expect_no_out "FAIL"
+  expect_no_out "PASS"
+
+t "deviations: the template's example block is not a phase and prints nothing"
+  task d5 $'- [x] Phase 1: greet' "$(block 1 "$APPROVED")"$'\n- phase: [N]\n  phase_gate: {verdict: changes-requested, at: x, note: "example"}'
+  run_check --deviations "$TASK"
+  expect_exit 0
+  expect_no_out "example"
+
+t "deviations: a task with no Implementation Roadmap prints zero phases and exits 0"
+  roadmapless d6
+  run_check --deviations "$TASK"
+  expect_exit 0
+  expect_out "- phases planned: 0"
+  expect_out "- phases built: 0"
+
+t "deviations usage: a missing task file exits 2"
+  run_check --deviations "$TEST_TMP/nope.md"
+  expect_exit 2
+  expect_out "not found"
+
+t "deviations usage: no task file exits 2"
+  run_check --deviations
+  expect_exit 2
+  expect_out "usage"
+
+t "deviations usage: it takes no other flag"
+  task d7 '- [x] Phase 1: greet' "$(block 1 "$APPROVED")"
+  run_check --deviations --all-built "$TASK"
+  expect_exit 2
+
+t "deviations twin: the A2 check still blocks changes-requested, with the flag added to the script"
+  task d8 $'- [x] Phase 1: greet' "$(block 1 '{verdict: changes-requested, by: human, at: 2026-10-29T10:00:00Z, note: "rename it"}')"
+  run_check "$TASK"
+  expect_exit 1
+  expect_out "A2 approved"

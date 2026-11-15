@@ -117,6 +117,21 @@ retyped between being checked and being published:
 BODY_FILE="$(mktemp -t sparkle-pr-body.XXXXXX)"   # write the composed body here
 ```
 
+**Print the deviation facts first.** `Where it deviated` opens with lines the task file settles, not
+lines you write. Run, on the task file as it is on the task branch (the same copy the trust package
+reads):
+
+```bash
+TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-task.XXXXXX")
+TASK_FILE="$TASKDIR/<slug>.md"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/tasks/<slug>.md > "$TASK_FILE" || { rm -f "$TASK_FILE"; exit 1; }
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" --deviations "$TASK_FILE"
+```
+
+Paste what it printed at the top of `## Where it deviated`, word for word, one list item per line.
+Nothing is summarised, reworded or reordered. Your own sentences go after them. Exit 2 means the
+task file could not be read: fix that, do not write the lines by hand.
+
 The three sections are mandatory and their order is fixed — Intent first, Verification
 last. `Story` is the main content: do not compress a real narrative into three bullets.
 
@@ -135,8 +150,9 @@ and will then require a version bump to appear in the diff.]
 
 ## Where it deviated
 
-[Where the work departed from the approved plan, and why. Source: the plan vs.
-execution state in `tasks/<slug>.md`.
+[First, the lines `phase-approval-check.sh --deviations` printed, word for word.
+Then, in your own words: where the work departed from the approved plan, and why. Source:
+the plan vs. execution state in `tasks/<slug>.md`.
 Always present, including when nothing deviated: then it says so ("No deviations —
 all N phases built as planned"), so a reviewer can tell "none" from "forgot".]
 
@@ -156,20 +172,20 @@ phase links its decision document (§ 2.2).]
 
 ## Verification
 
-[✅-prefixed completed facts with the evidence inline — never homework assigned
-to the reviewer, never an author-written checkbox. Cite the phase-gate verdicts,
-`commit-guard.sh` results and E2E report status directly rather than
-re-describing them (§ 2.2). If something was NOT verified, say that plainly
-instead of omitting it.]
+[`See Trust package below.` The evidence is stated once, in the trust package, so
+this section does not re-describe test counts, phase-gate verdicts, `commit-guard.sh` results
+or E2E status (§ 2.2). Add a ✅ bullet only for something a person checked by hand, and the
+reference-document line § 1.3 asks for when the branch adds `.sparkle/profile.md`. If
+something was NOT verified, say that plainly instead of omitting it.]
 
-- ✅ [claim] — [what confirmed it]
+See Trust package below.
 
 ## Trust package
 
 [Generated — assemble it per ${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md from the
 task file's ## Trust Ledger blocks, the E2E report, and the reflection. One screen: one
-line per evidence class (Tests, Mutation, Adversarial tests, Standards, E2E, Human gates),
-then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
+line per evidence class (mutation and adversarial tests with the runner's own summary line,
+the Quality lines, E2E, Human gates), then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
 `pr-body-guard.sh --require-trust-package` (B4, below) fails the body if this section or its
 `### Not covered` subsection is empty.]
 
@@ -194,12 +210,14 @@ dead for every reviewer but the author. B2 blocks it.
 #### 5A.3b: Check the Body Before Publishing It
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" --require-trust-package "$BODY_FILE" "origin/${TARGET_BRANCH}"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" --require-trust-package --task "$TASK_FILE" "$BODY_FILE" "origin/${TARGET_BRANCH}"
 ```
 
 **`--require-trust-package` adds the B4 check** (the trust package and its `### Not covered`
-subsection are present and non-empty). It is **mode selection, not an override** — `/sparkle:close`
-always passes it; a hand-written PR does not. It never removes a check.
+subsection are present and non-empty). **`--task` adds the B7 check** (`## Where it deviated`
+carries the deviation lines, word for word, from the same task file). Both are **mode selection,
+not overrides** — `/sparkle:close` always passes them; a hand-written PR does not. Neither
+removes a check. `$TASK_FILE` is the copy fetched above; fetch it again if the shell lost it.
 
 **Obey the exit code — this command does not decide.** Exit 0 proceeds (warnings may have
 printed and never block). Exit 1 means a blocking check failed: fix the body and re-run.
