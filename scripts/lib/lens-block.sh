@@ -188,6 +188,7 @@ fill_parse() {
 # lens_fill <plugin root> -- after fill_parse, run quality-lenses.sh --inject with the line's
 # arguments in its dir, and set FILL_OUT to what it printed. Exit 1 with FILL_WHY set (the
 # loader's exit and last line) when the loader fails. Not run in `$(...)`, so the two survive.
+# shellcheck disable=SC2034  # FILL_OUT and FILL_WHY are read by hooks/dispatch-fill.sh, which sources this file
 lens_fill() {
   local err rc
   FILL_OUT=""

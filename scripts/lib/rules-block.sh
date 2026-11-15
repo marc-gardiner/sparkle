@@ -79,6 +79,7 @@ rules_record() {
 # FILL_OUT to what it printed. Exit 1 with FILL_WHY set (the selector's exit and last line) when
 # the selector fails: exit 1 is an index that is missing or stale, which the session rebuilds
 # before it dispatches again. A quality= word has no meaning here and is refused.
+# shellcheck disable=SC2034  # FILL_OUT and FILL_WHY are read by hooks/dispatch-fill.sh, which sources this file
 rules_fill() {
   local err rc
   FILL_OUT=""
