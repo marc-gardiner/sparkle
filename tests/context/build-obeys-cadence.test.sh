@@ -19,6 +19,7 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 S7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
+S7_EVALS="$REPO_ROOT/context/build-steps/step7-evals.md"
 VERIFIER="$REPO_ROOT/agents/build-verifier-agent.md"
 VERIFY="$REPO_ROOT/commands/verify.md"
 
@@ -66,8 +67,8 @@ t "the verifier runs no latency step and returns no latency line"
     *) _ok ;;
   esac
 
-t "the evals step passes --tag phase, in Step 7 and in the verifier"
-  OUTPUT=$(flat "$S7")
+t "the evals step passes --tag phase, in Step 7's evals page and in the verifier"
+  OUTPUT=$(flat "$S7_EVALS")
   expect_out 'runs `scripts/eval-run.sh --tag phase`, which decides everything'
   expect_out 'A project with no case tagged `phase` has every case counted, and the `evals:` line says so.'
   OUTPUT=$(flat "$VERIFIER")

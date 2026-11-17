@@ -82,6 +82,21 @@ t "control: && before the test command, and a 2>&1 redirect, keep its exit code 
   OUTPUT=$(runs "$R5" | awk -F'\t' '{print $3 "|" $4}'); STATUS=$?
   expect_out "greet|pass"
 
+# The TDD agent reads its own file, not the build steps: the Chronium run piped every test command
+# into tail or grep, so this hook recorded none and C10 would have refused the commit. The agent
+# file carries the rule, and its example runs here, through the hook, from another cwd.
+t "the TDD agent is told to run each test command on its own, and its log-file example is recorded"
+  TDD="$ROOT/agents/build-tdd-agent.md"
+  OUTPUT=$(tr -d '\r' < "$TDD" | tr '\n' ' ' | tr -s ' ')
+  expect_out 'Run each test command on its own: nothing piped after it (no `| tail`, `| grep` or `| tee`), no `;`, `||` or `&`, and not in the background.'
+  expect_out 'a redirect into a missing folder fails before any test runs'
+  ex=$(tr -d '\r' < "$TDD" | awk '/^## Running the tests/ { s = 1 } s && f { print; exit } s && /^```bash/ { f = 1 }')
+  [ -n "$ex" ] && _ok || _no "no bash example under § Running the tests in $TDD"
+  R5b=$(on_branch fix/greet); mkdir -p "$R5b/.claude-logs"; : > "$R5b/App.Tests.csproj"
+  fire PostToolUseFailure "${ex//\[WORKTREE_PATH\]/$R5b}" "$TEST_TMP" sparkle:build-tdd-agent
+  OUTPUT=$(runs "$R5b" | awk -F'\t' '{print $2 "|" $3 "|" $4}'); STATUS=$?
+  expect_out "build-tdd-agent|greet|fail"
+
 t "the work tree is the one a cd moved to, or an absolute path the runner was given, not the cwd"
   R6=$(on_branch feat/greet)
   OTHER=$(on_branch main-work)

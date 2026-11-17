@@ -15,8 +15,8 @@
    `add -A` skips it, so leave it alone. A project that predates this line shows it as untracked;
    run `/sparkle:doctor` (C2) for the one-line fix.
 
-   Then run the affected tests once more, with Step 7.0's command on its own (no pipe, `;` or
-   `||` after it). Step 10 and the adversarial verifier can change files after Step 7's run,
+   Then run the affected tests once more, with the affected-test command Step 7.1 gave the
+   verifier, on its own (no pipe, `;` or `||` after it). Step 10 and the adversarial verifier can change files after Step 7's run,
    and C10 (below) needs the last run to have passed on the code being committed.
 
 2. **Create commit with phase-labeled message:**

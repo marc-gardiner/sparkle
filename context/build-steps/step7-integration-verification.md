@@ -5,7 +5,7 @@ escalates to a human). It bundles all three checks below into one loop rather th
 three, mirroring how `/sparkle:verify` already bundles the same three checks —
 matches build ∥ lint actually running concurrently, not sequentially.
 
-It starts with one run of the affected tests (Step 7.0), then the verifier runs the tests, build and lint. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
+The verifier runs the tests, build and lint; its test run is the one after the TDD agent's. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
 
 **Which suite runs.** Every phase runs the **affected tests**, per
 `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. The **full suite** runs once per task, at
@@ -36,26 +36,9 @@ Read the cadence column for `licence-compliance`, `output-accuracy-evals`, `grou
 and `api-compatibility`, and put `skip: <steps>` (`sbom`, `evals`, `api`) in the verifier's dispatch for
 each whose dimension is on with a cadence of `verify`, `nightly`, `weekly` or `release`.
 
-#### Step 7.0: Affected tests (one run, yours, no agent)
-
-Straight after Step 3, run the tests the TDD agent's change can affect, once, per
-`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. The changed files are the
-source and test files the TDD agent reported. You run this yourself: it is one command, so
-no agent is dispatched for it. Tee the full output per
-`${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`. This is the shape for a task that drops spec
-too (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md` § Order and dispatch).
-
-- **Green** — go on to Step 7.1.
-- **Red** — this is the Step 7 fix loop, not a loop of its own. Re-dispatch the TDD Agent
-  with the failing output and `Trigger: Step 7 affected tests`, and tell it to fix the
-  code, not the tests, unless its root cause is in a test. Its records go through
-  the fix-loop investigation gate below, and its fixes count against Step 7's one
-  ceiling of 2, shared with test, build and lint fixes (I9). On its return, run the guard,
-  then run the affected tests again, then go on to Step 7.1.
-
 #### Step 7.1: Run Tests (the affected tests; the full suite only when verify is dropped)
 
-The verifier runs the phase's tests once more, as the authoritative run. Choose the suite as
+The verifier runs the phase's tests. Choose the suite as
 § Step 7 above says, and tell the verifier which one it is in the dispatch (`suite: affected` or
 `suite: full`):
 
@@ -123,7 +106,7 @@ dimension off, or no coverage command recorded, run the plain test command as be
 **If test regressions found:**
 1. Spawn the TDD Agent with the failing tests (`Trigger: Step 7 regression`)
 2. Agent must fix without breaking other tests
-3. Re-run the affected tests, then the suite this phase runs (§ Step 7)
+3. Dispatch the verifier again, on the suite this phase runs (§ Step 7)
 5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **Build ∥ Lint run CONCURRENTLY (P1-2):** Steps 7.2 (Build) and 7.3 (Lint) are
@@ -173,7 +156,7 @@ absence. The one legitimate no-log return is a re-dispatch that only *built some
 absent* (a missing acceptance criterion, a review finding naming an unimplemented case);
 that is not debugging and the Iron Law does not apply to it.
 
-**The iteration budgets below are ceilings, not targets.** Affected-test, test, build and lint fixes
+**The iteration budgets below are ceilings, not targets.** Test, build and lint fixes
 share one ceiling of 2 fixes per phase, counted by `scripts/investigation-guard.sh` I9 from
 the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 7. If the agent reports an Iron
 Law escalation signal — the failure will not reproduce, hypotheses are exhausted, the
@@ -262,47 +245,31 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 5. Re-run lint verification
 6. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
-#### Step 7.4: Spec Validation (opt-in — projects with a Story Complete universe)
+#### Steps 7.4, 7.4b, 7.4d and 7.4e: the checks most projects have off
 
-A project that set `universe_path` in `.sparkle/sparkle-config.md`
-keeps its specification as a Story Complete universe, and this step runs Story Complete's
-validator over it. **The verifier runs it; you decide.**
+The verifier runs these on every dispatch, and each one's script decides whether its check
+applies, so you pass the same two files every phase. The spec config: you materialize it
+(invariant 6 — config is read from the metadata branch tip, never the working tree) and pass its
+path to the verifier.
 
 ```bash
 CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md > "$CFG" || { rm -f "$CFG"; exit 1; }
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config "$CFG" [WORKTREE_PATH]
 ```
 
-You materialize the config (invariant 6 — config is read from the
-metadata branch tip, never the working tree) and passes the file path to the verifier.
-`scripts/spec-gate.sh` owns every decision about the result — whether the key is set,
-whether `nsm-validate` is installed, whether the universe holds any nodes, and what
-each `nsm-validate` exit code means — so nothing here re-derives it. Its last line is
-the `spec:` line; its exit code is the result:
+The quality file: the `$Q` of the coverage read in Step 7.1, passed as the verifier's quality
+path. What each check's line means, and what you do with it, is on its own page. Read a page only
+when its check runs, since most projects never turn these on:
 
-| `spec:` | Exit | Meaning | Gate |
+| Step | Check | It runs when | Page |
 |---|---|---|---|
-| `n/a` | 0 | No `universe_path` — the project has not opted in | Proceed, exactly as before this step existed |
-| `PASS` | 0 | `nsm-validate` exit 0. `PASS with warnings` when its `Overall` was `WARN` | Proceed |
-| `FAIL` | 1 | `nsm-validate` exit 1 — **the spec has a problem** | ESCALATE: fix the universe |
-| `ERROR` | 2 | **Run wrong, or nothing to validate** — not installed, universe missing or holding no nodes, `nsm-validate` exit 2, or a crash | ESCALATE: fix the setup |
+| 7.4 | Spec validation (Story Complete) | the verifier's `spec:` line is not `n/a` (the project set `universe_path`) | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-spec-check.md` |
+| 7.4b | The SBOM | `licence-compliance` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-sbom.md` |
+| 7.4d | API design and breaking changes | `interoperability` or `api-compatibility` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-api-checks.md` |
+| 7.4e | Evals | `output-accuracy-evals` or `grounding` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-evals.md` |
 
-**No fix loop, either way.** A spec FAIL is not something the phase's code caused and
-not something a TDD agent may edit its way past: the universe is the human's statement of
-what must be true, and an agent rewriting it until the validator goes green is the exact
-failure this gate exists to stop. An ERROR is a setup problem the TDD agent cannot fix.
-Both escalate at once, with the gate's output, and neither spends the loop's budget.
-
-**Why FAIL and ERROR stay separate.** They send the human to different places. FAIL
-means read `nsm-validate`'s `[BLOCK]` lines and correct the spec; ERROR means install the
-validator, fix `universe_path`, or author the missing nodes. The script prints which,
-and the install command when that is the cause.
-
-**What a PASS does not mean.** `nsm-validate` checks that the universe is present and
-internally valid — schema, references, graph, universe assertions. It does **not** check
-that this phase's tests exercise the universe's scenes; that is Test Continuity, which Sparkle does not check yet. Known validator gaps are listed in the trust package's `### Not covered`
-(`${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md`).
+The cadence is the column § Step 7 reads for `skip:`. Only the spec check can stop a phase; the
+other three are report-only and never change the verdict.
 
 #### Step 7.4a: CI parity (report-only)
 
@@ -316,23 +283,6 @@ lines to the human with the phase's evidence (`commands/build.md` Step 12), so a
 this step does not can be added to `profile.md` § Commands. A failure on the pull
 request itself is repaired through `${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md`.
 
-#### Step 7.4b: The SBOM (licence-compliance only, report-only)
-
-A project that turns licence-compliance on (enforce or advise in `quality.md`), with its cadence
-`per-phase` (Step 7 runs only a check whose effective cadence is `per-phase`), has its
-dependencies' licences read against its allow-list at Step 10, from the CycloneDX SBOMs this step
-builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` §§ 31 and 42). Materialize the topology beside the config —
-`Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX"); bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q"` —
-and pass that path to the verifier (the one `mktemp` printed). It runs
-`scripts/licence-scan.sh --needs-sbom`, which says whether SBOMs are needed (the dimension is on
-and the phase changed a manifest or lockfile) and lists each one and where it goes: one per
-folder of each ecosystem (`node.cdx.json` for the repo root, `node/e2e.cdx.json` for `e2e/`), one
-per project for .NET, every one rebuilt and not only the one that changed;
-only then does it build them, with the tools `${CLAUDE_PLUGIN_ROOT}/context/licence-sbom-tools.md`'s
-table names. It returns an `sbom:` line. **It is report-only**: it never changes the verdict
-and starts no fix loop. When it reads `not generated — <why>`, Step 10's evidence line reads `not covered`, never a pass, naming
-each ecosystem and folder not read; show the human the why at Step 12.
-
 #### Step 7.4c: Latency (not run in build)
 
 Latency is not measured in build. Its cadence is `verify`: a backend's Apdex
@@ -340,47 +290,6 @@ and a UI's Core Web Vitals are read at `/sparkle:verify`, against the app it sta
 running service to measure instead of a phase's half-built one. The verifier runs no latency step
 and returns no latency line; Step 10 writes latency's evidence line `pending`, and the verify capture
 fills it (`docs/quality-programme-design.md` §§ 35 and 69).
-
-#### Step 7.4d: API design and breaking changes (report-only)
-
-A project that turns `interoperability` or `api-compatibility` on has its OpenAPI documents
-checked here. The verifier gets
-the same materialized `quality.md` and task file as Step 7.4b, and after build and lint runs:
-
-- `scripts/api-spec-lint.sh`: Spectral lints every OpenAPI document in the repository against
-  the project's own `.spectral.yaml` (which `/sparkle:ignite` writes from
-  `templates/spectral-template.yaml`). Its `api-lint:` line counts the errors.
-- `scripts/api-breaking.sh`: oasdiff compares each OpenAPI document the phase changed with
-  HEAD's. Its `api-break:` line counts the ERR-level breaking changes.
-
-Each script decides everything itself: whether its dimension is on, whether the phase is API
-work (`scripts/api-surface.sh`), which files are OpenAPI documents (by their root `openapi` or
-`swagger` field, not their name), and the run. A missing tool, document or ruleset reads
-`not covered — <why>`, never a pass. **Both are report-only**: neither changes the verdict nor
-starts a fix loop. Step 10's evidence lines run the same scripts again
-(`scripts/quality-evidence.sh`), so the reading is the script's, not a copy. Show the human
-both lines at Step 12; a Spectral error or a breaking change in an enforced dimension reads
-`fail` there.
-
-#### Step 7.4e: Evals (report-only)
-
-A project that turns `output-accuracy-evals` or `grounding` on (enforce or advise in
-`quality.md`) has its eval suite read here (`docs/quality-programme-design.md` §§ 62 and 64).
-The verifier gets the same materialized `quality.md` and task file as Step 7.4b, and after build
-and lint runs `scripts/eval-run.sh --tag phase`, which decides everything: whether either dimension is on,
-whether the phase is LLM work (`scripts/llm-surface.sh`), the command (`profile.md` §
-Commands § Evals), and the run itself, from the checkout root with stdin closed and
-a 600-second timeout. The command prints one `pass|fail <case-id> [<tag>...] [<key>=<value>...]`
-line per case. `--tag phase` counts only the cases tagged `phase`: those are the cases a phase runs, and
-the untagged ones run nightly (the nightly job runs the full set, with no `--tag`). A project with no
-case tagged `phase` has every case counted, and the `evals:` line says so. The script keeps the lines
-and the tag, for HEAD, in `<git common dir>/sparkle-reports/<slug>/evals.txt`, and the verifier returns
-its `evals:` line: the share of counted cases that passed, and of those tagged `grounding` within them. **It is report-only**: it
-never changes the verdict and starts no fix loop. Step 10's evidence lines recompute each ratio
-from that record (`scripts/quality-evidence.sh`); a malformed line, no lines, no command, the
-timeout, or a non-zero exit with no lines is `not covered — <why>` there, never a pass. The run
-calls the project's model, so it needs the project's API key where Step 7 runs. Show the human
-the line at Step 12.
 
 #### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
 

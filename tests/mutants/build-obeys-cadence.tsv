@@ -4,7 +4,7 @@ verify-dropped-fallback-gone	context/build-steps/step7-integration-verification.
 verify-dropped-never-full	context/build-steps/step7-integration-verification.md	Exit 0 (verify dropped) in the task's last phase: `suite: full`.	Exit 0 (verify dropped) in the task's last phase: `suite: affected`.	tests/context/build-obeys-cadence
 latency-back-in-step7	context/build-steps/step7-integration-verification.md	#### Step 7.4c: Latency (not run in build)	#### Step 7.4c: Latency (report-only)  The verifier runs scripts/latency-apdex.sh.	tests/context/build-obeys-cadence
 latency-back-in-verifier	agents/build-verifier-agent.md	7. Run the **eval step**	7. Run the **latency step** with scripts/latency-apdex.sh, then the **eval step**	tests/context/build-obeys-cadence
-step7-evals-no-tag	context/build-steps/step7-integration-verification.md	runs `scripts/eval-run.sh --tag phase`, which decides everything	runs `scripts/eval-run.sh`, which decides everything	tests/context/build-obeys-cadence
+step7-evals-no-tag	context/build-steps/step7-evals.md	runs `scripts/eval-run.sh --tag phase`, which decides everything	runs `scripts/eval-run.sh`, which decides everything	tests/context/build-obeys-cadence
 verifier-evals-no-tag	agents/build-verifier-agent.md	scripts/eval-run.sh --tag phase [--quality <quality>]	scripts/eval-run.sh [--quality <quality>]	tests/context/build-obeys-cadence
 step7-ignores-cadence	context/build-steps/step7-integration-verification.md	Step 7 runs a check only when that cadence is `per-phase`	Step 7 runs every check	tests/context/build-obeys-cadence
 verifier-ignores-skip	agents/build-verifier-agent.md	Do not run a step it names	Run a step it names too	tests/context/build-obeys-cadence

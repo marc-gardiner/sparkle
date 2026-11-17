@@ -71,7 +71,7 @@ a root cause first.
    Exit 1 on I1-I7: re-dispatch once with the output, then escalate. I8 or I9: escalate at once.
    Escalating here means a **block report** (below), not a further attempt.
 
-4. **Prove it locally.** The affected-test run of Step 7.0 (`context/affected-test-selection.md`),
+4. **Prove it locally.** The affected tests (`context/affected-test-selection.md`),
    and the agent's own `Reproduction:` command, must now pass. Do not push a repair that has
    not.
 
