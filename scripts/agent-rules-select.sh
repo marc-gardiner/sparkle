@@ -5,8 +5,8 @@
 # be checked afterwards. With --inject it also prints the rules' text in a marked block, for the
 # session to paste into the dispatch; hooks/dispatch-record.sh re-hashes what was pasted.
 #
-# Every TDD and standards dispatch pastes its --inject output (context/build-steps/step3-tdd.md,
-# step8a-standards-check.md, context/build-steps/spec-dropped.md; design record § 56), and
+# Every TDD and standards dispatch pastes its --inject output (context/build-steps/tdd.md,
+# standards-check.md, context/build-steps/spec-dropped.md; design record § 56), and
 # scripts/commit-guard.sh C9 runs it again at the commit to check what each carried (§ 57).
 #
 # WHAT IT READS. .sparkle/agent-rules-index.md (scripts/rules-index.sh writes it) for which
