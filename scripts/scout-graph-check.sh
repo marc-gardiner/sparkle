@@ -25,14 +25,14 @@
 #   G2 shape         every line of the list is `  - key: value` or `    key: value`
 #                    and no value starts, unquoted, with a character YAML reads as syntax (a backtick, @, %,
 #                    !, &, *, | or >): a quoted value reads the same in every reader
-#   G3 fields        every task has every field in taxonomy://SCOUT_TASK_FIELDS,
-#                    no other field, and no field twice
+#   G3 fields        every task has every required field in taxonomy://SCOUT_TASK_FIELDS,
+#                    no field outside its required and optional ones, and no field twice
 #   G4 values        model and effort are in their closed sets; type is one of
 #                    the TYPE VALUES, read through scripts/lib/task-branch.sh, the
 #                    one reader of the task-branch prefixes, so a type the gate
 #                    passes is a branch commit-guard C6 runs on; slug
 #                    follows context/slug-rules.md; the numeric fields are
-#                    whole numbers; blocked_by and files are inline [lists]
+#                    whole numbers; blocked_by, files and repro are inline [lists]
 #                    and files is not empty
 #   G5 slugs         no two tasks share a slug
 #   G6 blocked-by    every blocked_by entry names another task in this file
@@ -109,6 +109,12 @@
 #                    no 0, no sign, no leading zero) and appears at most once. Absent means 1:
 #                    one task at a time. scripts/scout-ready.sh prints no `together` group
 #                    larger than it. The `parallel` line says what the gate read.
+#   G19 repro        a task that drops `spec` with the reason "a failing test defines done"
+#                    names that test: a non-empty `repro:` list. It also keeps `tests-first`,
+#                    because commit-guard.sh C10 is what proves the test failed before the
+#                    fix and passed after it, and C10 asks only a task that keeps that step.
+#                    The gate checks the field; it cannot run the test. A task that keeps
+#                    `spec` may carry `repro:` too.
 #   (verify) `verify` is dropped like any step, with a reason (G12). A dropped `verify`
 #                    is the second thing only a human may approve; see the approval line.
 # On PASS the gate also prints one `note` line per dropped quality step, and one per
@@ -164,8 +170,8 @@ fi
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
 # shellcheck source=lib/metadata-branch.sh
 . "$SCRIPT_DIR/lib/metadata-branch.sh"
-taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_STEPS SCOUT_QUALITY_STEPS \
-  SCOUT_MODELS SCOUT_EFFORTS || exit 2
+taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_OPTIONAL_FIELDS SCOUT_STEPS \
+  SCOUT_QUALITY_STEPS SCOUT_MODELS SCOUT_EFFORTS || exit 2
 # shellcheck disable=SC2034  # read by lib/task-branch.sh, sourced next
 TB_TAXONOMY="$TAXONOMY"
 # shellcheck source=lib/task-branch.sh
@@ -324,7 +330,8 @@ for ((i = 1; i <= N; i++)); do
   for k in "${!LINE_OF[@]}"; do
     [ "${k%%:*}" = "$i" ] || continue
     f="${k#*:}"
-    taxonomy_in_list "$f" SCOUT_FIELDS || fail "G3 fields     $s: unknown field '$f' (line ${LINE_OF[$k]}) — expected one of: $(taxonomy_join SCOUT_FIELDS)"
+    taxonomy_in_list "$f" SCOUT_FIELDS || taxonomy_in_list "$f" SCOUT_OPTIONAL_FIELDS \
+      || fail "G3 fields     $s: unknown field '$f' (line ${LINE_OF[$k]}) — expected one of: $(taxonomy_join SCOUT_FIELDS), $(taxonomy_join SCOUT_OPTIONAL_FIELDS)"
   done
 
   # G4: values.
@@ -345,7 +352,7 @@ for ((i = 1; i <= N; i++)); do
     [ -n "${LINE_OF[$i:$f]+x}" ] || continue
     is_int "${VAL[$i:$f]}" || fail "G4 values     $s: $f '${VAL[$i:$f]}' is not a whole number"
   done
-  for f in blocked_by files covers; do
+  for f in blocked_by files covers repro; do
     [ -n "${LINE_OF[$i:$f]+x}" ] || continue
     list_items "${VAL[$i:$f]}" >/dev/null || fail "G4 values     $s: $f must be an inline list like [a, b] (got '${VAL[$i:$f]}')"
   done
@@ -450,6 +457,14 @@ check_steps() {
   done
   [ -z "${drop[close]+x}" ] \
     || fail "G14 accounted    $s: drops 'close' — every task ends at close: its close-out is what marks the task done, so keep it"
+
+  # G19: "a failing test defines done" names the test, and keeps the step that proves it.
+  if [ -n "${drop[spec]+x}" ] && [[ "${why[spec]}" == *"a failing test defines done"* ]]; then
+    [ -n "$(list_items "${VAL[$i:repro]:-}" 2>/dev/null)" ] \
+      || fail "G19 repro        $s: drops spec because a failing test defines done, but names no test — write repro: [<the test that fails today>], or keep spec"
+    [ -z "${drop[tests-first]+x}" ] \
+      || fail "G19 repro        $s: drops spec because a failing test defines done, but drops tests-first — keep it: its failing run, then passing run, is what proves the test (commit-guard.sh C10)"
+  fi
 
   if [ "$no_build" = 0 ]; then
     for st in "${SCOUT_QUALITY_STEPS[@]}"; do

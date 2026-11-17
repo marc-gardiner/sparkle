@@ -16,6 +16,13 @@
 # Output, tab-separated, one line per file then one total line:
 #   file   tokens   dependents   tests   state
 #   total  <sum>    <distinct>   <distinct>   -
+# and, after the total, one more line when the task lists two or more files and one of them
+# is more than half the total tokens:
+#   large  <file>   <tokens>     <percent>%   -
+# Scout marks that task in its approval table (context/scout.md S5): its size, and so its
+# model, may come from one big file the task only edits a little, and the human can lower
+# the model there. A flag, not a cap: nothing yet says what a cap should be. A one-file task
+# gets no line, because its measured_tokens already is that file's size.
 #
 # How each number is counted, and how it is wrong:
 #
@@ -88,6 +95,8 @@ trap 'rm -rf "$WORK"' EXIT
 : > "$WORK/all-deps"
 : > "$WORK/all-tests"
 total_tokens=0
+big_tokens=0
+big_file=""
 
 printf 'file\ttokens\tdependents\ttests\tstate\n'
 
@@ -110,6 +119,7 @@ for f in "${FILES[@]}"; do
   fi
   tokens=$(( (bytes * 2 + 4) / 5 ))
   total_tokens=$((total_tokens + tokens))
+  if [ "$tokens" -gt "$big_tokens" ]; then big_tokens=$tokens; big_file=$f; fi
 
   stem=$(stem_of "$f")
   : > "$WORK/deps"
@@ -148,4 +158,7 @@ done
 total_deps=$(sort -u "$WORK/all-deps" | grep -c . || true)
 total_tests=$(sort -u "$WORK/all-tests" | grep -c . || true)
 printf 'total\t%s\t%s\t%s\t-\n' "$total_tokens" "$total_deps" "$total_tests"
+if [ "${#FILES[@]}" -ge 2 ] && [ $((big_tokens * 2)) -gt "$total_tokens" ]; then
+  printf 'large\t%s\t%s\t%s%%\t-\n' "$big_file" "$big_tokens" "$((big_tokens * 100 / total_tokens))"
+fi
 exit 0

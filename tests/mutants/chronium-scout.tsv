@@ -1,0 +1,11 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Chronium lessons, task S: G19 (a task that drops spec because a failing test defines done names the test in repro: and keeps tests-first), repro as the one optional task field, scout-measure.sh's large line (one file over half a multi-file task's tokens), and C10 taking an existing repro's failing run as the red run.
+g19-no-repro-passes	scripts/scout-graph-check.sh	|| fail "G19 repro        $s: drops spec because a failing test defines done, but names no test	|| : "G19 repro        $s: drops spec because a failing test defines done, but names no test	tests/scripts/scout-graph-check
+g19-tests-first-dropped-passes	scripts/scout-graph-check.sh	|| fail "G19 repro        $s: drops spec because a failing test defines done, but drops tests-first	|| : "G19 repro        $s: drops spec because a failing test defines done, but drops tests-first	tests/scripts/scout-graph-check
+g19-optional-field-refused	scripts/scout-graph-check.sh	taxonomy_in_list "$f" SCOUT_FIELDS || taxonomy_in_list "$f" SCOUT_OPTIONAL_FIELDS	taxonomy_in_list "$f" SCOUT_FIELDS || false	tests/scripts/scout-graph-check
+g19-repro-not-in-taxonomy	context/canonical-taxonomy.md	  repro                inline list of existing tests	  reprox               inline list of existing tests	tests/scripts/scout-graph-check
+g19-repro-shape-unchecked	scripts/scout-graph-check.sh	for f in blocked_by files covers repro; do	for f in blocked_by files covers; do	tests/scripts/scout-graph-check
+d9-large-line-removed	scripts/scout-measure.sh	if [ "${#FILES[@]}" -ge 2 ] && [ $((big_tokens * 2)) -gt "$total_tokens" ]; then	if false; then	tests/scripts/scout-measure
+d9-one-file-task-flagged	scripts/scout-measure.sh	if [ "${#FILES[@]}" -ge 2 ] &&	if [ "${#FILES[@]}" -ge 1 ] &&	tests/scripts/scout-measure
+d9-half-counts-as-over	scripts/scout-measure.sh	[ $((big_tokens * 2)) -gt "$total_tokens" ]; then	[ $((big_tokens * 2)) -ge "$total_tokens" ]; then	tests/scripts/scout-measure
+d9-wrong-file-named	scripts/scout-measure.sh	if [ "$tokens" -gt "$big_tokens" ]; then big_tokens=$tokens; big_file=$f; fi	big_tokens=$tokens; big_file=$f	tests/scripts/scout-measure
+c10-repro-never-red-passes	scripts/commit-guard.sh	if ($4 == "fail") fail = 1; else if (fail) red = 1	red = 1	tests/scripts/commit-guard

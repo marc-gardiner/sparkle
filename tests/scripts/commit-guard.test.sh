@@ -2165,6 +2165,52 @@ t "C10 spec dropped: a task that keeps tests-first is asked"
   expect_exit 1
   expect_out "C10 tests-proven: no test-run log at"
 
+# mk_repro -- a bug fix whose test already exists (context/scout.md § Steps: "a failing test
+# defines done"). The base branch holds the bug and its repro test; fix/demo commits the task
+# file (build Step 0.6), and the fix commit changes only greet.py, so the repro is not in the
+# commit's diff. Between the two commits the repro is run and fails on the unfixed code, as the
+# TDD agent's first run would; the caller logs the run after the fix.
+mk_repro() {
+  local repo base
+  repo=$(mk_repo)
+  base=$(git -C "$repo" symbolic-ref --short HEAD)
+  mkdir -p "$repo/.sparkle" "$repo/tests"
+  printf 'metadata_branch: %s\n' "$base" > "$repo/.sparkle/sparkle-config.md"
+  printf 'def greet(n): return "hi"\n' > "$repo/greet.py"
+  printf 'from greet import greet\ndef test_name(): assert greet("Ann") == "hi Ann"\n' > "$repo/tests/test_greet.py"
+  git -C "$repo" add -A; git -C "$repo" commit -qm "the bug and its repro"
+  set_origin_head "$repo" "$base"
+  git -C "$repo" checkout -qb fix/demo
+  mkdir -p "$repo/.sparkle/tasks"
+  printf -- '---\nslug: demo\nfeature: feat-x\nstatus: INITIALIZED\ndropped: [spec: a failing test defines done]\nrepro: tests/test_greet.py\n---\n\n# t\n' > "$repo/.sparkle/tasks/demo.md"
+  git -C "$repo" add -A; GIT_COMMITTER_DATE="@$T1 +0000" git -C "$repo" commit -qm "build(demo): task file"
+  printf '%s\tbuild-tdd-agent\tdemo\tfail\t%s\tpytest tests/test_greet.py\n' "$T2" "$(code_hash_tree "$repo" HEAD)" >> "$repo/.git/sparkle-test-runs.log"
+  printf 'def greet(n): return "hi " + n\n' > "$repo/greet.py"
+  git -C "$repo" add -A; GIT_COMMITTER_DATE="@$T3 +0000" git -C "$repo" commit -qm "fix(demo): greet by name"
+  printf '%s' "$repo"
+}
+
+t "C10 repro: an existing test that fails, then passes after the fix, is the red run (spec dropped, test not in the diff)"
+  T10j=$(mk_repro)
+  run_cmd git -C "$T10j" diff --name-only HEAD^ HEAD
+  expect_out "greet.py"
+  expect_no_out "tests/"
+  others4 "$T10j"
+  log_run "$T10j" demo pass
+  run_guard "$T10j"
+  expect_exit 0
+  expect_no_out "C10"
+  expect_no_out "C6"
+
+t "C10 repro twin: the same fix with the repro never seen failing is refused"
+  T10k=$(mk_repro)
+  : > "$T10k/.git/sparkle-test-runs.log"
+  others4 "$T10k"
+  log_run "$T10k" demo pass
+  run_guard "$T10k"
+  expect_exit 1
+  expect_out "C10 tests-proven: no failing test run is recorded for demo before a passing one"
+
 # === --pending: the commit the hook builds before `git commit` runs ========
 # hooks/task-commit-guard.sh commits the work tree with `git commit-tree` on top of HEAD and runs
 # the guard on that commit with --pending. C1 then asks whether that commit IS the work tree.
