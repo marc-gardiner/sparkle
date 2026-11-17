@@ -2,7 +2,7 @@
 
 Read `close_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md` (Git & Branching section).
 
-**Protected-branch override (invariant 5 — checked FIRST):**
+**Protected-branch override (the protected-branch rule — checked FIRST):**
 
 ```
 IF the target branch (pr_target) is in protected_branches:
@@ -33,7 +33,7 @@ How would you like to handle completed tasks?
 How would you like to proceed? [1/2]:
 ```
 
-- Record the user's choice as `close_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active task-branch checkout**, so the setting rides this close-out's PR (invariant 5).
+- Record the user's choice as `close_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active task-branch checkout**, so the setting rides this close-out's PR (the protected-branch rule).
 
 - Use the chosen strategy. Continue to Identify Target Branch.
 
@@ -82,7 +82,7 @@ Detect the provider CLI (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md`):
 The PR tool (gh) is missing or not signed in, so no PR was opened. Your work is safe: branch ${BRANCH} is pushed. [PR CLI NOT AVAILABLE]
 Base: ${TARGET_BRANCH}
 
-Suggested title:  [title per pr-conventions.md § 2.3]
+Suggested title:  [title per pr-conventions.md § Titles]
 Suggested body:   [Generated PR description from Generate PR Description]
 
 Fix: open the PR yourself at [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}], or install gh (https://cli.github.com/), run `gh auth login` and run /sparkle:close again.
@@ -91,8 +91,8 @@ Fix: open the PR yourself at [branch URL, e.g., https://github.com/<org>/<repo>/
 #### Generate PR Description
 
 Read the reflection and close-out documents (branch tip) to compose the body in the shape
-`${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 1.2 specifies, plus the § 2.1
-`Where it deviated` beat that Sparkle's artifacts make derivable. **Write it to a file** —
+`context/pr-conventions.md § The PR body` specifies, plus the
+`Where it deviated` beat (`context/pr-conventions.md § Where it deviated`) that Sparkle's artifacts make derivable. **Write it to a file** —
 the body check below checks that file and the PR open publishes from it, so the body is never
 retyped between being checked and being published:
 
@@ -127,7 +127,7 @@ Specification / acceptance criteria and the reflection's summary — not from th
 file list. If the task was purely internal, say so plainly: "No product-level
 change — internal refactor of X for Y reason." If this is a breaking change,
 say so here in one sentence carrying the consequence and the migration, opening
-with the word Breaking in bold — see § 1.2 for the exact form. Write that
+with the word Breaking in bold — see `context/pr-conventions.md § The PR body` for the exact form. Write that
 sentence only when the change really is breaking: B3 keys off the bolded token
 and will then require a version bump to appear in the diff.]
 
@@ -142,9 +142,9 @@ all N phases built as planned"), so a reviewer can tell "none" from "forgot".]
 ## Story
 
 [Chronological, oldest first — the order the work actually happened. One bullet
-per beat that mattered, each opening with a glyph from § 1.4 paired with its
+per beat that mattered, each opening with a glyph from `context/pr-conventions.md § The beat vocabulary` paired with its
 word. Skip beats that didn't happen. A 💡 Decided beat that came from a design
-phase links its decision document (§ 2.2).]
+phase links its decision document (pr-conventions.md § Beats that gain a link or citation).]
 
 - 🎯 **Goal** — [what kicked this off — the task's Specification]
 - 🔍 **Found** — [a constraint or conflict hit during build, from the reflection]
@@ -157,8 +157,8 @@ phase links its decision document (§ 2.2).]
 
 [`See Trust package below.` The evidence is stated once, in the trust package, so
 this section does not re-describe test counts, phase-gate verdicts, `commit-guard.sh` results
-or E2E status (§ 2.2). Add a ✅ bullet only for something a person checked by hand, and the
-reference-document line § 1.3 asks for when the branch adds `.sparkle/profile.md`. If
+or E2E status (`context/pr-conventions.md § Beats that gain a link or citation`). Add a ✅ bullet only for something a person checked by hand, and the
+reference-document line `context/pr-conventions.md § Section rules` asks for when the branch adds `.sparkle/profile.md`. If
 something was NOT verified, say that plainly instead of omitting it.]
 
 See Trust package below.
@@ -168,7 +168,7 @@ See Trust package below.
 [Generated — assemble it per ${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md from the
 task file's ## Trust Ledger blocks, the E2E report, and the reflection. One screen: one
 line per evidence class (mutation and adversarial tests with the runner's own summary line,
-the Quality lines, E2E, Human gates), then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
+the Quality lines, E2E, Human gates), then a `### Not covered` list. Transcribe and cite — compute nothing. `context/pr-conventions.md § The trust package`.
 `pr-body-guard.sh --require-trust-package` (B4, below) fails the body if this section or its
 `### Not covered` subsection is empty.]
 
@@ -187,7 +187,7 @@ Related: `roadmap/<feat-slug>.md` (task: `<slug>`)
 rules on the rolling learning PR (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`), whose body carries
 the `REVIEW: learned rules` line B5 asks for.
 
-**No session URL.** § 1.6 — a `claude.ai/code/session_...` link is account-gated, so it is
+**No session URL.** `context/pr-conventions.md § No session link` — a `claude.ai/code/session_...` link is account-gated, so it is
 dead for every reviewer but the author. B2 blocks it.
 
 #### Check the Body Before Publishing It
@@ -228,7 +228,7 @@ GitLab/Bitbucket support):
 # assignment). Route it through the same quoted heredoc the body uses below —
 # command substitution captures heredoc output literally, no re-evaluation.
 PR_TITLE=$(cat <<'EOF'
-[title per pr-conventions.md § 2.3, from tasks/<slug>.md's description]
+[title per pr-conventions.md § Titles, from tasks/<slug>.md's description]
 EOF
 )
 
@@ -274,7 +274,7 @@ Continue to Worktree Cleanup (`context/close/worktree-cleanup.md`). Note: in pus
 
 ```
 IF TARGET_BRANCH is in protected_branches:
-    → STOP. Local merge into a protected branch is forbidden (invariant 5).
+    → STOP. Local merge into a protected branch is forbidden (the protected-branch rule).
     → Switch to the push-and-pr route.
 ```
 

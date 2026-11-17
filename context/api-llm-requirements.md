@@ -19,7 +19,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task .sparkle/tasks/<slug>.m
 - **Exit 2** (the call was wrong) — it loads anyway.
 
 LLM security is a security dimension, and security dimensions fail closed: when the surface is
-uncertain, the check runs (`docs/quality-programme-design.md` § 7). That is why exit 2 loads the
+uncertain, the check runs (`docs/quality-programme-design.md § When applies_when misfires`). That is why exit 2 loads the
 lens, and why the script says yes, marked `uncertain`, when it cannot read the task file.
 
 The loader quotes the script's first line in its `Lenses:` line; the review copies it, and its
@@ -35,7 +35,7 @@ The script says yes when any changed code file:
   sends a tool result back);
 
 or when the task file declares `**LLM Integration**: Yes` (written at spec time,
-`${CLAUDE_PLUGIN_ROOT}/context/stages/spec.md` § 6), or cannot be read.
+`context/stages/spec.md § API analysis`), or cannot be read.
 
 It is a heuristic (a pattern list), chosen over judgment on purpose: it can be tested, and
 every answer says why. If it missed an LLM surface, or fired on code that calls no model, say

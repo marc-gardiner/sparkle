@@ -15,7 +15,7 @@ It never blocks. A missing glossary skips the step; a new term is reported, not 
 
 ---
 
-## 1. Read the glossary
+## Read the glossary
 
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/c4/c4-glossary.md` — the metadata branch, never the
 working tree. Parse its `## Canonical Terms` per-category tables and its `## Bounded Contexts`
@@ -27,7 +27,7 @@ If the file is absent on the metadata branch, log this and skip the rest of the 
 ℹ Glossary not built (run /sparkle:c4 to enable canonical-term enforcement). Proceeding without Naming Conventions context.
 ```
 
-## 2. Resolve the scope
+## Resolve the scope
 
 The command names one of two rules:
 
@@ -37,7 +37,7 @@ The command names one of two rules:
   that matches `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/c4/c4-component.md`). One or more
   components resolved → component-scoped; none → system-wide.
 
-## 3. Build the glossary excerpt
+## Build the glossary excerpt
 
 Cap it at about 2KB.
 
@@ -48,7 +48,7 @@ Cap it at about 2KB.
 
 When truncating, never drop a bounded-context entry or an `is_canonical_persona=true` role.
 
-## 4. Inject it
+## Inject it
 
 Put this block where the command says: into a subagent's dispatch prompt (in its stable prefix,
 per `cacheable-prompt-layout.md`), or into the command's own working context when it edits
@@ -77,7 +77,7 @@ NEW_TERMS_INTRODUCED:
     likely_synonym_of: <existing canonical OR `none`>
 ```
 
-## 5. Report new terms
+## Report new terms
 
 When the work is done, look for `NEW_TERMS_INTRODUCED:` where the command says. Gather the
 blocks from every agent the command dispatched, and show:

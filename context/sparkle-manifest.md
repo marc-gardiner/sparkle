@@ -22,7 +22,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 > - **A fact about the project lives in the project's own docs.** The profile holds a short digest of such a doc, marked derived, with the doc's path and its git blob id, and never a second copy to keep in step. A fact no doc holds (who uses it, a rule the owner states) is written into the profile as owner-given.
 > - **Commands and known failures live in `profile.md`** (`## Commands`, `## Known Failures`). They are Sparkle's own: no project doc holds them in a shape a script can read.
 > - **`sparkle-config.md` is machine-config only** (settings sparkle reads); it carries no narrative or reference prose. The name says whose file it is.
-> - **Quality targets live only in `quality.md`** — which dimensions are enforced, their standards and thresholds (`docs/quality-programme-design.md` § 1, § 4); a task file names a dimension id and does not restate its threshold.
+> - **Quality targets live only in `quality.md`** — which dimensions are enforced, their standards and thresholds (`docs/quality-programme-design.md § Where acceptance criteria live`, `docs/quality-programme-design.md § Where the topology lives`); a task file names a dimension id and does not restate its threshold.
 
 **Why the cut falls here:** the boundary is the read boundary, not a doc-type taxonomy. `context/batched-context-loading.md` records that the TDD, Standards and Adversarial Verifier agents receive principles, testing and layout as **one block**, which `scripts/profile-check.sh --print principles,testing,layout` prints from the profile — so those three sections are one file.
 

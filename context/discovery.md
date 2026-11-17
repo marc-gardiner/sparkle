@@ -135,12 +135,12 @@ Auto-rebase is local to the task branch — it never writes to a protected branc
 
 ## Invariants Enforced
 
-Discovery is how the following v2 invariants hold at every command boundary (spec §1):
+Discovery is how the following invariants hold at every command boundary:
 
-5. **No commits to protected branches.** Everything goes via PR to `pr_target` (routing: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
-6. **No reading Sparkle files from local working trees.** All reads use `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> ...` — baseline/completed state from `metadata_branch`, in-flight state from the task branch tip (`<type>/<slug>`). (Exception: a file the command is itself about to write, inside the active task-branch checkout it was routed to.)
-7. **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. [UNCOMMITTED SPARKLE EDITS]` then `Fix: commit or stash them, then run the command again.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: <type>/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously write to their own task's files, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
-8. **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
+- **No commits to protected branches.** Everything goes via PR to `pr_target` (routing: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
+- **No reading Sparkle files from local working trees.** All reads use `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> ...` — baseline/completed state from `metadata_branch`, in-flight state from the task branch tip (`<type>/<slug>`). (Exception: a file the command is itself about to write, inside the active task-branch checkout it was routed to.)
+- **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. [UNCOMMITTED SPARKLE EDITS]` then `Fix: commit or stash them, then run the command again.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which the reads-from-branches rule reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: <type>/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously write to their own task's files, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
+- **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
 
 ---
 

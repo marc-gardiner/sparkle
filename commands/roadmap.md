@@ -97,7 +97,7 @@ Use `/sparkle:roadmap` to:
 
 There is no monolithic roadmap file and no task registry file. The roadmap is **per-entity files** read from the metadata branch; the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus in-flight branch tips from discovery.
 
-**Reads (via `git show` / `git ls-tree` — never the local working tree, invariant 6):**
+**Reads (via `git show` / `git ls-tree` — never the local working tree: reads come from branches):**
 - `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` - Feature listing (the `versions/` subdirectory holds version files)
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `status`, `priority`, and Scout's `tasks:` graph)
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/versions/<version-slug>.md` - Version status + feature slug list
@@ -155,7 +155,7 @@ Every mutating operation in this command writes through this sequence, per `${CL
 
 The rolling PR is *expected* to stay open and accumulate commits; review-and-merge happens on the team's rhythm.
 
-PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per § 2.3 (the project's own commit style, with a scope from `scripts/pr-title-scopes.sh` or none), body per § 2.4 (`Intent`, `Story`, `## Changes`, `Verification`, checked by `scripts/pr-body-guard.sh <body-file> origin/<metadata_branch>` before it is published), label `sparkle:admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
+PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` — title per `context/pr-conventions.md § Titles` (the project's own commit style, with a scope from `scripts/pr-title-scopes.sh` or none), body per `context/pr-conventions.md § The rolling admin PR` (`Intent`, `Story`, `## Changes`, `Verification`, checked by `scripts/pr-body-guard.sh <body-file> origin/<metadata_branch>` before it is published), label `sparkle:admin`; feature moves and other mutating operations get the `REVIEW: mutating change` callout, feature/version creation is `additive`.
 
 ---
 

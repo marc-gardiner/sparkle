@@ -2,12 +2,12 @@
 
 **Loaded by** `/sparkle:close` at the close-out, before it composes the PR body.
 **Purpose**: turn the evidence a build already produced into one screen a human reads to
-decide *"is this safe to merge?"* — the artifact `docs/guiding-principles.md` Lens 4
-(Reviewer Load: Route, Prove, Bound) states.
+decide *"is this safe to merge?"* — the artifact `docs/guiding-principles.md § Reviewer Load`
+(Route, Prove, Bound) states.
 
 **The rule: transcribe and cite, compute nothing.** Every line is a fact already settled by
 a process that ran, with a pointer to where it was settled. A confident claim with nothing
-behind it costs more trust than an honest gap (Lens 4 § Prove).
+behind it costs more trust than an honest gap (`docs/guiding-principles.md § Prove`).
 
 ---
 
@@ -28,8 +28,8 @@ close-out already make — no extra fetch.
 
 ## The rendered section
 
-Goes in the PR body **after `Verification`** (it is § 2 Sparkle-harnessed —
-`context/pr-conventions.md` § 2.7). One screen. One line per evidence class, then the
+Goes in the PR body **after `Verification`** (it belongs to the Sparkle-harnessed rules —
+`context/pr-conventions.md § The trust package`). One screen. One line per evidence class, then the
 `### Not covered` list.
 
 ```markdown
@@ -109,7 +109,7 @@ evidence lines, or whose every dimension is off or n/a, gets a "No quality dimen
 for this task" line, never an empty or missing section. Exit 1 means a line is malformed
 (QE1-QE5): say so in the package and fix the task file; do not hand-write the bullet instead.
 This replaces the NFR bullet an earlier design planned
-(`docs/quality-programme-design.md` § 14).
+(`docs/quality-programme-design.md § Evidence lines`).
 
 **The known-gaps line is maintained here, by hand.** It names Story Complete bugs that are
 still open in Story Complete itself. Drop a

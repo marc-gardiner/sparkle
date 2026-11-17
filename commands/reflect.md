@@ -62,7 +62,7 @@ reflect. Deltas for this command:
 
 ## Sparkle Integration
 
-**Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
+**Reads (via `git show`: reads come from branches, never from a working tree other than files this command writes):**
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, the `## Trust Ledger` and `## Guard & Recovery Log` (post-rebase tip)
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree <type>/<slug> .sparkle/design/`)
 - `git log <pr_target>..<type>/<slug>` - Phase completion timeline, commit history (the task's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..<type>/<slug>`)
@@ -75,7 +75,7 @@ reflect. Deltas for this command:
 **Updates (in the task's checkout):**
 - `.sparkle/tasks/<slug>.md` - the `**Reflection**:` header line
 
-**Branch routing (R5)**: the reflection rides the active `<type>/<slug>` branch (see
+**Branch routing**: the reflection rides the active `<type>/<slug>` branch (see
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`); `/sparkle:close` opens or extends its PR, or a
 push extends a PR close already opened. The learning step's rules go on the rolling
 `sparkle/learning` PR to `metadata_branch`.
@@ -176,7 +176,7 @@ reflection"`.
 Read and run `${CLAUDE_PLUGIN_ROOT}/context/learning.md` with the **reflection** as its document.
 It turns the reflection's Extractable Learnings into proposed `_learned/` rules and commits them,
 with the rebuilt rules index, on the rolling `sparkle/learning` PR to `metadata_branch`.
-When every learning reads `None — …` it does nothing. Keep the lines its § 8 hands back for the
+When every learning reads `None — …` it does nothing. Keep the lines its `context/learning.md § What the command gets back` hands back for the
 report.
 
 ---

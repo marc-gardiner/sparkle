@@ -70,7 +70,7 @@ not restate them, so they cannot drift apart.
    - `build missing-evidence <n>` — phase `n` was ticked built with no Trust Ledger
      block, so nothing shows its verifier, standards and adversarial steps ran. Tell
      the human; `/sparkle:build` would refuse it at its phase gate
-     (`phase-gates.md` § build, check 4).
+     (`context/phase-gates.md § Phase Gate: /sparkle:build`, the phase-approvals check).
    - `build changes-requested <n>` — the human said no at phase `n`'s gate. Say so
      and ask what they want changed before running `/sparkle:build`.
 
@@ -122,7 +122,7 @@ no front door that reads an arbitrary request and picks among the commands the w
 lead agent picks among domain specialists. A request given to `go` is passed on, not read: it
 goes to `/sparkle:build` unread, which hands it to Scout. Staged software workflows are not parallel
 domains the way support-agent categories are, so a deterministic state router is the
-correct shape here (`docs/guiding-principles.md` Lens 2 §1 asks for exactly this to
+correct shape here (`docs/guiding-principles.md § Domain routing is deterministic` asks for exactly this to
 be decided on purpose rather than left unexamined). Scout (`context/scout.md`) is the
 one place intent is read: it turns a request into a graph of tasks that a human
 approves, and this command routes on that graph and on git state, never on the request.
@@ -131,7 +131,7 @@ approves, and this command routes on that graph and on git state, never on the r
 
 ## `status` — Team-Aware Status
 
-Also the default display when there is no in-flight context. Format (spec §8):
+Also the default display when there is no in-flight context. Format:
 
 ```
 [myrepo · main · 3 in-flight by team]
@@ -167,7 +167,7 @@ Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
   2. The `sparkle/learning` PR, when open: `learned rules take effect`.
   3. The `sparkle/admin` PR, when open: `graphs and bookkeeping land`, then the count of commits since branch creation as `(N changes since last review)`.
   These stay separate PRs; Sparkle does not merge or combine them. A PR shown here is not repeated in Pending review. With no PR CLI, print the `merge` lines without links and leave out lines 2 and 3.
-- **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `pr-conventions.md` § 2.5 (repeating `--label` in one call means AND, so one call per label). Skip the section silently if no PR CLI.
+- **Pending review**: open sparkle PRs via the provider CLI, one `gh pr list --state open --label <name> --json number,title,headRefName` per `sparkle:*` label in `context/pr-conventions.md § Labels` (repeating `--label` in one call means AND, so one call per label). Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `sparkle/admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: sparkle/admin #<n> open — N changes pending review` (this is also the Merge next line; omit the duplicate line when shown there).
   - branch merged & deleted (no local/remote `sparkle/admin`, its last PR merged) → `Admin branch: merged & deleted — will recreate fresh off <metadata_branch> on the next admin op`.
@@ -184,7 +184,7 @@ Next likely: /sparkle:build fix-auth-null-pointer (pick up where you left off)
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh" . "$Q" &&
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh" --ref <metadata_branch> --quality "$Q" --as-of "$(date -u +%Y-%m-%d)" 2>&1
   ```
-  (`judged-quality.sh` writes the `quality.md` the project is judged by, the metadata branch's and not the checkout's own; if it exits 2, paste its one-line message and skip the table) and paste what the profile script prints, word for word (`--as-of` is today's UTC date: a nightly or weekly reading is judged by its age against it, and the script reads no clock; `docs/quality-programme-design.md` § 46): where the whole project stands on every quality dimension it chose, from the task files on `<metadata_branch>` (no `--task`: status is about the project, not one task; `docs/quality-programme-design.md` § 22). Nothing is summarised, reordered or added — there is no overall score. A project with no `.sparkle/quality.md` gets the registry's default topology, and one with no task file yet prints every chosen dimension hollow ("Readings from 0 task file(s)"); both are the script's to say, not a reason to leave the section out. Exit 1 (a task file's evidence lines on `<metadata_branch>`, or `quality.md`, fail their check) → paste its FAIL lines in place of the table; `go` is a query and fixes nothing, so they stay on screen until the file they name is fixed. Exit 2 (it could not run, e.g. `<metadata_branch>` not found) → paste its one line. Never hand-write the table, and never drop it silently. Bare `/sparkle:go` shows the status display without this section: the script reads every task file on the branch (about 6 s plus 0.75 s per task file on Windows, measured 2026-11-05), too slow for the command run most often.
+  (`judged-quality.sh` writes the `quality.md` the project is judged by, the metadata branch's and not the checkout's own; if it exits 2, paste its one-line message and skip the table) and paste what the profile script prints, word for word (`--as-of` is today's UTC date: a nightly or weekly reading is judged by its age against it, and the script reads no clock; `docs/quality-programme-design.md § Scheduled readings get a home`): where the whole project stands on every quality dimension it chose, from the task files on `<metadata_branch>` (no `--task`: status is about the project, not one task; `docs/quality-programme-design.md § The sparkle profile, first part`). Nothing is summarised, reordered or added — there is no overall score. A project with no `.sparkle/quality.md` gets the registry's default topology, and one with no task file yet prints every chosen dimension hollow ("Readings from 0 task file(s)"); both are the script's to say, not a reason to leave the section out. Exit 1 (a task file's evidence lines on `<metadata_branch>`, or `quality.md`, fail their check) → paste its FAIL lines in place of the table; `go` is a query and fixes nothing, so they stay on screen until the file they name is fixed. Exit 2 (it could not run, e.g. `<metadata_branch>` not found) → paste its one line. Never hand-write the table, and never drop it silently. Bare `/sparkle:go` shows the status display without this section: the script reads every task file on the branch (about 6 s plus 0.75 s per task file on Windows, measured 2026-11-05), too slow for the command run most often.
 - **Next likely**: the current user's most recently updated in-flight branch → the command its step names (the work-item-branch case under `§ Inference`); with no in-flight work of their own → the first ready task: `/sparkle:build <task-slug>` (the task drops spec) or `/sparkle:spec <task-slug>` (it keeps spec); with nothing ready either → `/sparkle:spec "<your idea>"` (and `/sparkle:build "<request>"` as a second option, for a quick fix).
 
 ---

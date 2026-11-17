@@ -8,7 +8,7 @@
 > **Standards:** OWASP ASVS 5.0.0 is the pinned standard (every item carries its requirement
 > number). The [OWASP Top 10:2025](https://top10.owasp.org/2025/) is the second named standard
 > (checked 2026-11-08; the official site lists it as the current edition): its ten categories
-> are mapped in § OWASP Top 10:2025 further down, and § 7 holds the rows added for them. A newer
+> are mapped in § OWASP Top 10:2025 further down, and `§ OWASP Top 10:2025 rows` holds the rows added for them. A newer
 > edition is a deliberate edit, never a silent update.
 
 ```
@@ -36,7 +36,7 @@ A tag that opens with a Top 10 id (`[A05:2025; 1.2.6 L2]`) names the Top 10:2025
 also answers; a finding on such a row quotes both.
 Target level L1, or L2 for auth, payment or personal-data work; every item is checked at both.
 
-### 1. Input Validation
+### Input Validation
 ```
 □ All user inputs sanitized at system boundaries              [2.2.2 L1]
 □ Type, length, format, and range validated                   [2.2.1 L1]
@@ -44,7 +44,7 @@ Target level L1, or L2 for auth, payment or personal-data work; every item is ch
 □ Invalid input rejected early (fail fast)                    [Sparkle]
 ```
 
-### 2. Injection Prevention
+### Injection Prevention
 ```
 □ SQL: Parameterized queries only (no string concatenation)   [1.2.4 L1]
 □ Command: No shell execution with user data (or properly escaped)  [1.2.5 L1]
@@ -52,7 +52,7 @@ Target level L1, or L2 for auth, payment or personal-data work; every item is ch
 □ Path traversal: File paths validated and canonicalized      [5.3.2 L1]
 ```
 
-### 3. Authentication/Authorization
+### Authentication/Authorization
 ```
 □ Auth uses established libraries (no custom crypto)          [11.2.1 L2]
 □ Sessions managed securely (secure cookies, expiration)      [3.3.1 L1, 7.3.1-7.3.2 L2]
@@ -60,7 +60,7 @@ Target level L1, or L2 for auth, payment or personal-data work; every item is ch
 □ Principle of least privilege applied                        [8.2.1-8.2.2 L1]
 ```
 
-### 4. Data Protection
+### Data Protection
 ```
 □ Sensitive data never logged (passwords, tokens, PII)        [16.2.5 L2]
 □ Secrets not hardcoded in source                             [13.3.1 L2]
@@ -69,7 +69,7 @@ Target level L1, or L2 for auth, payment or personal-data work; every item is ch
 □ Error messages don't expose sensitive info                  [16.5.1 L2]
 ```
 
-### 5. Security Anti-Patterns
+### Security Anti-Patterns
 ```
 ❌ Blocker if found:
 - eval()/exec() with any external input                       [1.3.2 L1]
@@ -80,7 +80,7 @@ Target level L1, or L2 for auth, payment or personal-data work; every item is ch
 - Stack traces exposed to users                               [16.5.1 L2]
 ```
 
-### 6. Configuration Anti-Patterns (12-Factor)
+### Configuration Anti-Patterns (12-Factor)
 
 **Reference**: `${CLAUDE_PLUGIN_ROOT}/context/environment-management.md`. Every item is
 `[Sparkle]` except the two marked.
@@ -103,9 +103,9 @@ Target level L1, or L2 for auth, payment or personal-data work; every item is ch
 - Tests using .env instead of .env.test or inline vars
 ```
 
-### 7. OWASP Top 10:2025 rows
+### OWASP Top 10:2025 rows
 
-Added for the categories §§ 1-6 did not reach (ids, names and CWE numbers come from the
+Added for the categories the six sections above did not reach (ids, names and CWE numbers come from the
 [Top 10:2025](https://top10.owasp.org/2025/); the wording is Sparkle's own). Each row is
 something the diff shows. API routes are also read by the `api-security` lens: where a row says
 so, that lens's row is the finding's id and this one is not counted twice.
@@ -247,23 +247,23 @@ For dependencies with available security updates:
 
 **Second named standard:** [OWASP Top 10:2025](https://top10.owasp.org/2025/), checked
 2026-11-08. The ids and names below are copied from the official category pages; every row's
-wording is Sparkle's own. Each category is mapped against §§ 1-7: **covered** (rows here check
+wording is Sparkle's own. Each category is mapped against the seven checklist sections above: **covered** (rows here check
 it, or rows here and another lens together do), **partly covered** (rows check part of it and
 the last column names the rest), **not checked** (a diff cannot show it, and the last column says
 why). Where another lens or dimension owns a part, it is named, not repeated.
 
 | ID | Category | Verdict | Checked by | Not checked here, or owned elsewhere |
 |----|----------|---------|------------|--------------------------------------|
-| [A01:2025](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) | Broken Access Control | covered | § 3 permissions and least privilege; § 2 path traversal; § 7 A01 rows | API routes also read by `api-security` (API1:2023, API5:2023, API7:2023) |
-| [A02:2025](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/) | Security Misconfiguration | covered | § 4 and § 5 error messages and TLS; § 6 configuration; § 7 A02 rows | API routes also read by `api-security` (API8:2023); infrastructure and cloud settings are not in a code diff |
-| [A03:2025](https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/) | Software Supply Chain Failures | partly covered | § Dependency Security Audit; § 7 A03 rows | Known-vulnerable packages are read by the `supply-chain` dimension and `scripts/dependency-audit.sh`; the SBOM, build-system access and staged roll-out are process, not diff |
-| [A04:2025](https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/) | Cryptographic Failures | covered | § 4 encryption and HTTPS; § 5 deprecated algorithms and TLS verification; § 7 A04 rows | Key rotation and where keys live are deployment, not diff |
-| [A05:2025](https://top10.owasp.org/2025/A05_2025-Injection/) | Injection | covered | § 2 SQL, command, XSS; § 1 validation; § 5 eval; § 7 A05 rows | Nothing the diff can show is left out |
-| [A06:2025](https://top10.owasp.org/2025/A06_2025-Insecure_Design/) | Insecure Design | not checked | § 7 A06 rows check only the two weaknesses it lists that a diff shows (uploads, abuse of costly functions) | Missing or weak control design, threat models and secure design patterns need the design in hand, not a diff; Sparkle has no step that asks for a threat model |
-| [A07:2025](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/) | Authentication Failures | partly covered | § 3 libraries and sessions; § 4 and § 5 secrets and hard-coded credentials; § 7 A07 rows | API routes also read by `api-security` (API2:2023); whether multi-factor authentication is offered and how recovery works are product decisions, not diff |
-| [A08:2025](https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/) | Software or Data Integrity Failures | covered | § 7 A08 rows | API routes also read by `api-security` (API3:2023); build and release pipelines are under A03 |
-| [A09:2025](https://top10.owasp.org/2025/A09_2025-Security_Logging_and_Alerting_Failures/) | Security Logging & Alerting Failures | partly covered | § 4 no sensitive data in logs; § 7 A09 rows | Logger, structure and tracing are the `observability` lens's; alert thresholds, retention, tamper protection and playbooks are operations, not diff |
-| [A10:2025](https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/) | Mishandling of Exceptional Conditions | covered | § 4 and § 5 error messages and stack traces; § 7 A10 rows | Caught, handled and swallowed errors, and async errors, are the `fault-tolerance` lens's |
+| [A01:2025](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) | Broken Access Control | covered | Authentication/Authorization (permissions and least privilege); Injection Prevention (path traversal); the added OWASP rows (A01) | API routes also read by `api-security` (API1:2023, API5:2023, API7:2023) |
+| [A02:2025](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/) | Security Misconfiguration | covered | Data Protection and Security Anti-Patterns (error messages and TLS); Configuration Anti-Patterns (configuration); the added OWASP rows (A02) | API routes also read by `api-security` (API8:2023); infrastructure and cloud settings are not in a code diff |
+| [A03:2025](https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/) | Software Supply Chain Failures | partly covered | § Dependency Security Audit; the added OWASP rows (A03) | Known-vulnerable packages are read by the `supply-chain` dimension and `scripts/dependency-audit.sh`; the SBOM, build-system access and staged roll-out are process, not diff |
+| [A04:2025](https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/) | Cryptographic Failures | covered | Data Protection (encryption and HTTPS); Security Anti-Patterns (deprecated algorithms and TLS verification); the added OWASP rows (A04) | Key rotation and where keys live are deployment, not diff |
+| [A05:2025](https://top10.owasp.org/2025/A05_2025-Injection/) | Injection | covered | Injection Prevention (SQL, command, XSS); Input Validation; Security Anti-Patterns (eval); the added OWASP rows (A05) | Nothing the diff can show is left out |
+| [A06:2025](https://top10.owasp.org/2025/A06_2025-Insecure_Design/) | Insecure Design | not checked | the added OWASP rows (A06) check only the two weaknesses it lists that a diff shows (uploads, abuse of costly functions) | Missing or weak control design, threat models and secure design patterns need the design in hand, not a diff; Sparkle has no step that asks for a threat model |
+| [A07:2025](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/) | Authentication Failures | partly covered | Authentication/Authorization (libraries and sessions); Data Protection and Security Anti-Patterns (secrets and hard-coded credentials); the added OWASP rows (A07) | API routes also read by `api-security` (API2:2023); whether multi-factor authentication is offered and how recovery works are product decisions, not diff |
+| [A08:2025](https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/) | Software or Data Integrity Failures | covered | the added OWASP rows (A08) | API routes also read by `api-security` (API3:2023); build and release pipelines are under A03 |
+| [A09:2025](https://top10.owasp.org/2025/A09_2025-Security_Logging_and_Alerting_Failures/) | Security Logging & Alerting Failures | partly covered | Data Protection (no sensitive data in logs); the added OWASP rows (A09) | Logger, structure and tracing are the `observability` lens's; alert thresholds, retention, tamper protection and playbooks are operations, not diff |
+| [A10:2025](https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/) | Mishandling of Exceptional Conditions | covered | Data Protection and Security Anti-Patterns (error messages and stack traces); the added OWASP rows (A10) | Caught, handled and swallowed errors, and async errors, are the `fault-tolerance` lens's |
 
 ## Report section
 

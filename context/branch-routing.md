@@ -1,6 +1,6 @@
 # Branch Routing — Where Sparkle Writes Land
 
-Sparkle never commits or merges locally into a **protected** branch (invariant 5). **This is the canonical statement of invariant 5** — every other file states it as "invariant 5," not by repeating the sentence. Enforced by `hooks/protected-branch-guard.sh` (a `PreToolUse` hook, no override) as a local backstop — it refuses `git commit`, `merge`, `revert`, `cherry-pick`, `am`, a `git pull` that can create a merge commit, and a `git pull` that names any branch but the current one's own (`--ff-only` and `--rebase` included) while the target branch is protected (a fast-forward or `--rebase` pull of the branch's own upstream is allowed), judged on the branch an earlier `git checkout`/`git switch` in the same command moves to; not a replacement for GitHub branch protection, since Sparkle is installed into downstream repos whose server-side configuration it cannot assume. Every Sparkle write happens on a routed branch, and **the file's taxonomy bucket** (below) decides which target it reaches: work-specific artifacts ride the code to `pr_target`; global Core State flows to `metadata_branch`, through a PR, as the Routing Table and Auto-Branching Sequence below describe.
+Sparkle never commits or merges locally into a **protected** branch. **This is the canonical statement of the protected-branch rule** — every other file calls it "the protected-branch rule" and points here, not repeating the sentence. Enforced by `hooks/protected-branch-guard.sh` (a `PreToolUse` hook, no override) as a local backstop — it refuses `git commit`, `merge`, `revert`, `cherry-pick`, `am`, a `git pull` that can create a merge commit, and a `git pull` that names any branch but the current one's own (`--ff-only` and `--rebase` included) while the target branch is protected (a fast-forward or `--rebase` pull of the branch's own upstream is allowed), judged on the branch an earlier `git checkout`/`git switch` in the same command moves to; not a replacement for GitHub branch protection, since Sparkle is installed into downstream repos whose server-side configuration it cannot assume. Every Sparkle write happens on a routed branch, and **the file's taxonomy bucket** (below) decides which target it reaches: work-specific artifacts ride the code to `pr_target`; global Core State flows to `metadata_branch`, through a PR, as the Routing Table and Auto-Branching Sequence below describe.
 
 `metadata_branch`, `protected_branches`, and `pr_target` come from `.sparkle/sparkle-config.md`.
 
@@ -25,7 +25,7 @@ The base ref a branch is cut from — and therefore the baseline for every "what
 |---|---|---|
 | `<type>/<slug>`, a task branch: `<type>` is the task's `type` in Scout's graph (`feat`, `fix`, `refactor`, ... `taxonomy://SCOUT_TASK_FIELDS` TYPE VALUES) | `origin/<pr_target>` | Work-Specific + code; keeps the branch current with the code line it merges into, so the diff is meaningful |
 | `sparkle/admin`, `sparkle/ignite`, `sparkle/learning`, by exact name | `origin/<metadata_branch>` | Pure Core State. These three names are Sparkle's own branches; `sparkle` is not a task type, so no `<type>/<slug>` can be one of them |
-| `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md` § 46) |
+| `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md § Scheduled readings get a home`) |
 
 Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard C6-C10 run on every task branch, whatever its type), and a model never keeps a second list.
 
@@ -109,7 +109,7 @@ A single long-lived branch absorbs every admin operation (roadmap edits, version
 - **Cadence**: review-and-merge happens on demand or on the team's preferred rhythm (e.g., end of day). The PR is *expected* to stay open and accumulate.
 - **Post-merge (idempotent re-creation)**: after the PR merges, the branch is reset to the new `metadata_branch` HEAD and a fresh PR opened. With N writers this must be a create-or-attach, not an unconditional reset, or two writers both reset and open duplicate/divergent PRs. At discovery, when the remote `sparkle/admin` PR is merged/closed:
   1. `git fetch origin --prune`, then check whether a *new* `origin/sparkle/admin` already exists (a concurrent writer re-created it).
-  2. **If it exists** — attach: branch off / fast-forward to `origin/sparkle/admin` and append your commit (use the F1 rebase-own-commits recovery if your push races).
+  2. **If it exists** — attach: branch off / fast-forward to `origin/sparkle/admin` and append your commit (use the rebase-own-commits recovery if your push races).
   3. **If it does not exist** — you are the first writer: reset the branch to `origin/<metadata_branch>` HEAD, push (which creates it), and open the fresh PR. A later non-fast-forward rejection means someone beat you to it; fall back to attaching.
 
   The opened-PR check is keyed on the remote branch, so the second writer finds the just-created PR and extends it rather than opening a duplicate.
@@ -120,7 +120,7 @@ The learning step (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`) writes proposed 
 rules index and each task's Sparkle findings file here, so they never ride a task PR. It follows
 every rule of the rolling admin PR above: append-only commits (the same own-commits recovery),
 the same post-merge re-creation, keyed on `sparkle/learning`. Two things differ: its PR body
-follows `pr-conventions.md` § 1.2, so `scripts/pr-body-guard.sh` checks it (B5 needs the
+follows `context/pr-conventions.md § The PR body`, so `scripts/pr-body-guard.sh` checks it (B5 needs the
 `REVIEW: learned rules` line), and its label is `sparkle:learning-consolidation`. A rule in it
 takes effect only when the PR merges.
 
@@ -132,7 +132,7 @@ Spinning a worktree for a one-file admin edit is heavyweight. Writes to Sparkle'
 
 ```
 1. git stash push --include-untracked   (only if the working tree is dirty with NON-Sparkle changes;
-                                         dirty Sparkle state already halted the command — invariant 7)
+                                         dirty Sparkle state already halted the command — the clean-tree rule)
 2. git checkout <sparkle-branch>        (create off origin/<metadata_branch> if missing)
 3. write → commit → push
 4. git checkout <previous branch>

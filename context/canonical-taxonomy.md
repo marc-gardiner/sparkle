@@ -99,11 +99,11 @@ ALLOWED PREFIXES:
 `**Dimension**: <id>` (an id in `taxonomy://QUALITY_DIMENSIONS`) and
 `**Verified by**: <the checker or command>`, or `n/a — <reason>` when the task does not touch
 the dimension. It never states the threshold: the topology holds it, and the checker reads it
-from there (`docs/quality-programme-design.md` § 1). `scripts/taxonomy-lint.sh` T-005 requires
+from there (`docs/quality-programme-design.md § Where acceptance criteria live`). `scripts/taxonomy-lint.sh` T-005 requires
 one for every dimension the project's `.sparkle/quality.md` raises to `enforce` above its
 registry default, and fails one that names an unknown, `off` or `n/a` dimension, or has no
-`Verified by` (same record, § 15). `AC-PERF` was labelled a project extension until 18.12.0,
-although the linter already accepted it (same record, § 11 D4).
+`Verified by` (same record, `§ A declaration that bites`). `AC-PERF` was labelled a project extension until 18.12.0,
+although the linter already accepted it (same record, `§ The NFR record's open decisions`).
 
 **FORBIDDEN PATTERNS and their canonical mappings:**
 
@@ -137,7 +137,7 @@ End-User feature has an `Invocation Method`.
 
 `AC-VERIFY` was NFR-only until 18.12.0. It is legal in both now, because it is the prefix a
 quality dimension's criterion takes (accessibility on a user-facing page, say), and an
-End-User feature had no other legal one (`docs/quality-programme-design.md` § 15).
+End-User feature had no other legal one (`docs/quality-programme-design.md § A declaration that bites`).
 
 It is data, not prose annotation on each token, so a rule can read it instead of hardcoding its own copy of one pair.
 
@@ -444,7 +444,7 @@ The words are commit types: [Conventional Commits 1.0.0](https://www.conventiona
 defines `feat` and `fix`, and the rest are the ones it says `@commitlint/config-conventional`
 recommends. `style` is left out: a task is never only formatting.
 A task's branch is `<type>/<slug>` and its PR title starts `<type>:` or `<type>(<scope>):`
-(`context/pr-conventions.md` § 2.3), so the branch, the title and the commits name the same kind
+(`context/pr-conventions.md § Titles`), so the branch, the title and the commits name the same kind
 of change. `scripts/lib/task-branch.sh` is the one reader of this block: a branch is a task branch
 when its first part is one of these words. Sparkle's own branches, `sparkle/admin`, `sparkle/ignite`
 and `sparkle/learning`, are never task branches: `sparkle` is not a type.
@@ -472,7 +472,7 @@ EFFORT VALUES (exact strings, case-sensitive):
 ## `taxonomy://QUALITY_DIMENSIONS` — Quality Dimensions and the Registry's Fields
 
 The quality programme's closed set (reasoning in
-`docs/quality-programme-design.md` § 2 and § 3). Every dimension id a project, a task file or a
+`docs/quality-programme-design.md § The dimension list` and `docs/quality-programme-design.md § The registry entry`). Every dimension id a project, a task file or a
 checker may name is one of the 53 below. `context/quality-registry.yaml` holds one entry per id;
 `scripts/quality-registry-check.sh` reads these blocks at run time and fails an entry with an
 unknown id, family, field or value. A dimension with no checker is still a legal id. Renaming one

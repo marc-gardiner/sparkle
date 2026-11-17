@@ -87,7 +87,7 @@ and does not block** — that split is the shipped behaviour and the script pres
    that it drops `spec`. A dimension criterion found anywhere is still checked. Only the
    dimensions a project *raised* need one: the fourteen enforced by default are checked by the
    build every phase and get an evidence line each (`scripts/quality-evidence.sh`), so a
-   criterion for them would restate the pipeline (`docs/quality-programme-design.md` § 15).
+   criterion for them would restate the pipeline (`docs/quality-programme-design.md § A declaration that bites`).
 7. **T-011 and T-012 judge a file that has a `## Specification` and a `**Covers**` line.** A task
    that drops `spec` has no acceptance criteria to name a success criterion, and a task file
    written before the rule has no line, so neither starts failing. The lists come from the

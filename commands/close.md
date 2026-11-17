@@ -90,8 +90,8 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 
 ## Sparkle Integration
 
-**Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
+**Reads (via `git show`: reads come from branches, never from a working tree other than files this command writes):**
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (`context/pr-conventions.md § The trust package`) is assembled from
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/reflection/<slug>-capture.md` - The capture `/sparkle:verify` wrote, incl. Extractable Learnings (the learning step) and Technical Debt & Future Work (§ Promote Structural Observations) (for task close-out)
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/reflection/<slug>-reflection.md` - The reflection, only if `/sparkle:reflect` was run (`git ls-tree` first; absence is not an error). Its Technical Debt & Future Work, in addition to the capture's. Not its Extractable Learnings: `/sparkle:reflect` proposed those on the learning PR itself
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
@@ -99,7 +99,7 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 - `git log <pr_target>..<type>/<slug>` - Phase completion timeline (the task branch's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..<type>/<slug>`)
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `close_strategy`
 
-**Branch routing (R5)**: Work-Specific writes ride the active `<type>/<slug>` branch → task PR to `pr_target`; Core State bookkeeping routes to `metadata_branch` (via `sparkle/admin` when `pr_target != metadata_branch`, else it rides the task branch); learning goes on `sparkle/learning` either way. Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
+**Branch routing**: Work-Specific writes ride the active `<type>/<slug>` branch → task PR to `pr_target`; Core State bookkeeping routes to `metadata_branch` (via `sparkle/admin` when `pr_target != metadata_branch`, else it rides the task branch); learning goes on `sparkle/learning` either way. Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (the protected-branch rule). No auto-merge under any condition.
 
 ## Prerequisites
 
@@ -200,7 +200,7 @@ Does not finish the task — bookkeeping inside the phase loop.
 
 - Follow the close-out template in `context/stages/closeout.md`
 - Include ALL phases from Implementation Roadmap
-- Run `scripts/closeout-usage.sh` as `context/stages/closeout.md` § 2 shows and paste its six lines into `## Metadata` unchanged (models, tokens used, peak context, Scout's estimate and measurement, and which sessions were counted)
+- Run `scripts/closeout-usage.sh` as `context/stages/closeout.md § Write the close-out` shows and paste its six lines into `## Metadata` unchanged (models, tokens used, peak context, Scout's estimate and measurement, and which sessions were counted)
 - Run `scripts/scout-misses.sh` on it as the same section shows, and keep its `Overrun check:` lines for § Report. It warns and the close carries on
 - End it with a `## Close` section for the facts § Report does not print. Its lines are
   `Futures ledger: <N> reading(s), <K> threshold(s) crossed` (written once the Futures Ledger step
@@ -371,7 +371,7 @@ This file determines the close strategy from `sparkle-config.md` (or asks the us
 - **Strategy A (`push-and-pr`)**: Pushes the task branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
 - **Strategy B (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the task branch locally. Does NOT push or create a PR.
 
-**Protected-branch override (invariant 5)**: if `close_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — enforced by `hooks/protected-branch-guard.sh`. Never auto-merge the PR under any condition — the same hook also blocks `gh pr merge` unconditionally, no config lookup needed.
+**Protected-branch override (the protected-branch rule)**: if `close_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — enforced by `hooks/protected-branch-guard.sh`. Never auto-merge the PR under any condition — the same hook also blocks `gh pr merge` unconditionally, no config lookup needed.
 
 **PR CLI missing/unauthed (`gh`)**: HALT before PR creation and leave the branch pushed. Show `The PR was not opened because gh is missing or not signed in. [gh unavailable]`, the branch URL, and `Fix: gh auth login, then run /sparkle:close <slug> again` (or open the PR by hand from that URL). **No silent direct-commit fallback.**
 
@@ -379,9 +379,9 @@ This file determines the close strategy from `sparkle-config.md` (or asks the us
 
 Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`. For this command specifically:
 
-- **Title**: the project's own commit style, per `pr-conventions.md` § 2.3 (e.g. `fix(auth): <task description>` in a Conventional Commits project whose history uses an `auth` scope, or `fix: <task description>` when none fits)
+- **Title**: the project's own commit style, per `context/pr-conventions.md § Titles` (e.g. `fix(auth): <task description>` in a Conventional Commits project whose history uses an `auth` scope, or `fix: <task description>` when none fits)
 - **Labels**: `sparkle:feature`
-- **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`, which on a Sparkle PR points at the trust package, § 2.2), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable, and opening with lines `phase-approval-check.sh --deviations` prints from the task file), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
+- **Body**: the three sections of `context/pr-conventions.md § The PR body` (`Intent` → `Story` → `Verification`, which on a Sparkle PR points at the trust package, see `context/pr-conventions.md § Beats that gain a link or citation`), the beat of `context/pr-conventions.md § Where it deviated` (mandatory here because Sparkle's artifacts make it derivable, and opening with lines `phase-approval-check.sh --deviations` prints from the task file), and the **trust package** (`context/pr-conventions.md § The trust package`) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
 - **The body is gated, not trusted**: `context/close/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh --require-trust-package --task <the task file>` over the composed body (the flags add the B4 trust-package check and the B7 check that `Where it deviated` carries the task file's deviation lines — they are mode selection, not overrides) and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
 
 ---
@@ -394,7 +394,7 @@ the PR), so the checkout it switches is clean. It turns the capture's Extractabl
 proposed `_learned/` rules, rebuilds the rules index, writes the Sparkle findings file
 (`.sparkle/completed/<slug>-sparkle-findings.md`), and commits all three on the rolling
 `sparkle/learning` PR to `metadata_branch`, never on the task PR. A rule takes effect only
-when that PR merges. Keep the lines § 8 of that file hands back for § Report.
+when that PR merges. Keep the lines `context/learning.md § What the command gets back` hands back for § Report.
 
 ---
 

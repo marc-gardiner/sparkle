@@ -38,7 +38,7 @@ The script turns the branch into a commit id first, because Git Bash rewrites an
 `fix/x:.sparkle/y` (a slash before the colon) as a Windows path list before git sees it.
 
 **Skip the rules part** when every item under the document's `### Extractable Learnings` reads
-`None — …`. At close the findings file is still committed (§ 5), so close always runs this step;
+`None — …`. At close the findings file is still committed (`§ The Sparkle findings file`), so close always runs this step;
 reflect with no learnings does not.
 
 ## When a rule reaches other tasks
@@ -55,11 +55,11 @@ Build's TDD and standards dispatches read the rules from the task's own checkout
    and Sparkle does not merge one into the other. The spec writer reads `<metadata_branch>`
    directly, so it sees a rule from the start.
 4. **The rule's `globs`, `paths` or `topics` match** the task's changed files, or its title and
-   `## Task Description` (§ 3).
+   `## Task Description` (`§ Write the rules`).
 
-Say this in the command's report, in one line, with the learning PR's link (§ 7).
+Say this in the command's report, in one line, with the learning PR's link (`§ The learning PR`).
 
-## 1. Check out the learning branch
+## Check out the learning branch
 
 The learning branch is a rolling branch like `sparkle/admin`, and uses the same mechanics
 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling `sparkle/learning` PR and §
@@ -77,14 +77,14 @@ force-pushed (`hooks/protected-branch-guard.sh` blocks both).
    sparkle/learning origin/<metadata_branch>`, so it does not track the metadata branch.
 ```
 
-## 2. Read the baseline
+## Read the baseline
 
 The baseline is the learning branch's own tip: the merged rules plus every proposal still waiting
 on the open PR. Two tasks that close before the PR merges therefore see each other's rules, and
 the second adds evidence to the first's rule instead of writing a near-copy. List the rules with
 `git ls-files .sparkle/agent-rules/_learned/` and read them from the checkout.
 
-## 3. Write the rules
+## Write the rules
 
 ### Frontmatter
 
@@ -158,7 +158,7 @@ has written yet. If following it needs taste, or the rule records *why* a decisi
 - Set it when the rule is written, and again only when its own text changes (a bullet appended, a
   merge into it). A higher `evidence_count` does not change what the rule says.
 - A rule with no `kind` reads as `judgment`. Leave rules this run did not touch as they are.
-- `kind` changes no other step yet. `scripts/learned-rules-ratio.sh` counts the kinds (§ 6).
+- `kind` changes no other step yet. `scripts/learned-rules-ratio.sh` counts the kinds (`§ Commit and push`).
 
 A learning's `high-stakes` marker (`${CLAUDE_PLUGIN_ROOT}/context/stages/reflection.md` §
 Extractable Learnings) travels with its bullet into the rule file. § Expire Stale Bullets and §
@@ -223,7 +223,7 @@ FOR each active learned rule file:
         → Remove the rest
 ```
 
-## 4. Rebuild the index
+## Rebuild the index
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle
@@ -241,7 +241,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle
 tree. Reword the rule so it no longer matches the category named, or drop it. There is no flag to
 get past either.
 
-## 5. The Sparkle findings file (close only)
+## The Sparkle findings file (close only)
 
 What this task says about Sparkle itself, read from records. The close-out is already committed
 (on the task branch when collapsed, on `sparkle/admin` when split), so read both inputs
@@ -270,7 +270,7 @@ Add the answer to the findings file before it is committed, under a `## Reported
 person's own words and unedited. A "no", an empty answer, or no one to ask adds nothing, and the
 question is not asked again.
 
-## 6. Commit and push
+## Commit and push
 
 Before committing, count the rules by `kind` against the branch tip as it was before this run:
 
@@ -288,14 +288,13 @@ with the `- Learned rules:` line in its body. Push with `git push -u origin spar
 writer pushed first: `git pull --rebase origin sparkle/learning` replays your own un-pushed
 commit, then push again (`context/branch-routing.md § Auto-Branching Sequence`, the push step).
 
-## 7. The learning PR
+## The learning PR
 
 One PR from `sparkle/learning` to `<metadata_branch>`, opened by the first run and extended
 by every run after it until someone merges it. Title per
-`${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3, rewritten on every run from the rules the
+`context/pr-conventions.md § Titles`, rewritten on every run from the rules the
 PR now carries (for example `chore: learned rules (3)`), so it never keeps the first run's words
-(`gh pr edit <n> --title "<title>"`). Label `sparkle:learning-consolidation` (provision it first, §
-2.5). Its body follows § 1.2, so `scripts/pr-body-guard.sh` checks it like any other:
+(`gh pr edit <n> --title "<title>"`). Label `sparkle:learning-consolidation` (provision it first, `context/pr-conventions.md § Labels`). Its body follows `context/pr-conventions.md § The PR body`, so `scripts/pr-body-guard.sh` checks it like any other:
 
 ```markdown
 ## Intent
@@ -333,11 +332,11 @@ REVIEW: learned rules — read each one: a merged rule is pasted into every matc
 - **No `gh`, or not signed in**: leave the branch pushed, print its URL, and go on. Never fall back
   to committing rules on the task's branch or on a protected branch.
 
-Never merge it: a person does, after reading the rules (invariant 5, `hooks/protected-branch-guard.sh`).
+Never merge it: a person does, after reading the rules (the protected-branch rule, `hooks/protected-branch-guard.sh`).
 
-## 8. Return
+## What the command gets back
 
-Check out the branch you came from and apply the stash, if § 1 made one. Hand the command these
+Check out the branch you came from and apply the stash, if `§ Check out the learning branch` made one. Hand the command these
 lines for its report:
 
 ```

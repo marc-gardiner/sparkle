@@ -77,7 +77,7 @@ tokens. Keep that line for the approval table (`§ Approval`).
 | `model`, `effort` | read them off `context/model-map.md`, using the numbers from Scout's measure step and the agent's estimate |
 | `covers` | the success criteria the task delivers, from the file's `success_criteria:` list. See "Covers" below |
 | `steps`, `dropped` | the agent's lists, checked by the gate (`§ Write the graph and gate it`). Every step starts kept; see "Steps" below |
-| `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title's type, `<type>: …` or `<type>(<scope>): …` with the project's own scope (`context/pr-conventions.md` § 2.3) |
+| `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title's type, `<type>: …` or `<type>(<scope>): …` with the project's own scope (`context/pr-conventions.md § Titles`) |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 | `repro` | optional: the failing tests the agent named, for a task that drops `spec` because a failing test defines done (see "Steps") |
 
@@ -179,14 +179,13 @@ Exit 1 means fix and re-run; never show a failing graph to the human, and never 
 is a setup or usage problem the graph cannot fix: print the script's line and stop. When it says
 `origin/HEAD is not set`, the fix it names, `git remote set-head origin --auto`, is the human's to
 run. The budgets G8 uses come from the default branch's `sparkle-config.md`, not the working tree's
-(`docs/quality-programme-design.md` § 39); the gate's `budgets` line says where. An over-budget task (G8)
+(`docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD`); the gate's `budgets` line says where. An over-budget task (G8)
 is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
 step in neither list (G14), a dropped `close` (G14: every task ends at close) are fixed the same way. There is no override flag.
 
 G16 is the one failure the graph cannot fix: the project's `.sparkle/quality.md` fails its own
 check, most often because it enforces a dimension nothing checks yet (QT8). G16 checks the copy on
-the default branch (`origin/HEAD`), not the working tree's (`docs/quality-programme-design.md`
-§ 49); the gate's `quality` line says which. Do not edit `quality.md`; print "The project's quality.md fails its own check, so Scout cannot save a graph. [G16]", the G16 lines, and "Fix: correct .sparkle/quality.md through a pull request to the default branch, then run Scout again", and
+the default branch (`origin/HEAD`), not the working tree's (`docs/quality-programme-design.md § Scout's G16 reads`); the gate's `quality` line says which. Do not edit `quality.md`; print "The project's quality.md fails its own check, so Scout cannot save a graph. [G16]", the G16 lines, and "Fix: correct .sparkle/quality.md through a pull request to the default branch, then run Scout again", and
 stop. The topology is the human's to change, and a change counts once it is merged.
 
 On a pass the gate also prints one `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line

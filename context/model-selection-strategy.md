@@ -3,7 +3,7 @@
 This document defines which Claude models should be used for different commands and subagents to optimize for both cost and performance.
 
 **This table is the canonical source for model-tier assignment** (`docs/guiding-principles.md`
-Lens 3 § Route). The literals that actually run it — each agent's `model:` frontmatter
+`docs/guiding-principles.md § Route — vendor-specific literals`). The literals that actually run it — each agent's `model:` frontmatter
 (`agents/*.md`), each dispatch site's `model:` override, and prose mentions across
 `commands/` and `context/` — are typed independently at each site (~75 occurrences
 across 47 files, per a 2026-11-10 grep for a quoted or backticked tier name or a `model:` line) rather than derived from it. When a rationale

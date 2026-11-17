@@ -7,7 +7,7 @@ This document defines how user-supplied rules from Sparkle reach a subagent.
 Users can supply project-specific instructions in `.sparkle/agent-rules/`. These rules are indexed
 in `.sparkle/agent-rules-index.md` and matched to the work by file pattern, path or topic. **A
 script picks them and the session pastes them into the dispatch; the agent opens no rule file
-itself** (reasoning in `docs/quality-programme-design.md` §§ 47, 56).
+itself** (reasoning in `docs/quality-programme-design.md § Agent rules picked by a script` and `docs/quality-programme-design.md § Agent rules pasted into the dispatch`).
 
 ## How rules reach an agent: pasted, by script
 
@@ -181,7 +181,7 @@ for something the tools answer directly.
    index's own text, and the check recomputes them. File times are not compared: a
    clone or checkout sets them all, so they gave different answers on different
    machines for the same commit, and an index this step called current could still
-   be refused by the selector (`docs/quality-programme-design.md` § 55).
+   be refused by the selector (`docs/quality-programme-design.md § The rules index proves itself current`).
 4. A rebuild (the check and the inline run above) that exits 1 has still written the index: a learned rule
    declares no `globs`, `paths` or `topics`, so no task selects it (its `UNMATCHED` line names
    it). Print those lines and carry on; the fix is a change to that rule on the learning PR

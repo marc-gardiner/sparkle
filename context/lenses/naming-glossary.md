@@ -57,7 +57,7 @@ into `c4-glossary.md` via `/sparkle:c4 --refresh-from glossary` (AMBIGUOUS).
 Your findings are not this dimension's reading. `scripts/quality-evidence.sh` runs
 `glossary-lint.sh` itself in the Sparkle-files update, over the phase's changed files and the glossary on the
 metadata branch, and records its RENAME count; a finding of your own judgment is never counted there
-(`docs/quality-programme-design.md` § 27). The glossary check is still yours to run: under `enforce` its
+(`docs/quality-programme-design.md § Naming-glossary is read from the script`). The glossary check is still yours to run: under `enforce` its
 RENAME findings are the Blockers that send the phase back to the fix loop.
 
 ## Result

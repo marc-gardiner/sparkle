@@ -3,7 +3,7 @@
 > *Does this change keep each file small enough to read in one go?*
 > One of `build-standards-agent`'s lenses. It is loaded when `scripts/quality-lenses.sh` lists
 > it. Its findings are Major, never Blocker, in either mode: this check never raised a Blocker, so
-> the dimension defaults to `advise` (`docs/quality-programme-design.md` § 16).
+> the dimension defaults to `advise` (`docs/quality-programme-design.md § The standards agent's lenses`).
 
 ## What to check
 
@@ -31,4 +31,4 @@ findings tagged `readability-complexity`, of any severity, in either mode (`0` w
 Your count is not this dimension's reading. `scripts/quality-evidence.sh` runs
 `scripts/structure-scan.sh --per-file` itself in the Sparkle-files update and records how many of the phase's
 changed source files it took over the line or import limit, or grew while already over
-(`docs/quality-programme-design.md` § 33). Your findings stay in your report for the human.
+(`docs/quality-programme-design.md § Structure readings per phase`). Your findings stay in your report for the human.

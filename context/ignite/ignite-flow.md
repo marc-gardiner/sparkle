@@ -38,7 +38,7 @@ In `auto` mode this call runs without a prompt; otherwise it prompts once, same 
 
 ### Clean-Tree Gate
 
-After discovery, enforce invariant 7 — **skip gracefully if `.sparkle/` does not exist yet** (nothing to protect on first init). Use the probe's already-captured `porcelain_sparkle:` (current checkout) and `WORKTREES ===` output rather than re-running `git status`:
+After discovery, enforce the clean-tree rule — **skip gracefully if `.sparkle/` does not exist yet** (nothing to protect on first init). Use the probe's already-captured `porcelain_sparkle:` (current checkout) and `WORKTREES ===` output rather than re-running `git status`:
 
 ```
 IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
@@ -504,7 +504,7 @@ C4 documentation is purely additive: a project that never runs `/sparkle:c4` is 
 
 ### Commit Init Writes (Branch Routing)
 
-Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:ignite` writes land on **`sparkle/ignite`** with a PR to `<metadata_branch>`.
+Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (the protected-branch rule), `/sparkle:ignite` writes land on **`sparkle/ignite`** with a PR to `<metadata_branch>`.
 
 **Decide the path:**
 
@@ -536,9 +536,9 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
    ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-6. Open a PR to `<metadata_branch>` via `gh`, title per `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (the project's own commit style, e.g. `chore: initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
-   The body follows § 1.2 and two more rules, both written for this PR:
-   - **Name the profile** (`pr-conventions.md` § 1.3). `Verification` gets one bullet for `.sparkle/profile.md` (the one agent-written document this PR adds): what it was built from (the project docs the doc explorer digested, the code and config the code explorer read, and what the human gave), its `## Sources` table in a line (how many answers are `derived`, `value`, `owner`, `gap` and `none`), and the 3-5 values most worth a human checking (a command, a count, a version). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out.
+6. Open a PR to `<metadata_branch>` via `gh`, title per `context/pr-conventions.md § Titles` (the project's own commit style, e.g. `chore: initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
+   The body follows `context/pr-conventions.md § The PR body` and two more rules, both written for this PR:
+   - **Name the profile** (`context/pr-conventions.md § Section rules`). `Verification` gets one bullet for `.sparkle/profile.md` (the one agent-written document this PR adds): what it was built from (the project docs the doc explorer digested, the code and config the code explorer read, and what the human gave), its `## Sources` table in a line (how many answers are `derived`, `value`, `owner`, `gap` and `none`), and the 3-5 values most worth a human checking (a command, a count, a version). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out.
    - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Two explorers, in parallel`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
    - **When a profile question is open**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/profile-gaps.md`, where it is tracked.
    - **When the explorers reported doc mismatches**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/doc-drift.md`, where they are kept after this PR merges (the `🔍 **Found**` beats above stay).
@@ -614,5 +614,5 @@ Before you start:
 Next likely: /sparkle:spec "<your idea>"
 ```
 
-(R8 breadcrumb: the final display always ends with `Next likely: /sparkle:spec "<your idea>"` — or `Next likely: /sparkle:build "<request>"` only when the user said their first piece of work is a quick fix.)
+(the Next-likely breadcrumb: the final display always ends with `Next likely: /sparkle:spec "<your idea>"` — or `Next likely: /sparkle:build "<request>"` only when the user said their first piece of work is a quick fix.)
 
