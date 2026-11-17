@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for hooks/dispatch-fill.sh -- the PreToolUse hook on the Agent tool that puts the lens and
 # rules blocks into a Sparkle dispatch in place of the session's fill lines
-# (docs/quality-programme-design.md § 20, "The hook fills the blocks").
+# (docs/quality-programme-design.md § The lenses are pasted, "The hook fills the blocks").
 #
 # The payloads are the JSON a PreToolUse event carries for an Agent call
 # (https://code.claude.com/docs/en/hooks#pretooluse-input). The hook answers with

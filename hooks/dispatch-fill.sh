@@ -1,9 +1,10 @@
 #!/bin/bash
 # PreToolUse hook on the Agent tool: put the lens and rules blocks into a Sparkle dispatch, so the
-# session does not type them (docs/quality-programme-design.md § 20, "The hook fills the blocks").
+# session does not type them (docs/quality-programme-design.md
+# § The lenses are pasted, "The hook fills the blocks").
 #
 # The standards dispatch has to carry every lens's text, because an agent told to read a lens file
-# mostly did not (§ 20), and the rules block the same way. Typed by the session, that was about
+# mostly did not (§ The lenses are pasted), and the rules block the same way. Typed by the session, that was about
 # 40 KB of output per standards dispatch on Hello World. Now the session writes one fill line in
 # place of each block (scripts/lib/lens-block.sh, THE FILL LINE):
 #   === FILL LENSES dir=<worktree> quality=<quality.md> task=<task file> <changed file>... ===

@@ -669,7 +669,8 @@ log_dispatch() {
 # `dropped:` value /sparkle:build copies from Scout's graph entry into the task file's frontmatter;
 # "" writes no line. The repo has NO graph, so C6 owes all four workers except what that line excuses.
 # The repo's first branch is origin/HEAD, and its sparkle-config.md names itself as the metadata
-# branch (docs/quality-programme-design.md § 29: the name is read there, not from the task branch).
+# branch (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD:
+# the name is read there, not from the task branch).
 mk_fast() {
   local repo base
   repo=$(mk_repo)
@@ -1059,7 +1060,8 @@ GRAPH
 # no graph has the entry (context/scout.md § Commit).
 
 # default_config <repo> <text> -- commits <text> as the sparkle-config.md on origin/HEAD's branch,
-# where the metadata branch's name is read (§ 29), then returns to the branch it was on.
+# where the metadata branch's name is read
+# (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD), then returns to the branch it was on.
 default_config() {
   local cur def
   cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
@@ -1154,10 +1156,11 @@ t "C6 spec dropped: found nowhere and no dropped line at all demands all four"
   expect_out "no dispatch of build-tdd-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-# § 29: the metadata branch's name is read from origin/HEAD's sparkle-config.md, never the commit
+# docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD:
+# the metadata branch's name is read from origin/HEAD's sparkle-config.md, never the commit
 # under check's. A task commit could otherwise point it at a branch holding a graph it made.
 
-t "§ 29: a task commit that points metadata_branch at a branch it made does not excuse a step"
+t "metadata branch from origin/HEAD: a task commit that points metadata_branch at a branch it made does not excuse a step"
   F23=$(mk_fast demo "")
   meta_graph "$F23" <<'GRAPH'
 ---
@@ -1178,7 +1181,7 @@ GRAPH
   expect_out "no dispatch of build-tdd-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "§ 29: with no origin/HEAD the task file's dropped line excuses nothing, and the fix is printed"
+t "metadata branch from origin/HEAD: with no origin/HEAD the task file's dropped line excuses nothing, and the fix is printed"
   F24=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   git -C "$F24" symbolic-ref --delete refs/remotes/origin/HEAD
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F24" "$w" demo; done
@@ -1188,14 +1191,14 @@ t "§ 29: with no origin/HEAD the task file's dropped line excuses nothing, and 
   expect_out "Scout's graph was not read"
   expect_out "git remote set-head origin --auto"
 
-t "§ 29 control: with no origin/HEAD and all four agents dispatched, C6 passes"
+t "metadata branch from origin/HEAD, control: with no origin/HEAD and all four agents dispatched, C6 passes"
   F25=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   git -C "$F25" symbolic-ref --delete refs/remotes/origin/HEAD
   for w in $WORKERS6; do log_dispatch "$F25" "$w" demo; done
   run_guard "$F25"
   expect_exit 0
 
-t "§ 29 control: a task with no feature: key still reads its own dropped line, origin/HEAD or not"
+t "metadata branch from origin/HEAD, control: a task with no feature: key still reads its own dropped line, origin/HEAD or not"
   F26=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   sed '/^feature: /d' "$F26/.sparkle/tasks/demo.md" > "$F26/t.tmp"; mv "$F26/t.tmp" "$F26/.sparkle/tasks/demo.md"
   git -C "$F26" add -A; git -C "$F26" commit -qm "no feature"
@@ -1334,7 +1337,7 @@ GRAPH
   expect_exit 1
   expect_out "no dispatch of build-tdd-agent"
 
-# --- C7 lenses-delivered (docs/quality-programme-design.md § 20) ---------------------------
+# --- C7 lenses-delivered (docs/quality-programme-design.md § The lenses are pasted) ------------
 #
 # The standards agent used to be told to read its lens files; on the stock prompt, none of six
 # dispatches read every one, and its report still said `pass` for each. Now the session pastes
@@ -1464,7 +1467,7 @@ t "C7: a request handler in the phase demands the service lenses, and a CLI file
   expect_exit 0
 
 t "C7: a lens the loader rules out (no journey design, no API) is not owed -- and is once its condition holds"
-  # docs/quality-programme-design.md § 21: the loader, not the agent, decides that these two
+  # docs/quality-programme-design.md § Lenses decide their own n/a: the loader, not the agent, decides that these two
   # lenses do not apply, and C7 owes only what it loads.
   L8c=$(mk_build feat/demo)
   log_others "$L8c" demo
@@ -1502,7 +1505,7 @@ t "C7: a quality.md that fails its own check refuses, with the fix"
   expect_exit 1
   expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 1"
 
-# --- C7 and the fill line (docs/quality-programme-design.md § 20, "The hook fills the blocks") --
+# --- C7 and the fill line (docs/quality-programme-design.md § The lenses are pasted, "The hook fills the blocks") --
 #
 # The session writes `=== FILL LENSES ...` and hooks/dispatch-fill.sh puts the loader's output in
 # its place before the agent starts; hooks/dispatch-record.sh then re-hashes the prompt that was
@@ -1675,7 +1678,8 @@ t "C7 under a real bash older than 4 (SPARKLE_OLD_BASH): a dispatch with no lens
     expect_no_out "VERDICT: PASS"
   fi
 
-# --- C8 report-agrees (docs/quality-programme-design.md § 28, § 32) ----------------------------
+# --- C8 report-agrees (docs/quality-programme-design.md § The standards report is kept, and
+# § The standards report check) ---------------------------------------------------------------
 #
 # On the Item 7b small-cli run the standards agent filed a Major under a lens and wrote `pass` for
 # it. The hook keeps the report; C8 runs scripts/standards-report-check.sh on the LAST standards
@@ -1756,7 +1760,8 @@ t "C8: a check that cannot run (exit 2) fails C8, never passes"
   expect_exit 1
   expect_out "C8 report-agrees: scripts/standards-report-check.sh could not run (exit 2"
 
-# --- C9 rules-delivered (docs/quality-programme-design.md § 47, § 57) -------------------------
+# --- C9 rules-delivered (docs/quality-programme-design.md § Agent rules picked by a script, and
+# § The rules a dispatch carried) -------------------------------------------------------------
 #
 # The TDD and standards agents used to pick their own .sparkle/agent-rules/ files, and nothing
 # recorded which ones they read. Now the session pastes `scripts/agent-rules-select.sh --inject`
@@ -2436,7 +2441,8 @@ t "BUG-275 control: a no-roadmap task file deleted on the branch earlier, with n
 # The lenses the standards agent is owed came from scripts/quality-lenses.sh over the WORKING
 # TREE's .sparkle/quality.md. A session that set a dimension to `off` there before the
 # standards dispatch got a smaller lens set, and C7 agreed with it. The loader is now given
-# origin/HEAD's quality.md (scripts/lib/metadata-branch.sh mb_base_quality), as § 39 reads the
+# origin/HEAD's quality.md (scripts/lib/metadata-branch.sh mb_base_quality), as
+# docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD reads the
 # context budgets; a project with no origin remote has no base, and reads its own as before.
 # ---------------------------------------------------------------------------
 

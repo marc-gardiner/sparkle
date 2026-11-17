@@ -360,7 +360,7 @@ t "BUG-66 control: 'cd <feature worktree> && git commit' from a protected cwd is
 # `-C <path>` argument — for the words "merge"/"rebase"/"push", so a worktree
 # path containing one of those words mis-typed the verb. For "push" and
 # "rebase" the guard then took the section-3 branch and `exit 0`d, leaving
-# invariant 1 ("never commit into a protected branch") unenforced entirely.
+# the rule "never commit into a protected branch" unenforced entirely.
 #
 # Sparkle reached this on its own happy path: a build (then run by its orchestrator agent) commits
 # with `git -C "$WT"`, and $WT is named after the task slug — so a task called
@@ -468,7 +468,7 @@ t "BUG-32 control: '--force' (unambiguous long flag) to the same branch IS block
 # wrong; each keeps a control beside it asserting the neighbouring correct
 # behaviour, so a fix that turns a control red is too broad.
 
-# The words of invariant 2, assembled so this file's own text never trips the
+# The words of the never-merge-a-PR rule, assembled so this file's own text never trips the
 # installed hook when a command line quotes it (which is BUG-117 itself).
 GPM="gh pr ""merge"
 
@@ -519,7 +519,7 @@ t "BUG-100: 'git log --grep merge' on a protected branch is not blocked (it is a
 # segment to segment (the BUG-66 fix) but not a `git checkout`/`git switch`.
 # `git checkout main && git merge feat/x` from a feature branch is judged on
 # the feature branch and allowed: a local merge into a protected branch, the
-# exact thing invariant 1 names. The mirror image is a false block:
+# exact thing the never-commit rule names. The mirror image is a false block:
 # `git checkout -b feat/x && git commit -m x` from main is judged on main and
 # refused, though the commit lands on the new branch -- the branch-off shape
 # the guard's own message tells the agent to use.
@@ -715,7 +715,7 @@ t "BUG-113 control: the flow-style list protects its branch"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# BUG-116  hooks/protected-branch-guard.sh:61-69 (invariant 2)
+# BUG-116  hooks/protected-branch-guard.sh:61-69 (the never-merge-a-PR rule)
 #
 # "Never `gh pr merge` -- unconditional": the check is one regex for those
 # three words. The same merge through the REST endpoint the gh CLI wraps,

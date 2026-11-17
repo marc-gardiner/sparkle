@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Which attack techniques the adversarial verifier runs on a phase
-# (ROADMAP.md Phase 87 Wave 1a; docs/quality-programme-design.md § 10).
+# (ROADMAP.md Phase 87 Wave 1a; docs/quality-programme-design.md
+# § The adversarial record's open decisions).
 #
 # A fact about the diff and the task file, not the agent's call: the session that dispatches
 # build-adversarial-verifier-agent runs this first and pastes the result into the
@@ -143,7 +144,7 @@ FIRED=$(printf '%s\n' "$PROD" | awk -F '\t' '
 
 # Contract, from the task file: its first line that names a service boundary.
 # `REST API: Yes` / `GraphQL API: Yes` is the flag the spec stage writes
-# (context/stages/spec.md § 6), API_FLAG_ERE in scripts/lib/api-patterns.sh.
+# (context/stages/spec.md § API analysis), API_FLAG_ERE in scripts/lib/api-patterns.sh.
 TASK_HIT=$(awk -v flag="$API_FLAG_ERE" '
   BEGIN {
     B = "(^|[^a-z0-9_])"; E = "([^a-z0-9_]|$)"

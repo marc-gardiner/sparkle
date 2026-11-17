@@ -8,7 +8,7 @@
 # agent's report (THE STANDARDS REPORT, below), and a field `rules=...` when it carried a rules
 # block (WHICH RULES, below). Read them by their key, not position. scripts/commit-guard.sh C6 reads it, so
 # "the TDD agent ran" is something a hook saw, not something the model claims. The
-# first live --full run (E1a, 2026-10-28) had the build orchestrator do the TDD,
+# first live --full run (2026-10-28) had the build orchestrator do the TDD,
 # verify, standards and adversarial steps itself and write a record saying they ran,
 # down to invented timestamps. A record the model writes cannot prove the model did
 # the work; this hook sees the dispatch, so it can.
@@ -89,14 +89,14 @@
 # anything but letters, digits, `-` or `_` is left out, for the same reason as the
 # agent name below. Lines written before this column have three fields.
 #
-# WHICH LENSES (docs/quality-programme-design.md § 20). The standards dispatch carries the
+# WHICH LENSES (docs/quality-programme-design.md § The lenses are pasted). The standards dispatch carries the
 # output of `scripts/quality-lenses.sh --inject`: one `=== LENS <id> sha256:<hash> ===` block
 # per lens. This hook re-hashes the text each block actually carried (scripts/lib/lens-block.sh)
 # and records `<id>:<hash>:ok`, or `:altered` when it is not the hash the header declares,
 # comma-separated. C7 compares those hashes with the lens files, so "the agent was given the
 # lens" is something this hook saw in the prompt that was sent, not the agent's word.
 #
-# THE STANDARDS REPORT (docs/quality-programme-design.md § 28). The standards agent's report is
+# THE STANDARDS REPORT (docs/quality-programme-design.md § The standards report is kept). The standards agent's report is
 # kept on disk, so a script can compare its findings with its own `Lens results:` line (the
 # check is ROADMAP.md Phase 87 Wave 3a's second part; this hook only keeps the report). Only
 # build-standards-agent's report is kept. It arrives one of three ways
@@ -139,7 +139,7 @@
 # comma-separated, in a last field `rules=...`; `rules=none` when the block held no rule, so a
 # dispatch handed no rules differs from one handed no block. The lens and report fields are
 # written exactly as before; a line with no rules block has no rules field. scripts/commit-guard.sh
-# C9 reads the field (item 56b, docs/quality-programme-design.md § 57).
+# C9 reads the field (docs/quality-programme-design.md § The rules a dispatch carried).
 #
 # It never blocks. Failing to write is silent on purpose: this is evidence-gathering,
 # and a hook that blocks real work because a log was unwritable would be disabled.

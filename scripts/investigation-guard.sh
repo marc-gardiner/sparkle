@@ -38,7 +38,7 @@
 #   I5 omitted-when-no  `Fix Applied: no` carries NONE of them — an always-rendered
 #                       block that says "N/A" trains the reader to skip the heading,
 #                       including on the instance that mattered (docs/guiding-principles.md
-#                       Lens 4). It also stops a fix being logged as a non-fix while
+#                       § Reviewer Load). It also stops a fix being logged as a non-fix while
 #                       still carrying a record.
 #   I6 eliminated-shape every `Hypotheses Eliminated:` entry names the observation
 #                       that killed it (`- <hypothesis> -> <observation>`). A

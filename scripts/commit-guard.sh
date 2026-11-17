@@ -68,7 +68,7 @@
 #                       scripts/quality-lenses.sh lists as `load` for this commit's files, at
 #                       the hash of the lens file on disk -- as hooks/dispatch-record.sh
 #                       re-hashed it from the prompt that was sent (docs/quality-programme-design.md
-#                       § 20). With no standards dispatch at all, C6 already refuses. The
+#                       § The lenses are pasted). With no standards dispatch at all, C6 already refuses. The
 #                       loader needs bash 4 (the rest of this guard runs under macOS's bash
 #                       3.2); under an older `bash` on PATH it exits 2 and C7 FAILS, never passes.
 #   C8 report-agrees    wherever C7 runs and a standards dispatch is recorded in this phase, the
@@ -78,13 +78,15 @@
 #                       mode; no finding under a lens the dispatch did not carry; a key for every
 #                       carried lens and none other; strict finding headings; naming-glossary
 #                       against glossary-lint.sh's RENAMEs). No report, or one that does not
-#                       parse, FAILS (docs/quality-programme-design.md § 28, § 32).
+#                       parse, FAILS (docs/quality-programme-design.md § The standards report is kept, and
+#                       § The standards report check).
 #   C9 rules-delivered  wherever C6 demands the TDD or the standards agent and a dispatch of it
 #                       is recorded in this phase, the LAST one carried every agent rule
 #                       scripts/agent-rules-select.sh selects now for this commit's files and
 #                       task file, at the hash of the rule file on disk and marked `:ok` -- as
 #                       hooks/dispatch-record.sh re-hashed it into the dispatch's `rules=` field
-#                       (docs/quality-programme-design.md § 47, § 57). It fails on a selected
+#                       (docs/quality-programme-design.md § Agent rules picked by a script, and
+#                       § The rules a dispatch carried). It fails on a selected
 #                       rule missing, a hash that differs, a rule marked `:altered`, a rule the
 #                       standards dispatch carried that the selector does not select now (a stale
 #                       paste; the TDD dispatch may carry extras, since the tests-first step selects from Scout's
@@ -401,7 +403,8 @@ c6_is_spec() {
 #   3. neither: nothing was dropped, so all four are demanded -- a task with no graph
 #      entry keeps all four
 # When the task names a feature but the metadata branch cannot be named (origin/HEAD not set,
-# or no `metadata_branch:` in its sparkle-config.md -- docs/quality-programme-design.md § 29),
+# or no `metadata_branch:` in its sparkle-config.md -- docs/quality-programme-design.md
+# § The metadata branch's name comes from origin/HEAD),
 # the graph was not read, so 2 is skipped too: the task file is the commit under check's own,
 # and nothing is excused. c6_graph_unread says why, for the failure message.
 c6_demanded_workers() {
@@ -444,7 +447,7 @@ c6_graph_unread() {
 
 # C7 lenses-delivered. The standards agent used to be told to read its lens files, and on the
 # stock prompt none of six dispatches read all of them while every report said `pass` (the
-# 2026-11-05 investigation, docs/quality-programme-design.md § 20). Now the session pastes the
+# 2026-11-05 investigation, docs/quality-programme-design.md § The lenses are pasted). Now the session pastes the
 # loader's --inject output into the dispatch, and the hook records <id>:<hash>:<ok|altered> for
 # each block it found. The loader runs here on the commit's own files and task file, so which
 # lenses are owed is decided now, by the script, not copied from anything the model wrote. The
@@ -493,8 +496,9 @@ c7_check_lenses() {
 
 # C8 report-agrees. A report can carry every lens (C7) and still contradict itself: on the Item 7b
 # small-cli run the agent filed a Major under documentation-accuracy and wrote
-# `documentation_accuracy: pass` (docs/quality-programme-design.md § 21). The hook keeps the
-# report (§ 28); scripts/standards-report-check.sh holds the rules (§ 32) and reads the LAST
+# `documentation_accuracy: pass` (docs/quality-programme-design.md § Lenses decide their own n/a). The hook keeps the
+# report (§ The standards report is kept); scripts/standards-report-check.sh holds the rules
+# (§ The standards report check) and reads the LAST
 # standards dispatch of the phase, as C7 judges it. With no standards dispatch at all C8 adds
 # nothing: C6 already refuses. The check runs the loader for the lenses' modes, so under a bash
 # too old for it, it exits non-zero and C8 FAILS, as C7 does.

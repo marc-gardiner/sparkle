@@ -151,13 +151,13 @@ t "Technique: is read case-insensitively, like Disposition:"
   expect_exit 0
   expect_out "techniques: fault-injection 1"
 
-t "design § 11.4: a fault-injection candidate that also passes the broken variant cannot be kept"
+t "a fault-injection candidate that also passes the broken variant cannot be kept"
   mk "fi-weak.md" $'CANDIDATE: tolerates a timeout\nTechnique: fault-injection\nDisposition: kept\nClean run: pass\nVariant run: pass\nKept as: tests/test_rates.py\n'
   run_guard "$LOG"
   expect_exit 1
   expect_out "AV4"
 
-t "design § 11.4 control: the same candidate, discarded, passes"
+t "control: the same candidate, discarded, passes"
   mk "fi-disc.md" $'CANDIDATE: tolerates a timeout\nTechnique: fault-injection\nDisposition: discarded\nClean run: pass\nVariant run: pass\n'
   run_guard "$LOG"
   expect_exit 0
@@ -171,13 +171,13 @@ t "a kept contract candidate with its proof passes and is counted"
   expect_exit 0
   expect_out "techniques: edge-case 1, fault-injection 1, contract 1"
 
-t "design § 11.4: a contract candidate that also passes the broken variant cannot be kept"
+t "a contract candidate that also passes the broken variant cannot be kept"
   mk "ct-weak.md" "${CT_KEPT/fail (removed the required-field check at rates_client.py:18)/pass}"
   run_guard "$LOG"
   expect_exit 1
   expect_out "AV4"
 
-# Characterization inverts the proof (design § 4): the clean run passes at head
+# Characterization inverts the proof: the clean run passes at head
 # and at the base ref (parity), and the variant is the pinned output changed by hand.
 CH_KEPT=$'CANDIDATE: formats a rate to two places, as the base ref did\nTechnique: characterization\nDisposition: kept\nClean run: pass (at head and at the base ref)\nVariant run: fail (rounded the pinned rate to one place in format.py:12)\nKept as: tests/test_format.py'
 
@@ -187,7 +187,7 @@ t "a kept characterization candidate with its proof passes and is counted"
   expect_exit 0
   expect_out "techniques: edge-case 1, fault-injection 1, contract 1, characterization 1"
 
-t "design § 4: a characterization candidate that cannot tell base from head behaviour cannot be kept"
+t "a characterization candidate that cannot tell base from head behaviour cannot be kept"
   mk "ch-weak.md" "${CH_KEPT/fail (rounded the pinned rate to one place in format.py:12)/pass}"
   run_guard "$LOG"
   expect_exit 1

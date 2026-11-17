@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Tests for scripts/adversarial-techniques.sh — which attack techniques the adversarial
-# verifier runs on a phase (ROADMAP.md Phase 87 Wave 1a; docs/quality-programme-design.md § 10).
+# verifier runs on a phase (ROADMAP.md Phase 87 Wave 1a; docs/quality-programme-design.md
+# § The adversarial record's open decisions).
 #
 # The script, not the agent, decides this. What is pinned hardest:
 #   1. `mutation, edge-case` always run, and are the whole list when nothing else fires —
-#      the common case must cost nothing extra (design § 11.2).
+#      the common case must cost nothing extra.
 #   2. `fault-injection` fires on an error-handling keyword in a CHANGED PRODUCTION line:
 #      committed, uncommitted or untracked, added or removed. Not on a test, not on prose,
 #      not on a line that was already there, not on a word that only contains the keyword.

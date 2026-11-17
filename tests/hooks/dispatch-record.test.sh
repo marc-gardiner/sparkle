@@ -266,7 +266,7 @@ t "a payload jq cannot parse is allowed"
   fire "$repo" 'not json'
   expect_exit 0
 
-# --- the lens blocks a standards dispatch carried (docs/quality-programme-design.md § 20) ----
+# --- the lens blocks a standards dispatch carried (docs/quality-programme-design.md § The lenses are pasted)
 #
 # The session pastes `scripts/quality-lenses.sh --inject` into the standards dispatch. The hook
 # sees the prompt that was actually sent, re-hashes each pasted lens and records
@@ -338,12 +338,13 @@ t "lenses: the real loader's --inject output, pasted whole, records every lens a
   fire "$repo" "$(jq -cn --rawfile p "$repo/prompt.txt" \
     '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:$p}, tool_response:{}}')"
   # Count the blocks the loader actually pasted rather than fixing a number: how many lenses
-  # load without --task moves whenever a lens gains a condition of its own (§ 21 took it 14 -> 12).
+  # load without --task moves whenever a lens gains a condition of its own (docs/quality-programme-design.md § Lenses decide their own n/a took it
+  # 14 -> 12).
   pasted=$(grep -c '^=== LENS ' "$repo/prompt.txt")
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' -v want="$pasted" '{n = split($5, a, ","); bad = 0; for (i = 1; i <= n; i++) if (a[i] !~ /:ok$/) bad++; print (want > 0 ? "pasted" : "none") "|" (n == want ? "same" : n "/" want) "|" bad}'); STATUS=$?
   expect_out "pasted|same|0"
 
-# --- the standards report it keeps (docs/quality-programme-design.md § 28) -------------
+# --- the standards report it keeps (docs/quality-programme-design.md § The standards report is kept)
 #
 # A foreground Agent call's PostToolUse payload carries the subagent's final text in
 # tool_response.content and the run's id in tool_response.agentId. A subagent that reports
