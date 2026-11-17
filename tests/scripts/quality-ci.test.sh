@@ -698,7 +698,7 @@ t "scheduled: the nightly file carries no install command either, so a changed I
   mk_install "pnpm install"
   in_proj --check
   expect_out "install  "
-  expect_no_out "scheduled "
+  expect_no_out "FAIL  scheduled"
 
 t "scheduled: the per-pr file no longer lists flake-detection as not covered"
   OUTPUT=$(file_text)

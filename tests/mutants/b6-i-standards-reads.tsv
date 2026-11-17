@@ -1,5 +1,5 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of batch 6, task I: the standards report check SR10 (every changed text file was opened with Read), the hook that lists the files the agent opened from its own transcript, and the path spelling both read. Each exemption has the break that removes it and a test of the nearby unsafe case.
-# SR10 in scripts/standards-report-check.sh
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of batch 6, task I: the standards report check's `reads` check (every changed text file was opened with Read), the hook that lists the files the agent opened from its own transcript, and the path spelling both read. Each exemption has the break that removes it and a test of the nearby unsafe case.
+# The `reads` check in scripts/standards-report-check.sh
 sr10-never-fails	scripts/standards-report-check.sh	  [ "$nu" -eq 0 ] ||	  [ "$nu" -ge 0 ] ||	tests/scripts/standards-report-check
 sr10-missing-list-not-named	scripts/standards-report-check.sh	  if [ ! -f "$READS" ]; then	  if false; then	tests/scripts/standards-report-check
 sr10-no-file-to-judge-needs-list	scripts/standards-report-check.sh	  [ -s "$TMPD/judged" ] || return 0	  [ -s "$TMPD/judged" ] || true	tests/scripts/standards-report-check
