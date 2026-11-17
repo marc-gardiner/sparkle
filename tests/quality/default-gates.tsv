@@ -38,50 +38,50 @@
 # running it, and the PR says so.
 #
 # dimension	gate	how	site	point
-functional-correctness	agents/build-tdd-agent.md	dispatched	context/build-steps/tdd.md	build Step 3: tests first (RED), then the code (GREEN)
-functional-correctness	agents/build-tdd-agent.md	demanded	spec	build Step 11: the phase commit needs this dispatch
+functional-correctness	agents/build-tdd-agent.md	dispatched	context/build-steps/tdd.md	build's tests-first step: tests first (RED), then the code (GREEN)
+functional-correctness	agents/build-tdd-agent.md	demanded	spec	build's phase commit needs this dispatch
 functional-correctness	agents/build-tdd-agent.md	demanded	spec-dropped	spec-dropped page: the task commit needs this dispatch
 functional-correctness	scripts/step-dropped.sh . <slug> verify	invoked	context/phase-gates.md	close phase gate: verify ran, or Scout's approved graph dropped it with a reason
-functional-completeness	context/lenses/functional-completeness.md	loaded	context/build-steps/standards-check.md	build Step 8a: the journey design's checklist, when the task has one
-regression-safety	agents/build-verifier-agent.md	dispatched	commands/build.md	build Step 7: the phase's tests, build, lint
-regression-safety	agents/build-verifier-agent.md	demanded	spec	build Step 11: the phase commit needs this dispatch
+functional-completeness	context/lenses/functional-completeness.md	loaded	context/build-steps/standards-check.md	build's standards check: the journey design's checklist, when the task has one
+regression-safety	agents/build-verifier-agent.md	dispatched	commands/build.md	build's verifier: the phase's tests, build, lint
+regression-safety	agents/build-verifier-agent.md	demanded	spec	build's phase commit needs this dispatch
 regression-safety	agents/build-verifier-agent.md	demanded	spec-dropped	spec-dropped page: the task commit needs this dispatch
-regression-safety	context/affected-test-selection.md	referenced	context/build-steps/integration-verification.md	build Step 7.1: the affected tests the verifier runs
+regression-safety	context/affected-test-selection.md	referenced	context/build-steps/integration-verification.md	build's verifier, its test run: the affected tests the verifier runs
 regression-safety	context/affected-test-selection.md	referenced	context/build-steps/spec-dropped.md	spec-dropped page: the affected-test run before the commit
-resource-use	context/lenses/resource-use.md	loaded	context/build-steps/standards-check.md	build Step 8a: the obvious performance faults
-fault-tolerance	context/lenses/fault-tolerance.md	loaded	context/build-steps/standards-check.md	build Step 8a: errors caught, passed on, never swallowed
-observability	context/lenses/observability.md	loaded	context/build-steps/standards-check.md	build Step 8a: the standards agent reads the observability lens
-observability	context/observability-checklist.md	referenced	context/lenses/observability.md	build Step 8a, when the diff touches service code
-operability	context/lenses/operability.md	loaded	context/build-steps/standards-check.md	build Step 8a: configuration lives outside the code (12-factor)
-code-security	agents/build-standards-agent.md	dispatched	context/build-steps/standards-check.md	build Step 8a: rules, security checklist, architecture
-code-security	agents/build-standards-agent.md	demanded	spec	build Step 11: the phase commit needs this dispatch
+resource-use	context/lenses/resource-use.md	loaded	context/build-steps/standards-check.md	build's standards check: the obvious performance faults
+fault-tolerance	context/lenses/fault-tolerance.md	loaded	context/build-steps/standards-check.md	build's standards check: errors caught, passed on, never swallowed
+observability	context/lenses/observability.md	loaded	context/build-steps/standards-check.md	build's standards check: the standards agent reads the observability lens
+observability	context/observability-checklist.md	referenced	context/lenses/observability.md	build's standards check, when the diff touches service code
+operability	context/lenses/operability.md	loaded	context/build-steps/standards-check.md	build's standards check: configuration lives outside the code (12-factor)
+code-security	agents/build-standards-agent.md	dispatched	context/build-steps/standards-check.md	build's standards check: rules, security checklist, architecture
+code-security	agents/build-standards-agent.md	demanded	spec	build's phase commit needs this dispatch
 code-security	agents/build-standards-agent.md	demanded	spec-dropped	spec-dropped page: the task commit needs this dispatch
-code-security	context/lenses/code-security.md	loaded	context/build-steps/standards-check.md	build Step 8a: the ASVS checklist and the dependency audit
-api-security	context/lenses/api-security.md	loaded	context/build-steps/standards-check.md	build Step 8a, when scripts/api-surface.sh says API work
+code-security	context/lenses/code-security.md	loaded	context/build-steps/standards-check.md	build's standards check: the ASVS checklist and the dependency audit
+api-security	context/lenses/api-security.md	loaded	context/build-steps/standards-check.md	build's standards check, when scripts/api-surface.sh says API work
 api-security	context/api-rest-requirements.md	referenced	context/lenses/api-security.md	the REST OWASP API Top 10 table
 api-security	context/api-graphql-requirements.md	referenced	context/lenses/api-security.md	the GraphQL OWASP API Top 10 table
 api-security	scripts/api-surface.sh	referenced	scripts/quality-lenses.sh	the API fact the loader asks
-llm-security	context/lenses/llm-security.md	loaded	context/build-steps/standards-check.md	build Step 8a, when scripts/llm-surface.sh says LLM work
+llm-security	context/lenses/llm-security.md	loaded	context/build-steps/standards-check.md	build's standards check, when scripts/llm-surface.sh says LLM work
 llm-security	context/api-llm-requirements.md	referenced	context/lenses/llm-security.md	the OWASP LLM Top 10 table
 llm-security	scripts/llm-surface.sh	referenced	scripts/quality-lenses.sh	the LLM fact the loader asks
 code-security	hooks/secrets-scan-guard.sh	registered	PreToolUse:Bash	every Bash call: blocks a commit or push carrying a credential
-structure-drift	context/lenses/structure-drift.md	loaded	context/build-steps/standards-check.md	build Step 8a: the Guiding Principles, the architecture, file organization
-documentation-accuracy	context/lenses/documentation-accuracy.md	loaded	context/build-steps/standards-check.md	build Step 8a: API docs and integration tests, when the phase has API work
-documentation-accuracy	scripts/doc-accuracy.sh	referenced	scripts/quality-evidence.sh	build Step 10 and the spec-dropped page: the evidence line reads its count (docs/quality-programme-design.md § 44)
-naming-glossary	context/lenses/naming-glossary.md	loaded	context/build-steps/standards-check.md	build Step 8a: the standards agent reads the naming lens
-naming-glossary	scripts/glossary-lint.sh	invoked	context/lenses/naming-glossary.md	build Step 8a (the naming lens's Step 1), when c4-glossary.md exists
-test-effectiveness	agents/build-adversarial-verifier-agent.md	dispatched	context/build-steps/adversarial-verification.md	build Step 8b: mutation and edge-case tests
-test-effectiveness	agents/build-adversarial-verifier-agent.md	demanded	spec	build Step 11: the phase commit needs this dispatch
+structure-drift	context/lenses/structure-drift.md	loaded	context/build-steps/standards-check.md	build's standards check: the Guiding Principles, the architecture, file organization
+documentation-accuracy	context/lenses/documentation-accuracy.md	loaded	context/build-steps/standards-check.md	build's standards check: API docs and integration tests, when the phase has API work
+documentation-accuracy	scripts/doc-accuracy.sh	referenced	scripts/quality-evidence.sh	build's Sparkle-files update and the spec-dropped page: the evidence line reads its count (docs/quality-programme-design.md § 44)
+naming-glossary	context/lenses/naming-glossary.md	loaded	context/build-steps/standards-check.md	build's standards check: the standards agent reads the naming lens
+naming-glossary	scripts/glossary-lint.sh	invoked	context/lenses/naming-glossary.md	build's standards check (the naming lens's glossary check), when c4-glossary.md exists
+test-effectiveness	agents/build-adversarial-verifier-agent.md	dispatched	context/build-steps/adversarial-verification.md	build's adversarial check: mutation and edge-case tests
+test-effectiveness	agents/build-adversarial-verifier-agent.md	demanded	spec	build's phase commit needs this dispatch
 test-effectiveness	agents/build-adversarial-verifier-agent.md	demanded	spec-dropped	spec-dropped page: the task commit needs this dispatch
-test-effectiveness	scripts/adversarial-guard.sh	invoked	context/build-steps/adversarial-verification.md	build Step 8b: every kept test has its proof
+test-effectiveness	scripts/adversarial-guard.sh	invoked	context/build-steps/adversarial-verification.md	build's adversarial check: every kept test has its proof
 test-effectiveness	scripts/adversarial-guard.sh	referenced	context/build-steps/spec-dropped.md	spec-dropped page: the same bound check
-process-integrity	scripts/commit-guard.sh	invoked	context/build-steps/git-completion.md	build Step 11: the phase commit
+process-integrity	scripts/commit-guard.sh	invoked	context/build-steps/git-completion.md	build's phase commit
 process-integrity	scripts/commit-guard.sh	invoked	context/build-steps/spec-dropped.md	spec-dropped page: the task commit
-process-integrity	scripts/standards-report-check.sh	invoked	context/build-steps/standards-check.md	build Step 8a: the standards report agrees with itself, or one re-dispatch, then the human
+process-integrity	scripts/standards-report-check.sh	invoked	context/build-steps/standards-check.md	build's standards check: the standards report agrees with itself, or one re-dispatch, then the human
 process-integrity	scripts/standards-report-check.sh	referenced	context/build-steps/spec-dropped.md	spec-dropped page: the same check when the standards agent returns
 process-integrity	scripts/standards-report-check.sh	referenced	scripts/commit-guard.sh	C8: the phase commit's last standards report agrees with itself
-process-integrity	scripts/phase-approval-check.sh	invoked	commands/build.md	build Step 0.4 and Step 12: every built phase has its evidence and a human's approval
-process-integrity	scripts/investigation-guard.sh	invoked	context/build-steps/integration-verification.md	every fix loop in Steps 7, 8a and 8b
+process-integrity	scripts/phase-approval-check.sh	invoked	commands/build.md	build's earlier-phases check and the phase gate: every built phase has its evidence and a human's approval
+process-integrity	scripts/investigation-guard.sh	invoked	context/build-steps/integration-verification.md	every fix loop in the verifier, the standards check and the adversarial check
 process-integrity	scripts/investigation-guard.sh	referenced	context/build-steps/spec-dropped.md	spec-dropped page: the same fix loop
 process-integrity	scripts/pr-body-guard.sh	invoked	context/close/merge-and-pr.md	close: the PR body, before it is published
 process-integrity	hooks/protected-branch-guard.sh	registered	PreToolUse:Bash	every Bash call: blocks a commit on a protected branch
@@ -90,4 +90,4 @@ process-integrity	hooks/dispatch-record.sh	registered	SubagentStop:^sparkle:	eve
 process-integrity	hooks/task-commit-guard.sh	registered	PreToolUse:Bash	every Bash call: runs commit-guard on a commit of code to a task branch before it is made
 process-integrity	hooks/test-run-record.sh	registered	PostToolUse:Bash	every Bash call that succeeds: the passing test runs C10 reads
 process-integrity	hooks/test-run-record.sh	registered	PostToolUseFailure:Bash	every Bash call that fails: the failing test runs C10 reads
-process-integrity	context/lenses/process-integrity.md	loaded	context/build-steps/standards-check.md	build Step 8a: the change stays inside its phase
+process-integrity	context/lenses/process-integrity.md	loaded	context/build-steps/standards-check.md	build's standards check: the change stays inside its phase

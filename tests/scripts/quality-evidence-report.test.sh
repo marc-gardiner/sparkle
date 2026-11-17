@@ -22,7 +22,7 @@ QE="$REPO_ROOT/scripts/quality-evidence.sh"
 
 gc() { git -C "$1" -c user.name=t -c user.email=t@example.com "${@:2}"; }
 
-# The ledger's standards line, with no lens field: what Step 8a notes now.
+# The ledger's standards line, with no lens field: what the standards check notes now.
 LEDGER_STD='  standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}'
 # Every loaded lens's key, all clean: what the agent's `Lens results:` line gives.
 CLEAN='code_security: pass, observability: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, naming_glossary: 0, process_integrity: 0'

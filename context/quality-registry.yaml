@@ -482,7 +482,7 @@ dimensions:
 
   # --- 6. fits-surroundings ---------------------------------------------------------------
 
-  # The API's OpenAPI documents (§ 45), read per phase at Step 7 and again at Step 10,
+  # The API's OpenAPI documents (§ 45), read per phase by the verifier and again at the Sparkle-files update,
   # and by the generated CI on every pull request. interoperability is Spectral's lint against the
   # project's own .spectral.yaml (its error count); api-compatibility is oasdiff's breaking
   # changes against HEAD's documents (its ERR count).
@@ -719,7 +719,7 @@ dimensions:
     threshold: "0"
     direction: lower
 
-  # scripts/adversarial-techniques.sh chooses the techniques Step 8b runs; the techniques
+  # scripts/adversarial-techniques.sh chooses the techniques the adversarial check runs; the techniques
   # themselves run inside test-effectiveness's checker.
   - id: technique-breadth
     family: evidence-quality
@@ -788,7 +788,7 @@ dimensions:
 
   # --- 9. ai-specific ---------------------------------------------------------------------
 
-  # Both read from one run of the eval command profile.md § Commands § Evals declares, at build Step 7
+  # Both read from one run of the eval command profile.md § Commands § Evals declares, at build's verifier
   # on an LLM phase (docs/quality-programme-design.md §§ 62 and 64): all cases, and the cases
   # tagged grounding. Off by default: a run costs model calls and needs the project's API key.
   # grounding's code-side check stays in llm-security's LLM09 row.

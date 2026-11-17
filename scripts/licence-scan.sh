@@ -9,7 +9,7 @@
 #   standard: "allow-list: MIT, Apache-2.0, BSD-3-Clause; except left-pad@1.3.0 — vendored, MIT text in repo"
 #
 # The licences come from CycloneDX JSON SBOMs under <repo>/.sparkle/.local/licence/, which
-# build-verifier-agent writes at Step 7 with the tool context/licence-sbom-tools.md's table names
+# build-verifier-agent writes in build's verifier with the tool context/licence-sbom-tools.md's table names
 # for each ecosystem. An ecosystem is a row of that table, named by the id in its Ecosystem
 # column; it is in the repo when any file its first two columns name is on disk, tracked or
 # untracked and not ignored. Each folder that holds a manifest of it gets its own SBOM, built in

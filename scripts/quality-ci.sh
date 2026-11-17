@@ -10,19 +10,19 @@
 # What the file holds:
 #   - A header naming this script and the source, the sha256 of the effective topology
 #     (topology-sha256), and the sha256 of every line after the header (body-sha256).
-#   - One job, project-checks, on pull_request. It runs what /sparkle:build Step 7 runs: the
+#   - One job, project-checks, on pull_request. It runs what /sparkle:build's verifier runs: the
 #     project's own test, build and lint commands, given below. A category with no command
 #     reads `n/a`, as the verifier marks it. So a project with no quality.md gets one per-pr job
 #     running today's checks, and nothing else. The commands are the ones .sparkle/profile.md
 #     § Commands records in the working tree, read by lib/profile.sh: Full Suite is the tests,
 #     Build the build, Lint then Type Check the lint (a category with none reads `n/a`). Before
-#     them it runs the project's install, which Step 7 never needs (the developer's machine is set
+#     them it runs the project's install, which the verifier never needs (the developer's machine is set
 #     up): the Install block of the same section (§ 53). The scheduled file's
 #     scripts/recorded-install.sh reads the same block when it runs, so the two install the same
 #     thing; QC12 fails the per-pr file once the block changes, and recorded-install.sh refuses to
 #     run while they differ.
 #   - When interoperability or api-compatibility is enforce or advise (ROADMAP.md Phase 91,
-#     § 45), project-checks also runs the API checks Step 7 runs, from tools the project does
+#     § 45), project-checks also runs the API checks the verifier runs, from tools the project does
 #     not need Sparkle for: Spectral over the OpenAPI documents with the project's .spectral.yaml
 #     (api-spec-lint), and oasdiff's breaking changes against the base branch (api-breaking).
 #     The documents and the ruleset are found when the file is written (QC10 re-checks them);
@@ -64,7 +64,7 @@
 # more is removed when the script runs.
 #
 # The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, § 59). test-effectiveness is per-phase
-# (build Step 8b checks it), and its registry entry has one cadence, so no cadence decides this:
+# (build's adversarial check checks it), and its registry entry has one cadence, so no cadence decides this:
 # when test-effectiveness is enforce or advise at its per-phase cadence and the project keeps
 # the sweep's config, .sparkle/mutation.md in the working tree, the weekly file also runs
 # scripts/mutation-sweep.sh on one suspect module (after scripts/recorded-install.sh, since it
@@ -73,7 +73,7 @@
 # never a standing gate. Add or remove the config and run this script again (QC1).
 #
 # The nightly eval run (ROADMAP.md Phase 111). output-accuracy-evals and grounding are per-phase:
-# build Step 7 runs the cases tagged `phase`. When either is enforce or advise at its per-phase
+# build's verifier runs the cases tagged `phase`. When either is enforce or advise at its per-phase
 # cadence, the nightly file also runs scripts/eval-nightly.sh, the full set of cases (after
 # scripts/recorded-install.sh, since the project's command runs its code), then records its
 # lines with the dimension's own mode, and an issue opens when one fails. The profile still reads
@@ -612,7 +612,7 @@ body() {
   done
   cat <<'EOF'
 #
-# The first job runs what /sparkle:build Step 7 runs: the project's own test, build and lint
+# The first job runs what /sparkle:build's verifier runs: the project's own test, build and lint
 # commands, so a pull request is held to the checks each phase already passed. It installs
 # first, with the Install command .sparkle/profile.md records (§ 53).
 #
@@ -633,7 +633,7 @@ permissions:
 
 jobs:
   project-checks:
-    name: Project checks (what /sparkle:build Step 7 runs)
+    name: Project checks (what the /sparkle:build verifier runs)
     runs-on: ubuntu-latest
     steps:
 EOF
@@ -760,7 +760,7 @@ summary() {
   local id mode cad chk n=0 l api cad2
   load_asks
   printf 'sparkle-quality-per-pr.yml runs on every pull request. Each line is one check; a pull request fails when one fails.\n'
-  printf 'Job project-checks, what /sparkle:build Step 7 runs:\n'
+  printf 'Job project-checks, what the /sparkle:build verifier runs:\n'
   if [ -n "$INSTALL_CMD" ]; then
     printf '  %-7s %s — fails when the install fails\n' install "$(printf '%s\n' "$INSTALL_CMD" | paste -sd ';' - | sed 's/;/; /g')"
   else

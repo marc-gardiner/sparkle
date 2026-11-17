@@ -156,7 +156,7 @@ t "control: a gate file that is gone fails, naming it"
 
 t "control: dispatched fails when the site has no subagent_type literal for the agent"
   T=$(mk_tree)
-  printf 'Step 3 dispatches demo-agent, the agent that does the work.\n- subagent_type: "sparkle:other-agent"\n' > "$T/context/site.md"
+  printf 'The tests-first step dispatches demo-agent, the agent that does the work.\n- subagent_type: "sparkle:other-agent"\n' > "$T/context/site.md"
   run_cmd check_row "$T" functional-correctness agents/demo-agent.md dispatched context/site.md
   expect_exit 1
   expect_out "no longer dispatches demo-agent"
@@ -169,7 +169,7 @@ t "control: dispatched passes on the literal"
 
 t "control: invoked fails on a mention in prose, with no bash call"
   T=$(mk_tree)
-  printf 'Run `scripts/demo-guard.sh` over the log, as Step 8b says.\n' > "$T/context/site.md"
+  printf 'Run `scripts/demo-guard.sh` over the log, as the adversarial check says.\n' > "$T/context/site.md"
   run_cmd check_row "$T" process-integrity scripts/demo-guard.sh invoked context/site.md
   expect_exit 1
   expect_out "no longer runs scripts/demo-guard.sh"

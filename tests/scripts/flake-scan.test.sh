@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for flake detection (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 51):
 # scripts/flake-scan.sh runs the project's Full Suite command (.sparkle/profile.md § Commands, the command
-# /sparkle:build Step 7 runs) 5 times and reads how many runs'
+# /sparkle:build's verifier runs) 5 times and reads how many runs'
 # exit codes disagreed with the rest: 5/0 and 0/5 are 0, 4/1 and 1/4 are 1, 3/2 and 2/3 are 2.
 # A hung run, or a command that cannot be found or run, is not covered, never a pass or a flake.
 # Also the registry entry, QT11 and --propose for flake-detection, and the install that runs

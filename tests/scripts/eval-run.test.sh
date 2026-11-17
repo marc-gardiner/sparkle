@@ -379,7 +379,7 @@ t "--read after a run with no --tag reads every case, no note"
   expect_no_out "tagged phase"
 
 # ---------------------------------------------------------------------------
-# --read: the record the Step 7 run kept
+# --read: the record the verifier's run kept
 # ---------------------------------------------------------------------------
 
 t "--read output-accuracy-evals recomputes the ratio from the lines the run kept for HEAD"
@@ -424,7 +424,7 @@ t "--read of a run kept before code changed (HEAD has not moved) is not covered"
   printf '# changed after the run\n' >> "$L/stub.sh"
   run_read output-accuracy-evals
   expect_exit 1
-  expect_out "evals: not covered — the code changed after the eval run Step 7 kept"
+  expect_out "evals: not covered — the code changed after the eval run the verifier kept"
 
 t "--read of a run kept before a change under .sparkle/ still reads it"
   mk_q "$Q_ON"; mk_l "pass a"
@@ -509,10 +509,10 @@ t "evidence: 0.8888 is under 0.9 and fails"
   expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | 0.8888 | 0.9 | fail"
   expect_line "$GRD" "    - grounding | enforce | scripts/lib/eval-grounding.sh | - | 0.9 | not covered — no case is tagged grounding: the eval suite holds no grounding case (AITG-APP-11)"
 
-t "evidence: no Step 7 run is not covered, never a pass"
+t "evidence: no verifier run is not covered, never a pass"
   mk_q "$Q_ON"; mk_l "pass a"
   run_qe
-  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — no eval run is recorded for this phase: build-verifier-agent runs scripts/eval-run.sh at Step 7"
+  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — no eval run is recorded for this phase: build-verifier-agent runs scripts/eval-run.sh in the verifier"
 
 t "evidence: a phase with no LLM surface reads skipped"
   mk_q "$Q_ON"; LLM=no mk_l "pass a"

@@ -13,7 +13,7 @@
 #   dimension | mode | checker | measured | threshold | result
 #
 #   result is pass or fail (measured against threshold), pending (process-integrity, until
-#   Step 12 fills it; a dimension whose cadence is `verify`, until /sparkle:verify's capture
+#   the phase gate fills it; a dimension whose cadence is `verify`, until /sparkle:verify's capture
 #   fills it), `skipped — <reason>` (n/a, a step Scout dropped, or a dimension whose cadence is
 #   not per-phase), or
 #   `not covered — <reason>` (off, no reading recorded, no checker that reports per phase, or a
@@ -33,7 +33,7 @@
 #   hooks/dispatch-record.sh kept for the LAST build-standards-agent dispatch logged for the
 #   task's slug since HEAD, found as scripts/commit-guard.sh C8 finds it (lens_last_standards and
 #   lens_last_report over the dispatch log, then <git common dir>/sparkle-reports/<slug>/<id>.md),
-#   and read only once scripts/standards-report-check.sh passes it, run as build Step 8a runs it.
+#   and read only once scripts/standards-report-check.sh passes it, run as build's standards check runs it.
 #   A dimension's value is its key on the report's `Lens results:` line (its id, `-` as `_`).
 #   No dispatch, no kept report, a report the check fails or a check that cannot run reads
 #   `not covered — <why>` (a lens the loader skips still reads `skipped — <its reason>`). A key
@@ -69,7 +69,7 @@
 #   file is `skipped — <why>`; a scan that could not run or whose exit code disagrees with its
 #   count is `not covered — <why>`. Never a refusal.
 #   latency is read the same way (§ 35): this script runs `scripts/latency-apdex.sh --read`,
-#   which recomputes the Apdex score from the samples its own Step 7 run kept for HEAD (the
+#   which recomputes the Apdex score from the samples its own verifier run kept for HEAD (the
 #   verifier ran it; no model copied the number). Its `skipped — <why>` and `not covered — <why>`
 #   are copied as they are; the score is compared higher-is-better (ratio_compare), and a
 #   dropped verifier step reads `skipped`, as for the other verifier readings. Latency's cadence is
@@ -79,11 +79,11 @@
 #   cadence to per-phase gets this per-phase read as before.
 #   output-accuracy-evals and grounding are read the same way as latency (§ 64): this script runs
 #   `scripts/eval-run.sh --read <id>`, which recomputes the dimension's ratio from the case lines
-#   its own Step 7 run kept for HEAD (all cases, or the cases tagged grounding, which
+#   its own verifier run kept for HEAD (all cases, or the cases tagged grounding, which
 #   scripts/lib/eval-grounding.sh counts). Its skipped and not-covered lines are copied as they
 #   are; the ratio is compared higher-is-better, and a dropped verifier step reads `skipped`.
 #   diff-coverage is read the same way (§ 36): `scripts/diff-coverage.sh --kept` on the task
-#   file's repo prints the reading Step 7's coverage run kept for this HEAD. A ratio is
+#   file's repo prints the reading the verifier's coverage run kept for this HEAD. A ratio is
 #   compared higher-is-better; its skipped and not-covered lines are copied as they are; the
 #   changed source files its report left out are named on one `quality_note:` line after
 #   `quality_off_by_default:`. Scout dropping the verifier skips it.
@@ -116,7 +116,7 @@
 #
 # Usage:
 #   quality-evidence.sh [--quality <quality.md>] <task-file> <phase>
-#       Build Step 10: insert phase <phase>'s lines into its Trust Ledger block, just above
+#       Build's Sparkle-files update: insert phase <phase>'s lines into its Trust Ledger block, just above
 #       its phase_gate line. <phase> is `-` for a task that drops `spec`: it has no phases and
 #       one Trust Ledger block, `- phase: -`, written by build's spec-dropped pass
 #       (context/build-steps/spec-dropped.md). --quality is the project's quality.md (left out: the topology
@@ -126,7 +126,7 @@
 #       Print the dimensions THE TABLE has a row for, one per line, and exit 0.
 #   quality-evidence.sh --guard-exit <0|1> <task-file> <phase|->
 #       Fill process-integrity from scripts/commit-guard.sh's exit code: 0 is yes, 1 is no.
-#       Build Step 12 runs it in the commit that records the phase gate.
+#       Build's phase gate runs it in the commit that records its verdict.
 #   quality-evidence.sh --verify [--quality <quality.md>] <task-file> [<run-dir>]
 #       /sparkle:verify's capture (context/verify/capture.md): fill every `pending` line of a
 #       dimension that has a reading to take at verify (today latency; process-integrity, which
@@ -312,7 +312,7 @@ fi
 need_block() {
   if [ -z "$START" ]; then
     if [ "$WHERE" = - ]; then fail_now "no Trust Ledger block with phase: - in $TASK — write it first (context/build-steps/spec-dropped.md)"; fi
-    fail_now "no Trust Ledger block for phase $WHERE in $TASK — write it first (build Step 10)"
+    fail_now "no Trust Ledger block for phase $WHERE in $TASK — write it first (build's Sparkle-files update)"
   fi
 }
 
@@ -339,7 +339,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     interoperability) C=scripts/api-spec-lint.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     api-compatibility) C=scripts/api-breaking.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     latency|diff-coverage|output-accuracy-evals|grounding)
-      # All four are read from what Step 7's verifier run kept for HEAD (§ 35, § 36, § 64).
+      # All four are read from what the verifier run kept for HEAD (§ 35, § 36, § 64).
       case "$id" in
         latency) C=scripts/latency-apdex.sh ;;
         diff-coverage) C=scripts/diff-coverage.sh ;;
@@ -656,8 +656,8 @@ phase_kept() {
   done
 }
 
-# coverage_reading -- diff-coverage's reading, from what scripts/diff-coverage.sh --run kept at
-# Step 7 for this HEAD (§ 36). Sets M to the ratio and leaves R empty, or sets R to `skipped — …` /
+# coverage_reading -- diff-coverage's reading, from what scripts/diff-coverage.sh --run kept in
+# the verifier for this HEAD (§ 36). Sets M to the ratio and leaves R empty, or sets R to `skipped — …` /
 # `not covered — …`. DC_NOTE names the changed source files the report left out.
 DC_NOTE=""
 coverage_reading() {
@@ -720,7 +720,7 @@ dispatch_log() {
 # hook kept for the LAST build-standards-agent dispatch logged for this task since HEAD (§ 41),
 # found as commit-guard C8 finds it: lens_last_standards, lens_last_report, then
 # <git common dir>/sparkle-reports/<slug>/<id>.md. Read only after
-# scripts/standards-report-check.sh <repo> <slug> passes it, as build Step 8a runs it, so the
+# scripts/standards-report-check.sh <repo> <slug> passes it, as build's standards check runs it, so the
 # line agrees with the report's findings (§ 32). Otherwise RPT_WHY says why nothing was read.
 # Read once.
 declare -A RPT=()
@@ -843,8 +843,8 @@ split_line() {
 case "$ACTION" in
 write)
   need_block
-  [ "$HASQ" = 0 ] || fail_now "$PLACE already has evidence lines — the ledger is append-only; they are written once, at Step 10"
-  [ -n "$GATE" ] || fail_now "$PLACE has no phase_gate line — the lines go just above it (build Step 10's block shape)"
+  [ "$HASQ" = 0 ] || fail_now "$PLACE already has evidence lines — the ledger is append-only; they are written once, at the Sparkle-files update"
+  [ -n "$GATE" ] || fail_now "$PLACE has no phase_gate line — the lines go just above it (the block shape build's Sparkle-files update writes)"
 
   eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -931,7 +931,7 @@ guard)
 verify)
   # Every `pending` line of a dimension that has a reading to take at verify, in any Trust Ledger
   # block: a phase's, or the task's. Latency is the one today. process-integrity also reads
-  # pending, and is filled by --guard-exit at Step 12, so it is not listed here and not touched.
+  # pending, and is filled by --guard-exit at the phase gate, so it is not listed here and not touched.
   VERIFY_READERS=" latency "
   AT=() DIMS=()
   while IFS=$'\t' read -r n id; do
@@ -1138,7 +1138,7 @@ while IFS=$'\t' read -r kind ph rest; do
   case "$D_R" in
     "not covered — "*) reason="${D_R#not covered — }" ;;
     pending)
-      # process-integrity waits for the commit guard (Step 12); any other pending line is a
+      # process-integrity waits for the commit guard (the phase gate); any other pending line is a
       # verify-cadence dimension, owed by /sparkle:verify's capture (quality-evidence.sh --verify).
       if [ "$D_ID" = process-integrity ]; then reason="still pending: never filled from the commit guard"
       else reason="still pending: never filled at /sparkle:verify"; fi ;;

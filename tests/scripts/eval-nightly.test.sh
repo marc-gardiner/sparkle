@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for the nightly eval run (ROADMAP.md Phase 111; docs/quality-programme-design.md §§ 46 and
 # 62): scripts/eval-nightly.sh runs the one eval command a project declares in
-# .sparkle/profile.md § Commands § Evals, over the FULL set of cases (build Step 7 runs only the cases
+# .sparkle/profile.md § Commands § Evals, over the FULL set of cases (build's verifier runs only the cases
 # tagged `phase`), and prints one evidence line for output-accuracy-evals and one for grounding, in
 # the shape scripts/readings-record.sh stores.
 #

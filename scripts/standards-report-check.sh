@@ -17,7 +17,7 @@
 #     <slug>      the task's slug
 #     <ref>       the phase commit (scripts/commit-guard.sh C8 passes it): its files are its diff
 #                 against its first parent, and the phase began at that parent's committer time.
-#                 Left out (build Step 8a, before the commit): the files changed since HEAD,
+#                 Left out (build's standards check, before the commit): the files changed since HEAD,
 #                 tracked or untracked, and the phase began at HEAD's committer time.
 #
 # Which lenses were loaded is what the dispatch carried: the ids in the log's `lenses=` field,
@@ -39,8 +39,8 @@
 #                  like one when its first word is Blocker, Major or Minor (any case), or when it
 #                  carries ` · ` and its first word is Critical, High, Medium or Low, or its second
 #                  field is a carried lens, `agent-rules` or `other`. Only `### ` with those three
-#                  words used to count, so `#### Blocker · code-security · …` (the depth Step 3 of
-#                  the agent file drew severities at) and `### Critical · …` were not findings at
+#                  words used to count, so `#### Blocker · code-security · …` (the depth the
+#                  agent file's categorize step drew severities at) and `### Critical · …` were not findings at
 #                  all, and a Blocker filed that way passed beside `pass` (bug hunt 2026-11-07,
 #                  BUG-274). The first word is the first run of letters: whatever comes before
 #                  it (bold marks, a list number, an emoji) is passed over, so `### 1. Blocker:`
@@ -59,7 +59,7 @@
 #                  script runs scripts/glossary-lint.sh over the phase's files (less .sparkle/ and
 #                  files that are gone) as scripts/quality-evidence.sh does (§ 27): at least that
 #                  many RENAMEs must be findings tagged naming-glossary, and `n/a` is refused. An
-#                  agent that skipped the lens's Step 1 no longer passes (§ 27's known gap).
+#                  agent that skipped the lens's glossary check no longer passes (§ 27's known gap).
 #   SR10 reads     every file of the phase that can be read as text was opened by the agent with
 #                  its Read tool. The hook lists what the agent opened from the agent's own
 #                  transcript when it stops (hooks/dispatch-record.sh, WHAT THE STANDARDS AGENT
@@ -308,7 +308,7 @@ END {
     }
   }
   if (renames >= 0 && ("naming-glossary" in mode) && F["naming-glossary"] + 0 < renames + 0)
-    fail("SR9 naming: scripts/glossary-lint.sh finds " renames " RENAME(s) in this phase'"'"'s files, and " F["naming-glossary"] + 0 " finding(s) carry the naming-glossary tag: run the naming lens'"'"'s Step 1 and file each one")
+    fail("SR9 naming: scripts/glossary-lint.sh finds " renames " RENAME(s) in this phase'"'"'s files, and " F["naming-glossary"] + 0 " finding(s) carry the naming-glossary tag: run the naming lens'"'"'s glossary check and file each one")
 }
 function judge(id, k, v,   m, b, f, nn) {
   m = mode[id]; b = B[id] + 0; f = F[id] + 0

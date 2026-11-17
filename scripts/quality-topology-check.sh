@@ -472,8 +472,8 @@ fi
 # The workflow half (is the file there, does it run the dimension, does --check pass) asks about
 # THIS checkout's .github/workflows, which were generated from this checkout's own
 # .sparkle/quality.md. A named file whose text differs from that one is another commit's rules
-# (the metadata branch's, handed in as --quality by the CI verdict, commit-guard C7 and build
-# Step 10), and holding this checkout's workflows to it failed every change to the topology:
+# (the metadata branch's, handed in as --quality by the CI verdict, commit-guard C7 and build's
+# Sparkle-files update), and holding this checkout's workflows to it failed every change to the topology:
 # the change regenerates its workflows, as QC4 asks, and their hash is no longer the other
 # file's (bug hunt 2026-11-13, BUG-460). That half is skipped there. A missing or stale workflow
 # still shows: no fresh reading reaches the profile, which counts the dimension hollow. The

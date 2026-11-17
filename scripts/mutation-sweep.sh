@@ -2,7 +2,7 @@
 # The weekly mutation sweep: one suspect module of the project, mutation-tested with the tool
 # for its ecosystem, and its score recorded as a trend (ROADMAP.md Phase 87 Wave 4, was Phase 25;
 # docs/quality-programme-design.md § 59). It is a second checker of test-effectiveness, whose
-# per-phase check is build Step 8b's adversarial verifier. It is never a standing gate: its
+# per-phase check is build's adversarial check. It is never a standing gate: its
 # evidence line is always `advise`, so scripts/readings-record.sh never turns the weekly run red
 # over a score, scripts/scheduled-issues.sh never opens an issue for one, and
 # scripts/quality-profile.sh never reads it (test-effectiveness is per-phase; the profile reads

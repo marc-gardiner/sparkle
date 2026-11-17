@@ -2,8 +2,8 @@
 # The eval runner: output-accuracy-evals' and grounding's readings, from one eval command the
 # project declares (ROADMAP.md Phase 87 Wave 4, the AI-specific family; decided in
 # docs/quality-programme-design.md § 62, built in § 64). The same shape as latency's reading,
-# scripts/latency-apdex.sh (§ 35): a command declared in profile.md, run by the verifier at
-# build Step 7, its record read back at Step 10.
+# scripts/latency-apdex.sh (§ 35): a command declared in profile.md, run by build's verifier,
+# its record read back at the Sparkle-files update.
 #
 # The project declares one command in .sparkle/profile.md § Commands § Evals. It
 # runs the project's own eval suite (any framework, or its own test runner: Sparkle names none
@@ -32,28 +32,28 @@
 #
 # Whether the phase is eval work at all is decided here, from facts, never by a model:
 #   the dimension(s) off or n/a   `evals: skipped — ...`, and the command is not run
-#   scripts/llm-surface.sh        yes: the command runs (Step 7) or its record is read (Step 10);
+#   scripts/llm-surface.sh        yes: the command runs (the verifier) or its record is read (the Sparkle-files update);
 #                                 no: `skipped — the phase touches no LLM surface (...)`
 # The changed files are the ones changed since HEAD in <checkout>, tracked or untracked.
 #
 # Usage:
 #   eval-run.sh [--quality <quality.md>] --task <task-file> [--tag <tag>] [--timeout <seconds>] <checkout>
-#       Build Step 7 (build-verifier-agent): when output-accuracy-evals or grounding is enforce
+#       Build's verifier (build-verifier-agent): when output-accuracy-evals or grounding is enforce
 #       or advise, run the declared command and read it. The run is kept, for HEAD, at
 #       <git common dir>/sparkle-reports/<slug>/evals.txt (the slug is the task file's name),
 #       beside the hook's standards reports: never committed, and not written by a model.
 #       --timeout defaults to 600 seconds (EVAL_TIMEOUT below).
 #   eval-run.sh --read <output-accuracy-evals|grounding> [--quality <quality.md>] --task <task-file> <checkout>
-#       Build Step 10 (scripts/quality-evidence.sh): the same decision for that dimension, then
-#       its reading recomputed from the lines the Step 7 run kept, when that run was for HEAD.
+#       Build's Sparkle-files update (scripts/quality-evidence.sh): the same decision for that dimension, then
+#       its reading recomputed from the lines the verifier's run kept, when that run was for HEAD.
 #
-# --tag <tag> (Step 7 only, build-verifier-agent passes `--tag phase`): count only the cases carrying
+# --tag <tag> (the verifier only, build-verifier-agent passes `--tag phase`): count only the cases carrying
 # that tag, the cases a phase should run (ROADMAP.md Phase 111). When no case carries it, every case is
-# counted, as with no --tag, and the line says so. The tag is kept in the record, so Step 10's --read
+# counted, as with no --tag, and the line says so. The tag is kept in the record, so the Sparkle-files update's --read
 # counts the same subset; grounding is then read within it (scripts/lib/eval-grounding.sh). With no
 # --tag nothing changes: the nightly job runs the full set that way.
 #
-# The last line is the answer. Step 7:
+# The last line is the answer. A run (the verifier):
 #   evals: <p> of <n> case(s) passed (<ratio>); grounding: <gp> of <gn> (<ratio>)[; tokens: <sum>][; <tag note>][; the command exited <rc>]
 #       (<tag note>, with --tag only: `only cases tagged <tag>`, or `no case tagged <tag>, so every case counted`)
 #       (`grounding: no case tagged grounding` when none is; tokens only when every line has them)
@@ -67,7 +67,7 @@
 #                                  no lines; no record for HEAD; for grounding, no case tagged
 #                                  grounding)
 # A non-zero exit WITH lines is read (§ 62): an eval runner commonly exits non-zero because a case
-# failed, and the failed case is on its line. The exit code is named on the Step 7 line.
+# failed, and the failed case is on its line. The exit code is named on the run's line.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = a reading, or skipped; 1 = not covered; 2 = usage/error.
@@ -112,7 +112,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$TASK" ] && [ -n "$ROOT" ] || die "$USAGE"
 [ -z "$READ" ] || [ "$TIMED" = 0 ] || die "--read reads the kept run; it runs nothing, so it takes no --timeout"
-[ -z "$READ" ] || [ -z "$TAG" ] || die "--read counts the tag the Step 7 run kept; it takes no --tag"
+[ -z "$READ" ] || [ -z "$TAG" ] || die "--read counts the tag the verifier's run kept; it takes no --tag"
 [ -f "$TASK" ] || die "task file not found: $TASK"
 [ -d "$ROOT" ] || die "checkout not found: $ROOT"
 ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || die "not a git checkout: $ROOT"
@@ -173,15 +173,15 @@ apply_tag() {
 # ratio <passed> <total> -- floored to four places, never rounded up to a pass.
 ratio() { local q=$(( $1 * 10000 / $2 )); printf '%d.%04d' $((q / 10000)) $((q % 10000)); }
 
-# --- Step 10: read the Step 7 run's record ------------------------------------------------
+# --- The Sparkle-files update: read the verifier's run record ------------------------------
 if [ -n "$READ" ]; then
-  [ -f "$REC" ] || uncovered "no eval run is recorded for this phase: build-verifier-agent runs scripts/eval-run.sh at Step 7"
+  [ -f "$REC" ] || uncovered "no eval run is recorded for this phase: build-verifier-agent runs scripts/eval-run.sh in the verifier"
   rec_head=$(sed -n 's/^head: //p' "$REC" | head -n 1 | tr -d '\r')
   [ "$rec_head" = "$HEAD_ID" ] \
-    || uncovered "the eval run on record is for commit ${rec_head:0:7}, not HEAD ${HEAD_ID:0:7}: Step 7 did not run it for this phase"
+    || uncovered "the eval run on record is for commit ${rec_head:0:7}, not HEAD ${HEAD_ID:0:7}: the verifier did not run it for this phase"
   # BUG-342: HEAD does not move inside a phase, so the record also has to be for this code.
   kept_record_ok "$REC" "$ROOT" \
-    || uncovered "the code changed after the eval run Step 7 kept: run Step 7 again"
+    || uncovered "the code changed after the eval run the verifier kept: run the verifier again"
   status=$(sed -n 's/^status: //p' "$REC" | head -n 1 | tr -d '\r')
   case "$status" in
     ran) ;;
@@ -203,8 +203,8 @@ if [ -n "$READ" ]; then
 
 fi
 
-# --- Step 7: run the declared command -----------------------------------------------------
-# keep <status> [<exit> <lines file>] -- the record Step 10 reads.
+# --- The verifier: run the declared command ----------------------------------------------
+# keep <status> [<exit> <lines file>] -- the record the Sparkle-files update reads.
 keep() {
   mkdir -p "$(dirname "$REC")" || die "cannot write $REC"
   { printf 'head: %s\n' "$HEAD_ID"
@@ -250,7 +250,7 @@ if [ "$rc" -ne 0 ] && ! grep -q . "$out"; then
   fail_kept "the eval command exited $rc and printed no case lines: ${last:-no error output}"
 fi
 cases=$(tmp)
-# A run whose lines cannot be read is kept as not covered, so Step 10 reads the same answer.
+# A run whose lines cannot be read is kept as not covered, so the Sparkle-files update reads the same answer.
 eval_parse_cases "$out" "$cases" || fail_kept "$WHY"
 keep ran "$rc" "$out"
 [ -z "$TAG" ] || apply_tag "$cases" "$TAG"

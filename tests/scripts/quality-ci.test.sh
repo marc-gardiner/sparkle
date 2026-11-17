@@ -4,7 +4,7 @@
 # docs/quality-programme-design.md § 8).
 #
 # The generator writes .github/workflows/sparkle-quality-per-pr.yml. Its one job,
-# project-checks, runs what /sparkle:build Step 7 runs: the project's own test, build and lint
+# project-checks, runs what /sparkle:build's verifier runs: the project's own test, build and lint
 # commands. A dimension set to enforce or advise at a CI cadence is listed in the file as
 # "not covered", with every checker the registry names for it, unless a scheduled file runs it
 # (item 1b; those files are tests/scripts/readings-branch.test.sh's, apart from flake-detection's

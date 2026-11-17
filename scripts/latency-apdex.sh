@@ -40,7 +40,7 @@
 #
 # Usage:
 #   latency-apdex.sh [--quality <quality.md>] --task <task-file> [--timeout <seconds>] <checkout>
-#       Build Step 7 (build-verifier-agent): run the declared command and score it. The result
+#       Build's verifier (build-verifier-agent): run the declared command and score it. The result
 #       is kept, for HEAD, at <git common dir>/sparkle-reports/<slug>/latency.txt (the slug is
 #       the task file's name), beside the hook's standards reports: never committed, and not
 #       written by a model. --timeout defaults to 300 seconds (LATENCY_TIMEOUT below).
@@ -191,12 +191,12 @@ score() {
   answer 0 "$v [$ts Apdex, T=${T}ms, $n sample(s): $s satisfied, $tol tolerating, $fr frustrated"
 }
 
-# --- Step 10: read the Step 7 run's record ------------------------------------------------
+# --- The Sparkle-files update: read the verifier's run record ------------------------------
 if [ "$READ" = 1 ]; then
   if [ "$VERIFY" = 1 ]; then
     [ -f "$REC" ] || uncovered "no latency run is recorded for this task: /sparkle:verify runs scripts/latency-apdex.sh --verify against the running app"
   else
-    [ -f "$REC" ] || uncovered "no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
+    [ -f "$REC" ] || uncovered "no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh in the verifier"
   fi
   rec_head=$(sed -n 's/^head: //p' "$REC" | head -n 1 | tr -d '\r')
   if [ "$rec_head" != "$HEAD_ID" ]; then
@@ -214,7 +214,7 @@ if [ "$READ" = 1 ]; then
   fi
   # BUG-343: HEAD does not move inside a phase, so the record also has to be for this code.
   kept_record_ok "$REC" "$ROOT" \
-    || uncovered "the code changed after the latency run Step 7 kept: run Step 7 again"
+    || uncovered "the code changed after the latency run the verifier kept: run the verifier again"
   status=$(sed -n 's/^status: //p' "$REC" | head -n 1 | tr -d '\r')
   case "$status" in
     ran) ;;
@@ -227,8 +227,8 @@ if [ "$READ" = 1 ]; then
   score "$samples"
 fi
 
-# --- Step 7: run the declared command -----------------------------------------------------
-# keep <status> [<samples file>] -- the record Step 10 reads.
+# --- The verifier: run the declared command ----------------------------------------------
+# keep <status> [<samples file>] -- the record the Sparkle-files update reads.
 keep() {
   mkdir -p "$(dirname "$REC")" || die "cannot write $REC"
   { printf 'head: %s\n' "$HEAD_ID"

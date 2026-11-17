@@ -27,7 +27,7 @@
 #
 # Usage:
 #   api-breaking.sh [--quality <quality.md>] --task <task-file> <checkout>
-#       Build Step 7 (build-verifier-agent, its `api-break:` line) and Step 10
+#       Build's verifier (build-verifier-agent, its `api-break:` line) and the Sparkle-files update
 #       (scripts/quality-evidence.sh), the same run both times.
 #
 # The last line is the answer:

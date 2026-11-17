@@ -13,7 +13,7 @@
 API_SPEC_OAS_ERE="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"
 API_SPEC_OAS_ERE="$API_SPEC_OAS_ERE|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"
 
-# The tools, pinned for the generated CI. Step 7 runs whatever the project installed.
+# The tools, pinned for the generated CI. Build's verifier runs whatever the project installed.
 #   Spectral CLI   https://www.npmjs.com/package/@stoplight/spectral-cli (6.17.0, 2026-10-01)
 #   oasdiff        https://github.com/oasdiff/oasdiff/releases (v1.34.1, 2026-10-21)
 # shellcheck disable=SC2034

@@ -7,7 +7,7 @@
 # Every measured value is read through a fixed table, from a field the block already holds or,
 # for a lens, from the standards report the hook kept (§ 41; every dispatch these cases log
 # keeps one, and tests/scripts/quality-evidence-report.test.sh tests that reading on its own);
-# the model writes none of them. --guard-exit fills process-integrity at Step 12, and
+# the model writes none of them. --guard-exit fills process-integrity at the phase gate, and
 # --render prints the trust package's Quality bullet and its Not covered lines.
 #
 # Every case runs against the REAL registry and taxonomy, through the real
@@ -259,7 +259,7 @@ $L_PI
   quality_off_by_default: 35
   phase_gate: {verdict: pending}"
 
-t "write: process-integrity starts pending — its guard runs at Step 11, after the block"
+t "write: process-integrity starts pending — its guard runs at the phase commit, after the block"
   expect_out "$L_PI"
 
 t "write: every line's checker is one the registry names for that dimension"
@@ -774,7 +774,7 @@ t "usage: --verify takes no phase, '-' included"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# --guard-exit: process-integrity, filled at Step 12
+# --guard-exit: process-integrity, filled at the phase gate
 # ---------------------------------------------------------------------------
 
 t "guard: exit 0 fills process-integrity yes / pass, and changes nothing else"
@@ -1113,7 +1113,7 @@ bh_ledger_block() {
   printf '    mutation: "3/3 killed on phase diff"   # or "n/a — <reason>"\n'
   printf '    guard: %s\n' "$1"
   printf '  deliberately_not_tested: []\n'
-  printf '  phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers\n'
+  printf '  phase_gate: {verdict: pending}   # filled by commands/build.md § The phase gate once the human answers\n'
   printf '```\n'
 }
 
@@ -1127,7 +1127,7 @@ bh_task_repo() {
   printf '%s' "$d"
 }
 
-# bh_run_qe <repo> <args>... -- runs the script from the repo root, as build Step 10 does.
+# bh_run_qe <repo> <args>... -- runs the script from the repo root, as build's Sparkle-files update does.
 bh_run_qe() {
   local d="$1"; shift
   OUTPUT=$(cd "$d" && bash "$QE" "$@" 2>&1)
@@ -1141,7 +1141,7 @@ bh_run_qe() {
 # whole script exited 1, writing nothing. kv() now drops a trailing comment.
 
 t "BUG-150: a guard line carrying the documented trailing comment is read as its value"
-  repo=$(bh_task_repo "pass                   # scripts/adversarial-guard.sh's result at Step 8b (n/a — <reason> if 8b did not run)" "n/a")
+  repo=$(bh_task_repo "pass                   # scripts/adversarial-guard.sh's result at the adversarial check (n/a — <reason> if it did not run)" "n/a")
   bh_run_qe "$repo" .sparkle/tasks/demo.md 1
   expect_exit 0
   OUTPUT=$(cat "$repo/.sparkle/tasks/demo.md")

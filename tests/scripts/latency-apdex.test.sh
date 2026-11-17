@@ -26,7 +26,7 @@ mk_q() {
   printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$Q"
 }
 # latency's cadence is verify (Phase 111): the per-phase cases below pin per-phase, the cadence the
-# Step 10 read still serves, so they say the same before and after the registry moves it.
+# Sparkle-files update read still serves, so they say the same before and after the registry moves it.
 Q_ON='  - id: latency
     mode: enforce
     standard: "Apdex T=100ms"
@@ -290,7 +290,7 @@ t "propose: latency needs its command (API) or a browser run (UI alone, § 69) f
   expect_no_out "latency"
 
 # ---------------------------------------------------------------------------
-# --read: the record the Step 7 run kept
+# --read: the record the verifier's run kept
 # ---------------------------------------------------------------------------
 
 t "--read recomputes the score from the samples the run kept for HEAD"
@@ -321,7 +321,7 @@ t "--read of a run kept before code changed (HEAD has not moved) is not covered"
   printf '# changed after the run\n' >> "$L/stub.sh"
   run_read
   expect_exit 1
-  expect_out "latency: not covered — the code changed after the latency run Step 7 kept"
+  expect_out "latency: not covered — the code changed after the latency run the verifier kept"
 
 t "--read of a run kept before a change under .sparkle/ still reads it"
   mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"
@@ -364,10 +364,10 @@ t "evidence: 1.00 passes 0.85"
   run_qe
   expect_lat "    - latency | enforce | scripts/latency-apdex.sh | 1.00 | 0.85 | pass"
 
-t "evidence: no Step 7 run is not covered, never a pass"
+t "evidence: no verifier run is not covered, never a pass"
   mk_q "$Q_ON"; mk_l "$(times 10)"
   run_qe
-  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh in the verifier"
 
 t "evidence: a UI-only phase reads pending, for /sparkle:verify's run to fill (§ 69)"
   mk_q "$Q_ON"; API=no mk_l "10"

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Tests for scripts/ci-parity.sh, the report of the `run:` commands in a project's GitHub
-# workflows that /sparkle:build Step 7 did not run (ROADMAP.md Phase 87, Wave 3b, "Drift and
+# workflows that /sparkle:build's verifier did not run (ROADMAP.md Phase 87, Wave 3b, "Drift and
 # parity"; docs/quality-programme-design.md § 19). Report-only: exit 0 whatever it finds, 2 on
 # bad input, never 1.
 #
 # The last block checks the wiring: the verifier runs the script and copies its `ci:` line,
-# build Step 7 says the line never gates, and /sparkle:doctor runs scripts/quality-ci.sh --check.
+# build's verifier step says the line never gates, and /sparkle:doctor runs scripts/quality-ci.sh --check.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -93,7 +93,7 @@ t "n/a: workflows with no run: command"
 # The report
 # ---------------------------------------------------------------------------
 
-t "report: a CI command Step 7 did not run is listed with its file and line; exit stays 0"
+t "report: a CI command the verifier did not run is listed with its file and line; exit stays 0"
   new_proj; wf ci.yml "$STEPS"
   in_proj --ran "npm test"
   expect_exit 0
@@ -101,7 +101,7 @@ t "report: a CI command Step 7 did not run is listed with its file and line; exi
   expect_no_out "not run: .github/workflows/ci.yml:8"
   expect_out "ci: 1 of 2 workflow command(s) not run by Step 7"
 
-t "report: every command Step 7 ran is matched, 0 listed"
+t "report: every command the verifier ran is matched, 0 listed"
   new_proj; wf ci.yml "$STEPS"
   in_proj --ran "npm test" --ran "npm ci"
   expect_exit 0
@@ -284,7 +284,7 @@ t "wiring: the verifier's return carries the ci: line, outside the verdict"
   grep -qE '^ci: +<ci-parity.sh' "$VERIFIER" && _ok || _no "no ci: line in the return contract"
   grep -qF '`ci` never changes `verdict`' "$VERIFIER" && _ok || _no "the return contract does not keep ci out of the verdict"
 
-t "wiring: build Step 7 says the ci: line is report-only"
+t "wiring: build's verifier step says the ci: line is report-only"
   grep -qF '`ci:` is report-only' "$STEP7" && _ok || _no "integration-verification.md does not say ci: is report-only"
 
 t "wiring: doctor runs quality-ci.sh --check (C18)"
@@ -299,9 +299,9 @@ t "wiring: doctor runs quality-ci.sh --check (C18)"
 # A quoted `run:` value followed by a YAML comment, `- run: "npm test" # unit tests`, means
 # `npm test`. The parser saw a quote at the start but not at the end of the line, took the value
 # for a quoted scalar running onto later lines, and kept `npm test" # unit tests` as the
-# command: ci-parity then reported a command Step 7 did run as "not run".
+# command: ci-parity then reported a command the verifier did run as "not run".
 
-t "BUG-158: a double-quoted run value with a trailing comment matches the command Step 7 ran"
+t "BUG-158: a double-quoted run value with a trailing comment matches the command the verifier ran"
   w=$(mktemp -d "$TEST_TMP/wf158.XXXXXX")
   printf 'jobs:\n  t:\n    steps:\n      - run: "npm test" # unit tests\n      - run: npm run lint\n' > "$w/ci.yml"
   run_cmd bash "$PARITY" --workflows "$w" --ran "npm test" --ran "npm run lint"

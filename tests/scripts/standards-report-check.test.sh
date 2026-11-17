@@ -555,7 +555,7 @@ mk_gsr() {
   printf 'p = Patron()\n' > "$R/shop.py"
 }
 
-t "SR9: a RENAME the lint finds and the report does not carry fails -- the agent skipped Step 1"
+t "SR9: a RENAME the lint finds and the report does not carry fails -- the agent skipped the glossary check"
   mk_gsr
   report "" "$(lens_results)"
   put_report "$R" "$TEST_TMP/r.md"
@@ -621,7 +621,7 @@ t "usage: too few arguments, a flag, or a bad slug exit 2"
 #
 # The check counted a line as a finding only when it started with exactly `### ` and
 # its first word was Blocker, Major or Minor. Any other finding-shaped line was
-# skipped without a word: `#### Blocker · code-security · …` (Step 3 of the agent's
+# skipped without a word: `#### Blocker · code-security · …` (the categorize step of the agent's
 # own file drew the severities as `#### Blocker` headings), or
 # `### Critical · code-security · …`. So a report that filed a Blocker that way and
 # wrote `code_security: pass` agreed with itself as far as SR6 could see, and

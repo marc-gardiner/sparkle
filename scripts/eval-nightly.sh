@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The nightly eval run: output-accuracy-evals' and grounding's full-set readings, taken on a
 # schedule (ROADMAP.md Phase 111; docs/quality-programme-design.md §§ 46 and 62). Both dimensions
-# are per-phase in context/quality-registry.yaml: build Step 7 runs only the cases tagged `phase`
+# are per-phase in context/quality-registry.yaml: build's verifier runs only the cases tagged `phase`
 # (scripts/eval-run.sh --tag phase), so the cases that are not tagged `phase` are run here, with
 # the rest, every night. The generated sparkle-quality-nightly.yml (scripts/quality-ci.sh) runs
 # this, then scripts/readings-record.sh stores the evidence lines on the sparkle-readings branch

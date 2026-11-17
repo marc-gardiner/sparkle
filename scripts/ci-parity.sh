@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# The commands a project's CI runs that /sparkle:build Step 7 did not (ROADMAP.md Phase 87,
+# The commands a project's CI runs that /sparkle:build's verifier did not (ROADMAP.md Phase 87,
 # Wave 3b, "Drift and parity"; docs/quality-programme-design.md § 19).
 #
-# Step 7 finds its checks from profile.md § Commands and config files, and never reads
+# The verifier finds its checks from profile.md § Commands and config files, and never reads
 # .github/workflows/. So a phase can be green in the session and red on the pull request. This
-# script reads every workflow file, pulls out each `run:` command, and prints the ones Step 7
-# did not run. It is report-only: a command Step 7 did not run is a fact for the human, never a
+# script reads every workflow file, pulls out each `run:` command, and prints the ones the verifier
+# did not run. It is report-only: a command the verifier did not run is a fact for the human, never a
 # failure.
 #
 # What counts as one command. GitHub runs each `run:` value as one shell script, and "When you
@@ -17,25 +17,25 @@
 # YAML reads it. A `run:` whose value is a mapping (`defaults: run: shell: bash`) is not a command.
 #
 # Matching is exact after trimming and collapsing runs of spaces: `npm run test` in CI is not
-# `npm test` in Step 7. A wrong "not run" line costs a glance; a fuzzy match that hid a real gap
+# `npm test` in the verifier. A wrong "not run" line costs a glance; a fuzzy match that hid a real gap
 # would cost a red pull request.
 #
 # Which files: every .yml and .yaml directly under the workflows directory (GitHub reads only
 # those). The generated sparkle-quality-*.yml files ARE read: they are meant to run exactly
-# Step 7's commands, so a line there that Step 7 did not run means their commands went stale,
+# the verifier's commands, so a line there that the verifier did not run means their commands went stale,
 # which their own --check cannot see. Their sparkle-verdict job is skipped: it runs Sparkle's
 # own verdict from a pinned Sparkle checkout (docs/quality-programme-design.md § 34), never a
-# project check Step 7 could run, so listing it would add the same lines to every phase.
+# project check the verifier could run, so listing it would add the same lines to every phase.
 # A `uses:` step (an action) is not a `run:` command and is not listed.
 #
 # Usage:
 #   ci-parity.sh [--workflows <dir>] [--ran <command>]...
 #       <dir> defaults to .github/workflows, from the current directory. Give --ran once per
-#       command Step 7 ran (setup, tests, build, lint); a multi-line command is one argument and
+#       command the verifier ran (setup, tests, build, lint); a multi-line command is one argument and
 #       is split into lines the same way. No workflow directory, or no workflow file in it, is
 #       not an error: the last line reads `ci: n/a`.
 #
-# Output: one `not run: <file>:<line>  <command>` line per command Step 7 did not run, then the
+# Output: one `not run: <file>:<line>  <command>` line per command the verifier did not run, then the
 # last line, `ci: <N> of <M> workflow command(s) not run by Step 7` (or `ci: n/a — <why>`).
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = the report printed (whatever it says), 2 = usage/error. Never 1.
@@ -163,7 +163,7 @@ if [ "${#FILES[@]}" = 0 ]; then
   exit 0
 fi
 
-# The commands Step 7 ran, split into lines exactly as a `|` block is, one per line of $ran.
+# The commands the verifier ran, split into lines exactly as a `|` block is, one per line of $ran.
 ran=$(mktemp) || die "cannot make a temp file"
 trap 'rm -f "$ran"' EXIT
 for c in ${RAN[@]+"${RAN[@]}"}; do
