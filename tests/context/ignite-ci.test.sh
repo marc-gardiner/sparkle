@@ -19,7 +19,7 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 QT="$REPO_ROOT/context/ignite/quality-topology.md"
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
-STEP7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
+STEP7="$REPO_ROOT/context/build-steps/integration-verification.md"
 CI_SH="$REPO_ROOT/scripts/quality-ci.sh"
 WF="sparkle-quality-per-pr.yml"
 

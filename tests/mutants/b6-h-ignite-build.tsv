@@ -9,7 +9,7 @@ claudemd-crlf-lost	context/ignite/ignite-flow.md	[ "$CRLF" = yes ]; then awk	[ "
 claudemd-markers-read-with-cr	context/ignite/ignite-flow.md	tr -d '\r' < CLAUDE.md > CLAUDE.md.sparkle-lf	cp CLAUDE.md CLAUDE.md.sparkle-lf	tests/context/ignite-b6-h
 ignite-rerun-asks-everything	context/ignite/ignite-flow.md	- **On a re-run, show the saved answers first** (only if git repo)	- **Ask again on a re-run** (only if git repo)	tests/context/ignite-b6-h
 discovery-lease-dropped	context/discovery.md	`git push --force-with-lease origin <type>/<slug>`	`git push origin <type>/<slug>`	tests/context/ignite-b6-h
-step8b-names-instance	context/build-steps/step8b-adversarial-verification.md	Name the defect class in the dispatch (for example	Name the instance in the dispatch (for example	tests/context/ignite-b6-h
+step8b-names-instance	context/build-steps/adversarial-verification.md	Name the defect class in the dispatch (for example	Name the instance in the dispatch (for example	tests/context/ignite-b6-h
 tdd-fixes-instance	agents/build-tdd-agent.md	Fix the class: look for	Fix the instance: look for	tests/context/ignite-b6-h
 build-rule10-snippets-barred	commands/build.md	A snippet in a step file runs as written, even	A snippet in a step file follows the same rule, even	tests/context/ignite-b6-h
 standards-lens-line-twice	agents/build-standards-agent.md	The line appears once in the whole report, in the Standards Summary	The line appears in the report, in the Standards Summary	tests/context/ignite-b6-h

@@ -21,6 +21,6 @@ no-flush-per-file	scripts/ci-parity.sh	FNR == 1 { finish(); fname = FILENAME;	FN
 no-flush-at-end	scripts/ci-parity.sh	END { finish() }	<EMPTY>	tests/scripts/ci-parity
 verifier-no-parity	agents/build-verifier-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh	the parity script	tests/scripts/ci-parity
 verifier-ci-gates	agents/build-verifier-agent.md	`ci` never changes `verdict`	ci may change verdict	tests/scripts/ci-parity
-step7-ci-gates	context/build-steps/step7-integration-verification.md	**`ci:` is report-only.**	**`ci:` gates the phase.**	tests/scripts/ci-parity
+step7-ci-gates	context/build-steps/integration-verification.md	**`ci:` is report-only.**	**`ci:` gates the phase.**	tests/scripts/ci-parity
 doctor-no-check	commands/doctor.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check	the CI validator	tests/scripts/ci-parity
 doctor-no-c18-line	commands/doctor.md	  generated-ci ...	  ...	tests/scripts/ci-parity

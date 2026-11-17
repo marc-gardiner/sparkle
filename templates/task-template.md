@@ -49,7 +49,7 @@ status: INITIALIZED
 
 ### Verification Method
 <!-- NFR Infrastructure only. All five fields are required — taxonomy-lint.sh
-     T-005 fails the task file if any is missing. Standard is the external standard
+     `verification-method` fails the task file if any is missing. Standard is the external standard
      the threshold comes from, version pinned, or `none — <reason>`. An SLO or an
      Apdex target goes in Success metrics, naming its dimension id: e.g.
      `availability-slo: 99.5% of requests succeed over 28 days` with Standard
@@ -64,14 +64,14 @@ status: INITIALIZED
 ### Acceptance Criteria
 
 <!-- One `#### AC-<TYPE>-<n>:` block each, with a Priority and a Given/When/Then
-     body. The block form is load-bearing: T-003 and T-004 have nothing to check
-     in a one-line list item. AC-ENTRY and AC-HAPPY are End-User only (T-008).
+     body. The block form is load-bearing: `ac-priority` and `given-when-then` have nothing to check
+     in a one-line list item. AC-ENTRY and AC-HAPPY are End-User only (`prefix-for-type`).
      Every dimension .sparkle/quality.md raises to enforce gets a block of its own,
      with **Dimension**: <id> and **Verified by**: <checker | n/a — <reason>>, and
-     no threshold: T-005 fails the file without it (canonical-taxonomy.md).
+     no threshold: `verification-method` fails the file without it (canonical-taxonomy.md).
      Every other block carries **Covers**: the SC ids from the Task Description's
      **Covers** line that it delivers, and each of those ids is named by some block:
-     T-011 and T-012 fail the file otherwise. -->
+     `task-covers` and `ac-covers` fail the file otherwise. -->
 
 #### AC-ENTRY-1: [user can find the feature]
 **Priority**: MUST
@@ -141,12 +141,12 @@ status: INITIALIZED
 
 <!--
   One block per build phase. The /sparkle:build session writes every field
-  except phase_gate at Step 10 and commits it with the phase; phase_gate
+  except phase_gate when it updates Sparkle's files and commits it with the phase; phase_gate
   starts `pending` because the phase commit is pushed before the human is
-  asked. Step 12 of commands/build.md fills phase_gate in a small follow-up
+  asked. The phase gate of commands/build.md fills phase_gate in a small follow-up
   commit once it has the human's answer — the same phase's own block, not a
   prior one. The quality: lines are written by scripts/quality-evidence.sh
-  at Step 10, never by hand; Step 12 fills process-integrity's from the
+  when the session updates Sparkle's files, never by hand; the phase gate fills process-integrity's from the
   commit guard's exit code, in the same commit as phase_gate.
   APPEND-ONLY beyond that — never edit a prior phase's block. Every field
   traces to a process that ran (the verifier, the standards agent, the
@@ -154,7 +154,7 @@ status: INITIALIZED
   self-report. /sparkle:close reads this back to assemble the trust package that
   makes the human merge decision cheap. Absent until the
   first phase is built.
-  Contract: ${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md § The Trust Ledger block.
+  Contract: ${CLAUDE_PLUGIN_ROOT}/context/build-steps/update-sparkle-files.md § The Trust Ledger block.
 -->
 
 ```yaml
@@ -174,6 +174,6 @@ status: INITIALIZED
     - regression-safety | enforce | agents/build-verifier-agent.md | [failures] | 0 | pass
     - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending
   quality_off_by_default: [N]
-  phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers
+  phase_gate: {verdict: pending}   # filled by commands/build.md § The phase gate once the human answers
                                     # → {verdict: approved|changes-requested, by: human, at: [ISO-8601 UTC][, note: "..."]}
 ```

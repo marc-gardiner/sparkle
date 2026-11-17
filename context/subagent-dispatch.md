@@ -7,7 +7,7 @@ report it carries. You never do the child's step yourself while it runs.
 
 ## This is the named vendor-coupling seam
 
-This file is `docs/guiding-principles.md` Lens 3's positive example (§ Isolate): the one place a
+This file is the vendor-neutrality lens's positive example (`docs/guiding-principles.md` § Vendor Neutrality, Isolate): the one place a
 Claude-Code-specific behaviour — how the Agent tool schedules a subagent and hands its result
 back — is written down as a dependency instead of assumed. A port to another harness starts here.
 `benchmark/harness.py`'s external-driver design — shelling out to the CLI per phase from outside
@@ -29,7 +29,7 @@ What Claude Code does ([docs](https://code.claude.com/docs/en/sub-agents#run-sub
    and do not do the agent's work yourself.
 2. **The finish is proven by a hook, not by you.** `hooks/dispatch-record.sh` writes a
    dispatch's log line when the agent finishes (its `SubagentStop`), not when it starts, and
-   files the standards agent's report then. `scripts/commit-guard.sh` C6 counts a dispatch only
+   files the standards agent's report then. `scripts/commit-guard.sh`'s `workers-dispatched` check counts a dispatch only
    once that line exists, so a phase committed while an agent is still running is refused, and
    the refusal names the launch.
 3. **Do not invent another completion signal.** No polling the agent's output file for a
@@ -70,7 +70,8 @@ saving comes from the person switching with `/model sonnet`, which lasts the who
 
 ## Applies to
 
-Every dispatch in `commands/` and `context/`: the build workers (`context/build-steps/`, step3
-TDD, step7 verifier, step8a standards, step8b adversarial, and the Recovery-Ladder
-re-dispatches), Scout, the spec writer, the research lanes, the c4 agents, and verify's runners
-and synthesizer. Step 0.5 dispatches nothing: it runs `scripts/worktree-setup.sh` directly.
+Every dispatch in `commands/` and `context/`: the build workers (`context/build-steps/`: the
+tests-first TDD agent, the verifier, the standards agent, the adversarial verifier, and the
+Recovery-Ladder re-dispatches), Scout, the spec writer, the research lanes, the c4 agents, and
+verify's runners and synthesizer. Build's worktree step dispatches nothing: it runs
+`scripts/worktree-setup.sh` directly.

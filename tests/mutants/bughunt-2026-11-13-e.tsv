@@ -10,7 +10,7 @@ BUG-460-qt11-other-file	scripts/quality-topology-check.sh	  QT11_HERE=0	  QT11_H
 BUG-460-qt11-own-file	scripts/quality-topology-check.sh	QT11_HERE=1	QT11_HERE=0	tests/scripts/quality-ci-verdict
 BUG-520-metadata-branch	scripts/lib/metadata-branch.sh	if _mb_lookup "$1"; then	if false; then	tests/scripts/judged-quality
 BUG-520-verdict-base	scripts/quality-ci-verdict.sh	mb_quality_at . "$ref_id" "$BASE_QUALITY"	mb_quality_at . "$base_id" "$BASE_QUALITY"	tests/scripts/quality-ci-verdict
-BUG-520-8a-prose	context/build-steps/step8a-standards-check.md	--inject --quality "$Q" --task	--inject --task	tests/scripts/judged-quality
+BUG-520-8a-prose	context/build-steps/standards-check.md	--inject --quality "$Q" --task	--inject --task	tests/scripts/judged-quality
 BUG-461-design-task-miss	scripts/quality-profile.sh	        [ -n "${TANY[$t]+x}" ] || continue	<EMPTY>	tests/scripts/quality-profile
 BUG-462-bare-dot-ratio	scripts/quality-profile.sh	    num = "^([0-9]+([.][0-9]*)?|[.][0-9]+)$"	    num = "^[0-9]+([.][0-9]+)?$"	tests/scripts/quality-profile
 CR-460-rerun-unreadable	scripts/quality-profile.sh	 || [ "$readable" = 0 ]; then rung=4 cost=build	; then rung=4 cost=build	tests/scripts/quality-profile

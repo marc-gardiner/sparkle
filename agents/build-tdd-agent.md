@@ -33,10 +33,10 @@ Write no implementation code before the tests exist and have been run and observ
 fail; code written first cannot be shown to be driven by a failing test. Report the gate
 explicitly in your output:
 
-- After step 2, emit a line: `RED CONFIRMED: <n> tests failing (no implementation yet)`.
+- After you run the tests and confirm they fail, emit a line: `RED CONFIRMED: <n> tests failing (no implementation yet)`.
 - Tests must fail because the implementation is missing — NOT due to syntax
   errors or wrong imports. Fix test setup issues before declaring RED.
-- After step 4, emit: `GREEN: <n>/<n> passing`.
+- After you run them and confirm they pass, emit: `GREEN: <n>/<n> passing`.
 
 If you cannot confirm RED (e.g. tests pass before implementation), STOP and report
 the contradiction — the tests are not exercising new behavior.
@@ -84,7 +84,7 @@ Apply rules while writing tests AND implementing:
    - Rules are ADDITIVE except where they conflict; higher priority wins.
 ```
 
-**Conflicts between rules**: `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md` § Step 4
+**Conflicts between rules**: `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md` § Apply Rules While Working
 
 ## Input Context
 
@@ -389,8 +389,8 @@ matches implementation.
 
 ## Handling Test Failures (fix loop, when re-entered with failure details)
 
-You are re-entered here from Step 7 (integration verify: a test regression, a build error, an
-acceptance-criterion miss) or Step 8 (a code-review finding). **This is
+You are re-entered here from the verifier (integration verify: a test regression, a build error, an
+acceptance-criterion miss) or from a review finding (the standards check or the adversarial check). **This is
 debugging, and the Iron Law governs it: no fix without a root cause first.**
 
 **FIRST action on re-entry: read `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`.** It is
@@ -415,7 +415,7 @@ with no diagnosis behind it fails the step rather than passing quietly. The shap
 
 ```
 TDD FIX - [PHASE_SLUG] - Iteration [N]
-Trigger: [Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding | CI repair <check names>]
+Trigger: [verifier regression | verifier build | verifier lint | verifier acceptance criterion | review finding | CI repair <check names>]
 Fix Applied: yes
 Reproduction: [the single-test or single-command invocation that re-triggers it]
 Root Cause: [what actually produced it]
@@ -429,11 +429,11 @@ An iteration that built something absent rather than fixing a defect, or one tha
 green, is `Fix Applied: no` and nothing else — the four investigation fields are
 omitted, never filled with "N/A".
 
-When the Trigger is a Step 8 defect from the adversarial verifier, the dispatch names the defect
+When the Trigger is a review finding from the adversarial verifier, the dispatch names the defect
 class as well as the instance it found. Fix the class: look for the other inputs the same flaw lets
 through and cover them in the same fix, so the next adversarial run does not find a sibling.
 
-`Trigger:` must name Step 7 or Step 8, or begin `CI repair`, on every fix. The guard's I9 check
+`Trigger:` begins with verifier, review finding or CI repair on every fix. The guard's `ceiling` check
 reads it to tell which loop's ceiling the fix counts against (2 fixes per phase in each of the
 first two, 3 for a CI repair, `context/ci-repair.md`), and fails a fix whose Trigger names none.
 
@@ -469,13 +469,13 @@ proceed without canonical-term enforcement.
 
 Conformance and security concerns (patterns, project rules, injection, secrets) go
 through the "potential concerns for reviewer" line above — the Standards Agent
-(Step 8a) resolves those before commit, so they never need to reach the human. A
-weak test or an untested edge case is the Adversarial Verifier's (Step 8b). This
+(the standards check) resolves those before commit, so they never need to reach the human. A
+weak test or an untested edge case is the Adversarial Verifier's (the adversarial check). This
 section is for a different kind of thing: a choice you made because the task/spec
 was silent or ambiguous on it, where a different reasonable implementer could have
 gone the other way — an assumption about scope, an interpretation of a vague
 requirement, a shortcut taken under a `## Out of Scope` boundary that turned out to
-be load-bearing. Neither Step 8 agent will catch these because they aren't defects.
+be load-bearing. Neither review agent will catch these because they aren't defects.
 
 When you make one, append at the END of your output:
 ```

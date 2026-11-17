@@ -22,7 +22,7 @@ flat() { tr -d '\r' < "$1" | tr '\n' ' ' | tr -s ' '; }
 t "every 'fresh session' in a Next likely line carries the one reason"
   bad=""
   for f in commands/spec.md commands/build.md commands/close.md commands/reflect.md \
-           context/build-steps/step11-git-completion.md context/verify/e2e.md \
+           context/build-steps/git-completion.md context/verify/e2e.md \
            templates/e2e-report-template.md docs/user-guide.md; do
     while IFS= read -r line; do
       case "$line" in *"$REASON"*) ;; *) bad="$bad

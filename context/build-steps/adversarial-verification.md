@@ -1,6 +1,6 @@
-### Step 8b: Spawn Adversarial Verifier
+### The adversarial check: spawn the adversarial verifier
 
-Adversarial verification. Runs after Step 8a's standards check is clean, on the final
+Adversarial verification. Runs after the standards check is clean, on the final
 phase code.
 
 > The *"are the tests any good?"* step,
@@ -68,17 +68,17 @@ Single test: [how to run one test in this project]
 
 1. **`verdict: DEFECT_FOUND`** (a candidate test failed against unmodified production
    code — a real bug) → route the `defects` list into the standards fix loop, exactly
-   like a Step 8a Blocker finding. Name the defect class in the dispatch (for example "a name
+   like a standards Blocker finding. Name the defect class in the dispatch (for example "a name
    check that accepts an empty or `.` value"), not only the instance the test showed, and ask for
-   the fix to cover the class: a fix for one instance gets its next sibling found by the next 8b
-   run, one more fix loop later. The TDD Agent's fix runs at the task's `model` and
-   `effort`, with a fresh Rules block (`scripts/agent-rules-select.sh --inject`, as Step 3), under
+   the fix to cover the class: a fix for one instance gets its next sibling found by the next
+   adversarial run, one more fix loop later. The TDD Agent's fix runs at the task's `model` and
+   `effort`, with a fresh Rules block (`scripts/agent-rules-select.sh --inject`, as the tests-first step), under
    `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`; its records are gated by
-   `scripts/investigation-guard.sh`. After the fix, Step 8a re-runs, then this step.
+   `scripts/investigation-guard.sh`. After the fix, the standards check re-runs, then this step.
 2. **`verdict: CLEAN`** (including with survivors) → **do not block**. Survivors and a
    weak mutation score are recorded, not fixed. Equivalent mutants make a zero-survivor
    gate unshippable, and the first false block is the day the mechanism is switched off
-   (same reasoning as `commands/close.md` § Futures Ledger). Proceed to Step 9.
+   (same reasoning as `commands/close.md` § Futures Ledger). Proceed to updating Sparkle's files.
 
 **BOUND CHECK (the agent's kept tests must earn their place):**
 
@@ -95,7 +95,7 @@ has no recorded clean-pass / variant-fail proof: re-dispatch once with the guard
 in the prompt (the agent either proves the test or discards it), then escalate. Exit 2
 is a usage error — fix the invocation. There is no override flag.
 
-**Record for the trust ledger.** Note for the phase's `## Trust Ledger` block (Step 10):
+**Record for the trust ledger.** Note for the phase's `## Trust Ledger` block (when you update Sparkle's files):
 
 ```
 adversarial:

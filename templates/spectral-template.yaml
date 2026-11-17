@@ -6,7 +6,7 @@
 # Run it with or without Sparkle:
 #   npx @stoplight/spectral-cli@6.17.0 lint --ruleset .spectral.yaml --fail-severity error <openapi document>
 #
-# An `error` fails the lint: Sparkle's build Step 7 counts errors as the interoperability
+# An `error` fails the lint: Sparkle's build verifier counts errors as the interoperability
 # reading, and the generated CI step fails on one. A `warn` is printed and never fails. The rules
 # a reviewer could disagree about (which operations are "sensitive" or "critical") are `warn`;
 # context/api-rest-requirements.md § API design rules says how to decide them.

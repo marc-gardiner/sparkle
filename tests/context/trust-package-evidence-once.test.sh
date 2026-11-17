@@ -17,7 +17,7 @@ MP="$REPO_ROOT/context/close/merge-and-pr.md"
 PC="$REPO_ROOT/context/pr-conventions.md"
 CL="$REPO_ROOT/commands/close.md"
 VA="$REPO_ROOT/agents/build-verifier-agent.md"
-S10="$REPO_ROOT/context/build-steps/step10-memory.md"
+S10="$REPO_ROOT/context/build-steps/update-sparkle-files.md"
 TT="$REPO_ROOT/templates/task-template.md"
 
 STATUS=0

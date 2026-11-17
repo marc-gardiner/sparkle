@@ -1,21 +1,21 @@
 ## Error Handling
 
 ### Worktree Not Found
-If Step 0.5 cannot find or create the worktree:
+If the worktree step (`commands/build.md` § The worktree) cannot find or create the worktree:
 ```
 The worktree for <slug> is not at the expected path, <worktree_root>/<type>-<slug>/. [WORKTREE NOT FOUND]
 Fix: check that <type>/<slug> exists (run /sparkle:spec <slug> if not), then run /sparkle:build <slug> again.
 ```
-Step 0.5b creates the worktree with `scripts/worktree-setup.sh` (`context/git-operations.md` §Create Worktree).
+`commands/build.md` § Create the worktree creates it with `scripts/worktree-setup.sh` (`context/git-operations.md` §Create Worktree).
 **STOP** - Do not proceed with build.
 
 ### Integration Verification Failing After Max Iterations (or a same-failure recurrence, whichever comes first)
-If the affected tests, the full suite, the build or the lint still fail after Step 7's
+If the affected tests, the full suite, the build or the lint still fail after the verifier's
 2 fixes — or the loop escalates earlier because the identical failure reproduced right
-after a claimed fix (`context/iron-law.md`; the I8 case in
-`context/build-steps/step7-integration-verification.md`):
+after a claimed fix (`context/iron-law.md`; the `same-failure` case in
+`context/build-steps/integration-verification.md`):
 ```
-⚠️ ESCALATION: Step 7 failing after [N] fix(es)
+⚠️ ESCALATION: the verifier failing after [N] fix(es)
 - Failing check: [affected tests | full suite | build | lint]
 - Failing tests or errors: [list]
 - Root causes recorded: [one line per fix log]
