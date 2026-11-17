@@ -2,7 +2,7 @@
 # PreToolUse hook on Bash: run scripts/commit-guard.sh on a `git commit` to a task branch BEFORE
 # the commit is made, and block the commit when the guard fails.
 #
-# /sparkle:build Step 11 (context/build-steps/step11-git-completion.md) and the one-pass build of a
+# /sparkle:build Step 11 (context/build-steps/git-completion.md) and the one-pass build of a
 # task that drops spec (context/build-steps/spec-dropped.md) run the guard after the commit, by
 # instruction. A session that skips that instruction, or pushes past a FAIL, used to land the
 # commit anyway. A hook runs whatever the model decides, and a PreToolUse hook that exits 2 stops
@@ -62,7 +62,7 @@ block() {  # <branch> <why>
   {
     echo "task-commit-guard: blocked a commit to the task branch $1 -- the commit has not been made."
     printf '%s\n' "$2"
-    echo "Fix what it names, then commit again. A code commit on a task branch is a build commit: /sparkle:build makes it after its steps ran (context/build-steps/step11-git-completion.md)."
+    echo "Fix what it names, then commit again. A code commit on a task branch is a build commit: /sparkle:build makes it after its steps ran (context/build-steps/git-completion.md)."
   } >&2
   exit 2
 }

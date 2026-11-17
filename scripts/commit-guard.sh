@@ -486,7 +486,7 @@ c7_check_lenses() {
       *",$id:"*)
         got=$(printf ',%s,' "$last" | sed -n "s/.*,$id:\([0-9a-f]*\):.*/\1/p" | head -n 1)
         add_fail "C7 lenses-delivered: lens $id reached the last standards dispatch for $slug with different text (sha256 ${got:0:12}, $path is ${disk:0:12}) -- paste scripts/quality-lenses.sh --inject's output unedited and dispatch the standards agent again" ;;
-      *) add_fail "C7 lenses-delivered: lens $id ($path) was not in the last standards dispatch recorded for $slug in this phase -- paste the output of scripts/quality-lenses.sh --inject into the standards prompt (context/build-steps/step8a-standards-check.md) and dispatch it again" ;;
+      *) add_fail "C7 lenses-delivered: lens $id ($path) was not in the last standards dispatch recorded for $slug in this phase -- paste the output of scripts/quality-lenses.sh --inject into the standards prompt (context/build-steps/standards-check.md) and dispatch it again" ;;
     esac
   done <<< "$(printf '%s\n' "$listed" | tr -d '\r')"
 }
@@ -505,7 +505,7 @@ c8_check_report() {
   [ "$rc" -eq 0 ] && return 0
   if [ "$rc" -eq 1 ]; then
     while IFS= read -r line; do
-      case "$line" in "  - "*) add_fail "C8 report-agrees: ${line#  - } -- dispatch the standards agent again (context/build-steps/step8a-standards-check.md)" ;; esac
+      case "$line" in "  - "*) add_fail "C8 report-agrees: ${line#  - } -- dispatch the standards agent again (context/build-steps/standards-check.md)" ;; esac
     done <<< "$(printf '%s\n' "$out" | tr -d '\r')"
   else
     add_fail "C8 report-agrees: scripts/standards-report-check.sh could not run (exit $rc: $(printf '%s\n' "$out" | tr -d '\r' | tail -n 1 | cut -c1-160))"

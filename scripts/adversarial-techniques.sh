@@ -4,7 +4,7 @@
 #
 # A fact about the diff and the task file, not the agent's call: the session that dispatches
 # build-adversarial-verifier-agent runs this first and pastes the result into the
-# prompt as TECHNIQUES (context/build-steps/step8b-adversarial-verification.md).
+# prompt as TECHNIQUES (context/build-steps/adversarial-verification.md).
 # The agent reads the list; it never decides it.
 #
 #   mutation, edge-case   always

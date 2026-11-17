@@ -61,7 +61,7 @@ case "$HOOK_PROMPT" in *'=== FILL '*) ;; *) exit 0 ;; esac
 
 # deny <why> -- refuse the dispatch, telling the session why (shown to Claude).
 deny() {
-  jq -cn --arg r "Sparkle could not fill the $1 line in this dispatch: $2. Fix the line (context/build-steps/step8a-standards-check.md) or paste the loader's output in its place, and dispatch again." \
+  jq -cn --arg r "Sparkle could not fill the $1 line in this dispatch: $2. Fix the line (context/build-steps/standards-check.md) or paste the loader's output in its place, and dispatch again." \
     '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
   exit 0
 }
